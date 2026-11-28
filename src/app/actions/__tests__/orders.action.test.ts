@@ -61,7 +61,34 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 // La coupure du restaurant (assertTenantServing) lit en service_role, parce que
 // `stripe_subscription_id` est illisible pour `authenticated`: le client admin
 // rend donc la meme ligne de restaurant que le client authentifie.
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => mockAuthedSupabase) }));
+//
+// Lot 2: la resolution de la cible de cuisine lit `orders` (`id, kitchen_id`) avec
+// ce meme client de service. Elle trouve la commande; toute autre lecture de
+// `orders` (ex: `created_at` pour la fin d'essai) passe par le client simule.
+const TENANT_ID = '22222222-2222-4222-a222-222222222222';
+const ORDER_ID = '33333333-3333-4333-a333-333333333333';
+const KITCHEN_ID = '55555555-5555-4555-a555-555555555555';
+// Membre qui ecrit la table `orders` (orders.take): chemin d'avant.
+const TAKE_LEVELS = { 'orders.take': 'full' };
+
+const authedFrom = mockAuthedSupabase.from as unknown as (table: string) => {
+  select: (cols: string) => unknown;
+};
+const mockAdminFrom = vi.fn((table: string) => {
+  if (table !== 'orders') return authedFrom(table);
+  const resolver: Record<string, unknown> = {};
+  for (const m of ['eq', 'or', 'limit']) resolver[m] = vi.fn(() => resolver);
+  resolver.maybeSingle = vi
+    .fn()
+    .mockResolvedValue({ data: { id: ORDER_ID, kitchen_id: KITCHEN_ID }, error: null });
+  return {
+    select: (cols: string) =>
+      cols === 'id, kitchen_id' ? resolver : authedFrom(table).select(cols),
+  };
+});
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(() => ({ from: mockAdminFrom })),
+}));
 
 const mockCancelOrder = vi.fn();
 const mockCloseSession = vi.fn();
@@ -114,14 +141,12 @@ vi.mock('@/lib/plans/features', async (importOriginal) => ({
 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
-const TENANT_ID = '22222222-2222-4222-a222-222222222222';
-const ORDER_ID = '33333333-3333-4333-a333-333333333333';
-
 describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
+      levels: TAKE_LEVELS,
       user: { id: 'user-9' },
     });
     mockAuthedSupabase.from.mockReturnValue(
@@ -248,7 +273,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     const result = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'ready');
 
     expect(result.success).toBe(true);
-    expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'ready');
+    expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'ready', 'orders');
     expect(mockCancelOrder).not.toHaveBeenCalled();
     expect(mockRestockOrder).not.toHaveBeenCalled();
   });
@@ -277,6 +302,7 @@ describe('actionCompOrder - manager gating + audit', () => {
     vi.clearAllMocks();
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
+      levels: TAKE_LEVELS,
       user: { id: 'user-9', email: 'boss@resto.test' },
       adminUserId: 'admin-9',
     });
@@ -343,6 +369,7 @@ describe('actions d argent - coupure du restaurant', () => {
   function brancherTenant(statut: string) {
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
+      levels: TAKE_LEVELS,
       user: { id: 'user-9', email: 'boss@resto.test' },
       adminUserId: 'admin-9',
     });
@@ -409,6 +436,7 @@ describe("actions de cuisine - fin d'essai", () => {
   function brancherEssaiExpire(commandeCreeeLe: string, etat: Record<string, unknown> = {}) {
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
+      levels: TAKE_LEVELS,
       user: { id: 'user-9', email: 'chef@resto.test' },
       adminUserId: 'admin-9',
     });
@@ -452,7 +480,7 @@ describe("actions de cuisine - fin d'essai", () => {
     const result = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'ready');
 
     expect(result).toEqual({ success: true });
-    expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'ready');
+    expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'ready', 'orders');
   });
 
   it('commande d avant la fin: la cuisine peut l annuler, et le stock revient', async () => {
@@ -524,6 +552,7 @@ describe('actionUpdateOrderStatus - order ready push wiring', () => {
     vi.clearAllMocks();
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
+      levels: TAKE_LEVELS,
       user: { id: 'user-9' },
     });
     mockAuthedSupabase.from.mockReturnValue(

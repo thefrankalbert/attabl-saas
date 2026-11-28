@@ -73,10 +73,22 @@ describe('liens visibles selon le poste (droits par defaut)', () => {
       .map((i) => i.path);
   };
 
-  it('le chef (sans reports.money) atteint les pertes par leur propre lien', () => {
+  it('le chef (reports.menu, sans reports.money) atteint Rapports et les pertes par leur propre lien', () => {
     const chef = visibleFor('chef');
-    expect(chef).not.toContain('/reports');
+    expect(chef).toContain('/reports');
     expect(chef).toContain('/stock-losses');
+    expect(chef).not.toContain('/my-sales');
+  });
+
+  it('le cuisinier (kitchen.track seul) ne voit ni Rapports ni Commandes ni Mes ventes', () => {
+    const cook = visibleFor('cook');
+    for (const p of ['/reports', '/orders', '/my-sales']) expect(cook).not.toContain(p);
+  });
+
+  it('le serveur voit Mes ventes et pas Rapports (temoin)', () => {
+    const waiter = visibleFor('waiter');
+    expect(waiter).toContain('/my-sales');
+    expect(waiter).not.toContain('/reports');
   });
 
   it('le proprietaire voit Rapports (temoin)', () => {

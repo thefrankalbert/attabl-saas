@@ -210,3 +210,28 @@ describe('createOrderAnnotationService', () => {
     });
   });
 });
+
+describe('listHouseAccountsWithBalances, refus de la base', () => {
+  const avecRpc = (error: { code: string; message: string } | null, data: unknown[] = []) =>
+    createOrderAnnotationService({
+      rpc: async () => ({ data, error }),
+    } as unknown as SupabaseClient);
+
+  it('le code 42501 devient un refus UNAUTHORIZED, pas une panne', async () => {
+    await expect(
+      avecRpc({ code: '42501', message: 'permission denied' }).listHouseAccountsWithBalances(
+        TENANT,
+      ),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('un autre code reste INTERNAL (temoin)', async () => {
+    await expect(
+      avecRpc({ code: '08006', message: 'connexion perdue' }).listHouseAccountsWithBalances(TENANT),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('sans erreur, rend la liste (temoin)', async () => {
+    await expect(avecRpc(null, []).listHouseAccountsWithBalances(TENANT)).resolves.toEqual([]);
+  });
+});

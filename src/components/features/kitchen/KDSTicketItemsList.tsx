@@ -3,13 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import type { OrderItem, ItemStatus } from '@/types/admin.types';
+import type { KitchenOrderItem, ItemStatus } from '@/types/admin.types';
 import KDSTicketItem from './KDSTicketItem';
 import { COURSE_ORDER, COURSE_LABEL_KEY } from './kds-ticket.config';
 
 interface KDSTicketItemsListProps {
   orderId: string;
-  items: OrderItem[];
+  items: KitchenOrderItem[];
   expanded: boolean;
   setExpanded: (value: boolean) => void;
   hasCourses: boolean;
@@ -35,7 +35,7 @@ export default function KDSTicketItemsList({
 }: KDSTicketItemsListProps) {
   const t = useTranslations('kitchen');
 
-  const renderItem = (item: OrderItem) => (
+  const renderItem = (item: KitchenOrderItem) => (
     <KDSTicketItem
       key={item.id}
       item={item}

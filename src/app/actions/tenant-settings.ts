@@ -90,6 +90,9 @@ export async function actionUpdateTenantSettings(formData: FormData) {
       barDisplayEnabled: formData.has('barDisplayEnabled')
         ? str('barDisplayEnabled') === 'true'
         : undefined,
+      serviceDayStartHour: formData.has('serviceDayStartHour')
+        ? Number(str('serviceDayStartHour'))
+        : undefined,
       // Idle timeout: empty string = null (disabled), absent = untouched
       idleTimeoutMinutes: formData.has('idleTimeoutMinutes')
         ? str('idleTimeoutMinutes') === ''

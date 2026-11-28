@@ -1,4 +1,4 @@
-import type { Order, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, KDSZoneFilter } from '@/types/admin.types';
 import { renderDocumentShell, escapeHtml } from './document-shell';
 import { ouvrirEtImprimer } from './ouvrir-et-imprimer';
 
@@ -9,7 +9,7 @@ interface PrintOptions {
 
 /** Filter items based on zone selection */
 function filterItemsByZone(
-  allItems: Order['items'],
+  allItems: KitchenOrder['items'],
   barDisplayEnabled: boolean,
   zoneFilter: KDSZoneFilter,
 ) {
@@ -64,7 +64,7 @@ const KITCHEN_CSS = `
  * Genere le HTML d'un ticket cuisine premium (80mm). Gros caracteres, items
  * groupes par course, notes mises en evidence, aligne sur le shell de document.
  */
-function generateKitchenTicketHTML(order: Order, options: PrintOptions = {}): string {
+function generateKitchenTicketHTML(order: KitchenOrder, options: PrintOptions = {}): string {
   const { zoneFilter = 'all', barDisplayEnabled = false } = options;
   const items = filterItemsByZone(order.items, barDisplayEnabled, zoneFilter);
   const orderTime = new Date(order.created_at).toLocaleTimeString('fr-FR', {
@@ -131,7 +131,7 @@ function generateKitchenTicketHTML(order: Order, options: PrintOptions = {}): st
 }
 
 /** Ouvre une nouvelle fenetre et lance l'impression du ticket cuisine. */
-export function printKitchenTicket(order: Order, options: PrintOptions = {}): boolean {
+export function printKitchenTicket(order: KitchenOrder, options: PrintOptions = {}): boolean {
   const { zoneFilter = 'all', barDisplayEnabled = false } = options;
   const relevantItems = filterItemsByZone(order.items, barDisplayEnabled, zoneFilter);
   if (relevantItems.length === 0) return false;

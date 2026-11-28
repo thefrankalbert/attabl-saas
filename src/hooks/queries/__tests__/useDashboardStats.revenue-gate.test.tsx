@@ -15,6 +15,8 @@ const selects: string[] = [];
 const queries: Array<{ cols: string; opts?: unknown; calls: Array<[string, unknown]> }> = [];
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
+    // Lot 2 : la borne de la journee de service (L1c) est lue par une fonction de la base.
+    rpc: vi.fn(async () => ({ data: null, error: null })),
     from: () => {
       const c: Record<string, unknown> = {};
       const q = { cols: '', opts: undefined as unknown, calls: [] as Array<[string, unknown]> };

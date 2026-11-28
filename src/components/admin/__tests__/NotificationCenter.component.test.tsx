@@ -5,6 +5,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NotificationCenter } from '../NotificationCenter';
 import type { Notification } from '@/hooks/useNotifications';
+import { getEffectiveLevels, type PermissionLevels } from '@/lib/permissions';
+import type { Poste } from '@/types/permission.types';
 
 // --- Mocks ----------------------------------------------
 
@@ -27,6 +29,15 @@ vi.mock('@/hooks/useNotifications', () => ({
     markAsRead: mockMarkAsRead,
     markAllAsRead: mockMarkAllAsRead,
   }),
+}));
+
+// Niveaux du membre connecte: modifiables par test (gerant par defaut).
+function niveauxDe(poste: Poste): PermissionLevels {
+  return getEffectiveLevels({ postes: [poste] });
+}
+let mockLevels: PermissionLevels = niveauxDe('manager');
+vi.mock('@/hooks/usePermissions', () => ({
+  usePermissions: () => ({ levels: mockLevels }),
 }));
 
 const mockPush = vi.fn();
@@ -97,6 +108,7 @@ describe('NotificationCenter', () => {
     mockMarkAsRead.mockClear();
     mockMarkAllAsRead.mockClear();
     mockPush.mockClear();
+    mockLevels = niveauxDe('manager');
   });
 
   it('renders bell icon button', () => {
@@ -176,6 +188,39 @@ describe('NotificationCenter', () => {
     expect(mockMarkAsRead).toHaveBeenCalledWith('n1');
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/sites/test-tenant/admin/orders/abc');
+    });
+  });
+
+  describe('lien vers la page des commandes', () => {
+    async function cliquerSurNotification(link: string) {
+      mockNotifications.push(makeNotification({ id: 'n1', title: 'New order', link, read: false }));
+      const user = userEvent.setup();
+      render(<NotificationCenter tenantId="tenant-1" userId="user-1" />);
+      await user.click(screen.getByRole('button', { name: /^title/ }));
+      await user.click(await screen.findByText('New order'));
+    }
+
+    it('un cuisinier est mene a /kitchen, pas a la page Commandes qu il n a plus', async () => {
+      mockLevels = niveauxDe('cook');
+      await cliquerSurNotification('/orders');
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/sites/test-tenant/admin/kitchen');
+      });
+    });
+
+    it('un gerant reste mene a /orders (controle)', async () => {
+      await cliquerSurNotification('/orders');
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/sites/test-tenant/admin/orders');
+      });
+    });
+
+    it('un autre lien n est pas touche, meme pour un cuisinier', async () => {
+      mockLevels = niveauxDe('cook');
+      await cliquerSurNotification('/stock');
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/sites/test-tenant/admin/stock');
+      });
     });
   });
 

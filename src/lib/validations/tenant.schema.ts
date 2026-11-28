@@ -91,6 +91,15 @@ export const updateTenantSettingsSchema = z.object({
   enableCoupons: z.boolean().optional(),
   // --- KDS / Kitchen display ----------------------------
   barDisplayEnabled: z.boolean().optional(),
+  // --- Journee de service (lot 2 des roles, decision 7) ---
+  // Heure locale a laquelle commence la journee de service : 0 a 23, comme la
+  // contrainte `tenants_service_day_start_hour_check`.
+  serviceDayStartHour: z
+    .number()
+    .int("L'heure doit etre un nombre entier")
+    .min(0, "L'heure doit etre comprise entre 0 et 23")
+    .max(23, "L'heure doit etre comprise entre 0 et 23")
+    .optional(),
   // --- Idle timeout / screen lock ------------------------
   idleTimeoutMinutes: z
     .number()

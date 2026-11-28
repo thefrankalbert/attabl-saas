@@ -12,6 +12,7 @@ import { useSound } from '@/contexts/SoundContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { Order, DashboardStats, CurrencyCode } from '@/types/admin.types';
 import type { DashboardRange } from '@/hooks/queries/useDashboardStats';
+import { moneyReadLevel } from '@/lib/auth/money-read-level';
 
 // --- Types -------------------------------------------------
 
@@ -55,7 +56,12 @@ export function useDashboardData({
   const queryClient = useQueryClient();
   const { play: playNotification } = useSound();
   // Meme droit que le masquage serveur de la page (reports.money).
-  const canViewRevenue = usePermissions().can('reports.money');
+  const { can, levels } = usePermissions();
+  const canViewRevenue = can('reports.money');
+  // Lot 2 : sans lecture des commandes du restaurant (cuisine, aucun droit),
+  // aucun abonnement a `orders`.
+  const level = moneyReadLevel(levels);
+  const listensToOrders = level !== 'L3' && level !== 'L4';
 
   // Coalesce bursts of realtime events into a single refetch. During service the
   // dashboard receives hundreds of order/ingredient events per hour; without this,
@@ -78,6 +84,7 @@ export function useDashboardData({
     },
     timeZone,
     range,
+    level,
   );
 
   const stats = dashboardData?.stats ?? initialStats;
@@ -106,6 +113,7 @@ export function useDashboardData({
   };
 
   useEffect(() => {
+    if (!listensToOrders) return;
     // Debounced refetch: schedule a single invalidation that fires once the event
     // burst settles. Repeated events within the window reset the timer, so N events
     // collapse into 1 refetch instead of N x 8 queries.
@@ -182,7 +190,7 @@ export function useDashboardData({
       }
       unsubscribe();
     };
-  }, [supabase, tenantId, queryClient, playNotification, reconnectTick]);
+  }, [supabase, tenantId, queryClient, playNotification, reconnectTick, listensToOrders]);
 
   return {
     stats,

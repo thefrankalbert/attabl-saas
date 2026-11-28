@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { TopbarSearch } from '../topbar/TopbarSearch';
 import { HeaderDateFilter } from './HeaderDateFilter';
+import { usePermissions } from '@/hooks/usePermissions';
 
 interface ShellHeaderProps {
   onToggleSidebar: () => void;
@@ -30,6 +31,9 @@ export function ShellHeader({
   // `/admin` sur le sous-domaine.
   const pathname = usePathname();
   const onDashboard = /^(\/sites\/[^/]+)?\/admin\/?$/.test(pathname);
+  // Lot 2 : sans `reports.money`, seule la journee en cours est lisible. Le
+  // selecteur promettrait "Hier" ou "30 jours" a qui la base ne les rend pas.
+  const canPickPeriod = usePermissions().can('reports.money');
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
@@ -70,7 +74,7 @@ export function ShellHeader({
         >
           <Search className="size-4" />
         </Button>
-        {onDashboard && <HeaderDateFilter isDark={isDark} />}
+        {onDashboard && canPickPeriod && <HeaderDateFilter isDark={isDark} />}
         {notifications}
         <Button
           type="button"

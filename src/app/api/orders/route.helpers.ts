@@ -1,10 +1,11 @@
 import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
-import { formatCurrency } from '@/lib/utils/currency';
 import { getTranslations } from 'next-intl/server';
 import { claimAndSendOrderEmail, determineOrderEventKey } from '@/services/trigger-emails.service';
 import { createPushService } from '@/services/push.service';
+import { loadOrderPushAudience } from '@/services/order-push-audience';
+import { ORDERS_PATH } from '@/lib/auth/order-landing-path';
 
 // Fallback translations for API routes where locale may not be resolved
 export const FALLBACK_ERRORS: Record<string, string> = {
@@ -41,7 +42,7 @@ export async function getT(): Promise<(key: string) => string> {
  * dur comme `/admin/orders` ouvrait une 404 pour le personnel connecte par le
  * domaine principal - `src/app/admin/orders` n'existe pas.
  */
-const CHEMIN_COMMANDES = '/orders';
+const CHEMIN_COMMANDES = ORDERS_PATH;
 
 /** Longueur gardee pour une etiquette de table. */
 const MAX_ETIQUETTE_TABLE = 12;
@@ -87,14 +88,14 @@ export function scheduleOrderNotification(
     tenantSlug: string;
     tableNumber: string | undefined;
     itemsCount: number;
-    total: number;
-    currency: string | null | undefined;
     orderId: string;
   },
 ): void {
-  const { tenantId, tenantSlug, tableNumber, itemsCount, total, currency, orderId } = params;
+  const { tenantId, tenantSlug, tableNumber, itemsCount, orderId } = params;
   const titre = titreNouvelleCommande(tableNumber);
-  const corps = `${itemsCount} article${itemsCount > 1 ? 's' : ''} - ${formatCurrency(total, currency)}`;
+  // Lot 2 des roles (C.6) : AUCUN montant. La ligne est commune a tout le
+  // restaurant et le push arrive sur l'ecran verrouille d'un poste de cuisine.
+  const corps = `${itemsCount} article${itemsCount > 1 ? 's' : ''}`;
 
   after(async () => {
     const { error: notifError } = await adminSupabase.from('notifications').insert({
@@ -113,18 +114,39 @@ export function scheduleOrderNotification(
     }
 
     try {
-      await createPushService(adminSupabase).envoyerAuxAppareilsDuTenant(tenantId, {
-        titre,
-        corps,
-        // UN TAG PAR COMMANDE, et c'est essentiel. Deux notifications de meme
-        // tag se REMPLACENT, et sans `renotify` la seconde ne fait aucun bruit:
-        // avec un tag commun, la table 7 effacait silencieusement la table 4, et
-        // le personnel ne preparait qu'une commande sur deux en coup de feu -
-        // exactement le defaut que ce push est cense corriger.
-        tag: `commande-${orderId}`,
-        url: CHEMIN_COMMANDES,
-        slug: tenantSlug,
-      });
+      // L'etiquette porte l'identifiant de CUISINE, jamais `orders.id` : celui-ci
+      // ouvre les montants au convive, et l'etiquette est lisible sur l'appareil.
+      const { data: commande } = await adminSupabase
+        .from('orders')
+        .select('kitchen_id')
+        .eq('id', orderId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+      const kitchenId = (commande as { kitchen_id?: string } | null)?.kitchen_id;
+      if (!kitchenId) return;
+
+      // Seulement les membres qui peuvent VOIR la commande, et chacun vers la
+      // page qu'il peut ouvrir (un poste de cuisine n'a plus la page Commandes).
+      const audience = await loadOrderPushAudience(adminSupabase, tenantId);
+      const push = createPushService(adminSupabase);
+      for (const [url, membres] of audience) {
+        await push.envoyerAuxAppareilsDuTenant(
+          tenantId,
+          {
+            titre,
+            corps,
+            // UN TAG PAR COMMANDE, et c'est essentiel. Deux notifications de meme
+            // tag se REMPLACENT, et sans `renotify` la seconde ne fait aucun bruit:
+            // avec un tag commun, la table 7 effacait silencieusement la table 4, et
+            // le personnel ne preparait qu'une commande sur deux en coup de feu -
+            // exactement le defaut que ce push est cense corriger.
+            tag: `commande-${kitchenId}`,
+            url,
+            slug: tenantSlug,
+          },
+          { membres },
+        );
+      }
     } catch (erreurPush) {
       // Une commande ne doit jamais dependre d'une notification.
       logger.error('Envoi push de nouvelle commande impossible', erreurPush, {

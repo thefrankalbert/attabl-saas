@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Volume2, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useKitchenData } from '@/hooks/useKitchenData';
+import { useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import { Button } from '@/components/ui/button';
@@ -18,12 +19,15 @@ interface KitchenClientProps {
   tenantId: string;
   tenantName?: string;
   barDisplayEnabled?: boolean;
+  /** Version servie avec la page (APP_VERSION) : rechargement automatique. */
+  appVersion?: string;
 }
 
 export default function KitchenClient({
   tenantId,
   tenantName,
   barDisplayEnabled = false,
+  appVersion,
 }: KitchenClientProps) {
   const t = useTranslations('kitchen');
   const tc = useTranslations('common');
@@ -70,6 +74,9 @@ export default function KitchenClient({
     barDisplayEnabled,
     zoneFilter,
   });
+
+  // Nouvelle version servie : l'ecran se recharge seul, hors geste en cours.
+  useKitchenAutoReload(appVersion, kitchen.isBusy);
 
   // -- Sound unlock interstitial (browser blocks audio until user gesture) --
   // SSR default is false; sessionStorage is hydrated post-mount.

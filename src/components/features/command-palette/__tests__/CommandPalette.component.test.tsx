@@ -134,7 +134,7 @@ describe('CommandPalette', () => {
   // Chef par defaut: la palette lisait l'ancienne matrice et lui proposait
   // "Nouvelle commande" et "Rapports", deux refus serveur. Il garde "Ajouter un
   // plat" (menu.edit).
-  it('follows the effective permissions of a chef (no order, no reports, no settings)', async () => {
+  it('follows the effective permissions of a chef (no order, reports of the menu only, no settings)', async () => {
     renderPalette('chef');
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
 
@@ -143,12 +143,28 @@ describe('CommandPalette', () => {
     });
     expect(screen.queryByText('newOrder')).not.toBeInTheDocument();
     expect(screen.getByText('addDish')).toBeInTheDocument();
-    expect(screen.queryByText('navReports')).not.toBeInTheDocument();
+    // Lot 2 : reports.menu ouvre Rapports au chef.
+    expect(screen.getByText('navReports')).toBeInTheDocument();
     expect(screen.queryByText('navPos')).not.toBeInTheDocument();
     expect(screen.queryByText('settings')).not.toBeInTheDocument();
     expect(screen.queryByText('users')).not.toBeInTheDocument();
     // Ce que ses permissions ouvrent reste propose.
     expect(screen.getByText('navInventory')).toBeInTheDocument();
+  });
+
+  it('temoin: le cuisinier (sans reports.menu) ne voit pas Rapports, le gerant oui', async () => {
+    const cook = renderPalette('cook');
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    await waitFor(() => {
+      expect(screen.getByText('navDashboard')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('navReports')).not.toBeInTheDocument();
+    cook.unmount();
+    renderPalette('manager');
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    await waitFor(() => {
+      expect(screen.getByText('navReports')).toBeInTheDocument();
+    });
   });
 
   // Annonces = settings.edit, coupons = orders.discount: chaque route suit SON droit.

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { useDashboardData } from '@/hooks/useDashboardData';
@@ -12,6 +13,8 @@ import { formatCurrencyMinor, fromMinorUnits } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { moneyReadLevel } from '@/lib/auth/money-read-level';
+import { Button } from '@/components/ui/button';
 import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
@@ -58,8 +61,11 @@ export default function DashboardClient(props: DashboardClientProps) {
     ...props,
     range,
   });
-  const { can } = usePermissions();
+  const { can, levels } = usePermissions();
   const showFin = can('reports.money');
+  // Lot 2 : ce que le membre lit des commandes decide de ce que l'accueil montre.
+  const level = moneyReadLevel(levels);
+  const readsOrders = level === 'L1' || level === 'L1c';
 
   // null on the server and during hydration, then the real minute (see hook).
   const nowMs = useMinuteClock();
@@ -101,7 +107,7 @@ export default function DashboardClient(props: DashboardClientProps) {
 
     const tablesTotal = activeTablesTotal || activeCards;
 
-    return [
+    const cards: SectionCardData[] = [
       {
         desc: t('revenueToday'),
         value: showFin ? fmtMoney(revenueToday) : '•••',
@@ -117,7 +123,13 @@ export default function DashboardClient(props: DashboardClientProps) {
             : t('pageSubtitle'),
       },
       {
-        desc: t('ordersToday'),
+        // Salle sans caisse : SES commandes. Cuisine : les tickets a preparer.
+        desc:
+          level === 'L2'
+            ? t('myOrdersToday')
+            : level === 'L3'
+              ? t('kitchenTicketsNow')
+              : t('ordersToday'),
         value: String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
@@ -153,12 +165,15 @@ export default function DashboardClient(props: DashboardClientProps) {
         line2: t('kpiTablesFoot', { used: activeTablesUsed, total: tablesTotal }),
       },
     ];
+    // Cuisine et membre sans droit ne lisent pas l'occupation des tables.
+    return level === 'L3' || level === 'L4' ? cards.slice(0, 3) : cards;
   }, [
     t,
     locale,
     currency,
     currencySymbol,
     showFin,
+    level,
     revenueToday,
     ordersToday,
     activeCards,
@@ -221,15 +236,30 @@ export default function DashboardClient(props: DashboardClientProps) {
 
       {/* Live orders - tablet: second; desktop: full-height left column */}
       <div className="order-2 min-w-0 px-3 sm:px-5 xl:col-start-1 xl:row-start-1 xl:row-span-2">
-        <OrdersTable
-          orders={recentOrders}
-          totalCount={recentOrdersTotal}
-          formatValue={fmtF}
-          locale={locale}
-          adminBase={adminBase}
-          nowMs={nowMs}
-          onStatusChange={handleStatusChange}
-        />
+        {readsOrders ? (
+          <OrdersTable
+            orders={recentOrders}
+            totalCount={recentOrdersTotal}
+            formatValue={fmtF}
+            locale={locale}
+            adminBase={adminBase}
+            nowMs={nowMs}
+            onStatusChange={handleStatusChange}
+          />
+        ) : level === 'L4' ? null : (
+          // Sans lecture des commandes du restaurant : pas de liste amputee,
+          // un renvoi vers l'ecran ou le membre travaille.
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+            <p className="text-sm text-[var(--muted-foreground)]">
+              {t(level === 'L3' ? 'dashKitchenHint' : 'dashFloorHint')}
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-3">
+              <Link href={`${adminBase}${level === 'L3' ? '/kitchen' : '/orders'}`}>
+                {t(level === 'L3' ? 'dashKitchenCta' : 'dashFloorCta')}
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Revenue chart - tablet: last; desktop: bottom-right. Money: hidden like

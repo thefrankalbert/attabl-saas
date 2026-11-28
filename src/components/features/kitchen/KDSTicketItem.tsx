@@ -2,13 +2,13 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import type { OrderItem, ItemStatus } from '@/types/admin.types';
+import type { KitchenOrderItem, ItemStatus } from '@/types/admin.types';
 
 interface KDSTicketItemProps {
-  item: OrderItem;
+  item: KitchenOrderItem;
   orderId: string;
   expanded: boolean;
-  items: OrderItem[];
+  items: KitchenOrderItem[];
   onUpdateItemStatus?: (
     orderId: string,
     itemId: string,

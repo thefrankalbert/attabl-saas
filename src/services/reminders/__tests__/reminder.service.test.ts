@@ -226,3 +226,117 @@ describe('createReminderService.tick, rappels a heure fixe', () => {
     expect(sendGroup.mock.calls.filter(([g]) => g.rule === 'weekly_coach')).toEqual([]);
   });
 });
+
+describe('createReminderService.tick, resolution des rappels de service', () => {
+  /** Fausse base dediee: lignes de rappels ouverts, commandes filtrees par `.in(colonne, lot)`. */
+  function dbRappels(reminders: Row[], orders: Row[]) {
+    const lookups: string[] = [];
+    const resolved: string[] = [];
+    const client = {
+      from(table: string) {
+        let rows: Row[] = table === 'tenants' ? [tenantRow(1)] : [];
+        if (table === 'reminders') rows = reminders;
+        if (table === 'orders') rows = orders;
+        let stale = false;
+        let orderLookup = false;
+        const chain: Record<string, unknown> = {};
+        for (const m of ['select', 'eq', 'is', 'neq', 'not', 'gte', 'order'])
+          chain[m] = () => chain;
+        chain.lt = () => ((stale = true), chain);
+        chain.update = () => ({
+          in: async (_c: string, ids: string[]) => (resolved.push(...ids), { error: null }),
+        });
+        chain.in = (column: string, values: unknown[]) => {
+          if (table === 'orders') {
+            lookups.push(column);
+            if (column === 'kitchen_id') {
+              orderLookup = true;
+              rows = rows.filter((r) => values.includes(r.kitchen_id));
+            }
+          }
+          return chain;
+        };
+        chain.then = (ok: (v: unknown) => unknown) =>
+          Promise.resolve({
+            // Les chargements de faits (colonne tenant_id) et le menage "trop vieux" ne rendent rien.
+            data: (table === 'orders' && !orderLookup) || stale ? [] : rows,
+            error: null,
+          }).then(ok);
+        return chain;
+      },
+    } as unknown as SupabaseClient;
+    return { client, lookups, resolved };
+  }
+
+  const ouvert = (subject_key: string, rule = 'order_not_started'): Row => ({
+    id: 'r1',
+    rule,
+    subject_key,
+    notification_id: null,
+  });
+
+  beforeEach(() => {
+    sendGroup.mockReset().mockResolvedValue(true);
+    recipientsAlreadySent.mockReset().mockResolvedValue(new Set());
+    loadStockFacts.mockReset().mockResolvedValue({ outOfStock: [], low: [], hiddenDishes: [] });
+    loadCoachFacts.mockReset();
+    coachWindow.current = null;
+  });
+
+  it('retrouve la commande par kitchen_id: servie, le rappel est regle', async () => {
+    const { client, lookups, resolved } = dbRappels(
+      [ouvert('k1')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'served', ready_at: null }],
+    );
+    const report = await createReminderService(client, { push }).tick(NOW);
+
+    expect(report.resolved).toBe(1);
+    expect(resolved).toEqual(['r1']);
+    expect(lookups).toContain('kitchen_id');
+    expect(lookups).not.toContain('id');
+  });
+
+  it('temoin: la commande est toujours en attente, le rappel reste ouvert', async () => {
+    const { client, resolved } = dbRappels(
+      [ouvert('k1')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'pending', ready_at: null }],
+    );
+    const report = await createReminderService(client, { push }).tick(NOW);
+
+    expect(report.resolved).toBe(0);
+    expect(resolved).toEqual([]);
+  });
+
+  it('une ancienne cle batie sur orders.id ne trouve rien: elle est reglee, meme commande en attente', async () => {
+    const { client, resolved } = dbRappels(
+      [ouvert('order-secret-1')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'pending', ready_at: null }],
+    );
+    const report = await createReminderService(client, { push }).tick(NOW);
+
+    expect(report.resolved).toBe(1);
+    expect(resolved).toEqual(['r1']);
+  });
+
+  it('prete: la cle kitchen_id@ready_at reste ouverte tant que ready_at est inchange, sinon reglee', async () => {
+    const pret = '2026-11-24T07:50:00.000Z';
+    const garde = dbRappels(
+      [ouvert(`k1@${pret}`, 'order_ready_not_served')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'ready', ready_at: pret }],
+    );
+    expect((await createReminderService(garde.client, { push }).tick(NOW)).resolved).toBe(0);
+
+    const renvoyee = dbRappels(
+      [ouvert(`k1@${pret}`, 'order_ready_not_served')],
+      [
+        {
+          id: 'order-secret-1',
+          kitchen_id: 'k1',
+          status: 'ready',
+          ready_at: '2026-11-24T07:55:00.000Z',
+        },
+      ],
+    );
+    expect((await createReminderService(renvoyee.client, { push }).tick(NOW)).resolved).toBe(1);
+  });
+});

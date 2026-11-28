@@ -34,9 +34,11 @@ export function TopProductsCard({ topItems, fmt }: TopProductsCardProps) {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-bold text-app-text tabular-nums shrink-0 ml-2">
-              {fmt(item.revenue)}
-            </span>
+            {item.revenue !== null && (
+              <span className="text-xs font-bold text-app-text tabular-nums shrink-0 ml-2">
+                {fmt(item.revenue)}
+              </span>
+            )}
           </div>
         ))}
         {topItems.length === 0 && (

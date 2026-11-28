@@ -39,7 +39,13 @@ describe('createOrderReadyService.notifyReady', () => {
     vi.clearAllMocks();
     filters = {};
     rows = {
-      orders: { order_number: 'CMD-7', table_number: '4', server_id: 'srv-1', table_id: 'tb-1' },
+      orders: {
+        kitchen_id: 'k-7',
+        order_number: 'CMD-7',
+        table_number: '4',
+        server_id: 'srv-1',
+        table_id: 'tb-1',
+      },
       table_assignments: { server_id: 'srv-2' },
       tenants: { slug: 'mon-resto' },
     };
@@ -54,10 +60,20 @@ describe('createOrderReadyService.notifyReady', () => {
     expect(dest).toEqual({ membres: ['srv-1', 'srv-2'] });
     expect(charge).toMatchObject({
       titre: 'Commande prête - Table 4',
-      tag: 'prete-o-1',
+      tag: 'prete-k-7',
       url: '/service',
       slug: 'mon-resto',
     });
+  });
+
+  it('the tag carries the kitchen id and NEVER orders.id; another order gets another tag', async () => {
+    await createOrderReadyService(fakeDb()).notifyReady(T, 'o-1');
+    rows.orders = { ...rows.orders, kitchen_id: 'k-8' };
+    await createOrderReadyService(fakeDb()).notifyReady(T, 'o-2');
+
+    const tags = envoyer.mock.calls.map((a) => a[1].tag);
+    expect(tags).toEqual(['prete-k-7', 'prete-k-8']);
+    expect(JSON.stringify(envoyer.mock.calls)).not.toMatch(/o-1|o-2/);
   });
 
   it('scopes every lookup to the tenant and only the ACTIVE assignment', async () => {
@@ -75,14 +91,26 @@ describe('createOrderReadyService.notifyReady', () => {
   });
 
   it('customer QR order (no taker, no table server): no push at all', async () => {
-    rows.orders = { order_number: 'CMD-8', table_number: '2', server_id: null, table_id: 'tb-2' };
+    rows.orders = {
+      kitchen_id: 'k-8',
+      order_number: 'CMD-8',
+      table_number: '2',
+      server_id: null,
+      table_id: 'tb-2',
+    };
     rows.table_assignments = null;
     await createOrderReadyService(fakeDb()).notifyReady(T, 'o-2');
     expect(envoyer).not.toHaveBeenCalled();
   });
 
   it('order without table: title shows the order number', async () => {
-    rows.orders = { order_number: 'CMD-9', table_number: null, server_id: 'srv-1', table_id: null };
+    rows.orders = {
+      kitchen_id: 'k-9',
+      order_number: 'CMD-9',
+      table_number: null,
+      server_id: 'srv-1',
+      table_id: null,
+    };
     await createOrderReadyService(fakeDb()).notifyReady(T, 'o-3');
     expect(envoyer.mock.calls[0][1].titre).toBe('Commande prête - CMD-9');
   });

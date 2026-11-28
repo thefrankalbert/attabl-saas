@@ -186,18 +186,20 @@ export function createReminderService(supabase: SupabaseClient, deps: { push: Se
     });
     if (!open.length) return 0;
 
-    // Sujet = "<id commande>" ou "<id commande>@<ready_at>" (un nouveau passage a
-    // "prete" est un nouveau sujet: l'ancien rappel est alors regle).
+    // Sujet = "<id de cuisine>" ou "<id de cuisine>@<ready_at>" (un nouveau
+    // passage a "prete" est un nouveau sujet: l'ancien rappel est alors regle).
+    // L'identifiant est `orders.kitchen_id`, jamais `orders.id` (lot 2, N1). Une
+    // ancienne cle sur `orders.id` ne trouve rien ici : elle est reglee.
     const orderIds = [...new Set(open.map((r) => (r.subject_key as string).split('@')[0]))];
     const orders = await inBatches(orderIds, async (batch) => {
       const { data, error: oErr } = await supabase
         .from('orders')
-        .select('id, status, ready_at')
-        .in('id', batch);
+        .select('kitchen_id, status, ready_at')
+        .in('kitchen_id', batch);
       if (oErr) throw oErr;
       return data ?? [];
     });
-    const byId = new Map(orders.map((o) => [o.id as string, o]));
+    const byId = new Map(orders.map((o) => [o.kitchen_id as string, o]));
 
     const settled = open.filter((r) => {
       const [id, readyAt] = (r.subject_key as string).split('@');
@@ -286,7 +288,9 @@ export function createReminderService(supabase: SupabaseClient, deps: { push: Se
           inBatches(ctx.ids, async (batch) => {
             const { data, error } = await supabase
               .from('orders')
-              .select('id, tenant_id, ready_at, server_id, table_id, table_number, order_number')
+              .select(
+                'kitchen_id, tenant_id, ready_at, server_id, table_id, table_number, order_number',
+              )
               .in('tenant_id', batch)
               .eq('status', 'ready')
               .gte('ready_at', live);
@@ -296,7 +300,7 @@ export function createReminderService(supabase: SupabaseClient, deps: { push: Se
           inBatches(ctx.ids, async (batch) => {
             const { data, error } = await supabase
               .from('orders')
-              .select('id, tenant_id, created_at, table_number, order_number')
+              .select('kitchen_id, tenant_id, created_at, table_number, order_number')
               .in('tenant_id', batch)
               .in('status', ['pending', 'confirmed'])
               .gte('created_at', live);

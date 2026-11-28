@@ -7,7 +7,8 @@ interface TrackedClientItemRow {
   item_name: string;
   item_name_en?: string | null;
   quantity: number;
-  price_at_order: number;
+  /** NULL plus de 24 heures apres la commande (lot 2 des roles, C.8). */
+  price_at_order: number | null;
   menu_item_id?: string | null;
   image_url?: string | null;
   modifiers?: unknown;
@@ -18,7 +19,8 @@ export interface TrackedClientRow {
   id: string;
   order_number: string;
   status: string;
-  total: number;
+  /** NULL plus de 24 heures apres la commande (lot 2 des roles, C.8). */
+  total: number | null;
   tip_amount: number | null;
   table_number: string | null;
   created_at: string;
@@ -43,6 +45,11 @@ export interface OrderRecord {
   status: string;
   total: number;
   tip_amount: number;
+  /**
+   * Vrai quand la base n'a pas rendu les montants (commande de plus de 24
+   * heures) : l'ecran montre les plats sans prix, jamais un "0".
+   */
+  amountsHidden: boolean;
   table_number: string | null;
   items: OrderItem[];
   created_at: string;

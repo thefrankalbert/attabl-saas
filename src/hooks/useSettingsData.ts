@@ -46,6 +46,8 @@ function createSettingsSchema(messages: { nameMinLength: string; invalidColor: s
     enableCoupons: z.boolean().optional(),
     // KDS
     barDisplayEnabled: z.boolean().optional(),
+    // Journee de service (heure locale, 0 a 23)
+    serviceDayStartHour: z.number().int().min(0).max(23).optional(),
     // Idle timeout
     idleTimeoutMinutes: z.number().int().min(5).max(120).nullable().optional(),
     screenLockMode: z.enum(['overlay', 'password']).optional(),
@@ -82,6 +84,7 @@ export interface SettingsTenant {
   service_charge_rate?: number;
   enable_coupons?: boolean;
   bar_display_enabled?: boolean;
+  service_day_start_hour?: number;
   idle_timeout_minutes?: number | null;
   screen_lock_mode?: 'overlay' | 'password';
   opening_hours?: OpeningHoursMap | null;
@@ -146,6 +149,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       serviceChargeRate: tenant.service_charge_rate ?? 0,
       enableCoupons: tenant.enable_coupons ?? false,
       barDisplayEnabled: tenant.bar_display_enabled ?? false,
+      serviceDayStartHour: tenant.service_day_start_hour ?? 6,
       // null = idle lock disabled; preserve it instead of silently re-enabling
       idleTimeoutMinutes: tenant.idle_timeout_minutes ?? null,
       screenLockMode: tenant.screen_lock_mode ?? 'overlay',
@@ -226,6 +230,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('enableCoupons', data.enableCoupons ? 'true' : 'false');
       // KDS
       formData.append('barDisplayEnabled', data.barDisplayEnabled ? 'true' : 'false');
+      formData.append('serviceDayStartHour', String(data.serviceDayStartHour ?? 6));
       // Idle timeout - empty string means "disabled" (null); always sent so a
       // full save persists the disabled state instead of leaving it untouched.
       formData.append(

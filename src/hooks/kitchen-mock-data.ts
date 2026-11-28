@@ -1,10 +1,10 @@
-import type { Order } from '@/types/admin.types';
+import type { KitchenOrder } from '@/types/admin.types';
 
 /**
  * Rich mock data for KDS demo mode.
  * Displayed when no real orders exist or when demo toggle is on.
  */
-export const MOCK_ORDERS: Order[] = [
+export const MOCK_ORDERS: KitchenOrder[] = [
   {
     id: 'mock-1',
     order_number: '047',
@@ -12,14 +12,12 @@ export const MOCK_ORDERS: Order[] = [
     status: 'pending',
     service_type: 'dine_in',
     created_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
-    total_price: 28500,
     notes: 'Allergie aux noix \u2014 table VIP',
     items: [
       {
         id: 'm1',
         name: 'Tartare de Saumon',
         quantity: 2,
-        price: 6500,
         item_status: 'pending',
         course: 'appetizer',
       },
@@ -27,17 +25,15 @@ export const MOCK_ORDERS: Order[] = [
         id: 'm2',
         name: 'Entrecôte Grillée',
         quantity: 1,
-        price: 9500,
         item_status: 'pending',
         course: 'main',
         notes: 'Cuisson saignante',
-        modifiers: [{ name: 'Sauce béarnaise', price: 500 }],
+        modifiers: [{ name: 'Sauce béarnaise' }],
       },
       {
         id: 'm3',
         name: 'Risotto Truffe',
         quantity: 1,
-        price: 8500,
         item_status: 'pending',
         course: 'main',
       },
@@ -45,7 +41,6 @@ export const MOCK_ORDERS: Order[] = [
         id: 'm4',
         name: 'Frites Maison',
         quantity: 2,
-        price: 1750,
         item_status: 'pending',
         course: 'main',
       },
@@ -59,13 +54,11 @@ export const MOCK_ORDERS: Order[] = [
     status: 'preparing',
     service_type: 'dine_in',
     created_at: new Date(Date.now() - 14 * 60 * 1000).toISOString(),
-    total_price: 18000,
     items: [
       {
         id: 'm5',
         name: 'Pizza Margherita',
         quantity: 1,
-        price: 8000,
         item_status: 'preparing',
         course: 'main',
         customer_notes: 'Sans olives, extra mozzarella',
@@ -74,7 +67,6 @@ export const MOCK_ORDERS: Order[] = [
         id: 'm6',
         name: 'Tiramisu',
         quantity: 2,
-        price: 5000,
         item_status: 'pending',
         course: 'dessert',
       },
@@ -88,13 +80,11 @@ export const MOCK_ORDERS: Order[] = [
     status: 'preparing',
     service_type: 'takeaway',
     created_at: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
-    total_price: 12000,
     items: [
       {
         id: 'm9',
         name: 'Burger Classic',
         quantity: 2,
-        price: 4500,
         item_status: 'ready',
         course: 'main',
       },
@@ -102,7 +92,6 @@ export const MOCK_ORDERS: Order[] = [
         id: 'm10',
         name: 'Onion Rings',
         quantity: 1,
-        price: 3000,
         item_status: 'preparing',
         course: 'main',
       },
@@ -117,13 +106,11 @@ export const MOCK_ORDERS: Order[] = [
     service_type: 'room_service',
     room_number: '304',
     created_at: new Date(Date.now() - 22 * 60 * 1000).toISOString(),
-    total_price: 14500,
     items: [
       {
         id: 'm7',
         name: 'Salade César',
         quantity: 1,
-        price: 4500,
         item_status: 'ready',
         course: 'appetizer',
       },
@@ -131,7 +118,6 @@ export const MOCK_ORDERS: Order[] = [
         id: 'm8',
         name: 'Fondant Chocolat',
         quantity: 2,
-        price: 5000,
         item_status: 'ready',
         course: 'dessert',
       },

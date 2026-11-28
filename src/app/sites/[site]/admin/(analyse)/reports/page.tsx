@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import ReportsClient from '@/components/admin/ReportsClient';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
+import { REPORTS_VIEW } from '@/lib/admin-roles';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
 import { canAccessFeature } from '@/lib/plans/features';
 import { resolveTenantTimezone } from '@/lib/timezones';
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ReportsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  await requireAdminPermission(site, 'reports.money');
+  await requireAdminPermission(site, REPORTS_VIEW);
   const headersList = await headers();
   const tenantSlug = headersList.get('x-tenant-slug') || site;
 
@@ -28,7 +29,7 @@ export default async function ReportsPage({ params }: { params: Promise<{ site: 
   }
 
   // L'acces est decide UNE fois, par requireAdminPermission ci-dessus: session,
-  // appartenance active, puis droit `reports.money` avec les surcharges du
+  // appartenance active, puis droit `reports.money` ou `reports.menu` avec les surcharges du
   // proprietaire. Une seconde liste de roles ecrite en dur refusait ici le
   // caissier a qui le proprietaire avait donne ce droit: le lien Rapports
   // apparaissait dans son menu et menait a un refus (audit 2026-11-10, C-071).

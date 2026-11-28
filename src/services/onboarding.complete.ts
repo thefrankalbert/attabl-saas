@@ -10,6 +10,7 @@ import {
   type EstablishmentDetails,
 } from '@/lib/validations/establishment-details.schema';
 import type { OnboardingCompleteData, MenuItem } from './onboarding.types';
+import { resolveTenantTimezone } from '@/lib/timezones';
 
 /** Name of the QR design created from the onboarding choice. */
 const ONBOARDING_QR_DESIGN_NAME = 'Mon QR';
@@ -167,6 +168,11 @@ async function runLaunch(
     address: data.address,
     city: data.city,
     country: data.country,
+    // Le fuseau suit le pays dans la meme ecriture (lot 2 des roles, V2). Pays
+    // absent de la saisie : il n'est pas ecrit, le fuseau non plus.
+    ...(data.country !== undefined && {
+      timezone: resolveTenantTimezone({ country: data.country }),
+    }),
     phone: data.phone,
     table_count: effectiveTableCount(data),
     logo_url: data.logoUrl,

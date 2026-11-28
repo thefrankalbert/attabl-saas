@@ -1537,6 +1537,7 @@ export type Database = {
           menu_item_id: string;
           modifiers: Json | null;
           order_id: string;
+          order_kitchen_id: string;
           preparation_zone: string;
           price_at_order: number;
           quantity: number;
@@ -1557,6 +1558,7 @@ export type Database = {
           menu_item_id: string;
           modifiers?: Json | null;
           order_id: string;
+          order_kitchen_id: string;
           preparation_zone?: string;
           price_at_order: number;
           quantity?: number;
@@ -1577,6 +1579,7 @@ export type Database = {
           menu_item_id?: string;
           modifiers?: Json | null;
           order_id?: string;
+          order_kitchen_id?: string;
           preparation_zone?: string;
           price_at_order?: number;
           quantity?: number;
@@ -1715,6 +1718,7 @@ export type Database = {
       orders: {
         Row: {
           assigned_to: string | null;
+          caisse_at: string | null;
           cashier_id: string | null;
           client_request_id: string | null;
           comp_amount: number | null;
@@ -1733,6 +1737,7 @@ export type Database = {
           house_account_id: string | null;
           id: string;
           is_comp: boolean;
+          kitchen_id: string;
           notes: string | null;
           orange_money_notif_token: string | null;
           orange_money_pay_token: string | null;
@@ -1763,6 +1768,7 @@ export type Database = {
         };
         Insert: {
           assigned_to?: string | null;
+          caisse_at?: string | null;
           cashier_id?: string | null;
           client_request_id?: string | null;
           comp_amount?: number | null;
@@ -1781,6 +1787,7 @@ export type Database = {
           house_account_id?: string | null;
           id?: string;
           is_comp?: boolean;
+          kitchen_id?: string;
           notes?: string | null;
           orange_money_notif_token?: string | null;
           orange_money_pay_token?: string | null;
@@ -1811,6 +1818,7 @@ export type Database = {
         };
         Update: {
           assigned_to?: string | null;
+          caisse_at?: string | null;
           cashier_id?: string | null;
           client_request_id?: string | null;
           comp_amount?: number | null;
@@ -1829,6 +1837,7 @@ export type Database = {
           house_account_id?: string | null;
           id?: string;
           is_comp?: boolean;
+          kitchen_id?: string;
           notes?: string | null;
           orange_money_notif_token?: string | null;
           orange_money_pay_token?: string | null;
@@ -2979,6 +2988,7 @@ export type Database = {
           screen_lock_mode: string | null;
           secondary_color: string | null;
           service_charge_rate: number | null;
+          service_day_start_hour: number;
           slug: string;
           stripe_customer_id: string | null;
           stripe_subscription_id: string | null;
@@ -2992,6 +3002,7 @@ export type Database = {
           suspended_by: string | null;
           table_count: number | null;
           tax_rate: number | null;
+          timezone: string;
           trial_ends_at: string | null;
           updated_at: string;
         };
@@ -3040,6 +3051,7 @@ export type Database = {
           screen_lock_mode?: string | null;
           secondary_color?: string | null;
           service_charge_rate?: number | null;
+          service_day_start_hour?: number;
           slug: string;
           stripe_customer_id?: string | null;
           stripe_subscription_id?: string | null;
@@ -3053,6 +3065,7 @@ export type Database = {
           suspended_by?: string | null;
           table_count?: number | null;
           tax_rate?: number | null;
+          timezone?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
         };
@@ -3101,6 +3114,7 @@ export type Database = {
           screen_lock_mode?: string | null;
           secondary_color?: string | null;
           service_charge_rate?: number | null;
+          service_day_start_hour?: number;
           slug?: string;
           stripe_customer_id?: string | null;
           stripe_subscription_id?: string | null;
@@ -3114,6 +3128,7 @@ export type Database = {
           suspended_by?: string | null;
           table_count?: number | null;
           tax_rate?: number | null;
+          timezone?: string;
           trial_ends_at?: string | null;
           updated_at?: string;
         };
@@ -3356,7 +3371,176 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      kitchen_order_items: {
+        Row: {
+          course: string | null;
+          created_at: string | null;
+          customer_notes: string | null;
+          fired_at: string | null;
+          held: boolean | null;
+          id: string | null;
+          item_name: string | null;
+          item_name_en: string | null;
+          item_status: string | null;
+          menu_item_id: string | null;
+          modifiers: Json | null;
+          order_id: string | null;
+          preparation_zone: string | null;
+          quantity: number | null;
+          selected_option: Json | null;
+          selected_variant: Json | null;
+          tenant_id: string | null;
+        };
+        Insert: {
+          course?: string | null;
+          created_at?: string | null;
+          customer_notes?: string | null;
+          fired_at?: string | null;
+          held?: boolean | null;
+          id?: string | null;
+          item_name?: string | null;
+          item_name_en?: string | null;
+          item_status?: string | null;
+          menu_item_id?: string | null;
+          modifiers?: never;
+          order_id?: string | null;
+          preparation_zone?: string | null;
+          quantity?: number | null;
+          selected_option?: never;
+          selected_variant?: never;
+          tenant_id?: string | null;
+        };
+        Update: {
+          course?: string | null;
+          created_at?: string | null;
+          customer_notes?: string | null;
+          fired_at?: string | null;
+          held?: boolean | null;
+          id?: string | null;
+          item_name?: string | null;
+          item_name_en?: string | null;
+          item_status?: string | null;
+          menu_item_id?: string | null;
+          modifiers?: never;
+          order_id?: string | null;
+          preparation_zone?: string | null;
+          quantity?: number | null;
+          selected_option?: never;
+          selected_variant?: never;
+          tenant_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_items_menu_item_id_fkey';
+            columns: ['menu_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'menu_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_items_tenant_id_fkey';
+            columns: ['tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenants';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      kitchen_orders: {
+        Row: {
+          completed_at: string | null;
+          created_at: string | null;
+          customer_name: string | null;
+          id: string | null;
+          notes: string | null;
+          order_number: string | null;
+          preparation_zone: string | null;
+          ready_at: string | null;
+          room_number: string | null;
+          served_at: string | null;
+          server_id: string | null;
+          server_name: string | null;
+          service_type: string | null;
+          status: string | null;
+          table_id: string | null;
+          table_number: string | null;
+          tenant_id: string | null;
+          updated_at: string | null;
+          venue_id: string | null;
+        };
+        Insert: {
+          completed_at?: string | null;
+          created_at?: string | null;
+          customer_name?: string | null;
+          id?: string | null;
+          notes?: string | null;
+          order_number?: string | null;
+          preparation_zone?: string | null;
+          ready_at?: string | null;
+          room_number?: string | null;
+          served_at?: string | null;
+          server_id?: string | null;
+          server_name?: never;
+          service_type?: string | null;
+          status?: string | null;
+          table_id?: string | null;
+          table_number?: string | null;
+          tenant_id?: string | null;
+          updated_at?: string | null;
+          venue_id?: string | null;
+        };
+        Update: {
+          completed_at?: string | null;
+          created_at?: string | null;
+          customer_name?: string | null;
+          id?: string | null;
+          notes?: string | null;
+          order_number?: string | null;
+          preparation_zone?: string | null;
+          ready_at?: string | null;
+          room_number?: string | null;
+          served_at?: string | null;
+          server_id?: string | null;
+          server_name?: never;
+          service_type?: string | null;
+          status?: string | null;
+          table_id?: string | null;
+          table_number?: string | null;
+          tenant_id?: string | null;
+          updated_at?: string | null;
+          venue_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_server_id_fkey';
+            columns: ['server_id'];
+            isOneToOne: false;
+            referencedRelation: 'admin_users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_table_id_fkey';
+            columns: ['table_id'];
+            isOneToOne: false;
+            referencedRelation: 'tables';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_tenant_id_fkey';
+            columns: ['tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_venue_id_fkey';
+            columns: ['venue_id'];
+            isOneToOne: false;
+            referencedRelation: 'venues';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Functions: {
       accept_invitation_membership: {
@@ -3404,11 +3588,19 @@ export type Database = {
         Args: { p_tenant_id: string };
         Returns: undefined;
       };
+      assert_tenant_business_reports_menu: {
+        Args: { p_tenant_id: string };
+        Returns: undefined;
+      };
       assert_tenant_member: {
         Args: { p_tenant_id: string };
         Returns: undefined;
       };
       assert_tenant_reports: {
+        Args: { p_tenant_id: string };
+        Returns: undefined;
+      };
+      assert_tenant_reports_menu: {
         Args: { p_tenant_id: string };
         Returns: undefined;
       };
@@ -3581,9 +3773,11 @@ export type Database = {
         Args: { p_end_date: string; p_start_date: string; p_tenant_id: string };
         Returns: {
           cost_complete: boolean;
+          food_cost_pct: number;
           has_recipe: boolean;
           item_id: string;
           item_name: string;
+          margin_pct: number;
           quantity_sold: number;
           revenue: number;
           unit_cost: number;
@@ -3609,6 +3803,15 @@ export type Database = {
         }[];
       };
       get_my_inventory_tenant_ids: { Args: never; Returns: string[] };
+      get_my_sales: {
+        Args: { p_end: string; p_start: string; p_tenant_id: string };
+        Returns: {
+          montant: number;
+          moyen: string;
+          nature: string;
+          nombre: number;
+        }[];
+      };
       get_my_tenant_ids: { Args: never; Returns: string[] };
       get_my_tenant_ids_array: { Args: never; Returns: string[] };
       get_order_summary: {
@@ -3695,6 +3898,7 @@ export type Database = {
           tips: number;
         }[];
       };
+      get_service_day_start: { Args: { p_tenant_id: string }; Returns: string };
       get_staff_stock_report: {
         Args: { p_end: string; p_start: string; p_tenant_id: string };
         Returns: {

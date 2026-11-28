@@ -2,10 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import type { Order } from '@/types/admin.types';
+import type { KitchenOrder } from '@/types/admin.types';
 
 interface KDSTicketHeaderProps {
-  order: Order;
+  order: KitchenOrder;
   shortOrderNumber: string | undefined;
   dueTimeStr: string;
   serverName: string | undefined;

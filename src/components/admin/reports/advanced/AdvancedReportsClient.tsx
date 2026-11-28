@@ -8,6 +8,7 @@ import { PeriodPills } from '@/components/admin/reports/PeriodPills';
 import { Button } from '@/components/ui/button';
 import { useAdvancedReports } from '@/hooks/queries/useAdvancedReports';
 import { useSessionState } from '@/hooks/useSessionState';
+import { usePermissions } from '@/hooks/usePermissions';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 import type { Period } from '@/components/admin/reports/reports.types';
@@ -38,7 +39,17 @@ export default function AdvancedReportsClient({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const { data, isLoading, error, refetch } = useAdvancedReports(tenantId, period, timezone);
+  // Lot 2, decision 6 : avec `reports.menu` seul, quantites et pourcentages
+  // par plat, pertes en quantite. Aucun montant en monnaie.
+  const { can } = usePermissions();
+  const withMoney = can('reports.money');
+
+  const { data, isLoading, error, refetch } = useAdvancedReports(
+    tenantId,
+    period,
+    timezone,
+    withMoney,
+  );
 
   return (
     <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
@@ -52,7 +63,7 @@ export default function AdvancedReportsClient({
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
         <div className="space-y-4">
           {/* La comparaison a ses propres periodes (semaine, mois): independante des pastilles. */}
-          <PeriodComparisonCard tenantId={tenantId} timezone={timezone} fmt={fmt} />
+          {withMoney && <PeriodComparisonCard tenantId={tenantId} timezone={timezone} fmt={fmt} />}
 
           {error ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -69,16 +80,30 @@ export default function AdvancedReportsClient({
             </div>
           ) : (
             <>
-              <SalesHeatmapCard cells={data.heatmap} fmt={fmt} />
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-1">
-                  <PaymentMethodsCard rows={data.methods} fmt={fmt} />
+              {withMoney && <SalesHeatmapCard cells={data.heatmap} fmt={fmt} />}
+              {withMoney ? (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  <div className="lg:col-span-1">
+                    <PaymentMethodsCard rows={data.methods} fmt={fmt} />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <StockLossesCard rows={data.losses} currency={currency} fmt={fmt} />
+                  </div>
                 </div>
-                <div className="lg:col-span-2">
-                  <StockLossesCard rows={data.losses} currency={currency} fmt={fmt} />
-                </div>
-              </div>
-              <DishMarginsCard rows={data.margins} currency={currency} fmt={fmt} />
+              ) : (
+                <StockLossesCard
+                  rows={data.losses}
+                  currency={currency}
+                  fmt={fmt}
+                  withMoney={false}
+                />
+              )}
+              <DishMarginsCard
+                rows={data.margins}
+                currency={currency}
+                fmt={fmt}
+                withMoney={withMoney}
+              />
             </>
           )}
         </div>

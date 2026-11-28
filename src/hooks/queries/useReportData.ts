@@ -19,7 +19,8 @@ interface TopItem {
   id: string;
   name: string;
   quantity: number;
-  revenue: number;
+  /** `null` sans `reports.money` : la base ne rend aucun montant (lot 2, decision 6). */
+  revenue: number | null;
 }
 
 interface CategoryBreakdown {
@@ -169,18 +170,66 @@ export function parseServerPerformance(data: unknown): ServerStats[] {
   );
 }
 
+const EMPTY_SUMMARY: ReportSummaryShape = { revenue: 0, orders: 0, avgBasket: 0, tips: 0 };
+
+/** get_top_items : `revenue` est NULL pour qui n'a pas `reports.money`. */
+export function parseTopItems(data: unknown): TopItem[] {
+  const rawTop = (Array.isArray(data) ? data : []) as {
+    item_id: string;
+    item_name: string;
+    quantity_sold: number;
+    revenue: number | null;
+  }[];
+  return rawTop.map((t) => ({
+    id: t.item_id,
+    name: t.item_name,
+    quantity: Number(t.quantity_sold) || 0,
+    revenue: t.revenue === null || t.revenue === undefined ? null : Number(t.revenue) || 0,
+  }));
+}
+
 /**
  * Fetch report data using Supabase RPCs.
  * Matches the queries in ReportsClient loadData().
+ *
+ * `withMoney` = le membre a `reports.money`. Sans lui (rapports de la carte,
+ * `reports.menu`), SEULE la fonction de carte `get_top_items` est appelee :
+ * aucune fonction d'argent, aucun abonnement a `orders`.
  */
-export function useReportData(tenantId: string, period: Period, timezone: string) {
+export function useReportData(
+  tenantId: string,
+  period: Period,
+  timezone: string,
+  withMoney = true,
+) {
   const queryClient = useQueryClient();
 
   const query = useQuery<ReportData>({
-    queryKey: ['report-data', tenantId, period, timezone],
+    queryKey: ['report-data', tenantId, period, timezone, withMoney],
     queryFn: async () => {
       const supabase = createClient();
       const { startDate, endDate, prevStartDate, prevEndDate } = getDateRange(period, timezone);
+
+      if (!withMoney) {
+        const { data, error } = await supabase.rpc('get_top_items', {
+          p_tenant_id: tenantId,
+          p_start_date: startDate,
+          p_end_date: endDate,
+          p_limit: 20,
+        });
+        if (error) {
+          logger.error('RPC failure in menu report data', error);
+          throw error;
+        }
+        return {
+          dailyStats: [],
+          topItems: parseTopItems(data),
+          categories: [],
+          serverStats: [],
+          summary: EMPTY_SUMMARY,
+          previousSummary: EMPTY_SUMMARY,
+        };
+      }
 
       let dailyRes, topRes, summaryRes, prevSummaryRes;
       try {
@@ -251,18 +300,7 @@ export function useReportData(tenantId: string, period: Period, timezone: string
       }));
 
       // Process top items (RPC returns: item_id, item_name, quantity_sold, revenue)
-      const rawTop = (topRes.data || []) as {
-        item_id: string;
-        item_name: string;
-        quantity_sold: number;
-        revenue: number;
-      }[];
-      const topItems = rawTop.map((t) => ({
-        id: t.item_id,
-        name: t.item_name,
-        quantity: Number(t.quantity_sold) || 0,
-        revenue: Number(t.revenue) || 0,
-      }));
+      const topItems = parseTopItems(topRes.data);
 
       // Process summary + previous period. get_order_summary is a RETURNS TABLE
       // RPC, so supabase-js returns `data` as an array of rows ([{...}]), not a
@@ -321,7 +359,7 @@ export function useReportData(tenantId: string, period: Period, timezone: string
     filter: `tenant_id=eq.${tenantId}`,
     event: '*',
     onChange: scheduleInvalidate,
-    enabled: !!tenantId,
+    enabled: !!tenantId && withMoney,
   });
 
   return query;

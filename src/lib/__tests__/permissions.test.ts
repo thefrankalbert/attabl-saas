@@ -159,7 +159,10 @@ describe('meetsRequirement', () => {
   });
 
   it('anyOf : au moins un droit entier', () => {
-    expect(meetsRequirement(cook, ORDERS_VIEW)).toBe(true); // kitchen.track
+    expect(meetsRequirement(cashier, ORDERS_VIEW)).toBe(true); // orders.pay
+    expect(meetsRequirement(manager, ORDERS_VIEW)).toBe(true);
+    // Lot 2 : kitchen.track seul n'ouvre plus la page Commandes, mais fait toujours avancer une commande.
+    expect(meetsRequirement(cook, ORDERS_VIEW)).toBe(false);
     expect(meetsRequirement(cook, ORDERS_ADVANCE)).toBe(true);
     expect(meetsRequirement(NO_LEVELS, ORDERS_VIEW)).toBe(false);
   });

@@ -15,6 +15,8 @@ interface StockLossesCardProps {
   rows: LossRow[];
   currency: CurrencyCode;
   fmt: CurrencyFormatter;
+  /** Faux : rapports de la carte, pertes en quantite seulement (aucune valeur). */
+  withMoney?: boolean;
 }
 
 type Line = LossRow & { valueMinor: number };
@@ -46,7 +48,7 @@ function CostMissingBadge() {
 }
 
 /** Pertes et gaspillage par ingredient, en quantite et en valeur. */
-export function StockLossesCard({ rows, currency, fmt }: StockLossesCardProps) {
+export function StockLossesCard({ rows, currency, fmt, withMoney = true }: StockLossesCardProps) {
   const t = useTranslations('reports.advanced');
   const tl = useTranslations('losses');
 
@@ -64,8 +66,8 @@ export function StockLossesCard({ rows, currency, fmt }: StockLossesCardProps) {
     [lines, currency],
   );
 
-  const columns = useMemo<ColumnDef<Line, unknown>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<Line, unknown>[]>(() => {
+    const all: ColumnDef<Line, unknown>[] = [
       { id: 'name', header: t('colIngredient'), cell: ({ row }) => row.original.name },
       {
         id: 'qty',
@@ -96,15 +98,15 @@ export function StockLossesCard({ rows, currency, fmt }: StockLossesCardProps) {
         header: t('colReason'),
         cell: ({ row }) => reasonLabel(tl, row.original.mainReason),
       },
-    ],
-    [t, tl, fmt],
-  );
+    ];
+    return withMoney ? all : all.filter((c) => c.id !== 'value');
+  }, [t, tl, fmt, withMoney]);
 
   return (
     <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-bold text-app-text">{t('lossesTitle')}</h3>
-        {rows.length > 0 && (
+        {withMoney && rows.length > 0 && (
           <p className="text-xs font-semibold tabular-nums text-app-text">
             {t('lossesTotal', { amount: fmt(total) })}
           </p>
@@ -119,10 +121,14 @@ export function StockLossesCard({ rows, currency, fmt }: StockLossesCardProps) {
             <div className="rounded-xl border border-app-border/60 p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-app-text">{l.name}</span>
-                <span className="flex items-center gap-2">
-                  {!l.costComplete && <CostMissingBadge />}
-                  <span className="font-bold tabular-nums text-app-text">{fmt(l.valueMinor)}</span>
-                </span>
+                {withMoney && (
+                  <span className="flex items-center gap-2">
+                    {!l.costComplete && <CostMissingBadge />}
+                    <span className="font-bold tabular-nums text-app-text">
+                      {fmt(l.valueMinor)}
+                    </span>
+                  </span>
+                )}
               </div>
               <p className="text-xs tabular-nums text-app-text-secondary">
                 {qty(l.quantity)} {unitLabel(l.unit)} - {reasonLabel(tl, l.mainReason)} -{' '}
@@ -132,7 +138,7 @@ export function StockLossesCard({ rows, currency, fmt }: StockLossesCardProps) {
           ),
         }}
       />
-      <p className="text-xs text-app-text-muted">{t('lossesHint')}</p>
+      {withMoney && <p className="text-xs text-app-text-muted">{t('lossesHint')}</p>}
     </section>
   );
 }

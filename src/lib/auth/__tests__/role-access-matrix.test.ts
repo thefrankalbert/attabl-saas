@@ -39,6 +39,12 @@ const KITCHEN: Poste[] = [...MANAGERS, 'chef', 'bartender', 'cook', 'crew', 'pro
 // Postes qui voient le stock.
 const STOCK: Poste[] = [...MANAGERS, 'chef', 'bartender', 'cook', 'crew', 'production'];
 
+// Postes qui voient leurs propres ventes (reports.own) et la page Commandes
+// (orders.take, orders.pay ou reports.money) : tous sauf les trois postes de cuisine.
+const SELLERS: Poste[] = POSTE_CODES.filter((p) => !['chef', 'cook', 'production'].includes(p));
+// Rapports (reports.money ou reports.menu) : la direction et le chef.
+const REPORTERS: Poste[] = [...MANAGERS, 'chef'];
+
 // Route gardee -> les postes admis par la matrice par defaut, ecrits a la main.
 const GATED: Array<{ path: string; allowed: Poste[] }> = [
   { path: '/users', allowed: MANAGERS }, // team.view
@@ -48,7 +54,10 @@ const GATED: Array<{ path: string; allowed: Poste[] }> = [
   { path: '/subscription', allowed: MANAGERS }, // billing.manage, niveau borne compris
   { path: '/invoices', allowed: MANAGERS },
   { path: '/audit-logs', allowed: MANAGERS }, // audit.view
-  { path: '/reports', allowed: MANAGERS }, // reports.money : pas le chef
+  { path: '/reports', allowed: REPORTERS }, // reports.money ou reports.menu : le chef y entre
+  { path: '/reports/advanced', allowed: REPORTERS },
+  { path: '/reports/venues', allowed: MANAGERS }, // reports.money seul : pas le chef
+  { path: '/my-sales', allowed: SELLERS }, // reports.own
   { path: '/inventory', allowed: STOCK },
   { path: '/inventory/counts', allowed: STOCK },
   { path: '/stock-history', allowed: STOCK },
@@ -58,7 +67,7 @@ const GATED: Array<{ path: string; allowed: Poste[] }> = [
   { path: '/pos', allowed: TAKERS }, // orders.take
   { path: '/kitchen', allowed: KITCHEN }, // kitchen.track
   { path: '/orders/house-accounts', allowed: PAYERS }, // orders.pay : pas le serveur
-  { path: '/orders', allowed: [...POSTE_CODES] }, // prendre, suivre ou encaisser : tous
+  { path: '/orders', allowed: SELLERS }, // prendre, encaisser ou lire l'argent : pas la cuisine
   { path: '/coupons', allowed: MANAGERS }, // orders.discount en entier
   { path: '/ads', allowed: MANAGERS }, // settings.edit (decision G.d)
   { path: '/announcements', allowed: MANAGERS },
@@ -86,9 +95,11 @@ describe('matrice d acces aux pages admin, par poste', () => {
     for (const { path } of GATED) expect(canAccess([], path), path).toBe(false);
   });
 
-  it('le chef ne voit ni les rapports d argent, ni les coupons, ni les publicites', () => {
+  it('le chef ouvre les rapports de la carte, mais ni les rapports par espace, ni les coupons, ni les publicites', () => {
     const reachable = GATED.filter((g) => canAccess(['chef'], g.path)).map((g) => g.path);
     expect(reachable).toEqual([
+      '/reports',
+      '/reports/advanced',
       '/inventory',
       '/inventory/counts',
       '/stock-history',
@@ -96,15 +107,28 @@ describe('matrice d acces aux pages admin, par poste', () => {
       '/recipes',
       '/suppliers',
       '/kitchen',
-      '/orders',
       '/suggestions',
     ]);
+  });
+
+  it('lot 2 : /reports ouvert au chef et ferme au cuisinier, /reports/venues ferme au chef', () => {
+    expect(canAccess(['chef'], '/reports')).toBe(true);
+    expect(canAccess(['cook'], '/reports')).toBe(false);
+    expect(canAccess(['manager'], '/reports/venues')).toBe(true);
+    expect(canAccess(['chef'], '/reports/venues')).toBe(false);
+  });
+
+  it('lot 2 : /orders ferme au cuisinier, ouvert au serveur ; /my-sales ouvert au serveur, ferme au chef', () => {
+    expect(canAccess(['cook'], '/orders')).toBe(false);
+    expect(canAccess(['waiter'], '/orders')).toBe(true);
+    expect(canAccess(['waiter'], '/my-sales')).toBe(true);
+    expect(canAccess(['chef'], '/my-sales')).toBe(false);
   });
 
   // Cahier des charges, section 5: la cuisine n'est ni au serveur ni au caissier.
   it('le serveur n ouvre que la caisse et les commandes (pas la cuisine)', () => {
     const reachable = GATED.filter((g) => canAccess(['waiter'], g.path)).map((g) => g.path);
-    expect(reachable).toEqual(['/pos', '/orders']);
+    expect(reachable).toEqual(['/my-sales', '/pos', '/orders']);
   });
 
   it('cumul : serveur et caissier ouvre aussi les ardoises, serveur et cuisinier le stock', () => {

@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import AdvancedReportsClient from '@/components/admin/reports/advanced/AdvancedReportsClient';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
+import { REPORTS_VIEW } from '@/lib/admin-roles';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
 import { canAccessFeature } from '@/lib/plans/features';
 import { resolveTenantTimezone } from '@/lib/timezones';
@@ -21,7 +22,7 @@ export default async function AdvancedReportsPage({
   params: Promise<{ site: string }>;
 }) {
   const { site } = await params;
-  await requireAdminPermission(site, 'reports.money');
+  await requireAdminPermission(site, REPORTS_VIEW);
   const headersList = await headers();
   const tenantSlug = headersList.get('x-tenant-slug') || site;
 

@@ -3,14 +3,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import type { Order, ItemStatus, Course } from '@/types/admin.types';
+import { cashierWindowFilter } from '@/lib/orders/cashier-window';
 
 /**
  * Fetch orders for a tenant, with optional status filter.
  * Includes order_items joined. Ordered by created_at desc, limited to 200.
  */
-export function useOrders(tenantId: string, statusFilter?: string, page = 0, pageSize = 50) {
+export function useOrders(
+  tenantId: string,
+  statusFilter?: string,
+  page = 0,
+  pageSize = 50,
+  /**
+   * Debut de la journee de service, pour un poste de caisse sans
+   * `reports.money` (lot 2). Absent : aucun filtre de date (historique entier,
+   * ou ce que la politique laisse au membre).
+   */
+  cashierSince?: string,
+) {
   return useQuery<Order[]>({
-    queryKey: ['orders', tenantId, statusFilter, page, pageSize],
+    queryKey: ['orders', tenantId, statusFilter, page, pageSize, cashierSince],
     queryFn: async () => {
       const supabase = createClient();
       let query = supabase
@@ -25,6 +37,11 @@ export function useOrders(tenantId: string, statusFilter?: string, page = 0, pag
       if (statusFilter && statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
       }
+      // ponytail: la borne est celle du chargement de la page ; apres l'heure de
+      // bascule, la liste garde la veille jusqu'au prochain chargement (la
+      // politique de la base, elle, suit l'heure).
+      const cashierWindow = cashierSince ? cashierWindowFilter(cashierSince) : null;
+      if (cashierWindow) query = query.or(cashierWindow);
 
       const { data, error } = await query;
       if (error) throw error;

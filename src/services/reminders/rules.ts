@@ -100,7 +100,8 @@ function levels(
 }
 
 export interface ReadyOrder {
-  id: string;
+  /** Identifiant de CUISINE (`orders.kitchen_id`) : seule cle ecrite dans un rappel. */
+  kitchen_id: string;
   tenant_id: string;
   ready_at: string;
   server_id: string | null;
@@ -133,7 +134,9 @@ export function dueReadyNotServed(
           tenantId: o.tenant_id,
           rule: 'order_ready_not_served',
           // Un nouveau passage a "prete" (renvoyee en cuisine) = un nouveau sujet.
-          subjectKey: `${o.id}@${o.ready_at}`,
+          // Jamais `orders.id` : le destinataire lit sa cle, et cet identifiant
+          // ouvre les montants de la commande (lot 2 des roles, N1).
+          subjectKey: `${o.kitchen_id}@${o.ready_at}`,
           ref: refOf(o),
         },
         ageMin,
@@ -147,7 +150,8 @@ export function dueReadyNotServed(
 }
 
 export interface WaitingOrder {
-  id: string;
+  /** Identifiant de CUISINE (`orders.kitchen_id`) : seule cle ecrite dans un rappel. */
+  kitchen_id: string;
   tenant_id: string;
   created_at: string;
   table_number: string | null;
@@ -169,7 +173,12 @@ export function dueNotStarted(
     const chefs = staff.filter((s) => s.tenantId === o.tenant_id && holds(s, KITCHEN_POSTES));
     out.push(
       ...levels(
-        { tenantId: o.tenant_id, rule: 'order_not_started', subjectKey: o.id, ref: refOf(o) },
+        {
+          tenantId: o.tenant_id,
+          rule: 'order_not_started',
+          subjectKey: o.kitchen_id,
+          ref: refOf(o),
+        },
         ageMin,
         settings.not_started_min,
         chefs,

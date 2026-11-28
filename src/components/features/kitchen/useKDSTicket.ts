@@ -2,12 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { Order, OrderItem, OrderStatus, KDSZoneFilter } from '@/types/admin.types';
+import type {
+  KitchenOrder,
+  KitchenOrderItem,
+  OrderStatus,
+  KDSZoneFilter,
+} from '@/types/admin.types';
 import { getUrgency, STATUS_BADGE, CTA_CONFIG, formatTime } from './kds-ticket.config';
 import { memberDisplayName } from '@/lib/member-display-name';
 
 interface UseKDSTicketParams {
-  order: Order;
+  order: KitchenOrder;
   onStatusChange: (id: string, status: OrderStatus) => void;
   isMock: boolean;
   zoneFilter: KDSZoneFilter;
@@ -44,8 +49,8 @@ export function useKDSTicket({
   };
 
   // Filter items based on zone selection
-  const allItems: OrderItem[] =
-    order.items || (order as { order_items?: OrderItem[] }).order_items || [];
+  const allItems: KitchenOrderItem[] =
+    order.items || (order as { order_items?: KitchenOrderItem[] }).order_items || [];
   const items = allItems.filter((item) => {
     const zone = item.preparation_zone || 'kitchen';
     if (!barDisplayEnabled) {

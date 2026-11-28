@@ -42,6 +42,11 @@ interface OrdersClientProps {
   serverListPagination?: ServerListPagination;
   /** IANA zone of the restaurant (resolveTenantTimezone), used for order times. */
   timeZone: string;
+  /**
+   * Debut de la journee de service, pour un poste de caisse sans
+   * `reports.money` (lot 2) : la liste porte alors le filtre de sa fenetre.
+   */
+  cashierSince?: string;
 }
 
 export default function OrdersClient({
@@ -49,6 +54,7 @@ export default function OrdersClient({
   initialOrders,
   serverListPagination,
   timeZone,
+  cashierSince,
 }: OrdersClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -115,7 +121,7 @@ export default function OrdersClient({
   const updateOrderStatus = useUpdateOrderStatus(tenantId);
 
   // TanStack Query for orders - use || to handle empty arrays from persistent cache
-  const { data: queryOrders } = useOrders(tenantId, undefined, page, PAGE_SIZE);
+  const { data: queryOrders } = useOrders(tenantId, undefined, page, PAGE_SIZE, cashierSince);
   const orders = useMemo(
     () => (queryOrders?.length ? queryOrders : page === 0 ? initialOrders : []),
     [queryOrders, page, initialOrders],
@@ -238,6 +244,12 @@ export default function OrdersClient({
           statusFilter={statusFilter}
           setStatusFilter={setStatusFilter}
         />
+
+        {cashierSince && (
+          // Poste de caisse : la liste est bornee, on le dit (pas une liste
+          // amputee sans explication).
+          <p className="px-1 pb-2 text-xs text-app-text-muted">{t('cashierWindowNotice')}</p>
+        )}
 
         <OrdersBulkActionBar
           selectedIds={selectedIds}

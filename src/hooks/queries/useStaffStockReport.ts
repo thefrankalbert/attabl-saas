@@ -35,5 +35,8 @@ export function useStaffStockReport(
     },
     enabled: !!tenantId && !!startISO && !!endISO && enabled,
     staleTime: 2 * 60 * 1000,
+    // Lot 2 des roles : sans `inventory.view` la base refuse (42501). Un refus
+    // ne se reessaie pas ; le dialogue affiche son message d'erreur.
+    retry: (failures, error) => (error as { code?: string }).code !== '42501' && failures < 3,
   });
 }

@@ -16,7 +16,7 @@ export function createOrderReadyService(supabase: SupabaseClient) {
       try {
         const { data: order } = await supabase
           .from('orders')
-          .select('order_number, table_number, server_id, table_id')
+          .select('kitchen_id, order_number, table_number, server_id, table_id')
           .eq('id', orderId)
           .eq('tenant_id', tenantId)
           .maybeSingle();
@@ -53,8 +53,9 @@ export function createOrderReadyService(supabase: SupabaseClient) {
               : `Commande prête - ${order.order_number}`,
             corps: 'À servir maintenant.',
             // One tag per order: a shared tag would silently replace the
-            // previous ready ticket on the waiter's phone.
-            tag: `prete-${orderId}`,
+            // previous ready ticket on the waiter's phone. Kitchen id, never
+            // `orders.id` (lot 2: that id opens the amounts to the customer).
+            tag: `prete-${order.kitchen_id as string}`,
             url: '/service',
             slug: tenant.slug as string,
             alerte: true,

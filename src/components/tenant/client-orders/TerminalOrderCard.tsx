@@ -54,9 +54,11 @@ export function TerminalOrderCard({
         </div>
       </div>
       <div className="shrink-0 text-right">
-        <div className="text-[13px] font-bold tabular-nums text-[var(--color-ink)]">
-          {formatDisplayPrice(grandTotal(order), currency)}
-        </div>
+        {!order.amountsHidden && (
+          <div className="text-[13px] font-bold tabular-nums text-[var(--color-ink)]">
+            {formatDisplayPrice(grandTotal(order), currency)}
+          </div>
+        )}
         {!orderingPaused && (
           <Button
             type="button"

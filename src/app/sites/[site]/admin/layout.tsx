@@ -269,7 +269,7 @@ export default async function AdminLayout({
           owner's job; a waiter or a cook was offered a button leading to a
           screen they could not finish. */}
         {showOnboardingResume && userIsOwner && <OnboardingResumeDialog tenantSlug={tenant.slug} />}
-        <QueryProvider>
+        <QueryProvider appVersion={APP_VERSION}>
           <SoundProvider
             tenantId={tenant.id}
             notificationSoundId={tenant.notification_sound_id ?? undefined}

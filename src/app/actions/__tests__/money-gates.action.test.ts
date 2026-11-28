@@ -35,6 +35,8 @@ vi.mock('@/lib/logger', () => ({
 const TENANT_ID = '22222222-2222-4222-a222-222222222222';
 const ORDER_ID = '33333333-3333-4333-a333-333333333333';
 const ACCOUNT_ID = '44444444-4444-4444-a444-444444444444';
+// Lot 2: l'ecran cuisine envoie cet identifiant, jamais `orders.id`.
+const KITCHEN_ID = '55555555-5555-4555-a555-555555555555';
 
 // Membre courant: poste et reglage par personne, modifiables par test.
 const member: { poste: string; custom: Record<string, boolean> | null } = {
@@ -47,8 +49,19 @@ const tenantPlan = { value: 'business' };
 
 function chain(table: string) {
   const c: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is', 'in', 'neq', 'order', 'limit']) c[m] = vi.fn(() => c);
-  const row =
+  let selected = '';
+  for (const m of ['eq', 'is', 'in', 'neq', 'order', 'limit', 'or']) c[m] = vi.fn(() => c);
+  c.select = vi.fn((cols?: string) => {
+    selected = cols ?? '';
+    return c;
+  });
+  // Seule la resolution de la cible de cuisine (`id, kitchen_id`) trouve la
+  // commande: les controles propres aux actions ne la trouvent pas.
+  const rowOf = () =>
+    table === 'orders' && selected === 'id, kitchen_id'
+      ? { id: ORDER_ID, kitchen_id: KITCHEN_ID }
+      : staticRow;
+  const staticRow =
     table === 'admin_users'
       ? {
           id: 'admin-1',
@@ -69,8 +82,11 @@ function chain(table: string) {
   if (table === 'poste_permissions') {
     c.then = (ok: (v: { data: never[]; error: null }) => unknown) => ok({ data: [], error: null });
   }
-  c.single = vi.fn(async () => ({ data: row, error: row ? null : { message: 'none' } }));
-  c.maybeSingle = vi.fn(async () => ({ data: row, error: null }));
+  c.single = vi.fn(async () => {
+    const row = rowOf();
+    return { data: row, error: row ? null : { message: 'none' } };
+  });
+  c.maybeSingle = vi.fn(async () => ({ data: rowOf(), error: null }));
   return c;
 }
 
@@ -190,12 +206,17 @@ describe('argent: chef et serveur refuses, caissier accepte', () => {
 });
 
 describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
-  it.each(['waiter', 'chef'])('%s fait avancer une commande (servie)', async (poste) => {
+  // Lot 2: un membre qui ecrit la table (orders.take) garde le chemin d'avant;
+  // le chef, qui ne l'ecrit pas, est traduit et passe par la vue de cuisine.
+  it.each([
+    ['waiter', ORDER_ID, 'orders'],
+    ['chef', KITCHEN_ID, 'kitchen_orders'],
+  ])('%s fait avancer une commande (servie)', async (poste, ecrit, relation) => {
     member.poste = poste;
     const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
     const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'delivered');
     expect(res.success).toBe(true);
-    expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'delivered');
+    expect(mockUpdateStatus).toHaveBeenCalledWith(ecrit, TENANT_ID, 'delivered', relation);
   });
 
   // Audit de conformite M2 (cahier des charges, section 5): "en preparation" et
@@ -214,14 +235,20 @@ describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
     expect(mockUpdateStatus).not.toHaveBeenCalled();
   });
 
-  it.each(['cook', 'chef', 'bartender'])(
+  // Lot 2: cuisinier et chef n'ecrivent pas la table `orders` (pas d'orders.take):
+  // vue de cuisine. Le barman, qui l'a, garde le chemin d'avant (temoin inverse).
+  it.each([
+    ['cook', KITCHEN_ID, 'kitchen_orders'],
+    ['chef', KITCHEN_ID, 'kitchen_orders'],
+    ['bartender', ORDER_ID, 'orders'],
+  ])(
     'temoin: %s passe une commande a "preparing" (kitchen.track)',
-    async (poste) => {
+    async (poste, ecrit, relation) => {
       member.poste = poste;
       const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
       const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'preparing');
       expect(res.success).toBe(true);
-      expect(mockUpdateStatus).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'preparing');
+      expect(mockUpdateStatus).toHaveBeenCalledWith(ecrit, TENANT_ID, 'preparing', relation);
     },
   );
 
@@ -283,8 +310,19 @@ describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
 });
 
 describe('lecture du reglement: voir les commandes suffit (ORDERS_VIEW)', () => {
-  it('un cuisinier (kitchen.track, sans orders.take) lit le detail de paiement', async () => {
+  // Lot 2: ORDERS_VIEW = orders.take, orders.pay ou reports.money. Un cuisinier
+  // (kitchen.track seul) n'ouvre plus le detail de paiement; le serveur, si.
+  it('un cuisinier (kitchen.track, sans orders.take) ne lit PAS le detail de paiement', async () => {
     member.poste = 'cook';
+    const { actionGetPaymentSummary } = await import('@/app/actions/orders');
+    const res = await actionGetPaymentSummary(TENANT_ID, ORDER_ID);
+    expect(res.error).toBe('Permissions insuffisantes');
+    expect(res.summary).toBeUndefined();
+    expect(mockGetSummary).not.toHaveBeenCalled();
+  });
+
+  it('temoin: un serveur (orders.take) lit le detail de paiement', async () => {
+    member.poste = 'waiter';
     const { actionGetPaymentSummary } = await import('@/app/actions/orders');
     const res = await actionGetPaymentSummary(TENANT_ID, ORDER_ID);
     expect(res.error).toBeUndefined();

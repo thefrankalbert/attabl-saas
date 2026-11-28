@@ -19,6 +19,12 @@ export interface DishMargin {
   costComplete: boolean;
   /** Cout de fiche d'une portion, en unites MAJEURES (ingredients.cost_per_unit). */
   unitCost: number | null;
+  /**
+   * Pourcentages calcules par la base (lot 2, decision 6) : rendus meme sans
+   * `reports.money`, quand `revenue` et `unitCost` ne le sont pas.
+   */
+  foodCostPct: number | null;
+  marginPct: number | null;
 }
 
 export interface HeatCell {
@@ -63,6 +69,7 @@ export interface ComparisonRow {
 export type ComparisonMode = 'week' | 'month';
 
 const num = (v: unknown): number => Number(v) || 0;
+const pct = (v: unknown): number | null => (v === null || v === undefined ? null : num(v));
 const rows = (data: unknown): Record<string, unknown>[] =>
   Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
 
@@ -75,6 +82,8 @@ export function parseDishMargins(data: unknown): DishMargin[] {
     hasRecipe: r.has_recipe === true,
     costComplete: r.cost_complete === true,
     unitCost: r.unit_cost === null || r.unit_cost === undefined ? null : num(r.unit_cost),
+    foodCostPct: pct(r.food_cost_pct),
+    marginPct: pct(r.margin_pct),
   }));
 }
 
@@ -139,13 +148,33 @@ async function rpcOrThrow(name: string, args: Record<string, unknown>): Promise<
   return data;
 }
 
-/** Les quatre rapports qui suivent la periode choisie. */
-export function useAdvancedReports(tenantId: string, period: Period, timezone: string) {
+/**
+ * Les quatre rapports qui suivent la periode choisie. Sans `reports.money`
+ * (`withMoney` faux), seules les deux fonctions de CARTE sont appelees.
+ */
+export function useAdvancedReports(
+  tenantId: string,
+  period: Period,
+  timezone: string,
+  withMoney = true,
+) {
   return useQuery<AdvancedReportData>({
-    queryKey: ['advanced-reports', tenantId, period, timezone],
+    queryKey: ['advanced-reports', tenantId, period, timezone, withMoney],
     queryFn: async () => {
       const { startDate, endDate } = getDateRange(period, timezone);
       const range = { p_tenant_id: tenantId, p_start_date: startDate, p_end_date: endDate };
+      if (!withMoney) {
+        const [margins, losses] = await Promise.all([
+          rpcOrThrow('get_dish_margins', range),
+          rpcOrThrow('get_stock_losses_report', range),
+        ]);
+        return {
+          margins: parseDishMargins(margins),
+          heatmap: [],
+          methods: [],
+          losses: parseLosses(losses),
+        };
+      }
       const [margins, heatmap, methods, losses] = await Promise.all([
         rpcOrThrow('get_dish_margins', range),
         rpcOrThrow('get_sales_heatmap', { ...range, p_timezone: timezone }),

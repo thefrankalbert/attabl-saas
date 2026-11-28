@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import type { Order, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
 import { URGENCY_BORDER } from './kds-ticket.config';
 import { useKDSTicket } from './useKDSTicket';
 import KDSTicketHeader from './KDSTicketHeader';
@@ -11,7 +11,7 @@ import KDSTicketActionBar from './KDSTicketActionBar';
 // --- Props ---------------------------------------------------
 
 interface KDSTicketProps {
-  order: Order;
+  order: KitchenOrder;
   onStatusChange: (id: string, status: OrderStatus) => void;
   /** Per-item bump: tap an item to toggle pending <-> ready (audit H12). */
   onUpdateItemStatus?: (

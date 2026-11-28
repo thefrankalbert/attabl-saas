@@ -33,10 +33,15 @@ function hrefOf(label: string): string | null {
 }
 
 describe('AdminBottomNav - permissions effectives', () => {
-  it('caissier: pas d Analyse (aucune page ouverte)', () => {
+  it('caissier: Analyse mene a "Mes ventes" (reports.own), seule page ouverte', () => {
     renderNav('cashier');
-    expect(screen.queryByText('groupAnalyse')).toBeNull();
+    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/my-sales');
     expect(screen.getByText('navPos')).toBeInTheDocument();
+  });
+
+  it('caissier sans reports.own: pas d Analyse (aucune page ouverte)', () => {
+    renderNav('cashier', { 'reports.own': false });
+    expect(screen.queryByText('groupAnalyse')).toBeNull();
   });
 
   it('serveur: la caisse, decision du 2026-11-09', () => {
@@ -49,8 +54,13 @@ describe('AdminBottomNav - permissions effectives', () => {
     expect(screen.queryByText('navPos')).toBeNull();
   });
 
-  it('chef: Analyse mene a une page qu il peut ouvrir, pas aux rapports', () => {
+  it('chef: Analyse mene aux rapports de la carte (reports.menu), page qu il peut ouvrir', () => {
     renderNav('chef');
+    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/reports');
+  });
+
+  it('cuisinier (sans reports.menu): Analyse mene a une page qu il peut ouvrir, pas aux rapports', () => {
+    renderNav('cook');
     expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/stock-history');
   });
 

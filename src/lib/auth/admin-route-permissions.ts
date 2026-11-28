@@ -1,4 +1,4 @@
-import { BILLING_READ, ORDERS_VIEW } from '@/lib/admin-roles';
+import { BILLING_READ, ORDERS_VIEW, REPORTS_VIEW } from '@/lib/admin-roles';
 import {
   meetsRequirement,
   type PermissionLevels,
@@ -29,7 +29,12 @@ const ROUTE_PERMISSIONS: ReadonlyArray<{ test: RegExp; permission: PermissionReq
   { test: /^\/subscription(\/|$)/, permission: BILLING_READ },
   { test: /^\/invoices(\/|$)/, permission: BILLING_READ },
   { test: /^\/audit-logs(\/|$)/, permission: 'audit.view' },
-  { test: /^\/reports(\/|$)/, permission: 'reports.money' },
+  // Lot 2 : les rapports par espace sont de l'argent ; les rapports et les
+  // rapports avances s'ouvrent aussi avec les rapports de la carte (chaque bloc
+  // d'argent y reste monte selon `reports.money`). "Mes ventes" : `reports.own`.
+  { test: /^\/reports\/venues(\/|$)/, permission: 'reports.money' },
+  { test: /^\/reports(\/|$)/, permission: REPORTS_VIEW },
+  { test: /^\/my-sales(\/|$)/, permission: 'reports.own' },
   { test: /^\/inventory\/counts(\/|$)/, permission: 'inventory.view' },
   { test: /^\/inventory(\/|$)/, permission: 'inventory.view' },
   { test: /^\/stock-history(\/|$)/, permission: 'inventory.view' },

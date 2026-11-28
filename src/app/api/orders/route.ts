@@ -352,8 +352,6 @@ export async function POST(request: Request) {
       tenantSlug,
       tableNumber: orderTable,
       itemsCount: items.length,
-      total: pricing.total,
-      currency: tenant.currency,
       orderId: result.orderId,
     });
 

@@ -119,12 +119,16 @@ describe('Editeur de permissions: l ecran suit le serveur', () => {
 
   // Audits M3 et M4: un droit que rien ne consomme encore ne se regle pas, et
   // les mentions disent ce qui est vrai aujourd'hui.
-  it('droits a venir: interrupteur inactif et mention ; les autres restent actifs (temoin)', () => {
+  it('les 2 droits a venir: interrupteur inactif et mention ; les autres restent actifs (temoin)', () => {
     render(<PermissionsClient initialOverrides={{}} />);
-    for (const key of ['cash_close', 'cash_count', 'reports_menu', 'reports_own']) {
+    for (const key of ['cash_close', 'cash_count']) {
       expect(screen.getByLabelText(`perm.${key} - roleCashier`)).toBeDisabled();
     }
-    expect(screen.getAllByText('comingSoon')).toHaveLength(4);
+    expect(screen.getAllByText('comingSoon')).toHaveLength(2);
+    // Lot 2 : les rapports de la carte et "mes ventes" sont vivants, donc reglables.
+    for (const key of ['reports_menu', 'reports_own']) {
+      expect(screen.getByLabelText(`perm.${key} - roleCashier`)).toBeEnabled();
+    }
     expect(screen.getByLabelText('perm.orders_take - roleCashier')).toBeEnabled();
     expect(screen.getByLabelText('perm.orders_cancel - roleCashier')).toBeEnabled();
     // Annuler, remise, rembourser: une phrase dit leur effet d'aujourd'hui.

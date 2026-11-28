@@ -4,10 +4,10 @@ import React, { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import type { Order, OrderStatus } from '@/types/admin.types';
+import type { KitchenOrder, OrderStatus } from '@/types/admin.types';
 
 interface FooterSummaryBarProps {
-  orders: Order[];
+  orders: KitchenOrder[];
   activeFilter: OrderStatus | 'all';
   onFilterChange: (filter: OrderStatus | 'all') => void;
   tenantName?: string;
@@ -21,7 +21,7 @@ interface StatusSummary {
   delayed: number;
 }
 
-function computeSummary(orders: Order[]): StatusSummary {
+function computeSummary(orders: KitchenOrder[]): StatusSummary {
   const now = Date.now();
   let pending = 0;
   let preparing = 0;

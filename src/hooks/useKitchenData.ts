@@ -8,11 +8,12 @@ import { useRouter, useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 import { useSound } from '@/contexts/SoundContext';
-import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
+import { usePrivateBroadcast } from '@/hooks/usePrivateBroadcast';
+import { fetchKitchenOrders } from '@/lib/kitchen/fetch-kitchen-orders';
 import { useUpdateOrderStatus } from '@/hooks/mutations/useUpdateOrderStatus';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { logger } from '@/lib/logger';
-import type { Order, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
 import { MOCK_ORDERS } from '@/hooks/kitchen-mock-data';
 import { submitOrder } from '@/lib/offline/submit-order';
 
@@ -34,7 +35,7 @@ import { submitOrder } from '@/lib/offline/submit-order';
  * un succes: l'action est durablement capturee, le bandeau de synchronisation
  * porte l'information de ce qui reste a envoyer.
  */
-async function sendKitchenMutation(
+async function sendKitchenMutationNow(
   body: Record<string, unknown>,
   orderId: string,
 ): Promise<{ error?: string }> {
@@ -71,14 +72,14 @@ type ColumnKey = 'pending' | 'preparing' | 'ready';
 
 export interface UseKitchenDataReturn {
   // Data
-  pendingOrders: Order[];
-  preparingOrders: Order[];
-  readyOrders: Order[];
-  allOrders: Order[];
-  columnOrders: Record<ColumnKey, Order[]>;
+  pendingOrders: KitchenOrder[];
+  preparingOrders: KitchenOrder[];
+  readyOrders: KitchenOrder[];
+  allOrders: KitchenOrder[];
+  columnOrders: Record<ColumnKey, KitchenOrder[]>;
   totalActive: number;
   completedToday: number;
-  completedOrders: Order[];
+  completedOrders: KitchenOrder[];
   columns: Record<ColumnKey, ColumnConfig>;
   loading: boolean;
 
@@ -119,6 +120,8 @@ export interface UseKitchenDataReturn {
   ) => Promise<void>;
   markAllItemsReady: (orderId: string, itemIds: string[]) => Promise<void>;
   setCourseHeld: (orderId: string, course: string, held: boolean) => Promise<void>;
+  /** true tant qu'un geste attend sa reponse : pas de rechargement automatique. */
+  isBusy: () => boolean;
   toggleFullscreen: () => void;
   loadOrders: () => Promise<void>;
   goBack: () => void;
@@ -157,7 +160,7 @@ export function useKitchenData({
   const tc = useTranslations('common');
   const ta = useTranslations('admin');
 
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [showMockData, setShowMockData] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
@@ -199,55 +202,18 @@ export function useKitchenData({
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      let query = supabase
-        .from('orders')
-        .select('*, order_items(*), server:admin_users!orders_server_id_fkey(id, full_name)')
-        .eq('tenant_id', tenantId)
-        .in('status', ['pending', 'preparing', 'ready'])
-        .gte('created_at', todayStart.toISOString())
-        .order('created_at', { ascending: true });
+      // Lot 2 : les vues de cuisine, jamais la table `orders` (ni montant ni
+      // `orders.id`). Voir fetch-kitchen-orders.ts.
+      const mapped = await fetchKitchenOrders(supabase, {
+        tenantId,
+        statuses: ['pending', 'preparing', 'ready'],
+        since: todayStart.toISOString(),
+        ascending: true,
+        barDisplayEnabled,
+        zoneFilter,
+      });
 
-      // Zone filtering: when bar display is disabled, show all orders.
-      // When enabled, filter by the selected zone.
-      if (barDisplayEnabled) {
-        if (zoneFilter === 'kitchen') {
-          query = query.in('preparation_zone', ['kitchen', 'mixed']);
-        } else if (zoneFilter === 'bar') {
-          query = query.in('preparation_zone', ['bar', 'mixed']);
-        }
-        // 'all' = no zone filter, show everything
-      } else {
-        // bar_display_enabled OFF: show all orders (no zone filter)
-        // All items appear on the single KDS screen
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-
-      // Map DB order_items (item_name, price_at_order) → OrderItem interface (name, price)
-      const mapped = (data || []).map(
-        (row: Record<string, unknown> & { order_items?: Array<Record<string, unknown>> }) => ({
-          ...row,
-          items: (row.order_items || []).map((oi) => ({
-            id: oi.id as string,
-            name: (oi.item_name as string) || '',
-            quantity: (oi.quantity as number) || 1,
-            price: (oi.price_at_order as number) || 0,
-            menu_item_id: oi.menu_item_id as string | undefined,
-            notes: oi.notes as string | undefined,
-            customer_notes: oi.customer_notes as string | undefined,
-            item_status: (oi.item_status as ItemStatus) || 'pending',
-            course: oi.course as string | undefined,
-            modifiers: oi.modifiers as Array<{ name: string; price: number }> | undefined,
-            preparation_zone: (oi.preparation_zone as 'kitchen' | 'bar' | 'both') || 'kitchen',
-            held: (oi.held as boolean) ?? false,
-            fired_at: oi.fired_at as string | undefined,
-          })),
-        }),
-      );
-
-      setOrders(mapped as Order[]);
+      setOrders(mapped);
       setLastUpdate(new Date());
       setStale(false);
       setHasLoaded(true);
@@ -285,43 +251,48 @@ export function useKitchenData({
     prevOrderCountRef.current = orders.length;
   }, [orders.length, playNotification]);
 
-  // --- Realtime subscription via shared hook -------------
-  // Optimised: only full-refetch on INSERT (needs joined data like order_items).
-  // UPDATE: apply status change in-place (avoids re-fetching all orders).
-  // DELETE: remove order from state directly.
-  useRealtimeSubscription<Record<string, unknown>>({
-    channelName: `kds_orders_${tenantId}`,
-    table: 'orders',
-    filter: `tenant_id=eq.${tenantId}`,
-    onInsert: () => {
-      // Don't play sound here -- the prevOrderCountRef effect (above) plays
-      // the notification only when loadOrders returns more visible orders,
-      // which correctly respects the active zone filter.
-      loadOrders();
+  // --- Temps reel : canal de diffusion PRIVE de la cuisine --
+  // La base diffuse sur `kitchen:<restaurant>` un message sans montant ni
+  // `orders.id` a chaque changement de commande ou de ligne. Il ne sert qu'a
+  // dire "recharge" : les rafales (une commande de 8 lignes = 9 messages) sont
+  // regroupees en UN rechargement, 300 ms apres le dernier message. Le
+  // rechargement periodique ci-dessus reste le filet si le canal tombe.
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleReload = useCallback(() => {
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(() => {
+      reloadTimer.current = null;
+      void loadOrders();
+    }, 300);
+  }, [loadOrders]);
+
+  useEffect(
+    () => () => {
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
     },
-    onUpdate: (record) => {
-      const updated = record as Record<string, unknown>;
-      const id = updated.id as string | undefined;
-      const newStatus = updated.status as OrderStatus | undefined;
-      if (id && newStatus) {
-        // Optimistic in-place status update - no refetch needed
-        setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o)));
-        setLastUpdate(new Date());
-      } else {
-        // Fallback: field we don't handle → full reload
-        loadOrders();
-      }
-    },
-    onDelete: (oldRecord) => {
-      const id = (oldRecord as Record<string, unknown>).id as string | undefined;
-      if (id) {
-        setOrders((prev) => prev.filter((o) => o.id !== id));
-        setLastUpdate(new Date());
-      } else {
-        loadOrders();
-      }
-    },
+    [],
+  );
+
+  usePrivateBroadcast({
+    topic: `kitchen:${tenantId}`,
+    event: 'change',
+    onMessage: scheduleReload,
+    enabled: !!tenantId,
   });
+
+  // --- Gestes en cours (rechargement automatique de version) --
+  // Compte les gestes dont la reponse n'est pas revenue : l'ecran ne se
+  // recharge jamais seul au milieu de l'un d'eux (voir useKitchenAutoReload).
+  const gesturesInFlight = useRef(0);
+  const isBusy = useCallback(() => gesturesInFlight.current > 0, []);
+  const tracked = async <T>(gesture: () => Promise<T>): Promise<T> => {
+    gesturesInFlight.current += 1;
+    try {
+      return await gesture();
+    } finally {
+      gesturesInFlight.current -= 1;
+    }
+  };
 
   // --- Status mutation ------------------------------------
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
@@ -330,7 +301,9 @@ export function useKitchenData({
     try {
       // Outbox-backed: during an outage the flip is durably queued and replayed
       // idempotently on reconnect instead of failing hard in the kitchen.
-      const result = await updateOrderStatusMutation.mutateAsync({ orderId, status: newStatus });
+      const result = await tracked(() =>
+        updateOrderStatusMutation.mutateAsync({ orderId, status: newStatus }),
+      );
       toast({
         title: result.queued
           ? ta('statusQueued')
@@ -345,6 +318,9 @@ export function useKitchenData({
       loadOrders();
     }
   };
+
+  const sendKitchenMutation = (body: Record<string, unknown>, orderId: string) =>
+    tracked(() => sendKitchenMutationNow(body, orderId));
 
   // --- Item-level mutations ------------------------------
   const updateItemStatus = async (
@@ -455,7 +431,7 @@ export function useKitchenData({
     [pendingOrders, preparingOrders, readyOrders],
   );
 
-  const columnOrders: Record<ColumnKey, Order[]> = {
+  const columnOrders: Record<ColumnKey, KitchenOrder[]> = {
     pending: pendingOrders,
     preparing: preparingOrders,
     ready: readyOrders,
@@ -464,45 +440,25 @@ export function useKitchenData({
   const totalActive = pendingOrders.length + preparingOrders.length + readyOrders.length;
 
   // Fetch completed orders today (delivered/cancelled)
-  const [completedOrders, setCompletedOrders] = useState<Order[]>([]);
+  const [completedOrders, setCompletedOrders] = useState<KitchenOrder[]>([]);
   const loadCompleted = useCallback(async () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    let completedQuery = supabase
-      .from('orders')
-      .select('*, order_items(*), server:admin_users!orders_server_id_fkey(id, full_name)')
-      .eq('tenant_id', tenantId)
-      .in('status', ['delivered', 'cancelled'])
-      .gte('created_at', today.toISOString())
-      .order('created_at', { ascending: false });
-
-    if (barDisplayEnabled) {
-      if (zoneFilter === 'kitchen') {
-        completedQuery = completedQuery.in('preparation_zone', ['kitchen', 'mixed']);
-      } else if (zoneFilter === 'bar') {
-        completedQuery = completedQuery.in('preparation_zone', ['bar', 'mixed']);
-      }
-    }
-
-    const { data } = await completedQuery;
-
-    if (data) {
-      const mapped = (data || []).map(
-        (row: Record<string, unknown> & { order_items?: Array<Record<string, unknown>> }) => ({
-          ...row,
-          items: (row.order_items || []).map((oi) => ({
-            id: oi.id as string,
-            name: (oi.item_name as string) || '',
-            quantity: (oi.quantity as number) || 1,
-            price: (oi.price_at_order as number) || 0,
-            item_status: (oi.item_status as ItemStatus) || 'pending',
-            preparation_zone: (oi.preparation_zone as string) || 'kitchen',
-            customer_notes: oi.customer_notes as string | undefined,
-            modifiers: oi.modifiers as { name: string; price: number }[] | undefined,
-          })),
+    try {
+      setCompletedOrders(
+        await fetchKitchenOrders(supabase, {
+          tenantId,
+          statuses: ['delivered', 'cancelled'],
+          since: today.toISOString(),
+          ascending: false,
+          barDisplayEnabled,
+          zoneFilter,
         }),
-      ) as Order[];
-      setCompletedOrders(mapped);
+      );
+    } catch (error) {
+      // Liste secondaire (historique du jour) : l'echec est journalise, l'ecran
+      // garde la liste precedente.
+      logger.error('KDS completed loading error', error);
     }
   }, [supabase, tenantId, barDisplayEnabled, zoneFilter]);
 
@@ -562,6 +518,7 @@ export function useKitchenData({
     updateItemStatus,
     markAllItemsReady,
     setCourseHeld,
+    isBusy,
     toggleFullscreen,
     loadOrders,
     goBack,
