@@ -31,6 +31,7 @@ export const revalidate = 3600; // ISR
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('marketing.support');
   return {
+    alternates: { canonical: '/support' },
     title: t('metaTitle'),
     description: t('metaDescription'),
   };
@@ -145,7 +146,7 @@ export default async function SupportPage() {
               {t('faq.subtitle')}{' '}
               <Link
                 href="/contact"
-                className="font-medium text-orange-600 hover:underline dark:text-orange-400"
+                className="font-medium text-orange-700 hover:underline dark:text-orange-400"
               >
                 {t('faq.cta')}
               </Link>
