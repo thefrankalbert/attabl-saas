@@ -392,8 +392,10 @@ reset role;
 -- B123: restock_order
 -- ===========================================================================
 insert into public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id)
+-- Lot 2 des roles : la reference d'une sortie de stock est le kitchen_id de la
+-- commande, plus son id (conception-lot2 C.9).
 values ('b2b10000-0000-4000-8000-000000000001', 'b2b10000-0000-4000-8000-000000000602', 'order_destock', -2,
-        'b2b10000-0000-4000-8000-000000000304');
+        (select kitchen_id from public.orders where id = 'b2b10000-0000-4000-8000-000000000304'));
 update public.ingredients set current_stock = current_stock - 2 where id = 'b2b10000-0000-4000-8000-000000000602';
 set local role service_role;
 set local "request.jwt.claims" = '{"role":"service_role"}';

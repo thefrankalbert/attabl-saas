@@ -68,9 +68,13 @@ insert into stock_counts (id, tenant_id) values
 insert into orders (id, tenant_id, order_number, subtotal, total, created_at) values
   ('c3000000-0000-4000-8000-0000000000b1', 'c3000000-0000-4000-8000-000000000001', 'S-1', 3000, 3000, now() - interval '25 days'),
   ('c3000000-0000-4000-8000-0000000000b2', 'c3000000-0000-4000-8000-000000000001', 'S-2', 3000, 3000, now());
-insert into order_items (id, order_id, menu_item_id, price_at_order, item_name, tenant_id) values
-  ('c3000000-0000-4000-8000-0000000000c1', 'c3000000-0000-4000-8000-0000000000b1', 'c3000000-0000-4000-8000-000000000071', 3000, 'Poulet', 'c3000000-0000-4000-8000-000000000001'),
-  ('c3000000-0000-4000-8000-0000000000c2', 'c3000000-0000-4000-8000-0000000000b2', 'c3000000-0000-4000-8000-000000000071', 3000, 'Poulet', 'c3000000-0000-4000-8000-000000000001');
+-- Declencheurs coupes (session_replication_role = replica) : order_kitchen_id,
+-- que le declencheur pose d'ordinaire, est fourni a la main (lot 2 des roles).
+insert into order_items (id, order_id, menu_item_id, price_at_order, item_name, tenant_id, order_kitchen_id) values
+  ('c3000000-0000-4000-8000-0000000000c1', 'c3000000-0000-4000-8000-0000000000b1', 'c3000000-0000-4000-8000-000000000071', 3000, 'Poulet', 'c3000000-0000-4000-8000-000000000001',
+   (select kitchen_id from orders where id = 'c3000000-0000-4000-8000-0000000000b1')),
+  ('c3000000-0000-4000-8000-0000000000c2', 'c3000000-0000-4000-8000-0000000000b2', 'c3000000-0000-4000-8000-000000000071', 3000, 'Poulet', 'c3000000-0000-4000-8000-000000000001',
+   (select kitchen_id from orders where id = 'c3000000-0000-4000-8000-0000000000b2'));
 
 set local session_replication_role = origin;
 
