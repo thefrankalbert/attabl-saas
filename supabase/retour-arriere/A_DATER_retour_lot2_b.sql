@@ -25,6 +25,7 @@ CREATE POLICY "Money managers can delete own tenant orders" ON public.orders FOR
 );
 DROP FUNCTION IF EXISTS private.commande_a_un_paiement(uuid);
 DROP POLICY IF EXISTS "Order managers can update own tenant orders" ON public.orders;
+DROP FUNCTION IF EXISTS private.commande_lisible(uuid);
 CREATE POLICY "Order managers can update own tenant orders" ON public.orders FOR UPDATE
   USING (public.has_tenant_write_permission(tenant_id, 'orders.take') OR public.has_tenant_write_permission(tenant_id, 'kitchen.track'))
   WITH CHECK (public.has_tenant_write_permission(tenant_id, 'orders.take') OR public.has_tenant_write_permission(tenant_id, 'kitchen.track'));

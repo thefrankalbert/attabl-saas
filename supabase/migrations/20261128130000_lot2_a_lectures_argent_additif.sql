@@ -264,8 +264,14 @@ BEGIN
   -- donc JAMAIS la marque.
   IF current_user = 'authenticated' THEN
     -- Seulement le paiement, ou le passage a 'cancelled'. Servir ou avancer : jamais.
-    IF (NEW.payment_status, NEW.paid_at) IS DISTINCT FROM (OLD.payment_status, OLD.paid_at)
-       OR (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled') THEN
+    -- ET seulement si l'appelant LISAIT deja la commande (lecture sous sa propre
+    -- politique : la fonction est INVOKER). Un UPDATE qui ne lit aucune colonne
+    -- n'est pas filtre par la politique SELECT : sans cette condition, un poste
+    -- de caisse touchait `paid_at` d'anciennes commandes soldees qu'il ne voit
+    -- pas, la marque se posait, et tout l'historique lui devenait lisible.
+    IF ((NEW.payment_status, NEW.paid_at) IS DISTINCT FROM (OLD.payment_status, OLD.paid_at)
+        OR (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled'))
+       AND EXISTS (SELECT 1 FROM public.orders o WHERE o.id = OLD.id) THEN
       NEW.caisse_at := now();
     ELSE
       -- Un membre ne pose jamais la marque a la main.

@@ -88,9 +88,26 @@ CREATE POLICY "Admins can view own tenant orders" ON public.orders FOR SELECT TO
 -- cuisine ecrit par la vue `kitchen_orders`, qui ne depend pas de cette
 -- politique. `order_items` n'a pas ce defaut : sa politique UPDATE lit deja
 -- `orders`.
+--
+-- Meme raison, second effet : la ligne a modifier doit etre LISIBLE par
+-- l'appelant. Sans cela, un poste de caisse ecrivait `paid_at` d'anciennes
+-- commandes soldees qu'il ne lit pas (UPDATE sans filtre), et elles entraient
+-- dans sa fenetre du jour. La politique UPDATE ne peut pas relire `orders`
+-- elle-meme (recursion) : elle passe par une fonction INVOKER en plpgsql, dont
+-- la requete est planifiee a part et subit la politique SELECT de l'appelant.
+-- Une seule regle de lecture, pas de copie du predicat.
+CREATE OR REPLACE FUNCTION private.commande_lisible(p_order_id uuid) RETURNS boolean
+LANGUAGE plpgsql STABLE SET search_path = '' AS $function$
+BEGIN
+  RETURN EXISTS (SELECT 1 FROM public.orders o WHERE o.id = p_order_id);
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.commande_lisible(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.commande_lisible(uuid) TO authenticated, service_role;
+
 DROP POLICY IF EXISTS "Order managers can update own tenant orders" ON public.orders;
 CREATE POLICY "Order managers can update own tenant orders" ON public.orders FOR UPDATE
-  USING (public.has_tenant_write_permission(tenant_id, 'orders.take'))
+  USING (public.has_tenant_write_permission(tenant_id, 'orders.take') AND private.commande_lisible(id))
   WITH CHECK (public.has_tenant_write_permission(tenant_id, 'orders.take'));
 
 DROP POLICY IF EXISTS "order_items_tenant_select" ON public.order_items;
