@@ -26,6 +26,13 @@
 -- `announcements` a une politique publique en cours de traitement ailleurs
 -- (constat B125, lot B2b-1).
 --
+-- LOT 2 DES ROLES (L2-A). Les deux vues de cuisine (`kitchen_orders`,
+-- `kitchen_order_items`) appartiennent a `postgres` : leur filtre est la SEULE
+-- garde entre restaurants. Elles passent dans la meme boucle que les tables.
+-- Et les deux fonctions de L2-A qui prennent un restaurant en parametre
+-- (`get_my_sales`, `get_service_day_start`) ne repondent rien sur B a un
+-- membre de A, avec le proprietaire de B pour temoin.
+--
 -- PREUVE PAR MUTATION (rapport de correction du 2026-11-24): avec
 -- `create policy t on public.<table> for select to authenticated, anon using (true)`
 -- sur orders, payments, order_items ou admin_users, ce fichier echoue.
@@ -33,7 +40,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(57);
+select plan(67);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -115,7 +122,8 @@ insert into lx_tables values
   ('orders'), ('order_items'), ('payments'), ('admin_users'), ('table_sessions'),
   ('order_notes'), ('house_accounts'), ('ingredients'), ('stock_movements'), ('suppliers'),
   ('recipes'), ('notifications'), ('coupons'), ('coupon_redemptions'), ('settings'),
-  ('audit_log'), ('invitations'), ('flutterwave_payments'), ('user_sessions');
+  ('audit_log'), ('invitations'), ('flutterwave_payments'), ('user_sessions'),
+  ('kitchen_orders'), ('kitchen_order_items');
 grant select on lx_tables to authenticated, anon;
 
 -- 1. Proprietaire de B: temoin positif.
@@ -123,11 +131,19 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"e9bbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","role":"authenticated"}';
 select cmp_ok(public.test_lx_lire_b(nom), '>=', 1, 'temoin: le proprietaire de B lit ' || nom)
   from lx_tables order by nom;
+select lives_ok($$select * from public.get_my_sales('e9000000-0000-4000-8000-00000000000b', now() - interval '1 day', now())$$,
+  'temoin: le proprietaire de B appelle get_my_sales sur B');
+select isnt(public.get_service_day_start('e9000000-0000-4000-8000-00000000000b'), null,
+  'temoin: le proprietaire de B lit le debut de journee de B');
 
 -- 2. Proprietaire de A: rien de B.
 set local request.jwt.claims = '{"sub":"e9aaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","role":"authenticated"}';
 select is(public.test_lx_lire_b(nom), 0, 'le proprietaire de A ne lit aucune ligne de B dans ' || nom)
   from lx_tables order by nom;
+select throws_ok($$select * from public.get_my_sales('e9000000-0000-4000-8000-00000000000b', now() - interval '1 day', now())$$,
+  '42501', null, 'le proprietaire de A est refuse par get_my_sales sur B');
+select is(public.get_service_day_start('e9000000-0000-4000-8000-00000000000b'), null,
+  'le proprietaire de A ne lit pas le debut de journee de B (NULL)');
 
 -- 3. Visiteur anonyme: rien de B.
 reset role;

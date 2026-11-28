@@ -13,7 +13,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(18);
+select plan(41);
 
 -- ---------------------------------------------------------------- DB-02 tenants
 -- Les colonnes commerciales et de facturation ne doivent plus etre lisibles.
@@ -138,6 +138,43 @@ select is(
   0,
   'DB-01: plus aucune policy USING (true) sur push_subscriptions'
 );
+
+-- ---------------------------------------------------------- LOT 2 des roles (L2-A)
+-- Chaque fonction et vue creee par L2-A (conception-lot2 C.1, C.3, C.4, C.5,
+-- C.12, F.1) : anon n'a AUCUN droit. Les privileges par defaut du schema
+-- redonnent EXECUTE a anon a la creation d'une fonction : seul un REVOKE
+-- explicite l'empeche, et c'est ce que ces lignes mesurent.
+create temp table lot2_fonctions (signature text) on commit drop;
+insert into lot2_fonctions values
+  ('private.tenants_lecture_argent()'), ('private.tenants_caisse()'), ('private.tenants_salle()'),
+  ('private.mes_lignes_membre()'), ('private.mes_tables_servies()'), ('private.journees_caisse()'),
+  ('private.journee_caisse_min()'), ('private.montants_visibles(uuid)'), ('private.sans_prix(jsonb)'),
+  ('private.valider_fuseau_restaurant()'), ('public.get_service_day_start(uuid)'),
+  ('public.get_my_sales(uuid, timestamp with time zone, timestamp with time zone)'),
+  ('public.assert_tenant_reports_menu(uuid)'), ('public.assert_tenant_business_reports_menu(uuid)'),
+  ('public.marquer_geste_caisse()'), ('public.diffuser_commande_cuisine()');
+
+select is((select count(*)::int from lot2_fonctions f where to_regprocedure(f.signature) is not null), 16,
+  'L2-A temoin: les 16 fonctions existent (aucune signature fausse)');
+select is(has_function_privilege('anon', f.signature, 'EXECUTE'), false,
+          'L2-A: anon n execute PAS ' || f.signature)
+  from lot2_fonctions f order by f.signature;
+select is(has_function_privilege('authenticated', 'public.get_my_sales(uuid, timestamp with time zone, timestamp with time zone)', 'EXECUTE'), true,
+  'L2-A temoin: la mesure sait repondre oui (authenticated execute get_my_sales)');
+
+select is(has_table_privilege('anon', v, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+          or has_any_column_privilege('anon', v, 'SELECT,INSERT,UPDATE,REFERENCES'), false,
+          'L2-A: anon n a aucun droit sur la vue ' || v)
+  from unnest(array['public.kitchen_orders', 'public.kitchen_order_items']) v order by v;
+select is(has_table_privilege('authenticated', 'public.kitchen_orders', 'SELECT'), true,
+  'L2-A temoin: authenticated lit la vue kitchen_orders');
+
+set local role anon;
+select throws_ok('select id from public.kitchen_orders limit 1', '42501', null,
+  'L2-A: anon ne lit pas la vue kitchen_orders');
+select throws_ok('select public.get_service_day_start(gen_random_uuid())', '42501', null,
+  'L2-A: anon n appelle pas get_service_day_start');
+reset role;
 
 select * from finish();
 rollback;
