@@ -189,3 +189,19 @@ Conclusion : L2-A finale ne retire rien a l'ancien code. Seul effet visible, vou
 - Build de production locale servi sur `http://localhost:3373`, proprietaire, 1280 px, clair et sombre (et 375 px, mesure seulement) : accueil avec son graphique, page des rapports. 8 cas, 0 debordement, 0 erreur de page ou de console. Regarde a l'oeil : sur la page des rapports, "Evolution des revenus" montre une barre unique libellee 25/11 pour cette vente de 02:00 du 26 ; le graphique de l'accueil se dessine en sombre, sans chevauchement. Captures `proprio-rapports-par-jour-1280-*.png` et `proprio-accueil-graphique-1280-*.png`.
 
 Limite : sur le graphique de l'accueil, la date de la barre ne se lit pas sur la capture (axe de 90 jours). Son rangement par journee de service est prouve par le test Vitest `channel-buckets`, pas par l'image.
+
+## 10. Suites du contre-audit du tour : second rechargement de l'ecran cuisine (N2)
+
+Pile `lot2b` redemarree, deux builds de PRODUCTION DISTINCTS du code corrige (versions `corr-a` et `corr-b`, service workers differents : le second build porte une ligne de plus dans son worker, pour le banc seulement), vrai navigateur, onglet cuisine du chef, son deverrouille au depart. Pile et second build effaces a la fin (0 conteneur, 0 volume).
+
+| Moment                                                      | Observe                                                                                                                          |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Depart, version `corr-a`                                    | son deverrouille, 0 message du worker                                                                                            |
+| Le serveur passe a `corr-b`                                 | la page voit le changement de version et se recharge seule **49 s apres**                                                        |
+| Juste apres ce rechargement                                 | ecran "Appuyez pour activer le son" affiche (le document est neuf : attendu) ; quelqu'un touche l'ecran, le son est deverrouille |
+| 8 s apres le rechargement                                   | le nouveau worker, installe par cette navigation, a envoye `KDS_UPDATE_READY` a la page deja a jour (1 message recu)             |
+| 6 minutes et demie plus tard, garde des cinq minutes passee | **0 rechargement de plus**, son toujours deverrouille, pas d'ecran "activer le son", 2 chargements au total                      |
+
+Temoin dans l'autre sens : par le test unitaire `useKitchenAutoReload` (une page d'une AUTRE version que celle servie acquitte puis se recharge ; une page deja a jour acquitte et ne bouge pas, marque du son intacte ; version illisible ou page sans version : pas de rechargement). Le second rechargement d'avant la correction n'a pas ete reproduit sur le banc : il aurait fallu un troisieme build, du code non corrige.
+
+Portes apres ces corrections : typecheck PASS, lint 0 avertissement, format OK, build OK, Vitest 524 fichiers et 6 056 sur 6 056, pgTAP 103 fichiers et 2 760 sur 2 760.

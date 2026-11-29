@@ -138,9 +138,18 @@ describe('useKitchenAutoReload', () => {
   });
 
   describe('message du service worker (F1 : une seule regle de rechargement)', () => {
+    const served = (version: string | null) =>
+      vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () =>
+          version === null
+            ? (Promise.reject(new Error('hors ligne')) as never)
+            : ({ ok: true, json: async () => ({ version }) } as Response),
+        );
     beforeEach(() => mockUpdateAvailable.mockReturnValue(false));
 
-    it('le message est acquitte (le worker ne recharge pas lui-meme) et l ecran au repos se recharge', async () => {
+    it('page d une AUTRE version que celle servie : acquitte (le worker ne recharge pas lui-meme) puis se recharge', async () => {
+      served('v2');
       renderHook(() => useKitchenAutoReload('v1', () => false));
       await settle();
       expect(reload).not.toHaveBeenCalled();
@@ -150,7 +159,33 @@ describe('useKitchenAutoReload', () => {
       expect(reload).toHaveBeenCalledTimes(1);
     });
 
+    it('page DEJA a jour (elle vient de se recharger sur la nouvelle version) : acquitte, AUCUN second rechargement, le son reste deverrouille', async () => {
+      served('v2');
+      sessionStorage.setItem(KDS_SOUND_UNLOCKED_KEY, 'true');
+      renderHook(() => useKitchenAutoReload('v2', () => false));
+      const ack = workerSays(KDS_UPDATE_MESSAGE);
+      expect(ack).toHaveBeenCalledWith('ack');
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY)).toBe('true');
+    });
+
+    it('version servie illisible (serveur injoignable) ou page sans version : acquitte, pas de rechargement', async () => {
+      served(null);
+      renderHook(() => useKitchenAutoReload('v1', () => false));
+      expect(workerSays(KDS_UPDATE_MESSAGE)).toHaveBeenCalledWith('ack');
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+      cleanup();
+      served('v2');
+      renderHook(() => useKitchenAutoReload(undefined, () => false));
+      expect(workerSays(KDS_UPDATE_MESSAGE)).toHaveBeenCalledWith('ack');
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
     it('le message arrive pendant un geste : acquitte, mais PAS de rechargement par-dessus le geste', async () => {
+      served('v2');
       renderHook(() => useKitchenAutoReload('v1', () => true));
       const ack = workerSays(KDS_UPDATE_MESSAGE);
       expect(ack).toHaveBeenCalledWith('ack');
@@ -159,6 +194,7 @@ describe('useKitchenAutoReload', () => {
     });
 
     it('le message arrive avec une file hors ligne non vide : pas de rechargement', async () => {
+      served('v2');
       mockCountDrainable.mockResolvedValue(1);
       renderHook(() => useKitchenAutoReload('v1', () => false));
       workerSays(KDS_UPDATE_MESSAGE);
@@ -167,6 +203,7 @@ describe('useKitchenAutoReload', () => {
     });
 
     it('temoin : un autre message du worker n est ni acquitte ni suivi d un rechargement', async () => {
+      served('v2');
       renderHook(() => useKitchenAutoReload('v1', () => false));
       const ack = workerSays('AUTRE_MESSAGE');
       await settle();

@@ -1038,8 +1038,11 @@ $controle$;
 --
 -- CE FICHIER NE REPREND AUCUNE CLE. L'ancien code cherche ses rappels ouverts
 -- par `orders.id` : reprendre les cles ici, avant lui, les lui rendait
--- introuvables. Il soldait alors chaque rappel ouvert et le recreait, soit une
--- alerte en double par rappel ouvert (audits S6 et F5 ; reproduit sur le banc).
+-- introuvables. Il soldait alors chaque rappel ouvert et retirait sa
+-- notification de la cloche, alors que la commande attendait encore, sans la
+-- renvoyer : une alerte PERDUE par rappel ouvert (les audits S6 et F5
+-- annoncaient une alerte en double ; le banc a mesure 10 rappels ouverts et 6
+-- notifications, puis 0 et 0).
 -- La reprise est donc une FONCTION, que le nouveau code appelle au debut de
 -- chaque passage de la tache des rappels : les cles ecrites par l'ancien code
 -- sont reprises AVANT que le nouveau ne cherche les siennes. L2-B l'appelle une

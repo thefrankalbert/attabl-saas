@@ -68,7 +68,7 @@ Rien n'a ete applique en production. Aucun fichier protege n'a ete modifie. L2-A
 
 - Consigne : sans `reports.money` (d'abord : ni `settings.edit`, retire ensuite, voir C7), `server_id` ne passe que de vide a sa propre ligne.
 - Fait : cela, et la commande doit etre encore ouverte. C'est la regle que la route de prise en charge applique deja (`assignment.service.ts`). Raison, mesuree sur le banc par une vraie requete : avec la regle seule, un caissier se faisait encore le serveur des 14 commandes libres qu'il lisait, soldees comprises. Cela ne lui ouvrait plus aucune lecture, mais faussait "Mes ventes" et la performance par serveur.
-- Limite restante : un serveur peut prendre en charge une a une les commandes QR encore ouvertes. C'est le geste de la salle ; avec "Ses propres ventes", il en garde ensuite la lecture.
+- Limite restante, EN ATTENTE d'une decision du proprietaire (contre-audit N1) : un serveur peut prendre en charge TOUTES les commandes libres et encore ouvertes qu'il lit, en UNE seule requete directe a l'API (`PATCH orders` avec `server_id=is.null`), pas seulement une a une par l'ecran. Toute commande QR passe par cet etat avant d'etre encaissee. En repetant le geste, un serveur qui a "Ses propres ventes" garde donc la lecture de toutes les commandes QR a venir (lignes et paiements), et gonfle "Mes ventes" et la performance par serveur. Ce qui tient : il ne remonte pas dans le passe, ne prend pas la commande d'un collegue, un poste de caisse n'y gagne aucune lecture, et le geste laisse une trace (`server_id`). Une borne possible : la prise en charge directe ne vaut que pour une commande de ses tables. Le code n'est pas change tant que le proprietaire n'a pas tranche.
 
 ### C3. Un serveur sans "Ses propres ventes" garde son travail en cours (conformite 2)
 
@@ -99,9 +99,17 @@ Hors des constats, trouve pendant la repetition : le parcours `04` (commande de 
 - Fait : seuls le super administrateur et `reports.money` reaffectent librement (qui a `reports.money` lit deja tout). Le gerant garde la reaffectation : il a `reports.money` par defaut. Un gerant a qui le proprietaire retire "Rapports d'argent" ne reaffecte plus ; comme tout membre, il prend en charge une commande libre et ouverte.
 - Test : `lot2_serveur_de_commande.test.sql`, "settings.edit sans reports.money : reaffecter server_id est refuse" (a soi, et a un autre), avec son temoin (le gerant normal reaffecte la meme commande).
 
+### C8. Suites du contre-audit du tour (2026-11-29)
+
+- N2, second rechargement de l'ecran cuisine. Cas courant d'une mise en ligne : la page voit le changement de version et se recharge ; sa navigation fait installer le nouveau worker, qui envoie son message a une page DEJA a jour. La page le prenait pour une mise a jour et se rechargeait une seconde fois cinq minutes plus tard, en reverrouillant le son sans personne devant l'ecran. Corrige : a la reception du message, la page acquitte, puis ne se recharge que si sa version differe de celle que sert `/api/version`. Prouve sur le banc avec deux builds distincts (preuves, section 10).
+- N3 : les deux commentaires qui parlaient d'une alerte "en double" disent maintenant ce que le banc a mesure, une alerte PERDUE (L2-A section 7, `reminder.service.ts`).
+- N6, a connaitre : pendant son activation, le worker attend jusqu'a 2 secondes la reponse de chaque onglet cuisine ouvert dans le meme navigateur. Et un onglet de caisse ouvert dans le MEME navigateur qu'un ecran cuisine recoit toujours le nouveau worker dans l'heure : le risque F1 est retire sauf dans ce cas.
+- N7 : l'appel de `reprendre_cles_rappels` au debut de chaque passage de la tache des rappels RESTE apres L2-B, pour de bon. Il devient alors sans objet (plus aucune cle n'est ecrite sur `orders.id`) et sans danger : une mise a jour bornee aux rappels des 6 dernieres heures, qui ne touche aucune ligne. Aucun retrait n'est promis.
+- N9 : `reminder.service.ts` (456 a 357 lignes, le menage des rappels passe dans `reminder-resolution.ts`) et `useKitchenData.ts` (537 a 380 lignes, types, envoi d'un geste et liste des terminees dans trois fichiers) sont sous 400 lignes. Extraction pure, aucun comportement change, tests verts.
+
 ## 4. Ce que ce tour ne fait pas
 
 1. Appliquer L2-A ou L2-B en production, et les controles E.0 sur la production.
 2. Reproduire un onglet cuisine inactif depuis plus de 24 heures (limite deja ecrite en phase B, B18).
 3. Prouver sur le banc qu'un onglet de caisse ouvert avant une mise en ligne ouvre encore ses dialogues apres la prise de main du nouveau worker : le risque nouveau est retire a la source (la verification horaire ne tourne plus que sur l'ecran cuisine), le comportement des autres ecrans est celui de `main`.
-4. Ramener sous 400 lignes les fichiers qui les depassaient deja avant le lot (`actions/orders.ts`, `order-confirmed/page.tsx`, `useKitchenData.ts`, `reminder.service.ts`, `onboarding.complete.ts`, `pos/route.ts`). Le seul fichier que le lot avait fait passer au-dessus (la fiche commande du convive) est revenu dessous.
+4. Ramener sous 400 lignes les fichiers qui les depassaient deja avant le lot et que ce tour n'a pas touches de facon notable (`actions/orders.ts`, `order-confirmed/page.tsx`, `onboarding.complete.ts`, `pos/route.ts`) : cela demande une decision ecrite du proprietaire. Les deux fichiers que ce tour avait fait grossir sont decoupes (voir C8).

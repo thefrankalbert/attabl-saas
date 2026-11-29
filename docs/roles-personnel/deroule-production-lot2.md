@@ -30,8 +30,9 @@ A ecrire en tete de la PR, mot pour mot : "NE PAS FUSIONNER avant que la migrati
 | 0     | controles, lecture seule | section E.0 de la conception (publication du temps reel et identite de replique de `orders`, reprises a venir, fuseaux, cles des options)               | avant tout                                                                                                              |
 | 1     | L2-A                     | `20261128130000_lot2_a_lectures_argent_additif.sql`                                                                                                     | HORS SERVICE (elle reecrit `orders` sous verrou exclusif), sauvegarde prise                                             |
 | 2     | verification de L2-A     | requetes de la section 3                                                                                                                                | juste apres                                                                                                             |
+| 2 bis | fuseaux, premiere passe  | `scripts/verifier-fuseaux-restaurants.ts --write`, lance depuis la branche du lot 2 (le script n'est pas encore sur `main`)                             | juste apres l'etape 2, AVANT le code                                                                                    |
 | 3     | code                     | fusion de la PR du lot 2                                                                                                                                | apres l'etape 2. Servi : `/api/version` egal au commit, workflow `promote-prod` vert (attendre environ trois minutes)   |
-| 4     | fuseaux                  | `scripts/verifier-fuseaux-restaurants.ts`, puis `--write` s'il y a des ecarts                                                                           | juste apres l'etape 3                                                                                                   |
+| 4     | fuseaux, controle        | `scripts/verifier-fuseaux-restaurants.ts` en lecture seule : `fuseaux: OK` attendu ; `--write` s'il reste un ecart                                      | juste apres l'etape 3                                                                                                   |
 | 5     | observation              | critere E.4 de la conception : 72 heures au moins, zero lecture d'ancien ecran cuisine dans les journaux de l'API                                       | aucune ecriture                                                                                                         |
 | 6     | L2-B                     | deplacer `supabase/migrations-differees/A_DATER_lot2_b_fermeture_lectures_argent.sql` dans `supabase/migrations/` avec son horodatage, puis l'appliquer | hors service, plus de 6 heures apres la fermeture du dernier restaurant, critere E.4 tenu, accord ecrit du proprietaire |
 | 7     | instantane               | `supabase/schema.sql`, types, annexe `realtime.messages`                                                                                                | apres L2-B                                                                                                              |
@@ -73,6 +74,16 @@ SELECT count(*) FROM public.reminders r JOIN public.orders o
 SELECT count(*) FROM public.stock_movements sm JOIN public.orders o ON o.id = sm.reference_id
  WHERE sm.movement_type IN ('order_destock', 'order_restock');                               -- 0
 ```
+
+## 3 bis. Pourquoi les fuseaux des l'etape 2 bis
+
+L2-A cree `tenants.timezone` avec un seul defaut, `Africa/Douala`, pour tous les restaurants. Tant que la reprise n'est pas faite, un restaurant d'un autre pays porte un fuseau faux en base, alors que les ecrans calculent le fuseau a partir du pays. Trois effets pendant cet intervalle, tous evites si le script passe juste apres L2-A :
+
+- les series par jour des rapports (chiffre par jour, carte des heures, comparaison) lisent `tenants.timezone` des L2-A : leurs barres seraient decalees pour ces restaurants ;
+- la journee de service rendue par la base (`get_restaurant_day_start`, borne de caisse) serait decalee d'autant des la mise en ligne du code ;
+- un membre qui a "Reglages du restaurant" sans "Rapports d'argent" serait refuse a CHAQUE enregistrement des reglages qui envoie le pays, meme sans rien changer, avec un message qui parle de la journee de service : le fuseau deduit du pays differe de celui de la base, la garde y voit un changement.
+
+Le script ecrit avec la cle de service : la garde `trg_tenants_journee_de_service` ne le concerne pas. Variable `CONFIRM_TIMEZONE_BACKFILL=yes`. Il est rejoue en lecture seule a l'etape 4, apres le code, qui ecrit ensuite le fuseau avec le pays.
 
 ## 4. Verifier le code (etape 3) et les fuseaux (etape 4)
 
@@ -119,5 +130,7 @@ Effets voulus, a ne pas decouvrir en service :
 4. Le convive ne peut plus telecharger son recu en ligne 24 heures apres la commande (apres L2-B).
 5. "Aujourd'hui" veut dire la journee de service du restaurant sur tous les ecrans (06:00 par defaut, reglable). Changer cette heure, ou le pays du restaurant, demande "Reglages du restaurant" ET "Rapports d'argent".
 6. Sans "Ses propres ventes", un membre ne lit plus l'historique de ses commandes ni de ses encaissements : seulement son travail en cours.
-7. Un serveur ne peut plus se retirer d'une commande ni la passer a un collegue : c'est le gerant qui reaffecte (il lui faut "Rapports d'argent", qu'il a par defaut).
+7. Le serveur d'une commande ne se change plus depuis l'application. Seule la prise en charge ecrit `server_id` (une commande libre et ouverte, pour soi). Aucun ecran ne permet de reaffecter une commande ni d'en retirer un serveur : ce n'etait pas possible avant non plus, mais desormais un serveur ne peut plus le faire non plus par l'API. Un serveur qui prend une commande par erreur ne peut donc etre defait par personne depuis l'application. En base, seul un membre qui a "Rapports d'argent" (ou le support) peut reaffecter.
 8. Le chef voit la valeur des pertes (un cout matiere, qu'il lit deja dans l'inventaire). Il ne voit toujours aucun montant de vente. Limite connue : avec le pourcentage de cout matiere et le cout de sa recette, il peut recalculer le chiffre net d'un plat sur une journee entiere.
+9. Rapports de la carte, limite a ACCEPTER par ecrit : la journee en cours compte comme une journee entiere. En rappelant son rapport a intervalles, le chef voit les quantites monter commande apres commande, et peut donc encore isoler le chiffre d'une commande de la journee en cours. Fermer cela demande d'exclure la journee en cours de ses rapports.
+10. Prise en charge, DECISION ATTENDUE : un serveur peut se mettre serveur de TOUTES les commandes libres et encore ouvertes en une seule requete directe a l'API. Toute commande QR passe par cet etat avant d'etre encaissee. Avec "Ses propres ventes", il en garde ensuite la lecture (lignes et paiements) et gonfle ses ventes et la performance par serveur. Il ne remonte pas dans le passe et ne prend pas la commande d'un collegue. Choix : l'accepter, ou borner la prise en charge directe aux commandes de ses tables. Le code n'est pas change en attendant.
