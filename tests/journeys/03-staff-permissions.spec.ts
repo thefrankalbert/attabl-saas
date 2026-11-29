@@ -121,12 +121,23 @@ test.describe.serial('03 - Equipe & permissions', () => {
 
     test('le chef ne voit pas les rapports d argent, le gerant si', async () => {
       test.skip(!seeded, 'seed indisponible');
-      const reports = `/sites/${journeyEnv.tenantSlug}/admin/reports`;
+      // Lot 2 des roles : le chef ouvre les rapports de la CARTE (/reports, sans
+      // montant) ; les rapports d'argent par espace lui restent fermes.
+      const reports = `/sites/${journeyEnv.tenantSlug}/admin/reports/venues`;
 
       const chef = await loginPersona(CHEF);
       const refuse = await chef.get(reports, { maxRedirects: 0 });
       expect(refuse.status(), 'le chef est renvoye').toBe(307);
       expect(refuse.headers().location).toContain('/unauthorized');
+      const carte = await chef.get(`/sites/${journeyEnv.tenantSlug}/admin/reports`, {
+        maxRedirects: 0,
+      });
+      expect(carte.status(), 'le chef ouvre les rapports de la carte').toBe(200);
+      // Decision 3 : il perd la page Commandes et garde l'ecran cuisine.
+      const commandes = await chef.get(`/sites/${journeyEnv.tenantSlug}/admin/orders`, {
+        maxRedirects: 0,
+      });
+      expect(commandes.status(), 'le chef n ouvre plus les commandes').toBe(307);
       await chef.dispose();
 
       // Temoin: la meme page, le gerant (reports.money) n'est pas renvoye.

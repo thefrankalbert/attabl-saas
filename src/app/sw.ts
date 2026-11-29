@@ -192,15 +192,20 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   if (!replacesPreviousWorker) return;
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) =>
-      Promise.all(
-        clients
-          .filter((client) => isKitchenScreenUrl(client.url))
-          // Un onglet qui refuse la navigation (ferme entre-temps) ne bloque pas
-          // l'activation.
-          .map((client) => client.navigate(client.url).catch(() => null)),
-      ),
-    ),
+    // `client.navigate` n'est permis qu'au worker qui controle l'onglet.
+    self.clients
+      .claim()
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => {
+        for (const client of clients) {
+          if (!isKitchenScreenUrl(client.url)) continue;
+          // SANS ATTENDRE la navigation. Elle est servie par CE worker, qui ne
+          // recoit aucune requete tant que son activation n'est pas terminee :
+          // l'attendre ici bloquait l'activation ET la page (mesure sur le banc
+          // le 2026-11-29 : onglet fige). Un onglet ferme entre-temps est ignore.
+          void client.navigate(client.url).catch(() => null);
+        }
+      }),
   );
 });
 
