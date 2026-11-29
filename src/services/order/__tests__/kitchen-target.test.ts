@@ -69,7 +69,9 @@ describe('resolveKitchenTarget', () => {
     const target = await resolveKitchenTarget(admin, TENANT_ID, ORDER_ID, false);
     expect(target).toEqual({ orderId: ORDER_ID, kitchenId: KITCHEN_ID, viaViews: true });
     expect(mockInfo).toHaveBeenCalledTimes(1);
-    expect(mockInfo).toHaveBeenCalledWith('cuisine_identifiant_ancien', { tenantId: TENANT_ID });
+    expect(mockInfo).toHaveBeenCalledWith('cuisine_ecriture_par_vue_depuis_orders_id', {
+      tenantId: TENANT_ID,
+    });
   });
 
   it('commande inconnue: null', async () => {

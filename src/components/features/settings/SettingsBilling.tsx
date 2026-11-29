@@ -14,6 +14,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { CurrencyCode } from '@/types/admin.types';
 import { PaymentMethodsSettings } from '@/components/admin/settings/PaymentMethodsSettings';
+import { usePermissions } from '@/hooks/usePermissions';
 
 // --- Types -------------------------------------------------
 
@@ -42,6 +43,9 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
     setValue,
     formState: { errors },
   } = form;
+  // Changer la journee de service deplace ce que la caisse lit : il faut aussi
+  // les rapports d'argent (l'action et la base refusent de leur cote).
+  const canSetServiceDay = usePermissions().can('reports.money');
 
   const watchEnableTax = watch('enableTax');
   const watchEnableServiceCharge = watch('enableServiceCharge');
@@ -297,8 +301,12 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
                 {t('serviceDayStart')}
               </Label>
               <p className="text-xs text-app-text-secondary mt-0.5">{t('serviceDayStartDesc')}</p>
+              {!canSetServiceDay && (
+                <p className="text-xs text-app-text-muted mt-0.5">{t('serviceDayNeedsMoney')}</p>
+              )}
             </div>
             <Select
+              disabled={!canSetServiceDay}
               value={String(watch('serviceDayStartHour') ?? 6)}
               onValueChange={(v) =>
                 setValue('serviceDayStartHour', Number(v), { shouldDirty: true })

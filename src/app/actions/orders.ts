@@ -488,10 +488,9 @@ export async function actionUpdateOrderStatus(
 
 /**
  * Updates the kitchen item_status of one or more order_items belonging to an order.
- * order_items has no tenant_id column, so isolation is enforced by first verifying
- * the order belongs to the tenant (session-bound), then scoping the write by order_id:
- * a foreign itemId cannot be written because it would not match order_id of a
- * tenant-owned order.
+ * Isolation: the order is first verified to belong to the tenant (session-bound),
+ * then the write is scoped by tenant_id AND order_id: a foreign itemId cannot be
+ * written because it would not match order_id of a tenant-owned order.
  */
 export async function actionUpdateItemStatus(
   tenantId: string,

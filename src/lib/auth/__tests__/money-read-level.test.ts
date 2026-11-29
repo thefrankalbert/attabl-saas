@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { moneyReadLevel, type MoneyReadLevel } from '../money-read-level';
-import { getEffectiveLevels, NO_LEVELS } from '@/lib/permissions';
+import { dashboardCounter, moneyReadLevel, type MoneyReadLevel } from '../money-read-level';
+import { type MemberRights, getEffectiveLevels, NO_LEVELS } from '@/lib/permissions';
 import { POSTE_CODES, type Poste } from '@/types/permission.types';
 
 const level = (poste: Poste): MoneyReadLevel =>
@@ -66,5 +66,37 @@ describe('moneyReadLevel - droits exiges en entier et reglages par personne', ()
       permission_overrides: { 'orders.take': false, 'reports.own': false },
     });
     expect(moneyReadLevel(levels)).toBe('L4');
+  });
+});
+
+describe('dashboardCounter', () => {
+  const counter = (
+    postes: MemberRights['postes'],
+    overrides: NonNullable<MemberRights['permission_overrides']> = {},
+  ) => dashboardCounter(getEffectiveLevels({ postes, permission_overrides: overrides }));
+
+  it('chef, cuisinier : les tickets de cuisine', () => {
+    expect(counter(['chef'])).toBe('kitchen');
+    expect(counter(['cook'])).toBe('kitchen');
+  });
+
+  it('un chef a qui l on ajoute "Ses propres ventes" garde les tickets (il travaille a l ecran cuisine)', () => {
+    expect(counter(['chef'], { 'reports.own': true })).toBe('kitchen');
+  });
+
+  it('serveur : ses commandes du jour', () => {
+    expect(counter(['waiter'])).toBe('own');
+  });
+
+  it('serveur sans reports.own : aucun compteur (la base refuserait, jamais un zero affiche)', () => {
+    expect(counter(['waiter'], { 'reports.own': false })).toBe('none');
+  });
+
+  it('un membre qui a la page Commandes et la cuisine (barman) compte ses commandes, pas les tickets', () => {
+    expect(counter(['bartender'])).toBe('own');
+  });
+
+  it('aucun droit : aucun compteur', () => {
+    expect(dashboardCounter(NO_LEVELS)).toBe('none');
   });
 });

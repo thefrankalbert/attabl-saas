@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchKitchenOrders } from '../fetch-kitchen-orders';
+import { fetchKitchenOrders, kitchenActiveSince } from '../fetch-kitchen-orders';
 
 type Row = Record<string, unknown>;
 interface Query {
@@ -109,8 +109,8 @@ describe('fetchKitchenOrders', () => {
     ]);
   });
 
-  it('plus de 80 commandes: plusieurs requetes d articles, aucun article perdu', async () => {
-    const orders = Array.from({ length: 170 }, (_, i) => order(`k${i}`));
+  it('plus de 40 commandes: plusieurs requetes d articles, aucun article perdu', async () => {
+    const orders = Array.from({ length: 90 }, (_, i) => order(`k${i}`));
     const items = orders.map((o, i) => ({ id: `i${i}`, order_id: o.id, item_name: 'x' }));
     const { client, queries } = fakeSupabase({
       kitchen_orders: { rows: orders },
@@ -119,15 +119,57 @@ describe('fetchKitchenOrders', () => {
     const result = await fetchKitchenOrders(client, PARAMS);
     const itemQueries = queries.filter((q) => q.table === 'kitchen_order_items');
     expect(itemQueries).toHaveLength(3);
-    expect(itemQueries.every((q) => (q.in[0][1] as unknown[]).length <= 80)).toBe(true);
+    expect(itemQueries.every((q) => (q.in[0][1] as unknown[]).length <= 40)).toBe(true);
     expect(result.every((o) => o.items?.length === 1)).toBe(true);
   });
 
-  it('80 commandes ou moins: une seule requete d articles (temoin)', async () => {
-    const orders = Array.from({ length: 80 }, (_, i) => order(`k${i}`));
+  it('40 commandes ou moins: une seule requete d articles (temoin)', async () => {
+    const orders = Array.from({ length: 40 }, (_, i) => order(`k${i}`));
     const { client, queries } = fakeSupabase({ kitchen_orders: { rows: orders } });
     await fetchKitchenOrders(client, PARAMS);
     expect(queries.filter((q) => q.table === 'kitchen_order_items')).toHaveLength(1);
+  });
+
+  it('une reponse d articles au plafond de 1 000 lignes est une reponse tronquee: erreur, pas des tickets incomplets', async () => {
+    // 2 commandes de 500 lignes : la reponse atteint le plafond de l'API.
+    const orders = [order('k1'), order('k2')];
+    const items = Array.from({ length: 1000 }, (_, i) => ({
+      id: `i${i}`,
+      order_id: i < 500 ? 'k1' : 'k2',
+      item_name: 'x',
+    }));
+    const { client } = fakeSupabase({
+      kitchen_orders: { rows: orders },
+      kitchen_order_items: { rows: items },
+    });
+    await expect(fetchKitchenOrders(client, PARAMS)).rejects.toThrow(/tronquee/);
+  });
+
+  it('temoin: 999 lignes d articles passent, toutes rendues', async () => {
+    const orders = [order('k1'), order('k2')];
+    const items = Array.from({ length: 999 }, (_, i) => ({
+      id: `i${i}`,
+      order_id: i < 500 ? 'k1' : 'k2',
+      item_name: 'x',
+    }));
+    const { client } = fakeSupabase({
+      kitchen_orders: { rows: orders },
+      kitchen_order_items: { rows: items },
+    });
+    const result = await fetchKitchenOrders(client, PARAMS);
+    expect(result.reduce((n, o) => n + (o.items?.length ?? 0), 0)).toBe(999);
+  });
+
+  it('l adresse de livraison est lue dans la vue et rendue (ticket de cuisine)', async () => {
+    const { client } = fakeSupabase({
+      kitchen_orders: {
+        rows: [{ ...order('k1'), delivery_address: 'Rue 12, porte 4' }, order('k2')],
+      },
+    });
+    const result = await fetchKitchenOrders(client, PARAMS);
+    expect(result[0].delivery_address).toBe('Rue 12, porte 4');
+    // Temoin : sans adresse, le champ est absent (pas une chaine vide).
+    expect(result[1].delivery_address).toBeUndefined();
   });
 
   it('aucune commande: pas de requete d articles', async () => {
@@ -149,5 +191,16 @@ describe('fetchKitchenOrders', () => {
   it('une erreur sur les commandes est levee aussi', async () => {
     const { client } = fakeSupabase({ kitchen_orders: { rows: [], error: { message: 'down' } } });
     await expect(fetchKitchenOrders(client, PARAMS)).rejects.toMatchObject({ message: 'down' });
+  });
+});
+
+describe('kitchenActiveSince', () => {
+  it('24 heures glissantes avant l instant donne, jamais une heure fixe', () => {
+    // 00:10 : un ticket de 23:50 la veille est dans la fenetre (minuit le coupait).
+    const since = kitchenActiveSince(new Date('2026-11-29T00:10:00Z'));
+    expect(since).toBe('2026-11-28T00:10:00.000Z');
+    expect(new Date('2026-11-28T23:50:00Z').toISOString() >= since).toBe(true);
+    // Temoin : un ticket de plus de 24 heures est hors de la fenetre.
+    expect(new Date('2026-11-27T23:50:00Z').toISOString() >= since).toBe(false);
   });
 });

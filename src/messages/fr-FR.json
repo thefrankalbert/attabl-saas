@@ -3112,7 +3112,8 @@
     "resetAction": "Effacer",
     "signOutTooMany": "Trop de tentatives. Réessayez dans une minute.",
     "serviceDayStart": "La journée de service commence à",
-    "serviceDayStartDesc": "Heure locale. Un bar ouvert jusqu'à 4 h garde toute sa soirée dans la même journée de caisse. Par défaut : 06:00."
+    "serviceDayStartDesc": "Heure locale. Un bar ouvert jusqu'à 4 h garde toute sa soirée dans la même journée de caisse. Par défaut : 06:00.",
+    "serviceDayNeedsMoney": "Ce réglage demande aussi le droit Rapports d'argent."
   },
   "espaces": {
     "title": "Espaces de restauration",
@@ -5767,6 +5768,7 @@
     "contactSendFailed": "Votre message n'a pas pu être envoyé. Écrivez-nous sur WhatsApp ou à contact@attabl.com.",
     "settingsUpdateError": "Une erreur est survenue lors de la mise à jour.",
     "settingsForbidden": "Vous n'avez pas le droit de modifier ces réglages. Demandez au propriétaire du restaurant.",
+    "serviceDayForbidden": "Changer le pays ou l'heure de début de la journée de service demande le droit Rapports d'argent. Demandez au propriétaire du restaurant.",
     "tenantNotIdentified": "Tenant non identifié",
     "invalidRequestBody": "Corps de requête invalide",
     "invalidOrderData": "Données de commande invalides",

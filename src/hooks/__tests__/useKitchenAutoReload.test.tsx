@@ -13,7 +13,8 @@ vi.mock('@/lib/offline/outbox-idb', () => ({
 }));
 vi.mock('@/lib/offline/outbox-identity', () => ({ getOutboxIdentity: () => null }));
 
-import { useKitchenAutoReload } from '../useKitchenAutoReload';
+import { KDS_SOUND_UNLOCKED_KEY, useKitchenAutoReload } from '../useKitchenAutoReload';
+import { KDS_UPDATE_MESSAGE } from '@/lib/offline/sw-kitchen-reload';
 
 const reload = vi.fn();
 
@@ -23,8 +24,29 @@ async function settle() {
   });
 }
 
+// Faux `navigator.serviceWorker` : on y envoie le message du worker a la main.
+const workerListeners = new Set<(event: MessageEvent) => void>();
+const fakeWorkerContainer = {
+  addEventListener: (_type: string, cb: (event: MessageEvent) => void) => workerListeners.add(cb),
+  removeEventListener: (_type: string, cb: (event: MessageEvent) => void) =>
+    workerListeners.delete(cb),
+};
+function workerSays(type: string) {
+  const ack = vi.fn();
+  const event = { data: { type }, ports: [{ postMessage: ack }] } as unknown as MessageEvent;
+  act(() => {
+    for (const cb of workerListeners) cb(event);
+  });
+  return ack;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  workerListeners.clear();
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: fakeWorkerContainer,
+  });
   mockUpdateAvailable.mockReturnValue(true);
   mockCountDrainable.mockResolvedValue(0);
   Object.defineProperty(window, 'location', {
@@ -96,5 +118,60 @@ describe('useKitchenAutoReload', () => {
     renderHook(() => useKitchenAutoReload('v1', () => false));
     await settle();
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  // M2 : le navigateur ne joue un son qu'apres un geste sur le document COURANT.
+  it('avant de recharger, la marque "son deverrouille" est effacee (l ecran redemandera le geste)', async () => {
+    sessionStorage.setItem(KDS_SOUND_UNLOCKED_KEY, 'true');
+    renderHook(() => useKitchenAutoReload('v1', () => false));
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY)).toBeNull();
+  });
+
+  it('temoin : sans rechargement (geste en cours), la marque du son reste', async () => {
+    sessionStorage.setItem(KDS_SOUND_UNLOCKED_KEY, 'true');
+    renderHook(() => useKitchenAutoReload('v1', () => true));
+    await settle();
+    expect(reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY)).toBe('true');
+  });
+
+  describe('message du service worker (F1 : une seule regle de rechargement)', () => {
+    beforeEach(() => mockUpdateAvailable.mockReturnValue(false));
+
+    it('le message est acquitte (le worker ne recharge pas lui-meme) et l ecran au repos se recharge', async () => {
+      renderHook(() => useKitchenAutoReload('v1', () => false));
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+      const ack = workerSays(KDS_UPDATE_MESSAGE);
+      expect(ack).toHaveBeenCalledWith('ack');
+      await settle();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('le message arrive pendant un geste : acquitte, mais PAS de rechargement par-dessus le geste', async () => {
+      renderHook(() => useKitchenAutoReload('v1', () => true));
+      const ack = workerSays(KDS_UPDATE_MESSAGE);
+      expect(ack).toHaveBeenCalledWith('ack');
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('le message arrive avec une file hors ligne non vide : pas de rechargement', async () => {
+      mockCountDrainable.mockResolvedValue(1);
+      renderHook(() => useKitchenAutoReload('v1', () => false));
+      workerSays(KDS_UPDATE_MESSAGE);
+      await settle();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('temoin : un autre message du worker n est ni acquitte ni suivi d un rechargement', async () => {
+      renderHook(() => useKitchenAutoReload('v1', () => false));
+      const ack = workerSays('AUTRE_MESSAGE');
+      await settle();
+      expect(ack).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,4 +1,5 @@
-import type { PermissionLevels } from '@/lib/permissions';
+import { ORDERS_VIEW } from '@/lib/admin-roles';
+import { meetsRequirement, type PermissionLevels } from '@/lib/permissions';
 
 /**
  * Niveau de lecture de l'argent d'un membre (lot 2 des roles, section B.1 de
@@ -23,4 +24,23 @@ export function moneyReadLevel(levels: PermissionLevels): MoneyReadLevel {
   if (levels['orders.take'] === 'full' || levels['reports.own'] === 'full') return 'L2';
   if (levels['kitchen.track'] === 'full') return 'L3';
   return 'L4';
+}
+
+/**
+ * Ce que compte la tuile d'accueil d'un membre qui ne lit PAS les commandes du
+ * restaurant (niveaux L2 a L4) :
+ *   `kitchen` les tickets a preparer : il travaille a l'ecran cuisine (droit
+ *             `kitchen.track`) et n'a pas la page Commandes, meme si le
+ *             proprietaire lui a ajoute "Ses propres ventes" ;
+ *   `own`     ses commandes du jour (`get_my_sales`, droit `reports.own`) ;
+ *   `none`    rien : sans `reports.own` la fonction refuse, et un refus ne
+ *             s'affiche jamais comme un zero.
+ */
+export type DashboardCounter = 'kitchen' | 'own' | 'none';
+
+export function dashboardCounter(levels: PermissionLevels): DashboardCounter {
+  if (levels['kitchen.track'] === 'full' && !meetsRequirement(levels, ORDERS_VIEW)) {
+    return 'kitchen';
+  }
+  return levels['reports.own'] === 'full' ? 'own' : 'none';
 }

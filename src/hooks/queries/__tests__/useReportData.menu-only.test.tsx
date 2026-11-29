@@ -57,8 +57,9 @@ describe('useReportData - rapports de la carte sans reports.money', () => {
       wrapper,
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(rpcCalls.map((c) => c.name)).toEqual(['get_top_items']);
-    expect(rpcCalls[0].args.p_limit).toBe(20);
+    // L'horloge du restaurant (journee de service), puis la seule fonction de carte.
+    expect(rpcCalls.map((c) => c.name)).toEqual(['get_restaurant_day_start', 'get_top_items']);
+    expect(rpcCalls[1].args.p_limit).toBe(20);
     for (const name of MONEY_RPCS) expect(rpcCalls.map((c) => c.name)).not.toContain(name);
     const data = result.current.data!;
     expect(data.topItems.map((t) => t.quantity)).toEqual([4, 2]);

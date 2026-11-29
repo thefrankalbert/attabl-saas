@@ -22,7 +22,7 @@ Dates : 2026-11-28 et 2026-11-29. Chaque ecart dit ce que la conception ecrivait
 
 - Conception : tout ancien `orders.id` recu par les actions de cuisine est traduit et ecrit par la vue.
 - Constat : ces actions servent aussi la fiche commande, la salle et la caisse, qui envoient `orders.id` a bon droit.
-- Fait (`src/services/order/kitchen-target.ts`) : un identifiant de cuisine s'ecrit TOUJOURS par les vues, pour tous les postes (remarque E2 de la phase A : un chef avec les rapports d'argent lit `orders` mais ne l'ecrit que par les vues). Un `orders.id` venu d'un membre qui ecrit la table (`orders.take`) garde le chemin d'avant. Un `orders.id` venu d'un membre qui ne l'ecrit pas est un ancien ecran ou un geste en file : il est traduit, ecrit par la vue et journalise `cuisine_identifiant_ancien`. A retirer dans la PR qui suit L2-B.
+- Fait (`src/services/order/kitchen-target.ts`) : un identifiant de cuisine s'ecrit TOUJOURS par les vues, pour tous les postes (remarque E2 de la phase A : un chef avec les rapports d'argent lit `orders` mais ne l'ecrit que par les vues). Un `orders.id` venu d'un membre qui ecrit la table (`orders.take`) garde le chemin d'avant. Un `orders.id` venu d'un membre qui ne l'ecrit pas est un ancien ecran ou un geste en file : il est traduit, ecrit par la vue et journalise `cuisine_ecriture_par_vue_depuis_orders_id`. Ce chemin est PERMANENT (correction du 2026-11-29, voir `ecarts-lot2-corrections.md`, M1) : il sert aussi un membre qui a `kitchen.track` sans `orders.take` et qui agit depuis la page Commandes.
 - Ligne 7 (`assert-tenant-serving.ts` accepte `kitchen_id`) : inutile. La resolution rend le vrai `orders.id`, passe tel quel a la garde ; le fichier n'est pas modifie.
 
 ### B2. Deux requetes pour l'ecran cuisine
@@ -108,7 +108,7 @@ Voir la section 5 des preuves. Etabli : sans verification de mise a jour, un ong
 
 Les delais sont des majorants (charge systeme entre 65 et 100 pendant les mesures). A 165 changements par seconde, la pile locale coupe par sa limite de debit ; a 8 par seconde, tout est recu.
 
-## Constat hors du lot, non corrige
+## Constat hors du lot (corrige le 2026-11-29, voir `ecarts-lot2-corrections.md`, M3)
 
 L'ecran cuisine borne ses listes a minuit de l'APPAREIL (`setHours(0, 0, 0, 0)`, code d'avant le lot, inchange). Observe pendant les preuves : a 00 h 12, les tickets ouverts la veille au soir ne sont plus sur l'ecran, alors que les vues les rendent. Pour un etablissement ouvert apres minuit, c'est le meme defaut que celui que la decision 7 corrige pour la caisse. A decider : borner l'ecran cuisine par le statut seul (les vues bornent deja a 24 heures) ou par la journee de service.
 
@@ -117,8 +117,7 @@ L'ecran cuisine borne ses listes a minuit de l'APPAREIL (`setHours(0, 0, 0, 0)`,
 1. Appliquer L2-A ou L2-B en production, et les controles E.0 sur la production.
 2. Deplacer L2-B dans `supabase/migrations/` et adapter les cinq fichiers pgTAP recenses par la phase A.
 3. Lancer la reprise des fuseaux en production (`scripts/verifier-fuseaux-restaurants.ts --write`), apres le deploiement du code.
-4. La PR de nettoyage qui retire la traduction des anciens identifiants, une semaine apres L2-B.
-5. La page de confirmation de commande du convive n'a pas de test propre : le cas "montants absents" est couvert par la page de detail et par la liste.
+4. La page de confirmation de commande du convive n'a pas de test propre : le cas "montants absents" est couvert par la page de detail et par la liste.
 
 ## A dire au proprietaire
 

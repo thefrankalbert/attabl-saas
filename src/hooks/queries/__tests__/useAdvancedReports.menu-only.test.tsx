@@ -53,7 +53,12 @@ describe('useAdvancedReports - rapports de la carte sans reports.money', () => {
       },
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect([...rpcNames].sort()).toEqual(['get_dish_margins', 'get_stock_losses_report']);
+    // L'horloge du restaurant (journee de service) et les deux fonctions de carte.
+    expect([...rpcNames].sort()).toEqual([
+      'get_dish_margins',
+      'get_restaurant_day_start',
+      'get_stock_losses_report',
+    ]);
     expect(rpcNames).not.toContain('get_sales_heatmap');
     expect(rpcNames).not.toContain('get_payment_method_report');
     const data = result.current.data!;
@@ -72,7 +77,7 @@ describe('useAdvancedReports - rapports de la carte sans reports.money', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(rpcNames).toContain('get_dish_margins');
     expect(rpcNames).toContain('get_stock_losses_report');
-    expect(rpcNames.length).toBeGreaterThan(2);
+    expect(rpcNames.length).toBeGreaterThan(3);
     expect(rpcNames).toContain('get_sales_heatmap');
   });
 });

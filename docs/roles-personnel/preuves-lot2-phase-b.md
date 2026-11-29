@@ -35,18 +35,18 @@ Conclusion : L2-A ne retire rien a l'ancien code.
 
 Nouveau code servi par `next dev`, memes controles, base avec L2-A puis avec L2-A et L2-B.
 
-| Controle                                                      | L2-A seule                                                   | L2-A et L2-B        |
-| ------------------------------------------------------------- | ------------------------------------------------------------ | ------------------- |
-| Chef, page Commandes (decision 3)                             | 307 vers `/unauthorized`                                     | idem                |
-| Chef, page cuisine ; caissier, caisse et commandes            | 200                                                          | 200                 |
-| Chef, statut avec un `kitchen_id` (nouvel ecran)              | 200, la base avance                                          | 200, la base avance |
-| Chef, statut avec un ancien `orders.id` (geste reste en file) | 200, traduit, ligne `cuisine_identifiant_ancien` journalisee | 200, idem           |
-| Chef, "Termine"                                               | `delivered`, `served_at` pose                                | idem                |
-| Temoin : le chef annule                                       | refuse                                                       | refuse              |
-| `caisse_at` apres les gestes de cuisine                       | nul                                                          | nul                 |
-| Chef, lecture de `orders` (ancien ecran)                      | 8 lignes                                                     | **0 ligne**         |
-| Chef, lecture de `kitchen_orders` (nouvel ecran)              | 8 lignes                                                     | **13 lignes**       |
-| Suivi du convive, vrai `orders.id` recent                     | total rendu                                                  | total rendu         |
+| Controle                                                      | L2-A seule                                                                                                                                            | L2-A et L2-B        |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Chef, page Commandes (decision 3)                             | 307 vers `/unauthorized`                                                                                                                              | idem                |
+| Chef, page cuisine ; caissier, caisse et commandes            | 200                                                                                                                                                   | 200                 |
+| Chef, statut avec un `kitchen_id` (nouvel ecran)              | 200, la base avance                                                                                                                                   | 200, la base avance |
+| Chef, statut avec un ancien `orders.id` (geste reste en file) | 200, traduit, ligne de journal ecrite (`cuisine_identifiant_ancien` a cette date, renommee `cuisine_ecriture_par_vue_depuis_orders_id` le 2026-11-29) | 200, idem           |
+| Chef, "Termine"                                               | `delivered`, `served_at` pose                                                                                                                         | idem                |
+| Temoin : le chef annule                                       | refuse                                                                                                                                                | refuse              |
+| `caisse_at` apres les gestes de cuisine                       | nul                                                                                                                                                   | nul                 |
+| Chef, lecture de `orders` (ancien ecran)                      | 8 lignes                                                                                                                                              | **0 ligne**         |
+| Chef, lecture de `kitchen_orders` (nouvel ecran)              | 8 lignes                                                                                                                                              | **13 lignes**       |
+| Suivi du convive, vrai `orders.id` recent                     | total rendu                                                                                                                                           | total rendu         |
 
 Parcours `03`, `04`, `08` avec le nouveau code, L2-A et L2-B : 16 tests verts sur 16. Le test "le chef ne voit pas les rapports d'argent" du parcours `03` a ete adapte : le chef ouvre desormais `/reports` (rapports de la carte) et reste refuse sur `/reports/venues` et sur `/orders`.
 

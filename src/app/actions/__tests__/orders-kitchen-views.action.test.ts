@@ -179,7 +179,9 @@ describe('actionUpdateOrderStatus: ecriture par les vues', () => {
     // L'ecriture est cle sur l'identifiant de cuisine, pas sur celui recu.
     expect(writes[0].eq).toContainEqual(['id', KITCHEN_ID]);
     expect(writes[0].eq).not.toContainEqual(['id', ORDER_ID]);
-    expect(mockInfo).toHaveBeenCalledWith('cuisine_identifiant_ancien', { tenantId: TENANT_ID });
+    expect(mockInfo).toHaveBeenCalledWith('cuisine_ecriture_par_vue_depuis_orders_id', {
+      tenantId: TENANT_ID,
+    });
   });
 
   it('servie: ecrit served_at par la vue et libere la table avec le VRAI orders.id', async () => {
@@ -238,7 +240,9 @@ describe('actionUpdateItemStatus: ecriture par les vues', () => {
     await actionUpdateItemStatus(TENANT_ID, ORDER_ID, [ITEM_ID], 'ready');
     expect(writes[0].table).toBe('kitchen_order_items');
     expect(writes[0].eq).toContainEqual(['order_id', KITCHEN_ID]);
-    expect(mockInfo).toHaveBeenCalledWith('cuisine_identifiant_ancien', { tenantId: TENANT_ID });
+    expect(mockInfo).toHaveBeenCalledWith('cuisine_ecriture_par_vue_depuis_orders_id', {
+      tenantId: TENANT_ID,
+    });
   });
 });
 

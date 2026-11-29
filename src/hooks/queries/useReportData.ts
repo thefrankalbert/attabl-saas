@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
-import { getDayStartInZone } from '@/lib/timezones';
+import { fetchServiceDayOffsetMs, getServiceDayStart } from '@/lib/service-day';
 import { logger } from '@/lib/logger';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 
@@ -71,10 +71,17 @@ function localYmd(timezone: string, at: Date): { y: number; m: number; d: number
  * un gerant dont le telephone est regle sur un autre fuseau voyait une
  * "journee" decalee (contre-audit du lot 4). Les bornes sont des instants
  * absolus (ISO avec Z). La periode precedente est contigue (prevEnd = start - 1 ms).
+ *
+ * `dayOffsetMs` : heure de bascule de la journee de SERVICE (lot 2, decision
+ * 7 ; voir service-day.ts). Chaque journee commence a cette heure, et le
+ * calendrier (mois, annee) est lu a "maintenant moins la bascule" : a 02:00 le
+ * 1er, un bar est encore dans la derniere journee du mois precedent. 0 = minuit.
  */
-export function getDateRange(p: Period, timezone: string) {
+export function getDateRange(p: Period, timezone: string, dayOffsetMs = 0) {
   const now = new Date();
-  const dayStart = (daysAgo: number, at: Date = now) => getDayStartInZone(timezone, daysAgo, at);
+  const dayStart = (daysAgo: number, at: Date = now) =>
+    getServiceDayStart(timezone, dayOffsetMs, daysAgo, at);
+  const ymd = (at: Date) => localYmd(timezone, new Date(at.getTime() - dayOffsetMs));
   let start: Date;
   let end: Date = now;
 
@@ -89,18 +96,18 @@ export function getDateRange(p: Period, timezone: string) {
       start = dayStart(89);
       break;
     case 'thisMonth':
-      start = dayStart(localYmd(timezone, now).d - 1);
+      start = dayStart(ymd(now).d - 1);
       break;
     case 'lastMonth': {
       // Toute la journee du dernier jour du mois precedent, jusqu'a la
       // derniere milliseconde avant minuit (heure du restaurant).
-      const monthStart = dayStart(localYmd(timezone, now).d - 1);
+      const monthStart = dayStart(ymd(now).d - 1);
       end = new Date(monthStart.getTime() - 1);
-      start = dayStart(localYmd(timezone, end).d - 1, end);
+      start = dayStart(ymd(end).d - 1, end);
       break;
     }
     case 'thisYear': {
-      const { y, m, d } = localYmd(timezone, now);
+      const { y, m, d } = ymd(now);
       start = dayStart(Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000));
       break;
     }
@@ -208,7 +215,11 @@ export function useReportData(
     queryKey: ['report-data', tenantId, period, timezone, withMoney],
     queryFn: async () => {
       const supabase = createClient();
-      const { startDate, endDate, prevStartDate, prevEndDate } = getDateRange(period, timezone);
+      const { startDate, endDate, prevStartDate, prevEndDate } = getDateRange(
+        period,
+        timezone,
+        await fetchServiceDayOffsetMs(supabase, tenantId, timezone),
+      );
 
       if (!withMoney) {
         const { data, error } = await supabase.rpc('get_top_items', {

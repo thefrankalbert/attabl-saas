@@ -17,7 +17,7 @@ import { Serwist, NetworkOnly } from 'serwist';
 import { getOrderOutbox, readOutboxIdentity } from '../lib/offline/outbox-idb';
 import { replayOrderEntry, OUTBOX_SYNC_TAG } from '../lib/offline/outbox-replay';
 import { messageOrigin } from '../lib/offline/sw-message-origin';
-import { isKitchenScreenUrl } from '../lib/offline/sw-kitchen-reload';
+import { askPageToReload, isKitchenScreenUrl } from '../lib/offline/sw-kitchen-reload';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -196,16 +196,26 @@ self.addEventListener('activate', (event) => {
     self.clients
       .claim()
       .then(() => self.clients.matchAll({ type: 'window' }))
-      .then((clients) => {
-        for (const client of clients) {
-          if (!isKitchenScreenUrl(client.url)) continue;
-          // SANS ATTENDRE la navigation. Elle est servie par CE worker, qui ne
-          // recoit aucune requete tant que son activation n'est pas terminee :
-          // l'attendre ici bloquait l'activation ET la page (mesure sur le banc
-          // le 2026-11-29 : onglet fige). Un onglet ferme entre-temps est ignore.
-          void client.navigate(client.url).catch(() => null);
-        }
-      }),
+      .then((clients) =>
+        Promise.all(
+          clients
+            .filter((client) => isKitchenScreenUrl(client.url))
+            .map((client) =>
+              // Un ecran du nouveau code se recharge LUI-MEME, avec ses gardes
+              // (geste en cours, file hors ligne). Seul un ecran de l'ancien
+              // code, qui ne repond pas, est recharge d'ici.
+              askPageToReload(client).then((handled) => {
+                if (handled) return;
+                // SANS ATTENDRE la navigation. Elle est servie par CE worker,
+                // qui ne recoit aucune requete tant que son activation n'est
+                // pas terminee : l'attendre ici bloquait l'activation ET la
+                // page (mesure sur le banc le 2026-11-29 : onglet fige). Un
+                // onglet ferme entre-temps est ignore.
+                void client.navigate(client.url).catch(() => null);
+              }),
+            ),
+        ),
+      ),
   );
 });
 

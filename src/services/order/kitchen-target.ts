@@ -15,10 +15,13 @@ import { logger } from '@/lib/logger';
  *     l'ecrit que par les vues) ;
  *   - `orders.id` recu d'un membre qui ecrit la table (`orders.take`) : chemin
  *     d'avant, inchange ;
- *   - `orders.id` recu d'un membre qui ne l'ecrit pas : c'est un ancien ecran
- *     cuisine ou un geste reste en file. Il est traduit et ecrit par les vues,
- *     et chaque passage laisse la ligne `cuisine_identifiant_ancien`. A retirer
- *     dans la PR qui suit L2-B.
+ *   - `orders.id` recu d'un membre qui n'ecrit pas la table : il est traduit et
+ *     ecrit par les vues. Ce chemin est PERMANENT. Il sert un membre qui a
+ *     `kitchen.track` sans `orders.take` et qui agit depuis la page Commandes
+ *     (un chef a qui le proprietaire donne les rapports d'argent) : apres L2-B
+ *     c'est son seul chemin d'ecriture hors de l'ecran cuisine. Il sert aussi
+ *     un geste reste en file sur un ancien ecran. Chaque passage laisse la
+ *     ligne `cuisine_ecriture_par_vue_depuis_orders_id`.
  */
 export interface KitchenTarget {
   /** Le vrai `orders.id`, pour les effets de bord cote serveur (cle de service). */
@@ -54,7 +57,7 @@ export async function resolveKitchenTarget(
   const isKitchenId = row.kitchen_id === receivedId;
   const viaViews = isKitchenId || !canWriteOrders;
   if (viaViews && !isKitchenId) {
-    logger.info('cuisine_identifiant_ancien', { tenantId });
+    logger.info('cuisine_ecriture_par_vue_depuis_orders_id', { tenantId });
   }
   return { orderId: row.id, kitchenId: row.kitchen_id, viaViews };
 }

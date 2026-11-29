@@ -4,10 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
 import { getDateRange } from './useReportData';
+import { fetchServiceDayOffsetMs } from '@/lib/service-day';
 import type { Period } from '@/components/admin/reports/reports.types';
 
 /** Ce qu'un membre a encaisse par un moyen de paiement (unites mineures). */
-export interface MySalesMethod {
+interface MySalesMethod {
   method: string;
   count: number;
   /** Net : les remboursements saisis par le membre viennent en moins. */
@@ -53,8 +54,15 @@ export function useMySales(tenantId: string, period: Period, timezone: string) {
   return useQuery<MySales>({
     queryKey: ['my-sales', tenantId, period, timezone],
     queryFn: async () => {
-      const { startDate, endDate } = getDateRange(period, timezone);
-      const { data, error } = await createClient().rpc('get_my_sales', {
+      const supabase = createClient();
+      // "Aujourd'hui" = la journee de SERVICE, comme la liste des commandes du
+      // meme caissier : a 01:00, un bar voit toute sa soiree, pas une heure.
+      const { startDate, endDate } = getDateRange(
+        period,
+        timezone,
+        await fetchServiceDayOffsetMs(supabase, tenantId, timezone),
+      );
+      const { data, error } = await supabase.rpc('get_my_sales', {
         p_tenant_id: tenantId,
         p_start: startDate,
         p_end: endDate,

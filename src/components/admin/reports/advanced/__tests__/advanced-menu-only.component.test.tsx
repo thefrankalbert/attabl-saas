@@ -121,11 +121,11 @@ describe('DishMarginsCard - cartes (tablette et telephone)', () => {
   });
 });
 
-describe('StockLossesCard - withMoney', () => {
+describe('StockLossesCard - withCosts', () => {
   afterEach(cleanup);
 
-  it('withMoney faux : la quantite perdue est la, aucune valeur ni total', () => {
-    render(wrap(<StockLossesCard rows={LOSSES} currency="XAF" fmt={fmt} withMoney={false} />));
+  it('withCosts faux (ni inventory.view ni reports.money) : la quantite perdue est la, aucune valeur ni total', () => {
+    render(wrap(<StockLossesCard rows={LOSSES} currency="XAF" fmt={fmt} withCosts={false} />));
     expect(screen.getByText('Poulet cru')).toBeInTheDocument();
     expect(screen.getByText('Quantité perdue', { selector: 'th, th *' })).toBeInTheDocument();
     expect(screen.queryByText('Valeur', { selector: 'th, th *' })).toBeNull();
@@ -133,7 +133,7 @@ describe('StockLossesCard - withMoney', () => {
     expect(screen.queryByText(/Total perdu/)).toBeNull();
   });
 
-  it('temoin, avec montants : la valeur et le total perdu sont la', () => {
+  it('temoin, avec les couts (inventory.view) : la valeur et le total perdu sont la', () => {
     render(wrap(<StockLossesCard rows={LOSSES} currency="XAF" fmt={fmt} />));
     expect(screen.getByText('Valeur', { selector: 'th, th *' })).toBeInTheDocument();
     expect(screen.getAllByText('5000 FCFA').length).toBeGreaterThan(0);

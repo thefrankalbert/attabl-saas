@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
 import { getDateRange } from './useReportData';
+import { fetchServiceDayOffsetMs } from '@/lib/service-day';
 import type { Period } from '@/components/admin/reports/reports.types';
 
 // Rapports avances (Business et plus). Chaque fonction SQL verifie
@@ -161,7 +162,11 @@ export function useAdvancedReports(
   return useQuery<AdvancedReportData>({
     queryKey: ['advanced-reports', tenantId, period, timezone, withMoney],
     queryFn: async () => {
-      const { startDate, endDate } = getDateRange(period, timezone);
+      const { startDate, endDate } = getDateRange(
+        period,
+        timezone,
+        await fetchServiceDayOffsetMs(createClient(), tenantId, timezone),
+      );
       const range = { p_tenant_id: tenantId, p_start_date: startDate, p_end_date: endDate };
       if (!withMoney) {
         const [margins, losses] = await Promise.all([

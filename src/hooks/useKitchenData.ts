@@ -9,7 +9,8 @@ import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 import { useSound } from '@/contexts/SoundContext';
 import { usePrivateBroadcast } from '@/hooks/usePrivateBroadcast';
-import { fetchKitchenOrders } from '@/lib/kitchen/fetch-kitchen-orders';
+import { fetchKitchenOrders, kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
+import { fetchRestaurantDayStart } from '@/lib/service-day';
 import { useUpdateOrderStatus } from '@/hooks/mutations/useUpdateOrderStatus';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { logger } from '@/lib/logger';
@@ -199,15 +200,14 @@ export function useKitchenData({
   // --- Data fetching --------------------------------------
   const loadOrders = useCallback(async () => {
     try {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
-
       // Lot 2 : les vues de cuisine, jamais la table `orders` (ni montant ni
-      // `orders.id`). Voir fetch-kitchen-orders.ts.
+      // `orders.id`). Voir fetch-kitchen-orders.ts. Tickets ACTIFS : 24 heures
+      // glissantes, jamais minuit de la tablette (un ticket de 23:50
+      // disparaissait a 00:00 dans un bar ouvert la nuit).
       const mapped = await fetchKitchenOrders(supabase, {
         tenantId,
         statuses: ['pending', 'preparing', 'ready'],
-        since: todayStart.toISOString(),
+        since: kitchenActiveSince(),
         ascending: true,
         barDisplayEnabled,
         zoneFilter,
@@ -441,15 +441,26 @@ export function useKitchenData({
 
   // Fetch completed orders today (delivered/cancelled)
   const [completedOrders, setCompletedOrders] = useState<KitchenOrder[]>([]);
+  const dayStartRef = useRef<{ value: Date | null; readAt: number }>({ value: null, readAt: 0 });
   const loadCompleted = useCallback(async () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     try {
+      // "Terminees aujourd'hui" = la journee de SERVICE du restaurant, lue en
+      // base (meme journee que la caisse et l'accueil). Sans reponse : les 24
+      // dernieres heures, jamais minuit de la tablette.
+      // Relue au plus toutes les 5 minutes : cette liste se recharge a chaque
+      // rafraichissement des tickets (15 secondes).
+      if (Date.now() - dayStartRef.current.readAt > 5 * 60 * 1000) {
+        dayStartRef.current = {
+          value: await fetchRestaurantDayStart(supabase, tenantId),
+          readAt: Date.now(),
+        };
+      }
+      const dayStart = dayStartRef.current.value;
       setCompletedOrders(
         await fetchKitchenOrders(supabase, {
           tenantId,
           statuses: ['delivered', 'cancelled'],
-          since: today.toISOString(),
+          since: dayStart ? dayStart.toISOString() : kitchenActiveSince(),
           ascending: false,
           barDisplayEnabled,
           zoneFilter,

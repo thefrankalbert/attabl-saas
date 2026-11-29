@@ -113,7 +113,7 @@ export type KitchenOrder = Pick<
   | 'customer_name'
   | 'service_type'
   | 'room_number'
-  // Imprime depuis la fiche commande ; absent des vues de cuisine.
+  // Imprimee sur le ticket de cuisine d'une commande en livraison.
   | 'delivery_address'
   | 'preparation_zone'
   | 'server_id'

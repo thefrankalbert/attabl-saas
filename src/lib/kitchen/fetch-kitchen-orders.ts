@@ -14,12 +14,28 @@ import type {
  * filtree par les identifiants de la premiere.
  */
 const ORDER_COLUMNS =
-  'id, tenant_id, venue_id, order_number, table_number, table_id, status, notes, customer_name, service_type, room_number, preparation_zone, server_id, server_name, created_at';
+  'id, tenant_id, venue_id, order_number, table_number, table_id, status, notes, customer_name, service_type, room_number, preparation_zone, server_id, server_name, created_at, delivery_address';
 const ITEM_COLUMNS =
   'id, order_id, menu_item_id, quantity, item_name, item_status, course, customer_notes, preparation_zone, held, fired_at, modifiers';
 
-/** Taille d'un lot d'identifiants : garde l'URL de la seconde requete courte. */
-const ID_CHUNK = 80;
+/**
+ * Taille d'un lot d'identifiants. Garde l'URL de la seconde requete courte, et
+ * la reponse sous le plafond de 1 000 lignes de l'API : 40 commandes laissent
+ * 25 lignes par commande en moyenne. Au-dela, voir le controle plus bas.
+ */
+const ID_CHUNK = 40;
+/** Plafond de lignes par reponse de l'API (reglage du projet). */
+const API_ROW_CAP = 1000;
+
+/**
+ * Borne des tickets ACTIFS : 24 heures glissantes, comme les vues de cuisine.
+ * Jamais une heure fixe (minuit, bascule de journee) : un ticket ouvert a 23:50
+ * doit rester a l'ecran a 00:10. Partagee par l'ecran cuisine et par la tuile
+ * "Tickets a preparer" de l'accueil, qui comptent ainsi les memes tickets.
+ */
+export function kitchenActiveSince(now = new Date()): string {
+  return new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+}
 
 interface FetchKitchenOrdersParams {
   tenantId: string;
@@ -91,6 +107,11 @@ export async function fetchKitchenOrders(
   const itemsByOrder = new Map<string, KitchenOrderItem[]>();
   for (const result of itemResults) {
     if (result.error) throw result.error;
+    // Une reponse pleine est une reponse TRONQUEE : des plats manqueraient sur
+    // des tickets sans aucun message. Mieux vaut l'etat "non synchronise".
+    if ((result.data ?? []).length >= API_ROW_CAP) {
+      throw new Error('kitchen_order_items: reponse tronquee au plafond de lignes');
+    }
     for (const oi of (result.data ?? []) as Row[]) {
       const key = oi.order_id as string;
       const list = itemsByOrder.get(key);
@@ -111,6 +132,7 @@ export async function fetchKitchenOrders(
     customer_name: (r.customer_name as string | null) ?? undefined,
     service_type: (r.service_type as KitchenOrder['service_type']) ?? undefined,
     room_number: (r.room_number as string | null) ?? undefined,
+    delivery_address: (r.delivery_address as string | null) ?? undefined,
     preparation_zone: (r.preparation_zone as KitchenOrder['preparation_zone']) ?? undefined,
     server_id: (r.server_id as string | null) ?? undefined,
     server:

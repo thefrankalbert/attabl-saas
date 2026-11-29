@@ -17,16 +17,7 @@ import { planReorder } from '@/lib/utils/reorder-lines';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Plus,
-  Utensils,
-  Loader2,
-  Receipt,
-  ChevronRight,
-  XCircle,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Plus, Utensils, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -39,6 +30,7 @@ import {
   type TrackedDetailRow,
 } from '@/components/tenant/order-detail/order-detail-data';
 import { TOUCH_EXTEND_3 } from '@/components/tenant/touch-zone';
+import { OrderDetailAmounts } from '@/components/tenant/order-detail/OrderDetailAmounts';
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -330,56 +322,13 @@ export default function OrderDetailPage() {
           })}
         </section>
 
-        {/* Summary. Montants non rendus (plus de 24 heures) : une phrase, pas un "0". */}
-        {order.amountsHidden && (
-          <p className="rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white px-4 py-3.5 text-[13px] text-[var(--color-ink-muted)]">
-            {t('amountsHiddenAfterDay')}
-          </p>
-        )}
-        {!order.amountsHidden && (
-          <>
-            <section className="rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white px-4 py-3.5">
-              <div className="flex items-center justify-between py-[5px]">
-                <span className="text-[13px] text-[var(--color-ink-muted)]">{t('subtotal')}</span>
-                <PriceStacked
-                  value={formatDisplayPrice(subtotal)}
-                  numClass="text-[13px] font-medium text-[var(--color-ink-2)]"
-                />
-              </div>
-              <div className="mt-1 border-t border-[var(--color-divider)] pt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
-                    {t('total')}
-                  </span>
-                  <PriceStacked
-                    value={formatDisplayPrice(grandTotal)}
-                    numClass="text-[18px] font-bold text-[var(--color-ink)]"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Receipt download */}
-            <Button
-              variant="ghost"
-              onClick={handleDownloadReceipt}
-              disabled={downloadingReceipt}
-              className="flex h-auto w-full items-center justify-start gap-3 rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white px-4 py-3.5 hover:bg-[var(--color-surface-alt)]"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)]">
-                {downloadingReceipt ? (
-                  <Loader2 className="h-[18px] w-[18px] animate-spin text-[var(--color-ink-muted)]" />
-                ) : (
-                  <Receipt className="h-[18px] w-[18px] text-[var(--color-ink-2)]" />
-                )}
-              </span>
-              <span className="flex-1 text-left text-[13.5px] font-semibold text-[var(--color-ink)]">
-                {t('downloadReceipt')}
-              </span>
-              <ChevronRight className="h-[18px] w-[18px] shrink-0 text-[var(--color-ink-soft)]" />
-            </Button>
-          </>
-        )}
+        <OrderDetailAmounts
+          amountsHidden={order.amountsHidden}
+          subtotal={formatDisplayPrice(subtotal)}
+          total={formatDisplayPrice(grandTotal)}
+          downloadingReceipt={downloadingReceipt}
+          onDownloadReceipt={handleDownloadReceipt}
+        />
       </div>
 
       {/* CTA: reorder - sits above the in-flow bottom nav so its tabs stay

@@ -154,4 +154,24 @@ describe('tenant.service updateSettings: fuseau et journee de service (lot 2)', 
 
     expect(update.mock.calls[0]![0]).not.toHaveProperty('service_day_start_hour');
   });
+
+  it('un refus de droit de la base (42501, garde de la journee de service) devient UNAUTHORIZED, pas une panne', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: { code: '42501', message: 'x' }, count: null });
+    const client = {
+      from: vi.fn().mockReturnValue({ update: vi.fn().mockReturnValue({ eq }) }),
+    } as unknown as SupabaseClient;
+    await expect(
+      createTenantService(client).updateSettings('tenant-1', { ...base, serviceDayStartHour: 3 }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('temoin : une autre erreur de la base reste INTERNAL', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: { code: '23514', message: 'x' }, count: null });
+    const client = {
+      from: vi.fn().mockReturnValue({ update: vi.fn().mockReturnValue({ eq }) }),
+    } as unknown as SupabaseClient;
+    await expect(
+      createTenantService(client).updateSettings('tenant-1', { ...base, serviceDayStartHour: 3 }),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
 });

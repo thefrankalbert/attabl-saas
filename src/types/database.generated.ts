@@ -3451,6 +3451,7 @@ export type Database = {
           completed_at: string | null;
           created_at: string | null;
           customer_name: string | null;
+          delivery_address: string | null;
           id: string | null;
           notes: string | null;
           order_number: string | null;
@@ -3472,6 +3473,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string | null;
           customer_name?: string | null;
+          delivery_address?: string | null;
           id?: string | null;
           notes?: string | null;
           order_number?: string | null;
@@ -3493,6 +3495,7 @@ export type Database = {
           completed_at?: string | null;
           created_at?: string | null;
           customer_name?: string | null;
+          delivery_address?: string | null;
           id?: string | null;
           notes?: string | null;
           order_number?: string | null;
@@ -3864,6 +3867,7 @@ export type Database = {
           tips: number;
         }[];
       };
+      get_restaurant_day_start: { Args: { p_tenant_id: string }; Returns: string };
       get_sales_heatmap: {
         Args: {
           p_end_date: string;
@@ -4231,6 +4235,7 @@ export type Database = {
         Args: { p_ordered_ids: string[]; p_tenant_id: string };
         Returns: number;
       };
+      reprendre_cles_rappels: { Args: { p_depuis?: string }; Returns: number };
       request_account_deletion: { Args: never; Returns: string };
       reserver_alerte_nouvelle_connexion: { Args: never; Returns: boolean };
       reset_tenant_data: {

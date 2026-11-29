@@ -19,6 +19,7 @@ vi.mock('@/services/push.service', () => ({
 }));
 
 import { scheduleOrderNotification, titreNouvelleCommande } from '../route.helpers';
+import { logger } from '@/lib/logger';
 
 /**
  * Ce que ces tests figent.
@@ -203,6 +204,38 @@ describe('scheduleOrderNotification', () => {
 
     expect(envoyerPush).not.toHaveBeenCalled();
     expect(insertions).toHaveLength(1);
+    // Un push qui ne part pas laisse une trace (il etait coupe en silence).
+    expect(logger.warn).toHaveBeenCalledWith('Order push skipped: no kitchen id', {
+      tenantId: 'tenant-a',
+    });
+  });
+
+  it('temoin : avec un kitchen_id, aucune ligne "push ignore" n est ecrite', async () => {
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+    expect(envoyerPush).toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('un groupe en panne ne prive pas le suivant de son alerte, et l echec est journalise', async () => {
+    equipe = [
+      { id: 'm-cuisine', postes: ['cook'], permission_overrides: null },
+      { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+    ];
+    // Le PREMIER groupe echoue, quel qu'il soit.
+    envoyerPush.mockRejectedValueOnce(new Error('panne du premier groupe'));
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+
+    expect(envoyerPush).toHaveBeenCalledTimes(2);
+    const urls = envoyerPush.mock.calls.map((a) => a[1].url).sort();
+    expect(urls).toEqual(['/kitchen', '/orders']);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Envoi push de nouvelle commande impossible pour un groupe',
+      expect.any(Error),
+      expect.objectContaining({ tenantId: 'tenant-a', url: envoyerPush.mock.calls[0][1].url }),
+    );
   });
 
   describe('destinataires et page ouverte', () => {

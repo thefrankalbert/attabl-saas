@@ -307,7 +307,45 @@ describe('createReminderService.tick, resolution des rappels de service', () => 
     expect(resolved).toEqual([]);
   });
 
-  it('une ancienne cle batie sur orders.id ne trouve rien: elle est reglee, meme commande en attente', async () => {
+  it('reprend d abord les cles de l ancien code (sur orders.id), sur la fenetre des rappels ouverts', async () => {
+    const calls: string[] = [];
+    const base = dbRappels(
+      [ouvert('k1')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'pending', ready_at: null }],
+    );
+    const rpc = vi.fn(async () => (calls.push('reprise'), { data: 0, error: null }));
+    const from = (table: string) => {
+      if (table === 'reminders') calls.push('lecture des rappels');
+      return (base.client as unknown as { from: (t: string) => unknown }).from(table);
+    };
+    const client = { from, rpc } as unknown as SupabaseClient;
+    const report = await createReminderService(client, { push }).tick(NOW);
+
+    // 6 heures : la meme fenetre que celle des rappels consideres ouverts.
+    expect(rpc).toHaveBeenCalledWith('reprendre_cles_rappels', {
+      p_depuis: '2026-11-24T02:00:00.000Z',
+    });
+    expect(calls[0]).toBe('reprise');
+    expect(calls).toContain('lecture des rappels');
+    // Le rappel ouvert est retrouve : ni solde ni recree (aucune alerte en double).
+    expect(report.resolved).toBe(0);
+    expect(base.resolved).toEqual([]);
+  });
+
+  it('une reprise en panne n empeche ni le menage ni les nouveaux rappels', async () => {
+    const base = dbRappels(
+      [ouvert('k1')],
+      [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'served', ready_at: null }],
+    );
+    const client = {
+      from: (base.client as unknown as { from: unknown }).from,
+      rpc: vi.fn(async () => ({ data: null, error: { message: 'panne' } })),
+    } as unknown as SupabaseClient;
+    const report = await createReminderService(client, { push }).tick(NOW);
+    expect(report.resolved).toBe(1);
+  });
+
+  it('une cle restee sur orders.id (reprise en panne) ne trouve rien: elle est reglee, meme commande en attente', async () => {
     const { client, resolved } = dbRappels(
       [ouvert('order-secret-1')],
       [{ id: 'order-secret-1', kitchen_id: 'k1', status: 'pending', ready_at: null }],

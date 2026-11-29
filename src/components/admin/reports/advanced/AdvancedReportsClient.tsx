@@ -40,7 +40,8 @@ export default function AdvancedReportsClient({
   useEffect(() => setMounted(true), []);
 
   // Lot 2, decision 6 : avec `reports.menu` seul, quantites et pourcentages
-  // par plat, pertes en quantite. Aucun montant en monnaie.
+  // par plat, aucun montant de VENTE. La valeur des pertes est un cout matiere :
+  // elle suit `inventory.view` (voir StockLossesCard).
   const { can } = usePermissions();
   const withMoney = can('reports.money');
 
@@ -95,7 +96,8 @@ export default function AdvancedReportsClient({
                   rows={data.losses}
                   currency={currency}
                   fmt={fmt}
-                  withMoney={false}
+                  // Un cout matiere, pas un chiffre de vente : `inventory.view`.
+                  withCosts={can('inventory.view')}
                 />
               )}
               <DishMarginsCard

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Volume2, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useKitchenData } from '@/hooks/useKitchenData';
-import { useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
+import { KDS_SOUND_UNLOCKED_KEY, useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import { Button } from '@/components/ui/button';
@@ -85,7 +85,7 @@ export default function KitchenClient({
   useEffect(() => {
     let initial = false;
     try {
-      initial = sessionStorage.getItem('kds-sound-unlocked') === 'true';
+      initial = sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY) === 'true';
     } catch {
       // sessionStorage unavailable
     }
@@ -97,7 +97,7 @@ export default function KitchenClient({
   const handleUnlock = useCallback(() => {
     setSoundUnlocked(true);
     try {
-      sessionStorage.setItem('kds-sound-unlocked', 'true');
+      sessionStorage.setItem(KDS_SOUND_UNLOCKED_KEY, 'true');
     } catch {
       // Storage write failed
     }

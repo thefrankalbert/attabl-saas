@@ -11,6 +11,7 @@ import { createTenantService } from '@/services/tenant.service';
 import { getStorageCleanup } from '@/services/storage-cleanup.service';
 import { createAuditService } from '@/services/audit.service';
 import { ServiceError } from '@/services/errors';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { getTranslations } from 'next-intl/server';
 
 /**
@@ -23,7 +24,7 @@ export async function actionUpdateTenantSettings(formData: FormData) {
   const t = await getTranslations('errors');
   try {
     // 1. Authenticate + get tenant from session (NOT from client)
-    const { tenantId, supabase, user, postes } =
+    const { tenantId, supabase, user, postes, levels } =
       await getAuthenticatedUserWithTenant('settings.edit');
     // Coupure du restaurant: modifier les reglages est une ecriture.
     await assertTenantServing(tenantId);
@@ -90,8 +91,12 @@ export async function actionUpdateTenantSettings(formData: FormData) {
       barDisplayEnabled: formData.has('barDisplayEnabled')
         ? str('barDisplayEnabled') === 'true'
         : undefined,
+      // Un champ VIDE est une saisie invalide, pas "minuit" : `Number('')` vaut 0,
+      // valeur acceptee, et la journee de service passait a 00:00 sans erreur.
       serviceDayStartHour: formData.has('serviceDayStartHour')
-        ? Number(str('serviceDayStartHour'))
+        ? str('serviceDayStartHour').trim() === ''
+          ? Number.NaN
+          : Number(str('serviceDayStartHour'))
         : undefined,
       // Idle timeout: empty string = null (disabled), absent = untouched
       idleTimeoutMinutes: formData.has('idleTimeoutMinutes')
@@ -127,6 +132,31 @@ export async function actionUpdateTenantSettings(formData: FormData) {
         settings.establishmentType,
         settings.establishmentDetails,
       );
+    }
+
+    // La journee de service (son heure, et le fuseau deduit du pays) decide de
+    // ce que les postes de caisse lisent : la CHANGER demande aussi les
+    // rapports d'argent. La base refuse de son cote (declencheur
+    // `trg_tenants_journee_de_service`) ; ici le refus a un message clair, et un
+    // enregistrement qui ne change ni l'une ni l'autre passe.
+    if (
+      levels['reports.money'] !== 'full' &&
+      (settings.serviceDayStartHour !== undefined || settings.country !== undefined)
+    ) {
+      const { data: current } = await supabase
+        .from('tenants')
+        .select('timezone, service_day_start_hour')
+        .eq('id', tenantId)
+        .maybeSingle();
+      const hourChanges =
+        settings.serviceDayStartHour !== undefined &&
+        settings.serviceDayStartHour !== current?.service_day_start_hour;
+      const timezoneChanges =
+        settings.country !== undefined &&
+        resolveTenantTimezone({ country: settings.country }) !== current?.timezone;
+      if (!current || hourChanges || timezoneChanges) {
+        return { success: false, error: t('serviceDayForbidden') };
+      }
     }
 
     // 3. Update via service

@@ -123,29 +123,43 @@ export function scheduleOrderNotification(
         .eq('tenant_id', tenantId)
         .maybeSingle();
       const kitchenId = (commande as { kitchen_id?: string } | null)?.kitchen_id;
-      if (!kitchenId) return;
+      if (!kitchenId) {
+        // Sans identifiant de cuisine (migration L2-A absente, commande
+        // supprimee entre-temps), aucun push ne part : cela doit se voir.
+        logger.warn('Order push skipped: no kitchen id', { tenantId });
+        return;
+      }
 
       // Seulement les membres qui peuvent VOIR la commande, et chacun vers la
       // page qu'il peut ouvrir (un poste de cuisine n'a plus la page Commandes).
       const audience = await loadOrderPushAudience(adminSupabase, tenantId);
       const push = createPushService(adminSupabase);
       for (const [url, membres] of audience) {
-        await push.envoyerAuxAppareilsDuTenant(
-          tenantId,
-          {
-            titre,
-            corps,
-            // UN TAG PAR COMMANDE, et c'est essentiel. Deux notifications de meme
-            // tag se REMPLACENT, et sans `renotify` la seconde ne fait aucun bruit:
-            // avec un tag commun, la table 7 effacait silencieusement la table 4, et
-            // le personnel ne preparait qu'une commande sur deux en coup de feu -
-            // exactement le defaut que ce push est cense corriger.
-            tag: `commande-${kitchenId}`,
+        // Un `try` par groupe : l'echec d'un groupe (la caisse) ne prive pas
+        // le suivant (la cuisine) de son alerte.
+        try {
+          await push.envoyerAuxAppareilsDuTenant(
+            tenantId,
+            {
+              titre,
+              corps,
+              // UN TAG PAR COMMANDE, et c'est essentiel. Deux notifications de meme
+              // tag se REMPLACENT, et sans `renotify` la seconde ne fait aucun bruit:
+              // avec un tag commun, la table 7 effacait silencieusement la table 4, et
+              // le personnel ne preparait qu'une commande sur deux en coup de feu -
+              // exactement le defaut que ce push est cense corriger.
+              tag: `commande-${kitchenId}`,
+              url,
+              slug: tenantSlug,
+            },
+            { membres },
+          );
+        } catch (erreurGroupe) {
+          logger.error('Envoi push de nouvelle commande impossible pour un groupe', erreurGroupe, {
+            tenantId,
             url,
-            slug: tenantSlug,
-          },
-          { membres },
-        );
+          });
+        }
       }
     } catch (erreurPush) {
       // Une commande ne doit jamais dependre d'une notification.

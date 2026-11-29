@@ -1,9 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
 import { getTenantDayStart, resolveTenantTimezone } from '@/lib/timezones';
+import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from '@/lib/service-day';
+import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
-import { moneyReadLevel } from '@/lib/auth/money-read-level';
+import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
@@ -67,13 +69,24 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   const level = moneyReadLevel(levels);
   const canSeeRevenue = level === 'L1';
   const readsOrders = level === 'L1' || level === 'L1c';
+  const counter = readsOrders ? 'none' : dashboardCounter(levels);
   const nothing = Promise.resolve({ data: [] as never[], count: 0 });
 
   try {
     // Journee de caisse = journee DU RESTAURANT (audit R-02), pas minuit du
     // serveur (UTC) ni de l'appareil de la personne connectee.
-    let today = getTenantDayStart(tenant);
-    const yesterday = getTenantDayStart(tenant, 1);
+    // "Aujourd'hui" = la journee de SERVICE du restaurant, pour tous les postes
+    // (lot 2, decision 7) : la meme que l'ecran cuisine, la caisse et "Mes
+    // ventes". Sans reponse de la base, minuit du restaurant.
+    const timezone = resolveTenantTimezone(tenant);
+    // Lue seulement par qui s'en sert : la caisse a sa propre borne (ci-dessous),
+    // la cuisine compte sur 24 heures glissantes.
+    const usesServiceDay = level === 'L1' || counter === 'own';
+    let today =
+      (usesServiceDay ? await fetchRestaurantDayStart(supabase, tenant.id) : null) ??
+      getTenantDayStart(tenant);
+    const yesterday = getServiceDayStart(timezone, serviceDayOffsetMs(today, timezone), 1);
+    // Le graphique reste en jours du calendrier (ses barres sont des dates).
     const ninetyDaysAgo = getTenantDayStart(tenant, 89);
     if (level === 'L1c') {
       // L'ecran et la base parlent de la meme journee (decision 7). Ce filtre
@@ -203,8 +216,9 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         : Promise.resolve({ data: [] }),
 
       // Compteur de qui ne lit pas les commandes du restaurant : ses commandes
-      // du jour (L2, `get_my_sales`) ou les tickets a preparer (L3, vue cuisine).
-      level === 'L2'
+      // du jour (`get_my_sales`) ou les tickets a preparer (vue cuisine, memes
+      // 24 heures glissantes que l'ecran cuisine). Voir dashboardCounter.
+      counter === 'own'
         ? supabase
             .rpc('get_my_sales', {
               p_tenant_id: tenant.id,
@@ -215,12 +229,13 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
               const rows = (res.data ?? []) as { nature: string; nombre: number }[];
               return { count: Number(rows.find((r) => r.nature === 'commandes')?.nombre) || 0 };
             })
-        : level === 'L3'
+        : counter === 'kitchen'
           ? supabase
               .from('kitchen_orders')
               .select('id', { count: 'exact', head: true })
               .eq('tenant_id', tenant.id)
               .in('status', ['pending', 'preparing', 'ready'])
+              .gte('created_at', kitchenActiveSince())
           : Promise.resolve({ count: 0 }),
     ]);
 

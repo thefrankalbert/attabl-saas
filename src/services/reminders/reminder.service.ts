@@ -188,8 +188,8 @@ export function createReminderService(supabase: SupabaseClient, deps: { push: Se
 
     // Sujet = "<id de cuisine>" ou "<id de cuisine>@<ready_at>" (un nouveau
     // passage a "prete" est un nouveau sujet: l'ancien rappel est alors regle).
-    // L'identifiant est `orders.kitchen_id`, jamais `orders.id` (lot 2, N1). Une
-    // ancienne cle sur `orders.id` ne trouve rien ici : elle est reglee.
+    // L'identifiant est `orders.kitchen_id`, jamais `orders.id` (lot 2, N1). Les
+    // anciennes cles sur `orders.id` ont ete reprises au debut du passage.
     const orderIds = [...new Set(open.map((r) => (r.subject_key as string).split('@')[0]))];
     const orders = await inBatches(orderIds, async (batch) => {
       const { data, error: oErr } = await supabase
@@ -275,6 +275,19 @@ export function createReminderService(supabase: SupabaseClient, deps: { push: Se
         const ctx = await loadContext();
         if (!ctx) return report;
         report.tenants = ctx.ids.length;
+        // Cles ecrites par l'ancien code (sur `orders.id`) : reprises sur
+        // `kitchen_id` AVANT de chercher les rappels ouverts. Sans cela ils
+        // etaient introuvables, donc soldes puis recrees : une alerte en double
+        // par rappel ouvert a la mise en ligne. A part : une panne ici ne doit
+        // empecher ni le menage ni les nouveaux rappels.
+        try {
+          const { error } = await supabase.rpc('reprendre_cles_rappels', {
+            p_depuis: new Date(now.getTime() - STALE_AFTER_MIN * MINUTE).toISOString(),
+          });
+          if (error) throw error;
+        } catch (err) {
+          logger.error('Reminders: key migration failed', err);
+        }
         // A part: une panne du menage ne doit pas empecher les nouveaux rappels.
         try {
           report.resolved = await resolveSettled(ctx.ids, now);

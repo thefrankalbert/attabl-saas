@@ -23,15 +23,6 @@ import {
   type SeededMenu,
 } from './fixtures/seed';
 
-/** Petit deferred: une promesse + son resolveur, pour capturer un event realtime. */
-function deferred<T>(): { promise: Promise<T>; resolve: (v: T) => void } {
-  let resolve!: (v: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 const CASHIER = RESTAURANT_TEAM.find((p) => p.role === 'cashier')!;
 
 test.describe.serial('04 - Service & commandes', () => {
@@ -141,8 +132,11 @@ test.describe.serial('04 - Service & commandes', () => {
       // Le KDS s'abonne au CDC Postgres: channel kds_orders_<tenantId>, table orders,
       // filtre tenant_id. On reproduit exactement cet abonnement (cf useKitchenData).
       const rt = newRealtimeClient();
-      const inserted = deferred<{ id: string }>();
-      const updated = deferred<{ id: string; status: string }>();
+      // Les evenements sont COLLECTES, puis on attend celui de NOTRE commande.
+      // Prendre "le premier evenement recu" echouait sur une machine chargee :
+      // l'insertion d'une commande du test precedent arrivait encore.
+      const insertedIds: string[] = [];
+      const updates: { id: string; status: string }[] = [];
       const channel = rt
         .channel(`kds_orders_${tenantId}`)
         .on(
@@ -153,7 +147,7 @@ test.describe.serial('04 - Service & commandes', () => {
             table: 'orders',
             filter: `tenant_id=eq.${tenantId}`,
           },
-          (payload) => inserted.resolve(payload.new as { id: string }),
+          (payload) => insertedIds.push((payload.new as { id: string }).id),
         )
         .on(
           'postgres_changes',
@@ -163,7 +157,7 @@ test.describe.serial('04 - Service & commandes', () => {
             table: 'orders',
             filter: `tenant_id=eq.${tenantId}`,
           },
-          (payload) => updated.resolve(payload.new as { id: string; status: string }),
+          (payload) => updates.push(payload.new as { id: string; status: string }),
         );
 
       try {
@@ -200,24 +194,18 @@ test.describe.serial('04 - Service & commandes', () => {
         await ctx.dispose();
 
         // 1) La nouvelle commande arrive cote cuisine en live (event INSERT).
-        const insertRow = await Promise.race([
-          inserted.promise,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('event INSERT KDS: timeout')), 15000),
-          ),
-        ]);
-        expect(insertRow.id).toBe(orderId);
+        await expect
+          .poll(() => insertedIds, { timeout: 15000, message: 'event INSERT KDS' })
+          .toContain(orderId);
 
         // 2) Le changement de statut se propage en live (event UPDATE).
         await setOrderStatus(tenantId, orderId, 'preparing');
-        const updateRow = await Promise.race([
-          updated.promise,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('event UPDATE KDS: timeout')), 15000),
-          ),
-        ]);
-        expect(updateRow.id).toBe(orderId);
-        expect(updateRow.status).toBe('preparing');
+        await expect
+          .poll(() => updates.some((u) => u.id === orderId && u.status === 'preparing'), {
+            timeout: 15000,
+            message: 'event UPDATE KDS (statut preparing)',
+          })
+          .toBe(true);
 
         // Sanity DB: zone de preparation valide (le KDS cuisine la voit).
         const state = await getOrderState(orderId);

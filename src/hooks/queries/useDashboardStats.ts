@@ -6,7 +6,9 @@ import { logger } from '@/lib/logger';
 import { getDayStartInZone } from '@/lib/timezones';
 import { averageLedgerTicket, sumLedgerNet, type LedgerRow } from '@/lib/orders/revenue';
 import type { DashboardStats, Order } from '@/types/admin.types';
-import type { MoneyReadLevel } from '@/lib/auth/money-read-level';
+import type { DashboardCounter, MoneyReadLevel } from '@/lib/auth/money-read-level';
+import { fetchRestaurantDayStart } from '@/lib/service-day';
+import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 
 interface DashboardData {
   stats: DashboardStats;
@@ -66,7 +68,7 @@ type BrowserClient = ReturnType<typeof createClient>;
 async function fetchWithoutOrders(
   supabase: BrowserClient,
   tenantId: string,
-  level: MoneyReadLevel,
+  counter: DashboardCounter,
   today: Date,
 ): Promise<DashboardData> {
   const [itemsRes, venuesRes, countRes] = await Promise.all([
@@ -88,8 +90,8 @@ async function fetchWithoutOrders(
           .eq('is_active', true),
       'activeVenues',
     ),
-    level === 'L2'
-      ? // Ses commandes du jour (droit `reports.own` ; sans lui, 0).
+    counter === 'own'
+      ? // Ses commandes du jour (droit `reports.own`).
         safeQuery<{ nature: string; nombre: number }[]>(
           () =>
             supabase.rpc('get_my_sales', {
@@ -99,15 +101,17 @@ async function fetchWithoutOrders(
             }),
           'mySales',
         ).then((res) => Number(res.data?.find((r) => r.nature === 'commandes')?.nombre) || 0)
-      : level === 'L3'
-        ? // Tickets a preparer : la vue de cuisine, sans montant.
+      : counter === 'kitchen'
+        ? // Tickets a preparer : la vue de cuisine, sans montant, sur les memes
+          // 24 heures glissantes que l'ecran cuisine (meme nombre des deux cotes).
           safeQuery(
             () =>
               supabase
                 .from('kitchen_orders')
                 .select('id', { count: 'exact', head: true })
                 .eq('tenant_id', tenantId)
-                .in('status', ['pending', 'preparing', 'ready']),
+                .in('status', ['pending', 'preparing', 'ready'])
+                .gte('created_at', kitchenActiveSince()),
             'kitchenTickets',
           ).then((res) => res.count || 0)
         : Promise.resolve(0),
@@ -160,20 +164,31 @@ export function useDashboardStats(
    *   L4  rien. Sans L1 ni L1c : aucune requete sur `orders` ni `payments`.
    */
   level: MoneyReadLevel = canViewRevenue ? 'L1' : 'L1c',
+  /** Tuile de qui ne lit pas les commandes du restaurant (`dashboardCounter`). */
+  counter: DashboardCounter = level === 'L2' ? 'own' : level === 'L3' ? 'kitchen' : 'none',
 ) {
   // Sans `reports.money`, seule la journee en cours est lisible en entier.
   const effectiveRange: DashboardRange = level === 'L1' ? range : 'today';
   return useQuery<DashboardData>({
-    queryKey: ['dashboard-stats', tenantId, canViewRevenue, effectiveRange, level],
+    queryKey: ['dashboard-stats', tenantId, canViewRevenue, effectiveRange, level, counter],
     queryFn: async () => {
       const supabase = createClient();
       const range = effectiveRange;
-      // Meme journee que la page serveur: celle du restaurant (audit R-02).
-      let today = dayStart(timeZone, 0);
-      const yesterday = dayStart(timeZone, 1);
+      // Meme journee que la page serveur : la journee de SERVICE du restaurant
+      // (lot 2, decision 7), lue en base. Sans reponse, minuit du restaurant.
+      // Lue seulement par qui s'en sert : la caisse a sa propre borne (plus
+      // bas), la cuisine compte sur 24 heures glissantes, L4 ne lit rien.
+      const midnight = dayStart(timeZone, 0);
+      const usesServiceDay = level === 'L1' || (level !== 'L1c' && counter === 'own');
+      let today =
+        (usesServiceDay ? await fetchRestaurantDayStart(supabase, tenantId) : null) ?? midnight;
+      const shift = today.getTime() - midnight.getTime();
+      const serviceDay = (daysAgo: number) =>
+        new Date(dayStart(timeZone, daysAgo).getTime() + shift);
+      const yesterday = serviceDay(1);
 
       if (level !== 'L1' && level !== 'L1c') {
-        return fetchWithoutOrders(supabase, tenantId, level, today);
+        return fetchWithoutOrders(supabase, tenantId, counter, today);
       }
       if (level === 'L1c') {
         // La base et l'ecran parlent de la MEME journee (decision 7 : heure
@@ -187,9 +202,9 @@ export function useDashboardStats(
         range === 'yesterday'
           ? yesterday
           : range === '7d'
-            ? dayStart(timeZone, 6)
+            ? serviceDay(6)
             : range === '30d'
-              ? dayStart(timeZone, 29)
+              ? serviceDay(29)
               : today;
       const rangeEnd = range === 'yesterday' ? today : null;
 

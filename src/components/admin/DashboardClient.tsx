@@ -13,7 +13,8 @@ import { formatCurrencyMinor, fromMinorUnits } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { moneyReadLevel } from '@/lib/auth/money-read-level';
+import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
+import { ORDERS_PATH, orderLandingPath } from '@/lib/auth/order-landing-path';
 import { Button } from '@/components/ui/button';
 import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
@@ -66,6 +67,12 @@ export default function DashboardClient(props: DashboardClientProps) {
   // Lot 2 : ce que le membre lit des commandes decide de ce que l'accueil montre.
   const level = moneyReadLevel(levels);
   const readsOrders = level === 'L1' || level === 'L1c';
+  // Sans lecture des commandes du restaurant : ce que la tuile compte, et
+  // l'ecran ou le membre travaille. Jamais un lien vers une page refusee, ni
+  // un zero la ou la base refuse (voir dashboardCounter, orderLandingPath).
+  const counter = readsOrders ? 'none' : dashboardCounter(levels);
+  const landing = orderLandingPath(levels);
+  const workScreen = landing === ORDERS_PATH ? 'floor' : landing === '/kitchen' ? 'kitchen' : null;
 
   // null on the server and during hydration, then the real minute (see hook).
   const nowMs = useMinuteClock();
@@ -125,9 +132,9 @@ export default function DashboardClient(props: DashboardClientProps) {
       {
         // Salle sans caisse : SES commandes. Cuisine : les tickets a preparer.
         desc:
-          level === 'L2'
+          counter === 'own'
             ? t('myOrdersToday')
-            : level === 'L3'
+            : counter === 'kitchen'
               ? t('kitchenTicketsNow')
               : t('ordersToday'),
         value: String(ordersToday),
@@ -166,7 +173,10 @@ export default function DashboardClient(props: DashboardClientProps) {
       },
     ];
     // Cuisine et membre sans droit ne lisent pas l'occupation des tables.
-    return level === 'L3' || level === 'L4' ? cards.slice(0, 3) : cards;
+    const visible = level === 'L3' || level === 'L4' ? cards.slice(0, 3) : cards;
+    // Aucun compteur lisible (ni commandes du restaurant, ni les siennes, ni
+    // tickets) : la tuile est retiree, pas affichee a zero.
+    return readsOrders || counter !== 'none' ? visible : visible.filter((_, i) => i !== 1);
   }, [
     t,
     locale,
@@ -174,6 +184,8 @@ export default function DashboardClient(props: DashboardClientProps) {
     currencySymbol,
     showFin,
     level,
+    readsOrders,
+    counter,
     revenueToday,
     ordersToday,
     activeCards,
@@ -246,16 +258,16 @@ export default function DashboardClient(props: DashboardClientProps) {
             nowMs={nowMs}
             onStatusChange={handleStatusChange}
           />
-        ) : level === 'L4' ? null : (
+        ) : workScreen === null ? null : (
           // Sans lecture des commandes du restaurant : pas de liste amputee,
-          // un renvoi vers l'ecran ou le membre travaille.
+          // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
             <p className="text-sm text-[var(--muted-foreground)]">
-              {t(level === 'L3' ? 'dashKitchenHint' : 'dashFloorHint')}
+              {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
             </p>
             <Button asChild variant="outline" size="sm" className="mt-3">
-              <Link href={`${adminBase}${level === 'L3' ? '/kitchen' : '/orders'}`}>
-                {t(level === 'L3' ? 'dashKitchenCta' : 'dashFloorCta')}
+              <Link href={`${adminBase}${landing}`}>
+                {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
               </Link>
             </Button>
           </div>

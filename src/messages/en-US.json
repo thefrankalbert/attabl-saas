@@ -3112,7 +3112,8 @@
     "resetAction": "Erase",
     "signOutTooMany": "Too many attempts. Try again in a minute.",
     "serviceDayStart": "The service day starts at",
-    "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same cash day. Default: 06:00."
+    "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same cash day. Default: 06:00.",
+    "serviceDayNeedsMoney": "This setting also requires the Money reports permission."
   },
   "espaces": {
     "title": "Dining spaces",
@@ -5767,6 +5768,7 @@
     "contactSendFailed": "Your message could not be sent. Reach us on WhatsApp or at contact@attabl.com.",
     "settingsUpdateError": "An error occurred while updating settings.",
     "settingsForbidden": "You are not allowed to change these settings. Ask the restaurant owner.",
+    "serviceDayForbidden": "Changing the country or the start of the service day requires the Money reports permission. Ask the restaurant owner.",
     "tenantNotIdentified": "Tenant not identified",
     "invalidRequestBody": "Invalid request body",
     "invalidOrderData": "Invalid order data",

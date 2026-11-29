@@ -177,6 +177,47 @@ test.describe.serial('03 - Equipe & permissions', () => {
     });
 
     // ---------------------------------------------------------------------
+    // Rapports de la carte: le chef lit les ventes par plat, AUCUN montant.
+    // Apres le test du cumul: une commande y est encaissee, le rapport n'est
+    // donc pas vide (un rapport vide passerait "aucun montant" sans rien prouver).
+    // ---------------------------------------------------------------------
+    test('le chef lit les ventes par plat sans aucun montant, le gerant voit le montant', async () => {
+      test.skip(!seeded, 'seed indisponible');
+      test.skip(!journeyEnv.supabaseAnonKey, 'JOURNEY_SUPABASE_ANON_KEY requis (session reelle).');
+      const periode = {
+        p_tenant_id: (seeded as SeededMenu).tenantId,
+        p_start_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        p_end_date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      };
+      type Ligne = { quantity_sold: number; revenue: number | null };
+
+      // Les fonctions que la page /reports appelle, sous la session du chef.
+      const chef = await newUserClient(CHEF.email!, CHEF.password!);
+      const carte = await chef.rpc('get_top_items', { ...periode, p_limit: 20 });
+      expect(carte.error, carte.error?.message).toBeNull();
+      const lignesChef = (carte.data ?? []) as Ligne[];
+      expect(lignesChef.length, 'le rapport du chef porte la vente encaissee').toBeGreaterThan(0);
+      expect(lignesChef.every((l) => l.quantity_sold > 0)).toBe(true);
+      expect(
+        lignesChef.every((l) => l.revenue === null),
+        'aucun montant dans les rapports de la carte du chef',
+      ).toBe(true);
+      const argent = await chef.rpc('get_order_summary', periode);
+      expect(argent.error?.code, 'la synthese d argent est refusee au chef').toBe('42501');
+
+      // Temoin: memes fonctions, le gerant (reports.money) lit les montants.
+      const gerant = await newUserClient(MANAGER.email!, MANAGER.password!);
+      const complet = await gerant.rpc('get_top_items', { ...periode, p_limit: 20 });
+      expect(complet.error, complet.error?.message).toBeNull();
+      expect(
+        ((complet.data ?? []) as Ligne[]).some((l) => (l.revenue ?? 0) > 0),
+        'le gerant voit le montant de la meme vente',
+      ).toBe(true);
+      const synthese = await gerant.rpc('get_order_summary', periode);
+      expect(synthese.error, synthese.error?.message).toBeNull();
+    });
+
+    // ---------------------------------------------------------------------
     // Cuisine: "en preparation" est un geste de cuisine (kitchen.track).
     // ---------------------------------------------------------------------
     test('le serveur ne passe pas une commande en preparation, le chef si ; le serveur la sert', async () => {

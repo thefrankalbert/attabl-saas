@@ -132,6 +132,15 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         .eq('id', tenantId);
 
       if (error) {
+        // 42501 : refus de droit de la base (dont la garde de la journee de
+        // service, `trg_tenants_journee_de_service`), pas une panne.
+        if (error.code === '42501') {
+          throw new ServiceError(
+            'Votre role ne permet pas de modifier ces parametres du restaurant',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
         throw new ServiceError('Erreur lors de la mise à jour des paramètres', 'INTERNAL', error);
       }
       // Un UPDATE refuse par la RLS ne leve aucune erreur: il ne touche aucune

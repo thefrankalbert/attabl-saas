@@ -14,3 +14,35 @@ export function isKitchenScreenUrl(url: string): boolean {
     return false;
   }
 }
+
+/** Message du service worker a l'ecran cuisine : "une nouvelle version est la". */
+export const KDS_UPDATE_MESSAGE = 'KDS_UPDATE_READY';
+
+/**
+ * Le worker ne recharge pas lui-meme un ecran cuisine du NOUVEAU code : il le
+ * lui demande, et l'ecran decide (useKitchenAutoReload : aucun geste en cours,
+ * file hors ligne vide, pas deux rechargements en cinq minutes). Une seule
+ * regle de rechargement au lieu de deux.
+ *
+ * Rend `true` si la page a repondu. Un ecran de l'ANCIEN code n'ecoute pas ce
+ * message : sans reponse dans le delai, le worker le recharge lui-meme (c'est
+ * le seul moyen de l'amener sur le nouveau code).
+ */
+export function askPageToReload(
+  client: { postMessage(message: unknown, transfer: Transferable[]): void },
+  timeoutMs = 2_000,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => {
+      channel.port1.close();
+      resolve(false);
+    }, timeoutMs);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(true);
+    };
+    client.postMessage({ type: KDS_UPDATE_MESSAGE }, [channel.port2]);
+  });
+}

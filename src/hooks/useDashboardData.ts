@@ -12,7 +12,7 @@ import { useSound } from '@/contexts/SoundContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { Order, DashboardStats, CurrencyCode } from '@/types/admin.types';
 import type { DashboardRange } from '@/hooks/queries/useDashboardStats';
-import { moneyReadLevel } from '@/lib/auth/money-read-level';
+import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 
 // --- Types -------------------------------------------------
 
@@ -85,6 +85,7 @@ export function useDashboardData({
     timeZone,
     range,
     level,
+    dashboardCounter(levels),
   );
 
   const stats = dashboardData?.stats ?? initialStats;
