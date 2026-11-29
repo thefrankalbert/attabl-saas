@@ -204,4 +204,4 @@ Pile `lot2b` redemarree, deux builds de PRODUCTION DISTINCTS du code corrige (ve
 
 Temoin dans l'autre sens : par le test unitaire `useKitchenAutoReload` (une page d'une AUTRE version que celle servie acquitte puis se recharge ; une page deja a jour acquitte et ne bouge pas, marque du son intacte ; version illisible ou page sans version : pas de rechargement). Le second rechargement d'avant la correction n'a pas ete reproduit sur le banc : il aurait fallu un troisieme build, du code non corrige.
 
-Portes apres ces corrections : typecheck PASS, lint 0 avertissement, format OK, build OK, Vitest 524 fichiers et 6 056 sur 6 056, pgTAP 103 fichiers et 2 760 sur 2 760.
+Portes apres ces corrections : typecheck PASS, lint 0 avertissement, format OK, build OK, Vitest 524 fichiers et 6 055 sur 6 055, pgTAP 103 fichiers et 2 760 sur 2 760.
