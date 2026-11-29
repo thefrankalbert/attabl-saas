@@ -85,9 +85,11 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     let today =
       (usesServiceDay ? await fetchRestaurantDayStart(supabase, tenant.id) : null) ??
       getTenantDayStart(tenant);
-    const yesterday = getServiceDayStart(timezone, serviceDayOffsetMs(today, timezone), 1);
-    // Le graphique reste en jours du calendrier (ses barres sont des dates).
-    const ninetyDaysAgo = getTenantDayStart(tenant, 89);
+    // Meme bascule pour la veille et pour les 90 barres du graphique : chaque
+    // barre est une journee de service, comme le total du jour.
+    const dayOffsetMs = serviceDayOffsetMs(today, timezone);
+    const yesterday = getServiceDayStart(timezone, dayOffsetMs, 1);
+    const ninetyDaysAgo = getServiceDayStart(timezone, dayOffsetMs, 89);
     if (level === 'L1c') {
       // L'ecran et la base parlent de la meme journee (decision 7). Ce filtre
       // de date explicite sert aussi l'index de la politique de caisse.
@@ -277,12 +279,10 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
     // --- Chart buckets (90 jours du restaurant) ----------
     const quarterPayments = quarterPaymentsRes.data;
-    const dayStarts = Array.from({ length: 90 }, (_, i) => getTenantDayStart(tenant, 89 - i));
-    const channelBuckets90 = buildChannelBuckets(
-      quarterPayments,
-      dayStarts,
-      resolveTenantTimezone(tenant),
+    const dayStarts = Array.from({ length: 90 }, (_, i) =>
+      getServiceDayStart(timezone, dayOffsetMs, 89 - i),
     );
+    const channelBuckets90 = buildChannelBuckets(quarterPayments, dayStarts, timezone, dayOffsetMs);
     initialChannelBuckets = {
       week: channelBuckets90.slice(-7),
       month: channelBuckets90.slice(-30),

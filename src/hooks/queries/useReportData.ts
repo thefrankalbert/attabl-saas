@@ -245,8 +245,9 @@ export function useReportData(
       let dailyRes, topRes, summaryRes, prevSummaryRes;
       try {
         [dailyRes, topRes, summaryRes, prevSummaryRes] = await Promise.all([
-          // Jours au calendrier du restaurant (pas en UTC): une vente a 0 h 30
-          // heure locale tombe sur la bonne barre.
+          // Une barre par journee de SERVICE du restaurant (la base lit son
+          // fuseau et son heure de bascule) : une vente de 02:00 va sur la barre
+          // de la veille, comme dans le total de la periode.
           supabase.rpc('get_daily_revenue', {
             p_tenant_id: tenantId,
             p_start_date: startDate,

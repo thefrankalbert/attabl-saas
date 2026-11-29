@@ -22,6 +22,48 @@ describe('buildChannelBuckets: jour du restaurant', () => {
   });
 });
 
+describe('buildChannelBuckets: journee de service', () => {
+  // Douala = UTC+1. Paiement N : 10 mars a 02:00 locale. Paiement M : 07:00 locale.
+  // Memes instants que supabase/tests/rls/lot2_series_par_jour.test.sql.
+  const tz = 'Africa/Douala';
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  const payments = [
+    { amount: 2000, status: 'completed', created_at: '2026-03-10T01:00:00Z' },
+    { amount: 500, status: 'completed', created_at: '2026-03-10T06:00:00Z' },
+  ];
+
+  it('bascule a 06:00 : le paiement de 02:00 va sur la barre de la VEILLE', () => {
+    // Debuts de journee de service : 9 et 10 mars a 06:00 locale.
+    const dayStarts = [new Date('2026-03-09T05:00:00Z'), new Date('2026-03-10T05:00:00Z')];
+    const buckets = buildChannelBuckets(payments, dayStarts, tz, SIX_HOURS);
+    expect(buckets.map((b) => [b.date, b.surplace])).toEqual([
+      ['2026-03-09', 2000],
+      ['2026-03-10', 500],
+    ]);
+  });
+
+  it('temoin, bascule a 00:00 : le MEME paiement va sur la barre du jour meme', () => {
+    // Debuts de journee : 9 et 10 mars a minuit local.
+    const dayStarts = [new Date('2026-03-08T23:00:00Z'), new Date('2026-03-09T23:00:00Z')];
+    const buckets = buildChannelBuckets(payments, dayStarts, tz);
+    expect(buckets.map((b) => [b.date, b.surplace])).toEqual([
+      ['2026-03-09', 0],
+      ['2026-03-10', 2500],
+    ]);
+  });
+
+  it('une date illisible est ignoree, sans exception', () => {
+    const dayStarts = [new Date('2026-03-10T05:00:00Z')];
+    const buckets = buildChannelBuckets(
+      [{ amount: 900, status: 'completed', created_at: 'pas une date' }],
+      dayStarts,
+      tz,
+      SIX_HOURS,
+    );
+    expect(buckets).toEqual([{ date: '2026-03-10', surplace: 0, emporter: 0 }]);
+  });
+});
+
 describe('fetchChartPayments: tous les paiements, page par page', () => {
   it('lit au-dela de 1 000 lignes, pour CE restaurant, dans un ordre stable', async () => {
     const pages = [1000, 1000, 250];

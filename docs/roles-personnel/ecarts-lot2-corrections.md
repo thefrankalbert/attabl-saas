@@ -75,11 +75,14 @@ Rien n'a ete applique en production. Aucun fichier protege n'a ete modifie. L2-A
 - Consigne : ses propres ventes ne sont lisibles en base qu'avec `reports.own`.
 - Fait pour les encaissements : exactement cela. Pour les commandes dont il est le serveur : sans `reports.own`, il lit encore celles de moins de 24 heures et celles qui ne sont pas soldees. Sans cela, un serveur a qui l'on retire ce droit ne pourrait plus servir ni encaisser sa propre table.
 
-### C4. "Aujourd'hui" : ce qui reste au calendrier
+### C4. "Aujourd'hui" et les series par jour : tout suit la journee de service
 
 - Fait : la journee de service borne les tuiles de l'accueil de tous les postes, "Mes ventes", les periodes de tous les rapports et la liste "terminees" de la cuisine.
-- Non fait : le DECOUPAGE par jour des graphiques (graphique du chiffre de l'accueil, chiffre par jour des rapports). Ces barres sont des dates du calendrier, calculees par des fonctions de rapport d'argent de la base que ce lot ne touche pas. Une vente de 02:00 compte dans le total de la bonne journee de service, mais sa barre est celle du jour du calendrier. Les aligner demande de reecrire ces fonctions : c'est un travail de rapports, a decider.
-- Les jours passes sont deduits du debut de la journee en cours par pas de 24 heures. C'est exact dans les pays servis (aucun changement d'heure) ; la base, elle, calcule en heure locale.
+- Fait ensuite, sur decision du responsable (2026-11-29) : le DECOUPAGE par jour suit la meme journee. Une seule regle en base, `private.jour_de_service` (fuseau et heure de bascule du restaurant), partagee par `get_daily_revenue` (chiffre par jour des rapports et de l'export), `get_sales_heatmap` (jour de la semaine de la carte des heures ; l'heure reste celle de l'horloge), `get_period_comparison` (semaine et mois commencent a l'heure de bascule) et `reminder_coach_slots` (jour de la semaine du bilan hebdomadaire). Le graphique du chiffre de l'accueil (`channel-buckets.ts`) applique la meme bascule. Une vente de 02:00 va sur la barre de la veille avec la bascule de 06:00, sur celle du jour meme avec une bascule a minuit. Signatures, gardes et droits inchanges.
+- Effet sur l'ancien code, entre L2-A et le code : ces quatre fonctions rangent deja par journee de service. Les barres des rapports changent donc de jour pour les ventes de la nuit des L2-A, alors que les totaux de l'ancien code restent au calendrier jusqu'a la mise en ligne du code. Sans effet sur les droits ni sur les montants.
+- `p_timezone` reste accepte et valide par ces fonctions, mais le jour vient du fuseau du RESTAURANT (`tenants.timezone`) : un appel avec un autre fuseau ne deplace plus les barres.
+- Un test existant a ete adapte a cette regle, avec son temoin : `rapports_par_espace.test.sql` verifiait "0 h 30 a Douala compte le 11". Il verifie maintenant "le 10 avec la bascule de 06:00, le 11 avec une bascule a minuit".
+- Les jours passes sont deduits, cote ecran, du debut de la journee en cours par pas de 24 heures. C'est exact dans les pays servis (aucun changement d'heure) ; la base, elle, calcule en heure locale.
 
 ### C5. Le chef garde le cout unitaire masque dans la marge par plat (S3)
 
@@ -99,7 +102,6 @@ Hors des constats, trouve pendant la repetition : le parcours `04` (commande de 
 ## 4. Ce que ce tour ne fait pas
 
 1. Appliquer L2-A ou L2-B en production, et les controles E.0 sur la production.
-2. Aligner le decoupage par jour des graphiques sur la journee de service (C4).
-3. Reproduire un onglet cuisine inactif depuis plus de 24 heures (limite deja ecrite en phase B, B18).
-4. Prouver sur le banc qu'un onglet de caisse ouvert avant une mise en ligne ouvre encore ses dialogues apres la prise de main du nouveau worker : le risque nouveau est retire a la source (la verification horaire ne tourne plus que sur l'ecran cuisine), le comportement des autres ecrans est celui de `main`.
-5. Ramener sous 400 lignes les fichiers qui les depassaient deja avant le lot (`actions/orders.ts`, `order-confirmed/page.tsx`, `useKitchenData.ts`, `reminder.service.ts`, `onboarding.complete.ts`, `pos/route.ts`). Le seul fichier que le lot avait fait passer au-dessus (la fiche commande du convive) est revenu dessous.
+2. Reproduire un onglet cuisine inactif depuis plus de 24 heures (limite deja ecrite en phase B, B18).
+3. Prouver sur le banc qu'un onglet de caisse ouvert avant une mise en ligne ouvre encore ses dialogues apres la prise de main du nouveau worker : le risque nouveau est retire a la source (la verification horaire ne tourne plus que sur l'ecran cuisine), le comportement des autres ecrans est celui de `main`.
+4. Ramener sous 400 lignes les fichiers qui les depassaient deja avant le lot (`actions/orders.ts`, `order-confirmed/page.tsx`, `useKitchenData.ts`, `reminder.service.ts`, `onboarding.complete.ts`, `pos/route.ts`). Le seul fichier que le lot avait fait passer au-dessus (la fiche commande du convive) est revenu dessous.

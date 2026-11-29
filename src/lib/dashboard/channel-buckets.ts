@@ -16,18 +16,28 @@ type ChannelBucket = { date: string; surplace: number; emporter: number };
 // Jours du graphique = jours DU RESTAURANT, comme les indicateurs du haut. Ils
 // etaient en jour UTC (`toISOString().slice(0, 10)`): un paiement de 23 h a
 // Paris tombait le lendemain (audit d'equipe du 2026-11-27, DASH-04).
+//
+// `dayOffsetMs` : heure de bascule de la journee de SERVICE (lot 2, decision 7 ;
+// voir service-day.ts). Une barre porte la date du jour ou sa journee de service
+// a COMMENCE : avec une bascule a 06:00, un paiement de 02:00 va sur la barre de
+// la veille, comme dans le total "aujourd'hui" et comme dans les rapports
+// (`private.jour_de_service` en base). 0 = jour du calendrier.
 export function buildChannelBuckets(
   payments: Array<LedgerEntry & { orders?: { service_type?: ServiceType | null } | null }>,
   dayStarts: Date[],
   tz: string,
+  dayOffsetMs = 0,
 ): ChannelBucket[] {
+  const serviceDay = (at: Date): string =>
+    isoToZonedDay(new Date(at.getTime() - dayOffsetMs).toISOString(), tz);
   const buckets: Record<string, ChannelBucket> = {};
   for (const start of dayStarts) {
-    const key = isoToZonedDay(start.toISOString(), tz);
+    const key = serviceDay(start);
     buckets[key] = { date: key, surplace: 0, emporter: 0 };
   }
   for (const p of payments) {
-    const key = p.created_at ? isoToZonedDay(p.created_at, tz) : '';
+    const at = p.created_at ? new Date(p.created_at) : null;
+    const key = at && !Number.isNaN(at.getTime()) ? serviceDay(at) : '';
     if (!key || !buckets[key]) continue;
     // Revenue split = money received that day, by the order's service mode.
     const amount = ledgerValue(p);

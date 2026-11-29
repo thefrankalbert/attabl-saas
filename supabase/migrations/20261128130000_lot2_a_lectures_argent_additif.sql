@@ -22,6 +22,7 @@
 --   6. C.9  `stock_movements.reference_id` porte `kitchen_id`.
 --   7. C.11 fonction de reprise des cles de sujet des rappels sur `kitchen_id`
 --           (aucune cle n'est reprise ici : voir la section 7).
+--   8.      series par jour des rapports sur la journee de service.
 --
 -- REGLE POUR TOUTE REPRISE FUTURE SUR `orders` : ne jamais ecrire `paid_at` ni
 -- `caisse_at`. Ces deux colonnes ouvrent la commande aux postes de caisse pour
@@ -1072,5 +1073,175 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.reprendre_cles_rappels(timestamptz) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reprendre_cles_rappels(timestamptz) TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- 8. Series par jour : la journee de SERVICE, comme les totaux (decision 7)
+-- ---------------------------------------------------------------------------
+-- Les totaux et les periodes suivent la journee de service du restaurant. Les
+-- series par jour (chiffre par jour, jour de la semaine de la carte des heures
+-- et du bilan hebdomadaire, semaine et mois de la comparaison) suivaient encore
+-- le calendrier : une vente de 02:00 comptait dans le total de la veille mais
+-- sa barre etait celle du lendemain. Une seule regle : private.jour_de_service.
+-- Corps repris tels quels de la base ; seuls le jour et les bornes changent.
+-- Signatures, gardes et droits inchanges (CREATE OR REPLACE les conserve).
+
+-- Date de la journee de service qui contient l'instant : le jour ou elle a
+-- COMMENCE. Meme regle que private.debut_journee_service (un test les compare).
+CREATE OR REPLACE FUNCTION private.jour_de_service(p_tz text, p_heure integer, p_at timestamptz) RETURNS date
+LANGUAGE sql STABLE SET search_path = '' AS $function$
+  SELECT ((p_at AT TIME ZONE p_tz) - make_interval(hours => p_heure))::date;
+$function$;
+REVOKE ALL ON FUNCTION private.jour_de_service(text, integer, timestamptz) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.jour_de_service(text, integer, timestamptz) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.get_daily_revenue_brut(p_tenant_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_timezone text DEFAULT 'UTC'::text)
+ RETURNS TABLE(day date, revenue numeric, order_count bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_tz text;
+  v_heure integer;
+BEGIN
+  PERFORM public.assert_tenant_member(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+  -- Le jour d'une barre est la journee de SERVICE du restaurant (son fuseau,
+  -- son heure de bascule), pas le jour du calendrier de p_timezone, qui reste
+  -- accepte pour ne pas changer la signature.
+  SELECT t.timezone, t.service_day_start_hour INTO v_tz, v_heure
+    FROM public.tenants t WHERE t.id = p_tenant_id;
+  RETURN QUERY
+  SELECT private.jour_de_service(v_tz, v_heure, p.created_at) AS day,
+    COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)::NUMERIC AS revenue,
+    COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')::BIGINT AS order_count
+  FROM payments p
+  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+  GROUP BY 1 ORDER BY 1 ASC;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_sales_heatmap(p_tenant_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_timezone text)
+ RETURNS TABLE(day_of_week integer, hour_of_day integer, revenue bigint, order_count bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_tz text;
+  v_heure integer;
+BEGIN
+  PERFORM public.assert_tenant_business_reports(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+  -- Le JOUR de la semaine est celui de la journee de service (une vente du
+  -- dimanche a 02:00 appartient au service du samedi). L'HEURE reste l'heure
+  -- de l'horloge, dans le fuseau du restaurant.
+  SELECT t.timezone, t.service_day_start_hour INTO v_tz, v_heure
+    FROM public.tenants t WHERE t.id = p_tenant_id;
+
+  RETURN QUERY
+  WITH registre AS (
+    SELECT EXTRACT(isodow FROM private.jour_de_service(v_tz, v_heure, p.created_at))::integer AS jour,
+           EXTRACT(hour FROM (p.created_at AT TIME ZONE v_tz))::integer AS heure,
+           p.order_id,
+           p.status,
+           p.amount,
+           p.created_at,
+           p.id
+      FROM payments p
+     WHERE p.tenant_id = p_tenant_id
+       AND p.created_at >= p_start_date
+       AND p.created_at <= p_end_date
+  ),
+  argent AS (
+    SELECT r.jour, r.heure,
+           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END)::bigint AS ca
+      FROM registre r
+     GROUP BY r.jour, r.heure
+  ),
+  premiers AS (
+    SELECT DISTINCT ON (r.order_id) r.jour, r.heure
+      FROM registre r
+     WHERE r.status = 'completed'
+     ORDER BY r.order_id, r.created_at, r.id
+  ),
+  commandes AS (
+    SELECT pr.jour, pr.heure, COUNT(*)::bigint AS nb
+      FROM premiers pr
+     GROUP BY pr.jour, pr.heure
+  )
+  SELECT a.jour, a.heure, a.ca, COALESCE(c.nb, 0)::bigint
+    FROM argent a
+    LEFT JOIN commandes c ON c.jour = a.jour AND c.heure = a.heure
+   ORDER BY 1, 2;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_period_comparison(p_tenant_id uuid, p_mode text, p_timezone text)
+ RETURNS TABLE(period text, start_at timestamp with time zone, end_at timestamp with time zone, revenue bigint, order_count bigint, avg_basket bigint, tips bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_local_now timestamp;
+  v_cur_start timestamp;
+  v_prev_start timestamp;
+  v_prev_end timestamp;
+  v_step interval;
+  v_tz text;
+  v_bascule interval;
+BEGIN
+  PERFORM public.assert_tenant_business_reports(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+  IF p_mode NOT IN ('week', 'month') THEN
+    RAISE EXCEPTION 'Unknown comparison mode: %', p_mode USING ERRCODE = '22023';
+  END IF;
+
+  v_step := CASE p_mode WHEN 'week' THEN interval '1 week' ELSE interval '1 month' END;
+  -- Semaine et mois de SERVICE : ils commencent a l'heure de bascule du
+  -- restaurant, dans son fuseau. Le calendrier est lu a "maintenant moins la
+  -- bascule", puis chaque borne est avancee d'autant.
+  SELECT t.timezone, make_interval(hours => t.service_day_start_hour) INTO v_tz, v_bascule
+    FROM public.tenants t WHERE t.id = p_tenant_id;
+  v_local_now := (now() AT TIME ZONE v_tz) - v_bascule;
+  v_cur_start := date_trunc(p_mode, v_local_now);
+  v_prev_start := v_cur_start - v_step;
+  -- Meme duree ecoulee, sans deborder sur la periode en cours (un 31 contre un
+  -- mois precedent de 30 jours s'arrete a la fin de ce mois).
+  v_prev_end := LEAST(v_prev_start + (v_local_now - v_cur_start), v_cur_start - interval '1 microsecond');
+
+  RETURN QUERY
+  SELECT b.p, b.s, b.e,
+         s.total_revenue::bigint,
+         s.total_orders::bigint,
+         ROUND(s.avg_basket)::bigint,
+         s.total_tips::bigint
+    FROM (VALUES
+            ('current'::text, (v_cur_start + v_bascule) AT TIME ZONE v_tz, now()),
+            ('previous'::text, (v_prev_start + v_bascule) AT TIME ZONE v_tz, (v_prev_end + v_bascule) AT TIME ZONE v_tz)
+         ) AS b(p, s, e)
+   CROSS JOIN LATERAL public.get_order_summary(p_tenant_id, b.s, b.e) s;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reminder_coach_slots(p_tenant_id uuid, p_since timestamp with time zone, p_until timestamp with time zone, p_tz text)
+ RETURNS TABLE(dow integer, hour integer, orders bigint)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  -- Jour de la semaine = journee de SERVICE du restaurant ; heure = horloge.
+  SELECT extract(dow FROM private.jour_de_service(t.timezone, t.service_day_start_hour, o.created_at))::integer,
+         extract(hour FROM o.created_at AT TIME ZONE t.timezone)::integer,
+         count(*)
+  FROM public.orders o
+  JOIN public.tenants t ON t.id = o.tenant_id
+  WHERE o.tenant_id = p_tenant_id
+    AND o.status <> 'cancelled'
+    AND o.created_at >= p_since
+    AND o.created_at < p_until
+  GROUP BY 1, 2;
+$function$;
 
 COMMIT;

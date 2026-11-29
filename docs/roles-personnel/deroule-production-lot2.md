@@ -17,6 +17,8 @@ Sur ce depot, fusionner sur `main` met en production en trois minutes environ. L
 | La journee de service des ecrans               | `get_restaurant_day_start` est creee par L2-A. Sans elle, les ecrans retombent sur minuit du restaurant (degrade, pas casse)                     |
 | La reprise des cles de rappel                  | `reprendre_cles_rappels` est creee par L2-A. Sans elle, une erreur est journalisee a chaque passage de la tache (les rappels partent quand meme) |
 
+Un effet visible de L2-A sur l'ancien code, voulu : les barres par jour des rapports (chiffre par jour, carte des heures, comparaison de periodes) passent a la journee de service des L2-A, avant les totaux, qui suivent a la mise en ligne du code.
+
 Dans l'autre sens, l'ordre est sans danger : l'ancien code tourne sur la base apres L2-A. C'est prouve par la repetition du banc (`preuves-lot2-corrections.md`, section 2 : 16 tests de parcours sur 16, gestes de cuisine, suivi du convive, rappels sans alerte perdue ni en double).
 
 A ecrire en tete de la PR, mot pour mot : "NE PAS FUSIONNER avant que la migration 20261128130000 (L2-A) soit appliquee et verifiee en production."
@@ -56,7 +58,8 @@ SELECT count(*) FROM information_schema.columns
 SELECT to_regprocedure('public.get_restaurant_day_start(uuid)') IS NOT NULL,
        to_regprocedure('public.get_service_day_start(uuid)') IS NOT NULL,
        to_regprocedure('public.get_my_sales(uuid, timestamptz, timestamptz)') IS NOT NULL,
-       to_regprocedure('public.reprendre_cles_rappels(timestamptz)') IS NOT NULL;            -- t t t t
+       to_regprocedure('public.reprendre_cles_rappels(timestamptz)') IS NOT NULL,
+       to_regprocedure('private.jour_de_service(text, integer, timestamptz)') IS NOT NULL;   -- t t t t t
 -- declencheurs
 SELECT count(*) FROM pg_trigger
  WHERE tgname IN ('trg_orders_marque_caisse', 'trg_tenants_fuseau_valide',

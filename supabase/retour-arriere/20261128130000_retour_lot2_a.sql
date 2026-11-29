@@ -445,6 +445,134 @@ CREATE TRIGGER trg_order_items_tenant_id BEFORE INSERT ON public.order_items
 DROP FUNCTION IF EXISTS public.get_my_sales(uuid, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.assert_tenant_reports_menu(uuid);
 DROP FUNCTION IF EXISTS public.assert_tenant_business_reports_menu(uuid);
+-- Series par jour : corps d'avant L2-A (calendrier), generes par programme
+-- depuis une base du banc (pg_get_functiondef, 2026-11-29).
+CREATE OR REPLACE FUNCTION public.get_daily_revenue_brut(p_tenant_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_timezone text DEFAULT 'UTC'::text)
+ RETURNS TABLE(day date, revenue numeric, order_count bigint)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.assert_tenant_member(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+  RETURN QUERY
+  SELECT (p.created_at AT TIME ZONE p_timezone)::date AS day,
+    COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)::NUMERIC AS revenue,
+    COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')::BIGINT AS order_count
+  FROM payments p
+  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+  GROUP BY 1 ORDER BY 1 ASC;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_sales_heatmap(p_tenant_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_timezone text)
+ RETURNS TABLE(day_of_week integer, hour_of_day integer, revenue bigint, order_count bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  PERFORM public.assert_tenant_business_reports(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+
+  RETURN QUERY
+  WITH registre AS (
+    SELECT EXTRACT(isodow FROM (p.created_at AT TIME ZONE p_timezone))::integer AS jour,
+           EXTRACT(hour FROM (p.created_at AT TIME ZONE p_timezone))::integer AS heure,
+           p.order_id,
+           p.status,
+           p.amount,
+           p.created_at,
+           p.id
+      FROM payments p
+     WHERE p.tenant_id = p_tenant_id
+       AND p.created_at >= p_start_date
+       AND p.created_at <= p_end_date
+  ),
+  argent AS (
+    SELECT r.jour, r.heure,
+           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END)::bigint AS ca
+      FROM registre r
+     GROUP BY r.jour, r.heure
+  ),
+  premiers AS (
+    SELECT DISTINCT ON (r.order_id) r.jour, r.heure
+      FROM registre r
+     WHERE r.status = 'completed'
+     ORDER BY r.order_id, r.created_at, r.id
+  ),
+  commandes AS (
+    SELECT pr.jour, pr.heure, COUNT(*)::bigint AS nb
+      FROM premiers pr
+     GROUP BY pr.jour, pr.heure
+  )
+  SELECT a.jour, a.heure, a.ca, COALESCE(c.nb, 0)::bigint
+    FROM argent a
+    LEFT JOIN commandes c ON c.jour = a.jour AND c.heure = a.heure
+   ORDER BY 1, 2;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_period_comparison(p_tenant_id uuid, p_mode text, p_timezone text)
+ RETURNS TABLE(period text, start_at timestamp with time zone, end_at timestamp with time zone, revenue bigint, order_count bigint, avg_basket bigint, tips bigint)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_local_now timestamp;
+  v_cur_start timestamp;
+  v_prev_start timestamp;
+  v_prev_end timestamp;
+  v_step interval;
+BEGIN
+  PERFORM public.assert_tenant_business_reports(p_tenant_id);
+  PERFORM public.assert_valid_timezone(p_timezone);
+  IF p_mode NOT IN ('week', 'month') THEN
+    RAISE EXCEPTION 'Unknown comparison mode: %', p_mode USING ERRCODE = '22023';
+  END IF;
+
+  v_step := CASE p_mode WHEN 'week' THEN interval '1 week' ELSE interval '1 month' END;
+  v_local_now := now() AT TIME ZONE p_timezone;
+  v_cur_start := date_trunc(p_mode, v_local_now);
+  v_prev_start := v_cur_start - v_step;
+  -- Meme duree ecoulee, sans deborder sur la periode en cours (un 31 contre un
+  -- mois precedent de 30 jours s'arrete a la fin de ce mois).
+  v_prev_end := LEAST(v_prev_start + (v_local_now - v_cur_start), v_cur_start - interval '1 microsecond');
+
+  RETURN QUERY
+  SELECT b.p, b.s, b.e,
+         s.total_revenue::bigint,
+         s.total_orders::bigint,
+         ROUND(s.avg_basket)::bigint,
+         s.total_tips::bigint
+    FROM (VALUES
+            ('current'::text, v_cur_start AT TIME ZONE p_timezone, now()),
+            ('previous'::text, v_prev_start AT TIME ZONE p_timezone, v_prev_end AT TIME ZONE p_timezone)
+         ) AS b(p, s, e)
+   CROSS JOIN LATERAL public.get_order_summary(p_tenant_id, b.s, b.e) s;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reminder_coach_slots(p_tenant_id uuid, p_since timestamp with time zone, p_until timestamp with time zone, p_tz text)
+ RETURNS TABLE(dow integer, hour integer, orders bigint)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+  SELECT extract(dow FROM o.created_at AT TIME ZONE p_tz)::integer,
+         extract(hour FROM o.created_at AT TIME ZONE p_tz)::integer,
+         count(*)
+  FROM public.orders o
+  WHERE o.tenant_id = p_tenant_id
+    AND o.status <> 'cancelled'
+    AND o.created_at >= p_since
+    AND o.created_at < p_until
+  GROUP BY 1, 2;
+$function$;
+DROP FUNCTION IF EXISTS private.jour_de_service(text, integer, timestamptz);
+
 DROP FUNCTION IF EXISTS public.get_service_day_start(uuid);
 DROP FUNCTION IF EXISTS public.reprendre_cles_rappels(timestamptz);
 DROP FUNCTION IF EXISTS public.get_restaurant_day_start(uuid);
