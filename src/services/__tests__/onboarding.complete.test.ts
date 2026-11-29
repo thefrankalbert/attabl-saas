@@ -322,6 +322,22 @@ describe('mise a jour du tenant', () => {
     expect(majTenant()[0]).not.toHaveProperty('supported_currencies');
   });
 
+  it('ecrit le fuseau dans la MEME ecriture que le pays', async () => {
+    tenantNonLance();
+    await completeOnboarding(fakeSupabase(), 't1', donnees({ country: 'Burkina Faso' }));
+
+    const maj = majTenant()[0];
+    expect(maj.country).toBe('Burkina Faso');
+    expect(maj.timezone).toBe('Africa/Ouagadougou');
+  });
+
+  it('pays absent: ni pays ni fuseau ne sont ecrits (le fuseau en base est conserve)', async () => {
+    tenantNonLance();
+    await completeOnboarding(fakeSupabase(), 't1', donnees({ country: undefined }));
+
+    expect(majTenant()[0]).not.toHaveProperty('timezone');
+  });
+
   it('ne bloque PAS quand le suivi de progression echoue', async () => {
     // Le drapeau du tenant, deja ecrit, fait foi pour "fini".
     tenantNonLance();

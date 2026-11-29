@@ -41,7 +41,18 @@ export function makeQueryClient() {
   });
 }
 
-export function QueryProvider({ children }: { children: React.ReactNode }) {
+interface QueryProviderProps {
+  children: React.ReactNode;
+  /**
+   * Version servie avec la page (APP_VERSION). Sert de `buster` au cache de
+   * lecture de l'appareil : tout ce qu'une version PRECEDENTE y a ecrit est
+   * jete au premier chargement de la nouvelle (lot 2 des roles, C.10). Un poste
+   * de cuisine gardait sinon 24 heures les commandes avec montants lues avant.
+   */
+  appVersion?: string;
+}
+
+export function QueryProvider({ children, appVersion }: QueryProviderProps) {
   const [queryClient] = useState(makeQueryClient);
 
   // Read cache lives in IndexedDB (no 5MB cap, async) for the offline-first
@@ -67,6 +78,7 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 24 * 60 * 60 * 1000,
+        buster: appVersion ?? '',
       }}
     >
       {children}

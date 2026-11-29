@@ -4,11 +4,11 @@ import { Printer } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import type { Order, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, KDSZoneFilter } from '@/types/admin.types';
 import { printKitchenTicket } from '@/lib/printing/kitchen-ticket';
 
 interface KDSTicketActionBarProps {
-  order: Order;
+  order: KitchenOrder;
   cta: { labelKey: string; bg: string };
   isMock: boolean;
   isDelayed: boolean;

@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import type { OnboardingStepData, OnboardingDraft } from './onboarding.types';
 import { onboardingStep1Schema, onboardingStep3Schema } from '@/lib/validations/onboarding.schema';
 import type { z } from 'zod';
+import { resolveTenantTimezone } from '@/lib/timezones';
 
 /**
  * B10/B59: une etape n'ecrit dans `tenants` que des valeurs validees par son
@@ -41,6 +42,11 @@ export async function saveOnboardingStep(
     tenantUpdate.address = valid.address;
     tenantUpdate.city = valid.city;
     tenantUpdate.country = valid.country;
+    // Le fuseau suit le pays dans la meme ecriture (lot 2 des roles, V2). Pays
+    // absent de la saisie : il n'est pas ecrit, le fuseau non plus.
+    if (valid.country !== undefined) {
+      tenantUpdate.timezone = resolveTenantTimezone({ country: valid.country });
+    }
     tenantUpdate.phone = valid.phone;
     tenantUpdate.table_count = valid.tableCount;
   }

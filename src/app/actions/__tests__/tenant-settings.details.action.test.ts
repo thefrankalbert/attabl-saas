@@ -19,6 +19,14 @@ vi.mock('@/lib/billing/assert-tenant-serving', async () => {
 });
 
 const updateSettings = vi.fn();
+// Droits de l'appelant et reglages actuels du restaurant, pilotes par test.
+const session = vi.hoisted(() => ({
+  levels: { 'settings.edit': 'full', 'reports.money': 'full' } as Record<string, string>,
+  current: { timezone: 'Africa/Douala', service_day_start_hour: 6 } as Record<
+    string,
+    unknown
+  > | null,
+}));
 
 vi.mock('@/services/storage-cleanup.service', () => ({
   getStorageCleanup: () => ({
@@ -40,9 +48,15 @@ vi.mock('@/lib/auth/get-session', () => ({
     tenantId: 't1',
     postes: ['owner'],
     user: { id: 'u1', email: 'o@x.test' },
+    levels: session.levels,
     supabase: {
       from: () => ({
-        select: () => ({ eq: () => ({ single: async () => ({ data: { slug: 'resto' } }) }) }),
+        select: () => ({
+          eq: () => ({
+            single: async () => ({ data: { slug: 'resto' } }),
+            maybeSingle: async () => ({ data: session.current }),
+          }),
+        }),
       }),
     },
   }),
@@ -61,6 +75,8 @@ function form(entries: Record<string, string>): FormData {
 beforeEach(() => {
   vi.clearAllMocks();
   updateSettings.mockResolvedValue(undefined);
+  session.levels = { 'settings.edit': 'full', 'reports.money': 'full' };
+  session.current = { timezone: 'Africa/Douala', service_day_start_hour: 6 };
 });
 
 describe('actionUpdateTenantSettings - establishmentDetails', () => {
@@ -117,5 +133,66 @@ describe('actionUpdateTenantSettings - refus de la base (B103)', () => {
     const r = await actionUpdateTenantSettings(form({ name: 'Resto' }));
     expect(r).toEqual({ success: false, error: 'settingsUpdateError' });
     expect(logger.error).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('actionUpdateTenantSettings - journee de service (lot 2)', () => {
+  it('un champ vide est REFUSE, pas lu comme minuit', async () => {
+    const r = await actionUpdateTenantSettings(form({ name: 'Resto', serviceDayStartHour: '' }));
+    expect(r.success).toBe(false);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('temoin : "0" est une vraie valeur (minuit) et s enregistre', async () => {
+    const r = await actionUpdateTenantSettings(form({ name: 'Resto', serviceDayStartHour: '0' }));
+    expect(r).toEqual({ success: true });
+    expect(updateSettings).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ serviceDayStartHour: 0 }),
+    );
+  });
+
+  describe('sans reports.money (settings.edit seul)', () => {
+    beforeEach(() => {
+      session.levels = { 'settings.edit': 'full' };
+    });
+
+    it('changer l heure de la journee de service est refuse, rien n est ecrit', async () => {
+      const r = await actionUpdateTenantSettings(form({ name: 'Resto', serviceDayStartHour: '3' }));
+      expect(r).toEqual({ success: false, error: 'serviceDayForbidden' });
+      expect(updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('changer de pays (donc de fuseau) est refuse', async () => {
+      const r = await actionUpdateTenantSettings(form({ name: 'Resto', country: 'Burkina Faso' }));
+      expect(r).toEqual({ success: false, error: 'serviceDayForbidden' });
+      expect(updateSettings).not.toHaveBeenCalled();
+    });
+
+    it('temoin : la meme heure et un pays du meme fuseau s enregistrent (le formulaire les renvoie toujours)', async () => {
+      const r = await actionUpdateTenantSettings(
+        form({ name: 'Resto', serviceDayStartHour: '6', country: 'Cameroun' }),
+      );
+      expect(r).toEqual({ success: true });
+      expect(updateSettings).toHaveBeenCalled();
+    });
+
+    it('reglages actuels illisibles : refus (jamais d ecriture a l aveugle)', async () => {
+      session.current = null;
+      const r = await actionUpdateTenantSettings(form({ name: 'Resto', serviceDayStartHour: '6' }));
+      expect(r).toEqual({ success: false, error: 'serviceDayForbidden' });
+      expect(updateSettings).not.toHaveBeenCalled();
+    });
+  });
+
+  it('temoin : avec reports.money, l heure et le pays changent', async () => {
+    const r = await actionUpdateTenantSettings(
+      form({ name: 'Resto', serviceDayStartHour: '3', country: 'Burkina Faso' }),
+    );
+    expect(r).toEqual({ success: true });
+    expect(updateSettings).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ serviceDayStartHour: 3, country: 'Burkina Faso' }),
+    );
   });
 });

@@ -91,6 +91,53 @@ describe('getDateRange', () => {
   });
 });
 
+describe('getDateRange - journee de service (heure de bascule)', () => {
+  const SIX_HOURS = 6 * 60 * 60 * 1000;
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const at = (iso: string) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(iso));
+  };
+
+  it('a 01:30 du restaurant, "aujourd hui" a commence la VEILLE a 06:00 (toute la soiree du bar)', () => {
+    at('2026-03-15T00:30:00.000Z'); // 01:30 a Douala
+    const r = getDateRange('today', TZ, SIX_HOURS);
+    expect(r.startDate).toBe('2026-03-14T05:00:00.000Z');
+    // Temoin : sans bascule, la journee n'aurait qu'une heure et demie.
+    expect(getDateRange('today', TZ).startDate).toBe('2026-03-14T23:00:00.000Z');
+  });
+
+  it('a 11:00, "aujourd hui" a commence le jour meme a 06:00', () => {
+    at('2026-03-15T10:00:00.000Z');
+    expect(getDateRange('today', TZ, SIX_HOURS).startDate).toBe('2026-03-15T05:00:00.000Z');
+  });
+
+  it('7 jours : sept journees de service entieres, la veille contigue', () => {
+    at('2026-03-15T00:30:00.000Z');
+    const r = getDateRange('7d', TZ, SIX_HOURS);
+    expect(r.startDate).toBe('2026-03-08T05:00:00.000Z');
+    expect(new Date(r.prevEndDate).getTime()).toBe(new Date(r.startDate).getTime() - 1);
+    expect(r.prevStartDate).toBe('2026-03-01T05:00:00.000Z');
+  });
+
+  it('le 1er a 02:00, le bar est encore dans le mois precedent', () => {
+    at('2026-03-01T01:00:00.000Z'); // 02:00 a Douala le 1er mars
+    expect(getDateRange('thisMonth', TZ, SIX_HOURS).startDate).toBe('2026-02-01T05:00:00.000Z');
+    // Temoin : a 07:00 le 1er, le mois a change.
+    at('2026-03-01T06:00:00.000Z');
+    expect(getDateRange('thisMonth', TZ, SIX_HOURS).startDate).toBe('2026-03-01T05:00:00.000Z');
+  });
+
+  it('mois dernier : du 1er a 06:00 a la derniere milliseconde avant le 1er suivant a 06:00', () => {
+    at('2026-03-15T10:00:00.000Z');
+    const r = getDateRange('lastMonth', TZ, SIX_HOURS);
+    expect(r.startDate).toBe('2026-02-01T05:00:00.000Z');
+    expect(r.endDate).toBe('2026-03-01T04:59:59.999Z');
+  });
+});
+
 describe('parseOrderSummary', () => {
   it('reads the first row of a RETURNS TABLE array (the real RPC shape)', () => {
     // get_order_summary returns an array; reading it as an object zeroed the KPIs.

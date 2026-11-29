@@ -13,6 +13,7 @@ import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session
 import { resolveAdminPermission } from '@/lib/auth/resolve-admin-permission';
 import { createOrderService } from '@/services/order.service';
 import { CANCEL_NEEDS_MONEY_AUTHORITY } from '@/services/order/order-lifecycle';
+import { resolveKitchenTarget } from '@/services/order/kitchen-target';
 import { createPaymentService, type PaymentSummary } from '@/services/payment.service';
 import { createInventoryService } from '@/services/inventory.service';
 import { createCouponService } from '@/services/coupon.service';
@@ -351,10 +352,23 @@ export async function actionUpdateOrderStatus(
     // servir reste ouvert a la salle. L'ANNULER annule une note impayee:
     // prendre l'argent puis annuler la commande est le detournement classique,
     // d'ou `orders.pay` (decision du proprietaire du 2026-11-09).
-    const { supabase, user } = await getAuthenticatedUserForTenant(
+    const { supabase, user, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       orderStatusRequirement(parsed.data.status),
     );
+
+    // Lot 2 : l'ecran cuisine envoie l'identifiant de cuisine, les autres ecrans
+    // `orders.id`. Resolu APRES le controle du droit (voir kitchen-target.ts).
+    const target = await resolveKitchenTarget(
+      createAdminClient(),
+      parsed.data.tenantId,
+      parsed.data.orderId,
+      levels['orders.take'] === 'full',
+    );
+    if (!target) {
+      return { error: 'Commande introuvable', code: 'NOT_FOUND' };
+    }
+    const realOrderId = target.orderId;
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -363,7 +377,7 @@ export async function actionUpdateOrderStatus(
     // passees avant `trial_ends_at` (decision produit du 2026-11-09).
     const finishingAfterTrial = await assertTenantServingForKitchen(
       parsed.data.tenantId,
-      parsed.data.orderId,
+      realOrderId,
     );
     const service = createOrderService(supabase);
     if (parsed.data.status === 'cancelled') {
@@ -377,14 +391,14 @@ export async function actionUpdateOrderStatus(
       //  - stock given back only by the call that really cancelled (audit
       //    B123). Neither `unclaim_coupon_usage` nor `restock_order` is
       //    callable by a staff session.
-      const cancelledNow = await service.cancelOrder(parsed.data.orderId, parsed.data.tenantId);
+      const cancelledNow = await service.cancelOrder(realOrderId, parsed.data.tenantId);
       // Never throws: a failure is logged, the cancellation itself stands.
       await createCouponService(createAdminClient()).releaseForCancelledOrder(
-        parsed.data.orderId,
+        realOrderId,
         parsed.data.tenantId,
       );
       // A cancelled order no longer holds its table.
-      releaseTableWhenDone(parsed.data.tenantId, parsed.data.orderId);
+      releaseTableWhenDone(parsed.data.tenantId, realOrderId);
 
       // Fin d'essai: le plan effectif retombe sur le plan stocke (souvent sans
       // stock), mais la commande a ete destockee pendant l'essai. Sans ce cas,
@@ -398,7 +412,8 @@ export async function actionUpdateOrderStatus(
           (await isFeatureEntitled(supabase, parsed.data.tenantId, 'canAccessInventory')));
 
       if (hasInventory) {
-        const { orderId: cancelledOrderId, tenantId: cancelledTenantId } = parsed.data;
+        const cancelledOrderId = realOrderId;
+        const cancelledTenantId = parsed.data.tenantId;
         // Scheduled via after(), like the destock on order creation: a bare
         // fire-and-forget promise is raced by the serverless freeze that follows
         // the response, so the stock could silently never come back.
@@ -424,20 +439,22 @@ export async function actionUpdateOrderStatus(
       }
     } else {
       const changed = await service.updateStatus(
-        parsed.data.orderId,
+        target.viaViews ? target.kitchenId : realOrderId,
         parsed.data.tenantId,
         parsed.data.status,
+        target.viaViews ? 'kitchen_orders' : 'orders',
       );
       // Served: the table may now be free (paid AND served).
       if (changed && parsed.data.status === 'delivered') {
-        releaseTableWhenDone(parsed.data.tenantId, parsed.data.orderId);
+        releaseTableWhenDone(parsed.data.tenantId, realOrderId);
       }
       // A second tap or an outbox replay is a no-op: no second push.
       if (changed && parsed.data.status === 'ready') {
         // Owner decision 2026-11-14: the waiter's phone rings and vibrates when
         // the kitchen marks the order ready, even screen off (push). after():
         // the kitchen tap answers first, the push never delays it.
-        const { orderId: readyOrderId, tenantId: readyTenantId } = parsed.data;
+        const readyOrderId = realOrderId;
+        const readyTenantId = parsed.data.tenantId;
         after(async () => {
           try {
             await createOrderReadyService(createAdminClient()).notifyReady(
@@ -471,10 +488,9 @@ export async function actionUpdateOrderStatus(
 
 /**
  * Updates the kitchen item_status of one or more order_items belonging to an order.
- * order_items has no tenant_id column, so isolation is enforced by first verifying
- * the order belongs to the tenant (session-bound), then scoping the write by order_id:
- * a foreign itemId cannot be written because it would not match order_id of a
- * tenant-owned order.
+ * Isolation: the order is first verified to belong to the tenant (session-bound),
+ * then the write is scoped by tenant_id AND order_id: a foreign itemId cannot be
+ * written because it would not match order_id of a tenant-owned order.
  */
 export async function actionUpdateItemStatus(
   tenantId: string,
@@ -490,23 +506,35 @@ export async function actionUpdateItemStatus(
   try {
     // Meme regle que le statut d'une commande: "en preparation" et "pret"
     // exigent `kitchen.track`.
-    const { supabase } = await getAuthenticatedUserForTenant(
+    const { supabase, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       orderStatusRequirement(parsed.data.status),
     );
+
+    // Lot 2 : identifiant de cuisine ou `orders.id` (voir kitchen-target.ts).
+    const target = await resolveKitchenTarget(
+      createAdminClient(),
+      parsed.data.tenantId,
+      parsed.data.orderId,
+      levels['orders.take'] === 'full',
+    );
+    if (!target) {
+      return { error: 'Commande introuvable' };
+    }
+    const scopedOrderId = target.viaViews ? target.kitchenId : target.orderId;
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
     // `/api/orders/mutations` ne les couvre pas. Voir assert-tenant-serving.ts.
     // Geste de cuisine: a la fin d'un essai, la cuisine finit les commandes
     // passees avant `trial_ends_at` (decision produit du 2026-11-09).
-    await assertTenantServingForKitchen(parsed.data.tenantId, parsed.data.orderId);
+    await assertTenantServingForKitchen(parsed.data.tenantId, target.orderId);
 
     // Verify the order belongs to the verified tenant before touching its items.
     const { data: order, error: orderError } = await supabase
-      .from('orders')
+      .from(target.viaViews ? 'kitchen_orders' : 'orders')
       .select('id')
-      .eq('id', parsed.data.orderId)
+      .eq('id', scopedOrderId)
       .eq('tenant_id', parsed.data.tenantId)
       .maybeSingle();
 
@@ -523,9 +551,10 @@ export async function actionUpdateItemStatus(
 
     // Scope the write by order_id (tenant-owned) AND the targeted item ids.
     const { error: updateError } = await supabase
-      .from('order_items')
+      .from(target.viaViews ? 'kitchen_order_items' : 'order_items')
       .update({ item_status: parsed.data.status })
-      .eq('order_id', parsed.data.orderId)
+      .eq('order_id', scopedOrderId)
+      .eq('tenant_id', parsed.data.tenantId)
       .in('id', parsed.data.itemIds);
 
     if (updateError) {
@@ -557,19 +586,34 @@ export async function actionSetCourseHeld(
   }
 
   try {
-    const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, ORDERS_ADVANCE);
+    const { supabase, levels } = await getAuthenticatedUserForTenant(
+      parsed.data.tenantId,
+      ORDERS_ADVANCE,
+    );
+
+    // Lot 2 : identifiant de cuisine ou `orders.id` (voir kitchen-target.ts).
+    const target = await resolveKitchenTarget(
+      createAdminClient(),
+      parsed.data.tenantId,
+      parsed.data.orderId,
+      levels['orders.take'] === 'full',
+    );
+    if (!target) {
+      return { error: 'Commande introuvable', code: 'NOT_FOUND' };
+    }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
     // `/api/orders/mutations` ne les couvre pas. Voir assert-tenant-serving.ts.
     // Geste de cuisine: a la fin d'un essai, la cuisine finit les commandes
     // passees avant `trial_ends_at` (decision produit du 2026-11-09).
-    await assertTenantServingForKitchen(parsed.data.tenantId, parsed.data.orderId);
+    await assertTenantServingForKitchen(parsed.data.tenantId, target.orderId);
     await createOrderService(supabase).setCourseHeld(
-      parsed.data.orderId,
+      target.viaViews ? target.kitchenId : target.orderId,
       parsed.data.tenantId,
       parsed.data.course,
       parsed.data.held,
+      target.viaViews ? 'kitchen_order_items' : 'order_items',
     );
     return { success: true };
   } catch (err) {

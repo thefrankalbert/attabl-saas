@@ -22,6 +22,7 @@ import {
   TrendingDown,
   Receipt,
   ScrollText,
+  Wallet,
 } from 'lucide-react';
 
 // --- Types ----------------------------------------------
@@ -214,6 +215,11 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         path: '/audit-logs',
         icon: ScrollText,
         labelKey: 'navAuditLogs',
+      },
+      {
+        path: '/my-sales',
+        icon: Wallet,
+        labelKey: 'navMySales',
       },
     ],
   },

@@ -219,3 +219,25 @@ describe('updateTenantSettingsSchema', () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe('updateTenantSettingsSchema: serviceDayStartHour', () => {
+  const valide = { name: 'Mon Restaurant', primaryColor: '#CCFF00', secondaryColor: '#000000' };
+  const essai = (serviceDayStartHour: number) =>
+    updateTenantSettingsSchema.safeParse({ ...valide, serviceDayStartHour }).success;
+
+  it('accepte 0 et 23, les deux bornes (et une valeur du milieu)', () => {
+    expect(essai(0)).toBe(true);
+    expect(essai(5)).toBe(true);
+    expect(essai(23)).toBe(true);
+  });
+
+  it('refuse 24, -1 et 6.5', () => {
+    expect(essai(24)).toBe(false);
+    expect(essai(-1)).toBe(false);
+    expect(essai(6.5)).toBe(false);
+  });
+
+  it('le champ reste optionnel', () => {
+    expect(updateTenantSettingsSchema.safeParse(valide).success).toBe(true);
+  });
+});

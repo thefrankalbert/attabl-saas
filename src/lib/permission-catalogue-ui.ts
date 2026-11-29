@@ -46,17 +46,12 @@ export const permissionLabelKey = (perm: PermissionCode): string => perm.replace
 
 /**
  * Droits du catalogue que RIEN ne consomme encore (cloture et comptage de
- * caisse, rapports de la carte, ses propres ventes : lots 2 et 3). Leur
+ * caisse : lot 3). Leur
  * interrupteur est inactif et porte la mention "a venir", pour que le
  * proprietaire ne croie pas regler quelque chose. Un test interdit qu'un code
  * de cette liste soit lu ailleurs dans `src` : le jour ou il sert, il en sort.
  */
-export const COMING_SOON_PERMISSIONS: readonly PermissionCode[] = [
-  'cash.close',
-  'cash.count',
-  'reports.menu',
-  'reports.own',
-];
+export const COMING_SOON_PERMISSIONS: readonly PermissionCode[] = ['cash.close', 'cash.count'];
 
 /**
  * Droits dont l'effet d'aujourd'hui demande une phrase (`permissions.note.<cle>`).

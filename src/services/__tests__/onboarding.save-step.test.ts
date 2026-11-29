@@ -65,6 +65,20 @@ describe('saveOnboardingStep: validation par etape (B10, B59)', () => {
     expect(updates).toHaveLength(0);
   });
 
+  it('etape 1: le fuseau suit le pays dans la MEME ecriture', async () => {
+    const { supabase, updates } = recordingClient();
+    await saveOnboardingStep(supabase, 't1', 1, { country: 'Burkina Faso' });
+
+    expect(updates[0]).toMatchObject({ country: 'Burkina Faso', timezone: 'Africa/Ouagadougou' });
+  });
+
+  it('etape 1 sans pays: le fuseau n est pas ecrit (temoin)', async () => {
+    const { supabase, updates } = recordingClient();
+    await saveOnboardingStep(supabase, 't1', 1, { city: 'Ouagadougou' });
+
+    expect(updates[0]).not.toHaveProperty('timezone');
+  });
+
   it('ecrit les valeurs validees de l etape 3 (couleur courte developpee)', async () => {
     const { supabase, updates } = recordingClient();
     await saveOnboardingStep(supabase, 't1', 3, {

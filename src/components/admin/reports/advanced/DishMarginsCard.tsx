@@ -18,9 +18,19 @@ interface DishMarginsCardProps {
   rows: DishMargin[];
   currency: CurrencyCode;
   fmt: CurrencyFormatter;
+  /**
+   * Faux : rapports de la carte. Par plat, la quantite vendue, le pourcentage
+   * de cout matiere et le pourcentage de marge rendus par la base. AUCUN
+   * montant en monnaie, aucun total.
+   */
+  withMoney?: boolean;
 }
 
-type Line = DishMargin & DishMarginResult;
+// `marginPct` de la ligne vient du calcul local quand les montants sont la,
+// de la base (`DishMargin.marginPct`) sinon.
+type Line = Omit<DishMargin, 'marginPct'> & DishMarginResult;
+
+const pctLabel = (v: number | null) => (v === null ? '-' : `${v}%`);
 
 function StatusBadge({ line }: { line: Line }) {
   const t = useTranslations('reports.advanced');
@@ -37,19 +47,24 @@ function StatusBadge({ line }: { line: Line }) {
  * ingredients). Un plat sans fiche, ou dont un ingredient n'a pas de cout,
  * est signale tel quel: aucune marge n'est inventee.
  */
-export function DishMarginsCard({ rows, currency, fmt }: DishMarginsCardProps) {
+export function DishMarginsCard({ rows, currency, fmt, withMoney = true }: DishMarginsCardProps) {
   const t = useTranslations('reports.advanced');
 
   const lines = useMemo<Line[]>(
-    () => rows.map((r) => ({ ...r, ...computeDishMargin(r, currency) })),
-    [rows, currency],
+    () =>
+      rows.map((r) =>
+        withMoney
+          ? { ...r, ...computeDishMargin(r, currency) }
+          : { ...r, cost: null, margin: null, marginPct: r.marginPct },
+      ),
+    [rows, currency, withMoney],
   );
   const totals = useMemo(() => computeMarginTotals(rows, currency), [rows, currency]);
 
   const money = (v: number | null) => (v === null ? '-' : fmt(v));
 
-  const columns = useMemo<ColumnDef<Line, unknown>[]>(
-    () => [
+  const columns = useMemo<ColumnDef<Line, unknown>[]>(() => {
+    const all: ColumnDef<Line, unknown>[] = [
       {
         id: 'name',
         header: t('colDish'),
@@ -93,23 +108,30 @@ export function DishMarginsCard({ rows, currency, fmt }: DishMarginsCardProps) {
         ),
       },
       {
+        id: 'foodCostPct',
+        header: () => <div className="text-right">{t('colFoodCostPct')}</div>,
+        cell: ({ row }) => (
+          <div className="text-right tabular-nums">{pctLabel(row.original.foodCostPct)}</div>
+        ),
+      },
+      {
         id: 'marginPct',
         header: () => <div className="text-right">{t('colMarginPct')}</div>,
         cell: ({ row }) => (
-          <div className="text-right tabular-nums">
-            {row.original.marginPct === null ? '-' : `${row.original.marginPct}%`}
-          </div>
+          <div className="text-right tabular-nums">{pctLabel(row.original.marginPct)}</div>
         ),
       },
-    ],
-    [t, fmt],
-  );
+    ];
+    // Avec les montants : le tableau d'avant (sans la colonne de cout en %).
+    const hidden = withMoney ? ['foodCostPct'] : ['revenue', 'cost', 'margin'];
+    return all.filter((c) => !hidden.includes(c.id as string));
+  }, [t, fmt, withMoney]);
 
   return (
     <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-bold text-app-text">{t('marginsTitle')}</h3>
-        {rows.length > 0 && (
+        {withMoney && rows.length > 0 && (
           <p className="text-xs tabular-nums text-app-text-secondary">
             {t('marginsTotal', { margin: fmt(totals.margin), coverage: totals.coveragePct })}
           </p>
@@ -130,21 +152,36 @@ export function DishMarginsCard({ rows, currency, fmt }: DishMarginsCardProps) {
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-app-text-secondary">
                 <span>{t('colSold')}</span>
                 <span className="text-right tabular-nums">{l.quantity}</span>
-                <span>{t('colSales')}</span>
-                <span className="text-right tabular-nums">{fmt(l.revenue)}</span>
-                <span>{t('colCost')}</span>
-                <span className="text-right tabular-nums">{money(l.cost)}</span>
-                <span>{t('colMargin')}</span>
-                <span className="text-right font-semibold tabular-nums text-app-text">
-                  {money(l.margin)}
-                  {l.marginPct !== null && ` (${l.marginPct}%)`}
-                </span>
+                {withMoney ? (
+                  <>
+                    <span>{t('colSales')}</span>
+                    <span className="text-right tabular-nums">{fmt(l.revenue)}</span>
+                    <span>{t('colCost')}</span>
+                    <span className="text-right tabular-nums">{money(l.cost)}</span>
+                    <span>{t('colMargin')}</span>
+                    <span className="text-right font-semibold tabular-nums text-app-text">
+                      {money(l.margin)}
+                      {l.marginPct !== null && ` (${l.marginPct}%)`}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span>{t('colFoodCostPct')}</span>
+                    <span className="text-right tabular-nums">{pctLabel(l.foodCostPct)}</span>
+                    <span>{t('colMarginPct')}</span>
+                    <span className="text-right font-semibold tabular-nums text-app-text">
+                      {pctLabel(l.marginPct)}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           ),
         }}
       />
-      <p className="text-xs text-app-text-muted">{t('marginsHint')}</p>
+      <p className="text-xs text-app-text-muted">
+        {t(withMoney ? 'marginsHint' : 'marginsHintMenu')}
+      </p>
     </section>
   );
 }

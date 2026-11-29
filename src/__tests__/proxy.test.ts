@@ -838,7 +838,20 @@ describe('proxy - RBAC route gate', () => {
     mockPostes = ['cashier', 'chef'];
     expect((await go('/sites/radisson/admin/pos')).status).not.toBe(307);
     expect((await go('/sites/radisson/admin/inventory')).status).not.toBe(307);
-    expect((await go('/sites/radisson/admin/reports')).status).toBe(307);
+    // Lot 2 : le chef (reports.menu) ouvre les rapports, mais pas ceux par espace (reports.money).
+    expect((await go('/sites/radisson/admin/reports')).status).not.toBe(307);
+    expect((await go('/sites/radisson/admin/reports/venues')).status).toBe(307);
+  });
+
+  it('lot 2 : /my-sales exige reports.own (serveur oui, chef non) et /orders est ferme au cuisinier', async () => {
+    authed('w-2');
+    mockPostes = ['waiter'];
+    expect((await go('/sites/radisson/admin/my-sales')).status).not.toBe(307);
+    mockPostes = ['chef'];
+    expect((await go('/sites/radisson/admin/my-sales')).status).toBe(307);
+    mockPostes = ['cook'];
+    expect((await go('/sites/radisson/admin/orders')).status).toBe(307);
+    expect((await go('/sites/radisson/admin/kitchen')).status).not.toBe(307);
   });
 
   it('refuse en 307 un compte SANS appartenance sur les routes ouvertes a tout membre', async () => {

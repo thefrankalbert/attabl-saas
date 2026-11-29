@@ -25,6 +25,11 @@ interface UseReportExportsArgs {
   topItems: TopItem[];
   dailyStats: DailyStats[];
   categories: CategoryBreakdown[];
+  /**
+   * Faux : rapports de la carte (`reports.menu` seul). L'export ne porte alors
+   * que les plats et leurs quantites : ni chiffre, ni total, ni feuille a zero.
+   */
+  withMoney?: boolean;
 }
 
 /**
@@ -40,6 +45,7 @@ export function useReportExports({
   topItems,
   dailyStats,
   categories,
+  withMoney = true,
 }: UseReportExportsArgs) {
   const t = useTranslations('reports');
   const { toast } = useToast();
@@ -91,7 +97,7 @@ export function useReportExports({
         [t('tipsLabel'), fmtPdf(summary.tips)],
       ];
       const colW = (RIGHT - M) / stats.length;
-      stats.forEach(([label, value], i) => {
+      (withMoney ? stats : []).forEach(([label, value], i) => {
         const x = M + i * colW;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
@@ -104,7 +110,7 @@ export function useReportExports({
         doc.setTextColor(...INK);
         doc.text(value, x, y + 7);
       });
-      y += 18;
+      if (withMoney) y += 18;
 
       // --- Tables (autoTable: clean columns, auto-wrap long names, auto page breaks) ---
       const sectionTitle = (title: string, atY: number): number => {
@@ -137,15 +143,15 @@ export function useReportExports({
       // Top products - the name column wraps (overflow: linebreak) so long names
       // never bleed into the number columns, and autoTable adds pages as needed.
       autoTable(doc, {
-        startY: sectionTitle(t('top5Products'), y),
+        startY: sectionTitle(t(withMoney ? 'top5Products' : 'productRanking'), y),
         theme: 'plain',
         margin: { left: M, right: M },
-        head: [['#', t('colName'), t('orders'), t('revenueLabel')]],
+        head: [['#', t('colName'), t('orders'), ...(withMoney ? [t('revenueLabel')] : [])]],
         body: topItems.map((item, i) => [
           String(i + 1),
           item.name,
           String(item.quantity),
-          fmtPdf(item.revenue),
+          ...(withMoney && item.revenue !== null ? [fmtPdf(item.revenue)] : []),
         ]),
         styles: bodyStyles,
         headStyles,
@@ -161,7 +167,7 @@ export function useReportExports({
       y = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
 
       // Categories (optional)
-      if (categories.length > 0) {
+      if (withMoney && categories.length > 0) {
         autoTable(doc, {
           startY: sectionTitle(t('categoryBreakdown'), y),
           theme: 'plain',
@@ -210,20 +216,26 @@ export function useReportExports({
       rows.push(`${t('activityReport')} - ${periodDisplayLabel}`);
       rows.push(`${t('generatedOn', { date: format(new Date(), 'dd/MM/yyyy HH:mm') })}`);
       rows.push('');
-      rows.push(`${t('revenueLabel')},${t('orders')},${t('averageBasket')},${t('tipsLabel')}`);
-      rows.push(
-        `${toMajor(summary.revenue)},${summary.orders},${toMajor(summary.avgBasket)},${toMajor(summary.tips)}`,
-      );
-      rows.push('');
-      rows.push(`${t('colDate')},${t('revenueLabel')},${t('orders')}`);
-      dailyStats.forEach((d) => rows.push(`${d.date},${toMajor(d.revenue)},${d.orders}`));
-      rows.push('');
-      rows.push(`${t('top5Products')}`);
-      rows.push(`#,${t('colName')},${t('colSales')},${t('revenueLabel')}`);
+      if (withMoney) {
+        rows.push(`${t('revenueLabel')},${t('orders')},${t('averageBasket')},${t('tipsLabel')}`);
+        rows.push(
+          `${toMajor(summary.revenue)},${summary.orders},${toMajor(summary.avgBasket)},${toMajor(summary.tips)}`,
+        );
+        rows.push('');
+        rows.push(`${t('colDate')},${t('revenueLabel')},${t('orders')}`);
+        dailyStats.forEach((d) => rows.push(`${d.date},${toMajor(d.revenue)},${d.orders}`));
+        rows.push('');
+      }
+      rows.push(t(withMoney ? 'top5Products' : 'productRanking'));
+      rows.push(`#,${t('colName')},${t('colSales')}${withMoney ? `,${t('revenueLabel')}` : ''}`);
       topItems.forEach((item, i) =>
-        rows.push(`${i + 1},${csvCell(item.name)},${item.quantity},${toMajor(item.revenue)}`),
+        rows.push(
+          `${i + 1},${csvCell(item.name)},${item.quantity}${
+            withMoney && item.revenue !== null ? `,${toMajor(item.revenue)}` : ''
+          }`,
+        ),
       );
-      if (categories.length > 0) {
+      if (withMoney && categories.length > 0) {
         rows.push('');
         rows.push(t('categoryBreakdown'));
         rows.push(`${t('colCategory')},${t('revenueLabel')},%`);

@@ -213,12 +213,16 @@ describe('UserPermissionsDialog - retirer un droit borne', () => {
 describe('UserPermissionsDialog - droits a venir et mentions', () => {
   afterEach(cleanup);
 
-  it('les 4 droits a venir ont un interrupteur inactif ; les autres restent actifs (temoin)', () => {
+  it('les 2 droits a venir ont un interrupteur inactif ; les autres restent actifs (temoin)', () => {
     renderDialog(userWith(['cashier']));
-    for (const key of ['cash_close', 'cash_count', 'reports_menu', 'reports_own'] as const) {
+    for (const key of ['cash_close', 'cash_count'] as const) {
       expect(getSwitch(perm[key])).toBeDisabled();
     }
-    expect(screen.getAllByText(messages.permissions.comingSoon)).toHaveLength(4);
+    expect(screen.getAllByText(messages.permissions.comingSoon)).toHaveLength(2);
+    // Lot 2 : les rapports de la carte et "mes ventes" sont vivants, donc reglables.
+    for (const key of ['reports_menu', 'reports_own'] as const) {
+      expect(getSwitch(perm[key])).toBeEnabled();
+    }
     expect(getSwitch(perm.orders_take)).toBeEnabled();
     expect(getSwitch(perm.orders_cancel)).toBeEnabled();
   });

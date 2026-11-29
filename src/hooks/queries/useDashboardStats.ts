@@ -6,6 +6,9 @@ import { logger } from '@/lib/logger';
 import { getDayStartInZone } from '@/lib/timezones';
 import { averageLedgerTicket, sumLedgerNet, type LedgerRow } from '@/lib/orders/revenue';
 import type { DashboardStats, Order } from '@/types/admin.types';
+import type { DashboardCounter, MoneyReadLevel } from '@/lib/auth/money-read-level';
+import { fetchRestaurantDayStart } from '@/lib/service-day';
+import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 
 interface DashboardData {
   stats: DashboardStats;
@@ -55,6 +58,78 @@ async function safeQuery<T>(
   }
 }
 
+type BrowserClient = ReturnType<typeof createClient>;
+
+/**
+ * Tableau de bord d'un membre qui ne lit pas les commandes du restaurant
+ * (lot 2) : salle sans caisse (L2), cuisine (L3), aucun droit (L4). Aucune
+ * requete sur `orders`, `payments` ni `order_items`.
+ */
+async function fetchWithoutOrders(
+  supabase: BrowserClient,
+  tenantId: string,
+  counter: DashboardCounter,
+  today: Date,
+): Promise<DashboardData> {
+  const [itemsRes, venuesRes, countRes] = await Promise.all([
+    safeQuery(
+      () =>
+        supabase
+          .from('menu_items')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('is_available', true),
+      'activeItems',
+    ),
+    safeQuery(
+      () =>
+        supabase
+          .from('venues')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenantId)
+          .eq('is_active', true),
+      'activeVenues',
+    ),
+    counter === 'own'
+      ? // Ses commandes du jour (droit `reports.own`).
+        safeQuery<{ nature: string; nombre: number }[]>(
+          () =>
+            supabase.rpc('get_my_sales', {
+              p_tenant_id: tenantId,
+              p_start: today.toISOString(),
+              p_end: new Date().toISOString(),
+            }),
+          'mySales',
+        ).then((res) => Number(res.data?.find((r) => r.nature === 'commandes')?.nombre) || 0)
+      : counter === 'kitchen'
+        ? // Tickets a preparer : la vue de cuisine, sans montant, sur les memes
+          // 24 heures glissantes que l'ecran cuisine (meme nombre des deux cotes).
+          safeQuery(
+            () =>
+              supabase
+                .from('kitchen_orders')
+                .select('id', { count: 'exact', head: true })
+                .eq('tenant_id', tenantId)
+                .in('status', ['pending', 'preparing', 'ready'])
+                .gte('created_at', kitchenActiveSince()),
+            'kitchenTickets',
+          ).then((res) => res.count || 0)
+        : Promise.resolve(0),
+  ]);
+
+  return {
+    stats: {
+      ordersToday: countRes,
+      revenueToday: 0,
+      avgTicketToday: 0,
+      activeItems: itemsRes.count || 0,
+      activeCards: venuesRes.count || 0,
+    },
+    recentOrders: [],
+    recentOrdersTotal: 0,
+  };
+}
+
 /**
  * Fetch dashboard stats: today's orders, revenue, active items, active venues,
  * recent orders with items, and low-stock ingredients.
@@ -79,21 +154,57 @@ export function useDashboardStats(
    * Audit d'equipe du 2026-11-27, dashboard N1.
    */
   range: DashboardRange = 'today',
+  /**
+   * Niveau de lecture de l'argent (lot 2, `moneyReadLevel`). Il decide QUELLES
+   * requetes partent, pour ne jamais afficher un total que la base ampute :
+   *   L1  tout, comme avant ;
+   *   L1c les commandes de la journee de SERVICE (borne lue en base par
+   *       `get_service_day_start`, pas minuit), sans comparaison avec la veille ;
+   *   L2  `get_my_sales` seulement ; L3 le nombre de tickets des vues de cuisine ;
+   *   L4  rien. Sans L1 ni L1c : aucune requete sur `orders` ni `payments`.
+   */
+  level: MoneyReadLevel = canViewRevenue ? 'L1' : 'L1c',
+  /** Tuile de qui ne lit pas les commandes du restaurant (`dashboardCounter`). */
+  counter: DashboardCounter = level === 'L2' ? 'own' : level === 'L3' ? 'kitchen' : 'none',
 ) {
+  // Sans `reports.money`, seule la journee en cours est lisible en entier.
+  const effectiveRange: DashboardRange = level === 'L1' ? range : 'today';
   return useQuery<DashboardData>({
-    queryKey: ['dashboard-stats', tenantId, canViewRevenue, range],
+    queryKey: ['dashboard-stats', tenantId, canViewRevenue, effectiveRange, level, counter],
     queryFn: async () => {
       const supabase = createClient();
-      // Meme journee que la page serveur: celle du restaurant (audit R-02).
-      const today = dayStart(timeZone, 0);
-      const yesterday = dayStart(timeZone, 1);
+      const range = effectiveRange;
+      // Meme journee que la page serveur : la journee de SERVICE du restaurant
+      // (lot 2, decision 7), lue en base. Sans reponse, minuit du restaurant.
+      // Lue seulement par qui s'en sert : la caisse a sa propre borne (plus
+      // bas), la cuisine compte sur 24 heures glissantes, L4 ne lit rien.
+      const midnight = dayStart(timeZone, 0);
+      const usesServiceDay = level === 'L1' || (level !== 'L1c' && counter === 'own');
+      let today =
+        (usesServiceDay ? await fetchRestaurantDayStart(supabase, tenantId) : null) ?? midnight;
+      const shift = today.getTime() - midnight.getTime();
+      const serviceDay = (daysAgo: number) =>
+        new Date(dayStart(timeZone, daysAgo).getTime() + shift);
+      const yesterday = serviceDay(1);
+
+      if (level !== 'L1' && level !== 'L1c') {
+        return fetchWithoutOrders(supabase, tenantId, counter, today);
+      }
+      if (level === 'L1c') {
+        // La base et l'ecran parlent de la MEME journee (decision 7 : heure
+        // reglable par restaurant). Ce filtre explicite sert aussi l'index.
+        const { data: serviceDayStart } = await supabase.rpc('get_service_day_start', {
+          p_tenant_id: tenantId,
+        });
+        if (typeof serviceDayStart === 'string') today = new Date(serviceDayStart);
+      }
       const rangeStart =
         range === 'yesterday'
           ? yesterday
           : range === '7d'
-            ? dayStart(timeZone, 6)
+            ? serviceDay(6)
             : range === '30d'
-              ? dayStart(timeZone, 29)
+              ? serviceDay(29)
               : today;
       const rangeEnd = range === 'yesterday' ? today : null;
 
@@ -145,17 +256,21 @@ export function useDashboardStats(
             .order('created_at', { ascending: false })
             .limit(RECENT_ORDERS_LIMIT);
         }, 'recentOrders'),
-        // Yesterday's orders for trend comparison
-        safeQuery(
-          () =>
-            supabase
-              .from('orders')
-              .select('id, status, payment_status')
-              .eq('tenant_id', tenantId)
-              .gte('created_at', yesterday.toISOString())
-              .lt('created_at', today.toISOString()),
-          'yesterdayOrders',
-        ),
+        // Yesterday's orders for trend comparison. Poste de caisse : la veille
+        // n'est lisible qu'en partie (ses propres commandes, les non soldees),
+        // la comparaison serait fausse. Elle n'est pas demandee.
+        level === 'L1'
+          ? safeQuery(
+              () =>
+                supabase
+                  .from('orders')
+                  .select('id, status, payment_status')
+                  .eq('tenant_id', tenantId)
+                  .gte('created_at', yesterday.toISOString())
+                  .lt('created_at', today.toISOString()),
+              'yesterdayOrders',
+            )
+          : Promise.resolve({ data: null, count: null }),
       ]);
 
       // Money received (payments ledger, owner decision C-041 - see

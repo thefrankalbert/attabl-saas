@@ -31,8 +31,10 @@ const settings =
     ...over,
   });
 const minAgo = (m: number) => new Date(NOW.getTime() - m * 60_000).toISOString();
+// `id` = orders.id (secret): present dans la ligne lue mais JAMAIS dans une cle.
 const ready = (agoMin: number, over: Record<string, unknown> = {}) => ({
-  id: 'o1',
+  id: 'order-secret-1',
+  kitchen_id: 'k1',
   tenant_id: T,
   ready_at: minAgo(agoMin),
   server_id: 'waiter1',
@@ -83,15 +85,25 @@ describe('dueReadyNotServed', () => {
     expect(dueReadyNotServed([ready(9)], s, noAssign, staff, NOW)).toEqual([]);
   });
 
+  it('aucune cle de rappel, a aucun niveau d escalade, ne contient orders.id', () => {
+    const d = dueReadyNotServed([ready(9)], settings(), noAssign, staff, NOW);
+    expect(d.length).toBeGreaterThan(1);
+    for (const x of d) expect(x.subjectKey).not.toContain('order-secret-1');
+    // Temoin: la cle contient bien le kitchen_id.
+    for (const x of d) expect(x.subjectKey.startsWith('k1@')).toBe(true);
+  });
+
   it('le sujet porte l heure du passage a prete (renvoyee puis prete = nouveau rappel)', () => {
     const [d] = dueReadyNotServed([ready(3)], settings(), noAssign, staff, NOW);
-    expect(d.subjectKey).toBe(`o1@${minAgo(3)}`);
+    expect(d.subjectKey).toBe(`k1@${minAgo(3)}`);
+    expect(d.subjectKey).not.toContain('order-secret-1');
   });
 });
 
 describe('dueNotStarted', () => {
   const waiting = (agoMin: number) => ({
-    id: 'o2',
+    id: 'order-secret-2',
+    kitchen_id: 'k2',
     tenant_id: T,
     created_at: minAgo(agoMin),
     table_number: null,
@@ -102,6 +114,12 @@ describe('dueNotStarted', () => {
     const d = dueNotStarted([waiting(5)], settings(), staff, NOW);
     expect(recipients(d)).toEqual(['chef@1']);
     expect(d[0].ref).toEqual({ table: null, order: 'CMD-2' });
+  });
+
+  it('la cle du sujet est le kitchen_id, jamais orders.id', () => {
+    const [d] = dueNotStarted([waiting(5)], settings(), staff, NOW);
+    expect(d.subjectKey).toBe('k2');
+    expect(d.subjectKey).not.toContain('order-secret-2');
   });
 
   it('avant le delai: rien', () => {
@@ -135,7 +153,15 @@ describe('destinataires par poste (cumul compris)', () => {
 
   it('cuisine = chef ou cuisinier', () => {
     const d = dueNotStarted(
-      [{ id: 'o3', tenant_id: T, created_at: minAgo(5), table_number: null, order_number: 'C3' }],
+      [
+        {
+          kitchen_id: 'k3',
+          tenant_id: T,
+          created_at: minAgo(5),
+          table_number: null,
+          order_number: 'C3',
+        },
+      ],
       settings(),
       mixed,
       NOW,
@@ -149,7 +175,15 @@ describe('destinataires par poste (cumul compris)', () => {
       { id: 'w', userId: 'u2', tenantId: T, postes: ['waiter'] },
     ];
     const d = dueNotStarted(
-      [{ id: 'o4', tenant_id: T, created_at: minAgo(5), table_number: null, order_number: 'C4' }],
+      [
+        {
+          kitchen_id: 'k4',
+          tenant_id: T,
+          created_at: minAgo(5),
+          table_number: null,
+          order_number: 'C4',
+        },
+      ],
       settings(),
       team,
       NOW,

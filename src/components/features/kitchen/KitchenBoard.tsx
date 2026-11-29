@@ -5,10 +5,10 @@ import { ClipboardList } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import KDSTicket from '@/components/features/kitchen/KDSTicket';
-import type { Order, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
 
 interface KitchenBoardProps {
-  orders: Order[];
+  orders: KitchenOrder[];
   showMockData: boolean;
   onStatusChange: (orderId: string, newStatus: OrderStatus) => Promise<void>;
   onUpdateItemStatus?: (

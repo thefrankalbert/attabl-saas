@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
 import { getDateRange } from './useReportData';
+import { fetchServiceDayOffsetMs } from '@/lib/service-day';
 import type { Period } from '@/components/admin/reports/reports.types';
 
 /** Une ligne de comparaison: un espace du restaurant, ou "sans espace" (venueId null). */
@@ -90,7 +91,11 @@ export function useVenueReport(tenantId: string, period: Period, timezone: strin
     queryKey: ['venue-report', tenantId, period, timezone],
     queryFn: async () => {
       const supabase = createClient();
-      const { startDate, endDate } = getDateRange(period, timezone);
+      const { startDate, endDate } = getDateRange(
+        period,
+        timezone,
+        await fetchServiceDayOffsetMs(supabase, tenantId, timezone),
+      );
       const range = { p_tenant_id: tenantId, p_start_date: startDate, p_end_date: endDate };
       const [rowsRes, topRes] = await Promise.all([
         supabase.rpc('get_venue_report', range),

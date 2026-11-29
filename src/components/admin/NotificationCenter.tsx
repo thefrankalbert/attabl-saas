@@ -30,6 +30,8 @@ import { REMINDER_RULES, type ReminderRule } from '@/lib/validations/reminders.s
 import { useSound } from '@/contexts/SoundContext';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { usePermissions } from '@/hooks/usePermissions';
+import { ORDERS_PATH, orderLandingPath } from '@/lib/auth/order-landing-path';
 
 const TYPE_ICONS: Record<NotificationBaseType, typeof Info> = {
   info: Info,
@@ -99,6 +101,7 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
     onNewNotification: handleNewNotification,
   });
   const { muted, setMuted } = useReminderMutes(tenantId);
+  const { levels } = usePermissions();
   const { toast } = useToast();
   const toggleMute = async (rule: ReminderRule, on: boolean) => {
     const res = await setMuted(rule, on);
@@ -112,7 +115,10 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
     }
     if (notification.link) {
       setOpen(false);
-      router.push(`${basePath}${notification.link}`);
+      // L'alerte "nouvelle commande" est commune a toute l'equipe : un poste de
+      // cuisine n'a plus la page Commandes (lot 2), il va a son ecran.
+      const link = notification.link === ORDERS_PATH ? orderLandingPath(levels) : notification.link;
+      router.push(`${basePath}${link}`);
     }
   };
 

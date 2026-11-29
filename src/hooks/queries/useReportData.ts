@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
-import { getDayStartInZone } from '@/lib/timezones';
+import { fetchServiceDayOffsetMs, getServiceDayStart } from '@/lib/service-day';
 import { logger } from '@/lib/logger';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 
@@ -19,7 +19,8 @@ interface TopItem {
   id: string;
   name: string;
   quantity: number;
-  revenue: number;
+  /** `null` sans `reports.money` : la base ne rend aucun montant (lot 2, decision 6). */
+  revenue: number | null;
 }
 
 interface CategoryBreakdown {
@@ -70,10 +71,17 @@ function localYmd(timezone: string, at: Date): { y: number; m: number; d: number
  * un gerant dont le telephone est regle sur un autre fuseau voyait une
  * "journee" decalee (contre-audit du lot 4). Les bornes sont des instants
  * absolus (ISO avec Z). La periode precedente est contigue (prevEnd = start - 1 ms).
+ *
+ * `dayOffsetMs` : heure de bascule de la journee de SERVICE (lot 2, decision
+ * 7 ; voir service-day.ts). Chaque journee commence a cette heure, et le
+ * calendrier (mois, annee) est lu a "maintenant moins la bascule" : a 02:00 le
+ * 1er, un bar est encore dans la derniere journee du mois precedent. 0 = minuit.
  */
-export function getDateRange(p: Period, timezone: string) {
+export function getDateRange(p: Period, timezone: string, dayOffsetMs = 0) {
   const now = new Date();
-  const dayStart = (daysAgo: number, at: Date = now) => getDayStartInZone(timezone, daysAgo, at);
+  const dayStart = (daysAgo: number, at: Date = now) =>
+    getServiceDayStart(timezone, dayOffsetMs, daysAgo, at);
+  const ymd = (at: Date) => localYmd(timezone, new Date(at.getTime() - dayOffsetMs));
   let start: Date;
   let end: Date = now;
 
@@ -88,18 +96,18 @@ export function getDateRange(p: Period, timezone: string) {
       start = dayStart(89);
       break;
     case 'thisMonth':
-      start = dayStart(localYmd(timezone, now).d - 1);
+      start = dayStart(ymd(now).d - 1);
       break;
     case 'lastMonth': {
       // Toute la journee du dernier jour du mois precedent, jusqu'a la
       // derniere milliseconde avant minuit (heure du restaurant).
-      const monthStart = dayStart(localYmd(timezone, now).d - 1);
+      const monthStart = dayStart(ymd(now).d - 1);
       end = new Date(monthStart.getTime() - 1);
-      start = dayStart(localYmd(timezone, end).d - 1, end);
+      start = dayStart(ymd(end).d - 1, end);
       break;
     }
     case 'thisYear': {
-      const { y, m, d } = localYmd(timezone, now);
+      const { y, m, d } = ymd(now);
       start = dayStart(Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000));
       break;
     }
@@ -169,24 +177,77 @@ export function parseServerPerformance(data: unknown): ServerStats[] {
   );
 }
 
+const EMPTY_SUMMARY: ReportSummaryShape = { revenue: 0, orders: 0, avgBasket: 0, tips: 0 };
+
+/** get_top_items : `revenue` est NULL pour qui n'a pas `reports.money`. */
+export function parseTopItems(data: unknown): TopItem[] {
+  const rawTop = (Array.isArray(data) ? data : []) as {
+    item_id: string;
+    item_name: string;
+    quantity_sold: number;
+    revenue: number | null;
+  }[];
+  return rawTop.map((t) => ({
+    id: t.item_id,
+    name: t.item_name,
+    quantity: Number(t.quantity_sold) || 0,
+    revenue: t.revenue === null || t.revenue === undefined ? null : Number(t.revenue) || 0,
+  }));
+}
+
 /**
  * Fetch report data using Supabase RPCs.
  * Matches the queries in ReportsClient loadData().
+ *
+ * `withMoney` = le membre a `reports.money`. Sans lui (rapports de la carte,
+ * `reports.menu`), SEULE la fonction de carte `get_top_items` est appelee :
+ * aucune fonction d'argent, aucun abonnement a `orders`.
  */
-export function useReportData(tenantId: string, period: Period, timezone: string) {
+export function useReportData(
+  tenantId: string,
+  period: Period,
+  timezone: string,
+  withMoney = true,
+) {
   const queryClient = useQueryClient();
 
   const query = useQuery<ReportData>({
-    queryKey: ['report-data', tenantId, period, timezone],
+    queryKey: ['report-data', tenantId, period, timezone, withMoney],
     queryFn: async () => {
       const supabase = createClient();
-      const { startDate, endDate, prevStartDate, prevEndDate } = getDateRange(period, timezone);
+      const { startDate, endDate, prevStartDate, prevEndDate } = getDateRange(
+        period,
+        timezone,
+        await fetchServiceDayOffsetMs(supabase, tenantId, timezone),
+      );
+
+      if (!withMoney) {
+        const { data, error } = await supabase.rpc('get_top_items', {
+          p_tenant_id: tenantId,
+          p_start_date: startDate,
+          p_end_date: endDate,
+          p_limit: 20,
+        });
+        if (error) {
+          logger.error('RPC failure in menu report data', error);
+          throw error;
+        }
+        return {
+          dailyStats: [],
+          topItems: parseTopItems(data),
+          categories: [],
+          serverStats: [],
+          summary: EMPTY_SUMMARY,
+          previousSummary: EMPTY_SUMMARY,
+        };
+      }
 
       let dailyRes, topRes, summaryRes, prevSummaryRes;
       try {
         [dailyRes, topRes, summaryRes, prevSummaryRes] = await Promise.all([
-          // Jours au calendrier du restaurant (pas en UTC): une vente a 0 h 30
-          // heure locale tombe sur la bonne barre.
+          // Une barre par journee de SERVICE du restaurant (la base lit son
+          // fuseau et son heure de bascule) : une vente de 02:00 va sur la barre
+          // de la veille, comme dans le total de la periode.
           supabase.rpc('get_daily_revenue', {
             p_tenant_id: tenantId,
             p_start_date: startDate,
@@ -251,18 +312,7 @@ export function useReportData(tenantId: string, period: Period, timezone: string
       }));
 
       // Process top items (RPC returns: item_id, item_name, quantity_sold, revenue)
-      const rawTop = (topRes.data || []) as {
-        item_id: string;
-        item_name: string;
-        quantity_sold: number;
-        revenue: number;
-      }[];
-      const topItems = rawTop.map((t) => ({
-        id: t.item_id,
-        name: t.item_name,
-        quantity: Number(t.quantity_sold) || 0,
-        revenue: Number(t.revenue) || 0,
-      }));
+      const topItems = parseTopItems(topRes.data);
 
       // Process summary + previous period. get_order_summary is a RETURNS TABLE
       // RPC, so supabase-js returns `data` as an array of rows ([{...}]), not a
@@ -321,7 +371,7 @@ export function useReportData(tenantId: string, period: Period, timezone: string
     filter: `tenant_id=eq.${tenantId}`,
     event: '*',
     onChange: scheduleInvalidate,
-    enabled: !!tenantId,
+    enabled: !!tenantId && withMoney,
   });
 
   return query;

@@ -75,3 +75,64 @@ describe('useReportExports - export PDF', () => {
     expect(fmt(14543000)).toMatch(/[  ]/);
   });
 });
+
+// Lot 2 : sans reports.money, le CSV ne porte que les plats et leurs quantites.
+describe('useReportExports - export CSV', () => {
+  async function exportCsv(withMoney: boolean | undefined): Promise<string> {
+    let captured: Blob | null = null;
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    URL.createObjectURL = (b: Blob | MediaSource) => {
+      captured = b as Blob;
+      return 'blob:test';
+    };
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      const { result } = renderHook(() =>
+        useReportExports({
+          ...args,
+          topItems: [
+            {
+              id: 'i-1',
+              name: 'Champagne',
+              quantity: 10,
+              revenue: withMoney === false ? null : 450000,
+            },
+          ],
+          // Sans reports.money le hook de donnees ne rend aucune categorie.
+          categories: withMoney === false ? [] : args.categories,
+          withMoney,
+        }),
+      );
+      act(() => {
+        result.current.handleExportCSV();
+      });
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+    }
+    expect(captured).not.toBeNull();
+    return (captured as unknown as Blob).text();
+  }
+
+  it('withMoney faux : ni colonne de recette, ni ligne de synthese, ni montant', async () => {
+    const csv = await exportCsv(false);
+    expect(csv).toContain('Champagne');
+    expect(csv).toContain('1,"Champagne",10');
+    expect(csv).not.toContain('revenueLabel');
+    expect(csv).not.toContain('averageBasket');
+    expect(csv).not.toContain('14543000');
+    expect(csv).not.toContain('450000');
+    // La ligne d en-tete des plats n a que 3 colonnes.
+    expect(csv).toContain('#,colName,colSales\n');
+  });
+
+  it('temoin, withMoney par defaut : la synthese et la colonne de recette sont la', async () => {
+    const csv = await exportCsv(undefined);
+    expect(csv).toContain('revenueLabel,orders,averageBasket,tipsLabel');
+    expect(csv).toContain('14543000,629,23121,0');
+    expect(csv).toContain('1,"Champagne",10,450000');
+    expect(csv).toContain('#,colName,colSales,revenueLabel');
+  });
+});

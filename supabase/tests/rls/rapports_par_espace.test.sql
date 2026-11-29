@@ -185,13 +185,23 @@ select is((select sum(revenue)::numeric from r), (select total_revenue from s),
 select is((select sum(order_count)::bigint from r), (select total_orders from s),
   'somme des commandes = commandes du restaurant');
 
--- Chiffre par jour au calendrier du restaurant.
+-- Chiffre par jour : la journee de SERVICE du restaurant (lot 2, decision 7 :
+-- son fuseau et son heure de bascule, 06:00 par defaut). La vente de 0 h 30 a
+-- Douala appartient au service commence le 10. Temoin : avec une bascule a
+-- minuit, la meme vente compte le 11, le jour du calendrier du restaurant
+-- (ce que ce test verifiait avant le lot 2).
 select is((select day from public.get_daily_revenue('e2000000-0000-4000-8000-000000000001',
              '2026-01-10 00:00+00', '2026-01-12 00:00+00', 'Africa/Douala')),
-  '2026-01-11'::date, 'chiffre par jour: 0 h 30 a Douala compte le 11 (jour du restaurant)');
+  '2026-01-10'::date, 'chiffre par jour: 0 h 30 a Douala, bascule 6 h, compte la journee de service du 10');
+reset role;
+update public.tenants set service_day_start_hour = 0 where id = 'e2000000-0000-4000-8000-000000000001';
+set local role authenticated;
 select is((select day from public.get_daily_revenue('e2000000-0000-4000-8000-000000000001',
-             '2026-01-10 00:00+00', '2026-01-12 00:00+00')),
-  '2026-01-10'::date, 'temoin: sans fuseau (UTC, ancien calcul), la vente tombait la veille');
+             '2026-01-10 00:00+00', '2026-01-12 00:00+00', 'Africa/Douala')),
+  '2026-01-11'::date, 'temoin: bascule a minuit, la meme vente compte le 11 (jour du restaurant, pas le jour UTC)');
+reset role;
+update public.tenants set service_day_start_hour = 6 where id = 'e2000000-0000-4000-8000-000000000001';
+set local role authenticated;
 select throws_ok(
   $$select * from public.get_daily_revenue('e2000000-0000-4000-8000-000000000001', now() - interval '1 day', now(), 'Mars/Olympus')$$,
   '22023', null, 'chiffre par jour: fuseau inconnu refuse');

@@ -19,6 +19,7 @@ vi.mock('@/services/push.service', () => ({
 }));
 
 import { scheduleOrderNotification, titreNouvelleCommande } from '../route.helpers';
+import { logger } from '@/lib/logger';
 
 /**
  * Ce que ces tests figent.
@@ -39,15 +40,37 @@ import { scheduleOrderNotification, titreNouvelleCommande } from '../route.helpe
 
 let insertions: Record<string, unknown>[];
 let reponseInsert: { error: unknown };
+let kitchenId: string | null;
+let equipe: { id: string; postes: string[]; permission_overrides: unknown }[];
+let reglagesPostes: { error: unknown; data: unknown[] | null };
+
+/** Chaine PostgREST minimale: chaque filtre renvoie la chaine, `await` donne la reponse. */
+function chaine(reponse: unknown) {
+  const c: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'is', 'in']) c[m] = () => c;
+  c.maybeSingle = async () => reponse;
+  c.then = (ok: (v: unknown) => unknown) => Promise.resolve(reponse).then(ok);
+  return c;
+}
 
 function fausseBase(): SupabaseClient {
   return {
-    from: () => ({
-      insert: async (ligne: Record<string, unknown>) => {
-        insertions.push(ligne);
-        return reponseInsert;
-      },
-    }),
+    from: (table: string) => {
+      if (table === 'notifications') {
+        return {
+          insert: async (ligne: Record<string, unknown>) => {
+            insertions.push(ligne);
+            return reponseInsert;
+          },
+        };
+      }
+      if (table === 'orders') {
+        return chaine({ data: kitchenId ? { kitchen_id: kitchenId } : null, error: null });
+      }
+      if (table === 'admin_users') return chaine({ data: equipe, error: null });
+      if (table === 'poste_permissions') return chaine(reglagesPostes);
+      throw new Error(`table inattendue: ${table}`);
+    },
   } as unknown as SupabaseClient;
 }
 
@@ -56,8 +79,6 @@ const PARAMS = {
   tenantSlug: 'mon-resto',
   tableNumber: '4',
   itemsCount: 3,
-  total: 12500,
-  currency: 'XOF',
   orderId: 'commande-1',
 };
 
@@ -108,6 +129,9 @@ describe('scheduleOrderNotification', () => {
     taches.length = 0;
     insertions = [];
     reponseInsert = { error: null };
+    kitchenId = 'cuisine-1';
+    equipe = [{ id: 'm-caisse', postes: ['cashier'], permission_overrides: null }];
+    reglagesPostes = { error: null, data: [] };
     envoyerPush.mockResolvedValue({ envoyees: 1, expirees: 0, echecs: 0, refuses: 0 });
   });
 
@@ -119,12 +143,22 @@ describe('scheduleOrderNotification', () => {
     expect(envoyerPush).toHaveBeenCalledTimes(1);
   });
 
-  it('affiche le montant en FCFA et non en code ISO', async () => {
+  it('le corps ne porte AUCUN montant, ni devise, seulement le nombre d articles', async () => {
     scheduleOrderNotification(fausseBase(), PARAMS);
     await executerLesTaches();
 
-    expect(insertions[0].body).toMatch(/FCFA$/);
-    expect(insertions[0].body).not.toContain('XOF');
+    const corps = String(insertions[0].body);
+    expect(corps).toBe('3 articles');
+    expect(corps).not.toMatch(/FCFA|XOF|\$|EUR/);
+    // Aucun autre chiffre que le nombre d'articles (controle: lui est bien la).
+    expect(corps.replace(/\D/g, '')).toBe('3');
+  });
+
+  it('accorde "article" au singulier pour une seule ligne (controle du compteur)', async () => {
+    scheduleOrderNotification(fausseBase(), { ...PARAMS, itemsCount: 1 });
+    await executerLesTaches();
+
+    expect(insertions[0].body).toBe('1 article');
   });
 
   it('les deux portent le meme texte', async () => {
@@ -143,11 +177,113 @@ describe('scheduleOrderNotification', () => {
    */
   it('donne un tag propre a chaque commande', async () => {
     scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+    kitchenId = 'cuisine-2';
     scheduleOrderNotification(fausseBase(), { ...PARAMS, orderId: 'commande-2' });
     await executerLesTaches();
 
     const tags = envoyerPush.mock.calls.map((a) => a[1].tag);
     expect(new Set(tags).size).toBe(2);
+  });
+
+  it('le tag est commande-<kitchen_id> et ne contient JAMAIS orders.id', async () => {
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+
+    const [, charge] = envoyerPush.mock.calls[0];
+    expect(charge.tag).toBe('commande-cuisine-1');
+    expect(charge.tag).not.toContain(PARAMS.orderId);
+    // Temoin negatif: si le kitchen_id valait l'id, le test le verrait.
+    expect(JSON.stringify(charge)).not.toContain(PARAMS.orderId);
+  });
+
+  it('aucun push quand la lecture du kitchen_id ne renvoie rien (notification en base conservee)', async () => {
+    kitchenId = null;
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+
+    expect(envoyerPush).not.toHaveBeenCalled();
+    expect(insertions).toHaveLength(1);
+    // Un push qui ne part pas laisse une trace (il etait coupe en silence).
+    expect(logger.warn).toHaveBeenCalledWith('Order push skipped: no kitchen id', {
+      tenantId: 'tenant-a',
+    });
+  });
+
+  it('temoin : avec un kitchen_id, aucune ligne "push ignore" n est ecrite', async () => {
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+    expect(envoyerPush).toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('un groupe en panne ne prive pas le suivant de son alerte, et l echec est journalise', async () => {
+    equipe = [
+      { id: 'm-cuisine', postes: ['cook'], permission_overrides: null },
+      { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+    ];
+    // Le PREMIER groupe echoue, quel qu'il soit.
+    envoyerPush.mockRejectedValueOnce(new Error('panne du premier groupe'));
+    scheduleOrderNotification(fausseBase(), PARAMS);
+    await executerLesTaches();
+
+    expect(envoyerPush).toHaveBeenCalledTimes(2);
+    const urls = envoyerPush.mock.calls.map((a) => a[1].url).sort();
+    expect(urls).toEqual(['/kitchen', '/orders']);
+    expect(logger.error).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Envoi push de nouvelle commande impossible pour un groupe',
+      expect.any(Error),
+      expect.objectContaining({ tenantId: 'tenant-a', url: envoyerPush.mock.calls[0][1].url }),
+    );
+  });
+
+  describe('destinataires et page ouverte', () => {
+    it('un cuisinier recoit le push vers /kitchen, avec ses seuls identifiants', async () => {
+      equipe = [{ id: 'm-cuisine', postes: ['cook'], permission_overrides: null }];
+      scheduleOrderNotification(fausseBase(), PARAMS);
+      await executerLesTaches();
+
+      expect(envoyerPush).toHaveBeenCalledTimes(1);
+      const [tenant, charge, options] = envoyerPush.mock.calls[0];
+      expect(tenant).toBe('tenant-a');
+      expect(charge.url).toBe('/kitchen');
+      expect(options).toEqual({ membres: ['m-cuisine'] });
+    });
+
+    it('un caissier et un serveur recoivent le push vers /orders (controle)', async () => {
+      equipe = [
+        { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+        { id: 'm-salle', postes: ['waiter'], permission_overrides: null },
+      ];
+      scheduleOrderNotification(fausseBase(), PARAMS);
+      await executerLesTaches();
+
+      expect(envoyerPush).toHaveBeenCalledTimes(1);
+      const [, charge, options] = envoyerPush.mock.calls[0];
+      expect(charge.url).toBe('/orders');
+      expect(options.membres.sort()).toEqual(['m-caisse', 'm-salle']);
+    });
+
+    it('un appel par page quand cuisine et caisse sont presentes', async () => {
+      equipe = [
+        { id: 'm-cuisine', postes: ['cook'], permission_overrides: null },
+        { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+      ];
+      scheduleOrderNotification(fausseBase(), PARAMS);
+      await executerLesTaches();
+
+      const urls = envoyerPush.mock.calls.map((a) => a[1].url).sort();
+      expect(urls).toEqual(['/kitchen', '/orders']);
+    });
+
+    it('un membre sans droit sur les commandes ne recoit rien', async () => {
+      equipe = [{ id: 'm-vide', postes: [], permission_overrides: null }];
+      scheduleOrderNotification(fausseBase(), PARAMS);
+      await executerLesTaches();
+
+      expect(envoyerPush).not.toHaveBeenCalled();
+    });
   });
 
   /**

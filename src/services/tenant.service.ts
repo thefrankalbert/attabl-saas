@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
 import type { CurrencyCode, OpeningHoursMap } from '@/types/admin.types';
 import type { EstablishmentDetails } from '@/lib/validations/establishment-details.schema';
+import { resolveTenantTimezone } from '@/lib/timezones';
 
 interface TenantSettings {
   name?: string;
@@ -28,6 +29,8 @@ interface TenantSettings {
   enableCoupons?: boolean;
   // KDS
   barDisplayEnabled?: boolean;
+  /** Heure locale (0 a 23) ou commence la journee de service. */
+  serviceDayStartHour?: number;
   // Idle timeout
   idleTimeoutMinutes?: number | null;
   screenLockMode?: 'overlay' | 'password';
@@ -75,7 +78,12 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         ...(settings.description !== undefined && { description: settings.description || null }),
         ...(settings.address !== undefined && { address: settings.address || null }),
         ...(settings.city !== undefined && { city: settings.city || null }),
-        ...(settings.country !== undefined && { country: settings.country || null }),
+        // Le fuseau suit le pays dans la MEME ecriture (lot 2 des roles, V2) : la
+        // base en deduit la journee de service des postes de caisse.
+        ...(settings.country !== undefined && {
+          country: settings.country || null,
+          timezone: resolveTenantTimezone({ country: settings.country }),
+        }),
         ...(settings.phone !== undefined && { phone: settings.phone || null }),
         ...(settings.logoUrl !== undefined && { logo_url: settings.logoUrl || null }),
         ...(settings.establishmentType !== undefined && {
@@ -106,6 +114,9 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         ...(settings.barDisplayEnabled !== undefined && {
           bar_display_enabled: settings.barDisplayEnabled,
         }),
+        ...(settings.serviceDayStartHour !== undefined && {
+          service_day_start_hour: settings.serviceDayStartHour,
+        }),
         // Idle timeout (null is a real value = disabled, only undefined is skipped)
         ...(settings.idleTimeoutMinutes !== undefined && {
           idle_timeout_minutes: settings.idleTimeoutMinutes,
@@ -121,6 +132,15 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         .eq('id', tenantId);
 
       if (error) {
+        // 42501 : refus de droit de la base (dont la garde de la journee de
+        // service, `trg_tenants_journee_de_service`), pas une panne.
+        if (error.code === '42501') {
+          throw new ServiceError(
+            'Votre role ne permet pas de modifier ces parametres du restaurant',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
         throw new ServiceError('Erreur lors de la mise à jour des paramètres', 'INTERNAL', error);
       }
       // Un UPDATE refuse par la RLS ne leve aucune erreur: il ne touche aucune

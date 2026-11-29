@@ -28,6 +28,8 @@ interface ReportsSummaryHeaderProps {
   exportingCsv: boolean;
   onExportCSV: () => void;
   onExportPDF: () => void;
+  /** Faux : rapports de la carte, aucune tuile de chiffre (lot 2, decision 6). */
+  withMoney?: boolean;
 }
 
 export function ReportsSummaryHeader({
@@ -42,6 +44,7 @@ export function ReportsSummaryHeader({
   exportingCsv,
   onExportCSV,
   onExportPDF,
+  withMoney = true,
 }: ReportsSummaryHeaderProps) {
   const t = useTranslations('reports');
 
@@ -119,35 +122,37 @@ export function ReportsSummaryHeader({
       <PeriodPills period={period} setPeriod={setPeriod} />
 
       {/* -- KPI Cards -- */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        {kpis.map(({ key, Icon, accent, label, value, trend, note }) => (
-          <div
-            key={key}
-            className="bg-app-card border border-app-border/60 rounded-xl p-4 flex items-center gap-3"
-          >
+      {withMoney && (
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+          {kpis.map(({ key, Icon, accent, label, value, trend, note }) => (
             <div
-              className={cn(
-                'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                accent ? 'bg-accent/10 text-accent' : 'bg-app-elevated text-app-text-muted',
-              )}
+              key={key}
+              className="bg-app-card border border-app-border/60 rounded-xl p-4 flex items-center gap-3"
             >
-              <Icon className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-app-text-muted uppercase tracking-wide">
-                {label}
-              </p>
-              <div className="flex flex-wrap items-end gap-x-2 mt-0.5">
-                <p className="text-xl font-bold text-app-text tabular-nums leading-tight whitespace-nowrap">
-                  {value}
-                </p>
-                <TrendBadge value={trend} />
+              <div
+                className={cn(
+                  'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
+                  accent ? 'bg-accent/10 text-accent' : 'bg-app-elevated text-app-text-muted',
+                )}
+              >
+                <Icon className="w-5 h-5" />
               </div>
-              {note && <p className="mt-0.5 text-xs text-app-text-muted tabular-nums">{note}</p>}
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-app-text-muted uppercase tracking-wide">
+                  {label}
+                </p>
+                <div className="flex flex-wrap items-end gap-x-2 mt-0.5">
+                  <p className="text-xl font-bold text-app-text tabular-nums leading-tight whitespace-nowrap">
+                    {value}
+                  </p>
+                  <TrendBadge value={trend} />
+                </div>
+                {note && <p className="mt-0.5 text-xs text-app-text-muted tabular-nums">{note}</p>}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

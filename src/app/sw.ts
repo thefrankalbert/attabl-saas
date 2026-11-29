@@ -17,6 +17,7 @@ import { Serwist, NetworkOnly } from 'serwist';
 import { getOrderOutbox, readOutboxIdentity } from '../lib/offline/outbox-idb';
 import { replayOrderEntry, OUTBOX_SYNC_TAG } from '../lib/offline/outbox-replay';
 import { messageOrigin } from '../lib/offline/sw-message-origin';
+import { askPageToReload, isKitchenScreenUrl } from '../lib/offline/sw-kitchen-reload';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -173,6 +174,48 @@ self.addEventListener('notificationclick', (event) => {
       }
       return self.clients.openWindow(url);
     }),
+  );
+});
+
+// --- Nouvelle version : recharger les ecrans cuisine ouverts ----------------
+// Lot 2 des roles (N8). `skipWaiting` + `clientsClaim` : ce worker prend la main
+// des onglets deja ouverts. Un ecran cuisine reste ouvert des jours ; s'il a
+// installe ce worker, il est recharge ici sur le nouveau code. LIMITE (V4) : un
+// onglet qui ne verifie jamais sa mise a jour n'installe pas ce worker, et
+// n'est donc pas atteint.
+// Seulement pour une MISE A JOUR : a la toute premiere installation il n'y a
+// pas d'ancien code a remplacer, recharger couperait le premier service.
+let replacesPreviousWorker = false;
+self.addEventListener('install', () => {
+  replacesPreviousWorker = self.registration.active !== null;
+});
+self.addEventListener('activate', (event) => {
+  if (!replacesPreviousWorker) return;
+  event.waitUntil(
+    // `client.navigate` n'est permis qu'au worker qui controle l'onglet.
+    self.clients
+      .claim()
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) =>
+        Promise.all(
+          clients
+            .filter((client) => isKitchenScreenUrl(client.url))
+            .map((client) =>
+              // Un ecran du nouveau code se recharge LUI-MEME, avec ses gardes
+              // (geste en cours, file hors ligne). Seul un ecran de l'ancien
+              // code, qui ne repond pas, est recharge d'ici.
+              askPageToReload(client).then((handled) => {
+                if (handled) return;
+                // SANS ATTENDRE la navigation. Elle est servie par CE worker,
+                // qui ne recoit aucune requete tant que son activation n'est
+                // pas terminee : l'attendre ici bloquait l'activation ET la
+                // page (mesure sur le banc le 2026-11-29 : onglet fige). Un
+                // onglet ferme entre-temps est ignore.
+                void client.navigate(client.url).catch(() => null);
+              }),
+            ),
+        ),
+      ),
   );
 });
 

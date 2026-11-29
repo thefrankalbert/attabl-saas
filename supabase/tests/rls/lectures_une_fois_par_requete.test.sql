@@ -13,13 +13,25 @@
 -- TEMOIN. Une politique ecrite SANS la sous-requete est creee dans le test :
 -- la verification de forme la rejette, et son plan ne montre pas d'InitPlan.
 --
--- Execution: scripts/run-pgtap.sh, ou psql "$LOCAL_DB" -f ce fichier.
+-- LOT 2 DES ROLES. Les politiques de L2-B (orders, order_items, payments,
+-- order_notes, coupon_redemptions, house_accounts) appellent les aides de L2-A
+-- (private.tenants_lecture_argent, tenants_caisse, tenants_salle,
+-- mes_lignes_membre, mes_tables_servies, journees_caisse, journee_caisse_min),
+-- et les vues de cuisine appellent tenants_avec_droit. Meme exigence : une
+-- evaluation par requete, avec le meme genre de temoin. L2-B est un fichier
+-- differe que la suite n'applique pas : CE FICHIER L'INCLUT
+-- (appliquer_lot2_b.sql) dans sa transaction, le rollback final l'efface. Les
+-- assertions du lot 1 ne lisent aucune table touchee par L2-B.
+--
+-- Execution: scripts/run-pgtap.sh, ou psql "$LOCAL_DB" -f ce fichier depuis la
+-- racine du depot (l'inclusion de L2-B lit un chemin relatif).
 
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+\ir ../appliquer_lot2_b.sql
 
-select plan(17);
+select plan(30);
 
 -- 1 gerant, 2 caissier, 3 chef.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
@@ -132,6 +144,66 @@ create policy temoin_par_requete on public.temoin_lecture for select
 set local role authenticated;
 select matches(public.plan_de_lecture('select * from public.temoin_lecture'), 'InitPlan',
   'temoin: la meme politique avec la sous-requete montre un InitPlan');
+reset role;
+
+-- ===========================================================================
+-- LOT 2 (L2-B inclus) : les aides de L2-A, une evaluation par requete
+-- ===========================================================================
+-- Forme : chaque appel d'une aide dans une politique est la sous-requete
+-- `( SELECT private.<aide>() AS ...)`. Compte des appels = compte des
+-- sous-requetes.
+create function pg_temp.aides_en_sous_requete(p_qual text) returns boolean language sql immutable as $f$
+  select regexp_count(p_qual, 'private\.(tenants_lecture_argent|tenants_caisse|tenants_salle|mes_lignes_membre|mes_tables_servies|journees_caisse|journee_caisse_min)\(')
+       = regexp_count(p_qual, '\(\s*SELECT private\.(tenants_lecture_argent|tenants_caisse|tenants_salle|mes_lignes_membre|mes_tables_servies|journees_caisse|journee_caisse_min)\(\) AS ')
+$f$;
+-- Une aide nommee dans un plan (costs off) = un appel par ligne : en InitPlan,
+-- son nom n'apparait pas.
+create function pg_temp.aide_par_ligne(p_plan text) returns boolean language sql immutable as $f$
+  select p_plan ~ '(tenants_lecture_argent|tenants_caisse|tenants_salle|mes_lignes_membre|mes_tables_servies|journees_caisse|journee_caisse_min|tenants_avec_droit)\('
+$f$;
+
+select ok((select count(distinct tablename) >= 5 from pg_policies
+            where qual ~ 'private\.(tenants_lecture_argent|tenants_caisse|tenants_salle)\('),
+  'lot 2 temoin: les politiques de L2-B appellent bien les aides (la verification de forme porte sur quelque chose)');
+select is((select count(*)::int from pg_policies
+            where qual ~ 'private\.(tenants_lecture_argent|tenants_caisse|tenants_salle|mes_lignes_membre|mes_tables_servies|journees_caisse|journee_caisse_min)\('
+              and not pg_temp.aides_en_sous_requete(qual)), 0,
+  'lot 2 forme: aucune politique n appelle une aide de L2-A hors sous-requete');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000102"}';
+select ok(public.plan_de_lecture('select * from public.' || t) ~ 'InitPlan'
+          and not pg_temp.aide_par_ligne(public.plan_de_lecture('select * from public.' || t)),
+          'lot 2 plan: la lecture de ' || t || ' (caissier) evalue les aides en InitPlan, aucun appel par ligne')
+  from unnest(array['coupon_redemptions', 'house_accounts', 'order_items', 'order_notes', 'orders', 'payments']) t
+ order by t;
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000103"}';
+select ok(public.plan_de_lecture('select * from public.' || v) ~ 'InitPlan'
+          and not pg_temp.aide_par_ligne(public.plan_de_lecture('select * from public.' || v)),
+          'lot 2 plan: la vue ' || v || ' (chef) evalue tenants_avec_droit en InitPlan')
+  from unnest(array['kitchen_order_items', 'kitchen_orders']) v
+ order by v;
+reset role;
+
+-- Temoin : la meme aide appelee sans sous-requete.
+create table public.temoin_lot2 (tenant_id uuid);
+alter table public.temoin_lot2 enable row level security;
+grant select on public.temoin_lot2 to authenticated;
+create policy temoin_lot2_par_ligne on public.temoin_lot2 for select
+  using (tenant_id = any (private.tenants_caisse()));
+select ok(not pg_temp.aides_en_sous_requete((select qual from pg_policies where policyname = 'temoin_lot2_par_ligne')),
+  'lot 2 temoin: la verification de forme REJETTE une aide appelee sans sous-requete');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000102"}';
+select ok(pg_temp.aide_par_ligne(public.plan_de_lecture('select * from public.temoin_lot2')),
+  'lot 2 temoin: sans sous-requete, le plan nomme l aide (appel par ligne)');
+reset role;
+drop policy temoin_lot2_par_ligne on public.temoin_lot2;
+create policy temoin_lot2_par_requete on public.temoin_lot2 for select
+  using (tenant_id = any ((select private.tenants_caisse())::uuid[]));
+set local role authenticated;
+select ok(not pg_temp.aide_par_ligne(public.plan_de_lecture('select * from public.temoin_lot2')),
+  'lot 2 temoin: avec la sous-requete, le plan ne nomme plus l aide');
 reset role;
 
 select * from finish();

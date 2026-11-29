@@ -7,6 +7,7 @@ import { BarChart3 } from 'lucide-react';
 import { ReportsSkeleton } from '@/components/admin/reports/ReportsSkeleton';
 import { useReportData } from '@/hooks/queries';
 import { useSessionState } from '@/hooks/useSessionState';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
@@ -63,12 +64,18 @@ export default function ReportsClient({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Lot 2, decision 6 : avec `reports.menu` seul, la page ne montre que les
+  // quantites vendues par plat. Aucun montant, aucun total, aucune fonction
+  // d'argent appelee.
+  const { can } = usePermissions();
+  const withMoney = can('reports.money');
+
   const {
     data: reportData,
     isLoading: loading,
     error,
     refetch,
-  } = useReportData(tenantId, period, timezone);
+  } = useReportData(tenantId, period, timezone, withMoney);
 
   const dailyStats = reportData?.dailyStats ?? [];
   const topItems = reportData?.topItems ?? [];
@@ -123,6 +130,7 @@ export default function ReportsClient({
     topItems,
     dailyStats,
     categories,
+    withMoney,
   });
 
   // -- Render ----------------------------------------------
@@ -155,30 +163,39 @@ export default function ReportsClient({
         exportingCsv={exportingCsv}
         onExportCSV={handleExportCSV}
         onExportPDF={handleExportPDF}
+        withMoney={withMoney}
       />
 
       {/* -- Scrollable content -- */}
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
         <div className="space-y-4">
-          {/* Chart & Top Items */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <RevenueChartCard
-              dailyStats={dailyStats}
-              periodDisplayLabel={periodDisplayLabel}
-              fmt={fmt}
-              currency={currency}
-            />
-            <TopProductsCard topItems={topItems} fmt={fmt} />
-          </div>
+          {withMoney ? (
+            <>
+              {/* Chart & Top Items */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <RevenueChartCard
+                  dailyStats={dailyStats}
+                  periodDisplayLabel={periodDisplayLabel}
+                  fmt={fmt}
+                  currency={currency}
+                />
+                <TopProductsCard topItems={topItems} fmt={fmt} />
+              </div>
 
-          {/* Product Ranking Table */}
-          {topItems.length > 0 && <ProductRankingTable topItems={topItems} fmt={fmt} />}
+              {/* Product Ranking Table */}
+              {topItems.length > 0 && <ProductRankingTable topItems={topItems} fmt={fmt} />}
 
-          {/* Category Breakdown + Server Performance side by side */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <CategoryBreakdownCard categories={categories} fmt={fmt} />
-            <ServerPerformanceCard serverStats={serverStats} fmt={fmt} />
-          </div>
+              {/* Category Breakdown + Server Performance side by side */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <CategoryBreakdownCard categories={categories} fmt={fmt} />
+                <ServerPerformanceCard serverStats={serverStats} fmt={fmt} />
+              </div>
+            </>
+          ) : topItems.length > 0 ? (
+            <ProductRankingTable topItems={topItems} fmt={fmt} />
+          ) : (
+            <p className="py-16 text-center text-sm text-app-text-muted">{t('noData')}</p>
+          )}
         </div>
       </div>
     </div>

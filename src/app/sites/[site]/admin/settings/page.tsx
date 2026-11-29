@@ -64,7 +64,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   // stored ones at the next save.
   const { data: detailsRow, error: detailsError } = await supabase
     .from('tenants')
-    .select('establishment_details')
+    .select('establishment_details, service_day_start_hour')
     .eq('id', tenant.id)
     .maybeSingle();
   if (detailsError) {
@@ -115,6 +115,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
           service_charge_rate: tenant.service_charge_rate,
           enable_coupons: tenant.enable_coupons,
           bar_display_enabled: tenant.bar_display_enabled,
+          service_day_start_hour: detailsRow?.service_day_start_hour ?? undefined,
           idle_timeout_minutes: tenant.idle_timeout_minutes,
           screen_lock_mode: tenant.screen_lock_mode,
           opening_hours: tenant.opening_hours,

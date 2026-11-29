@@ -105,3 +105,73 @@ describe('tenant.service updateSettings (partial PATCH)', () => {
     expect(update).not.toHaveBeenCalled();
   });
 });
+
+describe('tenant.service updateSettings: fuseau et journee de service (lot 2)', () => {
+  it('ecrit country ET timezone dans le meme update', async () => {
+    const { client, update } = mockSupabase();
+
+    await createTenantService(client).updateSettings('tenant-1', {
+      ...base,
+      country: 'Burkina Faso',
+    });
+
+    expect(update).toHaveBeenCalledTimes(1);
+    const payload = update.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload.country).toBe('Burkina Faso');
+    expect(payload.timezone).toBe('Africa/Ouagadougou');
+  });
+
+  it('sans country dans la saisie, timezone n est PAS ecrit (temoin)', async () => {
+    const { client, update } = mockSupabase();
+
+    await createTenantService(client).updateSettings('tenant-1', { ...base });
+
+    const payload = update.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('country');
+    expect(payload).not.toHaveProperty('timezone');
+  });
+
+  it('ecrit serviceDayStartHour en service_day_start_hour, 0 compris', async () => {
+    const { client, update } = mockSupabase();
+
+    await createTenantService(client).updateSettings('tenant-1', {
+      ...base,
+      serviceDayStartHour: 5,
+    });
+    await createTenantService(client).updateSettings('tenant-1', {
+      ...base,
+      serviceDayStartHour: 0,
+    });
+
+    expect((update.mock.calls[0]![0] as Record<string, unknown>).service_day_start_hour).toBe(5);
+    expect(update.mock.calls[1]![0]).toHaveProperty('service_day_start_hour', 0);
+  });
+
+  it('serviceDayStartHour absent: la colonne n est pas ecrite (temoin)', async () => {
+    const { client, update } = mockSupabase();
+
+    await createTenantService(client).updateSettings('tenant-1', { ...base });
+
+    expect(update.mock.calls[0]![0]).not.toHaveProperty('service_day_start_hour');
+  });
+
+  it('un refus de droit de la base (42501, garde de la journee de service) devient UNAUTHORIZED, pas une panne', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: { code: '42501', message: 'x' }, count: null });
+    const client = {
+      from: vi.fn().mockReturnValue({ update: vi.fn().mockReturnValue({ eq }) }),
+    } as unknown as SupabaseClient;
+    await expect(
+      createTenantService(client).updateSettings('tenant-1', { ...base, serviceDayStartHour: 3 }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
+  it('temoin : une autre erreur de la base reste INTERNAL', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: { code: '23514', message: 'x' }, count: null });
+    const client = {
+      from: vi.fn().mockReturnValue({ update: vi.fn().mockReturnValue({ eq }) }),
+    } as unknown as SupabaseClient;
+    await expect(
+      createTenantService(client).updateSettings('tenant-1', { ...base, serviceDayStartHour: 3 }),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+});

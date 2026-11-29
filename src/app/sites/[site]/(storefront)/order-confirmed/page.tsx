@@ -42,6 +42,11 @@ interface OrderData {
   table_number: string | null;
   total: number;
   tip_amount: number;
+  /**
+   * Vrai quand la base n'a pas rendu les montants (commande de plus de 24
+   * heures, lot 2 des roles C.8) : plats sans prix, jamais un "0".
+   */
+  amountsHidden: boolean;
   subtotal: number | null;
   discount_amount: number;
   tax_amount: number;
@@ -65,7 +70,8 @@ interface TrackedOrderRow {
   order_number: string;
   table_number: string | null;
   status: string;
-  total: number;
+  /** NULL plus de 24 heures apres la commande. */
+  total: number | null;
   subtotal: number | null;
   tip_amount: number | null;
   discount_amount: number | null;
@@ -77,7 +83,8 @@ interface TrackedOrderRow {
     item_name: string;
     item_name_en: string | null;
     quantity: number;
-    price_at_order: number;
+    /** NULL plus de 24 heures apres la commande. */
+    price_at_order: number | null;
     menu_item_id: string | null;
     image_url: string | null;
     modifiers?: unknown;
@@ -164,7 +171,8 @@ function OrderConfirmedContent() {
             id: row.id,
             order_number: row.order_number,
             table_number: row.table_number,
-            total: toMajor(row.total),
+            total: toMajor(row.total ?? 0),
+            amountsHidden: row.total === null,
             status: row.status,
             created_at: row.created_at,
             tip_amount: toMajor(row.tip_amount ?? 0),
@@ -176,7 +184,7 @@ function OrderConfirmedContent() {
               name: oi.item_name,
               name_en: oi.item_name_en ?? undefined,
               quantity: oi.quantity,
-              price: toMajor(oi.price_at_order),
+              price: toMajor(oi.price_at_order ?? 0),
               image_url: oi.image_url ?? null,
               modifiers: parseLineModifiers(oi.modifiers),
               notes: oi.customer_notes ?? null,
@@ -618,46 +626,59 @@ function OrderConfirmedContent() {
                       </div>
                     ))}
                   </div>
-                  <PriceStacked
-                    value={formatDisplayPrice(
-                      lineUnitTotal(item.price, item.modifiers) * item.quantity,
-                    )}
-                    numClass="text-[14px] font-bold text-[var(--color-ink)]"
-                  />
+                  {!order.amountsHidden && (
+                    <PriceStacked
+                      value={formatDisplayPrice(
+                        lineUnitTotal(item.price, item.modifiers) * item.quantity,
+                      )}
+                      numClass="text-[14px] font-bold text-[var(--color-ink)]"
+                    />
+                  )}
                 </div>
               );
             })}
           </div>
 
-          {/* Detail du total: sous-total, frais, taxe, remise, pourboire */}
-          <div className="space-y-1 border-t border-[var(--color-divider)] px-4 py-3 text-[13px] text-[var(--color-ink-2)]">
-            {[
-              { label: t('subtotal'), value: order.subtotal, sign: 1 },
-              { label: t('serviceCharge'), value: order.service_charge_amount, sign: 1 },
-              { label: t('tax'), value: order.tax_amount, sign: 1 },
-              { label: t('discount'), value: order.discount_amount, sign: -1 },
-              { label: t('tip'), value: order.tip_amount, sign: 1 },
-            ]
-              .filter((row) => row.value != null && row.value !== 0)
-              .map((row) => (
-                <div key={row.label} className="flex items-center justify-between">
-                  <span>{row.label}</span>
-                  <span className="tabular-nums">
-                    {row.sign < 0 ? '- ' : ''}
-                    {formatDisplayPrice(row.value ?? 0)}
-                  </span>
-                </div>
-              ))}
-          </div>
+          {order.amountsHidden ? (
+            // Montants non rendus (plus de 24 heures) : une phrase, pas un "0".
+            <p className="border-t border-[var(--color-divider)] px-4 py-3 text-[13px] text-[var(--color-ink-muted)]">
+              {t('amountsHiddenAfterDay')}
+            </p>
+          ) : (
+            <>
+              {/* Detail du total: sous-total, frais, taxe, remise, pourboire */}
+              <div className="space-y-1 border-t border-[var(--color-divider)] px-4 py-3 text-[13px] text-[var(--color-ink-2)]">
+                {[
+                  { label: t('subtotal'), value: order.subtotal, sign: 1 },
+                  { label: t('serviceCharge'), value: order.service_charge_amount, sign: 1 },
+                  { label: t('tax'), value: order.tax_amount, sign: 1 },
+                  { label: t('discount'), value: order.discount_amount, sign: -1 },
+                  { label: t('tip'), value: order.tip_amount, sign: 1 },
+                ]
+                  .filter((row) => row.value != null && row.value !== 0)
+                  .map((row) => (
+                    <div key={row.label} className="flex items-center justify-between">
+                      <span>{row.label}</span>
+                      <span className="tabular-nums">
+                        {row.sign < 0 ? '- ' : ''}
+                        {formatDisplayPrice(row.value ?? 0)}
+                      </span>
+                    </div>
+                  ))}
+              </div>
 
-          {/* Total */}
-          <div className="flex items-center justify-between border-t border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-4 py-3">
-            <span className="text-[13px] font-semibold text-[var(--color-ink)]">{t('total')}</span>
-            <PriceStacked
-              value={formatDisplayPrice(order.total + order.tip_amount)}
-              numClass="text-[16px] font-bold text-[var(--color-ink)]"
-            />
-          </div>
+              {/* Total */}
+              <div className="flex items-center justify-between border-t border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-4 py-3">
+                <span className="text-[13px] font-semibold text-[var(--color-ink)]">
+                  {t('total')}
+                </span>
+                <PriceStacked
+                  value={formatDisplayPrice(order.total + order.tip_amount)}
+                  numClass="text-[16px] font-bold text-[var(--color-ink)]"
+                />
+              </div>
+            </>
+          )}
         </section>
 
         <style jsx>{`

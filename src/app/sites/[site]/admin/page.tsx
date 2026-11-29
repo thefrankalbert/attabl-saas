@@ -1,8 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
 import { getTenantDayStart, resolveTenantTimezone } from '@/lib/timezones';
+import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from '@/lib/service-day';
+import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { headers } from 'next/headers';
-import { getAdminPermission, requireAdminMember } from '@/lib/auth/require-admin-permission';
+import { requireAdminMember } from '@/lib/auth/require-admin-permission';
+import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
@@ -25,7 +28,7 @@ const RECENT_ORDERS_LIMIT = 200;
 
 export default async function AdminDashboard({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  await requireAdminMember(site);
+  const { levels } = await requireAdminMember(site);
   const tTitle = await getTranslations('sidebar');
   const headersList = await headers();
   const tenantSlug = headersList.get('x-tenant-slug') || site;
@@ -58,14 +61,43 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   let activeTablesTotal = 0;
   let activeTablesUsed = 0;
 
-  const canSeeRevenue = await getAdminPermission(site, 'reports.money');
+  // Lot 2 des roles : le niveau de lecture de l'argent decide quelles requetes
+  // partent (voir money-read-level.ts). L1 : tout. L1c (poste de caisse) : la
+  // journee de SERVICE, borne lue en base, sans comparaison avec la veille.
+  // L2 : `get_my_sales`. L3 : le nombre de tickets des vues de cuisine. Sans
+  // L1 ni L1c, aucune lecture de `orders`, `payments` ni `table_sessions`.
+  const level = moneyReadLevel(levels);
+  const canSeeRevenue = level === 'L1';
+  const readsOrders = level === 'L1' || level === 'L1c';
+  const counter = readsOrders ? 'none' : dashboardCounter(levels);
+  const nothing = Promise.resolve({ data: [] as never[], count: 0 });
 
   try {
     // Journee de caisse = journee DU RESTAURANT (audit R-02), pas minuit du
     // serveur (UTC) ni de l'appareil de la personne connectee.
-    const today = getTenantDayStart(tenant);
-    const yesterday = getTenantDayStart(tenant, 1);
-    const ninetyDaysAgo = getTenantDayStart(tenant, 89);
+    // "Aujourd'hui" = la journee de SERVICE du restaurant, pour tous les postes
+    // (lot 2, decision 7) : la meme que l'ecran cuisine, la caisse et "Mes
+    // ventes". Sans reponse de la base, minuit du restaurant.
+    const timezone = resolveTenantTimezone(tenant);
+    // Lue seulement par qui s'en sert : la caisse a sa propre borne (ci-dessous),
+    // la cuisine compte sur 24 heures glissantes.
+    const usesServiceDay = level === 'L1' || counter === 'own';
+    let today =
+      (usesServiceDay ? await fetchRestaurantDayStart(supabase, tenant.id) : null) ??
+      getTenantDayStart(tenant);
+    // Meme bascule pour la veille et pour les 90 barres du graphique : chaque
+    // barre est une journee de service, comme le total du jour.
+    const dayOffsetMs = serviceDayOffsetMs(today, timezone);
+    const yesterday = getServiceDayStart(timezone, dayOffsetMs, 1);
+    const ninetyDaysAgo = getServiceDayStart(timezone, dayOffsetMs, 89);
+    if (level === 'L1c') {
+      // L'ecran et la base parlent de la meme journee (decision 7). Ce filtre
+      // de date explicite sert aussi l'index de la politique de caisse.
+      const { data: serviceDayStart } = await supabase.rpc('get_service_day_start', {
+        p_tenant_id: tenant.id,
+      });
+      if (typeof serviceDayStart === 'string') today = new Date(serviceDayStart);
+    }
 
     const [
       ordersRes,
@@ -79,13 +111,16 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
       todayPaymentsRes,
       yesterdayPaymentsRes,
       quarterPaymentsRes,
+      ownCountRes,
     ] = await Promise.all([
       // Today's orders (stats)
-      supabase
-        .from('orders')
-        .select('id, total, tip_amount, status, payment_status, created_at')
-        .eq('tenant_id', tenant.id)
-        .gte('created_at', today.toISOString()),
+      readsOrders
+        ? supabase
+            .from('orders')
+            .select('id, status, payment_status, created_at')
+            .eq('tenant_id', tenant.id)
+            .gte('created_at', today.toISOString())
+        : nothing,
 
       // Active items count
       supabase
@@ -103,25 +138,30 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
       // Commandes du jour du restaurant (periode "Aujourd'hui" du selecteur;
       // les autres periodes sont lues par le client, voir useDashboardStats).
-      supabase
-        .from('orders')
-        .select(
-          `id, order_number, table_number, status, total, tip_amount, created_at, service_type, payment_status,
+      readsOrders
+        ? supabase
+            .from('orders')
+            .select(
+              `id, order_number, table_number, status, total, tip_amount, created_at, service_type, payment_status,
            order_items(id, quantity, price_at_order, menu_items(name))`,
-          { count: 'exact' },
-        )
-        .eq('tenant_id', tenant.id)
-        .gte('created_at', today.toISOString())
-        .order('created_at', { ascending: false })
-        .limit(RECENT_ORDERS_LIMIT),
+              { count: 'exact' },
+            )
+            .eq('tenant_id', tenant.id)
+            .gte('created_at', today.toISOString())
+            .order('created_at', { ascending: false })
+            .limit(RECENT_ORDERS_LIMIT)
+        : nothing,
 
-      // Yesterday for delta
-      supabase
-        .from('orders')
-        .select('id, total, tip_amount, status, payment_status')
-        .eq('tenant_id', tenant.id)
-        .gte('created_at', yesterday.toISOString())
-        .lt('created_at', today.toISOString()),
+      // Yesterday for delta. Poste de caisse : la veille n'est lisible qu'en
+      // partie, la comparaison serait fausse ; elle n'est pas demandee.
+      canSeeRevenue
+        ? supabase
+            .from('orders')
+            .select('id, status, payment_status')
+            .eq('tenant_id', tenant.id)
+            .gte('created_at', yesterday.toISOString())
+            .lt('created_at', today.toISOString())
+        : nothing,
 
       // Active tables total. The `tables` table has no `status` column
       // (occupancy is derived, see components/admin/service/service-status.ts),
@@ -134,11 +174,14 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
       // ...and occupied = tables with an open service session (the canonical
       // "table is busy until fully settled" marker from the payment refonte).
-      supabase
-        .from('table_sessions')
-        .select('table_number')
-        .eq('tenant_id', tenant.id)
-        .eq('status', 'open'),
+      // La salle (L2) garde l'occupation : ni montant ni identifiant de commande.
+      level === 'L3' || level === 'L4'
+        ? nothing
+        : supabase
+            .from('table_sessions')
+            .select('table_number')
+            .eq('tenant_id', tenant.id)
+            .eq('status', 'open'),
 
       // Current user's display name for the greeting - folded into the batch
       // (only needs authUser.id). .single() resolves with {data,error}, so a
@@ -153,21 +196,49 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         : Promise.resolve({ data: null as { full_name: string | null } | null }),
 
       // Money received (payments ledger, owner decision C-041): today,
-      // yesterday, and the 90-day window for the charts.
-      supabase
-        .from('payments')
-        .select('order_id, amount, status, created_at')
-        .eq('tenant_id', tenant.id)
-        .gte('created_at', today.toISOString()),
-      supabase
-        .from('payments')
-        .select('order_id, amount, status, created_at')
-        .eq('tenant_id', tenant.id)
-        .gte('created_at', yesterday.toISOString())
-        .lt('created_at', today.toISOString()),
+      // yesterday, and the 90-day window for the charts. Lu seulement par qui
+      // voit le chiffre : il n'est affiche a personne d'autre.
+      canSeeRevenue
+        ? supabase
+            .from('payments')
+            .select('order_id, amount, status, created_at')
+            .eq('tenant_id', tenant.id)
+            .gte('created_at', today.toISOString())
+        : nothing,
+      canSeeRevenue
+        ? supabase
+            .from('payments')
+            .select('order_id, amount, status, created_at')
+            .eq('tenant_id', tenant.id)
+            .gte('created_at', yesterday.toISOString())
+            .lt('created_at', today.toISOString())
+        : nothing,
       canSeeRevenue
         ? fetchChartPayments(supabase, tenant.id, ninetyDaysAgo.toISOString())
         : Promise.resolve({ data: [] }),
+
+      // Compteur de qui ne lit pas les commandes du restaurant : ses commandes
+      // du jour (`get_my_sales`) ou les tickets a preparer (vue cuisine, memes
+      // 24 heures glissantes que l'ecran cuisine). Voir dashboardCounter.
+      counter === 'own'
+        ? supabase
+            .rpc('get_my_sales', {
+              p_tenant_id: tenant.id,
+              p_start: today.toISOString(),
+              p_end: new Date().toISOString(),
+            })
+            .then((res) => {
+              const rows = (res.data ?? []) as { nature: string; nombre: number }[];
+              return { count: Number(rows.find((r) => r.nature === 'commandes')?.nombre) || 0 };
+            })
+        : counter === 'kitchen'
+          ? supabase
+              .from('kitchen_orders')
+              .select('id', { count: 'exact', head: true })
+              .eq('tenant_id', tenant.id)
+              .in('status', ['pending', 'preparing', 'ready'])
+              .gte('created_at', kitchenActiveSince())
+          : Promise.resolve({ count: 0 }),
     ]);
 
     userName = adminUserRes.data?.full_name || userName;
@@ -176,7 +247,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     const ordersData = ordersRes.data || [];
     const todayPayments = todayPaymentsRes.data || [];
     initialStats = {
-      ordersToday: ordersData.length,
+      ordersToday: readsOrders ? ordersData.length : ownCountRes.count || 0,
       // Revenue = money received today (payments ledger, shared with the RPCs).
       revenueToday: sumLedgerNet(todayPayments),
       avgTicketToday: averageLedgerTicket(todayPayments),
@@ -208,12 +279,10 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
     // --- Chart buckets (90 jours du restaurant) ----------
     const quarterPayments = quarterPaymentsRes.data;
-    const dayStarts = Array.from({ length: 90 }, (_, i) => getTenantDayStart(tenant, 89 - i));
-    const channelBuckets90 = buildChannelBuckets(
-      quarterPayments,
-      dayStarts,
-      resolveTenantTimezone(tenant),
+    const dayStarts = Array.from({ length: 90 }, (_, i) =>
+      getServiceDayStart(timezone, dayOffsetMs, 89 - i),
     );
+    const channelBuckets90 = buildChannelBuckets(quarterPayments, dayStarts, timezone, dayOffsetMs);
     initialChannelBuckets = {
       week: channelBuckets90.slice(-7),
       month: channelBuckets90.slice(-30),

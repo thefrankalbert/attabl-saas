@@ -15,10 +15,17 @@ export const MONEY_PERMISSIONS: readonly PermissionCode[] = [
   'orders.discount',
 ];
 
-/** Voir les commandes : qui en prend, qui les prepare, qui les encaisse. */
+/**
+ * Voir les commandes : qui en prend, qui les encaisse, qui lit l'argent.
+ * Lot 2, decision 3 : chef, cuisinier et fabrication (`kitchen.track` seul)
+ * perdent la page Commandes et gardent l'ecran cuisine.
+ */
 export const ORDERS_VIEW: PermissionRequirement = {
-  anyOf: ['orders.take', 'kitchen.track', 'orders.pay'],
+  anyOf: ['orders.take', 'orders.pay', 'reports.money'],
 };
+
+/** Ouvrir les rapports : ceux d'argent, ou ceux de la carte (sans montant). */
+export const REPORTS_VIEW: PermissionRequirement = { anyOf: ['reports.money', 'reports.menu'] };
 
 /** Faire avancer une commande (note, envoi d'un service, servir) : salle ou cuisine. */
 export const ORDERS_ADVANCE: PermissionRequirement = { anyOf: ['orders.take', 'kitchen.track'] };

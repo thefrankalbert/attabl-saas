@@ -2,149 +2,27 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
-import { Bell, Utensils, CheckCircle2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter, useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 import { useSound } from '@/contexts/SoundContext';
-import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
+import { usePrivateBroadcast } from '@/hooks/usePrivateBroadcast';
+import { fetchKitchenOrders, kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
+import { useKitchenCompleted } from '@/hooks/useKitchenCompleted';
+import { sendKitchenMutationNow } from '@/hooks/kitchen-mutation';
+import {
+  COLUMN_STYLES,
+  type ColumnConfig,
+  type ColumnKey,
+  type UseKitchenDataParams,
+  type UseKitchenDataReturn,
+} from '@/hooks/useKitchenData.types';
 import { useUpdateOrderStatus } from '@/hooks/mutations/useUpdateOrderStatus';
 import { useFullscreen } from '@/hooks/useFullscreen';
 import { logger } from '@/lib/logger';
-import type { Order, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
+import type { KitchenOrder, OrderStatus, ItemStatus } from '@/types/admin.types';
 import { MOCK_ORDERS } from '@/hooks/kitchen-mock-data';
-import { submitOrder } from '@/lib/offline/submit-order';
-
-/**
- * OFF-12. Envoie un geste de cuisine par le dispositif outbox au lieu d'appeler
- * la Server Action en direct.
- *
- * Avant, l'ecran cuisine etait le seul poste a ne pas beneficier du hors ligne:
- * marquer 14 articles "prets" pendant une coupure, c'etait 14 erreurs rouges et
- * tout le travail perdu, alors que le meme geste au niveau COMMANDE etait deja
- * durable. Meme endpoint idempotent, meme cle rejouee a l'identique.
- *
- * `scopeKey` = la commande: les gestes d'une meme commande se rejouent DANS
- * L'ORDRE (OFF-08). Sans lui, un "tout pret" pourrait s'appliquer avant le
- * changement d'article qui le precede et l'ecran afficherait un etat incoherent.
- *
- * La forme de retour imite celle des Server Actions (`{ error }`) pour rester
- * un remplacement direct sur les appels existants. Une mise en file compte comme
- * un succes: l'action est durablement capturee, le bandeau de synchronisation
- * porte l'information de ce qui reste a envoyer.
- */
-async function sendKitchenMutation(
-  body: Record<string, unknown>,
-  orderId: string,
-): Promise<{ error?: string }> {
-  const result = await submitOrder({
-    endpoint: '/api/orders/mutations',
-    body,
-    clientRequestId: crypto.randomUUID(),
-    scopeKey: `order:${orderId}`,
-  });
-  if (result.status === 'sent' || result.status === 'queued') return {};
-  return { error: result.error };
-}
-
-// --- Types ----------------------------------------------
-
-interface UseKitchenDataParams {
-  tenantId: string;
-  /** When true, zone filter UI is shown and queries adapt. When false, all items go to KDS. */
-  barDisplayEnabled?: boolean;
-  /** Active zone filter: 'all' shows everything, 'kitchen' shows kitchen+mixed, 'bar' shows bar+mixed */
-  zoneFilter?: KDSZoneFilter;
-}
-
-interface ColumnConfig {
-  dot: string;
-  countBadge: string;
-  colBg: string;
-  emptyIcon: React.ComponentType<{ className?: string }>;
-  label: string;
-  emptyLabel: string;
-}
-
-type ColumnKey = 'pending' | 'preparing' | 'ready';
-
-export interface UseKitchenDataReturn {
-  // Data
-  pendingOrders: Order[];
-  preparingOrders: Order[];
-  readyOrders: Order[];
-  allOrders: Order[];
-  columnOrders: Record<ColumnKey, Order[]>;
-  totalActive: number;
-  completedToday: number;
-  completedOrders: Order[];
-  columns: Record<ColumnKey, ColumnConfig>;
-  loading: boolean;
-
-  // State
-  showMockData: boolean;
-  setShowMockData: (v: boolean) => void;
-  lastUpdate: Date;
-  /**
-   * true = l'ecran n'a pas reussi a se resynchroniser (OFF-04). `lastUpdate`
-   * reste alors l'heure du dernier succes reel, pas celle du dernier essai.
-   */
-  stale: boolean;
-  /**
-   * true des le premier chargement reussi. Faux + `stale`: aucune commande n'a
-   * jamais pu etre lue, la liste vide ne veut PAS dire "rien a preparer".
-   */
-  hasLoaded: boolean;
-  isFullscreen: boolean;
-  activeTab: ColumnKey;
-  setActiveTab: (tab: ColumnKey) => void;
-
-  // Zone
-  zoneFilter: KDSZoneFilter;
-  barDisplayEnabled: boolean;
-
-  // Sound
-  soundEnabled: boolean;
-  toggleSound: () => void;
-  audioRef: React.RefObject<HTMLAudioElement | null>;
-
-  // Actions
-  handleStatusChange: (orderId: string, newStatus: OrderStatus) => Promise<void>;
-  updateItemStatus: (
-    orderId: string,
-    itemId: string,
-    newStatus: ItemStatus,
-    allItems: { id: string; item_status?: string }[],
-  ) => Promise<void>;
-  markAllItemsReady: (orderId: string, itemIds: string[]) => Promise<void>;
-  setCourseHeld: (orderId: string, course: string, held: boolean) => Promise<void>;
-  toggleFullscreen: () => void;
-  loadOrders: () => Promise<void>;
-  goBack: () => void;
-}
-
-// --- Column style config (no translatable text) ------------
-const COLUMN_STYLES = {
-  pending: {
-    dot: 'bg-amber-400/60',
-    countBadge: 'text-app-text-secondary bg-app-elevated',
-    colBg: '',
-    emptyIcon: Bell,
-  },
-  preparing: {
-    dot: 'bg-blue-400/60',
-    countBadge: 'text-app-text-secondary bg-app-elevated',
-    colBg: '',
-    emptyIcon: Utensils,
-  },
-  ready: {
-    dot: 'bg-status-success/60',
-    countBadge: 'text-app-text-secondary bg-app-elevated',
-    colBg: '',
-    emptyIcon: CheckCircle2,
-  },
-} as const;
 
 // --- Hook -----------------------------------------------
 
@@ -157,7 +35,7 @@ export function useKitchenData({
   const tc = useTranslations('common');
   const ta = useTranslations('admin');
 
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [showMockData, setShowMockData] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
@@ -196,58 +74,20 @@ export function useKitchenData({
   // --- Data fetching --------------------------------------
   const loadOrders = useCallback(async () => {
     try {
-      const todayStart = new Date();
-      todayStart.setHours(0, 0, 0, 0);
+      // Lot 2 : les vues de cuisine, jamais la table `orders` (ni montant ni
+      // `orders.id`). Voir fetch-kitchen-orders.ts. Tickets ACTIFS : 24 heures
+      // glissantes, jamais minuit de la tablette (un ticket de 23:50
+      // disparaissait a 00:00 dans un bar ouvert la nuit).
+      const mapped = await fetchKitchenOrders(supabase, {
+        tenantId,
+        statuses: ['pending', 'preparing', 'ready'],
+        since: kitchenActiveSince(),
+        ascending: true,
+        barDisplayEnabled,
+        zoneFilter,
+      });
 
-      let query = supabase
-        .from('orders')
-        .select('*, order_items(*), server:admin_users!orders_server_id_fkey(id, full_name)')
-        .eq('tenant_id', tenantId)
-        .in('status', ['pending', 'preparing', 'ready'])
-        .gte('created_at', todayStart.toISOString())
-        .order('created_at', { ascending: true });
-
-      // Zone filtering: when bar display is disabled, show all orders.
-      // When enabled, filter by the selected zone.
-      if (barDisplayEnabled) {
-        if (zoneFilter === 'kitchen') {
-          query = query.in('preparation_zone', ['kitchen', 'mixed']);
-        } else if (zoneFilter === 'bar') {
-          query = query.in('preparation_zone', ['bar', 'mixed']);
-        }
-        // 'all' = no zone filter, show everything
-      } else {
-        // bar_display_enabled OFF: show all orders (no zone filter)
-        // All items appear on the single KDS screen
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-
-      // Map DB order_items (item_name, price_at_order) → OrderItem interface (name, price)
-      const mapped = (data || []).map(
-        (row: Record<string, unknown> & { order_items?: Array<Record<string, unknown>> }) => ({
-          ...row,
-          items: (row.order_items || []).map((oi) => ({
-            id: oi.id as string,
-            name: (oi.item_name as string) || '',
-            quantity: (oi.quantity as number) || 1,
-            price: (oi.price_at_order as number) || 0,
-            menu_item_id: oi.menu_item_id as string | undefined,
-            notes: oi.notes as string | undefined,
-            customer_notes: oi.customer_notes as string | undefined,
-            item_status: (oi.item_status as ItemStatus) || 'pending',
-            course: oi.course as string | undefined,
-            modifiers: oi.modifiers as Array<{ name: string; price: number }> | undefined,
-            preparation_zone: (oi.preparation_zone as 'kitchen' | 'bar' | 'both') || 'kitchen',
-            held: (oi.held as boolean) ?? false,
-            fired_at: oi.fired_at as string | undefined,
-          })),
-        }),
-      );
-
-      setOrders(mapped as Order[]);
+      setOrders(mapped);
       setLastUpdate(new Date());
       setStale(false);
       setHasLoaded(true);
@@ -285,43 +125,48 @@ export function useKitchenData({
     prevOrderCountRef.current = orders.length;
   }, [orders.length, playNotification]);
 
-  // --- Realtime subscription via shared hook -------------
-  // Optimised: only full-refetch on INSERT (needs joined data like order_items).
-  // UPDATE: apply status change in-place (avoids re-fetching all orders).
-  // DELETE: remove order from state directly.
-  useRealtimeSubscription<Record<string, unknown>>({
-    channelName: `kds_orders_${tenantId}`,
-    table: 'orders',
-    filter: `tenant_id=eq.${tenantId}`,
-    onInsert: () => {
-      // Don't play sound here -- the prevOrderCountRef effect (above) plays
-      // the notification only when loadOrders returns more visible orders,
-      // which correctly respects the active zone filter.
-      loadOrders();
+  // --- Temps reel : canal de diffusion PRIVE de la cuisine --
+  // La base diffuse sur `kitchen:<restaurant>` un message sans montant ni
+  // `orders.id` a chaque changement de commande ou de ligne. Il ne sert qu'a
+  // dire "recharge" : les rafales (une commande de 8 lignes = 9 messages) sont
+  // regroupees en UN rechargement, 300 ms apres le dernier message. Le
+  // rechargement periodique ci-dessus reste le filet si le canal tombe.
+  const reloadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleReload = useCallback(() => {
+    if (reloadTimer.current) clearTimeout(reloadTimer.current);
+    reloadTimer.current = setTimeout(() => {
+      reloadTimer.current = null;
+      void loadOrders();
+    }, 300);
+  }, [loadOrders]);
+
+  useEffect(
+    () => () => {
+      if (reloadTimer.current) clearTimeout(reloadTimer.current);
     },
-    onUpdate: (record) => {
-      const updated = record as Record<string, unknown>;
-      const id = updated.id as string | undefined;
-      const newStatus = updated.status as OrderStatus | undefined;
-      if (id && newStatus) {
-        // Optimistic in-place status update - no refetch needed
-        setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o)));
-        setLastUpdate(new Date());
-      } else {
-        // Fallback: field we don't handle → full reload
-        loadOrders();
-      }
-    },
-    onDelete: (oldRecord) => {
-      const id = (oldRecord as Record<string, unknown>).id as string | undefined;
-      if (id) {
-        setOrders((prev) => prev.filter((o) => o.id !== id));
-        setLastUpdate(new Date());
-      } else {
-        loadOrders();
-      }
-    },
+    [],
+  );
+
+  usePrivateBroadcast({
+    topic: `kitchen:${tenantId}`,
+    event: 'change',
+    onMessage: scheduleReload,
+    enabled: !!tenantId,
   });
+
+  // --- Gestes en cours (rechargement automatique de version) --
+  // Compte les gestes dont la reponse n'est pas revenue : l'ecran ne se
+  // recharge jamais seul au milieu de l'un d'eux (voir useKitchenAutoReload).
+  const gesturesInFlight = useRef(0);
+  const isBusy = useCallback(() => gesturesInFlight.current > 0, []);
+  const tracked = async <T>(gesture: () => Promise<T>): Promise<T> => {
+    gesturesInFlight.current += 1;
+    try {
+      return await gesture();
+    } finally {
+      gesturesInFlight.current -= 1;
+    }
+  };
 
   // --- Status mutation ------------------------------------
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
@@ -330,7 +175,9 @@ export function useKitchenData({
     try {
       // Outbox-backed: during an outage the flip is durably queued and replayed
       // idempotently on reconnect instead of failing hard in the kitchen.
-      const result = await updateOrderStatusMutation.mutateAsync({ orderId, status: newStatus });
+      const result = await tracked(() =>
+        updateOrderStatusMutation.mutateAsync({ orderId, status: newStatus }),
+      );
       toast({
         title: result.queued
           ? ta('statusQueued')
@@ -345,6 +192,9 @@ export function useKitchenData({
       loadOrders();
     }
   };
+
+  const sendKitchenMutation = (body: Record<string, unknown>, orderId: string) =>
+    tracked(() => sendKitchenMutationNow(body, orderId));
 
   // --- Item-level mutations ------------------------------
   const updateItemStatus = async (
@@ -455,7 +305,7 @@ export function useKitchenData({
     [pendingOrders, preparingOrders, readyOrders],
   );
 
-  const columnOrders: Record<ColumnKey, Order[]> = {
+  const columnOrders: Record<ColumnKey, KitchenOrder[]> = {
     pending: pendingOrders,
     preparing: preparingOrders,
     ready: readyOrders,
@@ -463,54 +313,14 @@ export function useKitchenData({
 
   const totalActive = pendingOrders.length + preparingOrders.length + readyOrders.length;
 
-  // Fetch completed orders today (delivered/cancelled)
-  const [completedOrders, setCompletedOrders] = useState<Order[]>([]);
-  const loadCompleted = useCallback(async () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    let completedQuery = supabase
-      .from('orders')
-      .select('*, order_items(*), server:admin_users!orders_server_id_fkey(id, full_name)')
-      .eq('tenant_id', tenantId)
-      .in('status', ['delivered', 'cancelled'])
-      .gte('created_at', today.toISOString())
-      .order('created_at', { ascending: false });
-
-    if (barDisplayEnabled) {
-      if (zoneFilter === 'kitchen') {
-        completedQuery = completedQuery.in('preparation_zone', ['kitchen', 'mixed']);
-      } else if (zoneFilter === 'bar') {
-        completedQuery = completedQuery.in('preparation_zone', ['bar', 'mixed']);
-      }
-    }
-
-    const { data } = await completedQuery;
-
-    if (data) {
-      const mapped = (data || []).map(
-        (row: Record<string, unknown> & { order_items?: Array<Record<string, unknown>> }) => ({
-          ...row,
-          items: (row.order_items || []).map((oi) => ({
-            id: oi.id as string,
-            name: (oi.item_name as string) || '',
-            quantity: (oi.quantity as number) || 1,
-            price: (oi.price_at_order as number) || 0,
-            item_status: (oi.item_status as ItemStatus) || 'pending',
-            preparation_zone: (oi.preparation_zone as string) || 'kitchen',
-            customer_notes: oi.customer_notes as string | undefined,
-            modifiers: oi.modifiers as { name: string; price: number }[] | undefined,
-          })),
-        }),
-      ) as Order[];
-      setCompletedOrders(mapped);
-    }
-  }, [supabase, tenantId, barDisplayEnabled, zoneFilter]);
-
-  // Reload completed when active orders change (an order just got delivered)
-  useEffect(() => {
-    loadCompleted();
-  }, [loadCompleted, orders]);
-
+  // Terminees de la journee de service (voir useKitchenCompleted).
+  const completedOrders = useKitchenCompleted({
+    supabase,
+    tenantId,
+    barDisplayEnabled,
+    zoneFilter,
+    reloadKey: orders,
+  });
   const completedToday = completedOrders.length;
 
   const params = useParams();
@@ -562,6 +372,7 @@ export function useKitchenData({
     updateItemStatus,
     markAllItemsReady,
     setCourseHeld,
+    isBusy,
     toggleFullscreen,
     loadOrders,
     goBack,

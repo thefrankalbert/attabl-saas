@@ -128,6 +128,14 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
       });
 
       if (error) {
+        // Lot 2 des roles : la fonction refuse (42501) qui n'a ni la caisse ni
+        // les rapports d'argent. Un refus n'est pas une panne.
+        if (error.code === '42501') {
+          throw new ServiceError(
+            'Votre role ne permet pas de consulter les ardoises',
+            'UNAUTHORIZED',
+          );
+        }
         throw new ServiceError('Erreur lors du chargement des ardoises', 'INTERNAL', error);
       }
       return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({

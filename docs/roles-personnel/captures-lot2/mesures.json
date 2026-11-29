@@ -1,0 +1,2914 @@
+[
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1650",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1650",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1737",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1377",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1230",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2763",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 7582",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1366",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1326",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3453",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3492",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3413",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 353",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 313",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2205",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2165",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1464",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1424",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1650",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1650",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1737",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1377",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1230",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2763",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 7582",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1366",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1326",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3453",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3492",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3413",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 353",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 313",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2166",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2205",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2165",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1426",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1464",
+    "errors": 0
+  },
+  {
+    "role": "proprio",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1424",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1651",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1651",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1738",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1377",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1230",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2763",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 7582",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1366",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1326",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3453",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3492",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3413",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 353",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 313",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 176",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 136",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1452",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1412",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1651",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1651",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1738",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1377",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1230",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2776",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2763",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 7582",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1327",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1366",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1326",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3130",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3453",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3492",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 3413",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 353",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 313",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 137",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 176",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "droits",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 136",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1414",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1452",
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1412",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 351",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 311",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "caisse",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "commandes",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 890",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 850",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1804",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1804",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2290",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2325",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2231",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "droits",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "reglages",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 644",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 351",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 311",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1773",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1741",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 856",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 890",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 850",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1804",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1804",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2290",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2325",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2231",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "droits",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 351",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 311",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 527",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "rapports",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "droits",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "reglages",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 605",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 351",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 311",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 559",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 527",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "droits",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1781",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1781",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1920",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1738",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1603",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1161",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2454",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "rapports",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 358",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 318",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "droits",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "reglages",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1781",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1781",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1920",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1738",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1603",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1229",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1221",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1100",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1135",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1161",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2454",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 358",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 318",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "droits",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 413",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 373",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1204",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1204",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1196",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1196",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1097",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1057",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2350",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "rapports",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 358",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 318",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "droits",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "reglages",
+    "theme": "light",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 598",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 413",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 373",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1204",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1204",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1196",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1196",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "caisse",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1097",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1031",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 1057",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "commandes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 2350",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1440,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1024,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 314",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 768,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 358",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "result": "status 200 debord 0/0 hors-cadre 0 texte 318",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "droits",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": "-",
+    "result": "refuse -> /unauthorized",
+    "errors": 0
+  }
+]

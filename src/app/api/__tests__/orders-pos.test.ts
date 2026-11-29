@@ -109,6 +109,13 @@ vi.mock('@/lib/menu-items-query', () => ({
   fetchMenuItemsByIds: (...args: unknown[]) => mockFetchMenuItems(...args),
 }));
 
+// Ligne `notifications` ecrite par la route: capturee pour en lire le corps.
+const mockNotificationInsert = vi.hoisted(() =>
+  vi.fn<(row: Record<string, unknown>) => Promise<{ error: null }>>(() =>
+    Promise.resolve({ error: null }),
+  ),
+);
+
 // --- Admin Supabase client mock (chainable) --------------------
 // admin_users -> single(); tenants -> single(); notifications -> insert() thenable.
 const mockAdminUserRow: {
@@ -212,7 +219,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       // The table sent with a dine-in order must exist (checkDineInTable).
       if (table === 'tables') return makeChain(mockTableRow);
       if (table === 'notifications') {
-        return { insert: vi.fn(() => Promise.resolve({ error: null })) };
+        return { insert: mockNotificationInsert };
       }
       return makeChain({ data: null, error: null });
     }),
@@ -308,6 +315,21 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       expect(mockDestockOrder).toHaveBeenCalledWith('order-pos-1', 'tenant-abc', 'user-1');
       expect(vi.mocked(checkAndNotifyLowStock)).toHaveBeenCalledWith('tenant-abc');
     });
+  });
+
+  it('la notification du personnel porte le nombre d articles et AUCUN montant (lot 2, C.6)', async () => {
+    mockNotificationInsert.mockClear();
+
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(createMockRequest(validPosBody()));
+    expect((await parseResponse(response)).status).toBe(200);
+
+    await vi.waitFor(() => expect(mockNotificationInsert).toHaveBeenCalled());
+    const ligne = mockNotificationInsert.mock.calls[0]![0];
+    expect(ligne.body).toBe('1 article');
+    expect(String(ligne.body)).not.toMatch(/XAF|FCFA|\d\s*\d{3}/);
+    // Temoin: le titre de la ligne reste celui de la table.
+    expect(ligne.title).toBe('Nouvelle commande POS - Table 5');
   });
 
   it('does NOT destock when the plan lacks inventory', async () => {

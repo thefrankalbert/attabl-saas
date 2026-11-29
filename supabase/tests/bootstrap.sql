@@ -126,6 +126,55 @@ create or replace function auth.jwt() returns jsonb language sql stable as $f$
   select coalesce(current_setting('request.jwt.claims', true)::jsonb, '{}'::jsonb);
 $f$;
 
+-- ----------------------------------------------------------------- realtime
+-- Le lot 2 des roles diffuse les changements de commandes a l'ecran cuisine par
+-- `realtime.send` et pose une politique sur `realtime.messages`. Sans ces trois
+-- objets, la migration sauterait sa politique et chaque ecriture de commande
+-- emettrait un avertissement. Recopie du minimum, lu sur une pile Supabase
+-- locale le 2026-11-28 : memes colonnes, meme corps de `send` et de `topic`,
+-- memes privileges, RLS active.
+create table if not exists realtime.messages (
+  topic       text not null,
+  extension   text not null,
+  payload     jsonb,
+  event       text,
+  private     boolean default false,
+  updated_at  timestamp not null default now(),
+  inserted_at timestamp not null default now(),
+  id          uuid not null default gen_random_uuid()
+);
+alter table realtime.messages enable row level security;
+
+create or replace function realtime.topic() returns text language sql stable as $f$
+  select nullif(current_setting('realtime.topic', true), '')::text;
+$f$;
+
+create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+returns void language plpgsql as $f$
+declare
+  generated_id uuid;
+  final_payload jsonb;
+begin
+  begin
+    generated_id := gen_random_uuid();
+    if payload ? 'id' then
+      final_payload := payload;
+    else
+      final_payload := jsonb_set(payload, '{id}', to_jsonb(generated_id));
+    end if;
+    execute format('set local realtime.topic to %L', topic);
+    insert into realtime.messages (id, payload, event, topic, private, extension)
+    values (generated_id, final_payload, event, topic, private, 'broadcast');
+  exception
+    when others then
+      raise warning 'ErrorSendingBroadcastMessage: %', sqlerrm;
+  end;
+end;
+$f$;
+
+grant usage on schema realtime to anon, authenticated, service_role;
+grant select, insert, update on realtime.messages to anon, authenticated, service_role;
+
 grant usage on schema auth, extensions to anon, authenticated, service_role;
 grant select on auth.users to anon, authenticated, service_role;
 

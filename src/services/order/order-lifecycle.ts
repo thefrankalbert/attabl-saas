@@ -191,9 +191,16 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
      * not go through here.
      */
     /** Returns false when the order already had this status (no-op), true on a real change. */
-    async updateStatus(orderId: string, tenantId: string, status: string): Promise<boolean> {
+    async updateStatus(
+      orderId: string,
+      tenantId: string,
+      status: string,
+      // Lot 2 : l'ecran cuisine ecrit par la vue `kitchen_orders`, dont `id` est
+      // l'identifiant de cuisine. Memes colonnes ecrites (`status`, `served_at`).
+      relation: 'orders' | 'kitchen_orders' = 'orders',
+    ): Promise<boolean> {
       const { data: current, error: fetchError } = await supabase
-        .from('orders')
+        .from(relation)
         .select('status')
         .eq('id', orderId)
         .eq('tenant_id', tenantId)
@@ -227,7 +234,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
 
       // Optimistic concurrency: only apply if the status is still what we read.
       const { data, error } = await supabase
-        .from('orders')
+        .from(relation)
         .update(fulfillmentUpdate)
         .eq('id', orderId)
         .eq('tenant_id', tenantId)
@@ -247,7 +254,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         // refus. La lecture reste permise a tout membre du restaurant, donc ce
         // diagnostic fonctionne pour celui-la meme qui vient d'etre refuse.
         const { data: apres } = await supabase
-          .from('orders')
+          .from(relation)
           .select('status')
           .eq('id', orderId)
           .eq('tenant_id', tenantId)
@@ -274,13 +281,15 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       tenantId: string,
       course: string,
       held: boolean,
+      // Lot 2 : par la vue `kitchen_order_items`, `order_id` est l'identifiant de cuisine.
+      relation: 'order_items' | 'kitchen_order_items' = 'order_items',
     ): Promise<void> {
       const update: Record<string, unknown> = held
         ? { held: true }
         : { held: false, fired_at: new Date().toISOString() };
 
       const { error } = await supabase
-        .from('order_items')
+        .from(relation)
         .update(update)
         .eq('order_id', orderId)
         .eq('tenant_id', tenantId)

@@ -14,6 +14,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { CurrencyCode } from '@/types/admin.types';
 import { PaymentMethodsSettings } from '@/components/admin/settings/PaymentMethodsSettings';
+import { usePermissions } from '@/hooks/usePermissions';
 
 // --- Types -------------------------------------------------
 
@@ -30,6 +31,9 @@ const ALL_CURRENCIES: { code: CurrencyCode; labelKey: string }[] = [
   { code: 'USD', labelKey: 'currencyUSD' },
 ];
 
+/** Heures proposees pour le debut de la journee de service (0 a 23). */
+const SERVICE_DAY_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
 // --- Component ---------------------------------------------
 
 export default function SettingsBilling({ form, t, initialPaymentMethods }: SettingsBillingProps) {
@@ -39,6 +43,9 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
     setValue,
     formState: { errors },
   } = form;
+  // Changer la journee de service deplace ce que la caisse lit : il faut aussi
+  // les rapports d'argent (l'action et la base refusent de leur cote).
+  const canSetServiceDay = usePermissions().can('reports.money');
 
   const watchEnableTax = watch('enableTax');
   const watchEnableServiceCharge = watch('enableServiceCharge');
@@ -284,6 +291,42 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
               <div className="w-11 h-6 bg-app-elevated rounded-full peer peer-checked:bg-accent transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-app-card after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
             </Label>
           </div>
+        </div>
+
+        {/* Journee de service (lot 2 des roles, decision 7) */}
+        <div className="space-y-3 p-4 rounded-lg border border-app-border">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <Label htmlFor="serviceDayStartHour" className="text-sm font-medium text-app-text">
+                {t('serviceDayStart')}
+              </Label>
+              <p className="text-xs text-app-text-secondary mt-0.5">{t('serviceDayStartDesc')}</p>
+              {!canSetServiceDay && (
+                <p className="text-xs text-app-text-muted mt-0.5">{t('serviceDayNeedsMoney')}</p>
+              )}
+            </div>
+            <Select
+              disabled={!canSetServiceDay}
+              value={String(watch('serviceDayStartHour') ?? 6)}
+              onValueChange={(v) =>
+                setValue('serviceDayStartHour', Number(v), { shouldDirty: true })
+              }
+            >
+              <SelectTrigger id="serviceDayStartHour" className="min-h-[44px] w-full sm:w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SERVICE_DAY_HOURS.map((hour) => (
+                  <SelectItem key={hour} value={String(hour)}>
+                    {`${String(hour).padStart(2, '0')}:00`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {errors.serviceDayStartHour && (
+            <p className="text-xs text-status-error">{errors.serviceDayStartHour.message}</p>
+          )}
         </div>
 
         <PaymentMethodsSettings initialMethods={initialPaymentMethods} />

@@ -18,6 +18,8 @@ interface ProductRankingTableProps {
 
 export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps) {
   const t = useTranslations('reports');
+  // Rapports de la carte : aucune colonne de montant, jamais un "0 FCFA".
+  const showRevenue = topItems.some((item) => item.revenue !== null);
 
   return (
     <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
@@ -34,9 +36,11 @@ export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps)
             <TableHead className="text-right py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
               {t('ordersCount')}
             </TableHead>
-            <TableHead className="text-right py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-              {t('revenueLabel')}
-            </TableHead>
+            {showRevenue && (
+              <TableHead className="text-right py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
+                {t('revenueLabel')}
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -54,9 +58,11 @@ export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps)
               <TableCell className="py-2.5 px-2 text-right tabular-nums text-app-text-secondary text-sm">
                 {item.quantity}
               </TableCell>
-              <TableCell className="py-2.5 px-2 text-right tabular-nums text-app-text font-semibold text-sm">
-                {fmt(item.revenue)}
-              </TableCell>
+              {showRevenue && (
+                <TableCell className="py-2.5 px-2 text-right tabular-nums text-app-text font-semibold text-sm">
+                  {item.revenue === null ? '-' : fmt(item.revenue)}
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

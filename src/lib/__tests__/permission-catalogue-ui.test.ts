@@ -76,6 +76,14 @@ describe('droits "a venir" : rien ne les consomme encore', () => {
     expect(files.some((f) => readFileSync(f, 'utf8').includes("'reports.money'"))).toBe(true);
   });
 
+  it('lot 2 : les rapports de la carte et "mes ventes" sont vivants, la caisse reste a venir', () => {
+    expect(COMING_SOON_PERMISSIONS).not.toContain('reports.menu');
+    expect(COMING_SOON_PERMISSIONS).not.toContain('reports.own');
+    expect(COMING_SOON_PERMISSIONS).toContain('cash.close');
+    expect(COMING_SOON_PERMISSIONS).toContain('cash.count');
+    expect(COMING_SOON_PERMISSIONS).toHaveLength(2);
+  });
+
   it.each([...COMING_SOON_PERMISSIONS])('%s n est lu par aucun fichier de src', (code) => {
     expect(PERMISSION_CODES).toContain(code);
     const users = files.filter((f) => {

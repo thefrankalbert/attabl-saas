@@ -311,7 +311,8 @@
     "bulkDeleteConfirm": "Delete {count, plural, one {# order} other {# orders}}?",
     "bulkDeleteDesc": "This action cannot be undone. Deleted orders cannot be recovered.",
     "bulkDeleteSuccess": "{count, plural, one {# order deleted} other {# orders deleted}}",
-    "bulkDeleteError": "Error deleting orders"
+    "bulkDeleteError": "Error deleting orders",
+    "cashierWindowNotice": "You see the current service day and unpaid bills. Your manager has the history."
   },
   "delivery": {
     "deliveryInfo": "Delivery Info",
@@ -2646,7 +2647,13 @@
         "title": "Reports by space",
         "desc": "Terrace, bar, poolside: see what each space brings in. Revenue, orders, average ticket and best sellers, side by side."
       }
-    }
+    },
+    "myOrdersToday": "My orders today",
+    "kitchenTicketsNow": "Tickets to prepare",
+    "dashKitchenHint": "Orders to prepare come in on the kitchen screen.",
+    "dashKitchenCta": "Open the kitchen screen",
+    "dashFloorHint": "Your orders and your tables' orders are in Orders.",
+    "dashFloorCta": "See my orders"
   },
   "dishes": {
     "addItem": "ADD A DISH",
@@ -3103,7 +3110,10 @@
     "signOutBlocked": "Some orders are still waiting to be sent. Restore the internet connection, then try again.",
     "signOutError": "Sign-out failed. Try again.",
     "resetAction": "Erase",
-    "signOutTooMany": "Too many attempts. Try again in a minute."
+    "signOutTooMany": "Too many attempts. Try again in a minute.",
+    "serviceDayStart": "The service day starts at",
+    "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same cash day. Default: 06:00.",
+    "serviceDayNeedsMoney": "This setting also requires the Money reports permission."
   },
   "espaces": {
     "title": "Dining spaces",
@@ -3411,7 +3421,8 @@
     "logoutLostDesc": "{count} order(s) could not be sent and are lost. Write them down before continuing, then click Sign out again.",
     "logoutForceExplain": "If you sign out now, these orders are not lost: they stay on this tablet and will be sent when you sign back in here. Nobody else can send them for you.",
     "logoutStay": "Stay signed in",
-    "logoutForce": "Sign out anyway"
+    "logoutForce": "Sign out anyway",
+    "navMySales": "My sales"
   },
   "kitchen": {
     "title": "Kitchen (KDS)",
@@ -3714,7 +3725,9 @@
       "colReason": "Main reason",
       "lossesTotal": "Total lost: {amount}",
       "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current ingredient cost. An ingredient without a cost carries the Missing cost badge: its value is not counted.",
-      "noLosses": "No losses recorded in this period."
+      "noLosses": "No losses recorded in this period.",
+      "colFoodCostPct": "Food cost %",
+      "marginsHintMenu": "Per dish: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current ingredient cost. A dish with no recipe, or with an ingredient that has no cost, has no percentage."
     },
     "venueReport": {
       "title": "Reports by space",
@@ -5143,7 +5156,8 @@
     "payOnline": "Pay online",
     "payWithWave": "Pay with Wave",
     "payWithOrangeMoney": "Pay with Orange Money",
-    "paymentError": "Payment error. Please try again."
+    "paymentError": "Payment error. Please try again.",
+    "amountsHiddenAfterDay": "Amounts are no longer shown online 24 hours after the order. Ask the cashier for your receipt."
   },
   "shared": {
     "fileMustBeImage": "File must be an image",
@@ -5754,6 +5768,7 @@
     "contactSendFailed": "Your message could not be sent. Reach us on WhatsApp or at contact@attabl.com.",
     "settingsUpdateError": "An error occurred while updating settings.",
     "settingsForbidden": "You are not allowed to change these settings. Ask the restaurant owner.",
+    "serviceDayForbidden": "Changing the country or the start of the service day requires the Money reports permission. Ask the restaurant owner.",
     "tenantNotIdentified": "Tenant not identified",
     "invalidRequestBody": "Invalid request body",
     "invalidOrderData": "Invalid order data",
@@ -6034,5 +6049,17 @@
     "error": "That did not work. Try again in a moment.",
     "rateLimited": "Too many tries. Wait a minute, then try again.",
     "backHome": "Back to home"
+  },
+  "mySales": {
+    "title": "My sales",
+    "loadError": "Your sales could not be loaded.",
+    "retry": "Retry",
+    "servedLabel": "Orders I served",
+    "ordersCount": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+    "collectedLabel": "What I collected",
+    "collectedHint": "Refunds deducted.",
+    "byMethodTitle": "Collected by payment method",
+    "nothingCollected": "Nothing collected over this period.",
+    "paymentsCount": "{count, plural, one {# payment} other {# payments}}"
   }
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { useDashboardData } from '@/hooks/useDashboardData';
@@ -12,6 +13,9 @@ import { formatCurrencyMinor, fromMinorUnits } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
+import { ORDERS_PATH, orderLandingPath } from '@/lib/auth/order-landing-path';
+import { Button } from '@/components/ui/button';
 import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
@@ -58,8 +62,17 @@ export default function DashboardClient(props: DashboardClientProps) {
     ...props,
     range,
   });
-  const { can } = usePermissions();
+  const { can, levels } = usePermissions();
   const showFin = can('reports.money');
+  // Lot 2 : ce que le membre lit des commandes decide de ce que l'accueil montre.
+  const level = moneyReadLevel(levels);
+  const readsOrders = level === 'L1' || level === 'L1c';
+  // Sans lecture des commandes du restaurant : ce que la tuile compte, et
+  // l'ecran ou le membre travaille. Jamais un lien vers une page refusee, ni
+  // un zero la ou la base refuse (voir dashboardCounter, orderLandingPath).
+  const counter = readsOrders ? 'none' : dashboardCounter(levels);
+  const landing = orderLandingPath(levels);
+  const workScreen = landing === ORDERS_PATH ? 'floor' : landing === '/kitchen' ? 'kitchen' : null;
 
   // null on the server and during hydration, then the real minute (see hook).
   const nowMs = useMinuteClock();
@@ -101,7 +114,7 @@ export default function DashboardClient(props: DashboardClientProps) {
 
     const tablesTotal = activeTablesTotal || activeCards;
 
-    return [
+    const cards: SectionCardData[] = [
       {
         desc: t('revenueToday'),
         value: showFin ? fmtMoney(revenueToday) : '•••',
@@ -117,7 +130,13 @@ export default function DashboardClient(props: DashboardClientProps) {
             : t('pageSubtitle'),
       },
       {
-        desc: t('ordersToday'),
+        // Salle sans caisse : SES commandes. Cuisine : les tickets a preparer.
+        desc:
+          counter === 'own'
+            ? t('myOrdersToday')
+            : counter === 'kitchen'
+              ? t('kitchenTicketsNow')
+              : t('ordersToday'),
         value: String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
@@ -153,12 +172,20 @@ export default function DashboardClient(props: DashboardClientProps) {
         line2: t('kpiTablesFoot', { used: activeTablesUsed, total: tablesTotal }),
       },
     ];
+    // Cuisine et membre sans droit ne lisent pas l'occupation des tables.
+    const visible = level === 'L3' || level === 'L4' ? cards.slice(0, 3) : cards;
+    // Aucun compteur lisible (ni commandes du restaurant, ni les siennes, ni
+    // tickets) : la tuile est retiree, pas affichee a zero.
+    return readsOrders || counter !== 'none' ? visible : visible.filter((_, i) => i !== 1);
   }, [
     t,
     locale,
     currency,
     currencySymbol,
     showFin,
+    level,
+    readsOrders,
+    counter,
     revenueToday,
     ordersToday,
     activeCards,
@@ -221,15 +248,30 @@ export default function DashboardClient(props: DashboardClientProps) {
 
       {/* Live orders - tablet: second; desktop: full-height left column */}
       <div className="order-2 min-w-0 px-3 sm:px-5 xl:col-start-1 xl:row-start-1 xl:row-span-2">
-        <OrdersTable
-          orders={recentOrders}
-          totalCount={recentOrdersTotal}
-          formatValue={fmtF}
-          locale={locale}
-          adminBase={adminBase}
-          nowMs={nowMs}
-          onStatusChange={handleStatusChange}
-        />
+        {readsOrders ? (
+          <OrdersTable
+            orders={recentOrders}
+            totalCount={recentOrdersTotal}
+            formatValue={fmtF}
+            locale={locale}
+            adminBase={adminBase}
+            nowMs={nowMs}
+            onStatusChange={handleStatusChange}
+          />
+        ) : workScreen === null ? null : (
+          // Sans lecture des commandes du restaurant : pas de liste amputee,
+          // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+            <p className="text-sm text-[var(--muted-foreground)]">
+              {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
+            </p>
+            <Button asChild variant="outline" size="sm" className="mt-3">
+              <Link href={`${adminBase}${landing}`}>
+                {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Revenue chart - tablet: last; desktop: bottom-right. Money: hidden like

@@ -562,7 +562,9 @@ export async function POST(request: Request) {
         title: ticketTable
           ? `Nouvelle commande POS - Table ${ticketTable}`
           : `Nouvelle commande POS - ${result.orderNumber}`,
-        body: `${items.length} article${items.length > 1 ? 's' : ''} - ${pricing.total.toLocaleString('fr-FR')} ${tenant.currency || 'XAF'}`,
+        // Lot 2 des roles (C.6) : aucun montant, la ligne est commune a tout
+        // le restaurant (cuisine comprise).
+        body: `${items.length} article${items.length > 1 ? 's' : ''}`,
         link: '/orders',
       }),
     ).then(({ error: notifError }) => {

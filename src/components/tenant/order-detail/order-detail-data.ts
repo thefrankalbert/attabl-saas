@@ -20,6 +20,11 @@ export interface OrderDetailData {
   total: number;
   subtotal: number | null;
   tip_amount: number;
+  /**
+   * Vrai quand la base n'a pas rendu les montants (commande de plus de 24
+   * heures, lot 2 des roles C.8) : plats sans prix, jamais un "0".
+   */
+  amountsHidden: boolean;
   created_at: string;
   items: DetailItem[];
 }
@@ -30,14 +35,16 @@ export interface TrackedDetailRow {
   order_number: string;
   table_number: string | null;
   status: string;
-  total: number;
+  /** NULL plus de 24 heures apres la commande. */
+  total: number | null;
   subtotal: number | null;
   tip_amount: number | null;
   created_at: string;
   order_items: Array<{
     item_name: string;
     quantity: number;
-    price_at_order: number;
+    /** NULL plus de 24 heures apres la commande. */
+    price_at_order: number | null;
     menu_item_id: string | null;
     image_url: string | null;
     modifiers?: unknown;

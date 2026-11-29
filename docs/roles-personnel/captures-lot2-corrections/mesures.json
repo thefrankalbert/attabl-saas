@@ -1,0 +1,762 @@
+[
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "accueil",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "cuisinier",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "cuisine",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "caissier",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "mes-ventes",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "rapports-avances",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee-sans-argent",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee-sans-argent",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil-chef-ventes-propres",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil-chef-ventes-propres",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil-serveur-sans-ventes-propres",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil-serveur-sans-ventes-propres",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee-sans-argent",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "gerant",
+    "screen": "reglages-journee-sans-argent",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil-chef-ventes-propres",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "chef",
+    "screen": "accueil-chef-ventes-propres",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil-serveur-sans-ventes-propres",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": "serveur",
+    "screen": "accueil-serveur-sans-ventes-propres",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-recente",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-recente",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-ancienne",
+    "theme": "light",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-ancienne",
+    "theme": "light",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-recente",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-recente",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-ancienne",
+    "theme": "dark",
+    "width": 1280,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  },
+  {
+    "role": null,
+    "screen": "convive-commande-ancienne",
+    "theme": "dark",
+    "width": 375,
+    "status": 200,
+    "overflow": 0,
+    "wide": 0,
+    "errors": 0
+  }
+]

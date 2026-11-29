@@ -6,6 +6,8 @@ import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { ORDERS_VIEW } from '@/lib/admin-roles';
+import { moneyReadLevel } from '@/lib/auth/money-read-level';
+import { cashierWindowFilter } from '@/lib/orders/cashier-window';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import {
   paginationQuerySchema,
@@ -33,7 +35,7 @@ export default async function OrdersPage({
   const { site } = await params;
   // Le proxy garde deja /orders, sauf sur un domaine personnalise: la page
   // porte donc sa propre garde, comme toutes les autres pages admin.
-  await requireAdminPermission(site, ORDERS_VIEW);
+  const { levels } = await requireAdminPermission(site, ORDERS_VIEW);
   const sp = await searchParams;
   const headersList = await headers();
   const tenantSlug = headersList.get('x-tenant-slug') || site;
@@ -55,14 +57,28 @@ export default async function OrdersPage({
   const orderSelect =
     '*, order_items(id, quantity, price_at_order, item_name, menu_item_id, customer_notes, item_status, course), server:admin_users!orders_server_id_fkey(id, full_name)';
 
+  // Lot 2 des roles : un poste de caisse sans `reports.money` lit la journee de
+  // service et les notes non soldees. La liste porte ce filtre elle-meme (borne
+  // lue en base), pour que la requete suive les index au lieu de lire tout
+  // l'historique ; la politique reste le filet. Voir cashier-window.ts.
+  let cashierSince: string | undefined;
+  if (moneyReadLevel(levels) === 'L1c') {
+    const { data: serviceDayStart } = await supabase.rpc('get_service_day_start', {
+      p_tenant_id: tenant.id,
+    });
+    if (typeof serviceDayStart === 'string') cashierSince = serviceDayStart;
+  }
+  const cashierWindow = cashierSince ? cashierWindowFilter(cashierSince) : null;
+
+  const baseQuery = supabase
+    .from('orders')
+    .select(orderSelect, { count: 'exact' })
+    .eq('tenant_id', tenant.id);
   const {
     data: initialOrders,
     error: queryError,
     count,
-  } = await supabase
-    .from('orders')
-    .select(orderSelect, { count: 'exact' })
-    .eq('tenant_id', tenant.id)
+  } = await (cashierWindow ? baseQuery.or(cashierWindow) : baseQuery)
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -106,6 +122,7 @@ export default async function OrdersPage({
         initialOrders={transformedOrders}
         serverListPagination={serverListPagination}
         timeZone={resolveTenantTimezone(tenant)}
+        cashierSince={cashierSince}
       />
     </div>
   );

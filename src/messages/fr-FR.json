@@ -311,7 +311,8 @@
     "bulkDeleteConfirm": "Supprimer {count, plural, one {# commande} other {# commandes}} ?",
     "bulkDeleteDesc": "Cette action est irréversible. Les commandes supprimées ne pourront pas être récupérées.",
     "bulkDeleteSuccess": "{count, plural, one {# commande supprimée} other {# commandes supprimées}}",
-    "bulkDeleteError": "Erreur lors de la suppression des commandes"
+    "bulkDeleteError": "Erreur lors de la suppression des commandes",
+    "cashierWindowNotice": "Vous voyez la journée en cours et les notes non soldées. L'historique est chez votre gérant."
   },
   "delivery": {
     "deliveryInfo": "Informations de livraison",
@@ -2646,7 +2647,13 @@
         "title": "Rapports par espace",
         "desc": "Terrasse, bar, piscine: voyez ce que chaque espace rapporte. Chiffre d'affaires, commandes, ticket moyen et meilleures ventes, côte à côte."
       }
-    }
+    },
+    "myOrdersToday": "Mes commandes du jour",
+    "kitchenTicketsNow": "Tickets à préparer",
+    "dashKitchenHint": "Les commandes à préparer arrivent sur l'écran cuisine.",
+    "dashKitchenCta": "Ouvrir l'écran cuisine",
+    "dashFloorHint": "Vos commandes et celles de vos tables sont dans Commandes.",
+    "dashFloorCta": "Voir mes commandes"
   },
   "dishes": {
     "addItem": "AJOUTER UN PLAT",
@@ -3103,7 +3110,10 @@
     "signOutBlocked": "Des commandes attendent encore d'être envoyées. Rétablissez la connexion internet, puis réessayez.",
     "signOutError": "La déconnexion a échoué. Réessayez.",
     "resetAction": "Effacer",
-    "signOutTooMany": "Trop de tentatives. Réessayez dans une minute."
+    "signOutTooMany": "Trop de tentatives. Réessayez dans une minute.",
+    "serviceDayStart": "La journée de service commence à",
+    "serviceDayStartDesc": "Heure locale. Un bar ouvert jusqu'à 4 h garde toute sa soirée dans la même journée de caisse. Par défaut : 06:00.",
+    "serviceDayNeedsMoney": "Ce réglage demande aussi le droit Rapports d'argent."
   },
   "espaces": {
     "title": "Espaces de restauration",
@@ -3411,7 +3421,8 @@
     "logoutLostDesc": "{count} commande(s) n'ont pas pu être envoyées et sont perdues. Notez-les avant de continuer, puis recliquez sur Déconnexion.",
     "logoutForceExplain": "Si vous vous déconnectez maintenant, ces commandes ne sont pas perdues : elles restent sur cette tablette et repartiront quand vous vous reconnecterez ici. Personne d'autre ne peut les envoyer à votre place.",
     "logoutStay": "Rester connecté",
-    "logoutForce": "Se déconnecter quand même"
+    "logoutForce": "Se déconnecter quand même",
+    "navMySales": "Mes ventes"
   },
   "kitchen": {
     "title": "Cuisine (KDS)",
@@ -3714,7 +3725,9 @@
       "colReason": "Motif principal",
       "lossesTotal": "Total perdu : {amount}",
       "lossesHint": "Pertes déclarées dans l'inventaire (péremption, casse, vol...), valorisées au coût actuel des ingrédients. Un ingrédient sans coût porte le badge Coût manquant : sa valeur n'est pas comptée.",
-      "noLosses": "Aucune perte déclarée sur la période."
+      "noLosses": "Aucune perte déclarée sur la période.",
+      "colFoodCostPct": "Coût matière en %",
+      "marginsHintMenu": "Par plat : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des ingrédients. Un plat sans fiche, ou dont un ingrédient n'a pas de coût, n'a pas de pourcentage calculé."
     },
     "venueReport": {
       "title": "Rapports par espace",
@@ -5143,7 +5156,8 @@
     "ourMenus": "Nos cartes",
     "viewCart": "Voir le panier",
     "bannerPromoLabel": "Offre",
-    "dineInTable": "Sur place - Table {number}"
+    "dineInTable": "Sur place - Table {number}",
+    "amountsHiddenAfterDay": "Les montants ne sont plus affichés en ligne 24 heures après la commande. Demandez votre reçu à la caisse."
   },
   "shared": {
     "fileMustBeImage": "Le fichier doit être une image",
@@ -5754,6 +5768,7 @@
     "contactSendFailed": "Votre message n'a pas pu être envoyé. Écrivez-nous sur WhatsApp ou à contact@attabl.com.",
     "settingsUpdateError": "Une erreur est survenue lors de la mise à jour.",
     "settingsForbidden": "Vous n'avez pas le droit de modifier ces réglages. Demandez au propriétaire du restaurant.",
+    "serviceDayForbidden": "Changer le pays ou l'heure de début de la journée de service demande le droit Rapports d'argent. Demandez au propriétaire du restaurant.",
     "tenantNotIdentified": "Tenant non identifié",
     "invalidRequestBody": "Corps de requête invalide",
     "invalidOrderData": "Données de commande invalides",
@@ -6034,5 +6049,17 @@
     "error": "Ça n'a pas marché. Réessayez dans un instant.",
     "rateLimited": "Trop d'essais. Patientez une minute, puis réessayez.",
     "backHome": "Retour à l'accueil"
+  },
+  "mySales": {
+    "title": "Mes ventes",
+    "loadError": "Vos ventes n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "servedLabel": "Commandes que j'ai servies",
+    "ordersCount": "{count, plural, =0 {Aucune commande} one {# commande} other {# commandes}}",
+    "collectedLabel": "Ce que j'ai encaissé",
+    "collectedHint": "Remboursements déduits.",
+    "byMethodTitle": "Encaissé par moyen de paiement",
+    "nothingCollected": "Aucun encaissement sur cette période.",
+    "paymentsCount": "{count, plural, one {# paiement} other {# paiements}}"
   }
 }

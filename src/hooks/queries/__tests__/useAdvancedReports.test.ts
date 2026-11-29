@@ -19,6 +19,8 @@ describe('useAdvancedReports - normalisation', () => {
           has_recipe: true,
           cost_complete: true,
           unit_cost: '1310.000',
+          food_cost_pct: '26.20',
+          margin_pct: '73.80',
         },
         {
           item_id: 'b',
@@ -39,6 +41,8 @@ describe('useAdvancedReports - normalisation', () => {
         hasRecipe: true,
         costComplete: true,
         unitCost: 1310,
+        foodCostPct: 26.2,
+        marginPct: 73.8,
       },
       {
         itemId: 'b',
@@ -48,6 +52,8 @@ describe('useAdvancedReports - normalisation', () => {
         hasRecipe: false,
         costComplete: false,
         unitCost: null,
+        foodCostPct: null,
+        marginPct: null,
       },
     ]);
   });

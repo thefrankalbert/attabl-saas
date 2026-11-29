@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { APP_VERSION } from '@/lib/app-version';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navKitchen');
@@ -60,6 +61,7 @@ export default async function KitchenPage({ params }: { params: Promise<{ site: 
         tenantId={tenant.id}
         tenantName={tenant.name}
         barDisplayEnabled={tenant.bar_display_enabled ?? false}
+        appVersion={APP_VERSION}
       />
     </>
   );

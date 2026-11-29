@@ -14,7 +14,8 @@ export interface TopItem {
   id: string;
   name: string;
   quantity: number;
-  revenue: number;
+  /** `null` sans `reports.money` (rapports de la carte : aucun montant). */
+  revenue: number | null;
 }
 
 export interface CategoryBreakdown {

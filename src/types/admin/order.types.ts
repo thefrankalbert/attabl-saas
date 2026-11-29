@@ -90,3 +90,34 @@ export interface PricingBreakdown {
   discountAmount: number;
   total: number;
 }
+
+// --- Ecran cuisine (lot 2) ---------------------------------
+// Ce que lisent les vues `kitchen_orders` et `kitchen_order_items` : ni montant
+// ni `orders.id` (`id` est l'identifiant de cuisine). `Order` reste assignable
+// a `KitchenOrder` : l'impression d'un ticket depuis la fiche commande marche.
+export type KitchenOrderItem = Omit<OrderItem, 'price' | 'modifiers'> & {
+  modifiers?: Array<{ name: string }>;
+};
+
+export type KitchenOrder = Pick<
+  Order,
+  | 'id'
+  | 'tenant_id'
+  | 'order_number'
+  | 'table_number'
+  | 'status'
+  | 'created_at'
+  | 'venue_id'
+  | 'table_id'
+  | 'notes'
+  | 'customer_name'
+  | 'service_type'
+  | 'room_number'
+  // Imprimee sur le ticket de cuisine d'une commande en livraison.
+  | 'delivery_address'
+  | 'preparation_zone'
+  | 'server_id'
+> & {
+  items?: KitchenOrderItem[];
+  server?: { id: string; full_name: string };
+};

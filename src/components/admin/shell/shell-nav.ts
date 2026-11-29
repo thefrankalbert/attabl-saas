@@ -20,6 +20,7 @@ import {
   Lightbulb,
   Printer,
   Image as ImageIcon,
+  Wallet,
 } from 'lucide-react';
 
 // --- Types ----------------------------------------------
@@ -91,6 +92,8 @@ export const ANALYSE: ShellNavItem[] = [
     labelKey: 'navReports',
     alsoActiveOn: ['/invoices', '/audit-logs'],
   },
+  // Lot 2 : "Mes ventes" (`reports.own`), toutes les formules.
+  { path: '/my-sales', groupId: 'analyse', icon: Wallet, labelKey: 'navMySales' },
 ];
 
 /**
