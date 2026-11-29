@@ -22,7 +22,7 @@ set local search_path = public, extensions;
 \ir ../appliquer_lot2_b.sql
 \ir ../lot2_jeu_commun.sql
 
-select plan(17);
+select plan(22);
 
 \set comptes '(select format(''orders=%s lignes=%s paiements=%s notes=%s remises=%s ardoises=%s'', (select count(*) from public.orders), (select count(*) from public.order_items), (select count(*) from public.payments), (select count(*) from public.order_notes), (select count(*) from public.coupon_redemptions), (select count(*) from public.house_accounts)))'
 
@@ -71,9 +71,12 @@ select is((select count(*) from public.orders where tenant_id = 'c2000000-0000-4
 -- 2. Caissier sans orders.pay, avec reports.own
 -- ===========================================================================
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000106"}';
+-- S1 : un poste de caisse reste a sa journee de service. La commande ancienne
+-- et soldee dont il est le serveur (81) n'est PAS lue : la branche de salle ne
+-- s'ajoute pas a la caisse. Temoin juste apres : sans orders.pay, il la lit.
 select set_eq($$select right(id::text, 2) from public.orders$$,
-  array['01', '02', '03', '05', '07', '81'],
-  'temoin : caissier par defaut, journee, non soldees et sa commande servie (reports.own)');
+  array['01', '02', '03', '05', '07'],
+  'caissier par defaut : journee et non soldees, PAS la commande ancienne dont il est le serveur (81)');
 
 reset role;
 update public.admin_users set permission_overrides = '{"orders.pay": false, "reports.own": true}'::jsonb
@@ -97,6 +100,46 @@ set local role authenticated;
 select set_eq($$select right(id::text, 2) from public.orders$$,
   array['81'],
   'caissier sans orders.pay ni orders.take, avec reports.own : seulement la commande qu''il a servie');
+
+-- ===========================================================================
+-- 2 bis. "Ses propres ventes" (reports.own) decide de l'historique propre
+-- ===========================================================================
+-- Meme membre, memes postes, reports.own retire : il ne lit plus sa commande
+-- ancienne (81) ni ses encaissements anciens (02), et get_my_sales le refuse.
+-- Le paiement du jour (01) porte sur une commande qu'il ne lit pas : rien.
+-- Temoin : avec reports.own (cas 2 ci-dessus), il lisait 81, 01 et 02.
+reset role;
+update public.admin_users set permission_overrides = '{"orders.pay": false, "reports.own": false}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000206';
+set local role authenticated;
+select set_eq($$select right(id::text, 2) from public.orders$$,
+  array['03'],
+  'sans reports.own : la sans serveur du jour (orders.take), plus sa commande ancienne 81');
+select is((select count(*) from public.payments), 0::bigint,
+  'sans reports.own : aucun de ses encaissements, anciens ou non');
+select throws_ok(
+  $$select * from public.get_my_sales('c2000000-0000-4000-8000-00000000000a', now() - interval '30 days', now() + interval '1 day')$$,
+  '42501', null, 'sans reports.own : get_my_sales refuse');
+
+-- Le serveur S1 sans reports.own garde son travail en cours (sa commande du
+-- jour 01, la sans serveur 03, sa table 05) et perd son historique (08, soldee
+-- il y a 10 jours) et son encaissement ancien (03). Temoin : par defaut il lit
+-- 08 (test lot2_lectures_argent_par_poste).
+reset role;
+update public.admin_users set permission_overrides = '{"reports.own": false}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000211';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000111"}';
+select set_eq($$select right(id::text, 2) from public.orders$$,
+  array['01', '03', '05'],
+  'serveur sans reports.own : son travail en cours, pas sa commande soldee ancienne (08)');
+select set_eq($$select right(id::text, 2) from public.payments$$,
+  array['01'],
+  'serveur sans reports.own : le paiement de sa commande en cours, pas son encaissement ancien (03)');
+reset role;
+update public.admin_users set permission_overrides = null
+ where id = 'c2000000-0000-4000-8000-000000000211';
+set local role authenticated;
 
 -- ===========================================================================
 -- 3. orders.pay au niveau 'limited' n'ouvre rien (serveur S1, par defaut)

@@ -38,7 +38,7 @@ set local search_path = public, extensions;
 \ir ../appliquer_lot2_b.sql
 \ir ../lot2_jeu_commun.sql
 
-select plan(191);
+select plan(198);
 
 -- ---------------------------------------------------------------------------
 -- Donnees connues, en superutilisateur
@@ -162,13 +162,29 @@ select ok((select count(*) = 1 and bool_and(item_id is not null)
              from public.get_venue_top_items('c2000000-0000-4000-8000-00000000000a', now() - interval '1 hour', now() + interval '1 hour', 5)),
   'chef: get_venue_top_items ne rend aucune ligne de total');
 
-select ok((select bool_and(cost_value is null) and bool_and(quantity = 2)
+-- S3 : la valeur des pertes est un COUT matiere. Le chef a `inventory.view` :
+-- il la lit (comme dans get_losses_by_reason). Temoin plus bas : sans
+-- `inventory.view`, elle reste NULL.
+select ok((select bool_and(cost_value = 600) and bool_and(quantity = 2)
              from public.get_stock_losses_report('c2000000-0000-4000-8000-00000000000a', now() - interval '1 hour', now() + interval '1 hour')),
-  'chef: get_stock_losses_report rend la quantite (2) et cost_value NULL');
+  'chef (inventory.view): get_stock_losses_report rend la quantite (2) et le cout des pertes (600)');
 select ok((select count(*) = 1 and bool_and(ingredient_id is not null)
              from public.get_stock_losses_report('c2000000-0000-4000-8000-00000000000a', now() - interval '1 hour', now() + interval '1 hour')),
   'chef: get_stock_losses_report ne rend aucune ligne de total');
 reset role;
+
+-- Temoin de S3 : le meme chef prive de `inventory.view` garde les rapports de
+-- la carte (reports.menu) mais ne lit plus le cout des pertes. Les colonnes de
+-- VENTE restent masquees dans les deux cas (assertions ci-dessus).
+update public.admin_users set permission_overrides = '{"inventory.view": false}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000203';
+set local role authenticated;
+select ok((select bool_and(cost_value is null) and bool_and(quantity = 2) and count(*) = 1
+             from public.get_stock_losses_report('c2000000-0000-4000-8000-00000000000a', now() - interval '1 hour', now() + interval '1 hour')),
+  'temoin: chef sans inventory.view, get_stock_losses_report rend la quantite et cost_value NULL');
+reset role;
+update public.admin_users set permission_overrides = null
+ where id = 'c2000000-0000-4000-8000-000000000203';
 
 -- La liste ecrite des colonnes en monnaie est celle des fonctions reelles
 -- (une colonne renommee ferait sortir le test de son sujet sans echouer).
@@ -206,6 +222,38 @@ select is((select revenue from public.get_category_breakdown('c2000000-0000-4000
 reset role;
 update public.admin_users set permission_overrides = null
  where id = 'c2000000-0000-4000-8000-000000000203';
+
+-- ===========================================================================
+-- 3 bis. S4 : sans reports.money, jamais une fenetre plus fine que la journee
+-- ===========================================================================
+-- Une seconde vente du meme plat, au DEBUT de la journee de service (6 unites).
+-- Fenetre demandee : deux secondes autour de maintenant, ou seule la vente de
+-- 4 unites tombe. Le chef recoit la journee entiere (10) : il ne peut pas
+-- isoler une commande pour en recalculer le montant. Temoin : le gerant, avec
+-- la MEME fenetre, recoit bien les 4 unites de la fenetre.
+insert into public.orders (id, tenant_id, venue_id, order_number, subtotal, total, status, payment_status, paid_at, created_at)
+values ('c2000000-0000-4000-8000-000000000322', 'c2000000-0000-4000-8000-00000000000a',
+        'c2000000-0000-4000-8000-000000000621', 'L2-22', 6000, 6000, 'delivered', 'paid',
+        (select debut from lot2_ref), (select debut from lot2_ref));
+insert into public.order_items (id, order_id, menu_item_id, quantity, price_at_order, item_name, created_at)
+values ('c2000000-0000-4000-8000-000000000422', 'c2000000-0000-4000-8000-000000000322',
+        'c2000000-0000-4000-8000-000000000611', 6, 1000, 'Riz gras', (select debut from lot2_ref));
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000103"}';
+select is((select quantity_sold from public.get_top_items('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second', 10)), 10::bigint,
+  'S4 chef: get_top_items sur 2 secondes rend la journee entiere (10), pas la fenetre (4)');
+select is((select quantity_sold from public.get_dish_margins('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second')), 10::bigint,
+  'S4 chef: get_dish_margins sur 2 secondes rend la journee entiere (10)');
+select is((select quantity_sold from public.get_venue_top_items('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second', 5)), 10::bigint,
+  'S4 chef: get_venue_top_items sur 2 secondes rend la journee entiere (10)');
+set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000102"}';
+select is((select quantity_sold from public.get_top_items('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second', 10)), 4::bigint,
+  'S4 temoin gerant: get_top_items garde la fenetre demandee (4)');
+select is((select quantity_sold from public.get_dish_margins('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second')), 4::bigint,
+  'S4 temoin gerant: get_dish_margins garde la fenetre demandee (4)');
+select is((select quantity_sold from public.get_venue_top_items('c2000000-0000-4000-8000-00000000000a', now() - interval '1 second', now() + interval '1 second', 5)), 4::bigint,
+  'S4 temoin gerant: get_venue_top_items garde la fenetre demandee (4)');
+reset role;
 
 -- ===========================================================================
 -- 4. get_my_sales

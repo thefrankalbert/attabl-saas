@@ -11,6 +11,8 @@
 -- CE QUE CE FICHIER FAIT.
 --   1. C.1  fonctions d'appui, `tenants.timezone`, `tenants.service_day_start_hour`
 --           (decision 7 : journee de service reglable, 06:00 locale par defaut).
+--           Leur ecriture demande `settings.edit` ET `reports.money` ;
+--           `get_restaurant_day_start` donne la journee a tout membre.
 --   2. C.3  `orders.kitchen_id`, `order_items.order_kitchen_id`, vues
 --           `kitchen_orders` et `kitchen_order_items`.
 --   3. C.12 marque `orders.caisse_at` et son declencheur, index de C.2.
@@ -18,7 +20,8 @@
 --   5. C.5  gardes des rapports de la carte, montants masques sans
 --           `reports.money`, `get_my_sales`, reprise des reglages.
 --   6. C.9  `stock_movements.reference_id` porte `kitchen_id`.
---   7. C.11 cles de sujet des rappels sur `kitchen_id`.
+--   7. C.11 fonction de reprise des cles de sujet des rappels sur `kitchen_id`
+--           (aucune cle n'est reprise ici : voir la section 7).
 --
 -- REGLE POUR TOUTE REPRISE FUTURE SUR `orders` : ne jamais ecrire `paid_at` ni
 -- `caisse_at`. Ces deux colonnes ouvrent la commande aux postes de caisse pour
@@ -102,6 +105,32 @@ CREATE TRIGGER trg_tenants_fuseau_valide BEFORE INSERT OR UPDATE OF timezone ON 
 GRANT SELECT (timezone, service_day_start_hour) ON public.tenants TO authenticated;
 GRANT UPDATE (timezone, service_day_start_hour) ON public.tenants TO authenticated;
 
+-- Ces deux colonnes decident de la fenetre de lecture des postes de caisse
+-- (L2-B) : les changer deplace ce que la caisse lit. `settings.edit` (politique
+-- UPDATE de `tenants`) ne suffit donc pas, il faut AUSSI `reports.money`.
+-- SECURITY INVOKER voulu : current_user doit etre celui de l'appelant. La cle
+-- de service (inscription, reprise des fuseaux) n'est pas concernee.
+CREATE OR REPLACE FUNCTION public.garder_journee_de_service() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $function$
+BEGIN
+  IF current_user = 'authenticated'
+     AND (NEW.timezone, NEW.service_day_start_hour)
+         IS DISTINCT FROM (OLD.timezone, OLD.service_day_start_hour)
+     AND NOT (public.is_super_admin()
+              OR public.has_tenant_write_permission(NEW.id, 'reports.money')) THEN
+    RAISE EXCEPTION 'Changing the service day (timezone or start hour) requires the reports.money permission'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.garder_journee_de_service() FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS trg_tenants_journee_de_service ON public.tenants;
+CREATE TRIGGER trg_tenants_journee_de_service
+  BEFORE UPDATE OF timezone, service_day_start_hour ON public.tenants
+  FOR EACH ROW EXECUTE FUNCTION public.garder_journee_de_service();
+
 -- Debut de la journee de service en cours, pour chaque restaurant ou
 -- l'appelant a `orders.pay` en entier. Objet {"<tenant_id>": "<debut>"}.
 -- C'est le SEUL corps qui changera quand le lot 3 apportera la session de caisse.
@@ -127,6 +156,42 @@ $function$;
 CREATE OR REPLACE FUNCTION public.get_service_day_start(p_tenant_id uuid) RETURNS timestamptz
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
   SELECT ((SELECT private.journees_caisse()) ->> p_tenant_id::text)::timestamptz;
+$function$;
+
+-- Journee de service du RESTAURANT qui contient l'instant donne (heure et
+-- fuseau du restaurant, meme formule que journees_caisse ; un test compare les
+-- deux). Ne depend d'aucun droit : c'est une horloge, pas une lecture d'argent.
+CREATE OR REPLACE FUNCTION private.debut_journee_service(p_tenant_id uuid, p_at timestamptz) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+  SELECT (date_trunc('day', (p_at AT TIME ZONE t.timezone) - make_interval(hours => t.service_day_start_hour))
+            + make_interval(hours => t.service_day_start_hour)) AT TIME ZONE t.timezone
+    FROM public.tenants t
+   WHERE t.id = p_tenant_id;
+$function$;
+
+-- Fin de cette journee : l'instant lui-meme s'il est deja une borne, sinon le
+-- debut de la journee suivante (calcule en heure locale, pas "+ 24 heures").
+CREATE OR REPLACE FUNCTION private.fin_journee_service(p_tenant_id uuid, p_at timestamptz) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+  SELECT CASE WHEN private.debut_journee_service(p_tenant_id, p_at) = p_at THEN p_at
+         ELSE (date_trunc('day', (p_at AT TIME ZONE t.timezone) - make_interval(hours => t.service_day_start_hour))
+                 + make_interval(days => 1, hours => t.service_day_start_hour)) AT TIME ZONE t.timezone
+         END
+    FROM public.tenants t
+   WHERE t.id = p_tenant_id;
+$function$;
+
+-- "Aujourd'hui" de tous les ecrans (cuisine, accueil, mes ventes) : debut de la
+-- journee de service en cours, pour TOUT membre actif du restaurant. NULL pour
+-- qui n'en est pas membre. Distincte de get_service_day_start, qui rend NULL
+-- sans `orders.pay` et suivra la session de caisse au lot 3 : la cuisine ne
+-- doit pas suivre l'ouverture d'une caisse.
+CREATE OR REPLACE FUNCTION public.get_restaurant_day_start(p_tenant_id uuid) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+  SELECT private.debut_journee_service(p_tenant_id, now())
+   WHERE auth.role() = 'service_role'
+      OR public.is_super_admin()
+      OR p_tenant_id = ANY (public.get_my_tenant_ids_array());
 $function$;
 
 -- `service_role` et le super administrateur gardent les montants des rapports.
@@ -163,7 +228,8 @@ BEGIN
     'private.tenants_lecture_argent()', 'private.tenants_caisse()', 'private.tenants_salle()',
     'private.mes_lignes_membre()', 'private.mes_tables_servies()', 'private.journees_caisse()',
     'private.journee_caisse_min()', 'private.montants_visibles(uuid)', 'private.sans_prix(jsonb)',
-    'public.get_service_day_start(uuid)'
+    'public.get_service_day_start(uuid)', 'public.get_restaurant_day_start(uuid)',
+    'private.debut_journee_service(uuid, timestamptz)', 'private.fin_journee_service(uuid, timestamptz)'
   ] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', f);
@@ -222,7 +288,9 @@ SELECT o.kitchen_id AS id, o.tenant_id, o.venue_id, o.order_number, o.table_numb
        o.status, o.notes, o.customer_name, o.service_type, o.room_number, o.preparation_zone,
        o.server_id,
        (SELECT au.full_name FROM public.admin_users au WHERE au.id = o.server_id) AS server_name,
-       o.created_at, o.updated_at, o.ready_at, o.served_at, o.completed_at
+       o.created_at, o.updated_at, o.ready_at, o.served_at, o.completed_at,
+       -- imprimee sur le ticket de cuisine d'une commande en livraison
+       o.delivery_address
   FROM public.orders o
  WHERE o.tenant_id = ANY ((SELECT public.tenants_avec_droit('kitchen.track'))::uuid[])
    AND (o.status IN ('pending', 'confirmed', 'preparing', 'ready')
@@ -401,10 +469,21 @@ GRANT EXECUTE ON FUNCTION public.assert_tenant_reports_menu(uuid) TO authenticat
 REVOKE ALL ON FUNCTION public.assert_tenant_business_reports_menu(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.assert_tenant_business_reports_menu(uuid) TO authenticated, service_role;
 
--- Rapports de la carte : garde `reports.menu`, et toute colonne en monnaie
--- (revenue, unit_cost, cost_value) rendue seulement a qui a `reports.money`.
+-- Rapports de la carte : garde `reports.menu`, et les colonnes de VENTE en
+-- monnaie (revenue, unit_cost) rendues seulement a qui a `reports.money`.
 -- Corps repris tels quels de l'instantane ; seuls la garde, les colonnes en
--- monnaie et le classement changent.
+-- monnaie, le classement et la periode changent.
+--
+-- PERIODE (S4). Sans `reports.money`, la periode est ELARGIE a des journees de
+-- service entieres : le debut recule au debut de sa journee, la fin avance a la
+-- fin de la sienne. Le pourcentage de cout matiere, la quantite et le cout de
+-- la recette redonnent le chiffre net d'un plat ; sur une fenetre de quelques
+-- minutes ce calcul descendait a la commande. Avec `reports.money`, la periode
+-- demandee est gardee telle quelle.
+--
+-- COUTS (S3). La valeur des pertes est un cout matiere, pas un chiffre de
+-- vente : `cost_value` est rendue a qui a `inventory.view` (il lit deja
+-- `ingredients.cost_per_unit` et `get_losses_by_reason`).
 CREATE OR REPLACE FUNCTION public.get_top_items(p_tenant_id uuid, p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_limit integer DEFAULT 10)
  RETURNS TABLE(item_id uuid, item_name text, quantity_sold bigint, revenue numeric)
  LANGUAGE plpgsql
@@ -416,6 +495,10 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_reports_menu(p_tenant_id);
   v_montants := private.montants_visibles(p_tenant_id);
+  IF NOT v_montants THEN
+    p_start_date := private.debut_journee_service(p_tenant_id, p_start_date);
+    p_end_date := private.fin_journee_service(p_tenant_id, p_end_date);
+  END IF;
   RETURN QUERY
   SELECT b.item_id, b.item_name, b.quantity_sold,
          CASE WHEN v_montants THEN b.revenue END
@@ -435,6 +518,10 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_business_reports_menu(p_tenant_id);
   v_montants := private.montants_visibles(p_tenant_id);
+  IF NOT v_montants THEN
+    p_start_date := private.debut_journee_service(p_tenant_id, p_start_date);
+    p_end_date := private.fin_journee_service(p_tenant_id, p_end_date);
+  END IF;
 
   RETURN QUERY
   WITH lignes AS (
@@ -519,6 +606,10 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_business_reports_menu(p_tenant_id);
   v_montants := private.montants_visibles(p_tenant_id);
+  IF NOT v_montants THEN
+    p_start_date := private.debut_journee_service(p_tenant_id, p_start_date);
+    p_end_date := private.fin_journee_service(p_tenant_id, p_end_date);
+  END IF;
 
   RETURN QUERY
   WITH ventes AS (
@@ -559,9 +650,12 @@ CREATE OR REPLACE FUNCTION public.get_stock_losses_report(p_tenant_id uuid, p_st
 AS $function$
 DECLARE
   v_montants boolean;
+  v_couts boolean;
 BEGIN
   PERFORM public.assert_tenant_business_reports_menu(p_tenant_id);
   v_montants := private.montants_visibles(p_tenant_id);
+  -- S3 : un cout matiere, lisible avec `inventory.view`.
+  v_couts := v_montants OR public.has_tenant_write_permission(p_tenant_id, 'inventory.view');
 
   RETURN QUERY
   WITH pertes AS (
@@ -579,7 +673,7 @@ BEGIN
   )
   SELECT i.id, i.name::text, i.unit::text,
          SUM(pe.qte),
-         CASE WHEN v_montants THEN SUM(pe.qte * i.cost_per_unit) END,
+         CASE WHEN v_couts THEN SUM(pe.qte * i.cost_per_unit) END,
          COUNT(*)::bigint,
          m.motif::text,
          (i.cost_per_unit > 0)
@@ -587,7 +681,7 @@ BEGIN
     JOIN ingredients i ON i.id = pe.ing AND i.tenant_id = p_tenant_id
     LEFT JOIN motifs m ON m.ing = pe.ing
    GROUP BY i.id, i.name, i.unit, i.cost_per_unit, m.motif
-   ORDER BY (CASE WHEN v_montants THEN SUM(pe.qte * i.cost_per_unit) ELSE SUM(pe.qte) END) DESC, 2 ASC;
+   ORDER BY (CASE WHEN v_couts THEN SUM(pe.qte * i.cost_per_unit) ELSE SUM(pe.qte) END) DESC, 2 ASC;
 END;
 $function$;
 
@@ -940,15 +1034,43 @@ $controle$;
 -- 7. C.11 Rappels : la cle de sujet ne porte plus orders.id
 -- ---------------------------------------------------------------------------
 -- Cle = '<uuid>' (order_not_started) ou '<uuid>@<ready_at>' (order_ready_not_served).
--- L'ancien code ecrit encore des cles sur orders.id jusqu'a son remplacement :
--- L2-B rejoue cette instruction.
--- @reprise-rappels:debut (les tests rejouent ce bloc tel quel)
-UPDATE public.reminders r
-   SET subject_key = o.kitchen_id::text || substr(r.subject_key, 37)
-  FROM public.orders o
- WHERE r.rule IN ('order_ready_not_served', 'order_not_started')
-   AND r.tenant_id = o.tenant_id
-   AND left(r.subject_key, 36) = o.id::text;
--- @reprise-rappels:fin
+--
+-- CE FICHIER NE REPREND AUCUNE CLE. L'ancien code cherche ses rappels ouverts
+-- par `orders.id` : reprendre les cles ici, avant lui, les lui rendait
+-- introuvables. Il soldait alors chaque rappel ouvert et le recreait, soit une
+-- alerte en double par rappel ouvert (audits S6 et F5 ; reproduit sur le banc).
+-- La reprise est donc une FONCTION, que le nouveau code appelle au debut de
+-- chaque passage de la tache des rappels : les cles ecrites par l'ancien code
+-- sont reprises AVANT que le nouveau ne cherche les siennes. L2-B l'appelle une
+-- derniere fois, sans borne de date.
+--
+-- Une ligne dont la cle reprise existe deja (meme regle, meme destinataire,
+-- meme niveau) est laissee telle quelle : la contrainte `reminders_once`
+-- refuserait le doublon et annulerait tout. L2-B retire ces restes.
+CREATE OR REPLACE FUNCTION public.reprendre_cles_rappels(p_depuis timestamptz DEFAULT NULL) RETURNS bigint
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+DECLARE
+  v_n bigint;
+BEGIN
+  UPDATE public.reminders r
+     SET subject_key = o.kitchen_id::text || substr(r.subject_key, 37)
+    FROM public.orders o
+   WHERE r.rule IN ('order_ready_not_served', 'order_not_started')
+     AND (p_depuis IS NULL OR r.created_at >= p_depuis)
+     -- le CASE garantit que seul un debut de cle en forme d'uuid est converti
+     AND o.id = CASE WHEN r.subject_key ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+                     THEN left(r.subject_key, 36)::uuid END
+     AND o.tenant_id = r.tenant_id
+     AND NOT EXISTS (
+           SELECT 1 FROM public.reminders d
+            WHERE d.tenant_id = r.tenant_id AND d.rule = r.rule
+              AND d.recipient_id = r.recipient_id AND d.level = r.level
+              AND d.subject_key = o.kitchen_id::text || substr(r.subject_key, 37));
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RETURN v_n;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.reprendre_cles_rappels(timestamptz) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.reprendre_cles_rappels(timestamptz) TO service_role;
 
 COMMIT;

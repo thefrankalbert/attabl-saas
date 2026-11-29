@@ -14,6 +14,9 @@
 
 BEGIN;
 
+DROP TRIGGER IF EXISTS trg_orders_serveur_garde ON public.orders;
+DROP FUNCTION IF EXISTS public.garder_serveur_de_commande();
+DROP FUNCTION IF EXISTS private.est_ma_ligne_membre(uuid, uuid);
 DROP POLICY IF EXISTS coupon_redemptions_tenant_select ON public.coupon_redemptions;
 CREATE POLICY coupon_redemptions_tenant_select ON public.coupon_redemptions FOR SELECT TO authenticated USING ((tenant_id = ANY (get_my_tenant_ids_array())));
 DROP POLICY IF EXISTS house_accounts_tenant_select ON public.house_accounts;

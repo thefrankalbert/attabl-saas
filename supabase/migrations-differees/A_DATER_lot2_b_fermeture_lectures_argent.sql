@@ -24,14 +24,19 @@
 --   - Une seule politique SELECT par table sur orders, order_items, payments,
 --     order_notes, coupon_redemptions, house_accounts : argent (reports.money),
 --     caisse (orders.pay : journee de service, non soldees, marque de caisse),
---     salle (ses commandes ; sans serveur et ses tables sur 24 heures).
+--     salle (ses commandes ; sans serveur et ses tables sur 24 heures), jamais
+--     en plus de la caisse. L'historique de ses commandes et de ses
+--     encaissements demande `reports.own`.
+--   - Garde de `orders.server_id` : on ne prend en charge qu'une commande sans
+--     serveur, et pour soi.
 --     La cuisine ne lit plus aucune de ces tables : elle a ses deux vues.
 --   - Gardes de get_house_account_balances et get_staff_stock_report.
 --   - get_orders_for_tracking : montants seulement sur 24 heures.
---   - Seconde reprise des cles de rappel ; notifications sans montant.
+--   - Derniere reprise des cles de rappel ; notifications sans montant.
 --
 -- RETOUR ARRIERE : supabase/retour-arriere/A_DATER_retour_lot2_b.sql (le
--- nettoyage des notifications n'est pas reversible).
+-- nettoyage des notifications et le retrait des rappels en double ne sont pas
+-- reversibles).
 
 BEGIN;
 
@@ -67,10 +72,20 @@ CREATE POLICY "Admins can view own tenant orders" ON public.orders FOR SELECT TO
       OR ((payment_status IS NULL OR payment_status IN ('pending', 'partial')) AND status <> 'cancelled')
     )
   )
+  -- Salle. PAS pour qui est deja a la caisse (`orders.pay` en entier) : la
+  -- decision 5 le tient a la journee de service, sans ajout. Sans cette
+  -- exclusion, un poste de caisse lisait les commandes sans serveur de la veille
+  -- (24 heures) et gardait a vie toute commande dont il se faisait le serveur.
   OR (
     tenant_id = ANY ((SELECT private.tenants_salle())::uuid[])
+    AND NOT tenant_id = ANY ((SELECT private.tenants_caisse())::uuid[])
     AND (
-      server_id = ANY ((SELECT private.mes_lignes_membre())::uuid[])
+      -- ses commandes : en cours (24 heures, ou non soldees) pour le travail ;
+      -- l'historique seulement avec "Ses propres ventes" (`reports.own`)
+      (server_id = ANY ((SELECT private.mes_lignes_membre())::uuid[])
+       AND (tenant_id = ANY ((SELECT public.tenants_avec_droit('reports.own'))::uuid[])
+            OR created_at >= now() - interval '24 hours'
+            OR ((payment_status IS NULL OR payment_status IN ('pending', 'partial')) AND status <> 'cancelled')))
       OR (
         tenant_id = ANY ((SELECT public.tenants_avec_droit('orders.take'))::uuid[])
         AND created_at >= now() - interval '24 hours'
@@ -110,6 +125,54 @@ CREATE POLICY "Order managers can update own tenant orders" ON public.orders FOR
   USING (public.has_tenant_write_permission(tenant_id, 'orders.take') AND private.commande_lisible(id))
   WITH CHECK (public.has_tenant_write_permission(tenant_id, 'orders.take'));
 
+-- Le serveur d'une commande decide qui la lit (branche salle ci-dessus) et a
+-- qui "Mes ventes" l'attribue. Sans garde, un membre se faisait le serveur de
+-- commandes pour les garder lisibles, ou prenait celles d'un collegue
+-- (`server_id` est une colonne libre de la garde d'argent). Regle : sans
+-- `reports.money` ni `settings.edit`, on ne peut que PRENDRE EN CHARGE une
+-- commande sans serveur (NULL vers sa propre ligne de membre de ce restaurant),
+-- et seulement tant qu'elle n'est ni reglee ni annulee : la regle que la route
+-- de prise en charge applique deja (assignment.service.ts). Se faire le serveur
+-- de commandes deja soldees ne sert qu'a s'en garder la lecture.
+-- SECURITY INVOKER voulu : la cle de service et les fonctions SECURITY DEFINER
+-- (creation de commande, reaffectation) ne sont pas concernees.
+CREATE OR REPLACE FUNCTION private.est_ma_ligne_membre(p_admin_user_id uuid, p_tenant_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.admin_users au
+     WHERE au.id = p_admin_user_id
+       AND au.tenant_id = p_tenant_id
+       AND au.user_id = (SELECT auth.uid())
+       AND au.is_active IS TRUE
+       AND au.deleted_at IS NULL);
+$function$;
+REVOKE ALL ON FUNCTION private.est_ma_ligne_membre(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.est_ma_ligne_membre(uuid, uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.garder_serveur_de_commande() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $function$
+BEGIN
+  IF current_user = 'authenticated'
+     AND NEW.server_id IS DISTINCT FROM OLD.server_id
+     AND NOT (public.is_super_admin()
+              OR public.has_tenant_write_permission(NEW.tenant_id, 'reports.money')
+              OR public.has_tenant_write_permission(NEW.tenant_id, 'settings.edit'))
+     AND NOT (OLD.server_id IS NULL
+              AND OLD.status <> 'cancelled'
+              AND (OLD.payment_status IS NULL OR OLD.payment_status IN ('pending', 'partial'))
+              AND private.est_ma_ligne_membre(NEW.server_id, NEW.tenant_id)) THEN
+    RAISE EXCEPTION 'Only an open, unassigned order can be claimed, and only for oneself'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.garder_serveur_de_commande() FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS trg_orders_serveur_garde ON public.orders;
+CREATE TRIGGER trg_orders_serveur_garde BEFORE UPDATE OF server_id ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.garder_serveur_de_commande();
+
 DROP POLICY IF EXISTS "order_items_tenant_select" ON public.order_items;
 DROP POLICY IF EXISTS "Admins can view own tenant order items" ON public.order_items;
 CREATE POLICY "Admins can view own tenant order items" ON public.order_items FOR SELECT TO authenticated USING (
@@ -129,7 +192,9 @@ CREATE POLICY "payments_tenant_select" ON public.payments FOR SELECT TO authenti
     (tenant_id = ANY ((SELECT private.tenants_caisse())::uuid[])
      OR tenant_id = ANY ((SELECT private.tenants_salle())::uuid[]))
     AND (
-      created_by = ANY ((SELECT private.mes_lignes_membre())::uuid[])
+      -- ses propres encaissements, de toute date : avec `reports.own` seulement
+      (created_by = ANY ((SELECT private.mes_lignes_membre())::uuid[])
+       AND tenant_id = ANY ((SELECT public.tenants_avec_droit('reports.own'))::uuid[]))
       -- les paiements du jour, pour la caisse
       OR (tenant_id = ANY ((SELECT private.tenants_caisse())::uuid[])
           AND created_at >= (SELECT private.journee_caisse_min())
@@ -291,16 +356,20 @@ end;
 $function$;
 
 -- ---------------------------------------------------------------------------
--- 3. C.11 Seconde reprise des cles de rappel
+-- 3. C.11 Derniere reprise des cles de rappel
 -- ---------------------------------------------------------------------------
--- Entre L2-A et le nouveau code, l'ancien code a encore ecrit des cles sur
--- orders.id. Une cle deja reprise ne correspond plus a aucun orders.id.
-UPDATE public.reminders r
-   SET subject_key = o.kitchen_id::text || substr(r.subject_key, 37)
-  FROM public.orders o
+-- Le nouveau code reprend les cles a chaque passage de la tache des rappels
+-- (fonction de L2-A). Ici, une derniere passe sans borne de date, puis le
+-- retrait des restes : une ligne que la reprise a laissee parce que sa cle
+-- reprise existait deja (doublon exact d'un rappel du nouveau code). Sans ce
+-- retrait, elle garderait un orders.id lisible par son destinataire.
+SELECT public.reprendre_cles_rappels(NULL);
+DELETE FROM public.reminders r
+ USING public.orders o
  WHERE r.rule IN ('order_ready_not_served', 'order_not_started')
    AND r.tenant_id = o.tenant_id
-   AND left(r.subject_key, 36) = o.id::text;
+   AND o.id = CASE WHEN r.subject_key ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+                   THEN left(r.subject_key, 36)::uuid END;
 
 -- ---------------------------------------------------------------------------
 -- 4. C.6 Notifications communes sans montant

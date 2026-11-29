@@ -50,6 +50,8 @@ DROP FUNCTION IF EXISTS public.marquer_geste_caisse();
 DROP VIEW IF EXISTS public.kitchen_order_items;
 DROP VIEW IF EXISTS public.kitchen_orders;
 DROP TRIGGER IF EXISTS trg_tenants_fuseau_valide ON public.tenants;
+DROP TRIGGER IF EXISTS trg_tenants_journee_de_service ON public.tenants;
+DROP FUNCTION IF EXISTS public.garder_journee_de_service();
 DROP FUNCTION IF EXISTS private.valider_fuseau_restaurant();
 
 -- 3. Fonctions : corps d'avant L2-A.
@@ -444,6 +446,10 @@ DROP FUNCTION IF EXISTS public.get_my_sales(uuid, timestamptz, timestamptz);
 DROP FUNCTION IF EXISTS public.assert_tenant_reports_menu(uuid);
 DROP FUNCTION IF EXISTS public.assert_tenant_business_reports_menu(uuid);
 DROP FUNCTION IF EXISTS public.get_service_day_start(uuid);
+DROP FUNCTION IF EXISTS public.reprendre_cles_rappels(timestamptz);
+DROP FUNCTION IF EXISTS public.get_restaurant_day_start(uuid);
+DROP FUNCTION IF EXISTS private.fin_journee_service(uuid, timestamptz);
+DROP FUNCTION IF EXISTS private.debut_journee_service(uuid, timestamptz);
 DROP FUNCTION IF EXISTS private.journee_caisse_min();
 DROP FUNCTION IF EXISTS private.journees_caisse();
 DROP FUNCTION IF EXISTS private.mes_tables_servies();

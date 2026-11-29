@@ -25,7 +25,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 
-select plan(19);
+select plan(20);
 
 create temp table lot2_interdits (nom text);
 insert into lot2_interdits values ('total'), ('subtotal'), ('price_at_order'), ('tax_amount'), ('tip_amount'),
@@ -52,6 +52,9 @@ select ok((select count(*) from pg_attribute a
             where a.attrelid in ('public.orders'::regclass, 'public.order_items'::regclass)
               and a.attnum > 0 and not a.attisdropped and a.attname in (select nom from lot2_interdits)) >= 14,
   'temoin : la meme liste trouve les 14 colonnes interdites dans orders et order_items');
+-- L'adresse de livraison est imprimee sur le ticket de cuisine : la vue la rend.
+select has_column('public', 'kitchen_orders', 'delivery_address',
+  'kitchen_orders rend delivery_address (ticket de cuisine d''une livraison)');
 
 -- ===========================================================================
 -- 2. L'identifiant de la vue n'est pas orders.id

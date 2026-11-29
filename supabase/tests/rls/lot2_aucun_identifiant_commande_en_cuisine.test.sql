@@ -80,6 +80,7 @@ insert into lot2_cas (fonction, args) values
   ('get_sales_heatmap', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, now() - interval '30 days', now() + interval '1 day', 'Africa/Douala'$c$),
   ('get_server_performance', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, now() - interval '30 days', now() + interval '1 day'$c$),
   ('get_service_day_start', $c$'c2000000-0000-4000-8000-00000000000a'::uuid$c$),
+  ('get_restaurant_day_start', $c$'c2000000-0000-4000-8000-00000000000a'::uuid$c$),
   ('get_staff_stock_report', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, now() - interval '30 days', now() + interval '1 day'$c$),
   ('get_stock_losses_report', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, now() - interval '30 days', now() + interval '1 day'$c$),
   ('get_stock_movements_page', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, 200, 0$c$),
