@@ -8,8 +8,8 @@
 -- commande d'un collegue (audit de securite S1). Et la branche de salle
 -- s'ajoutait a la caisse : un poste de caisse lisait les commandes QR soldees
 -- de la veille (audit de conformite, constat 1). Deux fermetures :
---   1. declencheur `trg_orders_serveur_garde` : sans reports.money ni
---      settings.edit, on ne peut que prendre en charge une commande SANS
+--   1. declencheur `trg_orders_serveur_garde` : sans reports.money
+--      (settings.edit n'y suffit pas), on ne peut que prendre en charge une commande SANS
 --      serveur, ni reglee ni annulee, pour sa propre ligne de membre ;
 --   2. la branche de salle ne vaut pas pour qui a orders.pay en entier.
 --
@@ -25,7 +25,7 @@ set local search_path = public, extensions;
 \ir ../appliquer_lot2_b.sql
 \ir ../lot2_jeu_commun.sql
 
-select plan(19);
+select plan(22);
 
 -- QR : sans serveur, SOLDEE, creee une seconde avant le debut de la journee de
 -- service (donc depuis moins de 24 heures, mais hors de la journee).
@@ -136,7 +136,27 @@ select lives_ok(
   $$update public.orders set server_id = 'c2000000-0000-4000-8000-000000000211'
      where id = 'c2000000-0000-4000-8000-000000000305'$$,
   'temoin : le gerant (reports.money) reaffecte la commande 05 a S1');
+-- `settings.edit` SANS `reports.money` ne reaffecte pas : ce gerant-la se serait
+-- attribue des commandes pour les lire par la branche de salle. Temoin : le
+-- gerant normal (reports.money), juste au-dessus, reaffecte la meme commande.
 reset role;
+update public.admin_users set permission_overrides = '{"reports.money": false}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000202';
+set local role authenticated;
+select is(public.has_tenant_write_permission('c2000000-0000-4000-8000-00000000000a', 'settings.edit')
+          and not public.has_tenant_write_permission('c2000000-0000-4000-8000-00000000000a', 'reports.money'),
+  true, 'temoin : ce gerant a settings.edit et n''a plus reports.money');
+select throws_ok(
+  $$update public.orders set server_id = 'c2000000-0000-4000-8000-000000000202'
+     where id = 'c2000000-0000-4000-8000-000000000305'$$,
+  '42501', null, 'settings.edit sans reports.money : reaffecter server_id (a soi) est refuse');
+select throws_ok(
+  $$update public.orders set server_id = 'c2000000-0000-4000-8000-000000000212'
+     where id = 'c2000000-0000-4000-8000-000000000301'$$,
+  '42501', null, 'settings.edit sans reports.money : reaffecter server_id a un autre est refuse');
+reset role;
+update public.admin_users set permission_overrides = null
+ where id = 'c2000000-0000-4000-8000-000000000202';
 select lives_ok(
   $$update public.orders set server_id = 'c2000000-0000-4000-8000-000000000212'
      where id = 'c2000000-0000-4000-8000-000000000305'$$,

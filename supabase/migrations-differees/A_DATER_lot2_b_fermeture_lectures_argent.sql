@@ -128,8 +128,11 @@ CREATE POLICY "Order managers can update own tenant orders" ON public.orders FOR
 -- Le serveur d'une commande decide qui la lit (branche salle ci-dessus) et a
 -- qui "Mes ventes" l'attribue. Sans garde, un membre se faisait le serveur de
 -- commandes pour les garder lisibles, ou prenait celles d'un collegue
--- (`server_id` est une colonne libre de la garde d'argent). Regle : sans
--- `reports.money` ni `settings.edit`, on ne peut que PRENDRE EN CHARGE une
+-- (`server_id` est une colonne libre de la garde d'argent). Seul
+-- `reports.money` reaffecte librement (il lit deja tout). `settings.edit` n'y
+-- suffit PAS : un membre qui l'a sans `reports.money` se serait attribue
+-- d'anciennes commandes pour les lire par la branche de salle. Regle : sans
+-- `reports.money`, on ne peut que PRENDRE EN CHARGE une
 -- commande sans serveur (NULL vers sa propre ligne de membre de ce restaurant),
 -- et seulement tant qu'elle n'est ni reglee ni annulee : la regle que la route
 -- de prise en charge applique deja (assignment.service.ts). Se faire le serveur
@@ -155,8 +158,7 @@ BEGIN
   IF current_user = 'authenticated'
      AND NEW.server_id IS DISTINCT FROM OLD.server_id
      AND NOT (public.is_super_admin()
-              OR public.has_tenant_write_permission(NEW.tenant_id, 'reports.money')
-              OR public.has_tenant_write_permission(NEW.tenant_id, 'settings.edit'))
+              OR public.has_tenant_write_permission(NEW.tenant_id, 'reports.money'))
      AND NOT (OLD.server_id IS NULL
               AND OLD.status <> 'cancelled'
               AND (OLD.payment_status IS NULL OR OLD.payment_status IN ('pending', 'partial'))

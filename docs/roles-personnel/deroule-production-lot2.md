@@ -116,5 +116,5 @@ Effets voulus, a ne pas decouvrir en service :
 4. Le convive ne peut plus telecharger son recu en ligne 24 heures apres la commande (apres L2-B).
 5. "Aujourd'hui" veut dire la journee de service du restaurant sur tous les ecrans (06:00 par defaut, reglable). Changer cette heure, ou le pays du restaurant, demande "Reglages du restaurant" ET "Rapports d'argent".
 6. Sans "Ses propres ventes", un membre ne lit plus l'historique de ses commandes ni de ses encaissements : seulement son travail en cours.
-7. Un serveur ne peut plus se retirer d'une commande ni la passer a un collegue : c'est le gerant qui reaffecte.
+7. Un serveur ne peut plus se retirer d'une commande ni la passer a un collegue : c'est le gerant qui reaffecte (il lui faut "Rapports d'argent", qu'il a par defaut).
 8. Le chef voit la valeur des pertes (un cout matiere, qu'il lit deja dans l'inventaire). Il ne voit toujours aucun montant de vente. Limite connue : avec le pourcentage de cout matiere et le cout de sa recette, il peut recalculer le chiffre net d'un plat sur une journee entiere.
