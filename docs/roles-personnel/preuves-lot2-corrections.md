@@ -155,4 +155,37 @@ Limites : la politique de securite du contenu d'un build de production n'autoris
 2. Un onglet cuisine inactif depuis plus de 24 heures (limite B18 de la phase B, inchangee).
 3. Une vraie tablette pour le son : le retour de l'ecran "activer le son" est observe dans Chromium, pas sur l'appareil d'un restaurant.
 4. L'enregistrement des reglages par l'ecran lui-meme pour un gerant sans `reports.money` : la garde est prouvee par la requete directe a la base, par le test de l'action et par le rendu de la liste desactivee, pas par un clic de bout en bout.
-5. Les series par jour sur la journee de service (derniere correction du tour) sont prouvees par pgTAP et Vitest, portes et suite complete rejouees. Elles n'ont PAS ete regardees a l'ecran ni rejouees par vraies requetes : la pile dediee etait deja arretee et effacee. Le rendu du graphique ne change pas (memes barres, memes libelles de date), seule la barre ou tombe une vente de la nuit change. Les mesures des sections 2 a 4, 6 et 7 datent d'avant cette correction et celle de la garde `settings.edit` ; elles ne portent pas sur ces deux points.
+
+## 9. Preuves rejouees apres les deux dernieres corrections (garde `settings.edit`, series par jour)
+
+Pile `lot2b` redemarree pour cela, base chargee avec L2-A FINALE, puis arretee et effacee (0 conteneur, 0 volume ; `bancattabl`, `lot4-rapports` et `web` non touchees). Ancien code `origin/main` (`7d4aacd9`) extrait de nouveau, supprime a la fin.
+
+### Repetition : l'ancien code contre la base avec L2-A finale
+
+| Controle                                                                                                | Resultat                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parcours `03`, `04`, `08`                                                                               | 16 tests verts sur 16                                                                                                                                       |
+| Pages cuisine, commandes (chef, caissier, serveur), caisse                                              | 200 partout                                                                                                                                                 |
+| Chef, statut avec `orders.id` ; bouton "Termine"                                                        | 200, la base avance, `served_at` pose, `caisse_at` nul                                                                                                      |
+| Temoins : le chef annule ; l'ancien code recoit un `kitchen_id`                                         | refuse ; "Commande introuvable"                                                                                                                             |
+| Suivi du convive, vrai `orders.id` ; temoin avec un `kitchen_id`                                        | 1 ligne et son total ; 0 ligne                                                                                                                              |
+| Rappels : premier passage, puis second                                                                  | 6 envois, 10 rappels ouverts, 6 notifications ; puis 0 envoi, 0 solde, tout inchange (les 10 cles sont restees sur `orders.id`, l'ancien code les retrouve) |
+| Rapports, proprietaire : pages accueil, rapports, rapports avances                                      | 200                                                                                                                                                         |
+| `get_daily_revenue`, `get_sales_heatmap`, `get_period_comparison` appelees comme le fait l'ancien ecran | aucune erreur. Une vente de 02:00 (Douala) du 26 est sur la barre du 25, case "jour de la veille, heure 2" ; la semaine commence a 06:00 locale             |
+
+Conclusion : L2-A finale ne retire rien a l'ancien code. Seul effet visible, voulu : ses barres par jour passent a la journee de service.
+
+### Garde de `server_id` sans `reports.money`, par vraies requetes (L2-A et L2-B)
+
+| Tentative, sous le jeton du gerant                                                                                              | Resultat                                            |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Gerant prive de `reports.money` (il garde `settings.edit`) : `PATCH orders` avec `server_id` = sa ligne, sur tout le restaurant | REFUSE 42501 ; 0 commande ne le porte comme serveur |
+| Le meme reaffecte une commande du jour d'un serveur a un autre                                                                  | REFUSE 42501                                        |
+| Temoin : le gerant avec `reports.money` reaffecte la meme commande                                                              | accepte                                             |
+
+### Series par jour, par vraies requetes puis a l'ecran
+
+- Sous le jeton du proprietaire, bascule de 06:00 : la vente de 02:00 du 26 est sur la barre du 25. Temoin, bascule a minuit : la MEME vente est sur la barre du 26.
+- Build de production locale servi sur `http://localhost:3373`, proprietaire, 1280 px, clair et sombre (et 375 px, mesure seulement) : accueil avec son graphique, page des rapports. 8 cas, 0 debordement, 0 erreur de page ou de console. Regarde a l'oeil : sur la page des rapports, "Evolution des revenus" montre une barre unique libellee 25/11 pour cette vente de 02:00 du 26 ; le graphique de l'accueil se dessine en sombre, sans chevauchement. Captures `proprio-rapports-par-jour-1280-*.png` et `proprio-accueil-graphique-1280-*.png`.
+
+Limite : sur le graphique de l'accueil, la date de la barre ne se lit pas sur la capture (axe de 90 jours). Son rangement par journee de service est prouve par le test Vitest `channel-buckets`, pas par l'image.
