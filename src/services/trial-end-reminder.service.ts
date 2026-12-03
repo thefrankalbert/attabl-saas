@@ -21,7 +21,7 @@ import { logger } from '@/lib/logger';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const TRIAL_END_REMINDERS = {
+const TRIAL_END_REMINDERS = {
   j5: { daysLeft: 5, key: 'trial_end_j5_sent' },
   j2: { daysLeft: 2, key: 'trial_end_j2_sent' },
 } as const;
@@ -32,7 +32,7 @@ type ReminderKey = (typeof TRIAL_END_REMINDERS)[keyof typeof TRIAL_END_REMINDERS
 const MAX_PER_RUN = 200;
 
 /** Jours restants, arrondis au jour superieur (comme le bandeau d'essai). */
-export function trialDaysLeft(trialEndsAt: string, now: Date): number {
+function trialDaysLeft(trialEndsAt: string, now: Date): number {
   return Math.ceil((Date.parse(trialEndsAt) - now.getTime()) / DAY_MS);
 }
 

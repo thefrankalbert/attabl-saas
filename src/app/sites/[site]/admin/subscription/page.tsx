@@ -84,7 +84,11 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
         siteSlug={tenantSlug}
         canPay={meetsRequirement(levels, 'billing.manage')}
         trialEnded={trialEnded}
-        exportUntil={trialEnded ? trialExportOpenUntil(tenant) : null}
+        exportUntil={
+          trialEnded && meetsRequirement(levels, 'reports.money')
+            ? trialExportOpenUntil(tenant)
+            : null
+        }
       />
     </div>
   );

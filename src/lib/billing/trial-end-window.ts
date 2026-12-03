@@ -23,7 +23,7 @@ export const TRIAL_FREEZE_DELAY_HOURS = 12;
 const FREEZE_CRON_PERIOD_HOURS = 24;
 
 /** Jours pendant lesquels le proprietaire peut encore exporter apres le gel. */
-export const EXPORT_DAYS_AFTER_FREEZE = 3;
+const EXPORT_DAYS_AFTER_FREEZE = 3;
 
 const HOUR_MS = 60 * 60 * 1000;
 

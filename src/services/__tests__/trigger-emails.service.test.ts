@@ -8,7 +8,6 @@ const {
   emailConfigured,
 } = vi.hoisted(() => ({
   sendTrialIdleEmail: vi.fn(),
-  sendTrialEndgameEmail: vi.fn(),
   sendFirstOrderTriggerEmail: vi.fn(),
   sendTenthOrderTriggerEmail: vi.fn(),
   emailConfigured: vi.fn(),
