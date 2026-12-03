@@ -37,7 +37,7 @@ A ecrire en tete de la PR, mot pour mot : "NE PAS FUSIONNER avant que la migrati
 | 6     | L2-B                     | appliquer `supabase/migrations/20261203120000_lot2_b_fermeture_lectures_argent.sql` (deja datee et rejouee par la suite pgTAP ; sa PR ne se fusionne qu'apres cette application) | hors service, plus de 6 heures apres la fermeture du dernier restaurant, critere E.4 tenu, accord ecrit du proprietaire |
 | 7     | instantane               | `supabase/schema.sql`, types, annexe `realtime.messages`                                                                                                                         | apres L2-B                                                                                                              |
 
-Etape 6 faite le : ______ (a remplir par le responsable apres l'application en production).
+Etape 6 faite le : 2026-12-03 vers 21 h 30 UTC (sauvegarde ~/attabl-backup-20261203-210004-*, verifications de la section 5 conformes).
 
 Il n'y a PAS d'etape de nettoyage du code apres L2-B : la traduction d'un `orders.id` recu par les actions de cuisine est permanente (voir `ecarts-lot2-corrections.md`, M1).
 
