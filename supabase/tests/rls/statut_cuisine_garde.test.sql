@@ -53,6 +53,11 @@ insert into public.order_items (id, tenant_id, order_id, menu_item_id, quantity,
 values ('ac000000-0000-4000-8000-000000000204', 'ac000000-0000-4000-8000-000000000001',
         'ac000000-0000-4000-8000-000000000203', 'ac000000-0000-4000-8000-000000000202', 1, 2500, 'Riz gras');
 
+create temp table statut_k as
+select o.id, o.kitchen_id from public.orders o
+ where o.id = 'ac000000-0000-4000-8000-000000000203';
+grant select on statut_k to authenticated;
+
 select is((select p.prosecdef from pg_proc p where p.oid = 'public.garder_statut_cuisine()'::regprocedure), false,
   'garder_statut_cuisine est SECURITY INVOKER (en DEFINER elle ne se declencherait jamais)');
 
@@ -104,14 +109,18 @@ select is((select item_status::text from public.order_items where id = 'ac000000
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"ac000000-0000-4000-8000-000000000103"}';
+-- Depuis L2-B le cuisinier ecrit par les vues de cuisine (kitchen_orders a
+-- pour id le kitchen_id de la commande, kitchen_order_items a l'id de la ligne).
 select lives_ok(
-  $$update public.orders set status = 'preparing' where id = 'ac000000-0000-4000-8000-000000000203'$$,
+  $$update public.kitchen_orders set status = 'preparing'
+     where id = (select kitchen_id from statut_k)$$,
   'temoin: un cuisinier passe la commande "en preparation"');
 select lives_ok(
-  $$update public.order_items set item_status = 'ready' where id = 'ac000000-0000-4000-8000-000000000204'$$,
+  $$update public.kitchen_order_items set item_status = 'ready' where id = 'ac000000-0000-4000-8000-000000000204'$$,
   'temoin: un cuisinier passe la ligne "prete"');
 select lives_ok(
-  $$update public.orders set status = 'ready' where id = 'ac000000-0000-4000-8000-000000000203'$$,
+  $$update public.kitchen_orders set status = 'ready'
+     where id = (select kitchen_id from statut_k)$$,
   'temoin: un cuisinier passe la commande "prete"');
 reset role;
 select is((select o.status || '/' || i.item_status from public.orders o

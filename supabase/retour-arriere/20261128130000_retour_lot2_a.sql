@@ -3,7 +3,7 @@
 -- QUAND. Tant que l'ancien code est servi (L2-A appliquee, code du lot 2 pas
 -- encore deploye), ce fichier se joue seul. Si le code du lot 2 est deja servi,
 -- revenir d'ABORD a l'ancien code (et, si L2-B est appliquee, jouer avant
--- supabase/retour-arriere/A_DATER_retour_lot2_b.sql) : le nouveau code lit les
+-- supabase/retour-arriere/20261203120000_retour_lot2_b.sql) : le nouveau code lit les
 -- vues de cuisine et `kitchen_id`, que ce fichier supprime.
 --
 -- CE QU'IL DEFAIT. Les fonctions reprennent leur corps d'avant (genere par

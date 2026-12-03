@@ -59,6 +59,10 @@ values ('a2000000-0000-4000-8000-000000000205', 'a2000000-0000-4000-8000-0000000
 insert into public.payments (tenant_id, order_id, amount, method, status)
 values ('a2000000-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000205', 2000, 'cash', 'completed');
 
+create temp table postes_k as
+select o.id, o.kitchen_id from public.orders o
+ where o.id = 'a2000000-0000-4000-8000-000000000205';
+grant select on postes_k to authenticated;
 set local role authenticated;
 
 -- ===========================================================================
@@ -106,8 +110,11 @@ select throws_ok(
 -- ===========================================================================
 set local request.jwt.claims = '{"sub":"a2000000-0000-4000-8000-000000000107"}';
 update public.orders set status = 'delivered' where id = 'a2000000-0000-4000-8000-000000000205';
+-- Relecture hors du role : depuis L2-B ce serveur ne lit plus orders.
+reset role;
 select is((select status from public.orders where id = 'a2000000-0000-4000-8000-000000000205'),
   'pending', 'commandes: un serveur prive de orders.take ne fait PAS avancer une commande (0 ligne)');
+set local role authenticated;
 
 set local request.jwt.claims = '{"sub":"a2000000-0000-4000-8000-000000000106"}';
 update public.orders set status = 'delivered' where id = 'a2000000-0000-4000-8000-000000000205';
@@ -115,9 +122,14 @@ select is((select status from public.orders where id = 'a2000000-0000-4000-8000-
   'delivered', 'commandes: un serveur fait avancer une commande (orders.take)');
 
 set local request.jwt.claims = '{"sub":"a2000000-0000-4000-8000-000000000103"}';
-update public.orders set status = 'ready' where id = 'a2000000-0000-4000-8000-000000000205';
+-- Depuis L2-B un chef ecrit le statut par la vue de cuisine (son id est le
+-- kitchen_id de la commande), pas dans orders.
+update public.kitchen_orders set status = 'ready'
+ where id = (select kitchen_id from postes_k where id = 'a2000000-0000-4000-8000-000000000205');
+reset role;
 select is((select status from public.orders where id = 'a2000000-0000-4000-8000-000000000205'),
-  'ready', 'commandes: un chef change le statut (kitchen.track)');
+  'ready', 'commandes: un chef change le statut par la vue de cuisine (kitchen.track)');
+set local role authenticated;
 
 -- ===========================================================================
 -- 5. coupons INSERT (orders.discount) : gerant oui, chef non

@@ -213,8 +213,9 @@ select is(
 select ok(
   (select qual from pg_policies
     where schemaname = 'public' and tablename = 'orders'
-      and policyname = 'Money managers can delete own tenant orders') like '%payments%',
-  'A1: la politique DELETE exige qu aucun paiement ne soit rattache');
+      and policyname = 'Money managers can delete own tenant orders') like '%commande_a_un_paiement%'
+  and (select pg_get_functiondef('private.commande_a_un_paiement(uuid)'::regprocedure)) like '%payments%',
+  'A1: la politique DELETE exige qu aucun paiement ne soit rattache (via la fonction de L2-B qui juge TOUS les paiements)');
 
 -- --------------------------- L132: un caissier solde une commande 'partial'
 -- (migration 20261121200400). La seule exception de la garde du moyen de
