@@ -27,7 +27,7 @@ import type {
   SignupFailedEmailData,
   TeamInvitationEmailData,
   LowStockAlertEmailData,
-  RenewalReminderEmailData,
+  TrialEndReminderEmailData,
   MarketingEmailData,
   TrialEndgameEmailData,
 } from './email.types';
@@ -385,30 +385,23 @@ export function buildTrialEndgameEmail(data: TrialEndgameEmailData): EmailConten
   return { subject, html, text };
 }
 
-/** Espaces simples (pas d'espace insecable): le courriel reste en ASCII. */
-function groupThousands(amount: number): string {
-  return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
-
-export function buildRenewalReminderEmail(data: RenewalReminderEmailData): EmailContent {
+export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
-  const safePlan = escapeHtml(data.planLabel);
-  const amount = `${groupThousands(data.amount)} FCFA`;
-  const urgent = data.daysLeft <= 1;
-  const title = urgent
-    ? 'Votre abonnement se termine demain.'
-    : `Votre abonnement se termine dans ${data.daysLeft} jours.`;
+  const title =
+    data.daysLeft <= 1
+      ? 'Votre essai gratuit se termine demain.'
+      : `Votre essai gratuit se termine dans ${data.daysLeft} jours.`;
   const subject = `${data.restaurantName} - ${title}`;
   const html = wrap(
-    `Payez ${amount} en 2 minutes pour garder votre menu et vos commandes.`,
+    'A la fin des 14 jours, vous payez par carte bancaire.',
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">Votre plan ${safePlan} court jusqu'au ${escapeHtml(data.periodEndLabel)}. Pour continuer sans coupure, payez ${escapeHtml(amount)} par Orange Money, MTN MoMo, Moov ou carte.</p>
-          <p style="margin:0;font-size:15px;line-height:1.6;color:#4b5563;">Le paiement prend 2 minutes. Vous validez sur votre telephone.</p>
-          ${cta(data.paymentUrl, 'Payer mon abonnement')}`,
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">A la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.</p>
+          ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nVotre plan ${data.planLabel} court jusqu'au ${data.periodEndLabel}. Pour continuer sans coupure, payez ${amount} par Orange Money, MTN MoMo, Moov ou carte.\n\n${data.paymentUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }

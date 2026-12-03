@@ -341,7 +341,7 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "about -15%",
-        "noCommitment": "No credit card. No commitment."
+        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card."
       },
       "priceSuffix": "FCFA/mo",
       "customPrice": "Custom",
@@ -497,11 +497,11 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. Then you pick your plan or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card, or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
-            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
+            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. For 3 days, you can still pay and download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
           },
           "q3": {
             "question": "Can I change plans?",
@@ -513,7 +513,7 @@
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure payment page. Mobile money (Orange Money, Moov) is coming soon."
+            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -655,11 +655,6 @@
         "exchangerate": {
           "name": "ExchangeRate-API",
           "role": "Dollar to CFA franc exchange rate, queried by our servers. No personal data is sent to it.",
-          "country": "Depends on the provider"
-        },
-        "flutterwave": {
-          "name": "Flutterwave",
-          "role": "Subscription payment by mobile money, once this payment method is turned on. It is not active yet.",
           "country": "Depends on the provider"
         },
         "google": {
@@ -1899,7 +1894,7 @@
       "loginTitle": "Your venue is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No credit card required. Cancel anytime.",
+      "signupSubtitle": "No card needed for the trial. At the end of the 14 days, you pay by bank card.",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
@@ -2133,8 +2128,6 @@
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
           "reconcile-payments": "Payment reconciliation (nightly)",
-          "flutterwave-renewals": "Flutterwave renewals (nightly)",
-          "flutterwave-reconcile": "Flutterwave reconciliation (every 6 h)",
           "trial-idle-emails": "Idle trial follow-up (every morning)"
         },
         "running": "Running normally",
@@ -2479,13 +2472,6 @@
       "manageBilling": "Manage billing",
       "planChanged": "Plan updated. Your billing is prorated.",
       "planChangeError": "Could not change the plan. Try again.",
-      "payMobileMoney": "Pay by mobile money or card",
-      "renewMobileMoney": "Renew my subscription",
-      "mobileMoneyHint": "Orange Money, MTN MoMo, Moov or card. You approve on your phone, then come back here.",
-      "mobileMoneyError": "The payment could not start. Try again in a moment.",
-      "mobileMoneyReturnApplied": "Payment received. Your subscription is extended.",
-      "mobileMoneyReturnPending": "Payment is being checked. This page will update by itself.",
-      "mobileMoneyReturnCancelled": "Payment cancelled. Nothing was charged.",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "popularPlan": "Most popular",
@@ -2531,7 +2517,15 @@
       "everythingIn": "Everything in {plan}, plus:",
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
-      "subscribeTo": "Subscribe to {plan}"
+      "subscribeTo": "Subscribe to {plan}",
+      "trialCardNotice": "At the end of the 14 days, you pay by bank card.",
+      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose.",
+      "frozenTrialTitle": "Your trial has ended. Your data is safe.",
+      "frozenTitle": "Your access is paused. Your data is safe.",
+      "frozenBody": "Pick your plan and pay by card: orders start again right away.",
+      "exportLine": "Until {date}, you can also download your orders and your menu.",
+      "exportOrders": "Download my orders (CSV)",
+      "exportMenu": "Download my menu (CSV)"
     },
     "topbar": {
       "mySpaces": "My spaces",
@@ -4087,7 +4081,8 @@
     "choosePlan": "Choose my plan",
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
-    "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again."
+    "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
+    "cardNotice": "At the end of the 14 days, you pay by bank card."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",

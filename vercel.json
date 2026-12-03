@@ -12,14 +12,6 @@
       "schedule": "0 2 * * *"
     },
     {
-      "path": "/api/cron/flutterwave-renewals",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/flutterwave-reconcile",
-      "schedule": "0 */6 * * *"
-    },
-    {
       "path": "/api/cron/reminders",
       "schedule": "* * * * *"
     },
@@ -31,15 +23,30 @@
   "headers": [
     {
       "source": "/_next/static/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/images/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, s-maxage=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, s-maxage=604800"
+        }
+      ]
     },
     {
       "source": "/manifest.json",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
     }
   ]
 }

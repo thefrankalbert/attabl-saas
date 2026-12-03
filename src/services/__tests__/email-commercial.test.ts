@@ -14,7 +14,7 @@ import {
   buildTenthOrderTriggerEmail,
   buildTrialIdleEmail,
   buildTrialEndgameEmail,
-  buildRenewalReminderEmail,
+  buildTrialEndReminderEmail,
   buildLowStockAlertEmail,
   buildPasswordResetEmail,
 } from '../email.templates';
@@ -49,13 +49,10 @@ describe('pied de page des relances commerciales', () => {
         items: [],
         dashboardUrl: 'https://attabl.com',
       }),
-      buildRenewalReminderEmail({
+      buildTrialEndReminderEmail({
         restaurantName: 'R',
-        paymentUrl: 'https://attabl.com/pay',
-        daysLeft: 3,
-        periodEndLabel: '01/12/2026',
-        amount: 15000,
-        planLabel: 'Pro',
+        subscriptionUrl: 'https://attabl.com/sites/r/admin/subscription',
+        daysLeft: 5,
       }),
     ];
     for (const mail of transactionnels) {
@@ -117,13 +114,10 @@ describe('contraste des petits textes (11-12 px) de tous les e-mails', () => {
     buildTrialIdleEmail(base),
     buildTrialEndgameEmail({ ...base, ordersCount: 3, daysLeft: 2 }),
     buildPasswordResetEmail({ resetUrl: 'https://attabl.com/reset' }),
-    buildRenewalReminderEmail({
+    buildTrialEndReminderEmail({
       restaurantName: 'R',
-      paymentUrl: 'https://attabl.com/pay',
-      daysLeft: 3,
-      periodEndLabel: '01/12/2026',
-      amount: 15000,
-      planLabel: 'Pro',
+      subscriptionUrl: 'https://attabl.com/sites/r/admin/subscription',
+      daysLeft: 5,
     }),
   ];
 

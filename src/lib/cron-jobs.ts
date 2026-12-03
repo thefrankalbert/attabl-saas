@@ -7,8 +7,6 @@ export const CRON_JOBS = {
   reminders: '* * * * *',
   'freeze-expired-trials': '0 2 * * *',
   'reconcile-payments': '0 3 * * *',
-  'flutterwave-renewals': '0 2 * * *',
-  'flutterwave-reconcile': '0 */6 * * *',
   'trial-idle-emails': '0 9 * * *',
 } as const;
 
@@ -19,12 +17,10 @@ const MINUTE_MS = 60_000;
 /**
  * Au-dela de ce silence, la tache est consideree comme ne passant plus:
  * l'intervalle prevu plus une marge (10 min pour la tache a la minute, 1 h
- * sinon). ponytail: trois formes reconnues (chaque minute, toutes les N
- * heures, chaque jour); toute autre forme est traitee comme quotidienne.
+ * sinon). ponytail: deux formes reconnues (chaque minute, chaque jour), les
+ * seules de CRON_JOBS; une tache toutes les N heures demanderait un cas de plus.
  */
 export function cronSilenceLimitMs(schedule: string): number {
   if (schedule === '* * * * *') return 10 * MINUTE_MS;
-  const everyHours = /^\d+ \*\/(\d+) \* \* \*$/.exec(schedule);
-  const hours = everyHours ? Number(everyHours[1]) : 24;
-  return (hours + 1) * 60 * MINUTE_MS;
+  return 25 * 60 * MINUTE_MS;
 }

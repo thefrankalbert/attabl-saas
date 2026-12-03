@@ -13,7 +13,6 @@ export type RefusDEtat = { ok: false; status: 404 | 409; error: string };
  *     et un restaurant ferme redevenait abonnable;
  *   - restaurant suspendu par la plateforme (`suspended_at`): le webhook ne leve
  *     pas cette suspension, l'argent serait pris pour un acces qui reste ferme.
- *     Meme regle que la voie Flutterwave (flutterwave-billing.service.ts).
  */
 export function refusDEtat(
   tenant: { suspended_at: string | null; deleted_at: string | null } | null,

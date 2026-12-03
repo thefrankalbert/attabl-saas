@@ -1,0 +1,123 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { csvCell } from '@/lib/utils/csv';
+import { fromMinorUnits } from '@/lib/utils/money';
+import { ServiceError } from './errors';
+
+/**
+ * Export des commandes et de la carte d'un restaurant, en CSV.
+ *
+ * Sert au proprietaire dont l'essai vient d'etre gele (fenetre de 3 jours,
+ * lib/billing/trial-end-window.ts): il repart avec ses donnees meme s'il ne
+ * paie pas. Lecture par le client de SESSION: la RLS reste un filet, chaque
+ * requete filtre aussi par `tenant_id`.
+ */
+
+/** Lignes lues par page (plafond de l'API: 1 000). */
+const PAGE_SIZE = 1000;
+/** Plafond par export: au-dela, le fichier serait inutilisable sur un telephone. */
+const MAX_ROWS = 20_000;
+
+export type ExportKind = 'orders' | 'menu';
+
+interface OrderRow {
+  order_number: string | null;
+  created_at: string;
+  status: string;
+  payment_status: string | null;
+  payment_method: string | null;
+  subtotal: number;
+  tip_amount: number | null;
+  total: number;
+}
+
+interface MenuRow {
+  name: string;
+  description: string | null;
+  price: number;
+  is_available: boolean;
+  category: { name: string } | null;
+}
+
+function toCsv(rows: string[][]): string {
+  // BOM: Excel lit alors les accents en UTF-8.
+  return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\n');
+}
+
+export function createDataExportService(supabase: SupabaseClient) {
+  async function readAll<T>(
+    query: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+  ): Promise<T[]> {
+    const rows: T[] = [];
+    for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+      const { data, error } = await query(from, from + PAGE_SIZE - 1);
+      if (error) throw new ServiceError('Export impossible', 'INTERNAL', error);
+      const page = (data ?? []) as T[];
+      rows.push(...page);
+      if (page.length < PAGE_SIZE) break;
+    }
+    return rows;
+  }
+
+  return {
+    async exportCsv(tenantId: string, kind: ExportKind, currency: string): Promise<string> {
+      // Montants des commandes: unites MINEURES en base.
+      const amount = (minor: number | null) => String(fromMinorUnits(minor ?? 0, currency));
+
+      if (kind === 'orders') {
+        const orders = await readAll<OrderRow>((from, to) =>
+          supabase
+            .from('orders')
+            .select(
+              'order_number, created_at, status, payment_status, payment_method, subtotal, tip_amount, total',
+            )
+            .eq('tenant_id', tenantId)
+            .order('created_at', { ascending: false })
+            .range(from, to),
+        );
+        return toCsv([
+          [
+            'Commande',
+            'Date',
+            'Statut',
+            'Paiement',
+            'Moyen de paiement',
+            `Sous-total (${currency})`,
+            `Pourboire (${currency})`,
+            `Total (${currency})`,
+          ],
+          ...orders.map((o) => [
+            o.order_number ?? '',
+            o.created_at,
+            o.status,
+            o.payment_status ?? '',
+            o.payment_method ?? '',
+            amount(o.subtotal),
+            amount(o.tip_amount),
+            amount(o.total),
+          ]),
+        ]);
+      }
+
+      const items = await readAll<MenuRow>((from, to) =>
+        supabase
+          .from('menu_items')
+          .select('name, description, price, is_available, category:categories(name)')
+          .eq('tenant_id', tenantId)
+          .is('deleted_at', null)
+          .order('name', { ascending: true })
+          .range(from, to),
+      );
+      return toCsv([
+        ['Plat', 'Categorie', 'Description', `Prix (${currency})`, 'Disponible'],
+        ...items.map((i) => [
+          i.name,
+          i.category?.name ?? '',
+          i.description ?? '',
+          // Prix de la carte: unites MAJEURES (les montants des commandes sont mineurs).
+          String(i.price),
+          i.is_available ? 'oui' : 'non',
+        ]),
+      ]);
+    },
+  };
+}

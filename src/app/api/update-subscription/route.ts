@@ -10,7 +10,6 @@ import { updateSubscriptionSchema } from '@/lib/validations/checkout.schema';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
-import { refuseIfPaidByFlutterwave } from '@/lib/billing/flutterwave/guard';
 import { refusDEtat } from '@/lib/billing/tenant-billing-state';
 
 export async function POST(request: Request) {
@@ -87,10 +86,6 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
-
-    // Deja paye par Flutterwave (mobile money, carte): pas de changement de plan Stripe.
-    const refusFlutterwave = await refuseIfPaidByFlutterwave(tenant.id);
-    if (refusFlutterwave) return refusFlutterwave;
 
     // Membership + droit verified above with the session client: the Stripe id
     // is now read with the service role (column not readable by `authenticated`).

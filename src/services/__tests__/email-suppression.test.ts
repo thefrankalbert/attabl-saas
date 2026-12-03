@@ -90,13 +90,10 @@ describe('liste des adresses bloquees', () => {
     );
     const emails = createEmailService({ estBloquee: (e) => suppression.estBloquee(e) });
 
-    const facture = await emails.sendRenewalReminderEmail('MORTE@exemple.com', {
+    const facture = await emails.sendTrialEndReminderEmail('MORTE@exemple.com', {
       restaurantName: 'Le Jardin',
-      paymentUrl: 'https://pay.example/x',
-      daysLeft: 3,
-      periodEndLabel: '01/12/2026',
-      amount: 15000,
-      planLabel: 'Pro',
+      subscriptionUrl: 'https://attabl.com/sites/le-jardin/admin/subscription',
+      daysLeft: 2,
     });
     expect(facture).toEqual({ success: false, error: 'ADDRESS_BLOCKED' });
     expect(envoyer).not.toHaveBeenCalled();

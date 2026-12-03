@@ -23,7 +23,7 @@ import {
   buildTenthOrderTriggerEmail,
   buildTrialIdleEmail,
   buildTrialEndgameEmail,
-  buildRenewalReminderEmail,
+  buildTrialEndReminderEmail,
 } from './email.templates';
 import { buildNewLoginEmail } from './email.template-connexion';
 import type {
@@ -40,7 +40,7 @@ import type {
   SignupFailedEmailData,
   TeamInvitationEmailData,
   LowStockAlertEmailData,
-  RenewalReminderEmailData,
+  TrialEndReminderEmailData,
   MarketingEmailData,
   TrialEndgameEmailData,
   UnsubscribeLinks,
@@ -270,11 +270,11 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       return send(to, subject, html, text, 'cycle_de_vie', data.unsubscribe);
     },
 
-    async sendRenewalReminderEmail(
+    async sendTrialEndReminderEmail(
       to: string,
-      data: RenewalReminderEmailData,
+      data: TrialEndReminderEmailData,
     ): Promise<EmailResult> {
-      const { subject, html, text } = buildRenewalReminderEmail(data);
+      const { subject, html, text } = buildTrialEndReminderEmail(data);
       return send(to, subject, html, text, 'service');
     },
 

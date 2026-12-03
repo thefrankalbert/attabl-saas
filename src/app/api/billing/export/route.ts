@@ -1,0 +1,97 @@
+import { NextResponse } from 'next/server';
+import { headers } from 'next/headers';
+import { isMfaSatisfied, MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
+import { readTenantSlug } from '@/lib/auth/tenant-header';
+import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
+import { meetsRequirement } from '@/lib/permissions';
+import { createClient } from '@/lib/supabase/server';
+import { getTenant } from '@/lib/cache';
+import { logger } from '@/lib/logger';
+import { checkoutLimiter, getClientIp } from '@/lib/rate-limit';
+import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
+import { dataExportQuerySchema } from '@/lib/validations/data-export.schema';
+import { createDataExportService } from '@/services/data-export.service';
+import { ServiceError, serviceErrorToStatus } from '@/services/errors';
+
+/**
+ * GET /api/billing/export?type=orders|menu
+ *
+ * Fin d'essai sans abonnement: le proprietaire telecharge ses commandes et sa
+ * carte en CSV, depuis la page abonnement, pendant les 3 jours qui suivent le
+ * gel (lib/billing/trial-end-window.ts). Hors de cette fenetre: 403.
+ * Tenant tire du sous-domaine (x-tenant-slug injecte par le proxy), jamais du
+ * client; droit `billing.manage` ENTIER (celui qui paie).
+ */
+export async function GET(request: Request) {
+  const { success: allowed } = await checkoutLimiter.check(getClientIp(request));
+  if (!allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests' },
+      { status: 429, headers: { 'Retry-After': '60' } },
+    );
+  }
+
+  const parsed = dataExportQuerySchema.safeParse({
+    type: new URL(request.url).searchParams.get('type'),
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Export inconnu' }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  }
+  if (!(await isMfaSatisfied(supabase, user))) {
+    return NextResponse.json(
+      { error: MFA_REQUIRED_MESSAGE, code: MFA_REQUIRED_CODE },
+      { status: 403 },
+    );
+  }
+
+  const tenantSlug = readTenantSlug(await headers()).slug;
+  const tenant = tenantSlug ? await getTenant(tenantSlug) : null;
+  if (!tenant) {
+    return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+  }
+  const member = await resolveLiveMember(supabase, user.id, tenant.id);
+  if (!member) {
+    return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
+  }
+  if (!meetsRequirement(member.levels, 'billing.manage')) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  if (!trialExportOpenUntil(tenant)) {
+    return NextResponse.json({ error: "L'export n'est pas ouvert" }, { status: 403 });
+  }
+
+  try {
+    const csv = await createDataExportService(supabase).exportCsv(
+      tenant.id,
+      parsed.data.type,
+      tenant.currency || 'XAF',
+    );
+    const filename = `${tenant.slug}-${parsed.data.type === 'orders' ? 'commandes' : 'carte'}.csv`;
+    return new NextResponse(csv, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Cache-Control': 'no-store',
+      },
+    });
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      logger.error('Data export failed', error, { tenantId: tenant.id });
+      return NextResponse.json(
+        { error: 'Export impossible' },
+        { status: serviceErrorToStatus(error.code) },
+      );
+    }
+    logger.error('Data export failed', error, { tenantId: tenant.id });
+    return NextResponse.json({ error: 'Export impossible' }, { status: 500 });
+  }
+}

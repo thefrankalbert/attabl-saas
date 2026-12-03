@@ -78,7 +78,7 @@ async function prepareMarketingEmail(
 }
 
 /** Reserve le creneau de l'evenement; `false` si deja pris ou en erreur. */
-async function claimEvent(
+export async function claimEvent(
   supabase: SupabaseClient,
   tenantId: string,
   eventKey: string,

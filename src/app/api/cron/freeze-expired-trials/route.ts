@@ -9,6 +9,7 @@ import {
   updateTolerantToMissingFreezeReason,
   type FreezeReason,
 } from '@/lib/billing/freeze-reason';
+import { TRIAL_FREEZE_DELAY_HOURS } from '@/lib/billing/trial-end-window';
 import { createRetentionService } from '@/services/retention.service';
 
 /**
@@ -37,17 +38,16 @@ const PAST_DUE_GRACE_DAYS = 15;
 /** Plafond de gels d'impayes par execution (voir le commentaire au point d'appel). */
 const MAX_PAST_DUE_FREEZES_PER_RUN = 25;
 
-/**
- * Delai minimal entre `trial_ends_at` et le gel d'un essai expire.
- *
- * Decision produit du 2026-11-09: la cuisine doit pouvoir FINIR les commandes
- * passees avant la fin de l'essai. Le gel met `is_active = false`, et le proxy
- * (fichier protege) ferme alors toutes les pages admin, cuisine comprise. On
- * ne gele donc qu'un essai fini depuis plus de 12 h: la cuisine a toujours au
- * moins cette fenetre. La prise de NOUVELLES commandes, elle, est refusee des
- * `trial_ends_at` par `tenantLockReason`, gel ou pas.
- */
-const TRIAL_FREEZE_DELAY_HOURS = 12;
+// Delai minimal entre `trial_ends_at` et le gel d'un essai expire
+// (TRIAL_FREEZE_DELAY_HOURS, lib/billing/trial-end-window.ts).
+//
+// Decision produit du 2026-11-09: la cuisine doit pouvoir FINIR les commandes
+// passees avant la fin de l'essai. Le gel met `is_active = false`, et le proxy
+// (fichier protege) ferme alors toutes les pages admin, cuisine comprise. On
+// ne gele donc qu'un essai fini depuis plus de 12 h: la cuisine a toujours au
+// moins cette fenetre. La prise de NOUVELLES commandes, elle, est refusee des
+// `trial_ends_at` par `tenantLockReason`, gel ou pas. La fenetre d'export qui
+// suit le gel se calcule sur ce meme delai.
 
 export async function GET(request: Request) {
   // L'horaire doit rester identique a celui de vercel.json.
@@ -199,8 +199,7 @@ async function executer(request: Request): Promise<Response> {
     // troisieme entree dans vercel.json ferait echouer le deploiement. Plutot
     // qu'un fichier de plus qui ne tournerait jamais, la purge s'accroche au
     // passage de 02h00. Le projet est passe en Pro (verifie le 2026-11-15) et
-    // la limite de DEUX taches ne s'applique plus: les rappels Flutterwave ont
-    // deja leur propre ligne (`flutterwave-renewals`). La purge reste ici, sans
+    // la limite de DEUX taches ne s'applique plus. La purge reste ici, sans
     // changement de comportement: lui donner sa propre ligne est un lot a part.
     //
     // Elle ne doit JAMAIS faire echouer le gel: ce sont deux obligations

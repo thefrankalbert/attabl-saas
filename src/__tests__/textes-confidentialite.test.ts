@@ -32,10 +32,11 @@ describe.each(Object.entries(LANGS))('fenetre de confidentialite (%s)', (_lang, 
 describe.each(Object.entries(LANGS))('politique /privacy (%s)', (_lang, m) => {
   const p = m.marketing.privacy;
 
-  it('liste les prestataires reels ajoutes', () => {
+  it('liste les prestataires reels ajoutes, et plus Flutterwave (abonnements par Stripe seul)', () => {
     expect(Object.keys(p.processors)).toEqual(
-      expect.arrayContaining(['anthropic', 'exchangerate', 'flutterwave']),
+      expect.arrayContaining(['anthropic', 'exchangerate']),
     );
+    expect(Object.keys(p.processors)).not.toContain('flutterwave');
   });
 
   it("ne parle plus d'une relecture de session ni d'une lettre d'information", () => {
