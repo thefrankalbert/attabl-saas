@@ -8,8 +8,8 @@ function hrefOf(html: string): string | undefined {
 
 describe('liens des boutons d e-mail (B43)', () => {
   it('un %XX deja present dans le lien n est pas encode une seconde fois', () => {
-    const href = hrefOf(cta('https://checkout.flutterwave.com/pay/ab%2Fc?x=1&y=2', 'Payer'));
-    expect(href).toBe('https://checkout.flutterwave.com/pay/ab%2Fc?x=1&amp;y=2');
+    const href = hrefOf(cta('https://checkout.stripe.com/pay/ab%2Fc?x=1&y=2', 'Payer'));
+    expect(href).toBe('https://checkout.stripe.com/pay/ab%2Fc?x=1&amp;y=2');
     expect(href).not.toContain('%25');
   });
 

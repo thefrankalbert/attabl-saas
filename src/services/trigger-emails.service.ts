@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createEmailService, isEmailDeliveryConfigured } from './email.service';
 import { createEmailUnsubscribeService } from './email-unsubscribe.service';
-import { getTrialDaysRemaining } from '@/lib/plans/features';
 import { logger } from '@/lib/logger';
 import {
   buildUnsubscribeLinks,
@@ -14,11 +13,6 @@ type ActivationEvents = Record<string, string>;
 
 interface OrderTriggerParams {
   ordersCount: number;
-  activationEvents: ActivationEvents;
-}
-
-interface TrialTriggerParams {
-  trialEndsAt: string | null | undefined;
   activationEvents: ActivationEvents;
 }
 
@@ -78,7 +72,7 @@ async function prepareMarketingEmail(
 }
 
 /** Reserve le creneau de l'evenement; `false` si deja pris ou en erreur. */
-async function claimEvent(
+export async function claimEvent(
   supabase: SupabaseClient,
   tenantId: string,
   eventKey: string,
@@ -126,25 +120,6 @@ export async function claimAndSendOrderEmail(
       ? await svc.sendFirstOrderTriggerEmail(adminEmail, data)
       : await svc.sendTenthOrderTriggerEmail(adminEmail, data);
   if (!result.success) logger.warn('Order trigger email failed to send', { tenantId, key });
-}
-
-/**
- * Pure computation: returns the event key that WOULD fire for trial triggers
- * evaluated during a visit (fin d'essai proche). The send itself (claim
- * included) is claimAndSendTrialEmail.
- *
- * B104: la relance d'inactivite n'est PLUS calculee ici. Calculee pendant une
- * visite, elle partait a une personne justement en train d'utiliser
- * l'application (un nouvel inscrit, `last_active_at` nul, la recevait des sa
- * premiere visite), et jamais a un vrai inactif, qui ne revient pas. Elle part
- * de la tache planifiee `trial-idle-emails` (sendTrialIdleEmails).
- */
-export function determineTrialEventKey(params: TrialTriggerParams): string | null {
-  const { trialEndsAt, activationEvents } = params;
-  const daysLeft = getTrialDaysRemaining(trialEndsAt ?? null);
-  if (daysLeft <= 3 && daysLeft > 0 && !activationEvents.endgame_email_sent)
-    return 'endgame_email_sent';
-  return null;
 }
 
 /** Silence au-dela duquel un essai est dit inactif. */
@@ -308,31 +283,4 @@ export async function sendTrialIdleEmails(
     if (rows.length < TRIAL_IDLE_MAX_PER_RUN) break;
   }
   return { candidates, sent, unsubscribed };
-}
-
-/**
- * Fin d'essai proche: verifie l'adresse, reserve le creneau, puis envoie.
- */
-export async function claimAndSendTrialEmail(
-  supabase: SupabaseClient,
-  key: string,
-  target: MarketingTarget & { trialEndsAt: string | null | undefined; ordersCount?: number },
-): Promise<void> {
-  if (key !== 'endgame_email_sent') return;
-  const { tenantId, adminEmail, restaurantName, dashboardUrl, trialEndsAt } = target;
-  const unsubscribe = await prepareMarketingEmail(supabase, adminEmail, {
-    tenantId,
-    eventKey: key,
-  });
-  if (!unsubscribe || !(await claimEvent(supabase, tenantId, key))) return;
-
-  const daysLeft = getTrialDaysRemaining(trialEndsAt ?? null);
-  const result = await createEmailService().sendTrialEndgameEmail(adminEmail, {
-    restaurantName,
-    dashboardUrl,
-    ordersCount: target.ordersCount ?? 0,
-    daysLeft,
-    unsubscribe,
-  });
-  if (!result.success) logger.warn('Trial endgame trigger email failed to send', { tenantId });
 }

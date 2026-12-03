@@ -13,8 +13,7 @@ import {
   buildFirstOrderTriggerEmail,
   buildTenthOrderTriggerEmail,
   buildTrialIdleEmail,
-  buildTrialEndgameEmail,
-  buildRenewalReminderEmail,
+  buildTrialEndReminderEmail,
   buildLowStockAlertEmail,
   buildPasswordResetEmail,
 } from '../email.templates';
@@ -30,7 +29,6 @@ describe('pied de page des relances commerciales', () => {
     premiere: buildFirstOrderTriggerEmail(base),
     dixieme: buildTenthOrderTriggerEmail(base),
     inactivite: buildTrialIdleEmail(base),
-    finEssai: buildTrialEndgameEmail({ ...base, ordersCount: 3, daysLeft: 2 }),
   };
 
   it.each(Object.entries(commerciales))('%s: lien visible dans le HTML et le texte', (_, mail) => {
@@ -49,13 +47,10 @@ describe('pied de page des relances commerciales', () => {
         items: [],
         dashboardUrl: 'https://attabl.com',
       }),
-      buildRenewalReminderEmail({
+      buildTrialEndReminderEmail({
         restaurantName: 'R',
-        paymentUrl: 'https://attabl.com/pay',
-        daysLeft: 3,
-        periodEndLabel: '01/12/2026',
-        amount: 15000,
-        planLabel: 'Pro',
+        subscriptionUrl: 'https://attabl.com/sites/r/admin/subscription',
+        daysLeft: 5,
       }),
     ];
     for (const mail of transactionnels) {
@@ -81,13 +76,12 @@ describe('en-tetes RFC 8058', () => {
     'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
   };
 
-  it('les quatre relances commerciales portent List-Unsubscribe et One-Click', async () => {
+  it('les trois relances commerciales portent List-Unsubscribe et One-Click', async () => {
     const svc = createEmailService();
     await svc.sendFirstOrderTriggerEmail('p@x.test', base);
     await svc.sendTenthOrderTriggerEmail('p@x.test', base);
     await svc.sendTrialIdleEmail('p@x.test', base);
-    await svc.sendTrialEndgameEmail('p@x.test', { ...base, ordersCount: 0, daysLeft: 1 });
-    expect(sendMock).toHaveBeenCalledTimes(4);
+    expect(sendMock).toHaveBeenCalledTimes(3);
     for (const [arg] of sendMock.mock.calls) expect(arg.headers).toEqual(ENTETES);
   });
 
@@ -115,15 +109,11 @@ describe('contraste des petits textes (11-12 px) de tous les e-mails', () => {
   const tous = [
     buildFirstOrderTriggerEmail(base),
     buildTrialIdleEmail(base),
-    buildTrialEndgameEmail({ ...base, ordersCount: 3, daysLeft: 2 }),
     buildPasswordResetEmail({ resetUrl: 'https://attabl.com/reset' }),
-    buildRenewalReminderEmail({
+    buildTrialEndReminderEmail({
       restaurantName: 'R',
-      paymentUrl: 'https://attabl.com/pay',
-      daysLeft: 3,
-      periodEndLabel: '01/12/2026',
-      amount: 15000,
-      planLabel: 'Pro',
+      subscriptionUrl: 'https://attabl.com/sites/r/admin/subscription',
+      daysLeft: 5,
     }),
   ];
 

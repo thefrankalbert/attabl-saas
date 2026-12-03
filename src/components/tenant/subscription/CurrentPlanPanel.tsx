@@ -31,11 +31,7 @@ interface CurrentPlanPanelProps {
   trialDaysLeft?: number | null;
   billingInterval: BillingInterval;
   hasSubscription: boolean;
-  /**
-   * Le prestataire d'encaissement actif heberge-t-il une page de gestion ?
-   * Stripe oui, un agregateur mobile money non (voir `lib/billing/provider`).
-   * Sans cette garde, le bouton menerait a une route qui ne peut rien rendre.
-   */
+  /** Le portail Stripe (carte, factures) n'est ouvert qu'a celui qui paie. */
   canOpenPortal: boolean;
   isBillingLoading: boolean;
   onManageBilling: () => void;
@@ -122,6 +118,11 @@ export function CurrentPlanPanel({
           {trialDaysLeft !== null && (
             <p className="mt-1 text-sm font-medium text-status-warning">
               {t('subscription.trialDaysLeft', { count: trialDaysLeft })}
+            </p>
+          )}
+          {status === 'trial' && (
+            <p className="mt-1 text-sm text-app-text-secondary">
+              {t('subscription.trialCardNotice')}
             </p>
           )}
         </div>

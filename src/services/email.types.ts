@@ -15,6 +15,8 @@ export type { UnsubscribeLinks };
 export interface EmailResult {
   success: boolean;
   error?: string;
+  /** Le prestataire a rendu un refus net: rien n'est parti (ni delai ni coupure, ou l'envoi a pu aboutir). */
+  refused?: boolean;
 }
 export interface WelcomeEmailData {
   confirmationUrl: string;
@@ -70,21 +72,15 @@ export interface MarketingEmailData {
   unsubscribe: UnsubscribeLinks;
 }
 
-export interface TrialEndgameEmailData extends MarketingEmailData {
-  ordersCount: number;
-  daysLeft: number;
-}
-
-export interface RenewalReminderEmailData {
+/**
+ * Rappel de fin d'essai (J-5, J-2): avis de service, pas une relance
+ * commerciale. Il dit quand l'acces s'arrete et comment payer.
+ */
+export interface TrialEndReminderEmailData {
   restaurantName: string;
-  /** Lien de paiement Flutterwave, valable pour cette echeance. */
-  paymentUrl: string;
+  /** Page abonnement du restaurant, ou l'on choisit un plan et paie par carte. */
+  subscriptionUrl: string;
   daysLeft: number;
-  /** Date de fin de periode, deja formatee (JJ/MM/AAAA). */
-  periodEndLabel: string;
-  /** Montant en unites entieres (XOF/XAF n'ont pas de decimales). */
-  amount: number;
-  planLabel: string;
 }
 
 /** Alerte de connexion depuis un appareil inconnu (audit Q19). */
@@ -120,7 +116,6 @@ export interface EmailService {
   sendFirstOrderTriggerEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTenthOrderTriggerEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTrialIdleEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
-  sendRenewalReminderEmail(to: string, data: RenewalReminderEmailData): Promise<EmailResult>;
-  sendTrialEndgameEmail(to: string, data: TrialEndgameEmailData): Promise<EmailResult>;
+  sendTrialEndReminderEmail(to: string, data: TrialEndReminderEmailData): Promise<EmailResult>;
   sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult>;
 }

@@ -355,6 +355,10 @@ export const menuSearchLimiter = createLimiter('menu-search', Ratelimit.slidingW
  * in production to prevent unbounded checkout sessions during an outage. */
 export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(5, '10 m'), true);
 
+/** Export des donnees (CSV, fin d'essai): 10 requests / 10 minutes per IP.
+ * Compartiment separe de `checkout`: un export ne doit pas empecher de payer. */
+export const dataExportLimiter = createLimiter('data-export', Ratelimit.slidingWindow(10, '10 m'));
+
 /** Verify checkout: 10 requests / minute per IP */
 export const verifyCheckoutLimiter = createLimiter(
   'verify-checkout',

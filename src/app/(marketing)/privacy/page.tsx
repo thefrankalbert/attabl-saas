@@ -17,7 +17,6 @@ const PROCESSOR_IDS = [
   'push',
   'anthropic',
   'exchangerate',
-  'flutterwave',
 ] as const;
 
 const COOKIE_KEYS = [
