@@ -18,18 +18,15 @@
 -- (private.tenants_lecture_argent, tenants_caisse, tenants_salle,
 -- mes_lignes_membre, mes_tables_servies, journees_caisse, journee_caisse_min),
 -- et les vues de cuisine appellent tenants_avec_droit. Meme exigence : une
--- evaluation par requete, avec le meme genre de temoin. L2-B est un fichier
--- differe que la suite n'applique pas : CE FICHIER L'INCLUT
--- (appliquer_lot2_b.sql) dans sa transaction, le rollback final l'efface. Les
--- assertions du lot 1 ne lisent aucune table touchee par L2-B.
+-- evaluation par requete, avec le meme genre de temoin. L2-B est une migration
+-- rejouee par la suite. Les assertions du lot 1 ne lisent aucune table touchee par L2-B.
 --
 -- Execution: scripts/run-pgtap.sh, ou psql "$LOCAL_DB" -f ce fichier depuis la
--- racine du depot (l'inclusion de L2-B lit un chemin relatif).
+-- racine du depot.
 
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-\ir ../appliquer_lot2_b.sql
 
 select plan(30);
 
