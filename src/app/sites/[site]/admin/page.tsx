@@ -7,6 +7,7 @@ import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
+import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 import TenantNotFound from '@/components/admin/TenantNotFound';
@@ -346,6 +347,41 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     initialChannelBuckets = { week: [], month: [], quarter: [] };
   }
 
+  // "Premiers pas": trois comptages, lus seulement par qui voit tout (L1, sans
+  // quoi la RLS donnerait des zeros trompeurs). Un echec masque simplement le bloc.
+  let firstSteps: FirstStepsState | undefined;
+  if (canSeeRevenue) {
+    try {
+      const [guestRes, teamRes, paidRes] = await Promise.all([
+        supabase
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenant.id)
+          .is('cashier_id', null)
+          .is('server_id', null),
+        supabase
+          .from('admin_users')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenant.id)
+          .is('deleted_at', null),
+        supabase
+          .from('orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('tenant_id', tenant.id)
+          .eq('payment_status', 'paid'),
+      ]);
+      if (!guestRes.error && !teamRes.error && !paidRes.error) {
+        firstSteps = {
+          qr: (guestRes.count ?? 0) > 0,
+          team: (teamRes.count ?? 0) > 1,
+          sale: (paidRes.count ?? 0) > 0,
+        };
+      }
+    } catch (err) {
+      logger.warn('Admin dashboard first steps read failed', { tenantId: tenant.id, err });
+    }
+  }
+
   return (
     <div className="flex-1 min-h-0">
       <AdminSrTitle label={tTitle('navDashboard')} />
@@ -362,6 +398,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         currency={tenant.currency}
         timeZone={resolveTenantTimezone(tenant)}
         establishmentType={tenant.establishment_type ?? 'restaurant'}
+        firstSteps={firstSteps}
       />
     </div>
   );

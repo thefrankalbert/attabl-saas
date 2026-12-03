@@ -313,6 +313,8 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionListOrderNotes',
       'actionListHouseAccounts',
       'actionGetMfaStatus',
+      // Export CSV de la carte et des commandes: lecture, permis restaurant gele (CGU art. 5).
+      'actionExportData',
     ]);
     // Retirer ou desactiver un membre reste permis restaurant coupe (securite).
     // Couper un rappel pour soi: etat personnel, comme "lu" (notifications.ts).

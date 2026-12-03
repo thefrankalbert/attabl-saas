@@ -98,7 +98,7 @@ export const featureCategories: { key: CategoryKey; features: FeatureRow[] }[] =
       },
       {
         labelKey: 'staff',
-        starter: { kind: 'text', value: '3' },
+        starter: { kind: 'text', value: '5' },
         pro: { kind: 'text', value: '15' },
         business: { kind: 'unlimited' },
         enterprise: { kind: 'unlimited' },

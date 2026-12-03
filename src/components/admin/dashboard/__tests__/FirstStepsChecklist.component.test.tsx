@@ -1,0 +1,49 @@
+// @vitest-environment happy-dom
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+import { render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import fr from '@/messages/fr-FR.json';
+import { FirstStepsChecklist, type FirstStepsState } from '../FirstStepsChecklist';
+
+function wrap(state: FirstStepsState) {
+  return render(
+    <NextIntlClientProvider locale="fr-FR" messages={fr}>
+      <FirstStepsChecklist state={state} adminBase="/sites/demo/admin" />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe('FirstStepsChecklist', () => {
+  it('coche d apres les donnees: seule la vente reste a faire', () => {
+    wrap({ qr: true, team: true, sale: false });
+    expect(screen.getAllByText('Fait')).toHaveLength(2);
+    expect(screen.getAllByText('À faire')).toHaveLength(1);
+  });
+
+  it('chaque geste mene a son ecran, et l aide ouvre WhatsApp', () => {
+    wrap({ qr: false, team: false, sale: false });
+    expect(screen.getByRole('link', { name: /Imprimer vos QR codes/ })).toHaveAttribute(
+      'href',
+      '/sites/demo/admin/qr-codes',
+    );
+    expect(screen.getByRole('link', { name: /Ajouter votre équipe/ })).toHaveAttribute(
+      'href',
+      '/sites/demo/admin/users',
+    );
+    expect(screen.getByRole('link', { name: /première vente test/ })).toHaveAttribute(
+      'href',
+      '/sites/demo/admin/pos',
+    );
+    expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('wa.me/22665565411'),
+    );
+  });
+
+  it('temoin negatif: les trois gestes faits, le bloc disparait', () => {
+    const { container } = wrap({ qr: true, team: true, sale: true });
+    expect(container).toBeEmptyDOMElement();
+  });
+});
