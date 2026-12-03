@@ -1,9 +1,10 @@
 -- ===========================================================================
--- MIGRATION DIFFEREE (lot 2, L2-B). NE PAS DEPLACER dans supabase/migrations/
--- avant que ses prealables soient tous remplis. Ce dossier n'est lu par AUCUN
--- outil de migration. Le nom du fichier recoit son horodatage le jour ou il
--- est deplace. Les tests pgTAP `lot2_*` l'appliquent eux-memes dans leur
--- transaction (supabase/tests/appliquer_lot2_b.sql) tant qu'il est ici.
+-- MIGRATION DATEE (lot 2, L2-B). Elle etait differee ; elle est maintenant
+-- dans supabase/migrations/ avec son horodatage et rejouee par la suite pgTAP
+-- (scripts/run-pgtap.sh). Elle ne s'applique en production qu'APRES le critere
+-- des 72 heures (conception E.4), hors service, par
+-- scripts/appliquer-migrations-ciblees.sh --confirmer, avec l'accord ecrit du
+-- proprietaire. Jamais avant le code du lot 2 servi.
 -- ===========================================================================
 --
 -- Lot 2 des roles du personnel, L2-B : RETRAIT d'acces. Ferme en base les

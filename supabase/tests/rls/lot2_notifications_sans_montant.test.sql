@@ -11,9 +11,8 @@
 --
 -- COMMENT. Le test REJOUE le bloc de nettoyage tel qu'il est ecrit dans L2-B
 -- (entre ses marques @nettoyage-notifications), sur des lignes inserees ici.
--- Il ne depend donc pas du moment ou L2-B est appliquee : le fichier est lu
--- dans supabase/migrations-differees/ tant qu'il y attend, puis dans
--- supabase/migrations/ une fois deplace (nom en *_lot2_b_fermeture_lectures_argent.sql).
+-- Le fichier est lu dans supabase/migrations/
+-- (nom en *_lot2_b_fermeture_lectures_argent.sql).
 --
 -- TEMOINS. Une notification personnelle (user_id renseigne) avec le meme
 -- titre et le meme corps, et une notification commune d'un autre titre avec un
@@ -42,13 +41,13 @@ create temp table lot2_avant as
 select count(*) as n from public.notifications
  where user_id is null and title like 'Nouvelle commande%' and body like '%FCFA%';
 
-\set l2b_fichier `ls supabase/migrations-differees/A_DATER_lot2_b_fermeture_lectures_argent.sql supabase/migrations/*_lot2_b_fermeture_lectures_argent.sql 2>/dev/null | head -1`
-\set nettoyage `sed -n '/@nettoyage-notifications:debut/,/@nettoyage-notifications:fin/p' "$(ls supabase/migrations-differees/A_DATER_lot2_b_fermeture_lectures_argent.sql supabase/migrations/*_lot2_b_fermeture_lectures_argent.sql 2>/dev/null | head -1)"`
+\set l2b_fichier `ls supabase/migrations/*_lot2_b_fermeture_lectures_argent.sql`
+\set nettoyage `sed -n '/@nettoyage-notifications:debut/,/@nettoyage-notifications:fin/p' supabase/migrations/*_lot2_b_fermeture_lectures_argent.sql`
 :nettoyage
 
 select plan(8);
 
-select isnt(:'l2b_fichier'::text, ''::text, 'le fichier de L2-B est trouve (differe ou deplace)');
+select isnt(:'l2b_fichier'::text, ''::text, 'le fichier de L2-B est trouve (migration datee)');
 select is((select n from lot2_avant), 2::bigint,
   'temoin : avant le nettoyage, deux notifications communes "Nouvelle commande" portaient un montant');
 select is((select count(*) from public.notifications

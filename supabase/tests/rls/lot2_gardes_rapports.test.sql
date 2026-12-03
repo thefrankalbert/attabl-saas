@@ -12,7 +12,7 @@
 -- CE QU'IL PROUVE.
 --   1. 14 fonctions x 11 postes : autorise ('ok') ou 42501, rien d'autre.
 --      `get_house_account_balances` et `get_staff_stock_report` recoivent leur
---      garde dans L2-B : ce fichier l'applique (appliquer_lot2_b.sql).
+--      garde dans L2-B.
 --   2. Chef : chaque colonne en monnaie des 4 fonctions de carte est NULL,
 --      quantites et pourcentages exacts sur des donnees connues ; aucune ligne
 --      de total.
@@ -35,7 +35,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-\ir ../appliquer_lot2_b.sql
 \ir ../lot2_jeu_commun.sql
 
 select plan(198);

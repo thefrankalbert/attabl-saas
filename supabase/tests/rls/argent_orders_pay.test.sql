@@ -93,6 +93,11 @@ values ('f6300000-0000-4000-8000-000000000001', 'f5555555-5555-4555-8555-5555555
         'f6000000-0000-4000-8000-000000000001', 'f6200000-0000-4000-8000-000000000001',
         1, 5000, 'Poulet DG');
 
+create temp table pay_k as
+select o.id, o.kitchen_id from public.orders o
+ where o.id = 'f6000000-0000-4000-8000-000000000002';
+grant select on pay_k to authenticated;
+
 set local role authenticated;
 
 -- ===========================================================================
@@ -159,13 +164,15 @@ set local role authenticated;
 -- ===========================================================================
 set local request.jwt.claims = '{"sub":"f2222222-2222-2222-2222-222222222222"}';
 
+-- Depuis L2-B le chef ecrit le statut par la vue de cuisine (son id est le
+-- kitchen_id de la commande) et ne lit plus orders.
 select lives_ok(
-  $$update public.orders set status = 'ready'
-    where id = 'f6000000-0000-4000-8000-000000000002'$$,
+  $$update public.kitchen_orders set status = 'ready'
+    where id = (select kitchen_id from pay_k)$$,
   'chef: fait avancer une commande'
 );
 select is(
-  (select status from public.orders where id = 'f6000000-0000-4000-8000-000000000002'),
+  (select status from public.kitchen_orders where id = (select kitchen_id from pay_k)),
   'ready',
   'chef: la commande a REELLEMENT avance'
 );
@@ -177,19 +184,21 @@ select throws_ok(
   null,
   'chef: n encaisse PAS (le chemin mesure avant correction)'
 );
-select throws_ok(
-  $$update public.orders set tip_amount = 500
-    where id = 'f6000000-0000-4000-8000-000000000002'$$,
-  '42501',
-  null,
-  'chef: ne pose PAS de pourboire'
+-- Ecriture directe : depuis L2-B le chef ne voit plus la ligne, 0 ligne touchee.
+update public.orders set tip_amount = 500
+ where id = 'f6000000-0000-4000-8000-000000000002';
+reset role;
+select ok(
+  (select coalesce(tip_amount, 0) <> 500 from public.orders where id = 'f6000000-0000-4000-8000-000000000002'),
+  'chef: ne pose PAS de pourboire (API directe, relu)'
 );
+set local role authenticated;
 select throws_ok(
-  $$update public.orders set status = 'cancelled'
-    where id = 'f6000000-0000-4000-8000-000000000002'$$,
+  $$update public.kitchen_orders set status = 'cancelled'
+    where id = (select kitchen_id from pay_k)$$,
   '42501',
   null,
-  'chef: n annule PAS une commande'
+  'chef: n annule PAS une commande (par la vue de cuisine)'
 );
 
 delete from public.order_items where id = 'f6300000-0000-4000-8000-000000000001';
@@ -445,20 +454,24 @@ select throws_ok(
   null,
   'chef: n ajoute PAS d article a une commande payee (API directe)'
 );
-select throws_ok(
-  $$update public.order_items set quantity = 9
-    where id = 'f6300000-0000-4000-8000-000000000001'$$,
-  '42501',
-  null,
-  'chef: ne reecrit PAS la quantite d un article'
+-- Ecritures directes : depuis L2-B le chef ne voit plus les lignes, 0 ligne
+-- touchee. Le refus se prouve par la relecture hors du role.
+update public.order_items set quantity = 9
+ where id = 'f6300000-0000-4000-8000-000000000001';
+update public.orders set session_id = null
+ where id = 'f6000000-0000-4000-8000-000000000003';
+reset role;
+select is(
+  (select quantity::int from public.order_items where id = 'f6300000-0000-4000-8000-000000000001'),
+  1,
+  'chef: ne reecrit PAS la quantite d un article (API directe, relu)'
 );
-select throws_ok(
-  $$update public.orders set session_id = null
-    where id = 'f6000000-0000-4000-8000-000000000003'$$,
-  '42501',
-  null,
-  'chef: ne sort PAS une commande impayee de la note de sa table'
+select is(
+  (select session_id from public.orders where id = 'f6000000-0000-4000-8000-000000000003'),
+  'f6500000-0000-4000-8000-000000000001'::uuid,
+  'chef: ne sort PAS une commande impayee de la note de sa table (API directe, relu)'
 );
+set local role authenticated;
 
 -- Depuis 20261124100200 (constat B150), le caissier non plus n'ajoute plus
 -- d'article par l'API directe (plus aucune politique INSERT sur order_items).
