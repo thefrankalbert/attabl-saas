@@ -67,38 +67,6 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
   }
 
   /**
-   * Undo a payment flip whose ledger row could not be written: back to unpaid,
-   * so the order shows again in "A encaisser" instead of being 'paid' with no
-   * money in the takings. Scoped to the `paid_at` THIS flip wrote, so it never
-   * undoes a concurrent settlement that did book its money. Only the POS
-   * route uses it, with the service role (the guard trigger lets that role
-   * through); markPaid no longer needs it, its flip and ledger row share one
-   * transaction. A revert that fails or matches nothing leaves a paid order
-   * without its ledger row: logged as an error to be fixed by hand.
-   */
-  async function revertPaidFlip(orderId: string, tenantId: string, paidAt: string): Promise<void> {
-    const { data, error } = await supabase
-      .from('orders')
-      .update({
-        payment_status: 'pending',
-        payment_method: null,
-        paid_at: null,
-      })
-      .eq('id', orderId)
-      .eq('tenant_id', tenantId)
-      .eq('payment_status', 'paid')
-      .eq('paid_at', paidAt)
-      .select('id');
-    if (error || !Array.isArray(data) || data.length === 0) {
-      logger.error('Payment undo failed: order paid WITHOUT ledger row', {
-        orderId,
-        tenantId,
-        error,
-      });
-    }
-  }
-
-  /**
    * "Liberer la table" (Service screen): closes the table's open session when
    * nothing on it is still owed, served or not - the staff knows the guests
    * left. Refused while money is due: closing would hide an unpaid bill.
@@ -173,12 +141,10 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
     releaseTableSession,
     releaseStaleSessions,
 
-    /** Undo a paid flip whose ledger insert failed (also used by the POS route). */
-    revertPaidFlip,
-
     /**
-     * Public wrapper so non-markPaid settle paths (the POS route's
-     * applyPosPayment) can also close a fully-settled table session (audit C1).
+     * Public wrapper so other settle paths (comp, kitchen "served") can close a
+     * fully-settled table session (audit C1). Tenders close it inside
+     * record_tender.
      */
     closeSessionIfFullySettled,
 

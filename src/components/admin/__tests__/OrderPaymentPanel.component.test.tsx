@@ -32,6 +32,7 @@ const summary: PaymentSummary = {
   ],
 };
 
+vi.mock('@/app/actions/comp-cancel', () => ({ actionCancelComp: vi.fn() }));
 vi.mock('@/app/actions/orders', () => ({
   actionGetPaymentSummary: vi.fn(async () => ({ summary })),
   actionRecordTender: vi.fn(),

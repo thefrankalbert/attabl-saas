@@ -82,7 +82,7 @@ select is(
     'enabled_payment_methods', 'establishment_details', 'establishment_type',
     'idle_timeout_minutes', 'logo_url', 'name', 'notification_sound_id',
     'onboarding_completed', 'onboarding_completed_at', 'opening_hours', 'phone',
-    'primary_color', 'screen_lock_mode', 'secondary_color', 'service_charge_rate',
+    'primary_color', 'qr_orders_require_validation', 'screen_lock_mode', 'secondary_color', 'service_charge_rate',
     -- lot 2 des roles : debut de la journee de service et fuseau, meme regime que `country`
     'service_day_start_hour', 'supported_currencies', 'table_count', 'tax_rate', 'timezone',
     'updated_at'

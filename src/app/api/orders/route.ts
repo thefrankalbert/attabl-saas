@@ -6,8 +6,10 @@ import { logger } from '@/lib/logger';
 import { createOrderSchema } from '@/lib/validations/order.schema';
 import {
   orderLimiter,
+  orderIpLimiter,
   untrustedOrderLimiter,
   couponClaimLimiter,
+  couponClaimIpLimiter,
   getClientIp,
 } from '@/lib/rate-limit';
 import { createOrderService } from '@/services/order.service';
@@ -25,7 +27,14 @@ import {
   scheduleTriggerEmails,
 } from './route.helpers';
 import { scheduleDestock } from './schedule-destock';
-import { checkDineInTable } from '@/services/order/dine-in-table';
+import { checkDineInTable, type DineInTableProblem } from '@/services/order/dine-in-table';
+
+const TABLE_PROBLEM_MESSAGE: Record<DineInTableProblem, string> = {
+  TABLE_REQUIRED: 'tableRequired',
+  UNKNOWN_TABLE: 'unknownTable',
+  TABLE_TOKEN_INVALID: 'tableTokenInvalid',
+  TABLE_TOKEN_UNAVAILABLE: 'tableTokenUnavailable',
+};
 
 export async function POST(request: Request) {
   let t: (key: string) => string;
@@ -47,15 +56,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('tenantNotIdentified') }, { status: 400 });
     }
 
-    // 1. ORDER-SPAM. Le compartiment est desormais indexe par (IP, tenant) et
-    // non par IP seule. Deux consequences, toutes deux voulues:
-    //  - un attaquant ne peut plus vider le budget d'un code promo d'un tenant
-    //    donne en noyant l'endpoint depuis une seule adresse;
-    //  - un restaurant en coup de feu ne consomme plus le quota des autres, la
-    //    limite globale par IP etant partagee entre TOUS les tenants.
+    // 1. ORDER-SPAM, filet par (IP, tenant), AVANT de lire le corps. Le seuil
+    // historique (20/min) s'applique a l'APPAREIL plus bas (D8, audit
+    // 2026-12-03): une salle entiere sort par une seule IP de Wi-Fi.
     const ip = getClientIp(request);
     const identifier = `${ip}:${tenantSlug}`;
-    const { success: allowed } = await orderLimiter.check(identifier);
+    const { success: allowed } = await orderIpLimiter.check(identifier);
     if (!allowed) {
       return NextResponse.json(
         { error: t('rateLimited') },
@@ -94,6 +100,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('invalidOrderData'), details: errors }, { status: 400 });
     }
 
+    // D8: 20 commandes par minute et par (tenant, appareil), l'IP a defaut
+    // d'identifiant d'appareil (ancien client, file hors ligne d'avant).
+    const subject = parseResult.data.device_id ? `dev:${parseResult.data.device_id}` : `ip:${ip}`;
+    const { success: deviceAllowed } = await orderLimiter.check(`${tenantSlug}:${subject}`);
+    if (!deviceAllowed) {
+      return NextResponse.json(
+        { error: t('rateLimited') },
+        { status: 429, headers: { 'Retry-After': '60' } },
+      );
+    }
+
     // 3. Execute order creation via service
     // Use admin client for the entire order flow. The orders API is public
     // (anonymous customers), so the server Supabase client (which depends on
@@ -119,6 +136,7 @@ export async function POST(request: Request) {
       display_currency,
       tip_amount,
       client_request_id,
+      table_token,
     } = parseResult.data;
 
     // Plan gate: reject paid service modes (delivery/room service), tips, and a
@@ -136,15 +154,26 @@ export async function POST(request: Request) {
     );
 
     // C-009/C-061: sur place = une vraie table de ce restaurant.
-    const tableProblem = await checkDineInTable(adminSupabase, tenantId, service_type, tableNumber);
+    // D5: sur place = aussi le jeton signe du QR de cette table.
+    const tableProblem = await checkDineInTable(
+      adminSupabase,
+      tenantId,
+      service_type,
+      tableNumber,
+      { token: table_token },
+    );
     // The value checked above is the one recorded and sent to the kitchen.
     const orderTable = tableNumber?.trim() || undefined;
     if (tableProblem) {
+      if (tableProblem === 'TABLE_TOKEN_UNAVAILABLE') {
+        // Secret de signature absent: aucune commande sur place par
+        // QR ne peut etre prouvee. Ferme, et visible dans Sentry.
+        logger.error('QR_TABLE_SIGNING_SECRET absent: commandes sur place refusees', {
+          tenantSlug,
+        });
+      }
       return NextResponse.json(
-        {
-          error: t(tableProblem === 'TABLE_REQUIRED' ? 'tableRequired' : 'unknownTable'),
-          code: tableProblem,
-        },
+        { error: t(TABLE_PROBLEM_MESSAGE[tableProblem]), code: tableProblem },
         { status: 400 },
       );
     }
@@ -232,9 +261,17 @@ export async function POST(request: Request) {
       // sont deux campagnes distinctes. Elle porte l'IDENTIFIANT du coupon
       // resolu, pas le texte saisi: le code est valide sans tenir compte de la
       // casse, donc "PROMO", "Promo" et "promo" donnaient trois quotas.
-      const claimIdentifier = `${ip}:${tenantSlug}:${couponResult.couponId}`;
-      const { success: claimAllowed } = await couponClaimLimiter.check(claimIdentifier);
-      if (!claimAllowed) {
+      //
+      // D8 (audit 2026-12-03): le seuil de 3/h vise le couple (code, APPAREIL),
+      // plus l'IP seule: la 4e table d'une salle sur le meme Wi-Fi n'est plus
+      // refusee. Le filet par IP (30/h) borne un script qui change d'appareil.
+      const claimIdentifier = `${tenantSlug}:${couponResult.couponId}:${subject}`;
+      const claimIpIdentifier = `${ip}:${tenantSlug}:${couponResult.couponId}`;
+      const [{ success: claimAllowed }, { success: claimIpAllowed }] = await Promise.all([
+        couponClaimLimiter.check(claimIdentifier),
+        couponClaimIpLimiter.check(claimIpIdentifier),
+      ]);
+      if (!claimAllowed || !claimIpAllowed) {
         logger.warn('ORDER-SPAM: rafale de reclamations sur un code promo', {
           tenantSlug,
         });
@@ -291,6 +328,8 @@ export async function POST(request: Request) {
         preparation_zone: preparationZone,
         itemPreparationZones,
         clientRequestId: client_request_id,
+        // D5: reglage du restaurant "les commandes QR attendent un serveur".
+        awaitingValidation: tenant.qr_orders_require_validation === true,
       });
     } catch (orderError) {
       // Rollback coupon usage if order creation fails
@@ -379,6 +418,7 @@ export async function POST(request: Request) {
       orderNumber: result.orderNumber,
       total: result.total,
       message: t('orderSuccess'),
+      awaitingValidation: tenant.qr_orders_require_validation === true,
     });
   } catch (error) {
     if (error instanceof ServiceError) {

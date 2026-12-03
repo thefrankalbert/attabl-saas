@@ -201,7 +201,12 @@ export function SettingsForm({
             <SettingsBranding form={form} t={t} />
 
             {/* Billing tab */}
-            <SettingsBilling form={form} t={t} initialPaymentMethods={initialPaymentMethods} />
+            <SettingsBilling
+              form={form}
+              t={t}
+              initialPaymentMethods={initialPaymentMethods}
+              currencyLocked={tenant.has_orders === true}
+            />
 
             {/* Opening hours tab */}
             <SettingsOpeningHours form={form} t={t} />

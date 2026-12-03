@@ -281,6 +281,16 @@ export const signupLimiter = createLimiter('signup', Ratelimit.slidingWindow(15,
 export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, '1 m'));
 
 /**
+ * Filet par (IP, tenant) des commandes, 120 par minute, FAIL-OPEN comme
+ * `orderLimiter` (audit 2026-12-03, D8). `orderLimiter` est desormais indexe
+ * par APPAREIL : une salle entiere sur un seul Wi-Fi (ou le NAT d'un operateur
+ * mobile) ne se partage plus 20 commandes par minute. Un script peut changer
+ * d'identifiant d'appareil a chaque requete : ce filet borne alors ce qu'une
+ * seule adresse peut envoyer, a un seuil qu'une vraie salle n'atteint pas.
+ */
+export const orderIpLimiter = createLimiter('orders-ip', Ratelimit.slidingWindow(120, '1 m'));
+
+/**
  * Reclamation d'un code promo: 3 par heure et par (IP, tenant, code).
  * FAIL-CLOSED, et c'est ici que ca compte.
  *
@@ -301,6 +311,19 @@ export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, 
 export const couponClaimLimiter = createLimiter(
   'coupon-claim',
   Ratelimit.slidingWindow(3, '1 h'),
+  true,
+);
+
+/**
+ * Filet par (IP, tenant, code) des reclamations de code promo, 30 par heure,
+ * FAIL-CLOSED comme `couponClaimLimiter` (audit 2026-12-03, D8).
+ * `couponClaimLimiter` est desormais indexe par (code, APPAREIL) : la 4e table
+ * d'une salle sur le meme Wi-Fi n'est plus refusee un soir de promotion. Ce
+ * filet garde une borne par adresse contre un script qui change d'appareil.
+ */
+export const couponClaimIpLimiter = createLimiter(
+  'coupon-claim-ip',
+  Ratelimit.slidingWindow(30, '1 h'),
   true,
 );
 

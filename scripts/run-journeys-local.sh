@@ -164,6 +164,11 @@ SERVICE="${SB_SERVICE_ROLE_KEY:?cle service_role introuvable}"
 # l'abonnement reel via l'API Stripe.
 WEBHOOK_SECRET="${JOURNEY_STRIPE_WEBHOOK_SECRET:-whsec_journey_local_test}"
 
+# Signature des QR de table (D5, audit 2026-12-03): sans elle, aucune commande
+# sur place par QR. Tiree au hasard a chaque passage, meme valeur cote app et
+# cote test (le parcours 04 signe le QR de sa table).
+QR_SIGNING="$(openssl rand -base64 48)"
+
 log "dev server :$DEV_PORT sur le local (override inline, ne touche pas .env.local)"
 # Upstash vide: sinon le rate limiting partage la prod via .env.local, accumule
 # l'etat entre runs et fausse les assertions (429 parasites). Vide -> rate limiting
@@ -175,6 +180,7 @@ NEXT_PUBLIC_SUPABASE_URL="$API_URL" \
   UPSTASH_REDIS_REST_URL="" UPSTASH_REDIS_REST_TOKEN="" \
   STRIPE_SECRET_KEY="${JOURNEY_STRIPE_SECRET_KEY:-}" \
   STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
+  QR_TABLE_SIGNING_SECRET="$QR_SIGNING" \
   NEXT_PUBLIC_STRIPE_PRICE_STARTER_MONTHLY="${NEXT_PUBLIC_STRIPE_PRICE_STARTER_MONTHLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_STARTER_YEARLY="${NEXT_PUBLIC_STRIPE_PRICE_STARTER_YEARLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY="${NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY:-}" \
@@ -211,6 +217,7 @@ JOURNEY_BASE_URL="http://localhost:$DEV_PORT" \
   JOURNEY_SUPABASE_SERVICE_ROLE_KEY="$SERVICE" \
   JOURNEY_STRIPE_SECRET_KEY="${JOURNEY_STRIPE_SECRET_KEY:-}" \
   JOURNEY_STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
+  QR_TABLE_SIGNING_SECRET="$QR_SIGNING" \
   JOURNEY_CONFIRM_TEST_DB=yes \
   npx playwright test --config tests/journeys/playwright.config.ts ${1:-}
 RUN_EXIT=$?

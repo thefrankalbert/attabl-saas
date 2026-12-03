@@ -21,6 +21,11 @@ const TENANT = 't1';
 const db = vi.hoisted(() => ({ status: 'pending' as string }));
 
 const { mockUpdateStatus } = vi.hoisted(() => ({ mockUpdateStatus: vi.fn() }));
+vi.mock('@/app/actions/comp-cancel', () => ({ actionCancelComp: vi.fn() }));
+vi.mock('@/app/actions/qr-orders', () => ({
+  actionValidateQrOrder: vi.fn(),
+  actionRotateTableQr: vi.fn(),
+}));
 vi.mock('@/app/actions/orders', () => ({
   actionUpdateOrderStatus: mockUpdateStatus,
   actionGetPaymentSummary: async () => ({

@@ -121,6 +121,24 @@ export const MAX_ATTEMPTS = 12;
 export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 /**
+ * Duree de vie d'une commande CONVIVE en file (audit 2026-12-03, D6).
+ *
+ * 6 heures ont du sens pour une tablette de caisse, pas pour le telephone d'un
+ * client : une commande envoyee deux heures apres son depart partait en
+ * cuisine. Au-dela de 10 minutes, elle ne part plus ; le bandeau du convive
+ * dit "Commande non envoyee, appelez un serveur."
+ */
+export const GUEST_MAX_AGE_MS = 10 * 60 * 1000;
+
+/** Route de commande du convive (meme valeur que outbox-replay.ts). */
+const GUEST_ORDER_ENDPOINT = '/api/orders';
+
+/** Duree de vie d'une entree selon sa route : convive 10 min, caisse 6 h. */
+export function maxAgeFor(endpoint: string): number {
+  return endpoint === GUEST_ORDER_ENDPOINT ? GUEST_MAX_AGE_MS : MAX_AGE_MS;
+}
+
+/**
  * Duree de vie d'une reservation de rejeu (OFF-09).
  *
  * 60 secondes: largement au-dessus d'un aller-retour reseau, meme sur un lien
@@ -331,7 +349,7 @@ export function createOutbox(store: OutboxStore) {
 
         // Expiration AVANT tout appel reseau: une commande trop vieille ne doit
         // pas partir toute seule, meme si le serveur l'accepterait volontiers.
-        if (now - entry.createdAt > MAX_AGE_MS) {
+        if (now - entry.createdAt > maxAgeFor(entry.endpoint)) {
           try {
             await store.delete(entry.id);
             permanentlyFailed.push({ ...entry, lastError: 'expired' });

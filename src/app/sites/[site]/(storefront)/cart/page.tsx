@@ -29,7 +29,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCartSuggestions, type UpsellItem } from '@/hooks/useCartSuggestions';
 import { CartItemsList, getCartItemKey } from '@/components/tenant/cart/CartItemsList';
 import { remainingItemCapacity } from '@/lib/utils/cart-display';
-import { clearScannedTable, readScannedTable, useScannedTable } from '@/hooks/useScannedTable';
+import {
+  clearScannedTable,
+  readScannedTable,
+  readScannedTableToken,
+  useScannedTable,
+} from '@/hooks/useScannedTable';
+import { getDeviceId } from '@/lib/device-id';
 import { UpsellSection } from '@/components/tenant/cart/UpsellSection';
 import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
@@ -312,13 +318,24 @@ export default function CartPage() {
           display_currency: displayCurrency,
           tip_amount: tipAmount > 0 ? tipAmount : undefined,
           coupon_code: appliedCoupon?.code,
+          // D5: jeton signe du QR de la table, exige pour manger sur place.
+          table_token: tableNumber ? readScannedTableToken(tenantSlug) || undefined : undefined,
+          // D8: cle des limites de debit (pas l'IP partagee de la salle).
+          device_id: getDeviceId(),
         },
       });
 
       if (result.status === 'rejected') {
         // C-061: table inconnue ou supprimee: on l'oublie, le prochain envoi
         // part a emporter et le bandeau l'explique.
-        if (tenantSlug && (result.code === 'UNKNOWN_TABLE' || result.code === 'TABLE_REQUIRED')) {
+        // D5: un QR sans jeton valide (table choisie a la main, QR renouvele)
+        // est oublie de meme.
+        if (
+          tenantSlug &&
+          (result.code === 'UNKNOWN_TABLE' ||
+            result.code === 'TABLE_REQUIRED' ||
+            result.code === 'TABLE_TOKEN_INVALID')
+        ) {
           clearScannedTable(tenantSlug);
         }
         // Server refused (validation/price/coupon): keep the cart AND the same

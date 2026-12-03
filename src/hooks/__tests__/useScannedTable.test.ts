@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   readScannedTable,
+  readScannedTableToken,
   saveScannedTable,
   useScannedTable,
   SCANNED_TABLE_TTL_MS,
@@ -68,5 +69,31 @@ describe('useScannedTable', () => {
     expect(readScannedTable('resto')).toBe('OLD-9');
     localStorage.setItem('attabl_resto_table', '12');
     expect(readScannedTable('resto')).toBe('12');
+  });
+
+  // D5 (audit 2026-12-03): le jeton signe du QR voyage avec la table.
+  it('D5: garde le jeton du QR scanne (?k=) et le rend pour la commande', () => {
+    window.history.replaceState(null, '', '/?table=TER-1&k=abcdefghijklmnopqrstuv');
+    renderHook(() => useScannedTable('resto', 'TER-1'));
+    expect(readScannedTableToken('resto')).toBe('abcdefghijklmnopqrstuv');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('D5 temoin: une table choisie a la main n a pas de jeton', () => {
+    saveScannedTable('resto', 'TER-1');
+    expect(readScannedTableToken('resto')).toBeNull();
+  });
+
+  it('D5: un jeton mal forme est ignore', () => {
+    saveScannedTable('resto', 'TER-1', 'court');
+    expect(readScannedTableToken('resto')).toBeNull();
+  });
+
+  it('D5: la navigation vers ?table= seul (scan dans l app) garde le jeton de la meme table', () => {
+    saveScannedTable('resto', 'TER-1', 'abcdefghijklmnopqrstuv');
+    window.history.replaceState(null, '', '/menu?table=TER-1');
+    renderHook(() => useScannedTable('resto', 'TER-1'));
+    expect(readScannedTableToken('resto')).toBe('abcdefghijklmnopqrstuv');
+    window.history.replaceState(null, '', '/');
   });
 });

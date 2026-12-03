@@ -21,6 +21,7 @@ import {
   actionRefundOrder,
 } from '@/app/actions/orders';
 import CompOrderDialog from '@/components/admin/orders/CompOrderDialog';
+import CancelCompDialog from '@/components/admin/orders/CancelCompDialog';
 import OrderNotesSection from '@/components/admin/orders/OrderNotesSection';
 import AttachToHouseAccount from '@/components/admin/orders/AttachToHouseAccount';
 import type { PaymentSummary } from '@/services/payment.service';
@@ -320,6 +321,18 @@ export default function OrderPaymentPanel({
               {t('refund')}
             </Button>
           </div>
+        )}
+
+        {/* D9: annuler un offert (proprietaire ou gerant, journee de service) */}
+        {canComp && isComp && !orderCancelled && (
+          <CancelCompDialog
+            tenantId={tenantId}
+            orderId={orderId}
+            onCancelled={async () => {
+              await load();
+              onUpdate();
+            }}
+          />
         )}
 
         {/* Comp / offrir (manager) - only for a still-unsettled order */}

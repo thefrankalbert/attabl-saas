@@ -112,7 +112,7 @@ export function useClientSettings(tenantSlug: string) {
 
   const handleQRScan = useCallback(
     (result: QRScanResult) => {
-      if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber);
+      if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber, result.tableToken);
       setIsScannerOpen(false);
       const target = result.menuSlug
         ? `/sites/${tenantSlug}/menu?menu=${result.menuSlug}${result.tableNumber ? `&table=${result.tableNumber}` : ''}`

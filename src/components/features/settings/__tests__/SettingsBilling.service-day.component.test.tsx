@@ -18,22 +18,30 @@ vi.mock('@/components/admin/settings/PaymentMethodsSettings', () => ({
   PaymentMethodsSettings: () => null,
 }));
 
-function Harness() {
+function Harness({ currencyLocked = false }: { currencyLocked?: boolean }) {
   const form = useForm<SettingsFormValues>({
     defaultValues: { serviceDayStartHour: 6 } as SettingsFormValues,
   });
   return (
     <Tabs value="billing">
-      <SettingsBilling form={form} t={(k) => k} initialPaymentMethods={[]} />
+      <SettingsBilling
+        form={form}
+        t={(k) => k}
+        initialPaymentMethods={[]}
+        currencyLocked={currencyLocked}
+      />
     </Tabs>
   );
 }
 
-function renderAs(overrides: NonNullable<MemberRights['permission_overrides']>) {
+function renderAs(
+  overrides: NonNullable<MemberRights['permission_overrides']>,
+  currencyLocked = false,
+) {
   const member: MemberRights = { postes: ['manager'], permission_overrides: overrides };
   render(
     <PermissionsProvider postes={member.postes} levels={getEffectiveLevels(member)}>
-      <Harness />
+      <Harness currencyLocked={currencyLocked} />
     </PermissionsProvider>,
   );
 }
@@ -51,5 +59,19 @@ describe('SettingsBilling - journee de service', () => {
     renderAs({});
     expect(screen.getByRole('combobox', { name: 'serviceDayStart' })).toBeEnabled();
     expect(screen.queryByText('serviceDayNeedsMoney')).toBeNull();
+  });
+});
+
+describe('SettingsBilling - devise figee (D7)', () => {
+  it('des commandes existent : la devise est grisee et la raison est ecrite', () => {
+    renderAs({}, true);
+    expect(screen.getByRole('combobox', { name: 'currency' })).toBeDisabled();
+    expect(screen.getByText('currencyLocked')).toBeInTheDocument();
+  });
+
+  it('temoin : sans commande, la devise reste modifiable', () => {
+    renderAs({}, false);
+    expect(screen.getByRole('combobox', { name: 'currency' })).toBeEnabled();
+    expect(screen.queryByText('currencyLocked')).toBeNull();
   });
 });

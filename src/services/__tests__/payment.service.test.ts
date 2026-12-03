@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createPaymentService } from '../payment.service';
-import { recompute } from '../payment.queries';
-import { dominantMethod } from '../payment.calc';
 import { ServiceError } from '../errors';
 
 // Mock the logger to avoid Sentry imports in tests.
@@ -126,20 +124,66 @@ function createMockSupabase(order: OrderRow, ledger: LedgerRow[] = []) {
     throw new Error(`Unexpected table ${table}`);
   });
 
-  // record_refund: la RPC verrouille la commande et recalcule le net DANS la
-  // transaction. Le mock reproduit son contrat - controle du montant cote base,
-  // rejeu par cle - parce que c'est desormais la base qui porte la garantie.
-  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
-    if (name !== 'record_refund') throw new Error(`Unexpected rpc ${name}`);
-    const key = args.p_client_request_id as string | null;
-    if (key && usedKeys.has(key)) return { data: null, error: null };
+  // Doublure en memoire de la BASE: record_tender et record_refund portent le
+  // verrou, le plafond, le rejeu ET le recalcul du statut dans une transaction
+  // (migration 20261204100100). La regle exacte est prouvee par pgTAP
+  // (lot_commandes_encaissement.test.sql); ici on verifie que le service lui
+  // delegue tout et traduit ses reponses.
+  const net = () =>
+    ledger.reduce((sum, t) => sum + (t.status === 'refunded' ? -t.amount : t.amount), 0);
+  const recalc = () => {
+    if (order.payment_status === 'comp') return;
+    const refunded = ledger
+      .filter((t) => t.status === 'refunded')
+      .reduce((sum, t) => sum + t.amount, 0);
+    const due = order.total + order.tip_amount;
+    const n = net();
+    const next =
+      n <= 0 && refunded > 0 ? 'refunded' : n <= 0 ? 'pending' : n < due ? 'partial' : 'paid';
+    if (next === 'paid' && !order.paid_at) order.paid_at = new Date().toISOString();
+    order.payment_status = next;
+  };
+  const push = (amount: number, method: string, status: LedgerRow['status'], by: unknown) => {
+    seq += 1;
+    ledger.push({
+      id: `pay-${seq}`,
+      amount,
+      method,
+      status,
+      created_by: (by as string | null) ?? null,
+      created_at: new Date(2026, 5, 30, 12, 0, seq).toISOString(),
+    });
+  };
 
-    const net = ledger.reduce(
-      (sum, t) => sum + (t.status === 'refunded' ? -t.amount : t.amount),
-      0,
-    );
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    const key = args.p_client_request_id as string | null;
+    if (name === 'record_tender') {
+      if (key && usedKeys.has(key)) {
+        return { data: { inserted: false, payment_status: order.payment_status }, error: null };
+      }
+      if (order.status === 'cancelled') {
+        return { data: null, error: { code: '22023', hint: 'commande_annulee', message: 'x' } };
+      }
+      if (order.payment_status === 'comp') {
+        return { data: null, error: { code: '22023', hint: 'commande_offerte', message: 'x' } };
+      }
+      const remaining = order.total + order.tip_amount - net();
+      const amount = (args.p_amount as number | null) ?? remaining;
+      if (amount > remaining) {
+        return {
+          data: null,
+          error: { code: '22023', hint: 'payments_bound_balance', message: 'x' },
+        };
+      }
+      if (key) usedKeys.add(key);
+      push(amount, args.p_method as string, 'completed', args.p_created_by);
+      recalc();
+      return { data: { inserted: true, payment_status: order.payment_status }, error: null };
+    }
+    if (name !== 'record_refund') throw new Error(`Unexpected rpc ${name}`);
+    if (key && usedKeys.has(key)) return { data: null, error: null };
     const amount = args.p_amount as number;
-    if (amount > net) {
+    if (amount > net()) {
       return {
         data: null,
         error: {
@@ -149,15 +193,8 @@ function createMockSupabase(order: OrderRow, ledger: LedgerRow[] = []) {
       };
     }
     if (key) usedKeys.add(key);
-    seq += 1;
-    ledger.push({
-      id: `pay-${seq}`,
-      amount,
-      method: args.p_method as string,
-      status: 'refunded',
-      created_by: (args.p_created_by as string | null) ?? null,
-      created_at: new Date(2026, 5, 30, 12, 0, seq).toISOString(),
-    });
+    push(amount, args.p_method as string, 'refunded', args.p_created_by);
+    recalc();
     return { data: `pay-${seq}`, error: null };
   });
 
@@ -558,505 +595,112 @@ describe('createPaymentService - compOrder', () => {
  * index unique (tenant_id, client_request_id) pour l'encaissement, verrou
  * SELECT ... FOR UPDATE dans record_refund pour le remboursement.
  */
-describe('idempotence et atomicite du registre de caisse (F5)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+describe('recordTender - une seule transaction en base (record_tender)', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-  it('un rejeu du meme encaissement n_insere pas un second mouvement', async () => {
+  it('delegue tout a record_tender, sans aucune ecriture directe', async () => {
     const mock = createMockSupabase(baseOrder());
     const service = createPaymentService(asSupabase(mock));
-    const key = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-
-    const first = await service.recordTender(ORDER_ID, TENANT, {
+    await service.recordTender(ORDER_ID, TENANT, {
       amount: 4000,
       method: 'cash',
       createdBy: 'admin-1',
-      clientRequestId: key,
+      clientRequestId: 'cle-1',
     });
-    expect(first.net).toBe(4000);
-
-    // Meme geste rejoue: la base refuse, le service renvoie l'etat courant sans
-    // lever - un rejeu n'est pas une erreur, c'est le meme encaissement.
-    const replay = await service.recordTender(ORDER_ID, TENANT, {
-      amount: 4000,
-      method: 'cash',
-      createdBy: 'admin-1',
-      clientRequestId: key,
+    expect(mock.rpc).toHaveBeenCalledWith('record_tender', {
+      p_order_id: ORDER_ID,
+      p_tenant_id: TENANT,
+      p_amount: 4000,
+      p_method: 'cash',
+      p_client_request_id: 'cle-1',
+      p_created_by: 'admin-1',
+      p_require_pending: false,
     });
-
-    expect(replay.net).toBe(4000);
-    expect(mock._ledger).toHaveLength(1);
-  });
-
-  it('le rejeu d_un encaissement du TOTAL renvoie l_etat courant, pas une erreur de plafond', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(asSupabase(mock));
-    const key = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    const tender = { amount: 10000, method: 'cash', createdBy: 'admin-1', clientRequestId: key };
-
-    const first = await service.recordTender(ORDER_ID, TENANT, tender);
-    expect(first.paymentStatus).toBe('paid');
-
-    const replay = await service.recordTender(ORDER_ID, TENANT, tender);
-    expect(replay.net).toBe(10000);
-    expect(mock._ledger).toHaveLength(1);
-  });
-
-  it('un depassement avec une AUTRE cle reste refuse', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(asSupabase(mock));
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 10000,
-      method: 'cash',
-      createdBy: 'admin-1',
-      clientRequestId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-    });
-
-    await expect(
-      service.recordTender(ORDER_ID, TENANT, {
-        amount: 10000,
-        method: 'cash',
-        createdBy: 'admin-1',
-        clientRequestId: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-      }),
-    ).rejects.toMatchObject({ code: 'VALIDATION' });
-    expect(mock._ledger).toHaveLength(1);
-  });
-
-  it('le remboursement passe par la RPC verrouillante, pas par un INSERT direct', async () => {
-    const mock = createMockSupabase(baseOrder({ payment_status: 'paid', paid_at: 'x' }), [
-      {
-        id: 'pay-1',
-        amount: 10000,
-        method: 'cash',
-        status: 'completed',
-        created_by: null,
-        created_at: '2026-06-30T12:00:00.000Z',
-      },
-    ]);
-    const service = createPaymentService(asSupabase(mock));
-
-    await service.refund(ORDER_ID, TENANT, { amount: 10000, method: 'cash' });
-
-    expect(mock.rpc).toHaveBeenCalledWith(
-      'record_refund',
-      expect.objectContaining({ p_order_id: ORDER_ID, p_tenant_id: TENANT, p_amount: 10000 }),
-    );
-  });
-
-  it('un second remboursement du net total est refuse par la base', async () => {
-    const mock = createMockSupabase(baseOrder({ payment_status: 'paid', paid_at: 'x' }), [
-      {
-        id: 'pay-1',
-        amount: 10000,
-        method: 'cash',
-        status: 'completed',
-        created_by: null,
-        created_at: '2026-06-30T12:00:00.000Z',
-      },
-    ]);
-    const service = createPaymentService(asSupabase(mock));
-
-    await service.refund(ORDER_ID, TENANT, { amount: 10000, method: 'cash' });
-
-    // Le net est retombe a zero: le second ne peut plus sortir d'argent.
-    await expect(
-      service.refund(ORDER_ID, TENANT, { amount: 10000, method: 'cash' }),
-    ).rejects.toThrow('depasse le montant encaisse');
-
-    const summary = await service.getSummary(ORDER_ID, TENANT);
-    expect(summary.net).toBe(0);
-  });
-});
-
-// Trouve en audit: `summarize` court-circuite le statut a 'comp' mais laisse net
-// a 0, donc le plafond voyait un solde restant egal au total et acceptait un
-// encaissement plein sur une addition OFFERTE. Le registre aurait encaisse de
-// l'argent sur une commande gratuite, et le rapport des gratuites aurait cesse
-// de correspondre a la caisse.
-it('recordTender refuse d_encaisser une commande offerte', async () => {
-  const mock = createMockSupabase(baseOrder({ payment_status: 'comp' }));
-  const service = createPaymentService(asSupabase(mock));
-
-  await expect(
-    service.recordTender(ORDER_ID, TENANT, { amount: 10000, method: 'cash' }),
-  ).rejects.toThrow('Impossible d encaisser une commande offerte');
-
-  expect(mock._ledger).toHaveLength(0);
-});
-
-// ---------------------------------------------------------------------------
-// SVC-43 - defense en profondeur: `recompute` est le chemin d'ECRITURE
-// ---------------------------------------------------------------------------
-// `summarize` (lecture) court-circuite deja le statut 'comp'. `recompute`, qui
-// PERSISTE le statut, ne le faisait pas: il recalculait depuis un registre vide
-// et ecrasait 'comp' par 'pending' / 'partial' / 'paid'. Une commande offerte
-// redevenait alors payante et rentrait dans get_daily_revenue, pendant que
-// is_comp / comp_reason / comped_by restaient en base en contradiction.
-describe('recompute - une commande offerte ne redevient jamais payante', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('ne reecrit pas le statut d une commande offerte au registre vide', async () => {
-    const order = baseOrder({ payment_status: 'comp' });
-    const mock = createMockSupabase(order);
-
-    await recompute(asSupabase(mock), order, TENANT);
-
-    expect(mock._order.payment_status).toBe('comp');
-    expect(mock._order.paid_at).toBeNull();
-  });
-
-  // RES-2a: le scenario "commande offerte AVEC un tender au registre" que ce
-  // test decrivait n'est pas atteignable - `compOrder` est scope
-  // `.eq('payment_status', 'pending')`, et une commande qui porte un tender est
-  // deja passee 'partial' / 'paid' / 'refunded' par `recompute`. Un test d'un
-  // etat impossible ne peut pas echouer, donc ne prouve rien. Remplace par le
-  // SEUL chemin d'appelant reellement atteignable sur une commande offerte: le
-  // remboursement, dont la RPC refuse le montant (net = 0, le registre est vide
-  // par construction) et dont `recompute` ne doit rien ecrire.
-  it('un remboursement sur une commande offerte est refuse sans toucher au statut', async () => {
-    const order = baseOrder({ payment_status: 'comp' });
-    const mock = createMockSupabase(order);
-    const service = createPaymentService(asSupabase(mock));
-
-    await expect(
-      service.refund(ORDER_ID, TENANT, { amount: 10000, method: 'cash' }),
-    ).rejects.toThrow('depasse le montant encaisse');
-
-    expect(mock._order.payment_status).toBe('comp');
-    expect(mock._order.paid_at).toBeNull();
-    expect(mock._ledger).toHaveLength(0);
-  });
-
-  it('recalcule normalement un statut non offert', async () => {
-    const order = baseOrder({ payment_status: 'pending' });
-    const mock = createMockSupabase(order, [
-      {
-        id: 'pay-1',
-        amount: 4000,
-        method: 'cash',
-        status: 'completed',
-        created_by: null,
-        created_at: new Date(2026, 5, 30, 11, 0, 0).toISOString(),
-      },
-    ]);
-
-    await recompute(asSupabase(mock), order, TENANT);
-
-    expect(mock._order.payment_status).toBe('partial');
-  });
-});
-
-// orders.payment_method n'etait jamais ecrit par le chemin registre: une
-// commande soldee par encaissements partiels restait sans moyen de paiement.
-const methodOf = (mock: ReturnType<typeof createMockSupabase>) =>
-  (mock._order as OrderRow & { payment_method?: string }).payment_method;
-
-describe('recompute - orders.payment_method quand la commande devient soldee', () => {
-  it('un seul encaissement par carte -> payment_method = card', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(asSupabase(mock));
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 10000,
-      method: 'card',
-      createdBy: 'admin-1',
-    });
-    expect(methodOf(mock)).toBe('card');
-  });
-
-  it('encaissements mixtes -> le moyen du plus gros encaissement', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(asSupabase(mock));
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 7000,
-      method: 'cash',
-      createdBy: 'admin-1',
-    });
-    // Tant que la commande n'est pas soldee, aucun moyen n'est inscrit.
-    expect(methodOf(mock)).toBeUndefined();
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 3000,
-      method: 'card',
-      createdBy: 'admin-1',
-    });
-    expect(methodOf(mock)).toBe('cash');
-  });
-
-  it('egalite de montants -> le dernier encaissement en date', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(asSupabase(mock));
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 5000,
-      method: 'cash',
-      createdBy: 'admin-1',
-    });
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 5000,
-      method: 'card',
-      createdBy: 'admin-1',
-    });
-    expect(methodOf(mock)).toBe('card');
-  });
-
-  it('dominantMethod calcule le net par moyen: carte 8000 + especes 2000, remboursement carte 5000, especes 5000 -> especes', () => {
-    const tender = (
-      id: string,
-      method: string,
-      amount: number,
-      status: 'completed' | 'refunded',
-    ) => ({ id, amount, method, status, createdBy: null, createdAt: '2026-11-14T10:00:00Z' });
-    // net carte = 3000, net especes = 7000
-    expect(
-      dominantMethod([
-        tender('1', 'card', 8000, 'completed'),
-        tender('2', 'cash', 2000, 'completed'),
-        tender('3', 'card', 5000, 'refunded'),
-        tender('4', 'cash', 5000, 'completed'),
-      ]),
-    ).toBe('cash');
-    // Un moyen entierement rembourse ne gagne pas, meme s'il fut le plus gros.
-    expect(
-      dominantMethod([
-        tender('1', 'card', 9000, 'completed'),
-        tender('2', 'card', 9000, 'refunded'),
-        tender('3', 'cash', 1000, 'completed'),
-      ]),
-    ).toBe('cash');
-  });
-
-  it("un moyen historique hors registre n'est pas ecrit sur la commande", async () => {
-    const mock = createMockSupabase(baseOrder(), [
-      {
-        id: 'pay-legacy',
-        amount: 4000,
-        method: 'cheque',
-        status: 'completed',
-        created_by: null,
-        created_at: '2026-06-30T11:00:00.000Z',
-      },
-    ]);
-    const service = createPaymentService(asSupabase(mock));
-    await service.recordTender(ORDER_ID, TENANT, {
-      amount: 6000,
-      method: 'card',
-      createdBy: 'admin-1',
-    });
-    expect(mock._order.payment_status).toBe('paid');
-    // 'card' (6000) domine 'cheque' (4000): ecrit. Temoin: le legacy seul ne l'est pas.
-    expect(methodOf(mock)).toBe('card');
-
-    const legacyOnly = createMockSupabase(baseOrder(), [
-      {
-        id: 'pay-legacy',
-        amount: 10000,
-        method: 'cheque',
-        status: 'completed',
-        created_by: null,
-        created_at: '2026-06-30T11:00:00.000Z',
-      },
-    ]);
-    await recompute(asSupabase(legacyOnly), legacyOnly._order, TENANT);
-    expect(legacyOnly._order.payment_status).toBe('paid');
-    expect(methodOf(legacyOnly)).toBeUndefined();
-  });
-
-  it('dominantMethod deduit les remboursements de leur moyen et renvoie null sans encaissement', () => {
-    const tender = (method: string, amount: number, status: 'completed' | 'refunded') => ({
-      id: `${method}-${amount}`,
-      amount,
-      method,
-      status,
-      createdBy: null,
-      createdAt: '2026-11-14T10:00:00Z',
-    });
-    expect(dominantMethod([])).toBeNull();
-    expect(dominantMethod([tender('card', 9000, 'refunded')])).toBeNull();
-    expect(
-      dominantMethod([tender('cash', 4000, 'completed'), tender('card', 9000, 'refunded')]),
-    ).toBe('cash');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// M-07 - deux appareils: la lecture du solde passe, la garde de la base refuse
-// ---------------------------------------------------------------------------
-function withFailingInsert(
-  mock: ReturnType<typeof createMockSupabase>,
-  error: { code: string; message: string; hint?: string },
-): SupabaseClient {
-  const client = {
-    ...mock,
-    from: (table: string) =>
-      table === 'payments'
-        ? { ...mock.from('payments'), insert: vi.fn(async () => ({ error })) }
-        : mock.from(table),
-  };
-  return client as unknown as SupabaseClient;
-}
-
-describe('recompute - ecriture en retard de deux encaissements simultanes', () => {
-  const staleTender: LedgerRow = {
-    id: 'pay-1',
-    amount: 4000,
-    method: 'cash',
-    status: 'completed',
-    created_by: null,
-    created_at: '2026-06-30T12:00:00.000Z',
-  };
-
-  it('ne retrograde pas en partial une commande que l autre appareil vient de solder', async () => {
-    // La base dit deja 'paid'; cet appareil n'a lu qu'une partie du registre.
-    const mock = createMockSupabase(baseOrder({ payment_status: 'paid', paid_at: 'x' }), [
-      staleTender,
-    ]);
-    await recompute(asSupabase(mock), { ...baseOrder(), payment_status: 'pending' }, TENANT);
-    expect(mock._order.payment_status).toBe('paid');
-  });
-
-  it('temoin: une commande non soldee passe bien a partial', async () => {
-    const mock = createMockSupabase(baseOrder(), [staleTender]);
-    await recompute(asSupabase(mock), baseOrder(), TENANT);
-    expect(mock._order.payment_status).toBe('partial');
-  });
-});
-
-describe('recordTender - refus de la garde du registre (course entre deux appareils)', () => {
-  it('traduit le refus 22023 de la base en erreur de validation, sans ecriture', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(
-      withFailingInsert(mock, {
-        code: '22023',
-        message: 'Montant superieur au solde du',
-        hint: 'payments_bound_balance',
-      }),
-    );
-
-    await expect(
-      service.recordTender(ORDER_ID, TENANT, { amount: 10000, method: 'cash', createdBy: 'a' }),
-    ).rejects.toMatchObject({ code: 'VALIDATION', message: 'Montant superieur au solde du' });
-    expect(mock._ledger).toHaveLength(0);
-  });
-
-  it('le rejeu refuse par la garde du registre renvoie l etat courant', async () => {
-    // Le premier envoi a solde la commande sur un autre appareil APRES la
-    // lecture du solde: la garde de la base refuse avant l'index unique.
-    const key = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
-    const mock = createMockSupabase(baseOrder());
-    const refus = { code: '22023', message: 'x', hint: 'payments_bound_balance' };
-    const service = createPaymentService(withFailingInsert(mock, refus));
-    mock._ledger.push({
-      id: 'pay-1',
-      amount: 4000,
-      method: 'cash',
-      status: 'completed',
-      created_by: null,
-      created_at: '2026-06-30T12:00:00.000Z',
-      client_request_id: key,
-    } as (typeof mock._ledger)[number]);
-
-    const replay = await service.recordTender(ORDER_ID, TENANT, {
-      amount: 4000,
-      method: 'cash',
-      createdBy: 'a',
-      clientRequestId: key,
-    });
-    expect(replay.net).toBe(4000);
-    expect(mock._ledger).toHaveLength(1);
-  });
-
-  it('un autre 22023 (commande annulee, moyen inconnu) ne devient pas un refus de solde', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(
-      withFailingInsert(mock, {
-        code: '22023',
-        message: 'Impossible d encaisser une commande annulee ou offerte',
-      }),
-    );
-
-    await expect(
-      service.recordTender(ORDER_ID, TENANT, { amount: 10000, method: 'cash', createdBy: 'a' }),
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
-  });
-
-  it('temoin negatif: une autre erreur de base reste une erreur interne', async () => {
-    const mock = createMockSupabase(baseOrder());
-    const service = createPaymentService(
-      withFailingInsert(mock, { code: 'XX000', message: 'boom' }),
-    );
-
-    await expect(
-      service.recordTender(ORDER_ID, TENANT, { amount: 10000, method: 'cash', createdBy: 'a' }),
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
-  });
-
-  // Constat L132 (cinquieme contre-audit du lot A).
-  describe('commande coincee et mise a jour de statut en echec', () => {
-    const ledgerRow = (id: string, amount: number): LedgerRow => ({
-      id,
-      amount,
-      method: 'cash',
-      status: 'completed',
-      created_by: null,
-      created_at: '2026-06-30T12:00:00.000Z',
-    });
-
-    it('registre solde mais statut partial: refait le statut, sans nouvel encaissement', async () => {
-      const mock = createMockSupabase(baseOrder({ payment_status: 'partial' }), [
-        ledgerRow('p1', 4000),
-        ledgerRow('p2', 6000),
-      ]);
-      const service = createPaymentService(asSupabase(mock));
-
-      const summary = await service.recordTender(ORDER_ID, TENANT, {
-        amount: 1000,
-        method: 'cash',
-      });
-
-      expect(summary.paymentStatus).toBe('paid');
-      expect(mock._order.payment_status).toBe('paid');
-      expect((mock._order as OrderRow & { payment_method?: string }).payment_method).toBe('cash');
-      expect(mock._ledger).toHaveLength(2);
-    });
-
-    it('temoin: une commande payee ne passe pas par la reparation (refus du depassement)', async () => {
-      const mock = createMockSupabase(baseOrder({ payment_status: 'paid' }), [
-        ledgerRow('p1', 10000),
-      ]);
-      const service = createPaymentService(asSupabase(mock));
-      await expect(
-        service.recordTender(ORDER_ID, TENANT, { amount: 1000, method: 'cash' }),
-      ).rejects.toMatchObject({ code: 'VALIDATION' });
-    });
-
-    it('statut non mis a jour apres le versement: message vrai, versement au registre', async () => {
-      const mock = createMockSupabase(baseOrder({ payment_status: 'partial' }), [
-        ledgerRow('p1', 4000),
-      ]);
-      const realFrom = mock.from;
-      // La base refuse la mise a jour de statut (declencheur, 42501).
-      const refused = { error: { code: '42501', message: 'refus' } };
-      const failingUpdate = () => {
-        const tail = {
-          neq: async () => refused,
-          then: (ok: (v: typeof refused) => unknown) => Promise.resolve(refused).then(ok),
-        };
-        return { eq: () => ({ eq: () => tail }) };
+    // Lectures seulement: aucun insert ni update applicatif.
+    for (const result of mock.from.mock.results) {
+      const api = result.value as {
+        insert?: ReturnType<typeof vi.fn>;
+        update?: ReturnType<typeof vi.fn>;
       };
-      (mock as { from: unknown }).from = vi.fn((table: string) =>
-        table === 'orders' ? { ...realFrom('orders'), update: failingUpdate } : realFrom(table),
-      );
-      const service = createPaymentService(asSupabase(mock));
+      expect(api.insert?.mock.calls.length ?? 0).toBe(0);
+      expect(api.update?.mock.calls.length ?? 0).toBe(0);
+    }
+  });
 
-      await expect(
-        service.recordTender(ORDER_ID, TENANT, { amount: 6000, method: 'cash' }),
-      ).rejects.toThrow(
-        "Le versement est enregistre, mais le statut de la commande n'a pas pu etre mis a jour. Rafraichissez la commande.",
-      );
-      // Le versement est bien au registre: un nouvel essai lira un solde nul.
-      expect(mock._ledger).toHaveLength(2);
+  it('un rejeu de la meme cle n ajoute aucun mouvement', async () => {
+    const mock = createMockSupabase(baseOrder());
+    const service = createPaymentService(asSupabase(mock));
+    const tender = { amount: 4000, method: 'cash', clientRequestId: 'cle-1' };
+    await service.recordTender(ORDER_ID, TENANT, tender);
+    const replay = await service.recordTender(ORDER_ID, TENANT, tender);
+    expect(mock._ledger).toHaveLength(1);
+    expect(replay.net).toBe(4000);
+  });
+
+  it.each([
+    [
+      { code: '22023', hint: 'payments_bound_balance' },
+      'VALIDATION',
+      'Montant superieur au solde du',
+    ],
+    [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulee'],
+    [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
+    [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
+    [{ code: '42501' }, 'UNAUTHORIZED', 'droit'],
+    [{ code: 'P0002' }, 'NOT_FOUND', 'introuvable'],
+    [{ code: '08006' }, 'INTERNAL', 'Erreur'],
+  ])('traduit le refus %o en %s', async (dbError, code, message) => {
+    const mock = createMockSupabase(baseOrder());
+    mock.rpc.mockResolvedValueOnce({ data: null, error: { message: 'x', ...dbError } } as never);
+    const service = createPaymentService(asSupabase(mock));
+    const error = await service
+      .recordTender(ORDER_ID, TENANT, { amount: 1000, method: 'cash' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ServiceError);
+    expect(error).toMatchObject({ code });
+    expect((error as Error).message).toContain(message);
+  });
+
+  it('le remboursement passe par record_refund et le statut suit sans ecriture applicative', async () => {
+    const mock = createMockSupabase(baseOrder({ payment_status: 'paid', paid_at: 'x' }), [
+      {
+        id: 'pay-1',
+        amount: 10000,
+        method: 'cash',
+        status: 'completed',
+        created_by: null,
+        created_at: '2026-06-30T11:00:00.000Z',
+      },
+    ]);
+    const service = createPaymentService(asSupabase(mock));
+    const summary = await service.refund(ORDER_ID, TENANT, { amount: 2000, method: 'cash' });
+    expect(mock.rpc).toHaveBeenCalledWith('record_refund', expect.any(Object));
+    expect(summary.paymentStatus).toBe('partial');
+  });
+});
+
+describe('cancelComp (D9) - la base decide et trace', () => {
+  it('delegue a cancel_comp et rend true sur une vraie annulation', async () => {
+    const mock = createMockSupabase(baseOrder({ payment_status: 'comp' }));
+    mock.rpc.mockResolvedValueOnce({ data: { cancelled: true }, error: null } as never);
+    const service = createPaymentService(asSupabase(mock));
+    await expect(service.cancelComp(ORDER_ID, TENANT, 'Mauvaise table')).resolves.toBe(true);
+    expect(mock.rpc).toHaveBeenCalledWith('cancel_comp', {
+      p_order_id: ORDER_ID,
+      p_tenant_id: TENANT,
+      p_reason: 'Mauvaise table',
     });
+  });
+
+  it.each([
+    [{ code: '22023', hint: 'offert_hors_journee' }, 'CONFLICT'],
+    [{ code: '42501' }, 'UNAUTHORIZED'],
+    [{ code: '22023' }, 'VALIDATION'],
+    [{ code: 'P0002' }, 'NOT_FOUND'],
+  ])('traduit le refus %o en %s', async (dbError, code) => {
+    const mock = createMockSupabase(baseOrder({ payment_status: 'comp' }));
+    mock.rpc.mockResolvedValueOnce({ data: null, error: { message: 'x', ...dbError } } as never);
+    const service = createPaymentService(asSupabase(mock));
+    await expect(service.cancelComp(ORDER_ID, TENANT, 'Motif')).rejects.toMatchObject({ code });
   });
 });

@@ -17,6 +17,10 @@ export const FALLBACK_ERRORS: Record<string, string> = {
     'Pour manger sur place, scannez le QR de votre table. Sinon, commandez a emporter.',
   unknownTable:
     "Cette table n'existe pas dans ce restaurant. Scannez le QR de votre table ou commandez a emporter.",
+  tableTokenInvalid:
+    "Ce QR code n'est plus valide. Scannez le QR pose sur votre table, ou commandez a emporter.",
+  tableTokenUnavailable:
+    'Commande a table indisponible pour le moment, appelez un serveur. Vous pouvez commander a emporter.',
   tenantConfigNotFound: 'Configuration du restaurant non trouvee',
   invalidCoupon: 'Coupon invalide',
   orderSuccess: 'Commande envoyee avec succes',

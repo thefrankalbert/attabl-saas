@@ -64,12 +64,21 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   // stored ones at the next save.
   const { data: detailsRow, error: detailsError } = await supabase
     .from('tenants')
-    .select('establishment_details, service_day_start_hour')
+    .select('establishment_details, service_day_start_hour, qr_orders_require_validation')
     .eq('id', tenant.id)
     .maybeSingle();
   if (detailsError) {
     throw new Error(`settings: establishment_details read failed: ${detailsError.message}`);
   }
+
+  // D7: la devise est figee des la premiere commande. Une erreur de lecture
+  // laisse la liste ouverte : la base refuse de toute facon, avec un message.
+  const { count: orderCount } = await supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenant.id)
+    .limit(1);
+  const hasOrders = (orderCount ?? 0) > 0;
 
   // Absent row = defaults (the restaurant never changed its reminders).
   // A failed read THROWS, like the details above: showing defaults here would
@@ -118,6 +127,8 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
           service_day_start_hour: detailsRow?.service_day_start_hour ?? undefined,
           idle_timeout_minutes: tenant.idle_timeout_minutes,
           screen_lock_mode: tenant.screen_lock_mode,
+          qr_orders_require_validation: detailsRow?.qr_orders_require_validation === true,
+          has_orders: hasOrders,
           opening_hours: tenant.opening_hours,
         }}
       />

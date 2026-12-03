@@ -353,6 +353,10 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionReleaseAssignment',
       'actionReleaseTable',
       'actionReleaseStaleTables',
+      // Lot commandes (audit 2026-12-03): offert annulable, validation QR.
+      'actionCancelComp',
+      'actionValidateQrOrder',
+      'actionRotateTableQr',
     ]);
     const covered = new Set(writes.map(([name]) => name));
 

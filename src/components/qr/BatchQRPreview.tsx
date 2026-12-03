@@ -28,6 +28,8 @@ interface BatchQRPreviewProps {
   menuUrl: string;
   tenantName: string;
   config: QRDesignConfig;
+  /** D5: signed QR token of each table, by table id (computed on the server). */
+  tableTokens: Record<string, string>;
 }
 
 /**
@@ -43,6 +45,7 @@ export function BatchQRPreview({
   menuUrl,
   tenantName,
   config,
+  tableTokens,
 }: BatchQRPreviewProps) {
   const t = useTranslations('qrCodes');
   const [generating, setGenerating] = useState(false);
@@ -66,7 +69,12 @@ export function BatchQRPreview({
 
       const cards: ExportCard[] = tables.map((table) => ({
         // Canonical table_number in the URL (matches the single-QR path + scanner).
-        url: buildQRUrl(menuUrl, table.table_number ?? undefined, selectedMenu?.slug),
+        url: buildQRUrl(
+          menuUrl,
+          table.table_number ?? undefined,
+          selectedMenu?.slug,
+          tableTokens[table.id],
+        ),
         tableName: table.display_name,
         config: resolved.data[table.id] ?? config,
         tenantName,

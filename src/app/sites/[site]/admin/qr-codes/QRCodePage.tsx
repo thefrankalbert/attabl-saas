@@ -13,6 +13,7 @@ import { BatchQRPreview, type QRMenu } from '@/components/qr/BatchQRPreview';
 import { QRAssignmentPanel, type QRDesignSummary } from '@/components/qr/QRAssignmentPanel';
 import { QRExportPanel } from '@/components/qr/QRExportPanel';
 import { QRGuideDialog } from '@/components/qr/QRGuideDialog';
+import { TableQrSecurity } from '@/components/qr/TableQrSecurity';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import {
@@ -39,9 +40,24 @@ interface QRCodePageProps {
   tables: Table[];
   menus: QRMenu[];
   designs: QRDesignSummary[];
+  tenantId: string;
+  /** D5: signed QR token of each table, by table id (server-computed). */
+  tableTokens: Record<string, string>;
+  /** D5: false when the server cannot sign table QR codes. */
+  signingReady: boolean;
 }
 
-export function QRCodePage({ tenant, menuUrl, zones, tables, menus, designs }: QRCodePageProps) {
+export function QRCodePage({
+  tenant,
+  menuUrl,
+  zones,
+  tables,
+  menus,
+  designs,
+  tenantId,
+  tableTokens,
+  signingReady,
+}: QRCodePageProps) {
   const t = useTranslations('qrCodes');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [selectedMenuId, setSelectedMenuId] = useState<string>('');
@@ -64,6 +80,7 @@ export function QRCodePage({ tenant, menuUrl, zones, tables, menus, designs }: Q
     menuUrl,
     selectedTable?.table_number || undefined,
     selectedMenu?.slug || undefined,
+    selectedTable ? tableTokens[selectedTable.id] : undefined,
   );
 
   // Subtitle for the QR code (display_name for human readability)
@@ -208,6 +225,12 @@ export function QRCodePage({ tenant, menuUrl, zones, tables, menus, designs }: Q
                   )}
                 </div>
 
+                <TableQrSecurity
+                  tenantId={tenantId}
+                  tableId={selectedTable?.id}
+                  signingReady={signingReady}
+                />
+
                 {/* Dynamic URL Preview */}
                 {(selectedTable || selectedMenu) && (
                   <div className="mt-3 p-2.5 bg-app-bg rounded-xl">
@@ -343,6 +366,7 @@ export function QRCodePage({ tenant, menuUrl, zones, tables, menus, designs }: Q
                     menuUrl={menuUrl}
                     tenantName={tenant.name}
                     config={config}
+                    tableTokens={tableTokens}
                   />
                 </CardContent>
               </Card>
