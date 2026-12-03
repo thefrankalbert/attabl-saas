@@ -34,7 +34,6 @@ import type { SubscriptionStatus } from '@/types/billing';
 import type { PermissionMap, Poste } from '@/types/permission.types';
 import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/lib/permissions';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
-import { claimAndSendTrialEmail, determineTrialEventKey } from '@/services/trigger-emails.service';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -163,53 +162,13 @@ export default async function AdminLayout({
     })
     .filter((t): t is { id: string; name: string; slug: string } => t !== null);
 
-  // Fire-and-forget: update last_active_at and check trial email triggers
+  // Fire-and-forget: update last_active_at
   void (async () => {
     try {
       const adminClient = createAdminClient();
       const now = new Date().toISOString();
 
       await adminClient.from('tenants').update({ last_active_at: now }).eq('id', tenant.id);
-
-      if (tenant.subscription_status === 'trial' && user?.email) {
-        const activationEvents =
-          (tenant.activation_events as Record<string, string> | undefined) ?? {};
-        const dashboardUrl = `https://${tenantSlug}.attabl.com/admin`;
-
-        const { count: ordersCount } = await adminClient
-          .from('orders')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenant.id)
-          .then((r) => ({ count: r.count ?? 0 }));
-
-        const { data: ownerUser } = await adminClient
-          .from('admin_users')
-          .select('email')
-          .eq('tenant_id', tenant.id)
-          // Un seul proprietaire vivant par restaurant (index unique en base).
-          .contains('postes', ['owner'])
-          .is('deleted_at', null)
-          .maybeSingle();
-        const ownerEmail = ownerUser?.email ?? user.email;
-
-        const eventKey = determineTrialEventKey({
-          trialEndsAt: tenant.trial_ends_at,
-          activationEvents,
-        });
-
-        if (eventKey) {
-          // Desabonnement verifie, PUIS creneau reserve atomiquement (fusion
-          // dans la ligne VIVANTE activation_events), PUIS envoi.
-          await claimAndSendTrialEmail(adminClient, eventKey, {
-            tenantId: tenant.id,
-            adminEmail: ownerEmail,
-            restaurantName: tenant.name,
-            dashboardUrl,
-            trialEndsAt: tenant.trial_ends_at,
-            ordersCount,
-          });
-        }
-      }
     } catch (err) {
       logger.warn('Admin layout: background activity tracking failed', { err });
     }

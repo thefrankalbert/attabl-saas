@@ -15,6 +15,8 @@ export type { UnsubscribeLinks };
 export interface EmailResult {
   success: boolean;
   error?: string;
+  /** Le prestataire a rendu un refus net: rien n'est parti (ni delai ni coupure, ou l'envoi a pu aboutir). */
+  refused?: boolean;
 }
 export interface WelcomeEmailData {
   confirmationUrl: string;
@@ -70,11 +72,6 @@ export interface MarketingEmailData {
   unsubscribe: UnsubscribeLinks;
 }
 
-export interface TrialEndgameEmailData extends MarketingEmailData {
-  ordersCount: number;
-  daysLeft: number;
-}
-
 /**
  * Rappel de fin d'essai (J-5, J-2): avis de service, pas une relance
  * commerciale. Il dit quand l'acces s'arrete et comment payer.
@@ -120,6 +117,5 @@ export interface EmailService {
   sendTenthOrderTriggerEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTrialIdleEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTrialEndReminderEmail(to: string, data: TrialEndReminderEmailData): Promise<EmailResult>;
-  sendTrialEndgameEmail(to: string, data: TrialEndgameEmailData): Promise<EmailResult>;
   sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult>;
 }

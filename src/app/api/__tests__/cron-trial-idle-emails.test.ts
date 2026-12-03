@@ -55,11 +55,29 @@ describe('GET /api/cron/trial-idle-emails (B104)', () => {
     expect(sendTrialEndReminders).toHaveBeenCalledWith(admin, expect.any(Date));
   });
 
-  it('panne de lecture: 500 avec un texte fixe', async () => {
+  it('les deux travaux en panne: 500 avec un texte fixe', async () => {
     sendTrialIdleEmails.mockRejectedValue({ message: 'relation "tenants" timeout' });
+    sendTrialEndReminders.mockRejectedValue(new Error('boom'));
     const { GET } = await import('@/app/api/cron/trial-idle-emails/route');
     const res = await GET(request('Bearer test-cron-secret'));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: 'Erreur serveur' });
+  });
+
+  it('relance d inactivite en panne: les rappels de fin d essai partent quand meme', async () => {
+    sendTrialIdleEmails.mockRejectedValue(new Error('boom'));
+    const { GET } = await import('@/app/api/cron/trial-idle-emails/route');
+    const res = await GET(request('Bearer test-cron-secret'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ reminders: { candidates: 2, sent: 2 } });
+    expect(sendTrialEndReminders).toHaveBeenCalledTimes(1);
+  });
+
+  it('rappels en panne: la relance d inactivite est rendue', async () => {
+    sendTrialEndReminders.mockRejectedValue(new Error('boom'));
+    const { GET } = await import('@/app/api/cron/trial-idle-emails/route');
+    const res = await GET(request('Bearer test-cron-secret'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ candidates: 1, sent: 1, reminders: null });
   });
 });

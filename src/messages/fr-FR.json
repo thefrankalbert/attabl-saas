@@ -501,7 +501,7 @@
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
-            "answer": "Les nouvelles commandes s'arrêtent. Votre espace de gestion se ferme et vous mène au choix d'un plan. Pendant 3 jours, vous pouvez encore payer et télécharger vos commandes et votre carte. Vos clients voient encore votre carte pendant 7 jours, sans pouvoir commander. Vos données restent intactes : choisissez un plan et tout repart."
+            "answer": "Les nouvelles commandes s'arrêtent. Votre espace de gestion se ferme et vous mène au choix d'un plan. Vous pouvez toujours payer. Pendant 3 jours, vous pouvez aussi télécharger vos commandes et votre carte. Vos clients voient encore votre carte pendant 7 jours, sans pouvoir commander. Vos données restent intactes : choisissez un plan et tout repart."
           },
           "q3": {
             "question": "Puis-je changer de plan ?",
@@ -2525,7 +2525,8 @@
       "frozenBody": "Choisissez votre plan et payez par carte : vos commandes reprennent tout de suite.",
       "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
       "exportOrders": "Télécharger mes commandes (CSV)",
-      "exportMenu": "Télécharger ma carte (CSV)"
+      "exportMenu": "Télécharger ma carte (CSV)",
+      "exportFailed": "Le téléchargement a échoué. Réessayez dans quelques minutes."
     },
     "topbar": {
       "mySpaces": "Mes espaces",

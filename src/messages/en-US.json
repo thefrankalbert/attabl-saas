@@ -501,7 +501,7 @@
           },
           "q2": {
             "question": "What happens after the 14 days?",
-            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. For 3 days, you can still pay and download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
+            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. You can always pay. For 3 days, you can also download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
           },
           "q3": {
             "question": "Can I change plans?",
@@ -2525,7 +2525,8 @@
       "frozenBody": "Pick your plan and pay by card: orders start again right away.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders (CSV)",
-      "exportMenu": "Download my menu (CSV)"
+      "exportMenu": "Download my menu (CSV)",
+      "exportFailed": "The download failed. Try again in a few minutes."
     },
     "topbar": {
       "mySpaces": "My spaces",

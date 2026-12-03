@@ -3,7 +3,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 const {
   sendTrialIdleEmail,
-  sendTrialEndgameEmail,
   sendFirstOrderTriggerEmail,
   sendTenthOrderTriggerEmail,
   emailConfigured,
@@ -18,7 +17,6 @@ vi.mock('server-only', () => ({}));
 vi.mock('../email.service', () => ({
   createEmailService: () => ({
     sendTrialIdleEmail,
-    sendTrialEndgameEmail,
     sendFirstOrderTriggerEmail,
     sendTenthOrderTriggerEmail,
   }),
@@ -28,8 +26,6 @@ vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: 
 
 import {
   claimAndSendOrderEmail,
-  claimAndSendTrialEmail,
-  determineTrialEventKey,
   isTrialIdle,
   sendTrialIdleEmails,
 } from '../trigger-emails.service';
@@ -41,12 +37,7 @@ const ORIGINAL_SECRET = process.env.EMAIL_UNSUBSCRIBE_SECRET;
 beforeEach(() => {
   process.env.EMAIL_UNSUBSCRIBE_SECRET = SECRET;
   emailConfigured.mockReset().mockReturnValue(true);
-  for (const m of [
-    sendTrialIdleEmail,
-    sendTrialEndgameEmail,
-    sendFirstOrderTriggerEmail,
-    sendTenthOrderTriggerEmail,
-  ]) {
+  for (const m of [sendTrialIdleEmail, sendFirstOrderTriggerEmail, sendTenthOrderTriggerEmail]) {
     m.mockReset().mockResolvedValue({ success: true });
   }
 });
@@ -65,7 +56,6 @@ function addressInLinks(data: { unsubscribe: { pageUrl: string; oneClickUrl: str
 const NOW = new Date('2026-11-24T09:00:00Z');
 const HOUR = 3_600_000;
 const ago = (h: number) => new Date(NOW.getTime() - h * HOUR).toISOString();
-const inDays = (d: number) => new Date(NOW.getTime() + d * 24 * HOUR).toISOString();
 
 describe('isTrialIdle (B104)', () => {
   it('une date absente ou illisible n est pas une inactivite', () => {
@@ -77,30 +67,6 @@ describe('isTrialIdle (B104)', () => {
   it('inactif a partir de 48 h de silence, pas avant', () => {
     expect(isTrialIdle(ago(47), NOW)).toBe(false);
     expect(isTrialIdle(ago(48), NOW)).toBe(true);
-  });
-});
-
-describe('determineTrialEventKey (B104)', () => {
-  // determineTrialEventKey lit l'heure reelle (getTrialDaysRemaining). Sans
-  // horloge figee sur NOW, "fin d'essai dans 2 jours" est devenue une date
-  // passee le 2026-11-26 et le test a casse tout seul.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(NOW);
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('ne rend plus jamais la relance d inactivite pendant une visite', () => {
-    // Un nouvel inscrit (aucune visite enregistree) la recevait des sa premiere visite.
-    expect(determineTrialEventKey({ trialEndsAt: inDays(10), activationEvents: {} })).toBeNull();
-  });
-
-  it('rend toujours la fin d essai proche', () => {
-    expect(determineTrialEventKey({ trialEndsAt: inDays(2), activationEvents: {} })).toBe(
-      'endgame_email_sent',
-    );
   });
 });
 
@@ -383,22 +349,6 @@ describe('lot desabonnement: premiere et dixieme commande, fin d essai', () => {
     const { client } = fakeDb({ claim: false });
     await claimAndSendOrderEmail(client, 'first_order_email_sent', target);
     expect(sendFirstOrderTriggerEmail).not.toHaveBeenCalled();
-  });
-
-  it('fin d essai: desabonne = rien; abonne = reserve et envoie', async () => {
-    const trial = { ...target, trialEndsAt: inDays(2), ordersCount: 4 };
-    const bloque = fakeDb({ unsubscribed: ['patron@resto.test'] });
-    await claimAndSendTrialEmail(bloque.client, 'endgame_email_sent', trial);
-    expect(bloque.claims).toEqual([]);
-    expect(sendTrialEndgameEmail).not.toHaveBeenCalled();
-
-    const libre = fakeDb({});
-    await claimAndSendTrialEmail(libre.client, 'endgame_email_sent', trial);
-    expect(libre.claims).toEqual(['t1']);
-    expect(sendTrialEndgameEmail).toHaveBeenCalledWith(
-      'Patron@Resto.test',
-      expect.objectContaining({ ordersCount: 4, unsubscribe: expect.any(Object) }),
-    );
   });
 });
 

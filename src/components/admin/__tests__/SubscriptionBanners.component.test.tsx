@@ -58,6 +58,16 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
     sub.daysRemaining = 2;
   });
 
+  it('essai a plus de 3 jours: le personnel ne voit pas le bandeau (temoin: a 2 jours il le voit)', () => {
+    sub.daysRemaining = 10;
+    renderAs('waiter');
+    expect(screen.queryByRole('status')).toBeNull();
+    sub.daysRemaining = 2;
+    document.body.innerHTML = '';
+    renderAs('waiter');
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
   it('gel: un caissier ne voit pas "voir les plans"', () => {
     sub.isFrozen = true;
     renderAs('cashier');

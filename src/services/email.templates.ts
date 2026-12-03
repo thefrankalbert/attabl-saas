@@ -29,7 +29,6 @@ import type {
   LowStockAlertEmailData,
   TrialEndReminderEmailData,
   MarketingEmailData,
-  TrialEndgameEmailData,
 } from './email.types';
 
 export interface EmailContent {
@@ -363,28 +362,6 @@ export function buildTrialIdleEmail(data: MarketingEmailData): EmailContent {
   return { subject: `${data.restaurantName} - On peut vous aider ?`, html, text };
 }
 
-export function buildTrialEndgameEmail(data: TrialEndgameEmailData): EmailContent {
-  const safeName = escapeHtml(data.restaurantName);
-  const hasOrders = data.ordersCount >= 5;
-  const subject = hasOrders
-    ? `${data.restaurantName} - Votre essai se termine dans ${data.daysLeft}j`
-    : `${data.restaurantName} - Ne perdez pas votre menu (${data.daysLeft}j restants)`;
-  const body = hasOrders
-    ? `<p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Vous avez ${data.ordersCount} commandes. Votre menu digital fonctionne. Ne perdez pas l'elan : passez en Pro pour continuer sans interruption.</p>`
-    : `<p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai se termine dans ${data.daysLeft} jour(s). Votre menu et vos configurations sont prets - il suffit d'activer votre abonnement pour ne pas perdre votre travail.</p>`;
-  const html = wrap(
-    `Il reste ${data.daysLeft} jour(s) sur votre essai gratuit.`,
-    card(
-      `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
-          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Il reste ${data.daysLeft} jour(s).</p>
-          ${body}
-          ${cta(data.dashboardUrl, 'Activer mon abonnement')}`,
-    ) + unsubscribeFooter(data.unsubscribe.pageUrl),
-  );
-  const text = `${data.restaurantName} - Il reste ${data.daysLeft} jour(s) sur votre essai.\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
-  return { subject, html, text };
-}
-
 export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
   const title =
@@ -402,6 +379,6 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
           ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\nSans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }

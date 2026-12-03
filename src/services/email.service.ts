@@ -22,7 +22,6 @@ import {
   buildFirstOrderTriggerEmail,
   buildTenthOrderTriggerEmail,
   buildTrialIdleEmail,
-  buildTrialEndgameEmail,
   buildTrialEndReminderEmail,
 } from './email.templates';
 import { buildNewLoginEmail } from './email.template-connexion';
@@ -42,7 +41,6 @@ import type {
   LowStockAlertEmailData,
   TrialEndReminderEmailData,
   MarketingEmailData,
-  TrialEndgameEmailData,
   UnsubscribeLinks,
 } from './email.types';
 
@@ -181,7 +179,7 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
 
       if (error) {
         logger.error('Resend API error', error, { subject });
-        return { success: false, error: error.message };
+        return { success: false, error: error.message, refused: true };
       }
 
       return { success: true };
@@ -276,11 +274,6 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
     ): Promise<EmailResult> {
       const { subject, html, text } = buildTrialEndReminderEmail(data);
       return send(to, subject, html, text, 'service');
-    },
-
-    async sendTrialEndgameEmail(to: string, data: TrialEndgameEmailData): Promise<EmailResult> {
-      const { subject, html, text } = buildTrialEndgameEmail(data);
-      return send(to, subject, html, text, 'cycle_de_vie', data.unsubscribe);
     },
 
     async sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult> {

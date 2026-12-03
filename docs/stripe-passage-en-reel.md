@@ -79,5 +79,6 @@ Les prix de test n'existent pas en mode réel : il faut les recréer. Toujours e
 21. Dans Stripe, **Paiements**, ouvrez ce paiement et cliquez sur **Rembourser** (montant total).
 22. Vérifiez que l'événement `charge.refunded` est réussi (code 200) et que le restaurant de test repasse en **Gelé** dans ATTABL (un remboursement total coupe l'accès, c'est voulu).
 23. Annulez ensuite l'abonnement de test dans Stripe (**Clients > l'abonnement > Annuler**).
+24. Les restaurants de test gardent en base leurs identifiants Stripe du **mode test** (`stripe_subscription_id`, `stripe_customer_id`). Ces identifiants n'existent pas en mode réel : ils ne recevront plus aucun événement. Le code le gère (réponse Stripe `resource_missing`), rien à corriger, mais ne vous étonnez pas de les voir encore dans la base.
 
 Si une étape échoue (webhook en erreur, page de paiement qui ne s'ouvre pas), ne réessayez pas au hasard : notez le message et l'heure, et demandez une vérification.

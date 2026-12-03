@@ -110,4 +110,26 @@ describe('sendTrialEndReminders', () => {
     expect(query.eq).toHaveBeenCalledWith('subscription_status', 'trial');
     expect(query.is).toHaveBeenCalledWith('stripe_subscription_id', null);
   });
+
+  it('refus net du prestataire: le creneau est libere pour le passage suivant', async () => {
+    send.mockResolvedValue({ success: false, error: 'invalid', refused: true });
+    const { client, rpc } = fakeDb([row('a', 4.5)], () => true);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 0 });
+    expect(rpc).toHaveBeenCalledWith('release_activation_event', {
+      p_tenant_id: 'a',
+      p_event_key: 'trial_end_j5_sent',
+    });
+  });
+
+  it('adresse bloquee, delai ou coupure: le creneau reste pris (temoin negatif)', async () => {
+    for (const failure of [
+      { success: false, error: 'ADDRESS_BLOCKED' },
+      { success: false, error: 'Resend: delai depasse' },
+    ]) {
+      send.mockResolvedValue(failure);
+      const { client, rpc } = fakeDb([row('a', 4.5)], () => true);
+      await sendTrialEndReminders(client, NOW);
+      expect(rpc).not.toHaveBeenCalledWith('release_activation_event', expect.anything());
+    }
+  });
 });

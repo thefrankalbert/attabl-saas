@@ -38,7 +38,7 @@ describe('createDataExportService', () => {
     ]);
     const csv = await createDataExportService(client).exportCsv('t1', 'orders', 'XOF');
     expect(calls[0]).toEqual({ table: 'orders', eq: [['tenant_id', 't1']] });
-    const lines = csv.replace('﻿', '').split('\n');
+    const lines = csv.replace('\uFEFF', '').split('\n');
     expect(lines[0]).toContain('"Total (XOF)"');
     expect(lines[1]).toBe(
       `"'=CMD-1","2026-12-01T10:00:00Z","delivered","paid","cash","5000","0","5000"`,
@@ -105,5 +105,24 @@ describe('createDataExportService', () => {
     ).rejects.toMatchObject({
       code: 'INTERNAL',
     });
+  });
+
+  it('plafond de 20 000 lignes atteint: la derniere ligne le signale', async () => {
+    const plat = { name: 'P', description: null, price: 1, is_available: true, category: null };
+    const page = Array.from({ length: 1000 }, () => plat);
+    // 21 pages pleines: 21 000 lignes lues, 20 000 gardees.
+    const { client } = fakeDb(Array.from({ length: 21 }, () => page));
+    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    const lines = csv.split('\n');
+    expect(lines).toHaveLength(1 + 20_000 + 1);
+    expect(lines.at(-1)).toBe('"Export tronque: 20000 lignes maximum"');
+  });
+
+  it('temoin: exactement 20 000 lignes, pas de signalement', async () => {
+    const plat = { name: 'P', description: null, price: 1, is_available: true, category: null };
+    const page = Array.from({ length: 1000 }, () => plat);
+    const { client } = fakeDb([...Array.from({ length: 20 }, () => page), []]);
+    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    expect(csv).not.toContain('tronque');
   });
 });

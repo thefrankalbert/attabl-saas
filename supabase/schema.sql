@@ -1154,6 +1154,30 @@ $$;
 ALTER FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") OWNER TO "postgres";
 
 --
+-- Name: release_activation_event("uuid", "text"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  v_rows INT;
+BEGIN
+  UPDATE tenants
+  SET activation_events = coalesce(activation_events, '{}'::JSONB) - p_event_key
+  WHERE id = p_tenant_id
+    AND (activation_events->>p_event_key) IS NOT NULL;
+
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  RETURN v_rows > 0;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") OWNER TO "postgres";
+
+--
 -- Name: claim_coupon_usage("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -14066,6 +14090,14 @@ GRANT ALL ON FUNCTION "public"."cancel_stock_count"("p_tenant_id" "uuid", "p_cou
 
 REVOKE ALL ON FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") TO "service_role";
+
+
+--
+-- Name: FUNCTION "release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") TO "service_role";
 
 
 --

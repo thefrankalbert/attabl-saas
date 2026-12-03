@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
 
 interface FrozenAccessPanelProps {
   /** Le gel vient de la fin de l'essai (et non d'un impaye, d'un litige...). */
@@ -10,6 +12,8 @@ interface FrozenAccessPanelProps {
   /** Fin de la fenetre d'export (ISO), `null` hors fenetre ou sans droit de payer. */
   exportUntil: string | null;
 }
+
+type ExportKind = 'orders' | 'menu';
 
 /**
  * Ecran de gel, en tete de la page abonnement: ce qui s'est passe, que les
@@ -20,9 +24,33 @@ interface FrozenAccessPanelProps {
 export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanelProps) {
   const t = useTranslations('admin');
   const locale = useLocale();
+  const { toast } = useToast();
+  const [pending, setPending] = useState<ExportKind | null>(null);
   const until = exportUntil
     ? new Date(exportUntil).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
     : null;
+
+  // Par fetch: un refus (403, 429...) donne un message, jamais un fichier
+  // "telecharge" qui contiendrait la reponse d'erreur.
+  async function download(kind: ExportKind) {
+    setPending(kind);
+    try {
+      const res = await fetch(`/api/billing/export?type=${kind}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+        `${kind}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: t('subscription.exportFailed'), variant: 'destructive' });
+    } finally {
+      setPending(null);
+    }
+  }
 
   return (
     <section className="mt-5 shrink-0 rounded-2xl border border-status-error/20 bg-status-error/5 p-5 sm:p-6">
@@ -37,24 +65,22 @@ export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanel
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Button
-              asChild
               variant="outline"
               className="h-11 rounded-lg px-4 text-sm font-semibold"
+              disabled={pending !== null}
+              onClick={() => void download('orders')}
             >
-              <a href="/api/billing/export?type=orders" download>
-                <Download className="h-4 w-4" />
-                {t('subscription.exportOrders')}
-              </a>
+              <Download className="h-4 w-4" />
+              {t('subscription.exportOrders')}
             </Button>
             <Button
-              asChild
               variant="outline"
               className="h-11 rounded-lg px-4 text-sm font-semibold"
+              disabled={pending !== null}
+              onClick={() => void download('menu')}
             >
-              <a href="/api/billing/export?type=menu" download>
-                <Download className="h-4 w-4" />
-                {t('subscription.exportMenu')}
-              </a>
+              <Download className="h-4 w-4" />
+              {t('subscription.exportMenu')}
             </Button>
           </div>
         </>

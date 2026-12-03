@@ -52,6 +52,16 @@ export function dueTrialEndReminder(
   return null;
 }
 
+/** Libere un creneau reserve (meilleur effort: un echec est journalise, le creneau reste pris). */
+async function releaseEvent(supabase: SupabaseClient, tenantId: string, key: ReminderKey) {
+  const { error } = await supabase.rpc('release_activation_event', {
+    p_tenant_id: tenantId,
+    p_event_key: key,
+  });
+  if (error)
+    logger.error('Trial end reminder: liberation du creneau impossible', error, { tenantId, key });
+}
+
 interface EndingTrialRow {
   id: string;
   name: string;
@@ -100,15 +110,20 @@ export async function sendTrialEndReminders(
     if (!due || !email) continue;
     candidates++;
     if (!(await claimEvent(supabase, tenant.id, due.key))) continue;
-    // Un echec apres la reservation n'est pas rejoue (meme regle que la relance
-    // d'inactivite: l'envoi a pu aboutir chez le prestataire malgre l'erreur).
+    // Un delai ou une coupure n'est pas rejoue (l'envoi a pu aboutir chez le
+    // prestataire malgre l'erreur). Un refus NET (`refused`): rien n'est parti,
+    // le creneau est libere et le passage suivant retente. Une adresse bloquee
+    // garde son creneau: la retenter ne servirait a rien.
     const result = await svc.sendTrialEndReminderEmail(email, {
       restaurantName: tenant.name,
       subscriptionUrl: `${appUrl}/sites/${tenant.slug}/admin/subscription`,
       daysLeft: due.daysLeft,
     });
     if (result.success) sent++;
-    else logger.error('Trial end reminder failed to send', undefined, { tenantId: tenant.id });
+    else {
+      logger.error('Trial end reminder failed to send', undefined, { tenantId: tenant.id });
+      if (result.refused) await releaseEvent(supabase, tenant.id, due.key);
+    }
   }
   if ((data ?? []).length === MAX_PER_RUN) {
     logger.warn('Trial end reminders: plafond atteint, la suite au prochain passage', {

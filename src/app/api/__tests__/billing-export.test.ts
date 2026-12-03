@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // la VRAIE regle de fenetre (trial-end-window), sur un client simule.
 
 vi.mock('@/lib/rate-limit', () => ({
-  checkoutLimiter: { check: vi.fn() },
+  dataExportLimiter: { check: vi.fn() },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
@@ -18,18 +18,34 @@ vi.mock('@/services/data-export.service', () => ({
 }));
 
 import { GET } from '../billing/export/route';
-import { checkoutLimiter } from '@/lib/rate-limit';
+import { dataExportLimiter } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { getTenant } from '@/lib/cache';
 
-function as(postes: string[]) {
+function as(
+  postes: string[],
+  opts: {
+    overrides?: Record<string, boolean>;
+    member?: boolean;
+    user?: { id: string; factors?: { status: string }[] } | null;
+    aal?: string;
+  } = {},
+) {
   const admin = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     is: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({
-      data: { id: 'admin-1', postes, permission_overrides: null, is_super_admin: false },
+      data:
+        opts.member === false
+          ? null
+          : {
+              id: 'admin-1',
+              postes,
+              permission_overrides: opts.overrides ?? null,
+              is_super_admin: false,
+            },
       error: null,
     }),
   };
@@ -38,9 +54,11 @@ function as(postes: string[]) {
     eq: vi.fn().mockReturnThis(),
     in: vi.fn().mockResolvedValue({ data: [], error: null }),
   };
+  const user = opts.user === undefined ? { id: 'user-1' } : opts.user;
   vi.mocked(createClient).mockResolvedValue({
     auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null }),
+      getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }),
+      getClaims: vi.fn().mockResolvedValue({ data: { claims: { aal: opts.aal ?? 'aal1' } } }),
     },
     from: vi.fn((table: string) => (table === 'poste_permissions' ? poste : admin)),
   } as unknown as Awaited<ReturnType<typeof createClient>>);
@@ -62,7 +80,7 @@ const req = (type: string) => new Request(`http://localhost/api/billing/export?t
 describe('GET /api/billing/export', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(checkoutLimiter.check).mockResolvedValue({
+    vi.mocked(dataExportLimiter.check).mockResolvedValue({
       success: true,
       limit: 10,
       remaining: 9,
@@ -110,5 +128,59 @@ describe('GET /api/billing/export', () => {
     as(['owner']);
     tenant(10);
     expect((await GET(req('users'))).status).toBe(400);
+  });
+
+  it('non connecte: 401, rien lu', async () => {
+    as(['owner'], { user: null });
+    tenant(10);
+    expect((await GET(req('orders'))).status).toBe(401);
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('double authentification non satisfaite (aal1 avec facteur verifie): 403 MFA_REQUIRED', async () => {
+    as(['owner'], { user: { id: 'user-1', factors: [{ status: 'verified' }] }, aal: 'aal1' });
+    tenant(10);
+    const res = await GET(req('orders'));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'MFA_REQUIRED' });
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('temoin: avec le facteur ET aal2, l export passe', async () => {
+    as(['owner'], { user: { id: 'user-1', factors: [{ status: 'verified' }] }, aal: 'aal2' });
+    tenant(10);
+    expect((await GET(req('orders'))).status).toBe(200);
+  });
+
+  it('membre d un autre restaurant: 404, rien lu', async () => {
+    as(['owner'], { member: false });
+    tenant(10);
+    expect((await GET(req('orders'))).status).toBe(404);
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('trop de demandes: 429, rien lu', async () => {
+    vi.mocked(dataExportLimiter.check).mockResolvedValue({
+      success: false,
+      limit: 10,
+      remaining: 0,
+      reset: Date.now() + 60_000,
+    });
+    as(['owner']);
+    tenant(10);
+    const res = await GET(req('orders'));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('60');
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('billing.manage sans reports.money (la RLS L2-B ferme les commandes): 403 (temoin: proprietaire 200)', async () => {
+    as(['cook'], { overrides: { 'billing.manage': true } });
+    tenant(10);
+    expect((await GET(req('orders'))).status).toBe(403);
+    expect(exportCsv).not.toHaveBeenCalled();
+
+    as(['cook'], { overrides: { 'billing.manage': true, 'reports.money': true } });
+    expect((await GET(req('orders'))).status).toBe(200);
   });
 });

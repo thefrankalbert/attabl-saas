@@ -38,24 +38,28 @@ interface MenuRow {
   category: { name: string } | null;
 }
 
-function toCsv(rows: string[][]): string {
+function toCsv(rows: string[][], truncated: boolean): string {
+  // Plafond atteint: la derniere ligne le dit, pour que personne ne croie
+  // tenir l'historique complet.
+  const all = truncated ? [...rows, [`Export tronque: ${MAX_ROWS} lignes maximum`]] : rows;
   // BOM: Excel lit alors les accents en UTF-8.
-  return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\n');
+  return '\uFEFF' + all.map((r) => r.map(csvCell).join(',')).join('\n');
 }
 
 export function createDataExportService(supabase: SupabaseClient) {
   async function readAll<T>(
     query: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
-  ): Promise<T[]> {
+  ): Promise<{ rows: T[]; truncated: boolean }> {
     const rows: T[] = [];
-    for (let from = 0; from < MAX_ROWS; from += PAGE_SIZE) {
+    // Une ligne de plus que le plafond: c'est elle qui prouve la troncature.
+    for (let from = 0; from <= MAX_ROWS; from += PAGE_SIZE) {
       const { data, error } = await query(from, from + PAGE_SIZE - 1);
       if (error) throw new ServiceError('Export impossible', 'INTERNAL', error);
       const page = (data ?? []) as T[];
       rows.push(...page);
       if (page.length < PAGE_SIZE) break;
     }
-    return rows;
+    return { rows: rows.slice(0, MAX_ROWS), truncated: rows.length > MAX_ROWS };
   }
 
   return {
@@ -64,7 +68,7 @@ export function createDataExportService(supabase: SupabaseClient) {
       const amount = (minor: number | null) => String(fromMinorUnits(minor ?? 0, currency));
 
       if (kind === 'orders') {
-        const orders = await readAll<OrderRow>((from, to) =>
+        const { rows: orders, truncated } = await readAll<OrderRow>((from, to) =>
           supabase
             .from('orders')
             .select(
@@ -74,31 +78,34 @@ export function createDataExportService(supabase: SupabaseClient) {
             .order('created_at', { ascending: false })
             .range(from, to),
         );
-        return toCsv([
+        return toCsv(
           [
-            'Commande',
-            'Date',
-            'Statut',
-            'Paiement',
-            'Moyen de paiement',
-            `Sous-total (${currency})`,
-            `Pourboire (${currency})`,
-            `Total (${currency})`,
+            [
+              'Commande',
+              'Date',
+              'Statut',
+              'Paiement',
+              'Moyen de paiement',
+              `Sous-total (${currency})`,
+              `Pourboire (${currency})`,
+              `Total (${currency})`,
+            ],
+            ...orders.map((o) => [
+              o.order_number ?? '',
+              o.created_at,
+              o.status,
+              o.payment_status ?? '',
+              o.payment_method ?? '',
+              amount(o.subtotal),
+              amount(o.tip_amount),
+              amount(o.total),
+            ]),
           ],
-          ...orders.map((o) => [
-            o.order_number ?? '',
-            o.created_at,
-            o.status,
-            o.payment_status ?? '',
-            o.payment_method ?? '',
-            amount(o.subtotal),
-            amount(o.tip_amount),
-            amount(o.total),
-          ]),
-        ]);
+          truncated,
+        );
       }
 
-      const items = await readAll<MenuRow>((from, to) =>
+      const { rows: items, truncated } = await readAll<MenuRow>((from, to) =>
         supabase
           .from('menu_items')
           .select('name, description, price, is_available, category:categories(name)')
@@ -107,17 +114,20 @@ export function createDataExportService(supabase: SupabaseClient) {
           .order('name', { ascending: true })
           .range(from, to),
       );
-      return toCsv([
-        ['Plat', 'Categorie', 'Description', `Prix (${currency})`, 'Disponible'],
-        ...items.map((i) => [
-          i.name,
-          i.category?.name ?? '',
-          i.description ?? '',
-          // Prix de la carte: unites MAJEURES (les montants des commandes sont mineurs).
-          String(i.price),
-          i.is_available ? 'oui' : 'non',
-        ]),
-      ]);
+      return toCsv(
+        [
+          ['Plat', 'Categorie', 'Description', `Prix (${currency})`, 'Disponible'],
+          ...items.map((i) => [
+            i.name,
+            i.category?.name ?? '',
+            i.description ?? '',
+            // Prix de la carte: unites MAJEURES (les montants des commandes sont mineurs).
+            String(i.price),
+            i.is_available ? 'oui' : 'non',
+          ]),
+        ],
+        truncated,
+      );
     },
   };
 }

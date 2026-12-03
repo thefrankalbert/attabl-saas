@@ -7,7 +7,7 @@ import { meetsRequirement } from '@/lib/permissions';
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
 import { logger } from '@/lib/logger';
-import { checkoutLimiter, getClientIp } from '@/lib/rate-limit';
+import { dataExportLimiter, getClientIp } from '@/lib/rate-limit';
 import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
 import { dataExportQuerySchema } from '@/lib/validations/data-export.schema';
 import { createDataExportService } from '@/services/data-export.service';
@@ -20,10 +20,11 @@ import { ServiceError, serviceErrorToStatus } from '@/services/errors';
  * carte en CSV, depuis la page abonnement, pendant les 3 jours qui suivent le
  * gel (lib/billing/trial-end-window.ts). Hors de cette fenetre: 403.
  * Tenant tire du sous-domaine (x-tenant-slug injecte par le proxy), jamais du
- * client; droit `billing.manage` ENTIER (celui qui paie).
+ * client; droits `billing.manage` ENTIER (celui qui paie) ET `reports.money`
+ * (la lecture de l'historique des commandes est fermee en base sans lui, L2-B).
  */
 export async function GET(request: Request) {
-  const { success: allowed } = await checkoutLimiter.check(getClientIp(request));
+  const { success: allowed } = await dataExportLimiter.check(getClientIp(request));
   if (!allowed) {
     return NextResponse.json(
       { error: 'Too many requests' },
@@ -62,7 +63,10 @@ export async function GET(request: Request) {
   if (!member) {
     return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
   }
-  if (!meetsRequirement(member.levels, 'billing.manage')) {
+  if (
+    !meetsRequirement(member.levels, 'billing.manage') ||
+    !meetsRequirement(member.levels, 'reports.money')
+  ) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
   if (!trialExportOpenUntil(tenant)) {

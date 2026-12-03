@@ -19,8 +19,9 @@ export function TrialBanner({ tenantSlug, showPlansLink = true }: TrialBannerPro
   const [isDismissed, setIsDismissed] = useState(false);
 
   // Visible pendant TOUT l'essai (decision du 2026-12-03): le restaurateur
-  // doit savoir des le premier jour qu'il paiera par carte a la fin.
-  if (!isInTrial || isDismissed) {
+  // doit savoir des le premier jour qu'il paiera par carte a la fin. Le
+  // personnel, qui ne peut pas payer, ne le voit qu'a l'approche de la fin.
+  if (!isInTrial || isDismissed || (daysRemaining > 3 && !showPlansLink)) {
     return null;
   }
 
@@ -33,7 +34,7 @@ export function TrialBanner({ tenantSlug, showPlansLink = true }: TrialBannerPro
   return (
     <div
       className={`flex items-center justify-between gap-2 border-b px-4 py-2.5 text-xs sm:gap-3 sm:text-sm ${styleConfig.containerClass}`}
-      role="alert"
+      role="status"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Clock className={`h-4 w-4 flex-shrink-0 ${styleConfig.iconClass}`} />
