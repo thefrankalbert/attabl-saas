@@ -8,8 +8,9 @@ import { BILLING_READ } from '@/lib/admin-roles';
 import { meetsRequirement } from '@/lib/permissions';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { getTranslations } from 'next-intl/server';
-import { isFlutterwaveConfigured, isFlutterwaveCurrency } from '@/lib/billing/flutterwave/config';
-import { FlutterwaveReturnHandler } from '@/components/tenant/subscription/FlutterwaveReturnHandler';
+import { resolveDisplayedSubscriptionStatus } from '@/lib/billing/lapsed-trial';
+import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
+import { FREEZE_REASONS } from '@/lib/billing/freeze-reason';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 
@@ -19,15 +20,8 @@ export async function generateMetadata() {
 
 export const dynamic = 'force-dynamic';
 
-export default async function SubscriptionPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ site: string }>;
-  searchParams: Promise<{ fw?: string; status?: string; transaction_id?: string }>;
-}) {
+export default async function SubscriptionPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  const { fw, status: fwStatus, transaction_id: fwTransactionId } = await searchParams;
   const tTitle = await getTranslations('sidebar');
   const { tenantId, levels } = await requireAdminPermission(site, BILLING_READ);
   const headersList = await headers();
@@ -62,31 +56,39 @@ export default async function SubscriptionPage({
     // the tenant whose access requireAdminPermission just verified.
     getTenantBillingIds(tenantId),
   ]);
+  // Un essai expire que le cron de 02:00 n'a pas encore gele se montre deja
+  // gele, comme dans le reste de l'administration (meme regle que le layout).
+  const displayedStatus = await resolveDisplayedSubscriptionStatus(tenant.id, {
+    subscription_status: tenant.subscription_status,
+    trial_ends_at: tenant.trial_ends_at,
+  });
   const tenantWithEmail = {
     ...tenant,
+    subscription_status: displayedStatus ?? undefined,
     email: user?.email,
     subscription_current_period_end: billingInfo?.subscription_current_period_end ?? null,
     billing_interval: billingInfo?.billing_interval ?? null,
     stripe_subscription_id: billingIds?.stripe_subscription_id ?? null,
   };
 
-  // Mobile money et carte (Flutterwave): devise XOF/XAF et cles presentes.
-  const mobileMoney = isFlutterwaveConfigured() && isFlutterwaveCurrency(tenant.currency);
+  const trialEnded =
+    displayedStatus === 'frozen' &&
+    (tenant.subscription_status === 'trial' ||
+      tenant.freeze_reason === FREEZE_REASONS.TRIAL_EXPIRED);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <AdminSrTitle label={tTitle('navSubscription')} />
-      {mobileMoney && fw === 'return' && (
-        <FlutterwaveReturnHandler
-          status={fwStatus ?? null}
-          transactionId={fwTransactionId ?? null}
-        />
-      )}
       <SubscriptionManager
         tenant={tenantWithEmail}
         siteSlug={tenantSlug}
         canPay={meetsRequirement(levels, 'billing.manage')}
-        mobileMoney={mobileMoney}
+        trialEnded={trialEnded}
+        exportUntil={
+          trialEnded && meetsRequirement(levels, 'reports.money')
+            ? trialExportOpenUntil(tenant)
+            : null
+        }
       />
     </div>
   );

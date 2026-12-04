@@ -69,7 +69,7 @@ export function StockReportClient({
   const subtitle = t('stockGeneratedOn', { date: generatedAt, count: stock.length });
 
   function downloadCsv() {
-    const blob = new Blob([`﻿${reportToCsv(table)}`], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([`\uFEFF${reportToCsv(table)}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

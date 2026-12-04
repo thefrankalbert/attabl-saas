@@ -35,7 +35,7 @@ overrides:
   # laisse le document dans un etat non assaini). jspdf epingle dompurify a
   # 3.4.13 et est DEJA en derniere version (4.2.1), donc rien a monter en amont:
   # la borne ici est le seul levier.
-  dompurify: '>=3.4.17'
+  dompurify: '>=3.4.18'
   # 4.1.1 est vulnerable (GHSA-7p8r-x3mc-p8w7), corrige en 4.1.2.
   # 2026-11-04 : la VERSION EXACTE 4.1.2 s'est retournee contre nous. Cinq avis
   # publies depuis la portent toujours sur 4.1.2 (3 HAUTS : confusion d'hote par
@@ -62,7 +62,11 @@ overrides:
   # glob 14 (@serwist/build epingle pourtant glob a 13.0.6) ; glob 14 exporte
   # toujours .sync. Si le build ou la regeneration de public/sw.js casse un jour
   # ici, c'est la premiere ligne a remettre en arriere.
-  minimatch: '>=11.0.1'
+  # 2026-12-03: 11.0.1 -> 11.0.7 (avis HAUT, compilation quadratique de jokers longs).
+  minimatch: '>=11.0.7'
+  # 2026-12-03: cross-spawn 7.0.x (critique, tire par eslint) corrige en 7.1.0.
+  # Borne haute <8: la 8.0.0 est une majeure, hors besoin du correctif.
+  cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8'
   glob: '>=14.0.2'
   # nanoid: GHSA-2v37-7h3g-55p8, avis publie apres le lot dependances du 05/08.
   # Tire par next>postcss>nanoid, donc dependance de PRODUCTION: l'audit --prod
@@ -72,8 +76,6 @@ overrides:
   # Node 20. Ca passait aujourd'hui, mais un `engine-strict` ou une montee de
   # pnpm aurait casse l'install sans rapport visible avec cet avis.
   nanoid@<3.3.17: '>=3.3.17 <4'
-  # tar: une faille CRITIQUE plus quatre hautes, tirees par la CLI supabase.
-  tar: '>=7.5.21'
   # vite est tire par vitest (outillage de test). Cle SIMPLE et non `vite@>=7.0.0`:
   # mesure sur ce depot, la forme avec plage ne s'applique pas a une dependance
   # peer - vite restait en 7.3.1 et l'audit continuait d'echouer.
@@ -86,7 +88,8 @@ overrides:
   # ws: seul >=8.21.0 corrige, y compris pour les chaines encore en 7.x (aucune
   # version 7 corrigee n'existe). webpack-bundle-analyzer est le seul a demander
   # la ligne 7, et il ne sert qu'au diagnostic de bundle (ANALYZE=true).
-  ws: '>=8.21.0'
+  # 2026-12-03: borne 8.21.0 -> 8.23.0 (nouvel avis HAUT, pong automatique non borne).
+  ws: '>=8.23.0'
   yaml@>=2.0.0: '>=2.8.3'
   esbuild@<0.28.1: '>=0.28.1'
   picomatch@<2.3.2: '>=2.3.2'
@@ -109,6 +112,12 @@ overrides:
   # source-map-js: DoS de la boucle d'evenements via une recherche indexee de
   # source. Tire par postcss, donc present dans le graphe de production.
   source-map-js: '>=1.2.2'
+
+# cross-spawn: tous les correctifs (7.1.0 a 7.1.2) ont moins de 7 jours au 2026-12-03,
+# ce qui bloque l'install sous minimum-release-age=10080 (.npmrc). Exception ciblee sur
+# la version corrigee de la ligne 7, pour un avis CRITIQUE. A retirer apres le 2026-12-05.
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2
 
 auditConfig:
   ignoreGhsas:

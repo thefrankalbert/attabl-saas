@@ -341,7 +341,7 @@
         "monthly": "Mensuel",
         "yearly": "Annuel",
         "yearlyDiscount": "environ -15%",
-        "noCommitment": "Sans carte bancaire. Sans engagement."
+        "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire."
       },
       "priceSuffix": "FCFA/mois",
       "customPrice": "Sur devis",
@@ -497,11 +497,11 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. Ensuite, vous choisissez votre plan ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire, ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
-            "answer": "Les nouvelles commandes s'arrêtent. Votre espace de gestion se ferme et vous mène au choix d'un plan. Vos clients voient encore votre carte pendant 7 jours, sans pouvoir commander. Vos données restent intactes : choisissez un plan et tout repart."
+            "answer": "Les nouvelles commandes s'arrêtent. Votre espace de gestion se ferme et vous mène au choix d'un plan. Vous pouvez toujours payer. Pendant 3 jours, vous pouvez aussi télécharger vos commandes et votre carte. Vos clients voient encore votre carte pendant 7 jours, sans pouvoir commander. Vos données restent intactes : choisissez un plan et tout repart."
           },
           "q3": {
             "question": "Puis-je changer de plan ?",
@@ -513,7 +513,7 @@
           },
           "q5": {
             "question": "Comment je paie ?",
-            "answer": "Par carte bancaire (Visa, Mastercard), sur une page de paiement sécurisée. Le mobile money (Orange Money, Moov) arrive prochainement."
+            "answer": "Par carte bancaire (Visa, Mastercard), sur une page de paiement sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix."
           },
           "q6": {
             "question": "Je dois acheter du matériel ?",
@@ -655,11 +655,6 @@
         "exchangerate": {
           "name": "ExchangeRate-API",
           "role": "Taux de change dollar et FCFA, interrogé par nos serveurs. Aucune donnée personnelle ne lui est transmise.",
-          "country": "Selon le prestataire"
-        },
-        "flutterwave": {
-          "name": "Flutterwave",
-          "role": "Paiement de l'abonnement par mobile money, au moment où ce moyen de paiement sera activé. Il n'est pas encore actif.",
           "country": "Selon le prestataire"
         },
         "google": {
@@ -1198,9 +1193,9 @@
       "section4Title": "4. Résiliation et remboursement",
       "section4Body": "Vous pouvez résilier votre abonnement à tout moment, depuis votre tableau de bord ou en nous écrivant. La résiliation prend effet à la fin de la période déjà payée (fin du mois ou de l'année). Aucun remboursement au prorata n'est fait pour la période en cours, sauf erreur de facturation de notre part : dans ce cas, écrivez-nous et nous corrigeons.",
       "section5Title": "5. Propriété et export des données",
-      "section5Body": "Les données saisies par l'utilisateur (menus, commandes, clients) restent sa propriété exclusive. ATTABL s'engage à ne pas commercialiser ces données. Vous pouvez exporter votre carte et vos commandes en fichier CSV depuis votre tableau de bord (Réglages, Exporter mes données), à tout moment, avant comme après la résiliation tant que l'accès est ouvert.",
+      "section5Body": "Les données saisies par l'utilisateur (menus, commandes, clients) restent sa propriété exclusive. ATTABL s'engage à ne pas commercialiser ces données. Vous pouvez exporter votre carte et vos commandes en fichier CSV depuis les Réglages (Exporter mes données), tant que votre abonnement est actif. Si votre essai se termine sans abonnement, l'export reste ouvert 3 jours depuis la page abonnement. Cet export est réservé aux personnes qui gèrent l'abonnement et voient les chiffres d'argent.",
       "section6Title": "6. Fin du contrat et conservation des données",
-      "section6Body": "Après la fin de votre abonnement, vos données sont conservées 30 jours, pour vous laisser le temps de les exporter ou de reprendre. Passé ce délai, elles sont supprimées. Les pièces comptables que la loi impose de garder (montants des commandes et paiements) sont conservées sans l'identité des clients.",
+      "section6Body": "Quand un restaurant est fermé, ses données sont conservées 30 jours. Passé ce délai, les données personnelles (équipe, clients à crédit, contacts fournisseurs, notes) sont anonymisées automatiquement. Les commandes, paiements et factures que la loi impose de garder sont conservés sans l'identité des clients. Vous pouvez demander la suppression de vos données en nous écrivant depuis l'adresse liée à votre compte.",
       "section7Title": "7. Contact",
       "section7Body": "Pour toute question relative aux présentes CGU, contactez-nous à",
       "section8Title": "8. Éditeur du site",
@@ -1644,7 +1639,7 @@
             },
             "b09": {
               "type": "p",
-              "text": "Où en est ATTABL ? Aujourd'hui, la caisse encaisse en espèces et par carte. Le mobile money arrive prochainement."
+              "text": "Où en est ATTABL ? Espèces, carte, Wave, Orange Money, MTN Money : à la caisse, vous notez comment le client a payé."
             },
             "b10": {
               "type": "h2",
@@ -1691,7 +1686,7 @@
         },
         "terminal": {
           "title": "Terminal de paiement",
-          "body": "Encaissez la carte. Le Mobile Money arrive prochainement."
+          "body": "Espèces, carte, Wave, Orange Money, MTN Money : vous notez comment le client a payé."
         },
         "scanner": {
           "title": "Lecteur code-barres",
@@ -1877,7 +1872,7 @@
           },
           "q4": {
             "q": "Comment sont pris les paiements ?",
-            "a": "Carte et espèces dès le départ. Le Mobile Money arrive prochainement."
+            "a": "Espèces, carte, Wave, Orange Money, MTN Money : vous notez comment le client a payé."
           },
           "q5": {
             "q": "Puis-je gérer plusieurs établissements ?",
@@ -1944,7 +1939,7 @@
       "loginTitle": "Votre établissement vous attend.",
       "loginSubtitle": "Commandes, stock, chiffre d'affaires. Tout est là.",
       "signupTitle": "Créez votre compte en 2 minutes. 14 jours gratuits.",
-      "signupSubtitle": "Aucune carte bancaire requise. Annulez quand vous voulez.",
+      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte.",
       "emailLabel": "Email",
       "emailPlaceholder": "vous@exemple.com",
       "passwordLabel": "Mot de passe",
@@ -2196,8 +2191,6 @@
           "reminders": "Rappels (chaque minute)",
           "freeze-expired-trials": "Gel des essais expirés (chaque nuit)",
           "reconcile-payments": "Rapprochement des paiements (chaque nuit)",
-          "flutterwave-renewals": "Renouvellements Flutterwave (chaque nuit)",
-          "flutterwave-reconcile": "Rapprochement Flutterwave (toutes les 6 h)",
           "trial-idle-emails": "Relance des essais inactifs (chaque matin)"
         },
         "running": "Tourne normalement",
@@ -2542,13 +2535,6 @@
       "manageBilling": "Gérer la facturation",
       "planChanged": "Plan mis à jour. Votre facturation est calculée au prorata.",
       "planChangeError": "Impossible de changer le plan. Réessayez.",
-      "payMobileMoney": "Payer par mobile money ou carte",
-      "renewMobileMoney": "Renouveler mon abonnement",
-      "mobileMoneyHint": "Orange Money, MTN MoMo, Moov ou carte. Vous validez sur votre téléphone, puis vous revenez ici.",
-      "mobileMoneyError": "Le paiement n'a pas pu démarrer. Réessayez dans un instant.",
-      "mobileMoneyReturnApplied": "Paiement reçu. Votre abonnement est prolongé.",
-      "mobileMoneyReturnPending": "Paiement en cours de vérification. Cette page se mettra à jour toute seule.",
-      "mobileMoneyReturnCancelled": "Paiement annulé. Rien n'a été débité.",
       "monthly": "Mensuel",
       "yearly": "Annuel",
       "popularPlan": "Le plus populaire",
@@ -2594,7 +2580,16 @@
       "everythingIn": "Tout {plan}, plus :",
       "switchTo": "Passer à {plan}",
       "yourCurrentPlan": "Votre formule actuelle",
-      "subscribeTo": "S'abonner à {plan}"
+      "subscribeTo": "S'abonner à {plan}",
+      "trialCardNotice": "À la fin des 14 jours, vous payez par carte bancaire.",
+      "cardHint": "Paiement par carte bancaire (Visa, Mastercard) sur une page sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix.",
+      "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes.",
+      "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
+      "frozenBody": "Choisissez votre plan et payez par carte : vos commandes reprennent tout de suite.",
+      "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
+      "exportOrders": "Télécharger mes commandes (CSV)",
+      "exportMenu": "Télécharger ma carte (CSV)",
+      "exportFailed": "Le téléchargement a échoué. Réessayez dans quelques minutes."
     },
     "topbar": {
       "mySpaces": "Mes espaces",
@@ -2648,6 +2643,7 @@
       "exportMenu": "Exporter ma carte",
       "exportOrders": "Exporter mes commandes",
       "exportError": "Export impossible. Réessayez dans un instant.",
+      "exportForbidden": "Vous n'avez pas les droits pour exporter. Il faut gérer l'abonnement et voir les chiffres d'argent.",
       "savePaymentMethods": "Enregistrer les modes de paiement",
       "paymentMethod": {
         "cash": {
@@ -4154,7 +4150,8 @@
     "choosePlan": "Choisir mon plan",
     "expired": "Votre essai est terminé. Choisissez un plan pour continuer.",
     "seePlans": "Voir les plans",
-    "menuVisibleDaysLeft": "Votre carte reste visible encore {count, plural, one {# jour} other {# jours}}. Choisissez un plan pour reprendre les commandes."
+    "menuVisibleDaysLeft": "Votre carte reste visible encore {count, plural, one {# jour} other {# jours}}. Choisissez un plan pour reprendre les commandes.",
+    "cardNotice": "À la fin des 14 jours, vous payez par carte bancaire."
   },
   "ads": {
     "confirmDelete": "Supprimer cette publicité ?",

@@ -1,89 +1,128 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createDataExportService, toCsv } from '../data-export.service';
+import { createDataExportService } from '../data-export.service';
 
-/** Client minimal: chaque from() rend une chaine qui memorise les eq() et rend `rows` a range(). */
-function mockSupabase(tables: Record<string, unknown[]>) {
-  const eqCalls: Array<[string, string, unknown]> = [];
+function fakeDb(pages: unknown[][]) {
+  const calls: { table: string; eq: unknown[][] }[] = [];
+  let page = 0;
   const from = vi.fn((table: string) => {
-    const chain: Record<string, unknown> = {};
-    for (const m of ['select', 'is', 'order']) chain[m] = vi.fn(() => chain);
-    chain.eq = vi.fn((col: string, val: unknown) => {
-      eqCalls.push([table, col, val]);
-      return chain;
+    const call = { table, eq: [] as unknown[][] };
+    calls.push(call);
+    const q: Record<string, unknown> = {};
+    for (const m of ['select', 'is', 'order']) q[m] = vi.fn(() => q);
+    q.eq = vi.fn((...args: unknown[]) => {
+      call.eq.push(args);
+      return q;
     });
-    chain.maybeSingle = vi.fn(async () => ({ data: { currency: 'XOF' }, error: null }));
-    chain.range = vi.fn(async () => ({ data: tables[table] ?? [], error: null }));
-    return chain;
+    q.range = vi.fn(async () => ({ data: pages[page++] ?? [], error: null }));
+    return q;
   });
-  return { client: { from } as unknown as SupabaseClient, eqCalls };
+  return { client: { from } as unknown as SupabaseClient, calls };
 }
 
-describe('toCsv', () => {
-  it('echappe virgules, guillemets et retours a la ligne', () => {
-    const csv = toCsv(['a'], [['x,y'], ['dit "oui"'], ['l1\nl2']]);
-    expect(csv).toContain('"x,y"');
-    expect(csv).toContain('"dit ""oui"""');
-    expect(csv).toContain('"l1\nl2"');
-  });
-
-  it('neutralise une formule Excel, mais pas un nombre negatif', () => {
-    const csv = toCsv(['a', 'b'], [['=1+1', -5]]);
-    expect(csv).toContain("'=1+1");
-    expect(csv).toContain(',-5');
-  });
-
-  it('temoin negatif: un texte ordinaire reste intact', () => {
-    expect(toCsv(['a'], [['Poulet braise']])).toContain('\r\nPoulet braise\r\n');
-  });
-});
-
 describe('createDataExportService', () => {
-  it('menuCsv filtre par tenant_id et rend le plat avec sa categorie', async () => {
-    const { client, eqCalls } = mockSupabase({
-      menu_items: [
+  it('commandes: filtre par restaurant, montants mineurs convertis, cellules protegees', async () => {
+    const { client, calls } = fakeDb([
+      [
+        {
+          order_number: '=CMD-1',
+          created_at: '2026-12-01T10:00:00Z',
+          status: 'delivered',
+          payment_status: 'paid',
+          payment_method: 'cash',
+          subtotal: 5000,
+          tip_amount: null,
+          total: 5000,
+        },
+      ],
+    ]);
+    const csv = await createDataExportService(client).exportCsv('t1', 'orders', 'XOF');
+    expect(calls[0]).toEqual({ table: 'orders', eq: [['tenant_id', 't1']] });
+    const lines = csv.replace('\uFEFF', '').split('\n');
+    expect(lines[0]).toContain('"Total (XOF)"');
+    expect(lines[1]).toBe(
+      `"'=CMD-1","2026-12-01T10:00:00Z","delivered","paid","cash","5000","0","5000"`,
+    );
+  });
+
+  it('euros: les centimes deviennent des euros', async () => {
+    const { client } = fakeDb([
+      [
+        {
+          order_number: 'A',
+          created_at: 'x',
+          status: 's',
+          payment_status: null,
+          payment_method: null,
+          subtotal: 1250,
+          tip_amount: 50,
+          total: 1300,
+        },
+      ],
+    ]);
+    const csv = await createDataExportService(client).exportCsv('t1', 'orders', 'EUR');
+    expect(csv).toContain('"12.5","0.5","13"');
+  });
+
+  it('carte: prix en unites majeures, plats supprimes exclus par la requete', async () => {
+    const { client, calls } = fakeDb([
+      [
         {
           name: 'Poulet',
-          name_en: null,
           description: null,
           price: 3500,
           is_available: true,
-          categories: { name: 'Plats' },
+          category: { name: 'Plats' },
         },
       ],
-    });
-    const csv = await createDataExportService(client).menuCsv('tenant-1');
-    expect(csv).toContain('Plats,Poulet,,,3500,oui');
-    expect(eqCalls).toContainEqual(['menu_items', 'tenant_id', 'tenant-1']);
+    ]);
+    const csv = await createDataExportService(client).exportCsv('t2', 'menu', 'XAF');
+    expect(calls[0].eq).toEqual([['tenant_id', 't2']]);
+    expect(csv).toContain('"Poulet","Plats","","3500","oui"');
   });
 
-  it('ordersCsv filtre par tenant_id et rend les montants en unites majeures', async () => {
-    const { client, eqCalls } = mockSupabase({
-      orders: [
-        {
-          order_number: 'A-1',
-          created_at: '2026-12-01T10:00:00Z',
-          status: 'completed',
-          service_type: 'dine_in',
-          table_number: '4',
-          customer_name: null,
-          customer_phone: null,
-          subtotal: 5000,
-          discount_amount: 0,
-          tax_amount: null,
-          service_charge_amount: 0,
-          tip_amount: 0,
-          total: 5000,
-          payment_method: 'orange_money',
-          payment_status: 'paid',
-          paid_at: null,
-        },
-      ],
+  it('lit page apres page tant qu une page est pleine', async () => {
+    const full = Array.from({ length: 1000 }, () => ({
+      name: 'x',
+      description: null,
+      price: 1,
+      is_available: false,
+      category: null,
+    }));
+    const { client, calls } = fakeDb([full, full.slice(0, 3)]);
+    const csv = await createDataExportService(client).exportCsv('t3', 'menu', 'XAF');
+    expect(calls).toHaveLength(2);
+    expect(csv.split('\n')).toHaveLength(1004);
+  });
+
+  it('erreur de lecture: ServiceError INTERNAL', async () => {
+    const q: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'is', 'order']) q[m] = () => q;
+    q.range = async () => ({ data: null, error: { message: 'panne' } });
+    const client = { from: () => q } as unknown as SupabaseClient;
+    await expect(
+      createDataExportService(client).exportCsv('t', 'orders', 'XOF'),
+    ).rejects.toMatchObject({
+      code: 'INTERNAL',
     });
-    const csv = await createDataExportService(client).ordersCsv('tenant-1');
-    expect(csv).toContain(
-      'A-1,2026-12-01T10:00:00Z,completed,dine_in,4,,,5000,0,,0,0,5000,orange_money,paid,',
-    );
-    expect(eqCalls).toContainEqual(['orders', 'tenant_id', 'tenant-1']);
+  });
+
+  it('plafond de 20 000 lignes atteint: la derniere ligne le signale', async () => {
+    const plat = { name: 'P', description: null, price: 1, is_available: true, category: null };
+    const page = Array.from({ length: 1000 }, () => plat);
+    // 21 pages pleines: 21 000 lignes lues, 20 000 gardees.
+    const { client } = fakeDb(Array.from({ length: 21 }, () => page));
+    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    const lines = csv.split('\n');
+    expect(lines).toHaveLength(1 + 20_000 + 1);
+    expect(lines.at(-1)).toBe('"Export tronque: 20000 lignes maximum"');
+  });
+
+  it('temoin: exactement 20 000 lignes, pas de signalement', async () => {
+    const plat = { name: 'P', description: null, price: 1, is_available: true, category: null };
+    const page = Array.from({ length: 1000 }, () => plat);
+    const { client } = fakeDb([...Array.from({ length: 20 }, () => page), []]);
+    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    expect(csv).not.toContain('tronque');
   });
 });

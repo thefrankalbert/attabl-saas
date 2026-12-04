@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Ce que le restaurateur peut exporter en CSV depuis ses reglages. */
-export const dataExportKindSchema = z.enum(['menu', 'orders']);
-
-export type DataExportKind = z.infer<typeof dataExportKindSchema>;
+/** `?type=` de GET /api/billing/export: ce que le proprietaire telecharge. */
+export const dataExportQuerySchema = z.object({
+  type: z.enum(['orders', 'menu']),
+});

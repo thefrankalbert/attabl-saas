@@ -1,36 +1,48 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Download, Loader2 } from 'lucide-react';
-import { actionExportData } from '@/app/actions/data-export';
-import type { DataExportKind } from '@/lib/validations/data-export.schema';
+import { usePermissions } from '@/hooks/usePermissions';
 
-/** Telecharge un CSV genere par le serveur (lien temporaire, revoque aussitot). */
-function download(filename: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+type ExportKind = 'menu' | 'orders';
 
+/**
+ * Telecharge le CSV de GET /api/billing/export. Par fetch: un refus (403, 429...)
+ * donne un message, jamais un fichier "telecharge" qui contiendrait l'erreur.
+ * Meme regle que la route: `billing.manage` ET `reports.money`, sinon rien n'est affiche.
+ */
 export function ExportDataSettings() {
   const t = useTranslations('admin.settings');
-  const [isPending, startTransition] = useTransition();
-  const [current, setCurrent] = useState<DataExportKind | null>(null);
+  const { can } = usePermissions();
+  const [current, setCurrent] = useState<ExportKind | null>(null);
 
-  const run = (kind: DataExportKind) => {
+  if (!can('billing.manage') || !can('reports.money')) return null;
+
+  const run = async (kind: ExportKind) => {
     setCurrent(kind);
-    startTransition(async () => {
-      const result = await actionExportData(kind);
-      if (result.success) download(result.filename, result.csv);
-      else toast.error(t('exportError'));
+    try {
+      const res = await fetch(`/api/billing/export?type=${kind}`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { code?: string } | null;
+        toast.error(t(body?.code === 'INSUFFICIENT_RIGHTS' ? 'exportForbidden' : 'exportError'));
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ??
+        `${kind}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error(t('exportError'));
+    } finally {
       setCurrent(null);
-    });
+    }
   };
 
   return (
@@ -44,11 +56,11 @@ export function ExportDataSettings() {
             type="button"
             variant="outline"
             size="sm"
-            disabled={isPending}
-            onClick={() => run(kind)}
+            disabled={current !== null}
+            onClick={() => void run(kind)}
             className="min-h-[44px] justify-center gap-2"
           >
-            {isPending && current === kind ? (
+            {current === kind ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Download className="w-4 h-4" />

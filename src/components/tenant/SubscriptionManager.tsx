@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { billingCapabilities } from '@/lib/billing/provider';
 import { logger } from '@/lib/logger';
 import type { SubscriptionPlan, BillingInterval } from '@/types/billing';
 import { getTrialDaysRemaining, PLAN_NAMES } from '@/lib/plans/features';
@@ -12,6 +11,7 @@ import { CurrentPlanPanel } from './subscription/CurrentPlanPanel';
 import { BillingIntervalToggle } from './subscription/BillingIntervalToggle';
 import { PlanCard } from './subscription/PlanCard';
 import { EnterpriseStrip } from './subscription/EnterpriseStrip';
+import { FrozenAccessPanel } from './subscription/FrozenAccessPanel';
 import {
   SELF_SERVICE_PLANS,
   BILLING_INTERVALS,
@@ -42,7 +42,8 @@ export function SubscriptionManager({
   tenant,
   siteSlug,
   canPay,
-  mobileMoney = false,
+  trialEnded = false,
+  exportUntil = null,
 }: {
   tenant: Tenant;
   siteSlug: string;
@@ -52,8 +53,10 @@ export function SubscriptionManager({
    * routes lui refuseraient (403).
    */
   canPay: boolean;
-  /** Paiement par mobile money ou carte (Flutterwave) propose: devise XOF/XAF et cles configurees. */
-  mobileMoney?: boolean;
+  /** Gel venu de la fin de l'essai (ecran de gel adapte). */
+  trialEnded?: boolean;
+  /** Fin de la fenetre d'export apres le gel d'un essai (ISO), sinon `null`. */
+  exportUntil?: string | null;
 }) {
   const t = useTranslations('admin');
   const router = useRouter();
@@ -65,41 +68,11 @@ export function SubscriptionManager({
   const [isLoading, setIsLoading] = useState<SelfServicePlan | null>(null);
   const [isBillingLoading, setIsBillingLoading] = useState(false);
   const hasSubscription = Boolean(tenant.stripe_subscription_id);
-  // Un abonnement Stripe en cours garde son circuit (changement de plan, portail).
-  const payByMobileMoney = mobileMoney && !hasSubscription;
 
   const currentPlan = (tenant.subscription_plan || 'starter') as SubscriptionPlan;
   const currentStatus = tenant.subscription_status || 'trial';
 
-  const handleMobileMoney = async (plan: SelfServicePlan) => {
-    setIsLoading(plan);
-    try {
-      const res = await fetch('/api/billing/flutterwave/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan, billingInterval }),
-      });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (res.ok && data.url) {
-        window.location.href = data.url;
-        return;
-      }
-      // 409: refus voulu et lisible (ex: changement d'offre possible a l'echeance).
-      toast.error(
-        res.status === 409 && data.error ? data.error : t('subscription.mobileMoneyError'),
-      );
-    } catch (error) {
-      logger.error('Failed to start mobile money payment', error);
-      toast.error(t('subscription.mobileMoneyError'));
-    }
-    setIsLoading(null);
-  };
-
   const handleChangePlan = async (plan: SelfServicePlan) => {
-    if (payByMobileMoney) {
-      await handleMobileMoney(plan);
-      return;
-    }
     setIsLoading(plan);
     // Existing subscriber: change plan in place (proration). Otherwise start a checkout.
     if (hasSubscription) {
@@ -167,11 +140,15 @@ export function SubscriptionManager({
           }
           billingInterval={billingInterval}
           hasSubscription={hasSubscription}
-          canOpenPortal={canPay && billingCapabilities().hostedPortal}
+          canOpenPortal={canPay}
           isBillingLoading={isBillingLoading}
           onManageBilling={handleManageBilling}
         />
       </div>
+
+      {currentStatus === 'frozen' && (
+        <FrozenAccessPanel trialEnded={trialEnded} exportUntil={canPay ? exportUntil : null} />
+      )}
 
       {canPay ? (
         <div className="mt-5 min-h-0 flex-1 overflow-y-auto scrollbar-hide">
@@ -181,9 +158,7 @@ export function SubscriptionManager({
             </h2>
             <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
           </div>
-          {payByMobileMoney && (
-            <p className="mb-4 text-xs text-app-text-muted">{t('subscription.mobileMoneyHint')}</p>
-          )}
+          <p className="mb-4 text-xs text-app-text-muted">{t('subscription.cardHint')}</p>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {SELF_SERVICE_PLANS.map((plan) => (
@@ -199,15 +174,9 @@ export function SubscriptionManager({
                 disabled={isLoading !== null || isBillingLoading}
                 onChoose={() => handleChangePlan(plan)}
                 ctaLabel={
-                  payByMobileMoney
-                    ? t(
-                        currentPlan === plan && currentStatus === 'active'
-                          ? 'subscription.renewMobileMoney'
-                          : 'subscription.payMobileMoney',
-                      )
-                    : !hasSubscription && currentPlan === plan
-                      ? t('subscription.subscribeTo', { plan: PLAN_NAMES[plan] })
-                      : undefined
+                  !hasSubscription && currentPlan === plan
+                    ? t('subscription.subscribeTo', { plan: PLAN_NAMES[plan] })
+                    : undefined
                 }
                 // Sans abonnement (essai, gele, resilie), la formule actuelle se paie aussi.
                 repayable={!hasSubscription}

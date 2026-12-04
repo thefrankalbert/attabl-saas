@@ -46,4 +46,17 @@ describe('FirstStepsChecklist', () => {
     const { container } = wrap({ qr: true, team: true, sale: true });
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('etape non montree (null): ni lien ni compte, et le bloc disparait quand le reste est fait', () => {
+    const { container } = wrap({ qr: false, team: null, sale: null });
+    expect(screen.queryByRole('link', { name: /Ajouter votre équipe/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /première vente test/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Imprimer vos QR codes/ })).toBeInTheDocument();
+    expect(container).not.toBeEmptyDOMElement();
+  });
+
+  it('temoin: seules les etapes montrees comptent pour faire disparaitre le bloc', () => {
+    const { container } = wrap({ qr: true, team: null, sale: null });
+    expect(container).toBeEmptyDOMElement();
+  });
 });

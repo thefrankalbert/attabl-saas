@@ -6,7 +6,7 @@ import { AnimatedWords } from './AnimatedWords';
 import { WHATSAPP_LINK } from './whatsapp';
 
 // Photo du hero.
-const HERO_POSTER = '/marketing/home/hero-service.webp';
+const HERO_POSTER = '/marketing/home/hero-maitre-hotel.webp';
 
 export async function HomeHero() {
   const t = await getTranslations('marketing.home.hero');

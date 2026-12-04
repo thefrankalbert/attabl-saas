@@ -5,6 +5,8 @@ import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from 
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
+import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
+import { meetsRequirement } from '@/lib/permissions';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
@@ -347,34 +349,53 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     initialChannelBuckets = { week: [], month: [], quarter: [] };
   }
 
-  // "Premiers pas": trois comptages, lus seulement par qui voit tout (L1, sans
-  // quoi la RLS donnerait des zeros trompeurs). Un echec masque simplement le bloc.
+  // "Premiers pas": trois tests d'existence, lus seulement par qui voit tout (L1,
+  // sans quoi la RLS donnerait des faux "pas encore"). Une etape n'est montree
+  // (valeur non nulle) que si le membre peut en ouvrir le lien ET agir dessus.
+  // Un echec masque simplement le bloc.
   let firstSteps: FirstStepsState | undefined;
   if (canSeeRevenue) {
+    const showTeam =
+      meetsRequirement(levels, 'team.manage') && canOpenAdminSubPath('/users', levels);
+    const showSale = meetsRequirement(levels, 'orders.pay') && canOpenAdminSubPath('/pos', levels);
     try {
       const [guestRes, teamRes, paidRes] = await Promise.all([
+        // Commande de client: avec table, sans caissier ni serveur. Aucune colonne
+        // "source" n'existe en base; `cashier_id`/`server_id` sont mis a NULL
+        // si un membre est supprime (ON DELETE SET NULL), d'ou `table_id` en plus.
         supabase
           .from('orders')
-          .select('id', { count: 'exact', head: true })
+          .select('id')
           .eq('tenant_id', tenant.id)
+          .not('table_id', 'is', null)
           .is('cashier_id', null)
-          .is('server_id', null),
-        supabase
-          .from('admin_users')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenant.id)
-          .is('deleted_at', null),
-        supabase
-          .from('orders')
-          .select('id', { count: 'exact', head: true })
-          .eq('tenant_id', tenant.id)
-          .eq('payment_status', 'paid'),
+          .is('server_id', null)
+          .limit(1),
+        // Un autre membre actif que le proprietaire (un seul proprietaire vivant).
+        showTeam
+          ? supabase
+              .from('admin_users')
+              .select('id')
+              .eq('tenant_id', tenant.id)
+              .eq('is_active', true)
+              .is('deleted_at', null)
+              .not('postes', 'cs', '{owner}')
+              .limit(1)
+          : Promise.resolve({ data: [], error: null }),
+        showSale
+          ? supabase
+              .from('orders')
+              .select('id')
+              .eq('tenant_id', tenant.id)
+              .eq('payment_status', 'paid')
+              .limit(1)
+          : Promise.resolve({ data: [], error: null }),
       ]);
       if (!guestRes.error && !teamRes.error && !paidRes.error) {
         firstSteps = {
-          qr: (guestRes.count ?? 0) > 0,
-          team: (teamRes.count ?? 0) > 1,
-          sale: (paidRes.count ?? 0) > 0,
+          qr: (guestRes.data?.length ?? 0) > 0,
+          team: showTeam ? (teamRes.data?.length ?? 0) > 0 : null,
+          sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
         };
       }
     } catch (err) {

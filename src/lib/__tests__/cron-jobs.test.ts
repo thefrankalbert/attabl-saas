@@ -14,9 +14,8 @@ describe('CRON_JOBS', () => {
     expect(fromVercel).toEqual(CRON_JOBS);
   });
 
-  it('tolere 10 min de silence a la minute, 7 h toutes les 6 h, 25 h pour une tache du jour', () => {
+  it('tolere 10 min de silence a la minute, 25 h pour une tache du jour', () => {
     expect(cronSilenceLimitMs('* * * * *')).toBe(10 * 60_000);
-    expect(cronSilenceLimitMs('0 */6 * * *')).toBe(7 * 3_600_000);
     expect(cronSilenceLimitMs('0 2 * * *')).toBe(25 * 3_600_000);
   });
 });

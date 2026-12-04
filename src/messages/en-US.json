@@ -341,7 +341,7 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "about -15%",
-        "noCommitment": "No credit card. No commitment."
+        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card."
       },
       "priceSuffix": "FCFA/mo",
       "customPrice": "Custom",
@@ -497,11 +497,11 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. Then you pick your plan or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card, or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
-            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
+            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. You can always pay. For 3 days, you can also download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
           },
           "q3": {
             "question": "Can I change plans?",
@@ -513,7 +513,7 @@
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure payment page. Mobile money (Orange Money, Moov) is coming soon."
+            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -655,11 +655,6 @@
         "exchangerate": {
           "name": "ExchangeRate-API",
           "role": "Dollar to CFA franc exchange rate, queried by our servers. No personal data is sent to it.",
-          "country": "Depends on the provider"
-        },
-        "flutterwave": {
-          "name": "Flutterwave",
-          "role": "Subscription payment by mobile money, once this payment method is turned on. It is not active yet.",
           "country": "Depends on the provider"
         },
         "google": {
@@ -1198,9 +1193,9 @@
       "section4Title": "4. Cancellation and refunds",
       "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
       "section5Title": "5. Ownership and export of data",
-      "section5Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data. You can export your menu and your orders as a CSV file from your dashboard (Settings, Export my data), at any time, before or after cancellation as long as access is open.",
+      "section5Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data. You can export your menu and your orders as a CSV file from Settings (Export my data) while your subscription is active. If your trial ends without a subscription, the export stays open for 3 days from the subscription page. This export is limited to people who manage the subscription and see the money figures.",
       "section6Title": "6. End of contract and data retention",
-      "section6Body": "After your subscription ends, your data is kept for 30 days, so you have time to export it or come back. After that, it is deleted. Accounting records the law requires us to keep (order and payment amounts) are kept without customers' identities.",
+      "section6Body": "When a restaurant is closed, its data is kept for 30 days. After that, personal data (team, credit customers, supplier contacts, notes) is anonymized automatically. Orders, payments and invoices that the law requires us to keep are kept without customers' identities. You can ask for your data to be deleted by writing to us from the address linked to your account.",
       "section7Title": "7. Contact",
       "section7Body": "For any question regarding these ToS, contact us at",
       "section8Title": "8. Site publisher",
@@ -1644,7 +1639,7 @@
             },
             "b09": {
               "type": "p",
-              "text": "Where does ATTABL stand? Today, the till takes cash and card. Mobile money is coming soon."
+              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN Money: at the till, you record how the customer paid."
             },
             "b10": {
               "type": "h2",
@@ -1691,7 +1686,7 @@
         },
         "terminal": {
           "title": "Card terminal",
-          "body": "Take card payments. Mobile Money is coming soon."
+          "body": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
         },
         "scanner": {
           "title": "Barcode scanner",
@@ -1877,7 +1872,7 @@
           },
           "q4": {
             "q": "How are payments taken?",
-            "a": "Card and cash from day one. Mobile Money is coming soon."
+            "a": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
           },
           "q5": {
             "q": "Can I manage several locations?",
@@ -1944,7 +1939,7 @@
       "loginTitle": "Your venue is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No credit card required. Cancel anytime.",
+      "signupSubtitle": "No card during the trial. Then, pay by card.",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
@@ -2196,8 +2191,6 @@
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
           "reconcile-payments": "Payment reconciliation (nightly)",
-          "flutterwave-renewals": "Flutterwave renewals (nightly)",
-          "flutterwave-reconcile": "Flutterwave reconciliation (every 6 h)",
           "trial-idle-emails": "Idle trial follow-up (every morning)"
         },
         "running": "Running normally",
@@ -2542,13 +2535,6 @@
       "manageBilling": "Manage billing",
       "planChanged": "Plan updated. Your billing is prorated.",
       "planChangeError": "Could not change the plan. Try again.",
-      "payMobileMoney": "Pay by mobile money or card",
-      "renewMobileMoney": "Renew my subscription",
-      "mobileMoneyHint": "Orange Money, MTN MoMo, Moov or card. You approve on your phone, then come back here.",
-      "mobileMoneyError": "The payment could not start. Try again in a moment.",
-      "mobileMoneyReturnApplied": "Payment received. Your subscription is extended.",
-      "mobileMoneyReturnPending": "Payment is being checked. This page will update by itself.",
-      "mobileMoneyReturnCancelled": "Payment cancelled. Nothing was charged.",
       "monthly": "Monthly",
       "yearly": "Yearly",
       "popularPlan": "Most popular",
@@ -2594,7 +2580,16 @@
       "everythingIn": "Everything in {plan}, plus:",
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
-      "subscribeTo": "Subscribe to {plan}"
+      "subscribeTo": "Subscribe to {plan}",
+      "trialCardNotice": "At the end of the 14 days, you pay by bank card.",
+      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose.",
+      "frozenTrialTitle": "Your trial has ended. Your data is safe.",
+      "frozenTitle": "Your access is paused. Your data is safe.",
+      "frozenBody": "Pick your plan and pay by card: orders start again right away.",
+      "exportLine": "Until {date}, you can also download your orders and your menu.",
+      "exportOrders": "Download my orders (CSV)",
+      "exportMenu": "Download my menu (CSV)",
+      "exportFailed": "The download failed. Try again in a few minutes."
     },
     "topbar": {
       "mySpaces": "My spaces",
@@ -2648,6 +2643,7 @@
       "exportMenu": "Export my menu",
       "exportOrders": "Export my orders",
       "exportError": "Export failed. Try again in a moment.",
+      "exportForbidden": "You do not have the rights to export. You need to manage the subscription and see the money figures.",
       "savePaymentMethods": "Save payment methods",
       "paymentMethod": {
         "cash": {
@@ -4154,7 +4150,8 @@
     "choosePlan": "Choose my plan",
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
-    "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again."
+    "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
+    "cardNotice": "At the end of the 14 days, you pay by bank card."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",

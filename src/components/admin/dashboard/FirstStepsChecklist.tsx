@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import { cn } from '@/lib/utils';
 
+/** `null`: etape non montree (le membre ne peut pas en ouvrir le lien). */
 export interface FirstStepsState {
-  /** Un client a deja commande depuis un QR (commande sans caissier ni serveur). */
+  /** Un client a deja commande depuis un QR (commande de table sans caissier ni serveur). */
   qr: boolean;
-  /** Au moins un autre membre que le proprietaire. */
-  team: boolean;
+  /** Au moins un autre membre actif que le proprietaire. */
+  team: boolean | null;
   /** Au moins une commande payee. */
-  sale: boolean;
+  sale: boolean | null;
 }
 
 interface FirstStepsChecklistProps {
@@ -20,9 +21,9 @@ interface FirstStepsChecklistProps {
 }
 
 /**
- * "Premiers pas" du restaurateur: trois gestes, coches d'apres les donnees
- * reelles du restaurant (jamais d'une case cliquee). Disparait des que les trois
- * sont faits.
+ * "Premiers pas" du restaurateur: jusqu'a trois gestes, coches d'apres les
+ * donnees reelles du restaurant (jamais d'une case cliquee). Disparait des que
+ * les gestes montres sont faits.
  */
 export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistProps) {
   const t = useTranslations('admin.firstStepsChecklist');
@@ -30,7 +31,7 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
     { key: 'qr', done: state.qr, href: `${adminBase}/qr-codes` },
     { key: 'team', done: state.team, href: `${adminBase}/users` },
     { key: 'sale', done: state.sale, href: `${adminBase}/pos` },
-  ] as const;
+  ].flatMap((s) => (s.done === null ? [] : [{ ...s, done: s.done }]));
   if (steps.every((s) => s.done)) return null;
 
   return (
@@ -84,7 +85,7 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
         asChild
         variant="outline"
         size="sm"
-        className="mt-3 h-auto min-h-9 whitespace-normal text-left"
+        className="mt-3 h-auto min-h-9 w-full max-w-full justify-start whitespace-normal py-2 text-left sm:w-auto"
       >
         <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
           <MessageCircle className="size-4" aria-hidden />

@@ -31,7 +31,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-\ir ../appliquer_lot2_b.sql
 \ir ../lot2_jeu_commun.sql
 
 select plan(13);

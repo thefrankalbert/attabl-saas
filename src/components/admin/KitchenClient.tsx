@@ -268,15 +268,16 @@ export default function KitchenClient({
         // Bandeau persistant, pas un ecran qui cache les commandes: la cuisine
         // continue de voir les tickets, et sait que rien ne sonnera tant qu'on
         // n'a pas appuye (le navigateur exige un geste pour jouer un son).
-        <Button
-          type="button"
-          role="alert"
-          onClick={handleUnlock}
-          className="h-auto min-h-[48px] w-full shrink-0 whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
-        >
-          <VolumeX className="size-5 shrink-0" aria-hidden />
-          {t('soundOff')}
-        </Button>
+        <div role="status" aria-live="polite" className="shrink-0">
+          <Button
+            type="button"
+            onClick={handleUnlock}
+            className="h-auto min-h-[48px] w-full whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
+          >
+            <VolumeX className="size-5 shrink-0" aria-hidden />
+            {t('soundOff')}
+          </Button>
+        </div>
       )}
 
       {kitchen.stale && (

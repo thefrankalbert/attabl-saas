@@ -3628,6 +3628,10 @@ export type Database = {
         Args: { p_event_key: string; p_tenant_id: string };
         Returns: boolean;
       };
+      release_activation_event: {
+        Args: { p_event_key: string; p_tenant_id: string };
+        Returns: boolean;
+      };
       claim_coupon_usage: { Args: { p_coupon_id: string }; Returns: boolean };
       close_table_session_if_settled: {
         Args: {

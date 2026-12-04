@@ -74,7 +74,7 @@ describe('ecran cuisine: chargement des commandes impossible', () => {
     state({ stale: true, hasLoaded: true, allOrders: [order] });
     renderKitchen();
     expect(screen.getByText('1 commandes')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('kitchen.staleScreen');
+    expect(screen.getByText(/kitchen\.staleScreen/)).toBeInTheDocument();
     expect(screen.queryByText('kitchen.loadFailedTitle')).not.toBeInTheDocument();
   });
 

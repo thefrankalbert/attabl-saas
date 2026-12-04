@@ -116,10 +116,6 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/billing/tenant-billing-ids', () => ({
   getTenantBillingIds: (id: string) => state.billing(id),
 }));
-vi.mock('@/services/trigger-emails.service', () => ({
-  determineTrialEventKey: () => null,
-  claimAndSendTrialEmail: vi.fn(),
-}));
 vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
