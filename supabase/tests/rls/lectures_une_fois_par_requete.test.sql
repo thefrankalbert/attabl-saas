@@ -1,5 +1,5 @@
--- Les trois politiques de LECTURE repointees par le lot 1 des roles sont
--- evaluees une fois par REQUETE, pas une fois par ligne.
+-- Les politiques de LECTURE repointees par le lot 1 des roles (journal d audit,
+-- invitations) sont evaluees une fois par REQUETE, pas une fois par ligne.
 --
 -- POURQUOI CE TEST EXISTE. Une politique `has_tenant_write_permission(tenant_id,
 -- 'audit.view')` appelle, pour CHAQUE ligne, une chaine de quatre fonctions que
@@ -28,7 +28,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(30);
+select plan(26);
 
 -- 1 gerant, 2 caissier, 3 chef.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
@@ -48,9 +48,6 @@ insert into public.audit_log (tenant_id, action, entity_type)
 select t, 'create', 'menu_item'
 from unnest(array['af000000-0000-4000-8000-00000000000a', 'af000000-0000-4000-8000-00000000000b']::uuid[]) t,
      generate_series(1, 50);
-insert into public.flutterwave_payments (tenant_id, tx_ref, plan, billing_interval, amount, currency) values
-  ('af000000-0000-4000-8000-00000000000a', 'lecture-a', 'pro', 'monthly', 10000, 'XOF'),
-  ('af000000-0000-4000-8000-00000000000b', 'lecture-b', 'pro', 'monthly', 10000, 'XOF');
 insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
 values ('af000000-0000-4000-8000-00000000000a', 'invite-lecture@test.local', '{waiter}',
         'af000000-0000-4000-8000-000000000201', 'jeton-lecture', now() + interval '1 day');
@@ -70,14 +67,11 @@ end $f$;
 grant execute on function public.plan_de_lecture(text) to authenticated;
 
 -- ===========================================================================
--- Forme des trois politiques
+-- Forme des politiques
 -- ===========================================================================
 select ok(pg_temp.forme_initplan((select qual from pg_policies
             where tablename = 'audit_log' and policyname = 'Admins can read audit logs')),
   'forme: la lecture de audit_log passe par une sous-requete tenants_avec_droit');
-select ok(pg_temp.forme_initplan((select qual from pg_policies
-            where tablename = 'flutterwave_payments' and policyname = 'Proprietaires et admins lisent les paiements Flutterwave')),
-  'forme: la lecture de flutterwave_payments aussi');
 select ok(pg_temp.forme_initplan((select qual from pg_policies
             where tablename = 'invitations' and policyname = 'tenant_admins_can_view_invitations')),
   'forme: la lecture de invitations aussi');
@@ -87,11 +81,9 @@ select is((select count(*)::int from pg_policies
   'forme: aucune politique de lecture n appelle tenants_avec_droit hors sous-requete');
 select ok((select qual like '%''audit.view''%' from pg_policies
             where tablename = 'audit_log' and policyname = 'Admins can read audit logs')
-      and (select qual like '%''billing.manage''%' and qual like '%''limited''%' from pg_policies
-            where tablename = 'flutterwave_payments' and policyname = 'Proprietaires et admins lisent les paiements Flutterwave')
       and (select qual like '%''team.manage''%' from pg_policies
             where tablename = 'invitations' and policyname = 'tenant_admins_can_view_invitations'),
-  'forme: chaque politique exige le bon droit (audit.view, billing.manage limite, team.manage)');
+  'forme: chaque politique exige le bon droit (audit.view, team.manage)');
 
 -- ===========================================================================
 -- Plan : InitPlan, donc une evaluation par requete
@@ -100,8 +92,6 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000101"}';
 select matches(public.plan_de_lecture('select * from public.audit_log'), 'InitPlan',
   'plan: la lecture de audit_log evalue la politique en InitPlan');
-select matches(public.plan_de_lecture('select * from public.flutterwave_payments'), 'InitPlan',
-  'plan: la lecture de flutterwave_payments evalue la politique en InitPlan');
 select matches(public.plan_de_lecture('select id from public.invitations'), 'InitPlan',
   'plan: la lecture de invitations evalue la politique en InitPlan');
 
@@ -110,14 +100,11 @@ select matches(public.plan_de_lecture('select id from public.invitations'), 'Ini
 -- ===========================================================================
 select is((select count(*)::int from public.audit_log), 50,
   'resultat: le gerant lit les 50 lignes de SON restaurant, aucune des 50 de l autre');
-select is((select array_agg(tx_ref) from public.flutterwave_payments), array['lecture-a'],
-  'resultat: le gerant lit les paiements de son restaurant (niveau limite)');
 select is((select count(id)::int from public.invitations), 1, 'resultat: le gerant lit les invitations');
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000102"}';
 select is((select count(*)::int from public.audit_log), 0, 'resultat: le caissier ne lit pas le journal');
 select is((select count(id)::int from public.invitations), 0, 'resultat: le caissier ne lit pas les invitations');
 set local request.jwt.claims = '{"sub":"af000000-0000-4000-8000-000000000103"}';
-select is((select count(*)::int from public.flutterwave_payments), 0, 'resultat: le chef ne lit pas les paiements');
 reset role;
 
 -- ===========================================================================
