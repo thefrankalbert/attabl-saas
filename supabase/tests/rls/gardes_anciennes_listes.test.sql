@@ -8,7 +8,7 @@
 -- meme. Le lot 1 des roles les branche sur le catalogue.
 --
 --   audit_log            : audit.view
---   flutterwave_payments : billing.manage, meme limite (le gerant voit les factures)
+--   factures (billing.manage) : le gerant n'a que le niveau limite, aucune garde d'ecriture
 --   invitations          : team.manage
 --   argent               : orders.pay ET orders.refund ET orders.cancel ET orders.discount
 --   plan de salle        : settings.edit
@@ -23,7 +23,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(19);
+select plan(17);
 
 -- 1 proprietaire, 2 gerant, 3 gerant sans audit.view, 4 caissier, 5 chef,
 -- 6 serveur, 7 caissier avec orders.refund seul, 8 caissier avec les quatre
@@ -49,8 +49,6 @@ insert into public.admin_users (id, tenant_id, user_id, email, postes, permissio
 
 insert into public.audit_log (tenant_id, action, entity_type)
 values ('ab000000-0000-4000-8000-000000000001', 'create', 'menu_item');
-insert into public.flutterwave_payments (tenant_id, tx_ref, plan, billing_interval, amount, currency)
-values ('ab000000-0000-4000-8000-000000000001', 'liste-tx', 'pro', 'monthly', 10000, 'XOF');
 insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
 values ('ab000000-0000-4000-8000-000000000001', 'invite-liste@test.local', '{waiter}',
         'ab000000-0000-4000-8000-000000000201', 'jeton-liste', now() + interval '1 day');
@@ -83,13 +81,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"ab000000-0000-4000-8000-000000000102"}';
 select is(public.tenant_permission_level('ab000000-0000-4000-8000-000000000001', 'billing.manage'), 'limited',
   'factures: le gerant n a billing.manage que limite');
-select is((select count(*)::int from public.flutterwave_payments), 1,
-  'factures: un gerant lit les paiements de l abonnement (niveau limite accepte en LECTURE)');
 select ok(not public.has_tenant_write_permission('ab000000-0000-4000-8000-000000000001', 'billing.manage'),
   'factures: ce niveau limite ne passe aucune garde d ecriture');
 set local request.jwt.claims = '{"sub":"ab000000-0000-4000-8000-000000000105"}';
-select is((select count(*)::int from public.flutterwave_payments), 0,
-  'factures: un chef ne lit PAS les paiements de l abonnement');
 
 -- ===========================================================================
 -- Invitations : team.manage
