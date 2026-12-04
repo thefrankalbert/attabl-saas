@@ -124,6 +124,19 @@ export default function SettingsSecurity({
           )}
         </SecuritySection>
 
+        {/* D5: une commande QR attend qu'un serveur la valide avant la cuisine */}
+        <SecuritySection title={t('qrValidationTitle')} description={t('qrValidationDesc')}>
+          <SecurityRow title={t('qrValidationToggle')} description={t('qrValidationToggleDesc')}>
+            <Switch
+              aria-label={t('qrValidationToggle')}
+              checked={watch('qrOrdersRequireValidation') === true}
+              onCheckedChange={(on) =>
+                setValue('qrOrdersRequireValidation', on, { shouldDirty: true })
+              }
+            />
+          </SecurityRow>
+        </SecuritySection>
+
         <SecurityAccountSection />
 
         {/* Owner only: reset data, close the restaurant */}

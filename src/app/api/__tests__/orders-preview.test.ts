@@ -13,8 +13,10 @@ vi.mock('next/headers', () => ({
 }));
 
 const mockRateLimitCheck = vi.fn<() => Promise<{ success: boolean }>>();
+const mockIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
 vi.mock('@/lib/rate-limit', () => ({
   orderLimiter: { check: (...args: unknown[]) => mockRateLimitCheck(...(args as [])) },
+  orderIpLimiter: { check: (...args: unknown[]) => mockIpCheck(...(args as [])) },
   getClientIp: vi.fn(() => '127.0.0.1'),
 }));
 
@@ -65,6 +67,7 @@ describe('POST /api/orders/preview', () => {
     vi.clearAllMocks();
     mockHeaders.mockResolvedValue(new Headers({ 'x-tenant-slug': 'demo' }));
     mockRateLimitCheck.mockResolvedValue({ success: true });
+    mockIpCheck.mockResolvedValue({ success: true });
     mockValidateTenant.mockResolvedValue({ id: 'tenant-1' });
     mockPreviewOrderItems.mockResolvedValue({
       valid: true,
@@ -72,6 +75,21 @@ describe('POST /api/orders/preview', () => {
       invalidItemIds: [],
       validatedSubtotal: 10,
     });
+  });
+
+  it('D8: limite par (restaurant, IP a defaut d appareil) et filet (IP, restaurant)', async () => {
+    await POST(buildPreviewRequest());
+    // Compteurs propres a l'apercu: ils ne consomment pas ceux de la commande.
+    expect(mockIpCheck).toHaveBeenCalledWith('preview:127.0.0.1:demo');
+    expect(mockRateLimitCheck).toHaveBeenCalledWith('preview:demo:ip:127.0.0.1');
+    expect(mockRateLimitCheck).not.toHaveBeenCalledWith('demo:ip:127.0.0.1');
+  });
+
+  it('D8 temoin: le filet par IP refuse avant tout calcul', async () => {
+    mockIpCheck.mockResolvedValue({ success: false });
+    const res = await POST(buildPreviewRequest());
+    expect(res.status).toBe(429);
+    expect(mockPreviewOrderItems).not.toHaveBeenCalled();
   });
 
   it('returns 400 when tenant slug is missing', async () => {

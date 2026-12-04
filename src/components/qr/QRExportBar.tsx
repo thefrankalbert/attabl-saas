@@ -15,6 +15,8 @@ interface QRExportBarProps {
   config: QRDesignConfig;
   previewRef: RefObject<HTMLDivElement | null>;
   tenantSlug: string;
+  /** D5: called after a successful export of signed table QR codes. */
+  onExported?: () => void;
 }
 
 type ExportAction = 'pdf' | 'png' | 'svg' | null;
@@ -38,7 +40,7 @@ async function getJsPDF(): Promise<(typeof import('jspdf'))['jsPDF']> {
 
 // --- Component -----------------------------------------
 
-export function QRExportBar({ config, previewRef, tenantSlug }: QRExportBarProps) {
+export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QRExportBarProps) {
   const t = useTranslations('qrCodes');
   const [loading, setLoading] = useState<ExportAction>(null);
 
@@ -74,13 +76,14 @@ export function QRExportBar({ config, previewRef, tenantSlug }: QRExportBarProps
 
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
       pdf.save(buildFilename(tenantSlug, 'pdf'));
+      onExported?.();
     } catch (err) {
       logger.error('[QRExportBar] PDF export failed', err);
       toast.error(t('exportError'));
     } finally {
       setLoading(null);
     }
-  }, [previewRef, config.templateWidth, config.templateHeight, tenantSlug, t]);
+  }, [previewRef, config.templateWidth, config.templateHeight, tenantSlug, t, onExported]);
 
   // --- PNG Export -------------------------------------
 
@@ -104,13 +107,14 @@ export function QRExportBar({ config, previewRef, tenantSlug }: QRExportBarProps
       link.download = buildFilename(tenantSlug, 'png');
       link.href = dataUrl;
       link.click();
+      onExported?.();
     } catch (err) {
       logger.error('[QRExportBar] PNG export failed', err);
       toast.error(t('exportError'));
     } finally {
       setLoading(null);
     }
-  }, [previewRef, tenantSlug, t]);
+  }, [previewRef, tenantSlug, t, onExported]);
 
   // --- SVG Export -------------------------------------
 
@@ -138,13 +142,14 @@ export function QRExportBar({ config, previewRef, tenantSlug }: QRExportBarProps
       link.click();
 
       URL.revokeObjectURL(url);
+      onExported?.();
     } catch (err) {
       logger.error('[QRExportBar] SVG export failed', err);
       toast.error(t('exportError'));
     } finally {
       setLoading(null);
     }
-  }, [previewRef, tenantSlug, t]);
+  }, [previewRef, tenantSlug, t, onExported]);
 
   // --- Render -----------------------------------------
 

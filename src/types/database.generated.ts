@@ -1718,6 +1718,7 @@ export type Database = {
       orders: {
         Row: {
           assigned_to: string | null;
+          awaiting_validation: boolean;
           caisse_at: string | null;
           cashier_id: string | null;
           client_request_id: string | null;
@@ -1768,6 +1769,7 @@ export type Database = {
         };
         Insert: {
           assigned_to?: string | null;
+          awaiting_validation?: boolean;
           caisse_at?: string | null;
           cashier_id?: string | null;
           client_request_id?: string | null;
@@ -1818,6 +1820,7 @@ export type Database = {
         };
         Update: {
           assigned_to?: string | null;
+          awaiting_validation?: boolean;
           caisse_at?: string | null;
           cashier_id?: string | null;
           client_request_id?: string | null;
@@ -1969,6 +1972,7 @@ export type Database = {
           client_request_id: string | null;
           created_at: string;
           created_by: string | null;
+          currency: string;
           id: string;
           method: string;
           order_id: string;
@@ -1980,6 +1984,7 @@ export type Database = {
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency: string;
           id?: string;
           method: string;
           order_id: string;
@@ -1991,6 +1996,7 @@ export type Database = {
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
+          currency?: string;
           id?: string;
           method?: string;
           order_id?: string;
@@ -2832,6 +2838,7 @@ export type Database = {
           is_active: boolean | null;
           qr_code_url: string | null;
           qr_design_id: string | null;
+          qr_version: number;
           table_number: string;
           tenant_id: string;
           zone_id: string;
@@ -2844,6 +2851,7 @@ export type Database = {
           is_active?: boolean | null;
           qr_code_url?: string | null;
           qr_design_id?: string | null;
+          qr_version?: number;
           table_number: string;
           tenant_id: string;
           zone_id: string;
@@ -2856,6 +2864,7 @@ export type Database = {
           is_active?: boolean | null;
           qr_code_url?: string | null;
           qr_design_id?: string | null;
+          qr_version?: number;
           table_number?: string;
           tenant_id?: string;
           zone_id?: string;
@@ -2984,6 +2993,8 @@ export type Database = {
           past_due_since: string | null;
           phone: string | null;
           primary_color: string | null;
+          qr_orders_require_validation: boolean;
+          qr_reimpression_requise: boolean;
           refund_frozen_at: string | null;
           screen_lock_mode: string | null;
           secondary_color: string | null;
@@ -3047,6 +3058,8 @@ export type Database = {
           past_due_since?: string | null;
           phone?: string | null;
           primary_color?: string | null;
+          qr_orders_require_validation?: boolean;
+          qr_reimpression_requise?: boolean;
           refund_frozen_at?: string | null;
           screen_lock_mode?: string | null;
           secondary_color?: string | null;
@@ -3110,6 +3123,8 @@ export type Database = {
           past_due_since?: string | null;
           phone?: string | null;
           primary_color?: string | null;
+          qr_orders_require_validation?: boolean;
+          qr_reimpression_requise?: boolean;
           refund_frozen_at?: string | null;
           screen_lock_mode?: string | null;
           secondary_color?: string | null;
@@ -3620,6 +3635,10 @@ export type Database = {
         Returns: undefined;
       };
       audit_personal_keys: { Args: never; Returns: string[] };
+      cancel_comp: {
+        Args: { p_order_id: string; p_reason: string; p_tenant_id: string };
+        Returns: Json;
+      };
       cancel_stock_count: {
         Args: { p_count_id: string; p_tenant_id: string };
         Returns: undefined;
@@ -3654,6 +3673,7 @@ export type Database = {
       };
       create_order_with_items: {
         Args: {
+          p_awaiting_validation?: boolean;
           p_client_request_id?: string;
           p_coupon_id?: string;
           p_customer_name?: string;
@@ -3696,6 +3716,8 @@ export type Database = {
       };
       encaisser_commande: {
         Args: {
+          p_client_request_id?: string;
+          p_created_by?: string;
           p_method: string;
           p_order_id: string;
           p_tenant_id: string;
@@ -3867,7 +3889,10 @@ export type Database = {
           tips: number;
         }[];
       };
-      get_restaurant_day_start: { Args: { p_tenant_id: string }; Returns: string };
+      get_restaurant_day_start: {
+        Args: { p_tenant_id: string };
+        Returns: string;
+      };
       get_sales_heatmap: {
         Args: {
           p_end_date: string;
@@ -4100,6 +4125,7 @@ export type Database = {
       };
       is_tenant_name_taken: { Args: { p_name: string }; Returns: boolean };
       is_tenant_owner: { Args: { p_tenant: string }; Returns: boolean };
+      marquer_qr_reimprimes: { Args: { p_tenant_id: string }; Returns: boolean };
       mfa_satisfait: { Args: never; Returns: boolean };
       mon_restaurant_a_le_stock: {
         Args: { p_tenant_id: string };
@@ -4154,6 +4180,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      recalculer_reglement_commande: {
+        Args: { p_order_id: string; p_tenant_id: string };
+        Returns: Json;
+      };
       reconcile_stock_ledger: {
         Args: { p_created_by?: string; p_tenant_id: string };
         Returns: number;
@@ -4180,9 +4210,26 @@ export type Database = {
         };
         Returns: string;
       };
+      record_tender: {
+        Args: {
+          p_amount?: number;
+          p_client_request_id?: string;
+          p_created_by?: string;
+          p_method?: string;
+          p_order_id: string;
+          p_require_pending?: boolean;
+          p_tenant_id: string;
+          p_tip_ajout?: number;
+        };
+        Returns: Json;
+      };
       regenerate_auto_suggestions: {
         Args: { p_rows: Json; p_tenant_id: string };
         Returns: number;
+      };
+      release_activation_event: {
+        Args: { p_event_key: string; p_tenant_id: string };
+        Returns: boolean;
       };
       reminder_coach_items: {
         Args: {
@@ -4285,6 +4332,10 @@ export type Database = {
       unclaim_coupon_usage: {
         Args: { p_coupon_id: string };
         Returns: undefined;
+      };
+      validate_qr_order: {
+        Args: { p_order_id: string; p_tenant_id: string };
+        Returns: boolean;
       };
       verify_stock_ledger: {
         Args: { p_tenant_id: string };

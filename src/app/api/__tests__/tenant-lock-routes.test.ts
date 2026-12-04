@@ -278,16 +278,13 @@ describe('classement de toutes les routes API', () => {
     'verify-checkout',
     'invoices',
     'webhooks/stripe',
-    // Paiement mobile money / carte: necessaire pour payer et rouvrir un restaurant gele.
-    'billing/flutterwave/checkout',
-    'billing/flutterwave/confirm',
-    'webhooks/flutterwave',
+    // Export des commandes et de la carte: lecture seule, ouvert justement au
+    // restaurant gele en fin d'essai (3 jours pour payer et exporter).
+    'billing/export',
     // Rebonds et plaintes Resend: plateforme, aucun restaurant (signature Svix).
     'webhooks/resend',
     // Rapports de violation CSP des navigateurs: journalise, n'ecrit rien.
     'csp-report',
-    'cron/flutterwave-renewals',
-    'cron/flutterwave-reconcile',
     'cron/freeze-expired-trials',
     'cron/reconcile-payments',
     // Ne lit que les restaurants actifs (is_active, suspended_at), n'ecrit que ses rappels.
@@ -313,6 +310,8 @@ describe('classement de toutes les routes API', () => {
     'orders/preview',
     'health',
     'version',
+    // Filet des chemins /api inexistants: 404 JSON, aucune donnee.
+    '[...inconnu]',
     // Taux de change public, aucune donnee de restaurant.
     'exchange-rate',
   ];

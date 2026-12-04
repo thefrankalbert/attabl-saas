@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { AnimatedWords } from './AnimatedWords';
 
 const PLAN_KEYS = ['starter', 'pro', 'business'] as const;
+const POINT_KEYS = ['p1', 'p2', 'p3'] as const;
 
 const CTA_OUTLINE =
   'mt-8 inline-flex h-11 items-center rounded-full border border-white/60 px-6 text-[15px] font-medium hover:bg-white/10';
@@ -36,22 +37,23 @@ export async function PricingTeaser() {
                 : t('perDay', { perDay: `${fmt.format(approxPricePerDay(monthly))} FCFA` });
             return (
               <div key={k} data-monte className="border-white/20 md:border-l md:px-8">
-                {k === 'pro' ? (
-                  <div className="flex items-center gap-3">
-                    <h3 className="text-[20px] font-medium">{t('plans.pro.name')}</h3>
-                    <span className="surtitre rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
-                      {t('plans.pro.badge')}
-                    </span>
-                  </div>
-                ) : (
+                <div className="flex items-center gap-3">
                   <h3 className="text-[20px] font-medium">{t(`plans.${k}.name`)}</h3>
-                )}
+                  <span className="surtitre rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
+                    {t(`plans.${k}.badge`)}
+                  </span>
+                </div>
                 <p className="mt-2 text-[15px] text-white/60">{t(`plans.${k}.desc`)}</p>
                 <p className="mt-8 font-titre text-[48px] leading-none">
                   {fmt.format(monthly)}
                   <span className="ml-2 font-sans text-[16px] text-white/60">{t('perMonth')}</span>
                 </p>
                 <p className="mt-2 text-[14px] text-white/50">{detail}</p>
+                <ul className="mt-6 space-y-2 text-[15px] text-white/75">
+                  {POINT_KEYS.map((n) => (
+                    <li key={n}>{t(`plans.${k}.points.${n}`)}</li>
+                  ))}
+                </ul>
                 <Link href="/signup" className={cn(k === 'pro' ? CTA_SOLID : CTA_OUTLINE)}>
                   {t('cta')}
                 </Link>

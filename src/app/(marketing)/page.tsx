@@ -4,6 +4,7 @@ import { HomeMotion } from '@/components/marketing/home/HomeMotion';
 import { HomeHero } from '@/components/marketing/home/HomeHero';
 import { HomeMosaic } from '@/components/marketing/home/HomeMosaic';
 import { HomeRange } from '@/components/marketing/home/HomeRange';
+import { HomeScreens } from '@/components/marketing/home/HomeScreens';
 import { HomeLocal } from '@/components/marketing/home/HomeLocal';
 import { HomeAudience } from '@/components/marketing/home/HomeAudience';
 import { PricingTeaser } from '@/components/marketing/home/PricingTeaser';
@@ -35,6 +36,7 @@ export default function HomePage() {
       </HeroScene>
       <HomeMotion>
         <HomeRange />
+        <HomeScreens />
         <HomeLocal />
         <HomeAudience />
         <PricingTeaser />

@@ -100,6 +100,8 @@ function OrderConfirmedContent() {
   const queued = searchParams.get('queued') === '1';
   // Set after a timeout: the server may already hold the order, so we only say we are checking.
   const checking = searchParams.get('check') === '1';
+  // D5: le restaurant fait valider les commandes QR par un serveur.
+  const awaitingValidation = searchParams.get('validation') === '1';
   const { slug: tenantSlug, tenantId, tenant } = useTenant();
   const t = useTranslations('tenant');
   const locale = useLocale();
@@ -361,7 +363,7 @@ function OrderConfirmedContent() {
             {t('orderSent')}
           </h1>
           <p className="mt-2 max-w-[270px] text-[14px] leading-[1.5] text-[var(--color-ink-2)]">
-            {t('orderConfirmedSub')}
+            {awaitingValidation ? t('orderAwaitingValidation') : t('orderConfirmedSub')}
           </p>
           <div className="mt-[18px] inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-3.5 py-2">
             <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">

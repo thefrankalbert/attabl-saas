@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/rate-limit', () => ({
   orderLimiter: { check: vi.fn() },
+  // D8: filet par (IP, restaurant), en plus de la limite par appareil.
+  orderIpLimiter: { check: vi.fn().mockResolvedValue({ success: true }) },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 
@@ -47,7 +49,7 @@ vi.mock('next-intl/server', () => ({
 // ---------------------------------------------------------------------------
 
 import { POST } from '../coupons/validate/route';
-import { orderLimiter } from '@/lib/rate-limit';
+import { orderLimiter, orderIpLimiter } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { createCouponService } from '@/services/coupon.service';
@@ -116,6 +118,39 @@ describe('POST /api/coupons/validate', () => {
 
     expect(res.status).toBe(429);
     expect(json.error).toContain('Trop de requ');
+  });
+
+  it('D8: la limite vise (restaurant, appareil), le filet (IP, restaurant)', async () => {
+    mockRateLimit(false);
+    vi.mocked(orderIpLimiter.check).mockResolvedValue({ success: true } as never);
+    await POST(
+      buildRequest({
+        code: 'SAVE10',
+        subtotal: 5000,
+        device_id: '77777777-7777-4777-a777-777777777777',
+      }),
+    );
+    // Compteurs propres a la validation, distincts de ceux de la commande.
+    expect(orderLimiter.check).toHaveBeenCalledWith(
+      'coupon-validate:my-restaurant:dev:77777777-7777-4777-a777-777777777777',
+    );
+    expect(orderIpLimiter.check).toHaveBeenCalledWith('coupon-validate:127.0.0.1:my-restaurant');
+    expect(orderLimiter.check).not.toHaveBeenCalledWith(
+      'my-restaurant:dev:77777777-7777-4777-a777-777777777777',
+    );
+  });
+
+  it('D8 temoin: changer d appareil ne contourne pas le filet par IP', async () => {
+    mockRateLimit(true);
+    vi.mocked(orderIpLimiter.check).mockResolvedValueOnce({ success: false } as never);
+    const res = await POST(
+      buildRequest({
+        code: 'SAVE10',
+        subtotal: 5000,
+        device_id: '88888888-8888-4888-a888-888888888888',
+      }),
+    );
+    expect(res.status).toBe(429);
   });
 
   it('returns 400 with masked error when x-tenant-slug header is missing and no body fallback', async () => {

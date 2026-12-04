@@ -4,22 +4,15 @@ import { CreditCard } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { billingCapabilities } from '@/lib/billing/provider';
 import { logger } from '@/lib/logger';
 
 /** `showManageCard`: faux pour qui n'est ni owner ni admin (le portail le refuse). */
 export function PastDueBanner({ showManageCard = true }: { showManageCard?: boolean }) {
   const tc = useTranslations('common');
   const [loading, setLoading] = useState(false);
-  // Le portail de facturation est une CAPACITE du prestataire, pas un acquis:
-  // Stripe en heberge un, un agregateur mobile money non (voir
-  // `lib/billing/provider`). Sans portail, ce bouton meneraient a une route qui
-  // ne peut rien rendre.
-  //
-  // A FAIRE le jour ou un prestataire sans portail devient actif: le message
-  // ci-dessous dit "Mettez a jour votre carte", ce qui n'a pas de sens sans
-  // carte ni portail. Il faudra une invitation a regler la periode en cours.
-  const canOpenPortal = showManageCard && billingCapabilities().hostedPortal;
+  // Les abonnements se paient par carte, chez Stripe seul (decision du
+  // 2026-12-03): le portail Stripe est toujours la pour mettre la carte a jour.
+  const canOpenPortal = showManageCard;
 
   const handleManageCard = async () => {
     setLoading(true);

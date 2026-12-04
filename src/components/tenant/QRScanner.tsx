@@ -51,6 +51,8 @@ async function hasNoCamera(): Promise<boolean> {
 
 export interface QRScanResult {
   tableNumber: string | null;
+  /** D5: signed table token (`?k=` of the printed QR), checked by the server. */
+  tableToken?: string | null;
   menuSlug: string | null;
   rawData: string;
   isUrl: boolean;
@@ -78,6 +80,7 @@ function parseQRData(decodedText: string): QRScanResult {
       const menuParam = scannedUrl.searchParams.get('menu');
       return {
         tableNumber: tableParam || null,
+        tableToken: scannedUrl.searchParams.get('k'),
         menuSlug: menuParam || null,
         rawData: cleanText,
         isUrl: true,

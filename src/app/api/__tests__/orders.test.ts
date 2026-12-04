@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextResponse } from 'next/server';
+import type { DineInTableProblem } from '@/services/order/dine-in-table';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import type { CouponValidationResult } from '@/services/coupon.service';
 import type { PricingBreakdown } from '@/types/admin.types';
@@ -49,6 +50,9 @@ const mockRateLimitCheck = vi.fn<() => Promise<{ success: boolean }>>();
 const mockUntrustedRateLimitCheck = vi.fn<() => Promise<{ success: boolean }>>();
 // ORDER-SPAM: garde sur la reclamation de coupon, le seul dommage irreversible.
 const mockCouponClaimCheck = vi.fn<() => Promise<{ success: boolean }>>();
+// D8: filets par IP (commande et code promo), la cle principale etant l'appareil.
+const mockOrderIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
+const mockCouponClaimIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
 
 vi.mock('@/lib/rate-limit', () => ({
   orderLimiter: { check: (...args: unknown[]) => mockRateLimitCheck(...(args as [])) },
@@ -56,6 +60,10 @@ vi.mock('@/lib/rate-limit', () => ({
     check: (...args: unknown[]) => mockUntrustedRateLimitCheck(...(args as [])),
   },
   couponClaimLimiter: { check: (...args: unknown[]) => mockCouponClaimCheck(...(args as [])) },
+  orderIpLimiter: { check: (...args: unknown[]) => mockOrderIpCheck(...(args as [])) },
+  couponClaimIpLimiter: {
+    check: (...args: unknown[]) => mockCouponClaimIpCheck(...(args as [])),
+  },
   getClientIp: vi.fn(() => '127.0.0.1'),
 }));
 
@@ -90,8 +98,18 @@ const mockDeterminePreparationZone = vi.fn<
   }>
 >();
 
+const mockFindOrderByClientRequestId = vi.fn<
+  () => Promise<{
+    orderId: string;
+    orderNumber: string;
+    total: number;
+    awaitingValidation?: boolean;
+  } | null>
+>(async () => null);
+
 vi.mock('@/services/order.service', () => ({
   createOrderService: vi.fn(() => ({
+    findOrderByClientRequestId: mockFindOrderByClientRequestId,
     validateTenant: mockValidateTenant,
     validateOrderItems: mockValidateOrderItems,
     createOrderWithItems: mockCreateOrderWithItems,
@@ -101,9 +119,7 @@ vi.mock('@/services/order.service', () => ({
 }));
 
 // --- Dine-in table check (C-009) ---------------------------------
-const mockCheckDineInTable = vi.fn<() => Promise<'TABLE_REQUIRED' | 'UNKNOWN_TABLE' | null>>(
-  async () => null,
-);
+const mockCheckDineInTable = vi.fn<() => Promise<DineInTableProblem | null>>(async () => null);
 vi.mock('@/services/order/dine-in-table', () => ({
   checkDineInTable: () => mockCheckDineInTable(),
 }));
@@ -183,11 +199,22 @@ const mockNotificationInsert = vi.fn(() => ({
   }),
 }));
 
+const mockAdminRpc = vi.fn(() => Promise.resolve({ data: true, error: null }));
+
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({
+    rpc: mockAdminRpc,
     from: vi.fn((table: string) => {
       if (table === 'notifications') {
         return { insert: mockNotificationInsert };
+      }
+      if (table === 'orders') {
+        // scheduleDestock relit le statut (une commande annulee ne destocke pas).
+        const chain: Record<string, unknown> = {};
+        chain.select = () => chain;
+        chain.eq = () => chain;
+        chain.maybeSingle = async () => ({ data: { status: 'pending' }, error: null });
+        return chain;
       }
       return { select: mockSupabaseSelect };
     }),
@@ -252,6 +279,8 @@ describe('POST /api/orders', () => {
     mockRateLimitCheck.mockResolvedValue({ success: true });
     mockUntrustedRateLimitCheck.mockResolvedValue({ success: true });
     mockCouponClaimCheck.mockResolvedValue({ success: true });
+    mockOrderIpCheck.mockResolvedValue({ success: true });
+    mockCouponClaimIpCheck.mockResolvedValue({ success: true });
 
     // Default: headers return x-tenant-slug
     mockHeaders.mockResolvedValue(new Headers({ 'x-tenant-slug': 'test-restaurant' }));
@@ -324,14 +353,30 @@ describe('POST /api/orders', () => {
 
   // -- 1b. ORDER-SPAM ----------------------------------------
 
-  it('indexe le compartiment de debit par (IP, tenant) et non par IP seule', async () => {
-    // Sans le tenant dans la cle, un restaurant en coup de feu consommait le
-    // quota de TOUS les autres, et un attaquant pouvait vider le budget d'un
-    // code promo cible depuis une seule adresse.
+  it('D8: le seuil de 20/min vise (tenant, appareil), le filet (IP, tenant) reste', async () => {
+    // Une salle entiere sort par une seule IP de Wi-Fi: l'IP seule bloquait
+    // la 21e commande de la minute pour tout le restaurant.
+    const deviceId = '22222222-2222-4222-a222-222222222222';
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(createMockRequest({ ...validOrderBody(), device_id: deviceId }));
+
+    expect(mockRateLimitCheck).toHaveBeenCalledWith(`test-restaurant:dev:${deviceId}`);
+    expect(mockOrderIpCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant');
+  });
+
+  it('D8 temoin: sans identifiant d appareil, la cle retombe sur l IP', async () => {
     const { POST } = await import('@/app/api/orders/route');
     await POST(createMockRequest(validOrderBody()));
 
-    expect(mockRateLimitCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant');
+    expect(mockRateLimitCheck).toHaveBeenCalledWith('test-restaurant:ip:127.0.0.1');
+  });
+
+  it('D8: le filet par IP refuse avant meme de lire le corps', async () => {
+    mockOrderIpCheck.mockResolvedValue({ success: false });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    expect(response.status).toBe(429);
+    expect(mockRateLimitCheck).not.toHaveBeenCalled();
   });
 
   it('n applique PAS le compartiment serre quand le tenant vient du serveur', async () => {
@@ -381,7 +426,40 @@ describe('POST /api/orders', () => {
     expect(mockClaimUsage).not.toHaveBeenCalled();
     // La cle porte l'identifiant du coupon, pas le texte saisi: "PROMO10" et
     // "promo10" visent le meme quota.
-    expect(mockCouponClaimCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant:coupon-1');
+    expect(mockCouponClaimCheck).toHaveBeenCalledWith('test-restaurant:coupon-1:ip:127.0.0.1');
+  });
+
+  it('D8: la reclamation de code promo vise (code, appareil), filet par IP en plus', async () => {
+    const deviceId = '33333333-3333-4333-a333-333333333333';
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-1' },
+    } as unknown as CouponValidationResult);
+
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({ ...validOrderBody(), coupon_code: 'PROMO10', device_id: deviceId }),
+    );
+
+    expect(mockCouponClaimCheck).toHaveBeenCalledWith(`test-restaurant:coupon-1:dev:${deviceId}`);
+    expect(mockCouponClaimIpCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant:coupon-1');
+    expect(mockClaimUsage).toHaveBeenCalled();
+  });
+
+  it('D8: changer de device_id ne contourne pas le filet par (IP, restaurant, code)', async () => {
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-1' },
+    } as unknown as CouponValidationResult);
+    mockCouponClaimIpCheck.mockResolvedValue({ success: false });
+
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest({ ...validOrderBody(), coupon_code: 'PROMO10' }));
+
+    expect(response.status).toBe(429);
+    expect(mockClaimUsage).not.toHaveBeenCalled();
   });
 
   it('ne consulte pas la garde coupon quand la commande n a pas de code promo', async () => {
@@ -488,6 +566,130 @@ describe('POST /api/orders', () => {
     expect(status).toBe(400);
     expect(body.code).toBe('UNKNOWN_TABLE');
     expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['TABLE_TOKEN_MISSING', 'tableTokenMissing'],
+    ['TABLE_TOKEN_INVALID', 'tableTokenInvalid'],
+    ['TABLE_TOKEN_UNAVAILABLE', 'tableTokenUnavailable'],
+  ] as Array<[DineInTableProblem, string]>)(
+    'D5: %s refuse la commande sur place avec un message clair',
+    async (code, message) => {
+      mockCheckDineInTable.mockResolvedValueOnce(code);
+
+      const { POST } = await import('@/app/api/orders/route');
+      const response = await POST(createMockRequest(validOrderBody()));
+      const { status, body } = await parseResponse(response);
+
+      expect(status).toBe(400);
+      expect(body.code).toBe(code);
+      expect(body.error).toBe(message);
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+    },
+  );
+
+  it('constat 7: a emporter avec une table non prouvee, la table est ignoree (commande passee)', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce('TABLE_TOKEN_MISSING');
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: '5' }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ tableNumber: undefined }),
+    );
+  });
+
+  it('constat 7 temoin: a emporter avec une table prouvee, la table est gardee', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce(null);
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: '5' }),
+    );
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ tableNumber: '5' }),
+    );
+  });
+
+  it('C4: un rejeu d une commande deja creee est deduplique AVANT le controle de table', async () => {
+    mockFindOrderByClientRequestId.mockResolvedValueOnce({
+      orderId: 'o-dup',
+      orderNumber: 'CMD-1',
+      total: 10000,
+    });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '99999999-9999-4999-a999-999999999999',
+      }),
+    );
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body.deduplicated).toBe(true);
+    expect(mockCheckDineInTable).not.toHaveBeenCalled();
+  });
+
+  it('C4 temoin: une nouvelle commande passe bien par le controle de table', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce('TABLE_TOKEN_INVALID');
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '99999999-9999-4999-a999-999999999998',
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(mockCheckDineInTable).toHaveBeenCalled();
+  });
+
+  it('D5: une reponse dedupliquee dit aussi si la commande attend un serveur', async () => {
+    mockFindOrderByClientRequestId.mockResolvedValueOnce({
+      orderId: 'o-dup',
+      orderNumber: 'CMD-1',
+      total: 10000,
+      awaitingValidation: true,
+    });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '66666666-6666-4666-a666-666666666666',
+      }),
+    );
+    const { body } = await parseResponse(response);
+    expect(body.deduplicated).toBe(true);
+    expect(body.awaitingValidation).toBe(true);
+  });
+
+  it('D5: reglage actif, la commande nait a valider', async () => {
+    mockValidateTenant.mockResolvedValueOnce({
+      id: 'tenant-abc',
+      currency: 'XAF',
+      tax_rate: 0,
+      service_charge_rate: 0,
+      enable_tax: false,
+      enable_service_charge: false,
+      qr_orders_require_validation: true,
+    } as never);
+
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    const { body } = await parseResponse(response);
+
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: true }),
+    );
+    expect(body.awaitingValidation).toBe(true);
+  });
+
+  it('D5 temoin: reglage inactif (defaut), la commande part en cuisine', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(createMockRequest(validOrderBody()));
+
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: false }),
+    );
   });
 
   it('should return success with pricing breakdown on valid order', async () => {
@@ -666,6 +868,18 @@ describe('POST /api/orders - auto-destock wiring', () => {
       orderId: 'order-123',
       orderNumber: 'CMD-20260220-001',
       total: 10000,
+    });
+  });
+
+  it('commande client: pose le marqueur first_guest_order (premiers pas)', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    expect((await parseResponse(response)).status).toBe(200);
+    await vi.waitFor(() => {
+      expect(mockAdminRpc).toHaveBeenCalledWith('claim_activation_event', {
+        p_tenant_id: 'tenant-abc',
+        p_event_key: 'first_guest_order',
+      });
     });
   });
 

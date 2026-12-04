@@ -20,6 +20,8 @@ export const validateCouponSchema = z.object({
     .max(100)
     .regex(/^[a-z0-9-]+$/i)
     .optional(),
+  // D8: identifiant d'appareil, cle des limites de debit a la place de l'IP seule.
+  device_id: z.string().uuid().optional(),
 });
 
 /**

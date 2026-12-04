@@ -12,6 +12,12 @@ interface SecurityCheckProps {
 
 /** Au-dela, on dit au visiteur que la verification tarde (reseau lent, bloqueur). */
 const SLOW_AFTER_MS = 8000;
+/**
+ * Le controle est le plus souvent invisible et rapide: "en cours" ne s'affiche
+ * qu'apres ce delai, sinon il clignote ou, dans le HTML rendu par le serveur,
+ * parait fige en permanence (audit experience client, 2026-12-03).
+ */
+const PENDING_AFTER_MS = 1500;
 
 /**
  * Controle anti-robot (Cloudflare Turnstile) ET son explication.
@@ -25,11 +31,16 @@ export function SecurityCheck({ siteKey, token, onToken }: SecurityCheckProps) {
   const t = useTranslations('auth.form');
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [pendingShown, setPendingShown] = useState(false);
 
   useEffect(() => {
     if (token) return;
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => clearTimeout(timer);
+    const pendingTimer = setTimeout(() => setPendingShown(true), PENDING_AFTER_MS);
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      clearTimeout(pendingTimer);
+      clearTimeout(slowTimer);
+    };
   }, [token]);
 
   const message = token
@@ -38,7 +49,9 @@ export function SecurityCheck({ siteKey, token, onToken }: SecurityCheckProps) {
       ? t('securityCheckFailed')
       : slow
         ? t('securityCheckSlow')
-        : t('securityCheckPending');
+        : pendingShown
+          ? t('securityCheckPending')
+          : null;
 
   return (
     <>

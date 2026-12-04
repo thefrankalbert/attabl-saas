@@ -6,6 +6,7 @@ import { getTenantUrl } from '@/lib/constants';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { isTableTokenConfigured, signTableToken } from '@/lib/qr/table-token';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navQrCodes');
@@ -52,6 +53,18 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
   // The middleware rewrites subdomain requests to /sites/{slug}/ internally
   const menuUrl = getTenantUrl(tenant.slug);
 
+  // D5: le jeton signe de chaque table est calcule ICI, cote serveur: le
+  // secret ne quitte jamais le serveur. Secret absent = aucun jeton.
+  const tableTokens: Record<string, string> = {};
+  for (const table of tables || []) {
+    const token = signTableToken({
+      tenantId: tenant.id,
+      tableId: table.id as string,
+      version: Number((table as { qr_version?: number }).qr_version ?? 1),
+    });
+    if (token) tableTokens[table.id as string] = token;
+  }
+
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <QRCodePage
@@ -66,6 +79,9 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
         tables={tables || []}
         menus={(menus || []) as { id: string; name: string; slug: string; is_active: boolean }[]}
         designs={designs || []}
+        tenantId={tenant.id}
+        tableTokens={tableTokens}
+        signingReady={isTableTokenConfigured()}
       />
     </div>
   );

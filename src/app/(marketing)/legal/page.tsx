@@ -27,14 +27,12 @@ export default async function LegalPage() {
         <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section1Body')}
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
           {t('section2Title')}
         </h2>
         <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section2Body')}
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
           {t('section3Title')}
         </h2>
@@ -48,19 +46,29 @@ export default async function LegalPage() {
           </Link>
           {t('section3BodyCont')}
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
           {t('section4Title')}
         </h2>
         <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section4Body')}
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
           {t('section5Title')}
         </h2>
         <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
-          {t('section5Body')}{' '}
+          {t('section5Body')}
+        </p>
+        <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+          {t('section6Title')}
+        </h2>
+        <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
+          {t('section6Body')}
+        </p>
+        <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+          {t('section7Title')}
+        </h2>
+        <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
+          {t('section7Body')}{' '}
           <a
             href="mailto:contact@attabl.com"
             className="font-medium text-orange-700 hover:underline dark:text-orange-400"
@@ -69,19 +77,17 @@ export default async function LegalPage() {
           </a>
           .
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
-          {t('section6Title')}
+          {t('section8Title')}
         </h2>
         <p className="mt-3 whitespace-pre-line text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
-          {t('section6Body')}
+          {t('section8Body')}
         </p>
-
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
-          {t('section7Title')}
+          {t('section9Title')}
         </h2>
         <p className="mt-3 whitespace-pre-line text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
-          {t('section7Body')}
+          {t('section9Body')}
         </p>
       </div>
     </section>

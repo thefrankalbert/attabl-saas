@@ -435,14 +435,17 @@ insert into public.tables (id, zone_id, tenant_id, table_number, display_name) v
 
 set local role service_role;
 set local "request.jwt.claims" = '{"role":"service_role"}';
+-- Total 0 sans ligne : la creation verifie le total contre les lignes
+-- (migration 20261204140000_creation_commande_total_verifie). Ce test ne
+-- porte que sur la table retrouvee.
 select set_config('b2b1.qr1', public.create_order_with_items(
-  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR1', p_total => 1000,
+  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR1', p_total => 0,
   p_table_number => 'TER-1', p_display_currency => 'XOF')->>'orderId', true);
 select set_config('b2b1.qr3', public.create_order_with_items(
-  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR3', p_total => 1000,
+  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR3', p_total => 0,
   p_table_number => 'BAR-1', p_display_currency => 'XOF', p_service_type => 'takeaway')->>'orderId', true);
 select set_config('b2b1.qr2', public.create_order_with_items(
-  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR2', p_total => 1000,
+  p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR2', p_total => 0,
   p_table_number => 'Fond', p_display_currency => 'XOF', p_service_type => 'takeaway')->>'orderId', true);
 reset role;
 select is((select table_id from public.orders where id = current_setting('b2b1.qr1')::uuid),
@@ -452,7 +455,7 @@ select is((select table_id from public.orders where id = current_setting('b2b1.q
   'b2b10000-0000-4000-8000-000000000731'::uuid,
   'B122: seconde paire inseree dans l ordre inverse: BAR-1 va encore a la table numero BAR-1');
 select ok(position('ORDER BY (t.table_number = p_table_number) DESC, t.table_number, t.id'
-                   in pg_get_functiondef('public.create_order_with_items(uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,bigint,bigint,bigint,uuid,uuid,text,text,jsonb,uuid)'::regprocedure)) > 0,
+                   in pg_get_functiondef('public.create_order_with_items(uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,bigint,bigint,bigint,uuid,uuid,text,text,jsonb,uuid,boolean)'::regprocedure)) > 0,
   'B122: la recherche de table a un ordre total, le numero d abord (verification du corps, independante du plan)');
 select is((select table_id from public.orders where id = current_setting('b2b1.qr2')::uuid),
   'b2b10000-0000-4000-8000-000000000723'::uuid,

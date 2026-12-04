@@ -65,6 +65,8 @@ export interface Order {
   payment_status?: PaymentStatus;
   paid_at?: string;
   // --- Comp / offert (order closed for free) ------------
+  /** D5: QR order held until a waiter validates it (hidden from the kitchen). */
+  awaiting_validation?: boolean;
   is_comp?: boolean;
   comp_reason?: string;
   comp_amount?: number;

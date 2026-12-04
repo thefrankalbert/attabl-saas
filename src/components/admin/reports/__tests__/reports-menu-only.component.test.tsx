@@ -89,7 +89,7 @@ describe('ReportsSummaryHeader - withMoney', () => {
   it('withMoney faux : aucune tuile de chiffre, aucun montant', () => {
     const { container } = render(wrap(<ReportsSummaryHeader {...props} withMoney={false} />));
     expect(screen.queryByText("Chiffre d'Affaires")).toBeNull();
-    expect(screen.queryByText('Panier Moyen')).toBeNull();
+    expect(screen.queryByText('Panier moyen')).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
     expect(container.querySelector('.xl\\:grid-cols-3')).toBeNull();
   });
@@ -99,7 +99,7 @@ describe('ReportsSummaryHeader - withMoney', () => {
     const grid = container.querySelector('.xl\\:grid-cols-3') as HTMLElement;
     expect(grid).not.toBeNull();
     expect(within(grid).getByText("Chiffre d'Affaires")).toBeInTheDocument();
-    expect(within(grid).getByText('Panier Moyen')).toBeInTheDocument();
+    expect(within(grid).getByText('Panier moyen')).toBeInTheDocument();
     expect(within(grid).getByText('5500 FCFA')).toBeInTheDocument();
   });
 });

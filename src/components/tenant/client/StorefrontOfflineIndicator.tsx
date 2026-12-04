@@ -27,6 +27,11 @@ export function StorefrontOfflineIndicator() {
   const t = useTranslations('tenant');
 
   const showRejected = rejected.length > 0;
+  // D6: une commande convive trop vieille (10 min) n'est pas partie : le
+  // convive doit le savoir et appeler un serveur, pas attendre.
+  const expiredGuestOrder = rejected.some(
+    (entry) => entry.endpoint === '/api/orders' && entry.lastError === 'expired',
+  );
   const showPending = pending > 0;
 
   if (isOnline && !wasOffline && !showPending && !showRejected) return null;
@@ -70,7 +75,9 @@ export function StorefrontOfflineIndicator() {
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none bg-[#FEF2F2] py-2 text-[13px] font-semibold text-[#FF3008] hover:bg-[#FDE2DE] hover:text-[#FF3008]"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          {t('orderQueuedFailed', { count: rejected.length })}
+          {expiredGuestOrder
+            ? t('orderExpiredCallWaiter')
+            : t('orderQueuedFailed', { count: rejected.length })}
         </Button>
       )}
     </div>

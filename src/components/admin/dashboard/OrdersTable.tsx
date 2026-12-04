@@ -188,6 +188,8 @@ export function OrdersTable({
   // Statut suivant que CE membre a le droit de poser (meme regle que le
   // serveur): "en preparation" et "pret" sont des gestes de cuisine.
   const nextAllowed = (o: Order) => {
+    // D5: une commande a valider se valide, elle n'avance pas.
+    if (o.awaiting_validation) return undefined;
     const next = NEXT_STATUS[o.status];
     return next && can(orderStatusRequirement(next)) ? next : undefined;
   };

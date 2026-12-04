@@ -21,6 +21,7 @@ import {
   actionRefundOrder,
 } from '@/app/actions/orders';
 import CompOrderDialog from '@/components/admin/orders/CompOrderDialog';
+import CancelCompDialog from '@/components/admin/orders/CancelCompDialog';
 import OrderNotesSection from '@/components/admin/orders/OrderNotesSection';
 import AttachToHouseAccount from '@/components/admin/orders/AttachToHouseAccount';
 import type { PaymentSummary } from '@/services/payment.service';
@@ -69,7 +70,10 @@ export default function OrderPaymentPanel({
   // Memes regles que le serveur: encaisser et l'ardoise = `orders.pay`;
   // rembourser = l'autorite d'argent (les quatre droits). Les autres voient le detail en
   // lecture seule au lieu d'un champ qui finit en refus.
-  const { can } = usePermissions();
+  const { can, postes } = usePermissions();
+  // D9: annuler un offert = poste proprietaire ou gerant (la base exige en plus
+  // l'autorite argent et la journee de service).
+  const canCancelComp = canComp && (postes.includes('owner') || postes.includes('manager'));
   const canPay = can('orders.pay');
   const canGiveMoneyBack = can(MONEY_PERMISSIONS);
 
@@ -320,6 +324,18 @@ export default function OrderPaymentPanel({
               {t('refund')}
             </Button>
           </div>
+        )}
+
+        {/* D9: annuler un offert (proprietaire ou gerant, journee de service) */}
+        {canCancelComp && isComp && !orderCancelled && (
+          <CancelCompDialog
+            tenantId={tenantId}
+            orderId={orderId}
+            onCancelled={async () => {
+              await load();
+              onUpdate();
+            }}
+          />
         )}
 
         {/* Comp / offrir (manager) - only for a still-unsettled order */}

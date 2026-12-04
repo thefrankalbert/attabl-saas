@@ -15,9 +15,8 @@ const PAYMENT_ELEMENT_OPTIONS = {
   wallets: { link: 'never' as const },
 };
 
-// Mobile money: le code d'encaissement existe (Flutterwave), mais les acces
-// des operateurs ne sont pas encore ouverts. Affiches, non selectionnables,
-// jusqu'a leur ouverture. Noms de marque: pas de traduction.
+// Mobile money: pas encore ouvert. Affiches, non selectionnables, jusqu'a
+// leur ouverture. Noms de marque: pas de traduction.
 const SOON_METHODS = ['Orange Money', 'Moov Money', 'Wave', 'MTN MoMo'] as const;
 
 /**

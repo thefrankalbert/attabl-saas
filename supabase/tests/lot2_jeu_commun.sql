@@ -1,6 +1,5 @@
 -- Jeu commun des tests `lot2_*` (conception-lot2 F.1). Inclus par
--- `\ir ../lot2_jeu_commun.sql` juste apres `begin;` (et apres
--- appliquer_lot2_b.sql quand le test porte sur L2-B), en superutilisateur.
+-- `\ir ../lot2_jeu_commun.sql` juste apres `begin;`, en superutilisateur.
 --
 -- Identifiants : c2000000-0000-4000-8000-0000000TTTNN
 --   TTT = 001 compte de connexion (auth.users)      002 ligne de membre (admin_users)

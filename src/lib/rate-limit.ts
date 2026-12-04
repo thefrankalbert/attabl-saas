@@ -262,7 +262,9 @@ export function minutesAvantLiberation(reset: number): number {
 export const signupLimiter = createLimiter('signup', Ratelimit.slidingWindow(15, '10 m'), true);
 
 /**
- * Commandes: 20 par minute et par (IP, tenant). FAIL-OPEN, deliberement.
+ * Commandes: 20 par minute et par (tenant, appareil), l'IP a defaut
+ * d'identifiant d'appareil (audit 2026-12-03, D8 ; filet par IP:
+ * `orderIpLimiter`). FAIL-OPEN, deliberement.
  *
  * RL-FAILOPEN demandait de passer ce compartiment en fail-closed. Applique tel
  * quel, une simple panne Upstash renvoyait 429 sur TOUTE creation de commande:
@@ -281,8 +283,20 @@ export const signupLimiter = createLimiter('signup', Ratelimit.slidingWindow(15,
 export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, '1 m'));
 
 /**
- * Reclamation d'un code promo: 3 par heure et par (IP, tenant, code).
- * FAIL-CLOSED, et c'est ici que ca compte.
+ * Filet par (IP, tenant) des commandes, 30 par minute, FAIL-OPEN comme
+ * `orderLimiter` (audit 2026-12-03, D8 ; seuil decide par le responsable apres
+ * revue). `orderLimiter` est desormais indexe par APPAREIL : une salle entiere
+ * sur un seul Wi-Fi (ou le NAT d'un operateur mobile) ne se partage plus 20
+ * commandes par minute. Un script peut changer d'identifiant d'appareil a
+ * chaque requete : ce filet borne ce qu'une seule adresse peut envoyer a la
+ * cuisine, et les deux limites doivent passer.
+ */
+export const orderIpLimiter = createLimiter('orders-ip', Ratelimit.slidingWindow(30, '1 m'));
+
+/**
+ * Reclamation d'un code promo: 3 par heure et par (tenant, code, appareil),
+ * l'IP a defaut d'identifiant d'appareil (audit 2026-12-03, D8 ; filet par IP:
+ * `couponClaimIpLimiter`). FAIL-CLOSED, et c'est ici que ca compte.
  *
  * ORDER-SPAM. C'est le SEUL dommage irreversible de la creation de commande:
  * `claimUsage` incremente le compteur d'usage du coupon AVANT meme que la
@@ -290,7 +304,7 @@ export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, 
  * peut donc etre videe par un script, et le restaurateur ne comprend qu'apres
  * coup pourquoi son budget est parti en une nuit.
  *
- * Trois tentatives par heure sur un MEME code depuis une MEME adresse est trois
+ * Trois tentatives par heure sur un MEME code depuis un MEME appareil est trois
  * fois plus permissif qu'un usage humain reel (on saisit un code promo une fois,
  * eventuellement deux si on se trompe), et ferme la boucle scriptee.
  *
@@ -301,6 +315,20 @@ export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, 
 export const couponClaimLimiter = createLimiter(
   'coupon-claim',
   Ratelimit.slidingWindow(3, '1 h'),
+  true,
+);
+
+/**
+ * Filet par (IP, tenant, code) des reclamations de code promo, 6 par heure,
+ * FAIL-CLOSED comme `couponClaimLimiter` (audit 2026-12-03, D8 ; seuil decide
+ * par le responsable apres revue). Les deux limites doivent passer.
+ * `couponClaimLimiter` est desormais indexe par (code, APPAREIL) : la 4e table
+ * d'une salle sur le meme Wi-Fi n'est plus refusee un soir de promotion. Ce
+ * filet garde une borne par adresse contre un script qui change d'appareil.
+ */
+export const couponClaimIpLimiter = createLimiter(
+  'coupon-claim-ip',
+  Ratelimit.slidingWindow(6, '1 h'),
   true,
 );
 
@@ -354,6 +382,10 @@ export const menuSearchLimiter = createLimiter('menu-search', Ratelimit.slidingW
 /** Checkout: 5 requests / 10 minutes per IP. Fail-closed: block if Redis is down
  * in production to prevent unbounded checkout sessions during an outage. */
 export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(5, '10 m'), true);
+
+/** Export des donnees (CSV, fin d'essai): 10 requests / 10 minutes per IP.
+ * Compartiment separe de `checkout`: un export ne doit pas empecher de payer. */
+export const dataExportLimiter = createLimiter('data-export', Ratelimit.slidingWindow(10, '10 m'));
 
 /** Verify checkout: 10 requests / minute per IP */
 export const verifyCheckoutLimiter = createLimiter(

@@ -14,6 +14,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { CurrencyCode } from '@/types/admin.types';
 import { PaymentMethodsSettings } from '@/components/admin/settings/PaymentMethodsSettings';
+import { ExportDataSettings } from '@/components/admin/settings/ExportDataSettings';
 import { usePermissions } from '@/hooks/usePermissions';
 
 // --- Types -------------------------------------------------
@@ -22,6 +23,8 @@ interface SettingsBillingProps {
   form: UseFormReturn<SettingsFormValues>;
   t: (key: string) => string;
   initialPaymentMethods: string[];
+  /** D7: des commandes existent, la base refuse tout changement de devise. */
+  currencyLocked: boolean;
 }
 
 const ALL_CURRENCIES: { code: CurrencyCode; labelKey: string }[] = [
@@ -36,7 +39,12 @@ const SERVICE_DAY_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 // --- Component ---------------------------------------------
 
-export default function SettingsBilling({ form, t, initialPaymentMethods }: SettingsBillingProps) {
+export default function SettingsBilling({
+  form,
+  t,
+  initialPaymentMethods,
+  currencyLocked,
+}: SettingsBillingProps) {
   const {
     register,
     watch,
@@ -67,6 +75,7 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
           <Label htmlFor="currency">{t('currency')}</Label>
           <Select
             value={watchCurrency}
+            disabled={currencyLocked}
             onValueChange={(val) => {
               const next = val as CurrencyCode;
               setValue('currency', next, { shouldDirty: true });
@@ -89,7 +98,9 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-app-text-secondary">{t('currencyUsedForPriceDisplay')}</p>
+          <p className="text-xs text-app-text-secondary">
+            {currencyLocked ? t('currencyLocked') : t('currencyUsedForPriceDisplay')}
+          </p>
         </div>
 
         {/* Supported Currencies */}
@@ -330,6 +341,7 @@ export default function SettingsBilling({ form, t, initialPaymentMethods }: Sett
         </div>
 
         <PaymentMethodsSettings initialMethods={initialPaymentMethods} />
+        <ExportDataSettings />
       </div>
     </TabsContent>
   );

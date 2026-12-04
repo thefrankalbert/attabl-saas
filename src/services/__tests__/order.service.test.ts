@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createOrderService } from '../order.service';
-import { STALE_PAID_ORDER_MS } from '../order/order-lifecycle';
 import { ServiceError } from '../errors';
 import type { OrderItemInput } from '@/lib/validations/order.schema';
 
@@ -542,84 +541,72 @@ describe('OrderService', () => {
     });
   });
 
-  describe('generateOrderNumber', () => {
-    it('should generate a number starting with CMD- via RPC', async () => {
+  describe('createOrderWithItems: numero et montants (lot commandes 3.10)', () => {
+    it('laisse la base numeroter dans la transaction (p_order_number null, aucun autre appel)', async () => {
       const supabase = createMockSupabase();
-      // Mock the rpc call for next_order_number
-      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = vi.fn().mockResolvedValue({
-        data: 'CMD-20260210-001',
+      const rpc = vi.fn().mockResolvedValue({
+        data: { orderId: 'o-1', orderNumber: 'CMD-20261204-001', total: 2450 },
         error: null,
       });
+      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
       const service = createOrderService(asSupabase(supabase));
 
-      const orderNumber = await service.generateOrderNumber('tenant-123');
-      expect(orderNumber).toMatch(/^CMD-/);
+      const result = await service.createOrderWithItems({
+        tenantId: 'tenant-123',
+        items: [
+          {
+            id: 'item-1',
+            name: 'Poulet',
+            price: 1000,
+            quantity: 2,
+            modifiers: [{ name: 'Sauce', price: 250 }],
+          },
+        ] as OrderItemInput[],
+        total: 2450,
+        subtotal: 2500,
+        discount_amount: 100,
+        tax_amount: 50,
+        display_currency: 'XOF',
+        awaitingValidation: true,
+      });
+
+      expect(rpc).toHaveBeenCalledTimes(1);
+      expect(rpc).toHaveBeenCalledWith(
+        'create_order_with_items',
+        expect.objectContaining({
+          p_order_number: null,
+          p_subtotal: 2500,
+          p_discount_amount: 100,
+          p_tax_amount: 50,
+          p_total: 2450,
+          p_awaiting_validation: true,
+        }),
+      );
+      expect(result.orderNumber).toBe('CMD-20261204-001');
     });
 
-    // Le secours ne refuse pas la commande - un service en salle ne s'arrete pas
-    // pour un numero - mais le numero rendu n'appartient PAS a la sequence, et
-    // il doit le DIRE. Sept commandes du 2026-05-02 portaient un numero de
-    // secours indiscernable d'un numero legitime; le prefixe `CMD-HS-` le rend
-    // visible en comptabilite.
-    it.each([
-      ['la RPC rend une erreur', { data: null, error: { message: 'RPC not available' } }],
-      ['la RPC rend un resultat vide', { data: null, error: null }],
-    ])('marque le numero HORS SEQUENCE quand %s', async (_nom, reponse) => {
+    it('calcule le total depuis les parties en unites mineures (meme formule que la base)', async () => {
       const supabase = createMockSupabase();
-      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = vi
-        .fn()
-        .mockResolvedValue(reponse);
-      const service = createOrderService(asSupabase(supabase));
-
-      const orderNumber = await service.generateOrderNumber('tenant-123');
-      expect(orderNumber).toMatch(/^CMD-HS-[A-Z0-9]+$/);
-    });
-
-    it('marque aussi HORS SEQUENCE quand l appel RPC jette', async () => {
-      const supabase = createMockSupabase();
-      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = vi
-        .fn()
-        .mockRejectedValue(new Error('reseau coupe'));
-      const service = createOrderService(asSupabase(supabase));
-
-      await expect(service.generateOrderNumber('tenant-123')).resolves.toMatch(/^CMD-HS-/);
-    });
-
-    // Un numero de la sequence ne doit JAMAIS porter la marque du secours: sans
-    // ce cas, prefixer tous les numeros passerait les tests ci-dessus.
-    it('un numero rendu par la sequence ne porte PAS la marque HS', async () => {
-      const supabase = createMockSupabase();
-      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = vi.fn().mockResolvedValue({
-        data: 'CMD-20261107-004',
+      const rpc = vi.fn().mockResolvedValue({
+        data: { orderId: 'o-2', orderNumber: 'CMD-1', total: 0 },
         error: null,
       });
+      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
       const service = createOrderService(asSupabase(supabase));
 
-      const orderNumber = await service.generateOrderNumber('tenant-123');
-      expect(orderNumber).toBe('CMD-20261107-004');
-      expect(orderNumber).not.toContain('CMD-HS-');
-    });
-
-    it('should generate unique numbers on successive calls', async () => {
-      const supabase = createMockSupabase();
-      let callCount = 0;
-      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = vi
-        .fn()
-        .mockImplementation(() => {
-          callCount++;
-          return Promise.resolve({
-            data: `CMD-20260210-${String(callCount).padStart(3, '0')}`,
-            error: null,
-          });
-        });
-      const service = createOrderService(asSupabase(supabase));
-
-      const num1 = await service.generateOrderNumber('tenant-123');
-      const num2 = await service.generateOrderNumber('tenant-123');
-
-      expect(num1).toMatch(/^CMD-/);
-      expect(num2).toMatch(/^CMD-/);
-      expect(num1).not.toBe(num2);
+      // Remise en pourcentage non arrondie: 10 % de 12,35 = 1,235. Convertir le
+      // total majeur a part donnait 1112 centimes, la somme des parties 1111.
+      await service.createOrderWithItems({
+        tenantId: 'tenant-123',
+        items: [{ id: 'item-1', name: 'Plat', price: 12.35, quantity: 1 }] as OrderItemInput[],
+        total: 11.115,
+        subtotal: 12.35,
+        discount_amount: 1.235,
+        display_currency: 'EUR',
+      });
+      const args = rpc.mock.calls[0][1] as Record<string, number>;
+      expect(args.p_total).toBe(args.p_subtotal - args.p_discount_amount);
+      expect(args.p_awaiting_validation).toBe(false);
     });
   });
 
@@ -634,7 +621,12 @@ describe('OrderService', () => {
       const service = createOrderService(asSupabase(supabase));
       const result = await service.findOrderByClientRequestId('tenant-123', 'key-abc');
 
-      expect(result).toEqual({ orderId: 'order-1', orderNumber: 'CMD-1', total: 42 });
+      expect(result).toEqual({
+        orderId: 'order-1',
+        orderNumber: 'CMD-1',
+        total: 42,
+        awaitingValidation: false,
+      });
     });
 
     it('returns null when the key has never been used', async () => {
@@ -676,13 +668,10 @@ describe('OrderService', () => {
         data: [{ id: 'var-1', menu_item_id: 'item-1', variant_name_fr: 'Petite', price: 500 }],
         error: null,
       });
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-1', error: null })
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-1', orderNumber: 'CMD-1', total: 500 },
-          error: null,
-        });
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-1', orderNumber: 'CMD-1', total: 500 },
+        error: null,
+      });
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
@@ -754,13 +743,10 @@ describe('OrderService', () => {
   describe('createOrderWithItems (idempotency key)', () => {
     it('forwards the client_request_id to the create RPC', async () => {
       const supabase = createMockSupabase();
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-9', error: null }) // generateOrderNumber
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-9', orderNumber: 'CMD-9', total: 10 },
-          error: null,
-        }); // create_order_with_items
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-9', orderNumber: 'CMD-9', total: 10 },
+        error: null,
+      }); // create_order_with_items
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
@@ -784,13 +770,10 @@ describe('OrderService', () => {
 
     it('surfaces deduplicated:true when the RPC returns an existing order (concurrent replay)', async () => {
       const supabase = createMockSupabase();
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-7', error: null }) // generateOrderNumber
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-7', orderNumber: 'CMD-7', total: 20, deduplicated: true },
-          error: null,
-        }); // create_order_with_items -> deduped at unique index
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-7', orderNumber: 'CMD-7', total: 20, deduplicated: true },
+        error: null,
+      }); // create_order_with_items -> deduped at unique index
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
@@ -808,13 +791,10 @@ describe('OrderService', () => {
 
     it('passes null when no idempotency key is provided', async () => {
       const supabase = createMockSupabase();
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-8', error: null })
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-8', orderNumber: 'CMD-8', total: 5 },
-          error: null,
-        });
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-8', orderNumber: 'CMD-8', total: 5 },
+        error: null,
+      });
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
@@ -833,20 +813,18 @@ describe('OrderService', () => {
 
     it('converts EUR amounts to integer minor units before the RPC (12.50 -> 1250)', async () => {
       const supabase = createMockSupabase();
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-EUR', error: null }) // generateOrderNumber
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-eur', orderNumber: 'CMD-EUR', total: 1250 },
-          error: null,
-        }); // create_order_with_items
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-eur', orderNumber: 'CMD-EUR', total: 1250 },
+        error: null,
+      }); // create_order_with_items
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
       const result = await service.createOrderWithItems({
         tenantId: 'tenant-eur',
         display_currency: 'EUR',
-        items: [{ id: 'item-1', name: 'Pizza', price: 12.5, quantity: 1 }] as OrderItemInput[],
+        // Lignes coherentes avec le sous-total: la base verifie le total.
+        items: [{ id: 'item-1', name: 'Pizza', price: 10, quantity: 1 }] as OrderItemInput[],
         total: 12.5,
         subtotal: 10,
         tax_amount: 2,
@@ -869,18 +847,15 @@ describe('OrderService', () => {
       expect(args.p_discount_amount).toBe(0);
       expect(args.p_tip_amount).toBe(125);
       const items = args.p_items as Array<{ price_at_order: number }>;
-      expect(items[0].price_at_order).toBe(1250);
+      expect(items[0].price_at_order).toBe(1000);
     });
 
     it('keeps XAF amounts identical (zero-decimal: 1000 -> 1000)', async () => {
       const supabase = createMockSupabase();
-      const rpc = vi
-        .fn()
-        .mockResolvedValueOnce({ data: 'CMD-XAF', error: null })
-        .mockResolvedValueOnce({
-          data: { orderId: 'order-xaf', orderNumber: 'CMD-XAF', total: 1000 },
-          error: null,
-        });
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-xaf', orderNumber: 'CMD-XAF', total: 1000 },
+        error: null,
+      });
       (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
 
       const service = createOrderService(asSupabase(supabase));
@@ -967,7 +942,19 @@ describe('OrderService', () => {
         p_tenant_id: 't1',
         p_method: 'cash',
         p_tip_ajout: 0,
+        p_client_request_id: null,
+        p_created_by: null,
       });
+    });
+
+    it('transmet la cle du geste et l auteur (un rejeu retombe sur le versement d origine)', async () => {
+      const m = makeSupabase();
+      await createOrderService(m.client).markPaid('o1', 't1', {
+        method: 'cash',
+        clientRequestId: 'k-1',
+        createdBy: 'admin-1',
+      });
+      expect(payCall(m)).toMatchObject({ p_client_request_id: 'k-1', p_created_by: 'admin-1' });
     });
 
     it('registre refuse par la base: erreur definitive, rien d ecrit a cote', async () => {
@@ -996,19 +983,11 @@ describe('OrderService', () => {
       expect(m.rpc).not.toHaveBeenCalledWith('close_table_session_if_settled', expect.anything());
     });
 
-    it('ferme la table une fois reglee, borne au restaurant, avec le delai de 2 h', async () => {
+    it('reglee: la table est fermee par la base (record_tender), plus par un second appel', async () => {
       const m = makeSupabase({ data: { paid: true, session_id: 's1' }, error: null });
       await createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' });
-      expect(m.rpc).toHaveBeenCalledWith('close_table_session_if_settled', {
-        p_session_id: 's1',
-        p_tenant_id: 't1',
-        p_stale_before: expect.any(String),
-      });
-      const closeArgs = m.rpc.mock.calls.find((c) => c[0] === 'close_table_session_if_settled')!;
-      const cutoff = new Date(
-        (closeArgs[1] as { p_stale_before: string }).p_stale_before,
-      ).getTime();
-      expect(Math.abs(Date.now() - STALE_PAID_ORDER_MS - cutoff)).toBeLessThan(5_000);
+      expect(m.rpc).toHaveBeenCalledTimes(1);
+      expect(m.rpc).not.toHaveBeenCalledWith('close_table_session_if_settled', expect.anything());
     });
 
     // Constat B: le pourboire de la caisse s'AJOUTE a celui du client (500 sur
@@ -1173,9 +1152,13 @@ describe('OrderService', () => {
       currentStatus: string | null,
       updateRows: unknown[] = [{ id: 'o1' }],
       statusApres?: string,
+      awaitingValidation = false,
     ) {
       const premiereLecture = {
-        data: currentStatus === null ? null : { status: currentStatus },
+        data:
+          currentStatus === null
+            ? null
+            : { status: currentStatus, awaiting_validation: awaitingValidation },
         error: null,
       };
       const maybeSingle = vi.fn().mockResolvedValue(premiereLecture);
@@ -1196,6 +1179,21 @@ describe('OrderService', () => {
       const from = vi.fn().mockReturnValue({ select, update });
       return { client: { from } as unknown as SupabaseClient, update };
     }
+
+    it('D5: refuse de faire avancer une commande a valider, sans ecrire', async () => {
+      const m = makeSupabase('pending', [{ id: 'o1' }], undefined, true);
+      const service = createOrderService(m.client);
+      await expect(service.updateStatus('o1', 't1', 'preparing')).rejects.toMatchObject({
+        code: 'CONFLICT',
+      });
+      expect(m.update).not.toHaveBeenCalled();
+    });
+
+    it('D5 temoin: une commande a valider peut etre refusee (annulee)', async () => {
+      const m = makeSupabase('pending', [{ id: 'o1' }], undefined, true);
+      const service = createOrderService(m.client);
+      await expect(service.updateStatus('o1', 't1', 'cancelled')).resolves.toBe(true);
+    });
 
     it('allows a forward transition (preparing -> ready)', async () => {
       const m = makeSupabase('preparing', [{ id: 'o1' }]);

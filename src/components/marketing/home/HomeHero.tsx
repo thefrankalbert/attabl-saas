@@ -3,10 +3,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { AnimatedWords } from './AnimatedWords';
+import { HeroVideo } from './HeroVideo';
 import { WHATSAPP_LINK } from './whatsapp';
 
-// Photo du hero.
-const HERO_POSTER = '/marketing/home/hero-service.webp';
+// Photo du hero : premiere image de la video, au meme cadrage 16:9.
+const HERO_POSTER = '/marketing/home/hero-service-169.webp';
 
 export async function HomeHero() {
   const t = await getTranslations('marketing.home.hero');
@@ -22,7 +23,7 @@ export async function HomeHero() {
       <div data-media className="home-hero-media">
         <Image
           src={HERO_POSTER}
-          alt=""
+          alt={t('posterAlt')}
           fill
           // Pas de prechargement prioritaire (mesure du 2026-11-24, mobile 4G
           // lente) : ce n'est pas l'element LCP (c'est le sous-titre), et ses
@@ -38,6 +39,7 @@ export async function HomeHero() {
           className="object-cover"
           data-hero-image
         />
+        <HeroVideo />
         {/* Voile de lisibilite (fonctionnel, pas decoratif) */}
         <div data-hero-voile className="home-hero-voile" aria-hidden="true" />
         <div className="home-grain" aria-hidden="true" />

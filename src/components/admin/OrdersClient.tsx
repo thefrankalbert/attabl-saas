@@ -33,6 +33,7 @@ import OrdersToolbar from '@/components/admin/orders/OrdersToolbar';
 import OrdersBulkActionBar from '@/components/admin/orders/OrdersBulkActionBar';
 import OrdersBulkDeleteDialog from '@/components/admin/orders/OrdersBulkDeleteDialog';
 import OrderMobileCard from '@/components/admin/orders/OrderMobileCard';
+import AwaitingValidationPanel from '@/components/admin/orders/AwaitingValidationPanel';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 import { ORDERS_VIEW } from '@/lib/admin-roles';
 
@@ -250,6 +251,12 @@ export default function OrdersClient({
           // amputee sans explication).
           <p className="px-1 pb-2 text-xs text-app-text-muted">{t('cashierWindowNotice')}</p>
         )}
+
+        <AwaitingValidationPanel
+          tenantId={tenantId}
+          onOpen={setSelectedOrder}
+          onValidated={() => queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })}
+        />
 
         <OrdersBulkActionBar
           selectedIds={selectedIds}

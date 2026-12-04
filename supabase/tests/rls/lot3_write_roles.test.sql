@@ -128,12 +128,16 @@ select is(
 
 update public.house_accounts set name = 'pirate'
 where id = 'c7777777-7777-7777-7777-777777777777';
+-- Depuis L2-B le waiter ne LIT plus house_accounts : la relecture se fait
+-- hors de son role (le jeton reste pose).
+reset role;
 select is(
   (select name from public.house_accounts
    where id = 'c7777777-7777-7777-7777-777777777777'),
   'Compte temoin',
   'lot3: un waiter ne peut PAS modifier un compte maison (de l argent)'
 );
+set local role authenticated;
 
 update public.zones set name = 'pirate'
 where id = 'c9999999-9999-9999-9999-999999999999';

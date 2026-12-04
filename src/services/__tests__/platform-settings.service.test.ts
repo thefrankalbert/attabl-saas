@@ -36,8 +36,6 @@ describe('loadCronHeartbeats', () => {
       'reminders',
       'freeze-expired-trials',
       'reconcile-payments',
-      'flutterwave-renewals',
-      'flutterwave-reconcile',
       'trial-idle-emails',
     ]);
     expect(res.every((h) => h.needsAttention && h.lastRunAt === null)).toBe(true);
@@ -58,18 +56,6 @@ describe('loadCronHeartbeats', () => {
           last_run_at: ago(540),
           last_status: 'ok',
           last_duration_ms: 50,
-        },
-        {
-          job: 'flutterwave-renewals',
-          last_run_at: ago(600),
-          last_status: 'ok',
-          last_duration_ms: 9,
-        },
-        {
-          job: 'flutterwave-reconcile',
-          last_run_at: ago(350),
-          last_status: 'ok',
-          last_duration_ms: 9,
         },
         {
           job: 'trial-idle-emails',
@@ -100,19 +86,6 @@ describe('loadCronHeartbeats', () => {
           last_duration_ms: 50,
         },
         {
-          job: 'flutterwave-renewals',
-          last_run_at: ago(600),
-          last_status: 'ok',
-          last_duration_ms: 9,
-        },
-        // Toutes les 6 h: 8 h de silence = un passage manque.
-        {
-          job: 'flutterwave-reconcile',
-          last_run_at: ago(8 * 60),
-          last_status: 'ok',
-          last_duration_ms: 9,
-        },
-        {
           job: 'trial-idle-emails',
           last_run_at: ago(600),
           last_status: 'ok',
@@ -121,7 +94,7 @@ describe('loadCronHeartbeats', () => {
       ]),
       NOW,
     );
-    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true, false]);
+    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false]);
   });
 });
 

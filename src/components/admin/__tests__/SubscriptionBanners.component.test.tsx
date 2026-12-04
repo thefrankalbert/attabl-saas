@@ -20,10 +20,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@/lib/billing/provider', () => ({
-  billingCapabilities: () => ({ hostedPortal: true }),
-}));
-
 afterEach(() => {
   Object.assign(sub, { isFrozen: false, isPastDue: false });
 });
@@ -50,8 +46,26 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
 
   it('essai: un serveur lit le compte a rebours sans lien vers les plans', () => {
     renderAs('waiter');
-    expect(screen.getByText('daysRemaining')).toBeInTheDocument();
+    // Le compte a rebours dit aussi comment on paiera (carte, decision du 2026-12-03).
+    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
     expect(screen.queryByText('choosePlan')).toBeNull();
+  });
+
+  it('essai a plus de 3 jours: le bandeau reste affiche avec la mention carte', () => {
+    sub.daysRemaining = 10;
+    renderAs('owner');
+    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
+    sub.daysRemaining = 2;
+  });
+
+  it('essai a plus de 3 jours: le personnel ne voit pas le bandeau (temoin: a 2 jours il le voit)', () => {
+    sub.daysRemaining = 10;
+    renderAs('waiter');
+    expect(screen.queryByRole('status')).toBeNull();
+    sub.daysRemaining = 2;
+    document.body.innerHTML = '';
+    renderAs('waiter');
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('gel: un caissier ne voit pas "voir les plans"', () => {

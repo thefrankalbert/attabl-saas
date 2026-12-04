@@ -59,6 +59,9 @@ const markOrderPaidSchema = z.object({
     .min(0)
     .max(MAX_TIP_AMOUNT * 100)
     .optional(),
+  // Cle d'idempotence du geste (la mutation hors ligne la porte) : un rejeu
+  // retombe sur le versement d'origine (record_tender).
+  clientRequestId: z.string().uuid().optional(),
 });
 
 const paymentSummarySchema = z.object({
@@ -629,10 +632,27 @@ export async function actionSetCourseHeld(
 }
 
 /**
+ * Refait le statut d'une commande au registre solde, SANS jamais encaisser :
+ * `recalculer_reglement_commande` (role service seulement) verrouille la
+ * commande et recalcule depuis le registre. Le solde lu plus haut l'a ete hors
+ * verrou par le client du membre : s'en servir pour "encaisser le solde"
+ * pourrait creer un versement fantome (remboursement concurrent, ligne
+ * invisible pour la caisse).
+ */
+async function repairSettledStatus(orderId: string, tenantId: string): Promise<void> {
+  const { error } = await createAdminClient().rpc('recalculer_reglement_commande', {
+    p_order_id: orderId,
+    p_tenant_id: tenantId,
+  });
+  if (error) {
+    logger.error('repairSettledStatus: recalcul impossible', error, { orderId, tenantId });
+  }
+}
+
+/**
  * Encaisse le solde d'une commande `partial` (A2), au registre. Plafonne par
- * recordTender: un rejeu trouve un solde nul et n'encaisse rien (il repond
- * alors `paid: false`, "deja reglee", apres avoir refait le calcul du statut
- * si la commande etait restee `partial`). Le solde est lu cote serveur, jamais
+ * record_tender: un rejeu trouve un solde nul et n'encaisse rien (il repond
+ * alors `paid: false`, "deja reglee"). Le solde est lu cote serveur, jamais
  * recu du client.
  */
 async function settlePartialBalance(
@@ -647,11 +667,12 @@ async function settlePartialBalance(
   const summary = await paymentService.getSummary(orderId, tenantId);
   const balance = summary.due - summary.net;
   if (balance <= 0) {
-    // Registre solde mais commande restee `partial` (la mise a jour de statut
-    // avait echoue apres le dernier versement, constat L132): on refait le
-    // calcul du statut, sans nouvel encaissement, ce qui libere aussi la table.
-    // Reponse honnete: rien n'a ete encaisse maintenant, "deja reglee".
-    await paymentService.resyncStatus(orderId, tenantId);
+    // Registre solde mais commande restee `partial` : cas HISTORIQUE (avant
+    // record_tender, la mise a jour du statut pouvait echouer apres le
+    // versement). Recalcul seul en base, qui n'insere jamais rien (et libere la
+    // table). Le droit `orders.pay` et le restaurant ont ete verifies par
+    // l'appelant.
+    await repairSettledStatus(orderId, tenantId);
     return { success: true, paid: false };
   }
   // Aucun chemin n'ajoute un pourboire a une commande deja payee en partie: la
@@ -672,8 +693,7 @@ async function settlePartialBalance(
       method: parsedMethod.data,
       createdBy: adminUserId,
     });
-    // `paid` seulement si CET appel a fait entrer de l'argent: recordTender peut
-    // aussi avoir seulement repare le statut d'une commande deja soldee.
+    // `paid` seulement si CET appel a fait entrer de l'argent.
     return { success: true, paid: after.paymentStatus === 'paid' && after.net > summary.net };
   } catch (err) {
     // Course entre deux caisses: l'autre a encaisse le solde entre notre
@@ -684,9 +704,7 @@ async function settlePartialBalance(
     if (err instanceof ServiceError && err.code === 'VALIDATION') {
       const reread = await paymentService.getSummary(orderId, tenantId);
       if (reread.due - reread.net <= 0) {
-        // L'autre caisse a solde; si sa mise a jour de statut a echoue, on la
-        // refait ici (sans encaisser).
-        await paymentService.resyncStatus(orderId, tenantId);
+        await repairSettledStatus(orderId, tenantId);
         return { success: true, paid: false };
       }
     }
@@ -703,8 +721,15 @@ export async function actionMarkOrderPaid(
   orderId: string,
   method: string,
   tipAmount?: number,
+  clientRequestId?: string,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
-  const parsed = markOrderPaidSchema.safeParse({ tenantId, orderId, method, tipAmount });
+  const parsed = markOrderPaidSchema.safeParse({
+    tenantId,
+    orderId,
+    method,
+    tipAmount,
+    clientRequestId,
+  });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
@@ -761,6 +786,8 @@ export async function actionMarkOrderPaid(
       {
         method: parsed.data.method,
         tipAmount: parsed.data.tipAmount,
+        clientRequestId: parsed.data.clientRequestId,
+        createdBy: adminUserId,
       },
     );
     return { success: true, paid };

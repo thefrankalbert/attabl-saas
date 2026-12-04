@@ -4,7 +4,8 @@ import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createCouponService } from '@/services/coupon.service';
-import { orderLimiter, getClientIp } from '@/lib/rate-limit';
+import { orderLimiter, orderIpLimiter, getClientIp } from '@/lib/rate-limit';
+import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import { verifyOrigin } from '@/lib/csrf';
 import { validateCouponSchema } from '@/lib/validations/coupon.schema';
 import { getTranslations } from 'next-intl/server';
@@ -40,15 +41,17 @@ export async function POST(request: Request) {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
 
-    // 1. Rate limiting
+    // 1. Rate limiting (D8) : filet par (IP, restaurant) ET limite par
+    // (restaurant, appareil), une fois le restaurant connu. Les deux doivent
+    // passer : toute une salle sort par la meme IP de Wi-Fi. Cles PREFIXEES
+    // 'coupon-validate:' : compteurs propres, distincts de ceux de la
+    // creation de commande.
     const ip = getClientIp(request);
-    const { success: allowed } = await orderLimiter.check(ip);
-    if (!allowed) {
-      return NextResponse.json(
+    const rateLimited = () =>
+      NextResponse.json(
         { valid: false, error: t('rateLimited') },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
-    }
 
     // 2. Parse body first (may contain tenantSlug fallback)
     let body: unknown;
@@ -77,6 +80,11 @@ export async function POST(request: Request) {
       // Mask this internal error with a generic "invalid code" message for users
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
     }
+    if (!(await orderIpLimiter.check(`coupon-validate:${ip}:${tenantSlug}`)).success)
+      return rateLimited();
+    const subject = rateLimitSubject(parseResult.data.device_id, ip);
+    if (!(await orderLimiter.check(`coupon-validate:${tenantSlug}:${subject}`)).success)
+      return rateLimited();
 
     // Resolution du tenant: client ANON + RPC security-definer, aucun contournement
     // de RLS. C'est une donnee publique (un slug de restaurant).
