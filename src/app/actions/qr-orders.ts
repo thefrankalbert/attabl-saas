@@ -3,6 +3,9 @@
 import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session';
 import { logger } from '@/lib/logger';
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
+import { isFeatureEntitled } from '@/lib/plans/assert-feature';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { scheduleDestock } from '@/app/api/orders/schedule-destock';
 import { ServiceError } from '@/services/errors';
 import { createQrOrderService } from '@/services/qr-order.service';
 import { rotateTableQrSchema, validateQrOrderSchema } from '@/lib/validations/qr-order.schema';
@@ -29,13 +32,30 @@ export async function actionValidateQrOrder(
   const parsed = validateQrOrderSchema.safeParse({ tenantId, orderId });
   if (!parsed.success) return { success: false, error: 'Donnees invalides' };
   try {
-    const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, 'orders.take');
+    const { supabase, user } = await getAuthenticatedUserForTenant(
+      parsed.data.tenantId,
+      'orders.take',
+    );
     // Restaurant coupe: aucun geste d'ecriture (voir assert-tenant-serving.ts).
     await assertTenantServing(parsed.data.tenantId);
     const validated = await createQrOrderService(supabase).validateQrOrder(
       parsed.data.orderId,
       parsed.data.tenantId,
     );
+    // Le stock se deduit quand la commande part reellement en cuisine : a la
+    // validation, pas a la creation (une commande refusee ne consomme rien).
+    // Meme chemin que la route de commande (role service, non bloquant).
+    if (
+      validated &&
+      (await isFeatureEntitled(supabase, parsed.data.tenantId, 'canAccessInventory'))
+    ) {
+      scheduleDestock(createAdminClient(), {
+        orderId: parsed.data.orderId,
+        tenantId: parsed.data.tenantId,
+        createdBy: user.id,
+        channel: 'convive',
+      });
+    }
     return { success: true, validated };
   } catch (err) {
     return toError(err, 'actionValidateQrOrder');

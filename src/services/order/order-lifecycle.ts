@@ -42,6 +42,10 @@ export const CANCEL_NEEDS_MONEY_AUTHORITY = 'cancel_needs_money_authority';
 const CANCEL_HINT_NEEDS_REFUND = 'orders_annulation_exige_remboursement';
 const CANCEL_HINT_NEEDS_MONEY_AUTHORITY = 'orders_annulation_exige_autorite_argent';
 
+/** D5: message of a status change refused on an order still waiting for a waiter. */
+export const AWAITING_VALIDATION_MESSAGE =
+  'Cette commande attend la validation d un serveur : validez-la avant de la preparer.';
+
 export function createLifecycleMethods(supabase: SupabaseClient) {
   /**
    * Close a table session once everything on it is settled: paid (a 'partial'
@@ -165,9 +169,11 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       // l'identifiant de cuisine. Memes colonnes ecrites (`status`, `served_at`).
       relation: 'orders' | 'kitchen_orders' = 'orders',
     ): Promise<boolean> {
+      // La vue cuisine ne montre jamais une commande a valider (D5) : seule la
+      // table porte la colonne.
       const { data: current, error: fetchError } = await supabase
         .from(relation)
-        .select('status')
+        .select(relation === 'orders' ? 'status, awaiting_validation' : 'status')
         .eq('id', orderId)
         .eq('tenant_id', tenantId)
         .maybeSingle();
@@ -179,8 +185,17 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         throw new ServiceError('Commande introuvable', 'NOT_FOUND');
       }
 
-      const from = current.status as string;
+      const row = current as unknown as { status: string; awaiting_validation?: boolean };
+      const from = row.status;
       if (from === status) return false; // idempotent no-op
+
+      // D5 (audit 2026-12-03) : une commande QR a valider ne part pas en
+      // cuisine par un changement de statut. Seul "Valider" la libere ; la
+      // refuser (annuler) reste possible. La base refuse aussi
+      // (trg_statut_commande_a_valider).
+      if (row.awaiting_validation && status !== 'cancelled') {
+        throw new ServiceError(AWAITING_VALIDATION_MESSAGE, 'CONFLICT');
+      }
 
       if (from === 'delivered' || from === 'cancelled') {
         throw new ServiceError('Cette commande est finalisee', 'CONFLICT');
@@ -208,6 +223,9 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         .select('id');
 
       if (error) {
+        if ((error as { hint?: string }).hint === 'commande_a_valider') {
+          throw new ServiceError(AWAITING_VALIDATION_MESSAGE, 'CONFLICT', error);
+        }
         throw new ServiceError('Erreur lors de la mise a jour du statut', 'INTERNAL', error);
       }
       if (!Array.isArray(data) || data.length === 0) {
@@ -401,7 +419,14 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
     async markPaid(
       orderId: string,
       tenantId: string,
-      payload: { method: string; tipAmount?: number },
+      payload: {
+        method: string;
+        tipAmount?: number;
+        /** Idempotency key of the gesture: a replay finds the original tender. */
+        clientRequestId?: string;
+        /** admin_users.id of the cashier (traced on the ledger row). */
+        createdBy?: string;
+      },
     ): Promise<{ paid: boolean }> {
       // payload.tipAmount is in integer MINOR units (orders.tip_amount is BIGINT
       // minor). The caller (PaymentModal -> actionMarkOrderPaid) converts the
@@ -437,19 +462,18 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         }
       }
 
-      // Flip AND ledger row in ONE transaction (migration 20261120220000). They
-      // used to be two writes, and undoing the flip after a failed ledger row
-      // could never work for a cashier: the guard trigger rewrites paid_at and
-      // refuses paid -> pending without the money authority. A paid order was
-      // left without its ledger row, missing from the takings for good. Now a
-      // failed ledger row rolls the flip back by itself. SECURITY INVOKER: RLS
-      // and every guard still apply to the caller. Same filters as before: this
-      // tenant, still 'pending', not cancelled - a replay is a no-op.
+      // Tip, ledger row, status, paid_at and table release in ONE transaction:
+      // encaisser_commande delegates to record_tender (migration
+      // 20261204100100). It reads the order state as the caller (RLS) and only
+      // settles a still-'pending', not cancelled order; the gesture key makes a
+      // replay a no-op.
       const { data, error } = await supabase.rpc('encaisser_commande', {
         p_order_id: orderId,
         p_tenant_id: tenantId,
         p_method: payload.method,
         p_tip_ajout: tipAdded,
+        p_client_request_id: payload.clientRequestId ?? null,
+        p_created_by: payload.createdBy ?? null,
       });
 
       if (error) {
@@ -509,12 +533,8 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         );
       }
 
-      // Close the table session once every order on it is settled (audit C1).
-      // Leaving it open would let tomorrow's orders attach to today's check.
-      if (result.paid && result.session_id) {
-        await closeSessionIfFullySettled(result.session_id, tenantId);
-      }
-
+      // The table session is closed by the database in the same transaction
+      // (record_tender, lot commandes 3.2): nothing left to do here.
       return { paid: result.paid === true };
     },
   };

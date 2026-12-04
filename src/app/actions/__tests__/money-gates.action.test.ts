@@ -456,10 +456,11 @@ describe('pourboire a l encaissement: refuse au plan Starter', () => {
     const { actionMarkOrderPaid } = await import('@/app/actions/orders');
     const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, 'cash', 500);
     expect(res.success).toBe(true);
-    expect(mockMarkPaid).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, {
-      method: 'cash',
-      tipAmount: 500,
-    });
+    expect(mockMarkPaid).toHaveBeenCalledWith(
+      ORDER_ID,
+      TENANT_ID,
+      expect.objectContaining({ method: 'cash', tipAmount: 500 }),
+    );
   });
 
   // Constat F, premiere barriere: un pourboire non entier ou demesure est

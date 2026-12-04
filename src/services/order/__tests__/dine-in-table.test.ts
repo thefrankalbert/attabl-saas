@@ -64,11 +64,18 @@ describe('checkDineInTable (C-009 / C-061)', () => {
 });
 
 describe('checkDineInTable: QR signe (D5)', () => {
-  it('temoin negatif: sans jeton, une table devinee ne suffit plus', async () => {
+  it('QR imprime avant la signature (aucun jeton): code distinct TABLE_TOKEN_MISSING', async () => {
     const { supabase } = mockSupabase({ id: 'x', qr_version: 1 });
     expect(await checkDineInTable(supabase, 't1', 'dine_in', 'TER-1', {})).toBe(
-      'TABLE_TOKEN_INVALID',
+      'TABLE_TOKEN_MISSING',
     );
+  });
+
+  it('temoin: un jeton present mais faux reste TABLE_TOKEN_INVALID', async () => {
+    const { supabase } = mockSupabase({ id: 'x', qr_version: 1 });
+    expect(
+      await checkDineInTable(supabase, 't1', 'dine_in', 'TER-1', { token: 'A'.repeat(22) }),
+    ).toBe('TABLE_TOKEN_INVALID');
   });
 
   it('refuse le jeton d une autre table, d un autre restaurant ou d une ancienne version', async () => {
@@ -91,9 +98,18 @@ describe('checkDineInTable: QR signe (D5)', () => {
     expect(await checkDineInTable(supabase, 't1', 'dine_in', 'TER-1')).toBeNull();
   });
 
-  it('a emporter: aucun jeton exige', async () => {
+  it('a emporter SANS table: aucun jeton exige', async () => {
     const { supabase } = mockSupabase({ id: 'x', qr_version: 1 });
-    expect(await checkDineInTable(supabase, 't1', 'takeaway', 'TER-1', {})).toBeNull();
+    expect(await checkDineInTable(supabase, 't1', 'takeaway', undefined, {})).toBeNull();
+  });
+
+  it('a emporter AVEC une table: la table doit etre prouvee (sinon la route l ignore)', async () => {
+    const { supabase } = mockSupabase({ id: 'x', qr_version: 1 });
+    expect(await checkDineInTable(supabase, 't1', 'takeaway', 'TER-1', {})).toBe(
+      'TABLE_TOKEN_MISSING',
+    );
+    const token = signTableToken({ tenantId: 't1', tableId: 'x', version: 1 });
+    expect(await checkDineInTable(supabase, 't1', 'takeaway', 'TER-1', { token })).toBeNull();
   });
 
   it('sans secret (ou trop court): commande sur place refusee (ferme), meme avec un ancien jeton', async () => {

@@ -3,10 +3,9 @@ import { ServiceError } from './errors';
 import { ORDER_COLUMNS, type PaymentOrderRow, type PaymentTender } from './payment.types';
 
 /**
- * Ledger I/O for the payment service: tenant-scoped reads of the order and its
- * tenders, plus the recompute-and-persist step. Extracted from
- * payment.service.ts so the factory stays the orchestrator. Every query is
- * tenant-scoped.
+ * Ledger reads for the payment service: tenant-scoped reads of the order and
+ * its tenders. Every write goes through a database function (record_tender,
+ * record_refund, cancel_comp), which also recomputes the payment status.
  */
 
 export async function fetchOrder(

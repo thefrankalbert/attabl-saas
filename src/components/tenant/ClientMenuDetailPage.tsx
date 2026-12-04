@@ -28,6 +28,7 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
     setSelectedItem,
     isTablePickerOpen,
     setIsTablePickerOpen,
+    canPickTable,
     searchQuery,
     setSearchQuery,
     showSearch,
@@ -153,13 +154,16 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
       />
 
       {/* - MODALS - */}
-      <TablePicker
-        isOpen={isTablePickerOpen}
-        onClose={() => setIsTablePickerOpen(false)}
-        onSelect={handleTableSelect}
-        zones={zones}
-        tables={tables}
-      />
+      {/* D5: proposee seulement sans table prouvee par le QR. */}
+      {canPickTable && (
+        <TablePicker
+          isOpen={isTablePickerOpen}
+          onClose={() => setIsTablePickerOpen(false)}
+          onSelect={handleTableSelect}
+          zones={zones}
+          tables={tables}
+        />
+      )}
 
       <ItemDetailSheet
         item={selectedItem}

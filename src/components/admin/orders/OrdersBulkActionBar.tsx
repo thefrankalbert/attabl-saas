@@ -61,9 +61,10 @@ export default function OrdersBulkActionBar({
               .map((id) => orders.find((o) => o.id === id))
               .filter(Boolean) as Order[];
 
-            // Filter out orders that can't be advanced (already delivered/cancelled)
+            // Filter out orders that can't be advanced (already delivered/cancelled,
+            // or still waiting for a waiter's validation: D5).
             const eligibleOrders = selectedOrders.filter(
-              (o) => o.status !== 'delivered' && o.status !== 'cancelled',
+              (o) => o.status !== 'delivered' && o.status !== 'cancelled' && !o.awaiting_validation,
             );
             if (eligibleOrders.length === 0) {
               toast({

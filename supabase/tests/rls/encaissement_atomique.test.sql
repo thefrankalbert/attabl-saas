@@ -239,7 +239,7 @@ select is((select count(*)::int from public.payments
   3, 'proprietaire, gerant et serveur delegue: une ligne au registre chacun');
 
 select is(has_function_privilege('anon',
-  'public.encaisser_commande(uuid, uuid, text, bigint)', 'EXECUTE'),
+  'public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid)', 'EXECUTE'),
   false, 'anon ne peut pas encaisser');
 
 select * from finish();

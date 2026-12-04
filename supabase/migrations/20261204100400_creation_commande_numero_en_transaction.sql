@@ -93,8 +93,6 @@ DECLARE
   v_item jsonb;
   v_session_id uuid;
   v_table_id uuid;
-  v_lignes bigint;
-  v_facteur numeric;
 BEGIN
   IF p_client_request_id IS NOT NULL THEN
     SELECT id, order_number, total

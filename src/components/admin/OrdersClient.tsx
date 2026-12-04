@@ -254,7 +254,6 @@ export default function OrdersClient({
 
         <AwaitingValidationPanel
           tenantId={tenantId}
-          orders={orders}
           onOpen={setSelectedOrder}
           onValidated={() => queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })}
         />

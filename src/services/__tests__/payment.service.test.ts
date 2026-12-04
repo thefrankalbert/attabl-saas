@@ -615,6 +615,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       p_client_request_id: 'cle-1',
       p_created_by: 'admin-1',
       p_require_pending: false,
+      p_tip_ajout: 0,
     });
     // Lectures seulement: aucun insert ni update applicatif.
     for (const result of mock.from.mock.results) {
@@ -646,6 +647,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
     [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulee'],
     [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
     [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
+    [{ code: '23505', hint: 'cle_autre_commande' }, 'CONFLICT', 'autre commande'],
     [{ code: '42501' }, 'UNAUTHORIZED', 'droit'],
     [{ code: 'P0002' }, 'NOT_FOUND', 'introuvable'],
     [{ code: '08006' }, 'INTERNAL', 'Erreur'],

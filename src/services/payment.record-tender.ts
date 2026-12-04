@@ -20,12 +20,19 @@ interface RecordTenderCall {
   clientRequestId?: string | null;
   /** Cash desk: book only a still-'pending' order (never finish someone else's). */
   requirePending?: boolean;
+  /** Tip ADDED at the till, integer minor units, booked under the same lock. */
+  tipAdded?: number;
 }
 
 /**
  * Calls `record_tender` (migration 20261204100100): ledger row, payment status,
  * paid_at, payment method and table release in ONE transaction, under the order
  * lock. The only tender path of the app (fiche commande, caisse, ardoises).
+ *
+ * For a signed-in member the database answers only `inserted` and
+ * `payment_id` (its read of the order goes through RLS): read the state
+ * through the member's own client afterwards. The service role (cash desk
+ * route) also gets the payment status.
  *
  * Errors are mapped to what the cashier can act on. Anything unknown stays
  * INTERNAL: nothing was booked (the transaction rolled back), so a retry can
@@ -43,6 +50,7 @@ export async function callRecordTender(
     p_client_request_id: call.clientRequestId ?? null,
     p_created_by: call.createdBy ?? null,
     p_require_pending: call.requirePending === true,
+    p_tip_ajout: call.tipAdded ?? 0,
   });
 
   if (error) {
@@ -56,6 +64,13 @@ export async function callRecordTender(
     if (hint === 'commande_offerte') {
       throw new ServiceError(
         'Impossible d encaisser une commande offerte. Le proprietaire ou le gerant peut annuler l offert pendant la journee.',
+        'CONFLICT',
+        error,
+      );
+    }
+    if (hint === 'cle_autre_commande') {
+      throw new ServiceError(
+        'Ce geste a deja servi a encaisser une autre commande',
         'CONFLICT',
         error,
       );

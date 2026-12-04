@@ -4,6 +4,7 @@ import { NextResponse, after } from 'next/server';
 import { headers } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { createOrderSchema } from '@/lib/validations/order.schema';
+import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import {
   orderLimiter,
   orderIpLimiter,
@@ -32,9 +33,22 @@ import { checkDineInTable, type DineInTableProblem } from '@/services/order/dine
 const TABLE_PROBLEM_MESSAGE: Record<DineInTableProblem, string> = {
   TABLE_REQUIRED: 'tableRequired',
   UNKNOWN_TABLE: 'unknownTable',
+  TABLE_TOKEN_MISSING: 'tableTokenMissing',
   TABLE_TOKEN_INVALID: 'tableTokenInvalid',
   TABLE_TOKEN_UNAVAILABLE: 'tableTokenUnavailable',
 };
+
+/**
+ * Secret de signature des QR absent : aucune commande sur place par QR ne peut
+ * etre prouvee. Journalise UNE fois par instance (Sentry), pas a chaque
+ * commande refusee.
+ */
+let signingSecretMissingLogged = false;
+function logMissingSigningSecretOnce(): void {
+  if (signingSecretMissingLogged) return;
+  signingSecretMissingLogged = true;
+  logger.error('QR_TABLE_SIGNING_SECRET absent: commandes sur place par QR refusees');
+}
 
 export async function POST(request: Request) {
   let t: (key: string) => string;
@@ -102,7 +116,7 @@ export async function POST(request: Request) {
 
     // D8: 20 commandes par minute et par (tenant, appareil), l'IP a defaut
     // d'identifiant d'appareil (ancien client, file hors ligne d'avant).
-    const subject = parseResult.data.device_id ? `dev:${parseResult.data.device_id}` : `ip:${ip}`;
+    const subject = rateLimitSubject(parseResult.data.device_id, ip);
     const { success: deviceAllowed } = await orderLimiter.check(`${tenantSlug}:${subject}`);
     if (!deviceAllowed) {
       return NextResponse.json(
@@ -154,7 +168,7 @@ export async function POST(request: Request) {
     );
 
     // C-009/C-061: sur place = une vraie table de ce restaurant.
-    // D5: sur place = aussi le jeton signe du QR de cette table.
+    // D5: et le jeton signe du QR de cette table, pour toute table annoncee.
     const tableProblem = await checkDineInTable(
       adminSupabase,
       tenantId,
@@ -162,21 +176,21 @@ export async function POST(request: Request) {
       tableNumber,
       { token: table_token },
     );
+    if (tableProblem === 'TABLE_TOKEN_UNAVAILABLE') logMissingSigningSecretOnce();
+    // A emporter : une table non prouvee par le QR n'est pas imprimee sur le
+    // ticket, la commande passe sans elle (constat 7 de la revue).
+    const unprovenTakeaway =
+      service_type !== 'dine_in' && !!tableProblem && tableProblem.startsWith('TABLE_TOKEN_');
     // The value checked above is the one recorded and sent to the kitchen.
-    const orderTable = tableNumber?.trim() || undefined;
-    if (tableProblem) {
-      if (tableProblem === 'TABLE_TOKEN_UNAVAILABLE') {
-        // Secret de signature absent: aucune commande sur place par
-        // QR ne peut etre prouvee. Ferme, et visible dans Sentry.
-        logger.error('QR_TABLE_SIGNING_SECRET absent: commandes sur place refusees', {
-          tenantSlug,
-        });
-      }
+    const orderTable = unprovenTakeaway ? undefined : tableNumber?.trim() || undefined;
+    if (tableProblem && !unprovenTakeaway) {
       return NextResponse.json(
         { error: t(TABLE_PROBLEM_MESSAGE[tableProblem]), code: tableProblem },
         { status: 400 },
       );
     }
+    // D5: reglage du restaurant "les commandes QR attendent un serveur".
+    const awaitingValidation = tenant.qr_orders_require_validation === true;
 
     // Idempotency: if this order was already created (offline replay), return it
     // unchanged BEFORE any side effect (coupon claim, order creation).
@@ -190,6 +204,7 @@ export async function POST(request: Request) {
           total: existing.total,
           message: t('orderSuccess'),
           deduplicated: true,
+          awaitingValidation: existing.awaitingValidation === true,
         });
       }
     }
@@ -329,7 +344,7 @@ export async function POST(request: Request) {
         itemPreparationZones,
         clientRequestId: client_request_id,
         // D5: reglage du restaurant "les commandes QR attendent un serveur".
-        awaitingValidation: tenant.qr_orders_require_validation === true,
+        awaitingValidation,
       });
     } catch (orderError) {
       // Rollback coupon usage if order creation fails
@@ -366,6 +381,7 @@ export async function POST(request: Request) {
         total: result.total,
         message: t('orderSuccess'),
         deduplicated: true,
+        awaitingValidation,
       });
     }
 
@@ -404,7 +420,9 @@ export async function POST(request: Request) {
       tenant?.subscription_status as SubscriptionStatus | null,
       tenant?.trial_ends_at as string | null,
     );
-    if (hasInventory) {
+    // D5: une commande a valider ne consomme le stock qu'a sa validation
+    // (actionValidateQrOrder) ; refusee, elle ne consomme rien.
+    if (hasInventory && !awaitingValidation) {
       scheduleDestock(adminSupabase, {
         orderId: result.orderId,
         tenantId,
@@ -418,7 +436,7 @@ export async function POST(request: Request) {
       orderNumber: result.orderNumber,
       total: result.total,
       message: t('orderSuccess'),
-      awaitingValidation: tenant.qr_orders_require_validation === true,
+      awaitingValidation,
     });
   } catch (error) {
     if (error instanceof ServiceError) {

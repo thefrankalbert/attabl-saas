@@ -7,13 +7,12 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { actionValidateQrOrder } from '@/app/actions/qr-orders';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useAwaitingValidationOrders } from '@/hooks/queries/useAwaitingValidationOrders';
 import type { Order } from '@/types/admin.types';
 import { orderDisplayLabel } from './order-display-label';
 
 interface AwaitingValidationPanelProps {
   tenantId: string;
-  /** Orders already loaded by the list; the panel keeps the ones to validate. */
-  orders: Order[];
   onOpen: (order: Order) => void;
   onValidated: () => void;
 }
@@ -25,7 +24,6 @@ interface AwaitingValidationPanelProps {
  */
 export default function AwaitingValidationPanel({
   tenantId,
-  orders,
   onOpen,
   onValidated,
 }: AwaitingValidationPanelProps) {
@@ -34,7 +32,8 @@ export default function AwaitingValidationPanel({
   const canValidate = usePermissions().can('orders.take');
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const waiting = orders.filter((o) => o.awaiting_validation && o.status !== 'cancelled');
+  // Requete dediee : toutes les commandes a valider, pas seulement la page.
+  const { data: waiting = [] } = useAwaitingValidationOrders(tenantId);
   if (waiting.length === 0) return null;
 
   const validate = async (order: Order) => {

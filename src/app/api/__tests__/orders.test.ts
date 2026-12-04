@@ -98,8 +98,18 @@ const mockDeterminePreparationZone = vi.fn<
   }>
 >();
 
+const mockFindOrderByClientRequestId = vi.fn<
+  () => Promise<{
+    orderId: string;
+    orderNumber: string;
+    total: number;
+    awaitingValidation?: boolean;
+  } | null>
+>(async () => null);
+
 vi.mock('@/services/order.service', () => ({
   createOrderService: vi.fn(() => ({
+    findOrderByClientRequestId: mockFindOrderByClientRequestId,
     validateTenant: mockValidateTenant,
     validateOrderItems: mockValidateOrderItems,
     createOrderWithItems: mockCreateOrderWithItems,
@@ -548,6 +558,7 @@ describe('POST /api/orders', () => {
   });
 
   it.each([
+    ['TABLE_TOKEN_MISSING', 'tableTokenMissing'],
     ['TABLE_TOKEN_INVALID', 'tableTokenInvalid'],
     ['TABLE_TOKEN_UNAVAILABLE', 'tableTokenUnavailable'],
   ] as Array<[DineInTableProblem, string]>)(
@@ -565,6 +576,48 @@ describe('POST /api/orders', () => {
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     },
   );
+
+  it('constat 7: a emporter avec une table non prouvee, la table est ignoree (commande passee)', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce('TABLE_TOKEN_MISSING');
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: '5' }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ tableNumber: undefined }),
+    );
+  });
+
+  it('constat 7 temoin: a emporter avec une table prouvee, la table est gardee', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce(null);
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: '5' }),
+    );
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ tableNumber: '5' }),
+    );
+  });
+
+  it('D5: une reponse dedupliquee dit aussi si la commande attend un serveur', async () => {
+    mockFindOrderByClientRequestId.mockResolvedValueOnce({
+      orderId: 'o-dup',
+      orderNumber: 'CMD-1',
+      total: 10000,
+      awaitingValidation: true,
+    });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '66666666-6666-4666-a666-666666666666',
+      }),
+    );
+    const { body } = await parseResponse(response);
+    expect(body.deduplicated).toBe(true);
+    expect(body.awaitingValidation).toBe(true);
+  });
 
   it('D5: reglage actif, la commande nait a valider', async () => {
     mockValidateTenant.mockResolvedValueOnce({

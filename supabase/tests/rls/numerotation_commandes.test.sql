@@ -21,22 +21,29 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(10);
+select plan(14);
 
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status)
 values ('bbbb1111-0000-0000-0000-00000000000a', 'numerotation', 'Resto Numero', true, 'XOF', 'active');
+
+-- Lot commandes (20261204100400): le numero porte la date LOCALE de la
+-- journee de service du restaurant (fuseau, heure de debut), plus le jour UTC.
+create temp table attendu on commit drop as
+select to_char((private.debut_journee_service(t.id, now()) at time zone t.timezone)::date, 'YYYYMMDD') as jour,
+       (private.debut_journee_service(t.id, now()) at time zone t.timezone)::date as date_jour
+  from public.tenants t where t.id = 'bbbb1111-0000-0000-0000-00000000000a';
 
 -- ===========================================================================
 -- La sequence avance, et chaque numero est unique
 -- ===========================================================================
 select is(
   public.next_order_number('bbbb1111-0000-0000-0000-00000000000a'),
-  'CMD-' || to_char((now() at time zone 'UTC')::date, 'YYYYMMDD') || '-001',
+  'CMD-' || (select jour from attendu) || '-001',
   'le premier numero de la journee est 001');
 
 select is(
   public.next_order_number('bbbb1111-0000-0000-0000-00000000000a'),
-  'CMD-' || to_char((now() at time zone 'UTC')::date, 'YYYYMMDD') || '-002',
+  'CMD-' || (select jour from attendu) || '-002',
   'le numero suivant est 002, sans lire la table des commandes');
 
 -- ===========================================================================
@@ -44,7 +51,7 @@ select is(
 -- ===========================================================================
 insert into public.orders (tenant_id, order_number, status, payment_status, subtotal, total)
 values ('bbbb1111-0000-0000-0000-00000000000a',
-        'CMD-' || to_char((now() at time zone 'UTC')::date, 'YYYYMMDD') || '-002',
+        'CMD-' || (select jour from attendu) || '-002',
         'pending', 'pending', 5000, 5000);
 
 delete from public.orders
@@ -52,16 +59,53 @@ delete from public.orders
 
 select is(
   public.next_order_number('bbbb1111-0000-0000-0000-00000000000a'),
-  'CMD-' || to_char((now() at time zone 'UTC')::date, 'YYYYMMDD') || '-003',
+  'CMD-' || (select jour from attendu) || '-003',
   'apres suppression de TOUTES les commandes, la sequence continue a 003');
 
 -- Et le compteur lui-meme n'a pas bouge vers le bas.
 select is(
   (select dernier from public.order_number_counters
     where tenant_id = 'bbbb1111-0000-0000-0000-00000000000a'
-      and jour = (now() at time zone 'UTC')::date),
+      and jour = (select date_jour from attendu)),
   3,
   'le compteur ne redescend pas');
+
+-- ===========================================================================
+-- Journee de service: avant l'heure de debut, et autour de minuit UTC
+-- ===========================================================================
+-- Temoin "avant l'heure de debut": la journee commence dans une heure (heure
+-- locale + 1). La commande appartient donc a la journee de la VEILLE (sauf a
+-- 23 h locales, ou l'heure suivante est minuit: la journee commence alors a
+-- 00 h et c'est aujourd'hui).
+insert into public.tenants (id, slug, name, is_active, currency, subscription_status, timezone, service_day_start_hour)
+values ('bbbb1111-0000-0000-0000-00000000000b', 'numerotation-b', 'Resto Numero B', true, 'XOF', 'active',
+        'Africa/Douala', ((extract(hour from now() at time zone 'Africa/Douala')::int + 1) % 24));
+select ok(
+  extract(hour from now() at time zone 'Africa/Douala') = 23
+  or public.next_order_number('bbbb1111-0000-0000-0000-00000000000b')
+     = 'CMD-' || to_char((now() at time zone 'Africa/Douala')::date - 1, 'YYYYMMDD') || '-001',
+  'avant l heure de debut de service, le numero porte la date de la veille');
+
+-- Autour de minuit UTC, sur des instants fixes (la formule que la numerotation
+-- applique a now()): Douala (UTC+1), journee a 00 h.
+update public.tenants set service_day_start_hour = 0, timezone = 'Africa/Douala'
+ where id = 'bbbb1111-0000-0000-0000-00000000000b';
+select is(
+  (private.debut_journee_service('bbbb1111-0000-0000-0000-00000000000b', '2026-12-04 23:30+00')
+     at time zone 'Africa/Douala')::date,
+  '2026-12-05'::date,
+  'minuit UTC: 23 h 30 UTC = 00 h 30 a Douala, la journee locale est deja le 5');
+select is(
+  (private.debut_journee_service('bbbb1111-0000-0000-0000-00000000000b', '2026-12-04 22:30+00')
+     at time zone 'Africa/Douala')::date,
+  '2026-12-04'::date,
+  'temoin: 22 h 30 UTC = 23 h 30 a Douala, encore le 4');
+-- Et la numerotation suit bien cette formule a l'instant present.
+select is(
+  public.next_order_number('bbbb1111-0000-0000-0000-00000000000b'),
+  'CMD-' || to_char((private.debut_journee_service('bbbb1111-0000-0000-0000-00000000000b', now())
+                      at time zone 'Africa/Douala')::date, 'YYYYMMDD') || '-001',
+  'la numerotation applique la journee de service du restaurant');
 
 -- ===========================================================================
 -- Un restaurant inconnu n obtient pas de numero

@@ -1,3 +1,11 @@
+-- ===========================================================================
+-- MIGRATION DIFFEREE. NE PAS DEPLACER dans supabase/migrations/ avant que le
+-- code de la PR #531 soit deploye ET servi (verifier /api/version). Ce dossier
+-- n'est lu par AUCUN outil ; le fichier recoit son horodatage le jour ou il
+-- est deplace. Les tests pgTAP l'appliquent dans leur transaction
+-- (supabase/tests/appliquer_total_verifie.sql).
+-- ===========================================================================
+--
 -- Lot "commandes et argent" (audit 2026-12-03, constat 3.10), etape 8 :
 -- A APPLIQUER APRES LE DEPLOIEMENT DU CODE de la meme PR.
 --
@@ -16,7 +24,14 @@
 -- serait refusee. Le nouveau code calcule le total depuis les parties deja en
 -- unites mineures.
 --
--- Retour arriere : rejouer 20261204100400 (meme fonction sans le controle).
+-- Retour arriere, dans cet ordre :
+--   1. rejouer supabase/migrations/20261204100400_creation_commande_numero_en_transaction.sql
+--      (meme fonction, sans le controle ; son CREATE OR REPLACE remplace celle-ci) ;
+--   2. verifier par EXISTENCE que le corps stocke ne contient plus
+--      'orders_total_incoherent' :
+--      select position('orders_total_incoherent' in pg_get_functiondef(
+--        'public.create_order_with_items(uuid,text,bigint,text,text,text,text,text,text,text,bigint,bigint,bigint,bigint,bigint,uuid,uuid,text,text,jsonb,uuid,boolean)'::regprocedure)) = 0;
+--   Le code de la PR fonctionne avec ou sans ce controle.
 
 BEGIN;
 

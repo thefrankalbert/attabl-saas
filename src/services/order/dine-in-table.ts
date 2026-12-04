@@ -3,7 +3,11 @@ import { ServiceError } from '@/services/errors';
 import { isTableTokenConfigured, verifyTableToken } from '@/lib/qr/table-token';
 
 export type DineInTableProblem =
-  'TABLE_REQUIRED' | 'UNKNOWN_TABLE' | 'TABLE_TOKEN_INVALID' | 'TABLE_TOKEN_UNAVAILABLE';
+  | 'TABLE_REQUIRED'
+  | 'UNKNOWN_TABLE'
+  | 'TABLE_TOKEN_MISSING'
+  | 'TABLE_TOKEN_INVALID'
+  | 'TABLE_TOKEN_UNAVAILABLE';
 
 /**
  * Audit C-009 / C-061 (owner decision 2026-11-12): an order "sur place" must
@@ -16,9 +20,15 @@ export type DineInTableProblem =
  *
  * Audit 2026-12-03 (D5): a table number is guessable, so a dine-in order must
  * also carry the signed token of the table's QR (`?k=`, see table-token.ts),
- * for the table's current QR version. Without the signing secret no
- * dine-in QR order is accepted (TABLE_TOKEN_UNAVAILABLE): failing closed is the
- * only safe answer, takeaway keeps working.
+ * for the table's current QR version. A QR printed before the signature carries
+ * no token at all (TABLE_TOKEN_MISSING: the restaurant must reprint it), which
+ * is told apart from a wrong or renewed token (TABLE_TOKEN_INVALID). Without
+ * the signing secret no QR proof can be checked (TABLE_TOKEN_UNAVAILABLE):
+ * failing closed is the only safe answer, takeaway keeps working.
+ *
+ * The token is checked for EVERY guest order that names a table, takeaway
+ * included: a takeaway ticket must not print a table nobody proved (the route
+ * then drops the table instead of refusing the order).
  *
  * Returns the problem instead of throwing, so the route can send a code the
  * storefront acts on (it forgets an unknown table and offers takeaway).
@@ -47,8 +57,9 @@ export async function checkDineInTable(
 
   if (error) throw new ServiceError('Erreur de verification de la table', 'INTERNAL', error);
   if (!data) return 'UNKNOWN_TABLE';
-  if (serviceType !== 'dine_in' || !guestQr) return null;
+  if (!guestQr) return null;
 
+  if (!guestQr.token) return 'TABLE_TOKEN_MISSING';
   if (!isTableTokenConfigured()) return 'TABLE_TOKEN_UNAVAILABLE';
   const row = data as { id: string; qr_version: number | null };
   const valid = verifyTableToken(guestQr.token, {

@@ -57,6 +57,8 @@ export interface CreateOrderResult {
   orderId: string;
   orderNumber: string;
   /** Order total in integer MINOR units (the value stored in orders.total). */
+  /** D5: the order waits for a waiter's validation (set on lookups). */
+  awaitingValidation?: boolean;
   total: number;
   /**
    * True when the DB function returned an already-existing order for the

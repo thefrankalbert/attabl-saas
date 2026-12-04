@@ -73,12 +73,12 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
 
   // D7: la devise est figee des la premiere commande. Une erreur de lecture
   // laisse la liste ouverte : la base refuse de toute facon, avec un message.
-  const { count: orderCount } = await supabase
+  const { data: oneOrder } = await supabase
     .from('orders')
-    .select('id', { count: 'exact', head: true })
+    .select('id')
     .eq('tenant_id', tenant.id)
     .limit(1);
-  const hasOrders = (orderCount ?? 0) > 0;
+  const hasOrders = (oneOrder ?? []).length > 0;
 
   // Absent row = defaults (the restaurant never changed its reminders).
   // A failed read THROWS, like the details above: showing defaults here would

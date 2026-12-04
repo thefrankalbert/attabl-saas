@@ -396,6 +396,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_client_request_id: null,
       p_created_by: 'server-1',
       p_require_pending: true,
+      p_tip_ajout: 0,
     });
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),

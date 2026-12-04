@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(34);
+select plan(35);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -93,8 +93,8 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-00000000000a',
-     2000, 'cash', 'c6000000-0000-4000-8000-000000000001') ->> 'payment_status'),
-  'partial', 'temoin positif: le caissier encaisse 2000 sur 5000 -> partial');
+     2000, 'cash', 'c6000000-0000-4000-8000-000000000001') ->> 'inserted'),
+  'true', 'temoin positif: le caissier encaisse 2000 sur 5000');
 
 reset role;
 select is((select payment_status from public.orders where id = 'c4000000-0000-4000-8000-000000000001'),
@@ -124,10 +124,12 @@ select throws_ok(
 
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'card') ->> 'payment_status'),
-  'paid', 'montant NULL = le solde restant: commande soldee');
+     null, 'card') ->> 'inserted'),
+  'true', 'montant NULL = le solde restant');
 
 reset role;
+select is((select payment_status from public.orders where id = 'c4000000-0000-4000-8000-000000000001'),
+  'paid', 'commande soldee par le versement du solde');
 select is((select count(*)::int from public.payments where order_id = 'c4000000-0000-4000-8000-000000000001'),
   2, 'deux lignes au registre, une par versement');
 select isnt((select paid_at from public.orders where id = 'c4000000-0000-4000-8000-000000000001'),
@@ -195,9 +197,9 @@ select is(
 reset role;
 
 -- Droits de la fonction.
-select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint)', 'EXECUTE'),
   'anon ne peut pas appeler record_tender');
-select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint)', 'EXECUTE'),
   'temoin: authenticated peut appeler record_tender');
 
 -- ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@ import { createOrderService } from '@/services/order.service';
 import { CANCEL_NEEDS_MONEY_AUTHORITY } from '@/services/order/order-lifecycle';
 import { resolveKitchenTarget } from '@/services/order/kitchen-target';
 import { createPaymentService, type PaymentSummary } from '@/services/payment.service';
+import { callRecordTender } from '@/services/payment.record-tender';
 import { createInventoryService } from '@/services/inventory.service';
 import { createCouponService } from '@/services/coupon.service';
 import { createOrderReadyService } from '@/services/order-ready.service';
@@ -59,6 +60,9 @@ const markOrderPaidSchema = z.object({
     .min(0)
     .max(MAX_TIP_AMOUNT * 100)
     .optional(),
+  // Cle d'idempotence du geste (la mutation hors ligne la porte) : un rejeu
+  // retombe sur le versement d'origine (record_tender).
+  clientRequestId: z.string().uuid().optional(),
 });
 
 const paymentSummarySchema = z.object({
@@ -628,6 +632,23 @@ export async function actionSetCourseHeld(
   }
 }
 
+/** Refait le statut d'une commande au registre solde, sans rien encaisser. */
+async function repairSettledStatus(
+  orderId: string,
+  tenantId: string,
+  method: string,
+  adminUserId: string,
+): Promise<void> {
+  const parsedMethod = paymentMethodSchema.safeParse(method);
+  await callRecordTender(createAdminClient(), {
+    orderId,
+    tenantId,
+    amount: null,
+    method: parsedMethod.success ? parsedMethod.data : 'cash',
+    createdBy: adminUserId,
+  });
+}
+
 /**
  * Encaisse le solde d'une commande `partial` (A2), au registre. Plafonne par
  * record_tender: un rejeu trouve un solde nul et n'encaisse rien (il repond
@@ -646,8 +667,14 @@ async function settlePartialBalance(
   const summary = await paymentService.getSummary(orderId, tenantId);
   const balance = summary.due - summary.net;
   if (balance <= 0) {
-    // Deja soldee (le statut suit le registre dans la meme transaction depuis
-    // record_tender): rien n'a ete encaisse maintenant, "deja reglee".
+    // Registre solde mais commande restee `partial` : cas HISTORIQUE (avant
+    // record_tender, la mise a jour du statut pouvait echouer apres le
+    // versement). record_tender avec un montant nul n'encaisse rien et refait
+    // le statut dans la base (et libere la table). Le role service est
+    // necessaire : pour un membre, un appel qui n'encaisse rien n'ecrit rien
+    // (aucune ecriture hors de sa fenetre de lecture). Le droit `orders.pay`
+    // et le restaurant ont ete verifies par l'appelant.
+    await repairSettledStatus(orderId, tenantId, method, adminUserId);
     return { success: true, paid: false };
   }
   // Aucun chemin n'ajoute un pourboire a une commande deja payee en partie: la
@@ -679,6 +706,7 @@ async function settlePartialBalance(
     if (err instanceof ServiceError && err.code === 'VALIDATION') {
       const reread = await paymentService.getSummary(orderId, tenantId);
       if (reread.due - reread.net <= 0) {
+        await repairSettledStatus(orderId, tenantId, method, adminUserId);
         return { success: true, paid: false };
       }
     }
@@ -695,8 +723,15 @@ export async function actionMarkOrderPaid(
   orderId: string,
   method: string,
   tipAmount?: number,
+  clientRequestId?: string,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
-  const parsed = markOrderPaidSchema.safeParse({ tenantId, orderId, method, tipAmount });
+  const parsed = markOrderPaidSchema.safeParse({
+    tenantId,
+    orderId,
+    method,
+    tipAmount,
+    clientRequestId,
+  });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
@@ -753,6 +788,8 @@ export async function actionMarkOrderPaid(
       {
         method: parsed.data.method,
         tipAmount: parsed.data.tipAmount,
+        clientRequestId: parsed.data.clientRequestId,
+        createdBy: adminUserId,
       },
     );
     return { success: true, paid };

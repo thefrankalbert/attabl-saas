@@ -4,7 +4,8 @@ import { NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { orderPreviewSchema } from '@/lib/validations/order.schema';
-import { orderLimiter, getClientIp } from '@/lib/rate-limit';
+import { orderLimiter, orderIpLimiter, getClientIp } from '@/lib/rate-limit';
+import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import { createOrderService } from '@/services/order.service';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import { verifyOrigin } from '@/lib/csrf';
@@ -22,20 +23,21 @@ export async function POST(request: Request) {
     const originError = verifyOrigin(request);
     if (originError) return originError;
 
-    const ip = getClientIp(request);
-    const { success: allowed } = await orderLimiter.check(ip);
-    if (!allowed) {
-      return NextResponse.json(
-        { error: FALLBACK_ERRORS.rateLimited },
-        { status: 429, headers: { 'Retry-After': '60' } },
-      );
-    }
-
     const headersList = await headers();
     const tenantSlug = readTenantSlug(headersList).slug;
     if (!tenantSlug) {
       return NextResponse.json({ error: FALLBACK_ERRORS.tenantNotIdentified }, { status: 400 });
     }
+
+    // D8: filet par (IP, restaurant) avant de lire le corps ; la limite
+    // historique s'applique a l'appareil plus bas. Les deux doivent passer.
+    const ip = getClientIp(request);
+    const rateLimited = () =>
+      NextResponse.json(
+        { error: FALLBACK_ERRORS.rateLimited },
+        { status: 429, headers: { 'Retry-After': '60' } },
+      );
+    if (!(await orderIpLimiter.check(`${ip}:${tenantSlug}`)).success) return rateLimited();
 
     let body: unknown;
     try {
@@ -52,6 +54,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    const subject = rateLimitSubject(parseResult.data.device_id, ip);
+    if (!(await orderLimiter.check(`${tenantSlug}:${subject}`)).success) return rateLimited();
 
     const adminSupabase = createAdminClient();
     const orderService = createOrderService(adminSupabase);

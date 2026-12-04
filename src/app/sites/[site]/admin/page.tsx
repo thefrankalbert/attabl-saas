@@ -7,6 +7,7 @@ import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
+import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 import TenantNotFound from '@/components/admin/TenantNotFound';
@@ -349,6 +350,8 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   return (
     <div className="flex-1 min-h-0">
       <AdminSrTitle label={tTitle('navDashboard')} />
+      {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place. */}
+      <ReprintQrBanner tenantSlug={tenant.slug} />
       <DashboardClient
         tenantId={tenant.id}
         tenantSlug={tenant.slug}

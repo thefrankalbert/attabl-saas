@@ -3,6 +3,7 @@
 -- transaction, par journee de service, total verifie). Temoin positif ET
 -- negatif pour chaque regle.
 begin;
+\i supabase/tests/appliquer_total_verifie.sql
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 

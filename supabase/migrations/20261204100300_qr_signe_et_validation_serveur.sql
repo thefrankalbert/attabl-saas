@@ -14,6 +14,8 @@
 --      20261128130000, une condition en plus).
 --   5. Diffusion cuisine : aussi a la validation, pour que l'ecran se recharge.
 --   6. `public.validate_qr_order` : le geste du serveur (droit `orders.take`).
+--   7. Garde : une commande a valider ne change pas de statut (sauf annulation)
+--      tant qu'un serveur ne l'a pas validee, quel que soit le role.
 --
 -- La verification du jeton lui-meme est cote serveur applicatif (secret HMAC
 -- dans une variable d'environnement, jamais en base).
@@ -120,5 +122,30 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.validate_qr_order(uuid, uuid) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.validate_qr_order(uuid, uuid) TO authenticated;
+
+-- 7. Garde de statut ------------------------------------------------------
+
+-- "Preparer", "Servir"... sur une commande a valider l'enverrait en cuisine
+-- sans validation. Tous les roles : le role service (route des gestes de
+-- cuisine) passe aussi par ici. L'annulation reste permise (refuser une
+-- commande farfelue). Valider ET changer de statut dans la meme ecriture
+-- passe (NEW.awaiting_validation faux).
+CREATE OR REPLACE FUNCTION private.refuser_statut_commande_a_valider() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $function$
+BEGIN
+  IF OLD.awaiting_validation AND NEW.awaiting_validation
+     AND NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status <> 'cancelled' THEN
+    RAISE EXCEPTION 'Cette commande attend la validation d''un serveur'
+      USING ERRCODE = '22023', HINT = 'commande_a_valider';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.refuser_statut_commande_a_valider() FROM PUBLIC, anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS trg_statut_commande_a_valider ON public.orders;
+CREATE TRIGGER trg_statut_commande_a_valider BEFORE UPDATE OF status ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION private.refuser_statut_commande_a_valider();
 
 COMMIT;

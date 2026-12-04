@@ -19,7 +19,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
     ): Promise<CreateOrderResult | null> {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, order_number, total')
+        .select('id, order_number, total, awaiting_validation')
         .eq('tenant_id', tenantId)
         .eq('client_request_id', clientRequestId)
         .maybeSingle();
@@ -33,6 +33,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
         orderId: data.id as string,
         orderNumber: data.order_number as string,
         total: data.total as number,
+        awaitingValidation: data.awaiting_validation === true,
       };
     },
 

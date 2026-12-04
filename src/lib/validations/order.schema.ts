@@ -186,6 +186,8 @@ export const createPOSOrderSchema = z
 /** Cart pre-validation before POST /api/orders (same item shape, no checkout fields). */
 export const orderPreviewSchema = z.object({
   items: createOrderSchema.shape.items,
+  // D8: cle des limites de debit (voir createOrderSchema).
+  device_id: z.string().uuid().optional(),
 });
 
 export type OrderItemInput = z.infer<typeof orderItemSchema>;
