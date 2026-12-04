@@ -17,6 +17,9 @@ import SettingsBilling from '../SettingsBilling';
 vi.mock('@/components/admin/settings/PaymentMethodsSettings', () => ({
   PaymentMethodsSettings: () => null,
 }));
+vi.mock('@/components/admin/settings/ExportDataSettings', () => ({
+  ExportDataSettings: () => null,
+}));
 
 function Harness({ currencyLocked = false }: { currencyLocked?: boolean }) {
   const form = useForm<SettingsFormValues>({

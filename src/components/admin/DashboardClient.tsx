@@ -18,12 +18,14 @@ import { ORDERS_PATH, orderLandingPath } from '@/lib/auth/order-landing-path';
 import { Button } from '@/components/ui/button';
 import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
+import { FirstStepsChecklist, type FirstStepsState } from './dashboard/FirstStepsChecklist';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 
 type DashboardClientProps = Omit<UseDashboardDataParams, 'range'> & {
   establishmentType?: string;
   initialChannelBuckets?: DashboardChannelSeries;
   initialActiveTables?: { used: number; total: number };
+  firstSteps?: FirstStepsState;
 };
 
 const EMPTY_CHANNELS: DashboardChannelSeries = { week: [], month: [], quarter: [] };
@@ -43,6 +45,7 @@ export default function DashboardClient(props: DashboardClientProps) {
     currency = 'XAF',
     initialChannelBuckets = EMPTY_CHANNELS,
     initialActiveTables = { used: 0, total: 0 },
+    firstSteps,
   } = props;
 
   const t = useTranslations('admin');
@@ -237,65 +240,72 @@ export default function DashboardClient(props: DashboardClientProps) {
   }
 
   return (
-    // Dashboard layout: the live orders table owns the full-height left column;
-    // the KPI cards (2 across) sit top-right with the revenue chart beneath them.
-    // Below xl everything stacks: KPI cards, then the orders, then the chart.
-    <div className="grid grid-cols-1 gap-6 py-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
-      {/* KPI cards - tablet: first; desktop: top-right */}
-      <div className="order-1 xl:col-start-2 xl:row-start-1 xl:self-start">
-        <SectionCards cards={sectionCards} />
-      </div>
+    <>
+      {firstSteps && (
+        <div className="px-3 pt-6 sm:px-5">
+          <FirstStepsChecklist state={firstSteps} adminBase={adminBase} />
+        </div>
+      )}
+      {/* Dashboard layout: the live orders table owns the full-height left column;
+          the KPI cards (2 across) sit top-right with the revenue chart beneath them.
+          Below xl everything stacks: KPI cards, then the orders, then the chart. */}
+      <div className="grid grid-cols-1 gap-6 py-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+        {/* KPI cards - tablet: first; desktop: top-right */}
+        <div className="order-1 xl:col-start-2 xl:row-start-1 xl:self-start">
+          <SectionCards cards={sectionCards} />
+        </div>
 
-      {/* Live orders - tablet: second; desktop: full-height left column */}
-      <div className="order-2 min-w-0 px-3 sm:px-5 xl:col-start-1 xl:row-start-1 xl:row-span-2">
-        {readsOrders ? (
-          <OrdersTable
-            orders={recentOrders}
-            totalCount={recentOrdersTotal}
-            formatValue={fmtF}
-            locale={locale}
-            adminBase={adminBase}
-            nowMs={nowMs}
-            onStatusChange={handleStatusChange}
-          />
-        ) : workScreen === null ? null : (
-          // Sans lecture des commandes du restaurant : pas de liste amputee,
-          // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-            <p className="text-sm text-[var(--muted-foreground)]">
-              {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
-            </p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
-              <Link href={`${adminBase}${landing}`}>
-                {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
-              </Link>
-            </Button>
+        {/* Live orders - tablet: second; desktop: full-height left column */}
+        <div className="order-2 min-w-0 px-3 sm:px-5 xl:col-start-1 xl:row-start-1 xl:row-span-2">
+          {readsOrders ? (
+            <OrdersTable
+              orders={recentOrders}
+              totalCount={recentOrdersTotal}
+              formatValue={fmtF}
+              locale={locale}
+              adminBase={adminBase}
+              nowMs={nowMs}
+              onStatusChange={handleStatusChange}
+            />
+          ) : workScreen === null ? null : (
+            // Sans lecture des commandes du restaurant : pas de liste amputee,
+            // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
+              <p className="text-sm text-[var(--muted-foreground)]">
+                {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
+              </p>
+              <Button asChild variant="outline" size="sm" className="mt-3">
+                <Link href={`${adminBase}${landing}`}>
+                  {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
+                </Link>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Revenue chart - tablet: last; desktop: bottom-right. Money: hidden like
+          the revenue KPI (reports.money), it showed an empty card to waiters. */}
+        {showFin && (
+          <div className="order-3 min-w-0 px-3 sm:px-5 xl:col-start-2 xl:row-start-2 xl:self-start">
+            <RevenueChart
+              series={initialChannelBuckets}
+              formatValue={fmtF}
+              locale={locale}
+              labels={{
+                title: t('chartRevenueTitle'),
+                desc: t('chartRevenueDesc'),
+                empty: t('chartRevenueEmpty'),
+                surplace: t('channelSurplace'),
+                emporter: t('channelEmporter'),
+                range90d: t('range90d'),
+                range30d: t('range30d'),
+                range7d: t('range7d'),
+                totalLabel: t('total90d'),
+              }}
+            />
           </div>
         )}
       </div>
-
-      {/* Revenue chart - tablet: last; desktop: bottom-right. Money: hidden like
-          the revenue KPI (reports.money), it showed an empty card to waiters. */}
-      {showFin && (
-        <div className="order-3 min-w-0 px-3 sm:px-5 xl:col-start-2 xl:row-start-2 xl:self-start">
-          <RevenueChart
-            series={initialChannelBuckets}
-            formatValue={fmtF}
-            locale={locale}
-            labels={{
-              title: t('chartRevenueTitle'),
-              desc: t('chartRevenueDesc'),
-              empty: t('chartRevenueEmpty'),
-              surplace: t('channelSurplace'),
-              emporter: t('channelEmporter'),
-              range90d: t('range90d'),
-              range30d: t('range30d'),
-              range7d: t('range7d'),
-              totalLabel: t('total90d'),
-            }}
-          />
-        </div>
-      )}
-    </div>
+    </>
   );
 }

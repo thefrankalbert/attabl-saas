@@ -37,19 +37,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Chaque carte mene a la reponse la plus proche sur cette page. "Stock" n'a pas
-// de question dediee dans la FAQ: sa carte mene aux canaux de contact.
+// Chaque carte mene a la reponse la plus proche sur cette page. "Stock" mene
+// au guide stock et recettes (g4).
 const CATEGORIES = [
   { key: 'start', Icon: Rocket, href: '#guides' },
   { key: 'pos', Icon: Receipt, href: '#faq-q3' },
-  { key: 'stock', Icon: Package, href: '#contact' },
+  { key: 'stock', Icon: Package, href: '#guide-g4' },
   { key: 'billing', Icon: Wallet, href: '#faq-q4' },
   { key: 'team', Icon: Users, href: '#faq-q5' },
   { key: 'network', Icon: WifiOff, href: '#faq-q2' },
 ] as const;
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] as const;
-const GUIDES = ['g1', 'g2', 'g3'] as const;
+const GUIDES = ['g1', 'g2', 'g3', 'g4'] as const;
 const PERKS = ['p1', 'p2', 'p3'] as const;
 
 export default async function SupportPage() {
@@ -186,7 +186,7 @@ export default async function SupportPage() {
               {t('guides.subtitle')}
             </p>
           </BlurFade>
-          <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
             {GUIDES.map((g, i) => (
               <BlurFade
                 key={g}
@@ -196,11 +196,16 @@ export default async function SupportPage() {
                 duration={0.7}
                 className="rounded-2xl border border-zinc-200 bg-zinc-50 p-[26px] dark:border-zinc-800 dark:bg-zinc-900/40"
               >
+                <span id={`guide-${g}`} className="block scroll-mt-24" />
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-sm font-semibold text-white">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-sm font-semibold text-white"
+                  >
                     {i + 1}
                   </span>
                   <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    <span className="sr-only">{t('guides.stepLabel', { n: i + 1 })} </span>
                     {t(`guides.items.${g}.time`)}
                   </span>
                 </div>

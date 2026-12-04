@@ -217,9 +217,16 @@ const mockTableRow: { data: { id: string } | null; error: null } = {
   error: null,
 };
 
+const mockAdminRpc = vi.fn<(...args: unknown[]) => Promise<{ data: boolean; error: null }>>(() =>
+  Promise.resolve({ data: true, error: null }),
+);
+
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({
-    rpc: (...args: unknown[]) => mockRpc(...args),
+    // record_tender -> mockRpc (encaissement); le reste (marqueur
+    // claim_activation_event) -> mockAdminRpc.
+    rpc: (name: string, ...rest: unknown[]) =>
+      name === 'record_tender' ? mockRpc(name, ...rest) : mockAdminRpc(name, ...rest),
     from: vi.fn((table: string) => {
       if (table === 'admin_users') return makeChain(mockAdminUserRow);
       if (table === 'tenants') return makeChain(mockTenantRow);
@@ -309,6 +316,17 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       total: 10000,
       deduplicated: false,
     });
+  });
+
+  it('commande de caisse: AUCUN marqueur first_guest_order (temoin negatif)', async () => {
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(createMockRequest(validPosBody()));
+    expect(response.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockAdminRpc).not.toHaveBeenCalledWith(
+      'claim_activation_event',
+      expect.objectContaining({ p_event_key: 'first_guest_order' }),
+    );
   });
 
   it('destocks the order when the plan grants inventory', async () => {

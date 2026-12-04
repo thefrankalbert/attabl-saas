@@ -43,7 +43,7 @@ const PLAN_LIMITS: Record<SubscriptionPlan, PlanLimits> = {
   starter: {
     maxVenues: 1,
     maxAdmins: 1,
-    maxStaff: 3,
+    maxStaff: 5,
     maxMenus: -1,
     maxItems: -1,
     maxCategories: -1,

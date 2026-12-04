@@ -5,9 +5,12 @@ import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from 
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
+import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
+import { meetsRequirement } from '@/lib/permissions';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
 import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
+import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 import TenantNotFound from '@/components/admin/TenantNotFound';
@@ -357,6 +360,50 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     .maybeSingle();
   const showReprintQr = reprintRow?.qr_reimpression_requise === true && activeTablesTotal > 0;
 
+  // "Premiers pas": trois tests d'existence, lus seulement par qui voit tout (L1,
+  // sans quoi la RLS donnerait des faux "pas encore"). Une etape n'est montree
+  // (valeur non nulle) que si le membre peut en ouvrir le lien ET agir dessus.
+  // Un echec masque simplement le bloc.
+  let firstSteps: FirstStepsState | undefined;
+  if (canSeeRevenue) {
+    const showTeam =
+      meetsRequirement(levels, 'team.manage') && canOpenAdminSubPath('/users', levels);
+    const showSale = meetsRequirement(levels, 'orders.pay') && canOpenAdminSubPath('/pos', levels);
+    try {
+      const [teamRes, paidRes] = await Promise.all([
+        // Un autre membre actif que le proprietaire (un seul proprietaire vivant).
+        showTeam
+          ? supabase
+              .from('admin_users')
+              .select('id')
+              .eq('tenant_id', tenant.id)
+              .eq('is_active', true)
+              .is('deleted_at', null)
+              .not('postes', 'cs', '{owner}')
+              .limit(1)
+          : Promise.resolve({ data: [], error: null }),
+        showSale
+          ? supabase
+              .from('orders')
+              .select('id')
+              .eq('tenant_id', tenant.id)
+              .eq('payment_status', 'paid')
+              .limit(1)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!teamRes.error && !paidRes.error) {
+        firstSteps = {
+          // Marqueur pose par /api/orders a la premiere commande d'un client.
+          qr: Boolean(tenant.activation_events?.first_guest_order),
+          team: showTeam ? (teamRes.data?.length ?? 0) > 0 : null,
+          sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
+        };
+      }
+    } catch (err) {
+      logger.warn('Admin dashboard first steps read failed', { tenantId: tenant.id, err });
+    }
+  }
+
   return (
     <div className="flex-1 min-h-0">
       <AdminSrTitle label={tTitle('navDashboard')} />
@@ -376,6 +423,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         currency={tenant.currency}
         timeZone={resolveTenantTimezone(tenant)}
         establishmentType={tenant.establishment_type ?? 'restaurant'}
+        firstSteps={firstSteps}
       />
     </div>
   );

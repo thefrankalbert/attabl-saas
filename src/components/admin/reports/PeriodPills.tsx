@@ -25,7 +25,7 @@ export function PeriodPills({ period, setPeriod }: PeriodPillsProps) {
           className={cn(
             'px-3 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap h-auto',
             period === pill.value
-              ? 'bg-app-text text-app-bg border-app-text shadow-sm'
+              ? 'bg-app-text text-app-bg border-app-text shadow-sm hover:bg-app-text/90 hover:text-app-bg'
               : 'bg-app-card text-app-text-secondary border-app-border/50 hover:border-app-border hover:bg-app-elevated',
           )}
         >

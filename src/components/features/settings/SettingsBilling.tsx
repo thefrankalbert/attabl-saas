@@ -14,6 +14,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { CurrencyCode } from '@/types/admin.types';
 import { PaymentMethodsSettings } from '@/components/admin/settings/PaymentMethodsSettings';
+import { ExportDataSettings } from '@/components/admin/settings/ExportDataSettings';
 import { usePermissions } from '@/hooks/usePermissions';
 
 // --- Types -------------------------------------------------
@@ -340,6 +341,7 @@ export default function SettingsBilling({
         </div>
 
         <PaymentMethodsSettings initialMethods={initialPaymentMethods} />
+        <ExportDataSettings />
       </div>
     </TabsContent>
   );

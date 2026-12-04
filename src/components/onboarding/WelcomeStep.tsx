@@ -14,7 +14,7 @@ interface WelcomeStepProps {
 
 const PHASES = [
   { icon: Building2, label: 'phaseIdentity', desc: 'phaseIdentityDesc' },
-  { icon: UtensilsCrossed, label: 'phaseMenu', desc: 'phaseMenuDesc' },
+  { icon: UtensilsCrossed, label: 'phaseTablesMenu', desc: 'phaseMenuDesc' },
   { icon: Rocket, label: 'phaseLaunch', desc: 'phaseLaunchDesc' },
 ] as const;
 

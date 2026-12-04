@@ -26,6 +26,7 @@ import {
   getT,
   scheduleOrderNotification,
   scheduleTriggerEmails,
+  markFirstGuestOrder,
 } from './route.helpers';
 import { scheduleDestock } from './schedule-destock';
 import { checkDineInTable, type DineInTableProblem } from '@/services/order/dine-in-table';
@@ -414,6 +415,7 @@ export async function POST(request: Request) {
 
     // 10. Behavioral email triggers.
     scheduleTriggerEmails(adminSupabase, { tenantId, tenantSlug });
+    markFirstGuestOrder(adminSupabase, tenantId);
 
     // 11. Auto-destock inventory (non-blocking - order succeeds even if destock fails)
     const hasInventory = canAccessFeature(

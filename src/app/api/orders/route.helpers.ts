@@ -2,7 +2,11 @@ import { after } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { getTranslations } from 'next-intl/server';
-import { claimAndSendOrderEmail, determineOrderEventKey } from '@/services/trigger-emails.service';
+import {
+  claimAndSendOrderEmail,
+  claimEvent,
+  determineOrderEventKey,
+} from '@/services/trigger-emails.service';
 import { createPushService } from '@/services/push.service';
 import { loadOrderPushAudience } from '@/services/order-push-audience';
 import { ORDERS_PATH } from '@/lib/auth/order-landing-path';
@@ -172,6 +176,20 @@ export function scheduleOrderNotification(
         tenantId,
         orderId,
       });
+    }
+  });
+}
+
+// Cle `activation_events` posee une fois, a la premiere commande d'un CLIENT
+// (cette route, jamais la caisse). Lue par "Premiers pas" du tableau de bord.
+export const FIRST_GUEST_ORDER_EVENT = 'first_guest_order';
+
+export function markFirstGuestOrder(adminSupabase: SupabaseClient, tenantId: string): void {
+  after(async () => {
+    try {
+      await claimEvent(adminSupabase, tenantId, FIRST_GUEST_ORDER_EVENT);
+    } catch (err) {
+      logger.warn('First guest order marker failed (non-blocking)', { tenantId, err });
     }
   });
 }

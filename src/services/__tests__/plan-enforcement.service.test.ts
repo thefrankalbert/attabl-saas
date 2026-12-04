@@ -143,17 +143,17 @@ describe('canAddMenuItem', () => {
 });
 
 describe('canAddStaff', () => {
-  it('allows when under limit (starter = 3, count = 2)', async () => {
+  it('allows when under limit (starter = 5, count = 4)', async () => {
     const supabase = createMockSupabase({
-      admin_users: { count: 2, error: null },
+      admin_users: { count: 4, error: null },
     });
     const service = createPlanEnforcementService(supabase);
     await expect(service.canAddStaff(makeTenant())).resolves.toBeUndefined();
   });
 
-  it('throws VALIDATION when limit reached (starter = 3, count = 3)', async () => {
+  it('throws VALIDATION when limit reached (starter = 5, count = 5)', async () => {
     const supabase = createMockSupabase({
-      admin_users: { count: 3, error: null },
+      admin_users: { count: 5, error: null },
     });
     const service = createPlanEnforcementService(supabase);
     await expect(service.canAddStaff(makeTenant())).rejects.toThrow(ServiceError);

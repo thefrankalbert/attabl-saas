@@ -75,6 +75,19 @@ function tenant(trialEndedHoursAgo: number, freeze_reason = 'trial_expired') {
   } as unknown as Awaited<ReturnType<typeof getTenant>>);
 }
 
+function activeTenant(over: Record<string, unknown> = {}) {
+  vi.mocked(getTenant).mockResolvedValue({
+    id: 'tenant-1',
+    slug: 'resto',
+    currency: 'XOF',
+    is_active: true,
+    subscription_status: 'active',
+    freeze_reason: null,
+    trial_ends_at: null,
+    ...over,
+  } as unknown as Awaited<ReturnType<typeof getTenant>>);
+}
+
 const req = (type: string) => new Request(`http://localhost/api/billing/export?type=${type}`);
 
 describe('GET /api/billing/export', () => {
@@ -182,5 +195,31 @@ describe('GET /api/billing/export', () => {
 
     as(['cook'], { overrides: { 'billing.manage': true, 'reports.money': true } });
     expect((await GET(req('orders'))).status).toBe(200);
+  });
+
+  it('abonnement actif: le proprietaire exporte depuis les Reglages (200)', async () => {
+    as(['owner']);
+    activeTenant();
+    const res = await GET(req('menu'));
+    expect(res.status).toBe(200);
+    expect(exportCsv).toHaveBeenCalledWith('tenant-1', 'menu', 'XOF');
+  });
+
+  it('abonnement actif sans droits: 403 INSUFFICIENT_RIGHTS, rien lu (temoin negatif)', async () => {
+    as(['cook']);
+    activeTenant();
+    const res = await GET(req('orders'));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'INSUFFICIENT_RIGHTS' });
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('restaurant suspendu, hors fenetre de gel: 403 EXPORT_CLOSED', async () => {
+    as(['owner']);
+    activeTenant({ suspended_at: new Date().toISOString() });
+    const res = await GET(req('orders'));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'EXPORT_CLOSED' });
+    expect(exportCsv).not.toHaveBeenCalled();
   });
 });
