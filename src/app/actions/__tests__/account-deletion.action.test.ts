@@ -33,7 +33,8 @@ vi.mock('@/lib/rate-limit', () => ({
   adminResetLimiter: { check: async () => ({ success: true }) },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
-vi.mock('@/services/account-deletion.service', () => ({
+vi.mock('@/services/account-deletion.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/account-deletion.service')>()),
   createAccountDeletionService: () => ({ closeOwnerRestaurant, deleteStaffAccount }),
 }));
 
@@ -63,7 +64,11 @@ describe('account deletion actions', () => {
     await expect(actionDeleteStaffAccount({ confirmation: 'SUPPRIMER' })).rejects.toThrow(
       /NEXT_REDIRECT:.*\/login\?deleted=true$/,
     );
-    expect(deleteStaffAccount).toHaveBeenCalledWith({ userId: 'u-1', confirmation: 'SUPPRIMER' });
+    expect(deleteStaffAccount).toHaveBeenCalledWith({
+      userId: 'u-1',
+      confirmation: 'SUPPRIMER',
+      channel: 'web',
+    });
   });
 
   it('failure: returns an error code, no sign-out, no redirect', async () => {
