@@ -52,11 +52,19 @@
 -- orders, order_items, payments, order_notes, coupon_redemptions, house_accounts
 -- et declencheur trg_orders_serveur_garde comparees a la production: identiques.
 --
+-- 2026-12-04 : regenere apres la mise en production du lot "commandes et argent"
+-- (PR #531) : 20261203140000, 20261204120000, 20261204130000 a 20261204130400,
+-- puis 20261204140000 (total verifie, appliquee APRES le code, rangee dans
+-- migrations/ le meme jour). Methode: base locale jetable chargee avec l'ancien
+-- instantane puis ces migrations, pg_dump 17 des schemas public et private.
+-- Declencheurs auth.users et politique realtime.messages conserves en annexes.
+-- 66 tables.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261203120000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261204140000
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -459,6 +467,25 @@ $$;
 ALTER FUNCTION "private"."montants_visibles"("p_tenant_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: poser_devise_paiement(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."poser_devise_paiement"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  SELECT coalesce(t.currency, 'XAF') INTO NEW.currency
+    FROM public.tenants t
+   WHERE t.id = NEW.tenant_id;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."poser_devise_paiement"() OWNER TO "postgres";
+
+--
 -- Name: postes_depuis_role("text"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -495,6 +522,141 @@ $$;
 
 
 ALTER FUNCTION "private"."postes_normalises"("p" "text"[]) OWNER TO "postgres";
+
+--
+-- Name: recalculer_reglement("uuid", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."recalculer_reglement"("p_order_id" "uuid", "p_tenant_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_o record;
+  v_encaisse bigint;
+  v_rembourse bigint;
+  v_net bigint;
+  v_du bigint;
+  v_statut text;
+  v_moyen text;
+  v_fermeture text;
+  v_lignes integer;
+BEGIN
+  SELECT o.payment_status, o.paid_at, o.total, o.tip_amount, o.session_id, o.status
+    INTO v_o
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT coalesce(sum(p.amount) FILTER (WHERE p.status <> 'refunded'), 0),
+         coalesce(sum(p.amount) FILTER (WHERE p.status = 'refunded'), 0),
+         count(*) FILTER (WHERE p.status <> 'refunded')
+    INTO v_encaisse, v_rembourse, v_lignes
+    FROM public.payments p
+   WHERE p.order_id = p_order_id AND p.tenant_id = p_tenant_id;
+  v_net := v_encaisse - v_rembourse;
+  v_du := coalesce(v_o.total, 0) + coalesce(v_o.tip_amount, 0);
+
+  IF v_o.payment_status = 'comp' THEN
+    RETURN jsonb_build_object('payment_status', 'comp', 'due', v_du, 'net', v_net,
+                              'status', v_o.status, 'session_id', v_o.session_id);
+  END IF;
+
+  -- Du nul : une commande a 0 soldee par sa ligne a 0 est payee.
+  v_statut := CASE
+    WHEN v_du = 0 AND v_lignes > 0 AND v_rembourse = 0 THEN 'paid'
+    WHEN v_net <= 0 AND v_rembourse > 0 THEN 'refunded'
+    WHEN v_net <= 0 THEN 'pending'
+    WHEN v_net < v_du THEN 'partial'
+    ELSE 'paid'
+  END;
+
+  IF v_statut = 'paid' AND v_o.payment_status IS DISTINCT FROM 'paid' THEN
+    SELECT m.method INTO v_moyen
+      FROM (
+        SELECT p.method,
+               sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net,
+               max(p.created_at) AS dernier
+          FROM public.payments p
+         WHERE p.order_id = p_order_id AND p.tenant_id = p_tenant_id
+         GROUP BY p.method
+      ) m
+     WHERE m.net > 0
+       AND m.method IN ('cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money')
+     ORDER BY m.net DESC, m.dernier DESC
+     LIMIT 1;
+  END IF;
+
+  IF v_statut IS DISTINCT FROM v_o.payment_status OR v_moyen IS NOT NULL THEN
+    UPDATE public.orders o
+       SET payment_status = v_statut,
+           paid_at = CASE WHEN v_statut = 'paid' AND o.paid_at IS NULL THEN now() ELSE o.paid_at END,
+           payment_method = coalesce(v_moyen, o.payment_method)
+     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  END IF;
+
+  -- Table liberee quand tout est solde et servi (meme fonction, meme verrou que
+  -- la creation de commande). Delai "payee jamais servie" : 2 heures, la valeur
+  -- de STALE_PAID_ORDER_MS (order-lifecycle.ts).
+  IF v_statut = 'paid' AND v_o.session_id IS NOT NULL THEN
+    v_fermeture := public.close_table_session_if_settled(
+      v_o.session_id, p_tenant_id, now() - interval '2 hours', true);
+  END IF;
+
+  RETURN jsonb_build_object('payment_status', v_statut, 'due', v_du, 'net', v_net,
+                            'status', v_o.status, 'session_id', v_o.session_id,
+                            'session_closed', v_fermeture = 'closed');
+END;
+$$;
+
+
+ALTER FUNCTION "private"."recalculer_reglement"("p_order_id" "uuid", "p_tenant_id" "uuid") OWNER TO "postgres";
+
+--
+-- Name: refuser_changement_devise(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."refuser_changement_devise"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.currency IS DISTINCT FROM OLD.currency
+     AND EXISTS (SELECT 1 FROM public.orders o WHERE o.tenant_id = NEW.id) THEN
+    RAISE EXCEPTION 'La devise ne peut plus changer : ce restaurant a deja des commandes'
+      USING ERRCODE = '23514', HINT = 'tenants_devise_figee';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."refuser_changement_devise"() OWNER TO "postgres";
+
+--
+-- Name: refuser_statut_commande_a_valider(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."refuser_statut_commande_a_valider"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF OLD.awaiting_validation AND NEW.awaiting_validation
+     AND NEW.status IS DISTINCT FROM OLD.status
+     AND NEW.status <> 'cancelled' THEN
+    RAISE EXCEPTION 'Cette commande attend la validation d''un serveur'
+      USING ERRCODE = '22023', HINT = 'commande_a_valider';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."refuser_statut_commande_a_valider"() OWNER TO "postgres";
 
 --
 -- Name: role_depuis_postes("text"[]); Type: FUNCTION; Schema: private; Owner: postgres
@@ -1426,6 +1588,122 @@ $$;
 ALTER FUNCTION "public"."broadcast_order_status"() OWNER TO "postgres";
 
 --
+-- Name: cancel_comp("uuid", "uuid", "text"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."cancel_comp"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_reason" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_email text;
+  v_postes text;
+  v_o record;
+  v_session uuid;
+  v_motif text := btrim(coalesce(p_reason, ''));
+BEGIN
+  IF auth.role() = 'service_role' OR (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'Annulation de l''offert reservee a un membre connecte' USING ERRCODE = '42501';
+  END IF;
+
+  -- Super administrateur : is_super_admin() exige deja un jeton aal2.
+  -- Membre : poste proprietaire ou gerant ET l'autorite argent resolue par la
+  -- meme fonction que la RLS (double authentification et retraits personnels
+  -- compris).
+  IF public.is_super_admin() THEN
+    v_email := nullif((SELECT auth.jwt()) ->> 'email', '');
+    v_postes := 'super_admin';
+  ELSE
+    SELECT a.email, array_to_string(a.postes, '+')
+      INTO v_email, v_postes
+      FROM public.admin_users a
+     WHERE a.user_id = (SELECT auth.uid())
+       AND a.tenant_id = p_tenant_id
+       AND a.is_active IS TRUE
+       AND a.deleted_at IS NULL
+       AND a.postes && ARRAY['owner', 'manager']::text[]
+     LIMIT 1;
+    IF NOT FOUND OR NOT public.has_tenant_money_permission(p_tenant_id) THEN
+      RAISE EXCEPTION 'Seuls le proprietaire et le gerant peuvent annuler un offert'
+        USING ERRCODE = '42501';
+    END IF;
+    v_email := coalesce(nullif((SELECT auth.jwt()) ->> 'email', ''), v_email);
+  END IF;
+
+  IF length(v_motif) < 3 OR length(v_motif) > 500 THEN
+    RAISE EXCEPTION 'Motif d''annulation requis (3 a 500 caracteres)' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT o.payment_status, o.comp_reason, o.comped_by, o.comped_at, o.comp_amount,
+         o.session_id, o.table_number, o.service_type
+    INTO v_o
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- Rejeu (double appui) : deja remise a encaisser, rien a faire.
+  IF v_o.payment_status IS DISTINCT FROM 'comp' THEN
+    RETURN jsonb_build_object('cancelled', false, 'payment_status', v_o.payment_status);
+  END IF;
+
+  IF v_o.comped_at IS NULL
+     OR v_o.comped_at < private.debut_journee_service(p_tenant_id, now()) THEN
+    RAISE EXCEPTION 'Un offert ne s''annule que pendant la journee de service ou il a ete fait'
+      USING ERRCODE = '22023', HINT = 'offert_hors_journee';
+  END IF;
+
+  -- La commande redevient due : sa table doit l'etre aussi. Si la session a ete
+  -- fermee apres l'offert, on rattache la commande a la session ouverte de la
+  -- table, ou on en ouvre une (meme verrou que create_order_with_items).
+  v_session := v_o.session_id;
+  IF v_o.table_number IS NOT NULL AND coalesce(v_o.service_type, 'dine_in') = 'dine_in'
+     AND NOT EXISTS (SELECT 1 FROM public.table_sessions s
+                      WHERE s.id = v_o.session_id AND s.status = 'open') THEN
+    PERFORM pg_advisory_xact_lock(hashtext('table_session:' || p_tenant_id::text || ':' || v_o.table_number));
+    SELECT s.id INTO v_session
+      FROM public.table_sessions s
+     WHERE s.tenant_id = p_tenant_id AND s.table_number = v_o.table_number AND s.status = 'open'
+     LIMIT 1;
+    IF v_session IS NULL THEN
+      INSERT INTO public.table_sessions (tenant_id, table_number)
+      VALUES (p_tenant_id, v_o.table_number)
+      RETURNING id INTO v_session;
+    END IF;
+  END IF;
+
+  UPDATE public.orders o
+     SET payment_status = 'pending',
+         is_comp = false,
+         comp_reason = NULL,
+         comped_by = NULL,
+         comped_at = NULL,
+         comp_amount = NULL,
+         session_id = v_session
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+
+  -- Le declencheur d'auteur du journal ne joue pas en DEFINER (il lit
+  -- current_user) : l'auteur est ecrit ici, depuis la session.
+  INSERT INTO public.audit_log (tenant_id, user_id, user_email, user_role, action,
+                                entity_type, entity_id, old_data, metadata)
+  VALUES (p_tenant_id, (SELECT auth.uid()), v_email, v_postes,
+          'update', 'order', p_order_id,
+          jsonb_build_object('payment_status', 'comp', 'comp_reason', v_o.comp_reason,
+                             'comped_by', v_o.comped_by, 'comped_at', v_o.comped_at,
+                             'comp_amount', v_o.comp_amount),
+          jsonb_build_object('comp_cancelled', true, 'reason', v_motif,
+                             'session_id', v_session));
+
+  RETURN jsonb_build_object('cancelled', true, 'payment_status', 'pending');
+END;
+$$;
+
+
+ALTER FUNCTION "public"."cancel_comp"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_reason" "text") OWNER TO "postgres";
+
+--
 -- Name: cancel_stock_count("uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -1474,30 +1752,6 @@ $$;
 
 
 ALTER FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") OWNER TO "postgres";
-
---
--- Name: release_activation_event("uuid", "text"); Type: FUNCTION; Schema: public; Owner: postgres
---
-
-CREATE FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") RETURNS boolean
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-DECLARE
-  v_rows INT;
-BEGIN
-  UPDATE tenants
-  SET activation_events = coalesce(activation_events, '{}'::JSONB) - p_event_key
-  WHERE id = p_tenant_id
-    AND (activation_events->>p_event_key) IS NOT NULL;
-
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  RETURN v_rows > 0;
-END;
-$$;
-
-
-ALTER FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") OWNER TO "postgres";
 
 --
 -- Name: claim_coupon_usage("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
@@ -1739,10 +1993,10 @@ $$;
 ALTER FUNCTION "public"."commit_stock_count"("p_tenant_id" "uuid", "p_count_id" "uuid", "p_committed_by" "uuid") OWNER TO "postgres";
 
 --
--- Name: create_order_with_items("uuid", "text", bigint, "text", "text", "text", "text", "text", "text", "text", bigint, bigint, bigint, bigint, bigint, "uuid", "uuid", "text", "text", "jsonb", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: create_order_with_items("uuid", "text", bigint, "text", "text", "text", "text", "text", "text", "text", bigint, bigint, bigint, bigint, bigint, "uuid", "uuid", "text", "text", "jsonb", "uuid", boolean); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text" DEFAULT NULL::"text", "p_customer_name" "text" DEFAULT NULL::"text", "p_customer_phone" "text" DEFAULT NULL::"text", "p_notes" "text" DEFAULT NULL::"text", "p_service_type" "text" DEFAULT 'dine_in'::"text", "p_room_number" "text" DEFAULT NULL::"text", "p_delivery_address" "text" DEFAULT NULL::"text", "p_subtotal" bigint DEFAULT NULL::bigint, "p_tax_amount" bigint DEFAULT 0, "p_service_charge_amount" bigint DEFAULT 0, "p_discount_amount" bigint DEFAULT 0, "p_tip_amount" bigint DEFAULT 0, "p_coupon_id" "uuid" DEFAULT NULL::"uuid", "p_server_id" "uuid" DEFAULT NULL::"uuid", "p_display_currency" "text" DEFAULT NULL::"text", "p_preparation_zone" "text" DEFAULT 'kitchen'::"text", "p_items" "jsonb" DEFAULT '[]'::"jsonb", "p_client_request_id" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+CREATE FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text" DEFAULT NULL::"text", "p_customer_name" "text" DEFAULT NULL::"text", "p_customer_phone" "text" DEFAULT NULL::"text", "p_notes" "text" DEFAULT NULL::"text", "p_service_type" "text" DEFAULT 'dine_in'::"text", "p_room_number" "text" DEFAULT NULL::"text", "p_delivery_address" "text" DEFAULT NULL::"text", "p_subtotal" bigint DEFAULT NULL::bigint, "p_tax_amount" bigint DEFAULT 0, "p_service_charge_amount" bigint DEFAULT 0, "p_discount_amount" bigint DEFAULT 0, "p_tip_amount" bigint DEFAULT 0, "p_coupon_id" "uuid" DEFAULT NULL::"uuid", "p_server_id" "uuid" DEFAULT NULL::"uuid", "p_display_currency" "text" DEFAULT NULL::"text", "p_preparation_zone" "text" DEFAULT 'kitchen'::"text", "p_items" "jsonb" DEFAULT '[]'::"jsonb", "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_awaiting_validation" boolean DEFAULT false) RETURNS "jsonb"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'
     AS $$
@@ -1753,6 +2007,8 @@ DECLARE
   v_item jsonb;
   v_session_id uuid;
   v_table_id uuid;
+  v_lignes bigint;
+  v_facteur numeric;
 BEGIN
   IF p_client_request_id IS NOT NULL THEN
     SELECT id, order_number, total
@@ -1765,6 +2021,35 @@ BEGIN
     END IF;
   END IF;
 
+  -- Lot commandes, etape 8 (3.10) : le total est verifie EN BASE. Lignes en
+  -- unites mineures : quantite x (prix + options). Les options portent leur
+  -- prix en unites MAJEURES dans `modifiers` (comme sur la carte) : converties
+  -- avec les decimales de la devise (0 pour XAF/XOF, 2 pour EUR/USD, la liste
+  -- de tenants_currency_check). Le serveur applicatif calcule le total avec la
+  -- meme formule (order-creation.ts).
+  SELECT CASE WHEN coalesce(p_display_currency, t.currency) IN ('EUR', 'USD') THEN 100 ELSE 1 END
+    INTO v_facteur
+    FROM tenants t WHERE t.id = p_tenant_id;
+  SELECT coalesce(sum(
+           coalesce((e->>'quantity')::int, 1)
+           * (coalesce((e->>'price_at_order')::bigint, 0)
+              + round(coalesce((
+                  SELECT sum((m->>'price')::numeric)
+                    FROM jsonb_array_elements(
+                           CASE WHEN jsonb_typeof(e->'modifiers') = 'array'
+                                THEN e->'modifiers' ELSE '[]'::jsonb END) m
+                ), 0) * coalesce(v_facteur, 1))::bigint)
+         ), 0)
+    INTO v_lignes
+    FROM jsonb_array_elements(p_items) e;
+
+  IF (p_subtotal IS NOT NULL AND p_subtotal <> v_lignes)
+     OR p_total <> greatest(0, v_lignes - coalesce(p_discount_amount, 0))
+                   + coalesce(p_tax_amount, 0) + coalesce(p_service_charge_amount, 0) THEN
+    RAISE EXCEPTION 'Total de commande incoherent avec ses lignes'
+      USING ERRCODE = '23514', HINT = 'orders_total_incoherent';
+  END IF;
+
   IF p_table_number IS NOT NULL THEN
     SELECT t.id INTO v_table_id
       FROM tables t
@@ -1772,8 +2057,6 @@ BEGIN
       JOIN venues v ON v.id = z.venue_id
       WHERE v.tenant_id = p_tenant_id
         AND (t.table_number = p_table_number OR t.display_name = p_table_number)
-      -- B122: le NUMERO d'abord (unique par restaurant), le nom affiche
-      -- seulement a defaut, dans un ordre fixe.
       ORDER BY (t.table_number = p_table_number) DESC, t.table_number, t.id
       LIMIT 1;
   END IF;
@@ -1790,6 +2073,11 @@ BEGIN
     END IF;
   END IF;
 
+  -- Lot commandes (3.10) : le numero est attribue DANS la transaction quand
+  -- l'appelant n'en fournit pas. Un echec plus loin annule aussi l'increment du
+  -- compteur : plus de trou, plus de numero "hors sequence".
+  v_order_number := coalesce(p_order_number, public.next_order_number(p_tenant_id));
+
   INSERT INTO orders (
     tenant_id, order_number, status, total, table_number, table_id,
     customer_name, customer_phone, notes,
@@ -1797,15 +2085,15 @@ BEGIN
     subtotal, tax_amount, service_charge_amount,
     discount_amount, tip_amount, payment_status,
     coupon_id, server_id, display_currency, preparation_zone,
-    client_request_id, session_id
+    client_request_id, session_id, awaiting_validation
   ) VALUES (
-    p_tenant_id, p_order_number, 'pending', p_total, p_table_number, v_table_id,
+    p_tenant_id, v_order_number, 'pending', p_total, p_table_number, v_table_id,
     p_customer_name, p_customer_phone, p_notes,
     p_service_type, p_room_number, p_delivery_address,
     COALESCE(p_subtotal, p_total), p_tax_amount, p_service_charge_amount,
     p_discount_amount, p_tip_amount, 'pending',
     p_coupon_id, p_server_id, p_display_currency, p_preparation_zone,
-    p_client_request_id, v_session_id
+    p_client_request_id, v_session_id, coalesce(p_awaiting_validation, false)
   )
   RETURNING id INTO v_order_id;
 
@@ -1833,7 +2121,7 @@ BEGIN
     );
   END LOOP;
 
-  RETURN jsonb_build_object('orderId', v_order_id, 'orderNumber', p_order_number, 'total', p_total);
+  RETURN jsonb_build_object('orderId', v_order_id, 'orderNumber', v_order_number, 'total', p_total);
 
 EXCEPTION
   WHEN unique_violation THEN
@@ -1848,7 +2136,7 @@ END;
 $$;
 
 
-ALTER FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid", "p_awaiting_validation" boolean) OWNER TO "postgres";
 
 --
 -- Name: decide_owner_trial("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
@@ -2123,11 +2411,22 @@ DECLARE
   v_new_stock NUMERIC(10,3);
   v_required NUMERIC(10,3);
   v_ref uuid;
+  v_status text;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('destock_order:' || p_order_id::text));
 
   -- C.9 : la reference lisible d'une commande est son kitchen_id, plus son id.
-  SELECT o.kitchen_id INTO v_ref FROM public.orders o WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  -- Lot commandes : la ligne de commande est verrouillee en partage, donc une
+  -- annulation concurrente attend la fin du destockage (et retrouvera les
+  -- mouvements a reintegrer) ; une commande deja annulee ne consomme rien.
+  SELECT o.kitchen_id, o.status INTO v_ref, v_status
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR SHARE OF o;
+
+  IF v_status = 'cancelled' THEN
+    RETURN 0;
+  END IF;
 
   IF EXISTS (
     SELECT 1 FROM public.stock_movements
@@ -2249,73 +2548,54 @@ $$;
 ALTER FUNCTION "public"."diffuser_commande_cuisine"() OWNER TO "postgres";
 
 --
--- Name: encaisser_commande("uuid", "uuid", "text", bigint); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: encaisser_commande("uuid", "uuid", "text", bigint, "uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint DEFAULT 0) RETURNS "jsonb"
+CREATE FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint DEFAULT 0, "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
-  v_ligne record;
+  v_reponse jsonb;
   v_etat record;
 BEGIN
   IF coalesce(p_tip_ajout, 0) < 0 THEN
     RAISE EXCEPTION 'Pourboire negatif' USING ERRCODE = '22023';
   END IF;
-
   IF current_user IN ('authenticated', 'anon')
      AND NOT public.has_tenant_write_permission(p_tenant_id, 'orders.pay')
   THEN
     RAISE EXCEPTION 'Encaissement non autorise' USING ERRCODE = '42501';
   END IF;
 
-  UPDATE public.orders o
-     SET payment_method = p_method,
-         payment_status = 'paid',
-         paid_at = now(),
-         tip_amount = coalesce(o.tip_amount, 0) + coalesce(p_tip_ajout, 0)
-   WHERE o.id = p_order_id
-     AND o.tenant_id = p_tenant_id
-     AND o.payment_status = 'pending'
-     -- Une commande annulee garde payment_status = 'pending'.
-     AND o.status <> 'cancelled'
-  RETURNING o.session_id, o.total, o.tip_amount, o.display_currency INTO v_ligne;
-
-  -- Rien de bascule: deja reglee (double appui, rejeu), partiellement payee,
-  -- annulee, ou hors de portee. L'etat dit lequel (NULL = invisible).
-  IF NOT FOUND THEN
-    SELECT o.payment_status, o.status INTO v_etat
-      FROM public.orders o
-     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
-    RETURN jsonb_build_object(
-      'paid', false,
-      'payment_status', v_etat.payment_status,
-      'status', v_etat.status
-    );
+  -- Etat lu par l'APPELANT (RLS) : deja reglee, partiellement payee, annulee
+  -- ou hors de portee (NULL) : rien ne bascule, et la reponse dit pourquoi,
+  -- comme avant.
+  SELECT o.payment_status, o.status INTO v_etat
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  IF NOT FOUND OR v_etat.payment_status IS DISTINCT FROM 'pending' OR v_etat.status = 'cancelled' THEN
+    RETURN jsonb_build_object('paid', false, 'payment_status', v_etat.payment_status,
+                              'status', v_etat.status);
   END IF;
 
-  -- Parentheses obligatoires: sans elles, PL/pgSQL coupe la condition du IF
-  -- au premier THEN, celui du CASE.
-  IF coalesce(v_ligne.tip_amount, 0) >
-       (CASE WHEN v_ligne.display_currency IN ('EUR', 'USD') THEN 100000000 ELSE 1000000 END)
-  THEN
-    RAISE EXCEPTION 'Pourboire trop eleve' USING ERRCODE = '22023';
+  v_reponse := public.record_tender(p_order_id, p_tenant_id, NULL, p_method,
+                                    p_client_request_id, p_created_by, true,
+                                    coalesce(p_tip_ajout, 0));
+
+  SELECT o.payment_status, o.status, o.session_id INTO v_etat
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  IF coalesce((v_reponse ->> 'inserted')::boolean, false) THEN
+    RETURN jsonb_build_object('paid', true, 'session_id', v_etat.session_id);
   END IF;
-
-  -- Registre: total (pourboire exclu) + pourboire. Une erreur ici annule aussi
-  -- la bascule ci-dessus.
-  INSERT INTO public.payments (tenant_id, order_id, amount, method, status)
-  VALUES (p_tenant_id, p_order_id,
-          coalesce(v_ligne.total, 0) + coalesce(v_ligne.tip_amount, 0),
-          p_method, 'completed');
-
-  RETURN jsonb_build_object('paid', true, 'session_id', v_ligne.session_id);
+  RETURN jsonb_build_object('paid', false, 'payment_status', v_etat.payment_status,
+                            'status', v_etat.status);
 END;
 $$;
 
 
-ALTER FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint) OWNER TO "postgres";
+ALTER FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") OWNER TO "postgres";
 
 --
 -- Name: enforce_category_menu_tenant(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -4990,6 +5270,44 @@ $$;
 ALTER FUNCTION "public"."marquer_geste_caisse"() OWNER TO "postgres";
 
 --
+-- Name: marquer_qr_reimprimes("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."marquer_qr_reimprimes"("p_tenant_id" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_changed integer;
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'Connexion requise' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.is_super_admin() THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.admin_users a
+       WHERE a.user_id = (SELECT auth.uid())
+         AND a.tenant_id = p_tenant_id
+         AND a.is_active IS TRUE
+         AND a.deleted_at IS NULL
+         AND a.postes && ARRAY['owner', 'manager']::text[]
+    ) OR NOT public.has_tenant_write_permission(p_tenant_id, 'settings.edit') THEN
+      RAISE EXCEPTION 'Seuls le proprietaire et le gerant gerent les QR'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  UPDATE public.tenants
+     SET qr_reimpression_requise = false
+   WHERE id = p_tenant_id AND qr_reimpression_requise;
+  GET DIAGNOSTICS v_changed = ROW_COUNT;
+  RETURN v_changed > 0;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."marquer_qr_reimprimes"("p_tenant_id" "uuid") OWNER TO "postgres";
+
+--
 -- Name: marquer_tables_initialisees(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -5195,17 +5513,16 @@ CREATE FUNCTION "public"."next_order_number"("p_tenant_id" "uuid") RETURNS "text
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 declare
-  v_jour date := (now() at time zone 'UTC')::date;
+  v_jour date;
   v_seq integer;
 begin
-  -- Un restaurant inexistant ou supprime n'obtient pas de numero. Deuxieme
-  -- barriere seulement: depuis le resserrage des droits ci-dessous, seul
-  -- `service_role` peut appeler cette fonction. Ce controle reste parce qu'un
-  -- futur chemin pourrait lui rendre des droits sans y penser.
-  if not exists (
-    select 1 from public.tenants t
-     where t.id = p_tenant_id and t.deleted_at is null
-  ) then
+  -- Date LOCALE de la journee de service en cours. Restaurant inconnu ou
+  -- supprime : pas de numero.
+  select (private.debut_journee_service(t.id, now()) at time zone t.timezone)::date
+    into v_jour
+    from public.tenants t
+   where t.id = p_tenant_id and t.deleted_at is null;
+  if v_jour is null then
     raise exception 'Restaurant inconnu' using errcode = 'foreign_key_violation';
   end if;
 
@@ -5738,6 +6055,31 @@ $$;
 ALTER FUNCTION "public"."reassign_order_table"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_new_table_number" "text") OWNER TO "postgres";
 
 --
+-- Name: recalculer_reglement_commande("uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."recalculer_reglement_commande"("p_order_id" "uuid", "p_tenant_id" "uuid") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'Recalcul reserve au serveur applicatif' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN private.recalculer_reglement(p_order_id, p_tenant_id);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."recalculer_reglement_commande"("p_order_id" "uuid", "p_tenant_id" "uuid") OWNER TO "postgres";
+
+--
 -- Name: reconcile_stock_ledger("uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -5842,19 +6184,11 @@ DECLARE
   v_payment_id uuid;
   v_actor      uuid;
 BEGIN
-  -- (1) APPARTENANCE, avant toute autre chose. Leve 42501 si l'appelant n'est
-  -- pas membre du restaurant. Laisse passer service_role et les super-admins.
   PERFORM public.assert_tenant_member(p_tenant_id);
 
-  -- (2) HABILITATION. service_role (webhooks, cron) et super-admin agissent
-  -- sans ligne de membre: pour eux `created_by` reste celui fourni, car ils
-  -- agissent au nom de quelqu'un d'autre et n'ont pas d'id de membre propre.
   IF auth.role() = 'service_role' OR public.is_super_admin() THEN
     v_actor := p_created_by;
   ELSE
-    -- La ligne de membre de l'APPELANT, jamais un parametre. `is_active` et
-    -- `deleted_at` sont verifies ici: un compte suspendu ou retire ne doit pas
-    -- pouvoir sortir de l'argent de la caisse.
     SELECT a.id INTO v_actor
     FROM public.admin_users AS a
     WHERE a.user_id = (SELECT auth.uid())
@@ -5867,26 +6201,17 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    -- (3) ARGENT. Rembourser fait sortir de l'argent de la caisse : il faut
-    -- l'autorite d'argent du lot 1 (encaisser, rembourser, annuler, remiser,
-    -- les quatre en entier), resolue par la MEME fonction que la RLS. Par
-    -- defaut : proprietaire et gerant, comme l'ancienne liste de roles.
     IF NOT public.has_tenant_money_permission(p_tenant_id) THEN
       RAISE EXCEPTION 'access denied: refund requires the money permission'
         USING ERRCODE = '42501';
     END IF;
   END IF;
 
-  -- ------------------------------------------------------------------------
-  -- A partir d'ici, logique de caisse INCHANGEE (recopiee a l'identique).
-  -- ------------------------------------------------------------------------
   IF p_amount IS NULL OR p_amount <= 0 THEN
     RAISE EXCEPTION 'Le montant doit etre superieur a zero'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- Rejeu: la meme cle renvoie la ligne deja ecrite, sans second mouvement de
-  -- caisse. Fait AVANT le verrou, un rejeu ne doit pas attendre.
   IF p_client_request_id IS NOT NULL THEN
     SELECT id INTO v_payment_id
     FROM payments
@@ -5897,8 +6222,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Le verrou porte sur la COMMANDE: il serialise tous les mouvements de caisse
-  -- de cette commande, remboursements comme encaissements.
   SELECT total, COALESCE(tip_amount, 0)
     INTO v_total, v_tip
   FROM orders
@@ -5909,8 +6232,6 @@ BEGIN
     RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'no_data_found';
   END IF;
 
-  -- Net recalcule DANS la transaction, apres le verrou: c'est ce qui ferme le
-  -- TOCTOU. Le second remboursement concurrent lit ici un net deja reduit.
   SELECT COALESCE(SUM(CASE WHEN status = 'refunded' THEN -amount ELSE amount END), 0)
     INTO v_net
   FROM payments
@@ -5925,6 +6246,13 @@ BEGIN
   VALUES (p_tenant_id, p_order_id, p_amount, p_method, 'refunded', v_actor, p_client_request_id)
   RETURNING id INTO v_payment_id;
 
+  -- Nouveau : statut recalcule dans la meme transaction (lot commandes), et
+  -- marque de caisse pour un membre (l'ancien recalcul applicatif la posait).
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    UPDATE orders SET caisse_at = now() WHERE id = p_order_id AND tenant_id = p_tenant_id;
+  END IF;
+  PERFORM private.recalculer_reglement(p_order_id, p_tenant_id);
+
   RETURN v_payment_id;
 END;
 $$;
@@ -5938,6 +6266,178 @@ ALTER FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid
 
 COMMENT ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid") IS 'Enregistre un remboursement. Verifie l''appartenance au restaurant, le role, orders.manage et orders.pay, et derive created_by de auth.uid(): les parametres p_tenant_id et p_created_by ne sont plus crus sur parole. Voir 20261105120000_record_refund_tenant_guard.sql et 20261109200000_argent_orders_pay.sql.';
 
+
+--
+-- Name: record_tender("uuid", "uuid", bigint, "text", "uuid", "uuid", boolean, bigint); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint DEFAULT NULL::bigint, "p_method" "text" DEFAULT NULL::"text", "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid", "p_require_pending" boolean DEFAULT false, "p_tip_ajout" bigint DEFAULT 0) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_service boolean := auth.role() = 'service_role';
+  v_auteur uuid;
+  v_o record;
+  v_net bigint;
+  v_reste bigint;
+  v_montant bigint;
+  v_payment_id uuid;
+  v_cle_commande uuid;
+  v_etat jsonb;
+BEGIN
+  -- (1) Appartenance : 42501 si l'appelant n'est pas membre du restaurant.
+  PERFORM public.assert_tenant_member(p_tenant_id);
+
+  -- (2) Droit et auteur. Le role service (route caisse) a deja verifie la
+  -- session et le droit ; l'auteur qu'il nomme doit etre un membre de CE
+  -- restaurant.
+  IF v_service OR public.is_super_admin() THEN
+    IF p_created_by IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM public.admin_users a
+       WHERE a.id = p_created_by AND a.tenant_id = p_tenant_id
+         AND a.is_active IS TRUE AND a.deleted_at IS NULL
+    ) THEN
+      RAISE EXCEPTION 'Auteur inconnu pour ce restaurant' USING ERRCODE = '22023';
+    END IF;
+    v_auteur := p_created_by;
+  ELSE
+    SELECT a.id INTO v_auteur
+      FROM public.admin_users a
+     WHERE a.user_id = (SELECT auth.uid())
+       AND a.tenant_id = p_tenant_id
+       AND a.is_active IS TRUE
+       AND a.deleted_at IS NULL
+     LIMIT 1;
+    IF v_auteur IS NULL THEN
+      RAISE EXCEPTION 'Encaissement non autorise' USING ERRCODE = '42501';
+    END IF;
+    IF NOT public.has_tenant_write_permission(p_tenant_id, 'orders.pay') THEN
+      RAISE EXCEPTION 'Encaissement non autorise' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  -- (3) Entrees.
+  IF p_method IS NULL
+     OR p_method NOT IN ('cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money') THEN
+    RAISE EXCEPTION 'Moyen de paiement inconnu' USING ERRCODE = '22023', HINT = 'payments_moyen_inconnu';
+  END IF;
+  IF p_amount IS NOT NULL AND p_amount <= 0 THEN
+    RAISE EXCEPTION 'Le montant doit etre superieur a zero' USING ERRCODE = '22023';
+  END IF;
+  IF coalesce(p_tip_ajout, 0) < 0 THEN
+    RAISE EXCEPTION 'Pourboire negatif' USING ERRCODE = '22023';
+  END IF;
+
+  -- (4) Verrou de la commande : serialise tous les mouvements de caisse.
+  SELECT o.status, o.payment_status, o.total, o.tip_amount, o.display_currency
+    INTO v_o
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- (5) Rejeu : meme cle sur la meme commande = meme versement.
+  IF p_client_request_id IS NOT NULL THEN
+    SELECT p.id, p.order_id INTO v_payment_id, v_cle_commande
+      FROM public.payments p
+     WHERE p.tenant_id = p_tenant_id AND p.client_request_id = p_client_request_id;
+    IF FOUND THEN
+      IF v_cle_commande IS DISTINCT FROM p_order_id THEN
+        RAISE EXCEPTION 'Cle d''encaissement deja utilisee pour une autre commande'
+          USING ERRCODE = '23505', HINT = 'cle_autre_commande';
+      END IF;
+      IF NOT v_service THEN
+        RETURN jsonb_build_object('inserted', false, 'payment_id', v_payment_id);
+      END IF;
+      RETURN private.recalculer_reglement(p_order_id, p_tenant_id)
+             || jsonb_build_object('inserted', false, 'payment_id', v_payment_id);
+    END IF;
+  END IF;
+
+  IF v_o.status = 'cancelled' THEN
+    RAISE EXCEPTION 'Impossible d''encaisser une commande annulee'
+      USING ERRCODE = '22023', HINT = 'commande_annulee';
+  END IF;
+  IF v_o.payment_status = 'comp' THEN
+    RAISE EXCEPTION 'Impossible d''encaisser une commande offerte'
+      USING ERRCODE = '22023', HINT = 'commande_offerte';
+  END IF;
+  IF (coalesce(p_require_pending, false) OR coalesce(p_tip_ajout, 0) > 0)
+     AND v_o.payment_status IS DISTINCT FROM 'pending' THEN
+    IF NOT v_service THEN
+      RETURN jsonb_build_object('inserted', false, 'payment_id', NULL);
+    END IF;
+    RETURN private.recalculer_reglement(p_order_id, p_tenant_id)
+           || jsonb_build_object('inserted', false, 'payment_id', NULL);
+  END IF;
+
+  -- (6) Pourboire de la caisse, sous le meme verrou.
+  IF coalesce(p_tip_ajout, 0) > 0 THEN
+    IF coalesce(v_o.tip_amount, 0) + p_tip_ajout >
+         (CASE WHEN v_o.display_currency IN ('EUR', 'USD') THEN 100000000 ELSE 1000000 END) THEN
+      RAISE EXCEPTION 'Pourboire trop eleve' USING ERRCODE = '22023';
+    END IF;
+    UPDATE public.orders o
+       SET tip_amount = coalesce(o.tip_amount, 0) + p_tip_ajout
+     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+    v_o.tip_amount := coalesce(v_o.tip_amount, 0) + p_tip_ajout;
+  END IF;
+
+  -- (7) Plafond au solde du, net lu APRES le verrou.
+  SELECT coalesce(sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)
+    INTO v_net
+    FROM public.payments p
+   WHERE p.order_id = p_order_id AND p.tenant_id = p_tenant_id;
+  v_reste := coalesce(v_o.total, 0) + coalesce(v_o.tip_amount, 0) - v_net;
+  v_montant := coalesce(p_amount, v_reste);
+
+  -- Du nul : une commande a 0 encore 'pending' se solde par une ligne a 0,
+  -- reservee a l'autorite argent (meme regle que la garde du registre).
+  IF p_amount IS NULL AND v_montant = 0 AND v_net = 0 AND v_o.payment_status = 'pending' THEN
+    IF NOT (v_service OR public.is_super_admin() OR public.has_tenant_money_permission(p_tenant_id)) THEN
+      RAISE EXCEPTION 'Solder une commande a 0 exige l''autorite sur l''argent' USING ERRCODE = '42501';
+    END IF;
+  ELSIF p_amount IS NULL AND v_montant <= 0 THEN
+    -- "Encaisser le solde" d'une commande deja soldee : rien a faire.
+    IF NOT v_service THEN
+      RETURN jsonb_build_object('inserted', false, 'payment_id', NULL);
+    END IF;
+    RETURN private.recalculer_reglement(p_order_id, p_tenant_id)
+           || jsonb_build_object('inserted', false, 'payment_id', NULL);
+  END IF;
+  IF v_montant > v_reste THEN
+    RAISE EXCEPTION 'Montant superieur au solde du'
+      USING ERRCODE = '22023', HINT = 'payments_bound_balance';
+  END IF;
+
+  -- (8) Versement (devise posee par trg_payments_devise). Une cle posee en
+  -- concurrence sur une autre commande leve 23505 : conflit, pas un rejeu.
+  INSERT INTO public.payments (tenant_id, order_id, amount, method, status, created_by, client_request_id)
+  VALUES (p_tenant_id, p_order_id, v_montant, p_method, 'completed', v_auteur, p_client_request_id)
+  RETURNING id INTO v_payment_id;
+
+  -- Marque de caisse du lot 2 (C.12) : le declencheur INVOKER ne la pose pas
+  -- en DEFINER. Un membre qui encaisse une commande non soldee (donc deja
+  -- lisible par sa caisse) la marque, comme l'ancienne ecriture directe.
+  IF NOT v_service THEN
+    UPDATE public.orders o SET caisse_at = now()
+     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  END IF;
+
+  -- (9) Statut, paid_at, moyen, table : dans la meme transaction.
+  v_etat := private.recalculer_reglement(p_order_id, p_tenant_id);
+  IF NOT v_service THEN
+    RETURN jsonb_build_object('inserted', true, 'payment_id', v_payment_id);
+  END IF;
+  RETURN v_etat || jsonb_build_object('inserted', true, 'payment_id', v_payment_id);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) OWNER TO "postgres";
 
 --
 -- Name: refuser_argent_sans_orders_pay(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -6407,6 +6907,30 @@ $$;
 
 
 ALTER FUNCTION "public"."registre_stock_garde_ingredients"() OWNER TO "postgres";
+
+--
+-- Name: release_activation_event("uuid", "text"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  v_rows INT;
+BEGIN
+  UPDATE tenants
+  SET activation_events = coalesce(activation_events, '{}'::JSONB) - p_event_key
+  WHERE id = p_tenant_id
+    AND (activation_events->>p_event_key) IS NOT NULL;
+
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  RETURN v_rows > 0;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") OWNER TO "postgres";
 
 --
 -- Name: reminder_coach_items("uuid", timestamp with time zone, timestamp with time zone, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
@@ -7465,6 +7989,35 @@ $$;
 ALTER FUNCTION "public"."update_user_preferences_updated_at"() OWNER TO "postgres";
 
 --
+-- Name: validate_qr_order("uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenant_id" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NOT (public.is_super_admin()
+          OR public.has_tenant_write_permission(p_tenant_id, 'orders.take'))
+     OR NOT EXISTS (SELECT 1 FROM public.orders o
+                     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id) THEN
+    RAISE EXCEPTION 'Validation non autorisee' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.orders o
+     SET awaiting_validation = false
+   WHERE o.id = p_order_id
+     AND o.tenant_id = p_tenant_id
+     AND o.awaiting_validation
+     AND o.status <> 'cancelled';
+  RETURN FOUND;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenant_id" "uuid") OWNER TO "postgres";
+
+--
 -- Name: venues_tenant_move_keeps_menus(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -8185,6 +8738,7 @@ CREATE TABLE "public"."orders" (
     "coupon_rendu_at" timestamp with time zone,
     "kitchen_id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "caisse_at" timestamp with time zone,
+    "awaiting_validation" boolean DEFAULT false NOT NULL,
     CONSTRAINT "orders_montants_non_negatifs_check" CHECK ((("total" >= 0) AND ("subtotal" >= 0) AND (COALESCE("discount_amount", (0)::bigint) >= 0) AND (COALESCE("service_charge_amount", (0)::bigint) >= 0) AND (COALESCE("tip_amount", (0)::bigint) >= 0))),
     CONSTRAINT "orders_payment_method_check" CHECK ((("payment_method")::"text" = ANY (ARRAY[('cash'::character varying)::"text", ('card'::character varying)::"text", ('wave'::character varying)::"text", ('orange_money'::character varying)::"text", ('mtn_momo'::character varying)::"text", ('free_money'::character varying)::"text"]))),
     CONSTRAINT "orders_payment_status_check" CHECK ((("payment_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('paid'::character varying)::"text", ('partial'::character varying)::"text", ('refunded'::character varying)::"text", ('comp'::character varying)::"text"]))),
@@ -8235,7 +8789,7 @@ CREATE VIEW "public"."kitchen_order_items" WITH ("security_barrier"='true') AS
    FROM "public"."order_items" "oi"
   WHERE (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")::"uuid"[])) AND ("order_kitchen_id" IN ( SELECT "o"."kitchen_id"
            FROM "public"."orders" "o"
-          WHERE (("o"."tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")::"uuid"[])) AND (("o"."status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'preparing'::"text", 'ready'::"text"])) OR ("o"."created_at" >= ("now"() - '24:00:00'::interval)))))));
+          WHERE (("o"."tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")::"uuid"[])) AND (NOT "o"."awaiting_validation") AND (("o"."status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'preparing'::"text", 'ready'::"text"])) OR ("o"."created_at" >= ("now"() - '24:00:00'::interval)))))));
 
 
 ALTER VIEW "public"."kitchen_order_items" OWNER TO "postgres";
@@ -8268,7 +8822,7 @@ CREATE VIEW "public"."kitchen_orders" WITH ("security_barrier"='true') AS
     "completed_at",
     "delivery_address"
    FROM "public"."orders" "o"
-  WHERE (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")::"uuid"[])) AND (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'preparing'::"text", 'ready'::"text"])) OR ("created_at" >= ("now"() - '24:00:00'::interval))));
+  WHERE (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")::"uuid"[])) AND (NOT "awaiting_validation") AND (("status" = ANY (ARRAY['pending'::"text", 'confirmed'::"text", 'preparing'::"text", 'ready'::"text"])) OR ("created_at" >= ("now"() - '24:00:00'::interval))));
 
 
 ALTER VIEW "public"."kitchen_orders" OWNER TO "postgres";
@@ -8527,6 +9081,7 @@ CREATE TABLE "public"."payments" (
     "created_by" "uuid",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "client_request_id" "uuid",
+    "currency" "text" NOT NULL,
     CONSTRAINT "payments_status_check" CHECK (("status" = ANY (ARRAY['completed'::"text", 'refunded'::"text"])))
 );
 
@@ -8917,7 +9472,9 @@ CREATE TABLE "public"."tables" (
     "qr_code_url" "text",
     "created_at" timestamp with time zone DEFAULT "now"(),
     "qr_design_id" "uuid",
-    CONSTRAINT "tables_capacity_check" CHECK (("capacity" > 0))
+    "qr_version" integer DEFAULT 1 NOT NULL,
+    CONSTRAINT "tables_capacity_check" CHECK (("capacity" > 0)),
+    CONSTRAINT "tables_qr_version_check" CHECK (("qr_version" >= 1))
 );
 
 
@@ -9006,7 +9563,7 @@ CREATE TABLE "public"."tenants" (
     "enable_coupons" boolean DEFAULT false,
     "bar_display_enabled" boolean DEFAULT false NOT NULL,
     "opening_hours" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text"] NOT NULL,
+    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
     "activation_events" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "last_active_at" timestamp with time zone,
     "at_food_enabled" boolean DEFAULT true,
@@ -9025,6 +9582,8 @@ CREATE TABLE "public"."tenants" (
     "refund_frozen_at" timestamp with time zone,
     "timezone" "text" DEFAULT 'Africa/Douala'::"text" NOT NULL,
     "service_day_start_hour" smallint DEFAULT 6 NOT NULL,
+    "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
+    "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
     CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
     CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
     CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
@@ -10543,7 +11102,7 @@ CREATE INDEX "idx_orders_house_account_id" ON "public"."orders" USING "btree" ("
 -- Name: idx_orders_non_soldees; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX "idx_orders_non_soldees" ON "public"."orders" USING "btree" ("tenant_id") WHERE ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY ((ARRAY['pending'::character varying, 'partial'::character varying])::"text"[]))) AND ("status" <> 'cancelled'::"text"));
+CREATE INDEX "idx_orders_non_soldees" ON "public"."orders" USING "btree" ("tenant_id") WHERE ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('partial'::character varying)::"text"]))) AND ("status" <> 'cancelled'::"text"));
 
 
 --
@@ -10621,6 +11180,13 @@ CREATE INDEX "idx_orders_table_id" ON "public"."orders" USING "btree" ("table_id
 --
 
 CREATE INDEX "idx_orders_tenant" ON "public"."orders" USING "btree" ("tenant_id");
+
+
+--
+-- Name: idx_orders_tenant_a_valider; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_orders_tenant_a_valider" ON "public"."orders" USING "btree" ("tenant_id", "created_at" DESC) WHERE "awaiting_validation";
 
 
 --
@@ -11439,7 +12005,7 @@ CREATE TRIGGER "trg_creation_commande_non_reglee" BEFORE INSERT ON "public"."ord
 -- Name: orders trg_diffuser_commande_cuisine; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER "trg_diffuser_commande_cuisine" AFTER INSERT OR DELETE OR UPDATE OF "status", "preparation_zone", "table_number", "notes" ON "public"."orders" FOR EACH ROW EXECUTE FUNCTION "public"."diffuser_commande_cuisine"();
+CREATE TRIGGER "trg_diffuser_commande_cuisine" AFTER INSERT OR DELETE OR UPDATE OF "status", "preparation_zone", "table_number", "notes", "awaiting_validation" ON "public"."orders" FOR EACH ROW EXECUTE FUNCTION "public"."diffuser_commande_cuisine"();
 
 
 --
@@ -11681,6 +12247,13 @@ CREATE CONSTRAINT TRIGGER "trg_paid_exige_registre_update" AFTER UPDATE ON "publ
 
 
 --
+-- Name: payments trg_payments_devise; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_payments_devise" BEFORE INSERT ON "public"."payments" FOR EACH ROW EXECUTE FUNCTION "private"."poser_devise_paiement"();
+
+
+--
 -- Name: payments trg_payments_insert_guard; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -11702,6 +12275,13 @@ CREATE TRIGGER "trg_registre_stock_garde" BEFORE INSERT OR UPDATE OF "current_st
 
 
 --
+-- Name: orders trg_statut_commande_a_valider; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_statut_commande_a_valider" BEFORE UPDATE OF "status" ON "public"."orders" FOR EACH ROW EXECUTE FUNCTION "private"."refuser_statut_commande_a_valider"();
+
+
+--
 -- Name: tables trg_tables_delete_occupied_guard; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -11720,6 +12300,13 @@ CREATE TRIGGER "trg_tables_nom_pas_numero_autre" BEFORE INSERT OR UPDATE OF "dis
 --
 
 CREATE TRIGGER "trg_tenant_name_cross_group_unique" BEFORE INSERT OR UPDATE OF "name", "onboarding_completed", "group_id", "deleted_at" ON "public"."tenants" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_tenant_name_cross_group_unique"();
+
+
+--
+-- Name: tenants trg_tenants_devise_figee; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_tenants_devise_figee" BEFORE UPDATE OF "currency" ON "public"."tenants" FOR EACH ROW EXECUTE FUNCTION "private"."refuser_changement_devise"();
 
 
 --
@@ -12863,7 +13450,7 @@ CREATE POLICY "Admins can view own tenant order items" ON "public"."order_items"
 -- Name: orders Admins can view own tenant orders; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Admins can view own tenant orders" ON "public"."orders" FOR SELECT TO "authenticated" USING ((("tenant_id" = ANY (( SELECT "private"."tenants_lecture_argent"() AS "tenants_lecture_argent")::"uuid"[])) OR (("tenant_id" = ANY (( SELECT "private"."tenants_caisse"() AS "tenants_caisse")::"uuid"[])) AND ((("created_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("created_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR (("paid_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("paid_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR (("caisse_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("caisse_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY ((ARRAY['pending'::character varying, 'partial'::character varying])::"text"[]))) AND ("status" <> 'cancelled'::"text")))) OR (("tenant_id" = ANY (( SELECT "private"."tenants_salle"() AS "tenants_salle")::"uuid"[])) AND (NOT ("tenant_id" = ANY (( SELECT "private"."tenants_caisse"() AS "tenants_caisse")::"uuid"[]))) AND ((("server_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('reports.own'::"text") AS "tenants_avec_droit")::"uuid"[])) OR ("created_at" >= ("now"() - '24:00:00'::interval)) OR ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY ((ARRAY['pending'::character varying, 'partial'::character varying])::"text"[]))) AND ("status" <> 'cancelled'::"text")))) OR (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('orders.take'::"text") AS "tenants_avec_droit")::"uuid"[])) AND ("created_at" >= ("now"() - '24:00:00'::interval)) AND (("server_id" IS NULL) OR ("table_id" = ANY (( SELECT "private"."mes_tables_servies"() AS "mes_tables_servies")::"uuid"[]))))))));
+CREATE POLICY "Admins can view own tenant orders" ON "public"."orders" FOR SELECT TO "authenticated" USING ((("tenant_id" = ANY (( SELECT "private"."tenants_lecture_argent"() AS "tenants_lecture_argent")::"uuid"[])) OR (("tenant_id" = ANY (( SELECT "private"."tenants_caisse"() AS "tenants_caisse")::"uuid"[])) AND ((("created_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("created_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR (("paid_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("paid_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR (("caisse_at" >= ( SELECT "private"."journee_caisse_min"() AS "journee_caisse_min")) AND ("caisse_at" >= ((( SELECT "private"."journees_caisse"() AS "journees_caisse") ->> ("tenant_id")::"text"))::timestamp with time zone)) OR ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('partial'::character varying)::"text"]))) AND ("status" <> 'cancelled'::"text")))) OR (("tenant_id" = ANY (( SELECT "private"."tenants_salle"() AS "tenants_salle")::"uuid"[])) AND (NOT ("tenant_id" = ANY (( SELECT "private"."tenants_caisse"() AS "tenants_caisse")::"uuid"[]))) AND ((("server_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('reports.own'::"text") AS "tenants_avec_droit")::"uuid"[])) OR ("created_at" >= ("now"() - '24:00:00'::interval)) OR ((("payment_status" IS NULL) OR (("payment_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('partial'::character varying)::"text"]))) AND ("status" <> 'cancelled'::"text")))) OR (("tenant_id" = ANY (( SELECT "public"."tenants_avec_droit"('orders.take'::"text") AS "tenants_avec_droit")::"uuid"[])) AND ("created_at" >= ("now"() - '24:00:00'::interval)) AND (("server_id" IS NULL) OR ("table_id" = ANY (( SELECT "private"."mes_tables_servies"() AS "mes_tables_servies")::"uuid"[]))))))));
 
 
 --
@@ -14769,6 +15356,13 @@ GRANT ALL ON FUNCTION "private"."montants_visibles"("p_tenant_id" "uuid") TO "se
 
 
 --
+-- Name: FUNCTION "poser_devise_paiement"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."poser_devise_paiement"() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "postes_depuis_role"("p_role" "text"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -14780,6 +15374,27 @@ REVOKE ALL ON FUNCTION "private"."postes_depuis_role"("p_role" "text") FROM PUBL
 --
 
 REVOKE ALL ON FUNCTION "private"."postes_normalises"("p" "text"[]) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "recalculer_reglement"("p_order_id" "uuid", "p_tenant_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."recalculer_reglement"("p_order_id" "uuid", "p_tenant_id" "uuid") FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "refuser_changement_devise"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."refuser_changement_devise"() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "refuser_statut_commande_a_valider"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."refuser_statut_commande_a_valider"() FROM PUBLIC;
 
 
 --
@@ -15023,6 +15638,14 @@ GRANT ALL ON FUNCTION "public"."broadcast_order_status"() TO "service_role";
 
 
 --
+-- Name: FUNCTION "cancel_comp"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_reason" "text"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."cancel_comp"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_reason" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."cancel_comp"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_reason" "text") TO "authenticated";
+
+
+--
 -- Name: FUNCTION "cancel_stock_count"("p_tenant_id" "uuid", "p_count_id" "uuid"); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -15037,14 +15660,6 @@ GRANT ALL ON FUNCTION "public"."cancel_stock_count"("p_tenant_id" "uuid", "p_cou
 
 REVOKE ALL ON FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."claim_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") TO "service_role";
-
-
---
--- Name: FUNCTION "release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text"); Type: ACL; Schema: public; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") TO "service_role";
 
 
 --
@@ -15082,11 +15697,11 @@ GRANT ALL ON FUNCTION "public"."commit_stock_count"("p_tenant_id" "uuid", "p_cou
 
 
 --
--- Name: FUNCTION "create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid"); Type: ACL; Schema: public; Owner: postgres
+-- Name: FUNCTION "create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid", "p_awaiting_validation" boolean); Type: ACL; Schema: public; Owner: postgres
 --
 
-REVOKE ALL ON FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid", "p_awaiting_validation" boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."create_order_with_items"("p_tenant_id" "uuid", "p_order_number" "text", "p_total" bigint, "p_table_number" "text", "p_customer_name" "text", "p_customer_phone" "text", "p_notes" "text", "p_service_type" "text", "p_room_number" "text", "p_delivery_address" "text", "p_subtotal" bigint, "p_tax_amount" bigint, "p_service_charge_amount" bigint, "p_discount_amount" bigint, "p_tip_amount" bigint, "p_coupon_id" "uuid", "p_server_id" "uuid", "p_display_currency" "text", "p_preparation_zone" "text", "p_items" "jsonb", "p_client_request_id" "uuid", "p_awaiting_validation" boolean) TO "service_role";
 
 
 --
@@ -15130,12 +15745,12 @@ REVOKE ALL ON FUNCTION "public"."diffuser_commande_cuisine"() FROM PUBLIC;
 
 
 --
--- Name: FUNCTION "encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint); Type: ACL; Schema: public; Owner: postgres
+-- Name: FUNCTION "encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid"); Type: ACL; Schema: public; Owner: postgres
 --
 
-REVOKE ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") TO "service_role";
 
 
 --
@@ -15793,6 +16408,15 @@ REVOKE ALL ON FUNCTION "public"."marquer_geste_caisse"() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION "marquer_qr_reimprimes"("p_tenant_id" "uuid"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."marquer_qr_reimprimes"("p_tenant_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."marquer_qr_reimprimes"("p_tenant_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."marquer_qr_reimprimes"("p_tenant_id" "uuid") TO "service_role";
+
+
+--
 -- Name: FUNCTION "marquer_tables_initialisees"(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -15927,6 +16551,14 @@ GRANT ALL ON FUNCTION "public"."reassign_order_table"("p_order_id" "uuid", "p_te
 
 
 --
+-- Name: FUNCTION "recalculer_reglement_commande"("p_order_id" "uuid", "p_tenant_id" "uuid"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."recalculer_reglement_commande"("p_order_id" "uuid", "p_tenant_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."recalculer_reglement_commande"("p_order_id" "uuid", "p_tenant_id" "uuid") TO "service_role";
+
+
+--
 -- Name: FUNCTION "reconcile_stock_ledger"("p_tenant_id" "uuid", "p_created_by" "uuid"); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -15951,6 +16583,15 @@ GRANT ALL ON FUNCTION "public"."record_loss_tx"("p_tenant_id" "uuid", "p_ingredi
 REVOKE ALL ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid") TO "service_role";
+
+
+--
+-- Name: FUNCTION "record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) TO "service_role";
 
 
 --
@@ -15995,6 +16636,14 @@ GRANT ALL ON FUNCTION "public"."regenerate_auto_suggestions"("p_tenant_id" "uuid
 
 REVOKE ALL ON FUNCTION "public"."registre_stock_garde_ingredients"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."registre_stock_garde_ingredients"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."release_activation_event"("p_tenant_id" "uuid", "p_event_key" "text") TO "service_role";
 
 
 --
@@ -16263,6 +16912,14 @@ GRANT ALL ON FUNCTION "public"."update_updated_at_column"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."update_user_preferences_updated_at"() TO "anon";
 GRANT ALL ON FUNCTION "public"."update_user_preferences_updated_at"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."update_user_preferences_updated_at"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "validate_qr_order"("p_order_id" "uuid", "p_tenant_id" "uuid"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenant_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenant_id" "uuid") TO "authenticated";
 
 
 --
@@ -17634,6 +18291,20 @@ GRANT SELECT("timezone"),UPDATE("timezone") ON TABLE "public"."tenants" TO "auth
 --
 
 GRANT SELECT("service_day_start_hour"),UPDATE("service_day_start_hour") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."qr_orders_require_validation"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("qr_orders_require_validation"),UPDATE("qr_orders_require_validation") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."qr_reimpression_requise"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenticated";
 
 
 --

@@ -25,7 +25,7 @@ Règle : ce qui AJOUTE s'applique avant le code ; ce qui RETIRE ou durcit après
 | 5     | `supabase/migrations/20261204130400_creation_commande_numero_en_transaction.sql`                                                                                                                                                                          | oui (nouveau paramètre à défaut ; un numéro fourni par l'ancien code reste utilisé)                                                                                                                                             |
 | 6     | Déploiement du code (cette PR)                                                                                                                                                                                                                            | -                                                                                                                                                                                                                               |
 | 7     | Réimprimer les QR de table. [DÉCISION] pas de période de transition : un QR sans jeton est refusé pour manger sur place (message "Ce QR doit être réimprimé par le restaurant. Appelez un serveur."), un bandeau le rappelle au propriétaire et au gérant | -                                                                                                                                                                                                                               |
-| 8     | `supabase/migrations-differees/A_DATER_creation_commande_total_verifie.sql`, à horodater et déplacer APRÈS que le code est servi                                                                                                                          | NON avec l'ancien code (total converti à part : écart d'une unité possible avec une remise en pourcentage)                                                                                                                      |
+| 8     | `supabase/migrations/20261204140000_creation_commande_total_verifie.sql`, appliquée APRÈS que le code a été servi (2026-12-04)                                                                                                                            | NON avec l'ancien code (total converti à part : écart d'une unité possible avec une remise en pourcentage)                                                                                                                      |
 
 Aucune étape ne s'applique en production depuis cette PR. Jamais `supabase db push`.
 Retour arrière : écrit en tête de chaque fichier, dans l'ordre inverse.
@@ -134,8 +134,8 @@ taxes + service`, le code calculant déjà le total depuis les parties mineures.
 
 ## 9. Tests
 
-pgTAP : `lot_commandes_encaissement`, `lot_commandes_qr_offert_creation` (qui applique
-la migration différée dans sa transaction, `supabase/tests/appliquer_total_verifie.sql`),
+pgTAP : `lot_commandes_encaissement`, `lot_commandes_qr_offert_creation` (qui rejoue
+la migration 20261204140000 comme toutes les autres),
 `lot_commandes_revue`, `numerotation_commandes` (journée de service, avant l'heure de
 début, autour de minuit UTC). Chaque règle a un témoin positif et un négatif. Vitest
 couvre routes, services, panier et file.

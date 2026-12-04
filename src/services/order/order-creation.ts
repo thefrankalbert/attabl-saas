@@ -99,7 +99,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
 
       // Les montants partent des PARTIES en unites mineures, et le total en est
       // la somme: la base refuse un total qui ne correspond pas aux lignes
-      // (migrations-differees/A_DATER_creation_commande_total_verifie.sql, meme
+      // (migrations/20261204140000_creation_commande_total_verifie.sql, meme
       // formule). Convertir le total majeur a part
       // pouvait s'ecarter d'une unite (remise en pourcentage arrondie).
       const amounts = minorOrderAmounts(itemsJson, input, currency);

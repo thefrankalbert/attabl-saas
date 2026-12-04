@@ -436,7 +436,7 @@ insert into public.tables (id, zone_id, tenant_id, table_number, display_name) v
 set local role service_role;
 set local "request.jwt.claims" = '{"role":"service_role"}';
 -- Total 0 sans ligne : la creation verifie le total contre les lignes
--- (migration differee A_DATER_creation_commande_total_verifie). Ce test ne
+-- (migration 20261204140000_creation_commande_total_verifie). Ce test ne
 -- porte que sur la table retrouvee.
 select set_config('b2b1.qr1', public.create_order_with_items(
   p_tenant_id => 'b2b10000-0000-4000-8000-000000000001', p_order_number => 'B2B1-QR1', p_total => 0,
