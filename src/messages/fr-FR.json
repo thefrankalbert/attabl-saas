@@ -3500,7 +3500,8 @@
     "logoutForceExplain": "Si vous vous déconnectez maintenant, ces commandes ne sont pas perdues : elles restent sur cette tablette et repartiront quand vous vous reconnecterez ici. Personne d'autre ne peut les envoyer à votre place.",
     "logoutStay": "Rester connecté",
     "logoutForce": "Se déconnecter quand même",
-    "navMySales": "Mes ventes"
+    "navMySales": "Mes ventes",
+    "navCashRegister": "Caisse"
   },
   "kitchen": {
     "title": "Cuisine (KDS)",
@@ -3736,7 +3737,10 @@
     "durationHours": "{count, plural, one {# heure} other {# heures}}",
     "durationDays": "{count, plural, one {# jour} other {# jours}}",
     "invitationExpired": "Invitation expirée",
-    "limitBannerCta": "Voir les plans"
+    "limitBannerCta": "Voir les plans",
+    "clearValidationCode": "Effacer le code de validation",
+    "validationCodeCleared": "Code effacé. La personne peut en choisir un nouveau.",
+    "validationCodeNone": "Cette personne n'avait pas de code."
   },
   "reports": {
     "advanced": {
@@ -3970,8 +3974,8 @@
       "billing_manage": "Abonnement ATTABL"
     },
     "limited": {
-      "code": "bientôt, avec un code responsable",
-      "merchantQr": "bientôt, par QR marchand",
+      "code": "avec le code d'un responsable",
+      "merchantQr": "mobile money seulement",
       "invoices": "factures seulement",
       "removed": "retiré"
     },
@@ -3985,11 +3989,10 @@
       "settings": "Réglages"
     },
     "ownerOnlyHint": "Seul le propriétaire du restaurant règle les droits.",
-    "comingSoon": "à venir",
     "note": {
-      "orders_cancel": "Pour l'instant, annuler une commande non réglée suit le droit Encaisser.",
-      "orders_discount": "Gère les codes promo. À la caisse, appliquer un code suit le droit Encaisser.",
-      "orders_refund": "Pour l'instant, rembourser demande aussi Encaisser, Annuler et Faire une remise."
+      "orders_cancel": "Au niveau limité, annuler se fait avec le code d'un responsable.",
+      "orders_discount": "Au niveau limité, offrir ou appliquer un coupon à la caisse se fait avec le code d'un responsable.",
+      "orders_refund": "Au niveau limité, rembourser se fait avec le code d'un responsable."
     }
   },
   "coupons": {
@@ -5608,7 +5611,22 @@
     "more": "de plus",
     "showing": "{from}-{to} sur {total}",
     "loadError": "Erreur lors du chargement du journal",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "validatedBy": "Validé par {name}",
+    "action_manager_override_granted": "Code accepté",
+    "action_manager_override_used": "Geste validé",
+    "action_manager_code_failed": "Code refusé",
+    "action_manager_code_locked": "Code bloqué",
+    "action_manager_code_set": "Code défini",
+    "action_manager_code_cleared": "Code effacé",
+    "action_cash_session_opened": "Caisse ouverte",
+    "action_cash_counted": "Caisse comptée",
+    "action_cash_recount_requested": "Nouveau comptage",
+    "action_cash_session_closed": "Caisse clôturée",
+    "action_cash_float_changed": "Fond de caisse",
+    "entity_cash_session": "Caisse",
+    "entity_admin_user": "Membre",
+    "entity_tenant": "Restaurant"
   },
   "invoices": {
     "title": "Historique des factures",
@@ -6150,5 +6168,88 @@
     "byMethodTitle": "Encaissé par moyen de paiement",
     "nothingCollected": "Aucun encaissement sur cette période.",
     "paymentsCount": "{count, plural, one {# paiement} other {# paiements}}"
+  },
+  "managerCode": {
+    "title": "Validation d'un responsable",
+    "description": "Pour {act}, un responsable présent tape son code. Il vaut pour ce geste seulement, pendant 2 minutes.",
+    "act_cancel": "annuler cette commande",
+    "act_discount": "offrir ou appliquer cette remise",
+    "act_refund": "rembourser ce montant",
+    "approverLabel": "Qui valide ?",
+    "approverPlaceholder": "Choisir le responsable",
+    "loadingApprovers": "Chargement des responsables...",
+    "noApprover": "Aucun responsable n'a encore de code. Le gérant le crée dans Caisse.",
+    "codeLabel": "Son code (6 chiffres)",
+    "codeFormat": "Le code fait 6 chiffres.",
+    "chooseApprover": "Choisissez le responsable.",
+    "validate": "Valider",
+    "cancel": "Annuler",
+    "offline": "Il faut du réseau pour la validation d'un responsable. Réessayez quand la connexion revient.",
+    "networkError": "La validation n'a pas pu partir. Vérifiez la connexion.",
+    "refusal_code_faux": "Code incorrect.",
+    "refusal_employe_bloque": "Trop d'essais. Réessayez dans 15 minutes.",
+    "refusal_code_bloque": "Ce code est bloqué 15 minutes après trop d'erreurs. Demandez à un autre responsable.",
+    "refusal_code_absent": "Ce responsable n'a pas encore de code."
+  },
+  "cashRegister": {
+    "title": "Caisse",
+    "loading": "Chargement...",
+    "loadError": "La caisse ne s'affiche pas. Rechargez la page.",
+    "myCashTitle": "Ma caisse",
+    "myCashDesc": "Ouvrez la caisse le matin, comptez-la le soir. Vous ne voyez pas le montant attendu : comptez ce qu'il y a vraiment.",
+    "defaultFloat": "Fond de caisse : {amount}",
+    "todayFloatLabel": "Fond du jour (laisser vide pour le fond habituel)",
+    "todayFloatPlaceholder": "Montant",
+    "openButton": "Ouvrir la caisse",
+    "opened": "Caisse ouverte.",
+    "openError": "La caisse n'a pas pu s'ouvrir",
+    "openedBy": "Ouverte par {name} à {time}",
+    "openingFloat": "Fond de départ : {amount}",
+    "countLabel": "Ce que vous comptez dans le tiroir",
+    "countPlaceholder": "Montant compté",
+    "countHelp": "Une seule déclaration. Pour recompter, demandez au gérant.",
+    "countButton": "Envoyer mon comptage",
+    "countSent": "Comptage envoyé. Le gérant clôture la caisse.",
+    "countError": "Le comptage n'est pas parti",
+    "countOffline": "Pas de réseau : le comptage attend la connexion.",
+    "countPending": "{count} vente(s) attendent encore le réseau. Comptez quand elles sont parties, sinon elles tomberaient dans la caisse de demain.",
+    "alreadyCounted": "Comptage envoyé. Le gérant clôture la caisse ou demande un nouveau comptage.",
+    "managerTitle": "Clôture (gérant)",
+    "managerDesc": "L'écart compare le comptage au fond plus les espèces encaissées, moins les remboursements en espèces.",
+    "mobileMoneyReminder": "Chaque jour, comparez les paiements mobile money avec le relevé de votre compte marchand. ATTABL note le moyen déclaré, pas l'arrivée de l'argent.",
+    "expected": "Attendu",
+    "counted": "Compté",
+    "variance": "Écart",
+    "notCountedYet": "pas encore",
+    "cashAfterCount": "{amount} en espèces sont arrivés après le comptage (ventes envoyées en retard). Ils ne sont pas dans l'attendu.",
+    "recountLabel": "Demander un nouveau comptage",
+    "recountPlaceholder": "Pourquoi ? (ex : billets mal comptés)",
+    "recountButton": "Faire recompter",
+    "recountRequested": "Nouveau comptage demandé.",
+    "closeAmountLabel": "Pas encore comptée : saisissez ce que vous comptez",
+    "closeNoteLabel": "Note de clôture (facultatif)",
+    "closeButton": "Clôturer la caisse",
+    "closed": "Caisse clôturée.",
+    "actionError": "Le geste n'a pas abouti",
+    "defaultFloatLabel": "Fond de caisse habituel",
+    "defaultFloatSave": "Enregistrer le fond",
+    "defaultFloatSaved": "Fond de caisse enregistré.",
+    "historyTitle": "Dernières caisses",
+    "historyEmpty": "Aucune caisse pour le moment.",
+    "historyPeople": "Ouverte par {opened}, comptée par {counted}, clôturée par {closed}",
+    "status_open": "ouverte",
+    "status_counted": "comptée",
+    "status_closed": "clôturée",
+    "codeTitle": "Mon code de validation",
+    "codeDefined": "Votre code est enregistré. Vous pouvez le changer ici.",
+    "codeUndefined": "Choisissez 6 chiffres. Vous les taperez sur l'appareil d'un employé pour valider une annulation, un offert, un remboursement ou un coupon.",
+    "codeNew": "Nouveau code",
+    "codeConfirm": "Retapez le code",
+    "codeHelp": "Évitez 123456 ou 111111 : ils sont refusés. Ne le donnez à personne.",
+    "codeMismatch": "Les deux codes ne sont pas les mêmes.",
+    "codeSave": "Enregistrer mon code",
+    "codeChange": "Changer mon code",
+    "codeSaved": "Code enregistré.",
+    "codeError": "Le code n'a pas été enregistré"
   }
 }

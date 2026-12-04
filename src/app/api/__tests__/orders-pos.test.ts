@@ -60,10 +60,16 @@ vi.mock('@/services/order.service', () => ({
   })),
 }));
 
+const { mockValidateCoupon, mockClaimUsage, mockMemberRpc } = vi.hoisted(() => ({
+  mockValidateCoupon: vi.fn(),
+  mockClaimUsage: vi.fn(),
+  // Client Supabase DE L'EMPLOYE (lot 3 : consommation de l'autorisation).
+  mockMemberRpc: vi.fn(),
+}));
 vi.mock('@/services/coupon.service', () => ({
   createCouponService: vi.fn(() => ({
-    validateCoupon: vi.fn(),
-    claimUsage: vi.fn(),
+    validateCoupon: mockValidateCoupon,
+    claimUsage: mockClaimUsage,
     unclaimUsage: vi.fn(),
     recordRedemption: vi.fn(),
   })),
@@ -154,6 +160,7 @@ function asPostes(postes: Poste[]): void {
     isOwner: false,
     levels: getEffectiveLevels({ postes }),
     adminUserId: 'server-1',
+    supabase: { rpc: mockMemberRpc },
   });
 }
 interface MockTenantRow {
@@ -523,6 +530,34 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       asPostes(['cashier']);
     });
 
+    // Lot 3 (F.4) : le serveur encaisse le mobile money declare, jamais les
+    // especes ni la carte.
+    it('laisse le serveur encaisser en Orange Money', async () => {
+      asPostes(['waiter']);
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const response = await POST(
+        createMockRequest({ ...validPosBody(), payment_method: 'orange_money' }),
+      );
+      expect(response.status).toBe(200);
+      expect(mockRpc).toHaveBeenCalledWith('record_tender', expect.anything());
+    });
+
+    it('refuse la carte au serveur', async () => {
+      asPostes(['waiter']);
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'card' }));
+      expect(response.status).toBe(403);
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+    });
+
+    it('refuse un encaissement du chef (aucun droit), sans rien creer', async () => {
+      asPostes(['chef']);
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'wave' }));
+      expect(response.status).toBe(403);
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+    });
+
     it('refuse un encaissement du serveur, sans rien creer', async () => {
       asPostes(['waiter']);
 
@@ -545,13 +580,66 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });
 
-    it('refuse un coupon du serveur: une remise est un geste d argent', async () => {
+    it('refuse un coupon du serveur sans la validation d un responsable', async () => {
       asPostes(['waiter']);
 
       const { POST } = await import('@/app/api/orders/pos/route');
       const response = await POST(createMockRequest({ ...validPosBody(), coupon_code: 'PROMO10' }));
 
       expect(response.status).toBe(403);
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+      expect(mockMemberRpc).not.toHaveBeenCalled();
+    });
+
+    // Lot 3 : coupon d'un poste borne. L'autorisation est consommee avec le
+    // client DE L'EMPLOYE, pour CE coupon, AVANT la reservation du coupon.
+    it('coupon du caissier avec autorisation : consommee avant la reservation', async () => {
+      const AUT = '77777777-7777-4777-a777-777777777777';
+      mockValidateCoupon.mockResolvedValueOnce({
+        valid: true,
+        discountAmount: 100,
+        coupon: { id: 'cpn-1' },
+      });
+      mockClaimUsage.mockResolvedValueOnce(true);
+      mockMemberRpc.mockResolvedValueOnce({ data: null, error: null });
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const response = await POST(
+        createMockRequest({
+          ...validPosBody(),
+          coupon_code: 'PROMO10',
+          discount_autorisation: AUT,
+        }),
+      );
+      expect(response.status).toBe(200);
+      expect(mockMemberRpc).toHaveBeenCalledWith(
+        'utiliser_autorisation',
+        expect.objectContaining({ p_autorisation: AUT, p_acte: 'discount', p_coupon_id: 'cpn-1' }),
+      );
+      expect(mockMemberRpc.mock.invocationCallOrder[0]).toBeLessThan(
+        mockClaimUsage.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('coupon du caissier avec une autorisation refusee : 403, coupon non reserve', async () => {
+      mockValidateCoupon.mockResolvedValueOnce({
+        valid: true,
+        discountAmount: 100,
+        coupon: { id: 'cpn-1' },
+      });
+      mockMemberRpc.mockResolvedValueOnce({
+        data: null,
+        error: { code: '42501', hint: 'autorisation_invalide' },
+      });
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const response = await POST(
+        createMockRequest({
+          ...validPosBody(),
+          coupon_code: 'PROMO10',
+          discount_autorisation: '77777777-7777-4777-a777-777777777777',
+        }),
+      );
+      expect(response.status).toBe(403);
+      expect(mockClaimUsage).not.toHaveBeenCalled();
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });
 

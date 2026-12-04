@@ -26,10 +26,9 @@ export const PERMISSION_CATEGORIES: { key: string; permissions: PermissionCode[]
 
 /**
  * Sens du niveau borne (`limited`) de chaque droit qui peut l'etre, en cle
- * i18n sous `permissions.limited`. Affiche en texte a cote du droit. Les
- * textes disent ce qui est VRAI aujourd'hui : le code d'un responsable et la
- * limite au QR marchand arrivent au lot 3, donc `code` et `merchantQr`
- * s'affichent "bientot" ; seul `invoices` (factures) ouvre deja quelque chose.
+ * i18n sous `permissions.limited`. Affiche en texte a cote du droit. Lot 3 :
+ * `code` = le geste se fait avec le code d'un responsable ; `merchantQr` =
+ * encaisser le mobile money declare seulement ; `invoices` = factures.
  */
 export const LIMITED_HINT_KEYS: Partial<
   Record<PermissionCode, 'code' | 'merchantQr' | 'invoices'>
@@ -45,20 +44,9 @@ export const LIMITED_HINT_KEYS: Partial<
 export const permissionLabelKey = (perm: PermissionCode): string => perm.replace('.', '_');
 
 /**
- * Droits du catalogue que RIEN ne consomme encore (cloture et comptage de
- * caisse : lot 3). Leur
- * interrupteur est inactif et porte la mention "a venir", pour que le
- * proprietaire ne croie pas regler quelque chose. Un test interdit qu'un code
- * de cette liste soit lu ailleurs dans `src` : le jour ou il sert, il en sort.
- */
-export const COMING_SOON_PERMISSIONS: readonly PermissionCode[] = ['cash.close', 'cash.count'];
-
-/**
- * Droits dont l'effet d'aujourd'hui demande une phrase (`permissions.note.<cle>`).
- * Annuler et rembourser ne comptent pour l'instant qu'avec les trois autres
- * droits d'argent, et l'annulation d'une commande non reglee suit "Encaisser"
- * (decision G.b.2) : sans cette phrase, couper "Annuler" semblait retirer
- * l'annulation au caissier.
+ * Droits dont l'effet demande une phrase (`permissions.note.<cle>`). Lot 3 :
+ * au niveau borne, annuler, faire une remise et rembourser se font avec le code
+ * d'un responsable.
  */
 export const PERMISSIONS_WITH_NOTE: readonly PermissionCode[] = [
   'orders.cancel',

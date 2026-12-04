@@ -101,7 +101,7 @@ vi.mock('@/lib/supabase/server', () => ({
 import { actionDeleteOrders } from '@/app/actions/orders';
 import { TenantLockedError } from '@/lib/billing/assert-tenant-serving';
 
-describe('actionDeleteOrders: supprimer exige l autorite d argent', () => {
+describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     ledger.member = { postes: ['manager'], permission_overrides: null };
@@ -122,46 +122,43 @@ describe('actionDeleteOrders: supprimer exige l autorite d argent', () => {
     expect(mockDelete).not.toHaveBeenCalledWith('order_items', expect.anything());
   });
 
-  it('caissier par defaut: refuse, rien n est supprime (temoin: le gerant passe)', async () => {
+  it('caissier par defaut (Annuler borne): refuse, rien n est supprime (temoin: le gerant passe)', async () => {
     ledger.member = { postes: ['cashier'], permission_overrides: null };
     const res = await actionDeleteOrders([ORDER_ID]);
-    expect(res.error).toMatch(/autorite d'argent/);
+    expect(res.error).toMatch(/Annuler en entier/);
     expect(res.success).toBeUndefined();
     expect(mockDelete).not.toHaveBeenCalled();
   });
 
-  // Caissier : orders.pay en entier, les trois autres limited. Un seul des
-  // trois droits manquants ne suffit pas, il faut les quatre ensemble.
-  it.each(['orders.refund', 'orders.cancel', 'orders.discount'])(
+  // Jamais par code : Remise ou Rembourser en entier n'ouvrent pas la suppression.
+  it.each(['orders.refund', 'orders.discount'])(
     'caissier avec %s seul en plus: refuse, rien n est supprime',
     async (code) => {
       ledger.member = { postes: ['cashier'], permission_overrides: { [code]: true } };
       const res = await actionDeleteOrders([ORDER_ID]);
-      expect(res.error).toMatch(/autorite d'argent/);
+      expect(res.error).toMatch(/Annuler en entier/);
       expect(mockDelete).not.toHaveBeenCalled();
     },
   );
 
-  it('caissier avec les quatre droits: supprime (meme requete que les cas refuses)', async () => {
-    ledger.member = {
-      postes: ['cashier'],
-      permission_overrides: {
-        'orders.pay': true,
-        'orders.refund': true,
-        'orders.cancel': true,
-        'orders.discount': true,
-      },
-    };
+  it('caissier avec Annuler en entier: supprime (plus besoin des quatre droits)', async () => {
+    ledger.member = { postes: ['cashier'], permission_overrides: { 'orders.cancel': true } };
     const res = await actionDeleteOrders([ORDER_ID]);
     expect(res.success).toBe(true);
     expect(mockDelete).toHaveBeenCalledWith('orders', { count: 'exact' });
   });
 
-  it('gerant a qui le proprietaire retire orders.refund: refuse', async () => {
+  it('gerant a qui le proprietaire retire orders.cancel: refuse', async () => {
+    ledger.member = { postes: ['manager'], permission_overrides: { 'orders.cancel': false } };
+    const res = await actionDeleteOrders([ORDER_ID]);
+    expect(res.error).toMatch(/Annuler en entier/);
+    expect(mockDelete).not.toHaveBeenCalled();
+  });
+
+  it('temoin: gerant a qui l on retire orders.refund supprime encore', async () => {
     ledger.member = { postes: ['manager'], permission_overrides: { 'orders.refund': false } };
     const res = await actionDeleteOrders([ORDER_ID]);
-    expect(res.error).toMatch(/autorite d'argent/);
-    expect(mockDelete).not.toHaveBeenCalled();
+    expect(res.success).toBe(true);
   });
 
   // Second contre-audit: un paiement arrive entre la verification du registre

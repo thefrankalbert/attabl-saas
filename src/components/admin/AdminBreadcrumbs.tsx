@@ -37,6 +37,7 @@ const SEGMENT_LABEL_MAP: Record<string, string> = {
   'stock-history': 'navStockHistory',
   'stock-losses': 'navStockLosses',
   'my-sales': 'navMySales',
+  'cash-register': 'navCashRegister',
   counts: 'navStockCounts',
   'qr-codes': 'navQrCodes',
   ads: 'navAds',

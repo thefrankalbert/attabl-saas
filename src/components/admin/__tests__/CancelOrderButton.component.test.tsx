@@ -17,16 +17,51 @@ const { mockUpdateStatus, mockToast } = vi.hoisted(() => ({
 vi.mock('@/app/actions/orders', () => ({ actionUpdateOrderStatus: mockUpdateStatus }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
 
+// Lot 3 : le bouton lit les droits du membre. `levels` est modifiable par test.
+const { perms, mockAskOverride } = vi.hoisted(() => ({
+  perms: {
+    levels: {} as Record<string, 'full' | 'limited' | null>,
+  },
+  mockAskOverride: vi.fn(),
+}));
+vi.mock('@/hooks/usePermissions', () => ({
+  usePermissions: () => ({
+    levels: perms.levels,
+    can: (req: unknown) =>
+      Array.isArray(req)
+        ? req.every((c: string) => perms.levels[c] === 'full')
+        : typeof req === 'string'
+          ? perms.levels[req] === 'full'
+          : false,
+  }),
+}));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: mockAskOverride, overrideDialog: null }),
+}));
+
+const MANAGER = {
+  'orders.pay': 'full',
+  'orders.refund': 'full',
+  'orders.cancel': 'full',
+  'orders.discount': 'full',
+} as const;
+const CASHIER = {
+  'orders.pay': 'full',
+  'orders.refund': 'limited',
+  'orders.cancel': 'limited',
+  'orders.discount': 'limited',
+} as const;
+
 import { CancelOrderButton } from '../order-details/CancelOrderButton';
 
 type Overrides = Partial<Pick<Order, 'status' | 'payment_status'>>;
 
 function renderButton(
   overrides: Overrides,
-  canPay = true,
+  levels: Record<string, 'full' | 'limited' | null> = { ...MANAGER },
   onCancelled = vi.fn(),
-  canManageMoney = true,
 ) {
+  perms.levels = levels;
   const order = {
     id: 'o1',
     tenant_id: 't1',
@@ -36,12 +71,7 @@ function renderButton(
   } as unknown as Order;
   render(
     <NextIntlClientProvider locale="fr-FR" messages={messages}>
-      <CancelOrderButton
-        order={order}
-        canPay={canPay}
-        canManageMoney={canManageMoney}
-        onCancelled={onCancelled}
-      />
+      <CancelOrderButton order={order} onCancelled={onCancelled} />
     </NextIntlClientProvider>,
   );
   return onCancelled;
@@ -77,33 +107,67 @@ describe('CancelOrderButton', () => {
     expect(cancelButton()).toBeNull();
   });
 
-  it('absent sans le droit orders.pay', () => {
-    renderButton({}, false);
+  it('absent sans le droit Annuler (chef)', () => {
+    renderButton({}, { 'orders.cancel': null });
     expect(cancelButton()).toBeNull();
   });
 
-  // Quatrieme contre-audit: la base refuse au caissier (orders.pay sans
-  // autorite sur l'argent) l'annulation d'une commande remboursee ou offerte.
+  // Quatrieme contre-audit, puis lot 3 : la base refuse au caissier une
+  // commande remboursee ou offerte (autorite argent) et un acompte (Rembourser).
   it.each(['refunded', 'comp', 'partial'] as const)(
     'caissier (sans autorite sur l argent) + %s: absent',
     (payment_status) => {
-      renderButton({ payment_status }, true, vi.fn(), false);
+      renderButton({ payment_status }, { ...CASHIER });
       expect(cancelButton()).toBeNull();
     },
   );
 
-  it('caissier + acompte: le bouton reste pour une commande impayee', () => {
-    renderButton({ payment_status: 'pending' }, true, vi.fn(), false);
+  it('caissier + commande impayee: le bouton reste (avec le code)', () => {
+    renderButton({ payment_status: 'pending' }, { ...CASHIER });
     expect(cancelButton()).toBeInTheDocument();
   });
 
   it.each(['refunded', 'comp', 'partial'] as const)(
     'gerant (autorite sur l argent) + %s: present',
     (payment_status) => {
-      renderButton({ payment_status }, true, vi.fn(), true);
+      renderButton({ payment_status });
       expect(cancelButton()).toBeInTheDocument();
     },
   );
+
+  it('caissier : le code du responsable est demande, puis l autorisation va a l action', async () => {
+    mockAskOverride.mockResolvedValue('aut-1');
+    mockUpdateStatus.mockResolvedValue({ success: true });
+    const onCancelled = renderButton({ payment_status: 'pending' }, { ...CASHIER });
+    fireEvent.click(cancelButton() as HTMLElement);
+    const confirm = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      Array.from(confirm.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Annuler la commande',
+      ) as HTMLElement,
+    );
+    await waitFor(() =>
+      expect(mockAskOverride).toHaveBeenCalledWith({ act: 'cancel', orderId: 'o1' }),
+    );
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith('t1', 'o1', 'cancelled', 'aut-1'),
+    );
+    await waitFor(() => expect(onCancelled).toHaveBeenCalled());
+  });
+
+  it('caissier qui renonce au code : rien n est envoye', async () => {
+    mockAskOverride.mockResolvedValue(null);
+    renderButton({ payment_status: 'pending' }, { ...CASHIER });
+    fireEvent.click(cancelButton() as HTMLElement);
+    const confirm = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      Array.from(confirm.querySelectorAll('button')).find(
+        (b) => b.textContent?.trim() === 'Annuler la commande',
+      ) as HTMLElement,
+    );
+    await waitFor(() => expect(mockAskOverride).toHaveBeenCalled());
+    expect(mockUpdateStatus).not.toHaveBeenCalled();
+  });
 
   it('demande confirmation, puis appelle l action existante et rafraichit', async () => {
     mockUpdateStatus.mockResolvedValue({ success: true });
@@ -117,7 +181,9 @@ describe('CancelOrderButton', () => {
         (b) => b.textContent?.trim() === 'Annuler la commande',
       ) as HTMLElement,
     );
-    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledWith('t1', 'o1', 'cancelled'));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith('t1', 'o1', 'cancelled', undefined),
+    );
     await waitFor(() => expect(onCancelled).toHaveBeenCalled());
     expect(mockToast).toHaveBeenCalledWith({ title: 'Commande annulée' });
   });

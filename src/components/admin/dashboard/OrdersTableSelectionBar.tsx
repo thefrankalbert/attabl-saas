@@ -24,9 +24,10 @@ export function OrdersTableSelectionBar({
   onExport,
 }: OrdersTableSelectionBarProps) {
   const t = useTranslations('admin');
-  // Annuler une commande annule une note impayee: `orders.pay` cote serveur,
-  // que le serveur et le chef n'ont pas (decision du 2026-11-09).
-  const canCancel = usePermissions().can('orders.pay');
+  // Lot 3 : l'annulation groupee reste au droit "Annuler" EN ENTIER. Le niveau
+  // borne annule une commande a la fois, depuis sa fiche, avec le code d'un
+  // responsable (une autorisation vaut pour UNE commande).
+  const canCancel = usePermissions().can('orders.cancel');
 
   return (
     <div className="mb-3 flex items-center gap-3 rounded-[0.625rem] border border-[var(--ring)] bg-[var(--accent)] px-3 py-[7px]">

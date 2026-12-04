@@ -39,8 +39,15 @@ describe('AdminBottomNav - permissions effectives', () => {
     expect(screen.getByText('navPos')).toBeInTheDocument();
   });
 
-  it('caissier sans reports.own: pas d Analyse (aucune page ouverte)', () => {
+  // Lot 3 : la Caisse (compter) est rangee dans Analyse : le caissier sans
+  // reports.own garde ce groupe ; sans compter ni reports.own, plus rien.
+  it('caissier sans reports.own: Analyse reste (la Caisse)', () => {
     renderNav('cashier', { 'reports.own': false });
+    expect(screen.getByText('groupAnalyse')).toBeInTheDocument();
+  });
+
+  it('caissier sans reports.own ni cash.count: pas d Analyse (aucune page ouverte)', () => {
+    renderNav('cashier', { 'reports.own': false, 'cash.count': false });
     expect(screen.queryByText('groupAnalyse')).toBeNull();
   });
 

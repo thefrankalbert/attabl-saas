@@ -180,12 +180,7 @@ export function OrderActionsPanel({
       {/* Annuler depuis la fiche: seul chemin pour une commande ancienne (une
           commande d'ardoise remboursee, par exemple). Masque si l'annulation
           n'est pas permise. */}
-      <CancelOrderButton
-        order={order}
-        canPay={canPay}
-        canManageMoney={canComp}
-        onCancelled={onUpdate}
-      />
+      <CancelOrderButton order={order} onCancelled={onUpdate} />
     </div>
   );
 }

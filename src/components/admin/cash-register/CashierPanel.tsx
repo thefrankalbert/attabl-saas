@@ -1,0 +1,187 @@
+'use client';
+
+import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
+import { Loader2, Lock, WifiOff } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import { actionDeclareCount, actionOpenCash } from '@/app/actions/cash-session';
+import { cashKeys, useMyCash } from '@/hooks/queries/useCashRegister';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { useOrderOutbox } from '@/hooks/useOrderOutbox';
+import { formatCurrencyMinor, toMinorUnits } from '@/lib/utils/money';
+import type { CurrencyCode } from '@/types/admin.types';
+
+interface CashierPanelProps {
+  tenantId: string;
+  currency: CurrencyCode;
+  /** Gerant : peut changer le fond du jour a l'ouverture. */
+  canClose: boolean;
+}
+
+const parseMajor = (raw: string): number | null => {
+  const n = Number(raw.replace(',', '.'));
+  return raw.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+/**
+ * Ouvrir la caisse et declarer le comptage, A L'AVEUGLE : aucun attendu ni
+ * ecart n'est affiche (la base ne les rend pas au caissier). Une seule
+ * declaration ; un nouveau comptage se demande au gerant. Hors ligne, ou si
+ * des ventes attendent encore d'etre envoyees, le comptage est bloque : elles
+ * compteraient sinon dans la caisse suivante.
+ */
+export default function CashierPanel({ tenantId, currency, canClose }: CashierPanelProps) {
+  const t = useTranslations('cashRegister');
+  const locale = useLocale();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: view, isLoading, error } = useMyCash(tenantId, true);
+  const { isOnline } = useNetworkStatus();
+  const { pending } = useOrderOutbox();
+  const [float, setFloat] = useState('');
+  const [counted, setCounted] = useState('');
+  const [busy, setBusy] = useState(false);
+  const fmt = (minor: number) => formatCurrencyMinor(minor, currency);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: cashKeys.all(tenantId) });
+
+  const open = async () => {
+    const major = float.trim() === '' ? null : parseMajor(float);
+    if (float.trim() !== '' && major === null) return;
+    setBusy(true);
+    const res = await actionOpenCash(
+      tenantId,
+      major === null ? undefined : toMinorUnits(major, currency),
+    );
+    setBusy(false);
+    if (!res.success) {
+      toast({ title: t('openError'), description: res.error, variant: 'destructive' });
+      return;
+    }
+    setFloat('');
+    toast({ title: t('opened') });
+    await refresh();
+  };
+
+  const declare = async () => {
+    const major = parseMajor(counted);
+    if (major === null || !view?.session) return;
+    setBusy(true);
+    const res = await actionDeclareCount(tenantId, view.session.id, toMinorUnits(major, currency));
+    setBusy(false);
+    if (!res.success) {
+      toast({ title: t('countError'), description: res.error, variant: 'destructive' });
+      return;
+    }
+    setCounted('');
+    toast({ title: t('countSent') });
+    await refresh();
+  };
+
+  const blocked = !isOnline || pending > 0;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{t('myCashTitle')}</CardTitle>
+        <CardDescription>{t('myCashDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {error ? (
+          <p className="text-sm text-status-error">{t('loadError')}</p>
+        ) : isLoading || !view ? (
+          <p className="text-sm text-app-text-muted">{t('loading')}</p>
+        ) : !view.session ? (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void open();
+            }}
+          >
+            <p className="text-sm text-app-text">
+              {t('defaultFloat', { amount: fmt(view.defaultFloat) })}
+            </p>
+            {canClose && (
+              <div className="space-y-1.5">
+                <Label htmlFor="cash-open-float">{t('todayFloatLabel')}</Label>
+                <Input
+                  id="cash-open-float"
+                  inputMode="decimal"
+                  value={float}
+                  onChange={(e) => setFloat(e.target.value)}
+                  placeholder={t('todayFloatPlaceholder')}
+                />
+              </div>
+            )}
+            <Button type="submit" className="min-h-[44px] w-full sm:w-auto" disabled={busy}>
+              {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {t('openButton')}
+            </Button>
+          </form>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-app-text">
+              {t('openedBy', {
+                name: view.session.openedByName,
+                time: new Date(view.session.openedAt).toLocaleTimeString(locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+              })}
+            </p>
+            <p className="text-sm text-app-text-secondary">
+              {t('openingFloat', { amount: fmt(view.session.openingFloat) })}
+            </p>
+            {view.session.counted ? (
+              <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                {t('alreadyCounted')}
+              </p>
+            ) : (
+              <form
+                className="space-y-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void declare();
+                }}
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor="cash-count">{t('countLabel')}</Label>
+                  <Input
+                    id="cash-count"
+                    inputMode="decimal"
+                    value={counted}
+                    onChange={(e) => setCounted(e.target.value)}
+                    placeholder={t('countPlaceholder')}
+                    disabled={blocked}
+                  />
+                  <p className="text-xs text-app-text-secondary">{t('countHelp')}</p>
+                </div>
+                {blocked && (
+                  <p role="status" className="flex items-start gap-2 text-sm text-[var(--warning)]">
+                    <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    {!isOnline ? t('countOffline') : t('countPending', { count: pending })}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="min-h-[44px] w-full sm:w-auto"
+                  disabled={busy || blocked || parseMajor(counted) === null}
+                >
+                  {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+                  {t('countButton')}
+                </Button>
+              </form>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

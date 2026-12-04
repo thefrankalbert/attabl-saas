@@ -3500,7 +3500,8 @@
     "logoutForceExplain": "If you sign out now, these orders are not lost: they stay on this tablet and will be sent when you sign back in here. Nobody else can send them for you.",
     "logoutStay": "Stay signed in",
     "logoutForce": "Sign out anyway",
-    "navMySales": "My sales"
+    "navMySales": "My sales",
+    "navCashRegister": "Cash register"
   },
   "kitchen": {
     "title": "Kitchen (KDS)",
@@ -3736,7 +3737,10 @@
     "durationHours": "{count, plural, one {# hour} other {# hours}}",
     "durationDays": "{count, plural, one {# day} other {# days}}",
     "invitationExpired": "Invitation expired",
-    "limitBannerCta": "See plans"
+    "limitBannerCta": "See plans",
+    "clearValidationCode": "Clear validation code",
+    "validationCodeCleared": "Code cleared. They can set a new one.",
+    "validationCodeNone": "This person had no code."
   },
   "reports": {
     "advanced": {
@@ -3970,8 +3974,8 @@
       "billing_manage": "ATTABL subscription"
     },
     "limited": {
-      "code": "soon, with a manager's code",
-      "merchantQr": "soon, by merchant QR",
+      "code": "with a manager's code",
+      "merchantQr": "mobile money only",
       "invoices": "invoices only",
       "removed": "removed"
     },
@@ -3985,11 +3989,10 @@
       "settings": "Settings"
     },
     "ownerOnlyHint": "Only the restaurant owner sets rights.",
-    "comingSoon": "coming soon",
     "note": {
-      "orders_cancel": "For now, cancelling an unpaid order follows the Take payment right.",
-      "orders_discount": "Manages promo codes. At the till, applying a code follows the Take payment right.",
-      "orders_refund": "For now, refunding also needs Take payment, Cancel an order and Give a discount."
+      "orders_cancel": "At the limited level, cancelling needs a manager's code.",
+      "orders_discount": "At the limited level, offering an order or applying a coupon at the till needs a manager's code.",
+      "orders_refund": "At the limited level, refunding needs a manager's code."
     }
   },
   "coupons": {
@@ -5608,7 +5611,22 @@
     "more": "more",
     "showing": "{from}-{to} of {total}",
     "loadError": "Error loading audit log",
-    "retry": "Retry"
+    "retry": "Retry",
+    "validatedBy": "Approved by {name}",
+    "action_manager_override_granted": "Code accepted",
+    "action_manager_override_used": "Action approved",
+    "action_manager_code_failed": "Code refused",
+    "action_manager_code_locked": "Code locked",
+    "action_manager_code_set": "Code set",
+    "action_manager_code_cleared": "Code cleared",
+    "action_cash_session_opened": "Cash opened",
+    "action_cash_counted": "Cash counted",
+    "action_cash_recount_requested": "Recount asked",
+    "action_cash_session_closed": "Cash closed",
+    "action_cash_float_changed": "Cash float",
+    "entity_cash_session": "Cash register",
+    "entity_admin_user": "Member",
+    "entity_tenant": "Restaurant"
   },
   "invoices": {
     "title": "Invoice History",
@@ -6150,5 +6168,88 @@
     "byMethodTitle": "Collected by payment method",
     "nothingCollected": "Nothing collected over this period.",
     "paymentsCount": "{count, plural, one {# payment} other {# payments}}"
+  },
+  "managerCode": {
+    "title": "Manager approval",
+    "description": "To {act}, a manager on site types their code. It is valid for this action only, for 2 minutes.",
+    "act_cancel": "cancel this order",
+    "act_discount": "offer or apply this discount",
+    "act_refund": "refund this amount",
+    "approverLabel": "Who approves?",
+    "approverPlaceholder": "Choose the manager",
+    "loadingApprovers": "Loading managers...",
+    "noApprover": "No manager has a code yet. The manager creates it in Cash register.",
+    "codeLabel": "Their code (6 digits)",
+    "codeFormat": "The code has 6 digits.",
+    "chooseApprover": "Choose the manager.",
+    "validate": "Approve",
+    "cancel": "Cancel",
+    "offline": "A manager approval needs a connection. Try again when you are back online.",
+    "networkError": "The approval could not be sent. Check the connection.",
+    "refusal_code_faux": "Wrong code.",
+    "refusal_employe_bloque": "Too many tries. Try again in 15 minutes.",
+    "refusal_code_bloque": "This code is locked for 15 minutes after too many errors. Ask another manager.",
+    "refusal_code_absent": "This manager has no code yet."
+  },
+  "cashRegister": {
+    "title": "Cash register",
+    "loading": "Loading...",
+    "loadError": "The cash register cannot be shown. Reload the page.",
+    "myCashTitle": "My cash drawer",
+    "myCashDesc": "Open the drawer in the morning, count it at night. You do not see the expected amount: count what is really there.",
+    "defaultFloat": "Opening float: {amount}",
+    "todayFloatLabel": "Today's float (leave empty for the usual float)",
+    "todayFloatPlaceholder": "Amount",
+    "openButton": "Open the drawer",
+    "opened": "Drawer opened.",
+    "openError": "The drawer could not be opened",
+    "openedBy": "Opened by {name} at {time}",
+    "openingFloat": "Starting float: {amount}",
+    "countLabel": "What you count in the drawer",
+    "countPlaceholder": "Counted amount",
+    "countHelp": "One count only. To count again, ask the manager.",
+    "countButton": "Send my count",
+    "countSent": "Count sent. The manager closes the drawer.",
+    "countError": "The count was not sent",
+    "countOffline": "No network: the count waits for the connection.",
+    "countPending": "{count} sale(s) are still waiting for the network. Count once they are sent, or they would land in tomorrow's drawer.",
+    "alreadyCounted": "Count sent. The manager closes the drawer or asks for a recount.",
+    "managerTitle": "Closing (manager)",
+    "managerDesc": "The variance compares the count with the float plus cash taken, minus cash refunds.",
+    "mobileMoneyReminder": "Every day, compare mobile money payments with your merchant account statement. ATTABL records the declared method, not the money arriving.",
+    "expected": "Expected",
+    "counted": "Counted",
+    "variance": "Variance",
+    "notCountedYet": "not yet",
+    "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). They are not in the expected amount.",
+    "recountLabel": "Ask for a recount",
+    "recountPlaceholder": "Why? (e.g. notes miscounted)",
+    "recountButton": "Ask for a recount",
+    "recountRequested": "Recount requested.",
+    "closeAmountLabel": "Not counted yet: type what you count",
+    "closeNoteLabel": "Closing note (optional)",
+    "closeButton": "Close the drawer",
+    "closed": "Drawer closed.",
+    "actionError": "The action did not go through",
+    "defaultFloatLabel": "Usual opening float",
+    "defaultFloatSave": "Save the float",
+    "defaultFloatSaved": "Opening float saved.",
+    "historyTitle": "Recent drawers",
+    "historyEmpty": "No drawer yet.",
+    "historyPeople": "Opened by {opened}, counted by {counted}, closed by {closed}",
+    "status_open": "open",
+    "status_counted": "counted",
+    "status_closed": "closed",
+    "codeTitle": "My approval code",
+    "codeDefined": "Your code is saved. You can change it here.",
+    "codeUndefined": "Choose 6 digits. You type them on a staff member's device to approve a cancellation, an offered order, a refund or a coupon.",
+    "codeNew": "New code",
+    "codeConfirm": "Type the code again",
+    "codeHelp": "Avoid 123456 or 111111: they are refused. Never share it.",
+    "codeMismatch": "The two codes do not match.",
+    "codeSave": "Save my code",
+    "codeChange": "Change my code",
+    "codeSaved": "Code saved.",
+    "codeError": "The code was not saved"
   }
 }

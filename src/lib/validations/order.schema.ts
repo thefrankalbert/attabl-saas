@@ -173,6 +173,9 @@ export const createPOSOrderSchema = z
     tip_amount: z.number().min(0).max(MAX_TIP_AMOUNT).optional(),
     notes: z.string().max(500).optional(),
     coupon_code: z.string().max(50).optional(),
+    // Lot 3 : autorisation d'un responsable pour un coupon applique par un poste
+    // dont "Remise" est borne (caissier, serveur). Consommee par la route.
+    discount_autorisation: z.string().uuid().optional(),
     items: z
       .array(posOrderItemSchema)
       .min(1, 'Cart cannot be empty')

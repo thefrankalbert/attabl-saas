@@ -39,3 +39,26 @@ export const ACTIVE_PAYMENT_METHOD_IDS = ALL_PAYMENT_METHOD_IDS.filter(
 
 /** Moyens attribues par defaut a un nouveau tenant. */
 export const DEFAULT_PAYMENT_METHODS: PaymentMethodId[] = [...ACTIVE_PAYMENT_METHOD_IDS];
+
+/**
+ * Moyens "compte marchand" (lot 3 des roles, decision F.4) : un poste qui n'a
+ * qu'un niveau borne d'"Encaisser" (le serveur) n'encaisse QUE ceux-ci, declares
+ * (Wave, Orange Money, MTN, Free). Especes et carte sont refusees par la base.
+ * MIROIR de `private.moyens_compte_marchand()` (migration 20261204150000) : un
+ * test compare les deux.
+ */
+export const MERCHANT_METHOD_IDS: readonly PaymentMethodId[] = [
+  'wave',
+  'orange_money',
+  'mtn_momo',
+  'free_money',
+];
+
+/** Vrai si le moyen arrive sur le compte marchand du restaurant. */
+export function isMerchantMethod(method: string): boolean {
+  return (MERCHANT_METHOD_IDS as readonly string[]).includes(method);
+}
+
+/** Message unique du refus d'un moyen hors compte marchand pour un poste borne. */
+export const MERCHANT_ONLY_MESSAGE =
+  'Votre poste encaisse seulement le mobile money (Wave, Orange Money, MTN, Free). Pour les especes ou la carte, appelez le caissier.';

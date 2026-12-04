@@ -10,7 +10,7 @@ import type { Order } from '@/types/admin.types';
 import type { OrderStatus } from '@/lib/design-tokens';
 import type { GetOrderStatusConfig } from './use-order-status-config';
 import { usePermissions } from '@/hooks/usePermissions';
-import { MONEY_PERMISSIONS, ORDERS_ADVANCE } from '@/lib/admin-roles';
+import { ORDERS_ADVANCE } from '@/lib/admin-roles';
 
 interface OrdersBulkActionBarProps {
   selectedIds: Set<string>;
@@ -34,10 +34,11 @@ export default function OrdersBulkActionBar({
   const tc = useTranslations('common');
   const { toast } = useToast();
   // Memes regles que le serveur ET la base: avancer = prendre ou suivre une
-  // commande; supprimer = l'autorite d'argent (actionDeleteOrders, RLS DELETE).
+  // commande; supprimer = "Annuler" en entier, jamais par code (lot 3, F.5 :
+  // actionDeleteOrders, RLS DELETE).
   const { can } = usePermissions();
   const canAdvance = can(ORDERS_ADVANCE);
-  const canDelete = can(MONEY_PERMISSIONS);
+  const canDelete = can('orders.cancel');
 
   return (
     <div

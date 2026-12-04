@@ -6,6 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels } from '@/lib/permissions';
 import type { Poste } from '@/types/permission.types';
+import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import POSClient from '../POSClient';
 
 // Decision du proprietaire (2026-11-09): le serveur prend les commandes a la
@@ -39,6 +40,9 @@ vi.mock('@/hooks/usePOSData', () => ({
     enableCoupons: true,
   }),
 }));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: vi.fn(), overrideDialog: null }),
+}));
 vi.mock('../RoleGuard', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -58,18 +62,33 @@ vi.mock('@/components/features/pos/POSCart', () => ({
   ),
 }));
 
-function renderAs(poste: Poste) {
+function renderAs(poste: Poste, methods: readonly string[] | null = null) {
   render(
     <PermissionsProvider postes={[poste]} levels={getEffectiveLevels({ postes: [poste] })}>
-      <POSClient tenantId="t1" />
+      <PaymentMethodsProvider methods={methods}>
+        <POSClient tenantId="t1" />
+      </PaymentMethodsProvider>
     </PermissionsProvider>,
   );
   return screen.getByTestId('cart');
 }
 
-describe('Caisse: argent et remises reserves a orders.pay', () => {
-  it('le serveur ne voit ni encaissement ni coupon', () => {
-    const cart = renderAs('waiter');
+// Lot 3 (F.4, F.5) : le serveur encaisse le mobile money declare seulement ;
+// un coupon (une remise) lui demande le code d'un responsable, en ligne.
+describe('Caisse: encaisser selon le niveau, coupon selon Remise', () => {
+  it('le serveur, restaurant sans mobile money : pas d encaissement', () => {
+    const cart = renderAs('waiter', ['cash', 'card']);
+    expect(cart).toHaveAttribute('data-checkout', 'false');
+  });
+
+  it('le serveur, mobile money active : encaissement et coupon (avec le code)', () => {
+    const cart = renderAs('waiter', ['cash', 'wave']);
+    expect(cart).toHaveAttribute('data-checkout', 'true');
+    expect(cart).toHaveAttribute('data-coupons', 'true');
+  });
+
+  it('le chef ne voit ni encaissement ni coupon', () => {
+    const cart = renderAs('chef');
     expect(cart).toHaveAttribute('data-checkout', 'false');
     expect(cart).toHaveAttribute('data-coupons', 'false');
   });

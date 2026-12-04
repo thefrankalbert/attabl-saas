@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { AuditLogEntry } from './types';
+import { LOT3_ACTIONS, type AuditLogEntry } from './types';
 
 interface AuditLogTableProps {
   logs: AuditLogEntry[];
@@ -52,7 +52,9 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
       default:
         return (
           <Badge variant="outline" className="text-[10px]">
-            {action}
+            {(LOT3_ACTIONS as readonly string[]).includes(action)
+              ? t(`action_${action}` as Parameters<typeof t>[0])
+              : action}
           </Badge>
         );
     }
@@ -68,6 +70,15 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
   };
 
   const renderChanges = (entry: AuditLogEntry) => {
+    // Lot 3 : un geste valide par un responsable porte les DEUX noms (B.6).
+    const approver = entry.metadata?.approbateur_nom;
+    if (typeof approver === 'string' && approver) {
+      return (
+        <span className="text-[10px] text-app-text-muted">
+          {t('validatedBy', { name: approver })}
+        </span>
+      );
+    }
     if (entry.action === 'create' && entry.new_data) {
       const keys = Object.keys(entry.new_data).slice(0, 3);
       return (

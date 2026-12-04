@@ -1,4 +1,5 @@
 import {
+  Landmark,
   LayoutDashboard,
   ReceiptText,
   CreditCard,
@@ -94,6 +95,9 @@ export const ANALYSE: ShellNavItem[] = [
   },
   // Lot 2 : "Mes ventes" (`reports.own`), toutes les formules.
   { path: '/my-sales', groupId: 'analyse', icon: Wallet, labelKey: 'navMySales' },
+  // Lot 3 : la caisse (ouverture, comptage a l'aveugle, cloture) et le code de
+  // validation des responsables.
+  { path: '/cash-register', groupId: 'analyse', icon: Landmark, labelKey: 'navCashRegister' },
 ];
 
 /**
