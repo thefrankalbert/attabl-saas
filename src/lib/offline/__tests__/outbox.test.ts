@@ -3,6 +3,8 @@ import {
   createOutbox,
   MAX_ATTEMPTS,
   MAX_AGE_MS,
+  GUEST_MAX_AGE_MS,
+  maxAgeFor,
   CLAIM_TTL_MS,
   MAX_ENTRIES,
   type OutboxEntry,
@@ -203,6 +205,39 @@ describe('createOutbox', () => {
     });
 
     expect(result.succeeded).toBe(1);
+  });
+
+  // --- D6 (audit 2026-12-03): la commande du CONVIVE vit 10 minutes ------
+
+  it('D6: une commande convive de plus de 10 minutes ne part plus', async () => {
+    const guest = { ...entry('convive', 0), endpoint: '/api/orders' };
+    const ob = createOutbox(memoryStore([guest]));
+    let replayed = false;
+
+    const result = await ob.drain(
+      async () => {
+        replayed = true;
+        return { kind: 'success' } as ReplayOutcome;
+      },
+      { now: GUEST_MAX_AGE_MS + 1 },
+    );
+
+    expect(replayed).toBe(false);
+    expect(result.permanentlyFailed[0]?.lastError).toBe('expired');
+  });
+
+  it('D6 temoin: la caisse garde 6 heures au meme age', async () => {
+    const ob = createOutbox(memoryStore([entry('caisse', 0)]));
+    const result = await ob.drain(async () => ({ kind: 'success' }) as ReplayOutcome, {
+      now: GUEST_MAX_AGE_MS + 1,
+    });
+    expect(result.succeeded).toBe(1);
+  });
+
+  it('D6: duree de vie par route', () => {
+    expect(maxAgeFor('/api/orders')).toBe(10 * 60 * 1000);
+    expect(maxAgeFor('/api/orders/pos')).toBe(MAX_AGE_MS);
+    expect(maxAgeFor('/api/orders/mutations')).toBe(MAX_AGE_MS);
   });
 
   it('refuse la mise en file au dela du plafond', async () => {

@@ -18,6 +18,9 @@ vi.mock('next/server', async (importActual) => {
   };
 });
 
+// table-token.ts (via dine-in-table) est reserve au serveur.
+vi.mock('server-only', () => ({}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -54,7 +57,6 @@ vi.mock('@/services/order.service', () => ({
     createOrderWithItems: mockCreateOrderWithItems,
     releaseStaleSessions: vi.fn(),
     closeSessionIfFullySettled: mockCloseSession,
-    revertPaidFlip: vi.fn(),
   })),
 }));
 
@@ -204,14 +206,27 @@ function makeChain(resolved: unknown) {
 // conserve l'implementation, donc une chaine de portee module est sure ici.
 const ordersChain = makeChain({ data: null, error: null });
 
+// record_tender: l'encaissement de la caisse, en UNE transaction en base
+// (lot commandes 3.2). Defaut: le solde est encaisse, commande soldee.
+const mockRpc = vi.fn();
+const PAID = { data: { inserted: true, payment_status: 'paid' }, error: null };
+
 // Active table '5' of the restaurant; set data to null for an unknown table.
 const mockTableRow: { data: { id: string } | null; error: null } = {
   data: { id: 'table-5' },
   error: null,
 };
 
+const mockAdminRpc = vi.fn<(...args: unknown[]) => Promise<{ data: boolean; error: null }>>(() =>
+  Promise.resolve({ data: true, error: null }),
+);
+
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({
+    // record_tender -> mockRpc (encaissement); le reste (marqueur
+    // claim_activation_event) -> mockAdminRpc.
+    rpc: (name: string, ...rest: unknown[]) =>
+      name === 'record_tender' ? mockRpc(name, ...rest) : mockAdminRpc(name, ...rest),
     from: vi.fn((table: string) => {
       if (table === 'admin_users') return makeChain(mockAdminUserRow);
       if (table === 'tenants') return makeChain(mockTenantRow);
@@ -258,6 +273,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRateLimitCheck.mockResolvedValue({ success: true });
+    mockRpc.mockResolvedValue(PAID);
     asPostes(['cashier']);
     mockFindByClientRequestId.mockResolvedValue(null);
     // State read back after the payment UPDATE (the mocked UPDATE flips no row):
@@ -300,6 +316,17 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       total: 10000,
       deduplicated: false,
     });
+  });
+
+  it('commande de caisse: AUCUN marqueur first_guest_order (temoin negatif)', async () => {
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(createMockRequest(validPosBody()));
+    expect(response.status).toBe(200);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockAdminRpc).not.toHaveBeenCalledWith(
+      'claim_activation_event',
+      expect.objectContaining({ p_event_key: 'first_guest_order' }),
+    );
   });
 
   it('destocks the order when the plan grants inventory', async () => {
@@ -363,40 +390,35 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
   });
 
   /**
-   * L'UPDATE d'encaissement de `applyPosPayment` porte DEUX filtres qui ne
-   * sont pas decoratifs, et aucun test ne les observait:
-   *
-   *   - `payment_status = 'pending'` rend l'appel idempotent: un double-clic ou
-   *     un rejeu reseau sur une commande deja payee ne doit pas re-tamponner
-   *     `paid_at` ni ecraser le pourboire enregistre;
-   *   - `status <> 'cancelled'` empeche d'encaisser une commande ANNULEE. Une
-   *     commande annulee garde `payment_status = 'pending'`, donc le premier
-   *     filtre ne la couvre PAS. Sans le second, la caisse reglait une commande
-   *     annulee, inscrivait un tender dans `payments` et comptait le montant en
-   *     recette.
-   *
-   * Ce test les epingle par les ARGUMENTS passes a la chaine, et non par le
-   * resultat: la chaine simulee n'est pas une promesse, si bien qu'un test
-   * ecrit sur la valeur de retour passerait a vide - c'est exactement pour ca
-   * que cette garde etait restee sans couverture.
+   * Lot commandes (3.2): la caisse encaisse le SOLDE par record_tender, qui
+   * verrouille la commande, refuse une commande annulee ou offerte, ecrit la
+   * ligne au registre, le statut et libere la table dans une seule
+   * transaction (prouve par pgTAP, lot_commandes_encaissement.test.sql). Ici:
+   * la route lui delegue tout, nomme l'auteur, et n'ecrit rien elle-meme.
    */
-  it('encaisse en portant les deux gardes: idempotence ET commande non annulee', async () => {
+  it('encaisse le solde par record_tender, au nom du caissier, sans ecriture directe', async () => {
     vi.mocked(canAccessFeature).mockReturnValue(true);
     mockDestockOrder.mockResolvedValue(0);
 
     const { POST } = await import('@/app/api/orders/pos/route');
     const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'cash' }));
-    const { status } = await parseResponse(response);
+    const { status, body } = await parseResponse(response);
 
     expect(status).toBe(200);
-
-    // Temoin: sans ce premier `expect`, un UPDATE qui ne partirait plus du tout
-    // ferait passer les deux suivants pour de bonnes raisons apparentes.
-    expect(ordersChain.update).toHaveBeenCalledWith(
-      expect.objectContaining({ payment_method: 'cash', payment_status: 'paid' }),
+    expect(body.paid).toBe(true);
+    expect(mockRpc).toHaveBeenCalledWith('record_tender', {
+      p_order_id: 'order-pos-1',
+      p_tenant_id: 'tenant-abc',
+      p_amount: null,
+      p_method: 'cash',
+      p_client_request_id: null,
+      p_created_by: 'server-1',
+      p_require_pending: true,
+      p_tip_ajout: 0,
+    });
+    expect(ordersChain.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({ payment_status: 'paid' }),
     );
-    expect(ordersChain.eq).toHaveBeenCalledWith('payment_status', 'pending');
-    expect(ordersChain.neq).toHaveBeenCalledWith('status', 'cancelled');
   });
 
   /**
@@ -510,7 +532,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
 
       expect(status).toBe(403);
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
-      expect(ordersChain.update).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
     });
 
     it('refuse un pourboire du serveur', async () => {
@@ -541,9 +563,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
 
       expect(response.status).toBe(200);
       expect(mockCreateOrderWithItems).toHaveBeenCalled();
-      expect(ordersChain.update).not.toHaveBeenCalledWith(
-        expect.objectContaining({ payment_status: 'paid' }),
-      );
+      expect(mockRpc).not.toHaveBeenCalledWith('record_tender', expect.anything());
     });
 
     it('laisse le caissier encaisser', async () => {
@@ -551,9 +571,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'cash' }));
 
       expect(response.status).toBe(200);
-      expect(ordersChain.update).toHaveBeenCalledWith(
-        expect.objectContaining({ payment_status: 'paid' }),
-      );
+      expect(mockRpc).toHaveBeenCalledWith('record_tender', expect.anything());
     });
   });
 
@@ -603,10 +621,8 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     });
 
     it('repond 503 quand le paiement n a pas pu etre enregistre: la file hors ligne reessaie', async () => {
-      // Rien n'a bascule et la commande n'est toujours pas payee.
-      ordersChain.maybeSingle = vi
-        .fn()
-        .mockResolvedValue({ data: { payment_status: 'pending', status: 'pending' }, error: null });
+      // Panne de la base: la transaction est annulee, rien n'est encaisse.
+      mockRpc.mockResolvedValue({ data: null, error: { code: '08006', message: 'down' } });
       const { POST } = await import('@/app/api/orders/pos/route');
       const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'cash' }));
 
@@ -616,9 +632,9 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     });
 
     it('commande annulee: rien a encaisser, reponse finale paid:false', async () => {
-      ordersChain.maybeSingle = vi.fn().mockResolvedValue({
-        data: { payment_status: 'pending', status: 'cancelled' },
-        error: null,
+      mockRpc.mockResolvedValue({
+        data: null,
+        error: { code: '22023', hint: 'commande_annulee', message: 'annulee' },
       });
       const { POST } = await import('@/app/api/orders/pos/route');
       const { status, body } = await parseResponse(
@@ -823,5 +839,51 @@ describe('POST /api/orders/pos - coupure du restaurant', () => {
       const res = await POST(createMockRequest({ ...validPosBody(), tip_amount: 500 }));
       expect(res.status).toBe(200);
     });
+  });
+});
+
+// Revue de securite du lot commandes: un rejeu de la caisse ne doit jamais
+// creer un second versement ni solder une commande commencee ailleurs.
+describe('POST /api/orders/pos - rejeu de l encaissement', () => {
+  const KEY = '44444444-4444-4444-a444-444444444444';
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRateLimitCheck.mockResolvedValue({ success: true });
+    asPostes(['cashier']);
+    mockFindByClientRequestId.mockResolvedValue({
+      orderId: 'order-pos-1',
+      orderNumber: 'POS-001',
+      total: 10000,
+    });
+  });
+
+  it('le rejeu passe la cle de la vente a record_tender (une seule ligne en base)', async () => {
+    mockRpc.mockResolvedValue({ data: { inserted: false, payment_status: 'paid' }, error: null });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const res = await POST(
+      createMockRequest({ ...validPosBody(), payment_method: 'cash', client_request_id: KEY }),
+    );
+    const { status, body } = await parseResponse(res);
+    expect(status).toBe(200);
+    expect(body.paid).toBe(true);
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_client_request_id: KEY, p_require_pending: true }),
+    );
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('temoin negatif: commande deja payee en partie ailleurs -> paid:false, rien d encaisse', async () => {
+    mockRpc.mockResolvedValue({
+      data: { inserted: false, payment_status: 'partial' },
+      error: null,
+    });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const res = await POST(
+      createMockRequest({ ...validPosBody(), payment_method: 'cash', client_request_id: KEY }),
+    );
+    const { status, body } = await parseResponse(res);
+    expect(status).toBe(200);
+    expect(body.paid).toBe(false);
   });
 });

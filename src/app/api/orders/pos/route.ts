@@ -197,7 +197,14 @@ export async function POST(request: Request) {
       const existing = await orderService.findOrderByClientRequestId(tenant_id, client_request_id);
       if (existing) {
         const payment = payment_method
-          ? await applyPosPayment(adminSupabase, existing.orderId, tenant_id, payment_method)
+          ? await applyPosPayment(
+              adminSupabase,
+              existing.orderId,
+              tenant_id,
+              payment_method,
+              adminUser.id,
+              client_request_id ?? null,
+            )
           : undefined;
         return orderResponse(
           {
@@ -479,7 +486,14 @@ export async function POST(request: Request) {
         }
       }
       const dedupPayment = payment_method
-        ? await applyPosPayment(adminSupabase, result.orderId, tenant_id, payment_method)
+        ? await applyPosPayment(
+            adminSupabase,
+            result.orderId,
+            tenant_id,
+            payment_method,
+            adminUser.id,
+            client_request_id ?? null,
+          )
         : undefined;
       return orderResponse(
         {
@@ -496,7 +510,14 @@ export async function POST(request: Request) {
     // 'pending': it goes to the kitchen whether paid or not. `paid` tells the
     // till whether the money is really booked.
     const payment = payment_method
-      ? await applyPosPayment(adminSupabase, result.orderId, tenant_id, payment_method)
+      ? await applyPosPayment(
+          adminSupabase,
+          result.orderId,
+          tenant_id,
+          payment_method,
+          adminUser.id,
+          client_request_id ?? null,
+        )
       : undefined;
 
     // 10b. Record an auditable coupon redemption (audit H11), best-effort.

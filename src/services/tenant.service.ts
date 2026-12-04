@@ -21,6 +21,7 @@ interface TenantSettings {
   establishmentDetails?: EstablishmentDetails;
   // Facturation fields
   currency?: CurrencyCode;
+  qrOrdersRequireValidation?: boolean;
   supportedCurrencies?: CurrencyCode[];
   enableTax?: boolean;
   taxRate?: number;
@@ -122,6 +123,10 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
           idle_timeout_minutes: settings.idleTimeoutMinutes,
         }),
         ...(settings.screenLockMode !== undefined && { screen_lock_mode: settings.screenLockMode }),
+        // D5 : commandes QR retenues jusqu'a la validation d'un serveur
+        ...(settings.qrOrdersRequireValidation !== undefined && {
+          qr_orders_require_validation: settings.qrOrdersRequireValidation,
+        }),
         // Opening hours
         ...(settings.openingHours !== undefined && { opening_hours: settings.openingHours }),
       };
@@ -132,6 +137,16 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         .eq('id', tenantId);
 
       if (error) {
+        // D7 (audit 2026-12-03) : la base fige la devise des la premiere
+        // commande (trg_tenants_devise_figee). Changer de devise rendrait
+        // l'historique, stocke en unites mineures, faux d'un facteur 100.
+        if ((error as { hint?: string }).hint === 'tenants_devise_figee') {
+          throw new ServiceError(
+            'La devise ne peut plus changer : votre restaurant a deja des commandes. Contactez le support si elle est fausse.',
+            'VALIDATION',
+            error,
+          );
+        }
         // 42501 : refus de droit de la base (dont la garde de la journee de
         // service, `trg_tenants_journee_de_service`), pas une panne.
         if (error.code === '42501') {

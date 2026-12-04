@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { saveScannedTable } from '@/hooks/useScannedTable';
+import { readScannedTable, saveScannedTable } from '@/hooks/useScannedTable';
 import CartPage from '../page';
 
 // The cart is the only place that writes orders.table_number: it reads the
@@ -92,15 +92,51 @@ describe('cart - table attached to the order', () => {
   });
 
   it('sends the table saved by a QR scan with the order and shows it', async () => {
-    saveScannedTable('resto', 'TER-1');
+    saveScannedTable('resto', 'TER-1', 'abcdefghijklmnopqrstuv');
     render(<CartPage />);
 
     expect(screen.getByText(/tableLabel:TER-1/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('confirmOrder'));
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
-    const [{ body }] = submitOrder.mock.calls[0] as [{ body: { tableNumber?: string } }];
+    const [{ body }] = submitOrder.mock.calls[0] as [
+      { body: { tableNumber?: string; table_token?: string; service_type?: string } },
+    ];
     expect(body.tableNumber).toBe('TER-1');
+    expect(body.table_token).toBe('abcdefghijklmnopqrstuv');
+    expect(body.service_type).toBe('dine_in');
+  });
+
+  // D5: une table sans jeton (choisie a la main, QR imprime avant la signature)
+  // ne part pas sur place, et le panier ne bascule PAS a emporter tout seul.
+  it('table sans jeton: rien ne part, la table est gardee, le convive choisit', async () => {
+    saveScannedTable('resto', 'TER-1');
+    render(<CartPage />);
+    fireEvent.click(screen.getByText('confirmOrder'));
+    await waitFor(() => expect(screen.getByText('tableQrNeeded')).toBeInTheDocument());
+    expect(submitOrder).not.toHaveBeenCalled();
+    expect(readScannedTable('resto')).toBe('TER-1');
+
+    // Choix explicite: a emporter.
+    fireEvent.click(screen.getByText('orderTakeawayInstead'));
+    expect(readScannedTable('resto')).toBeNull();
+    fireEvent.click(screen.getByText('confirmOrder'));
+    await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
+    const [{ body }] = submitOrder.mock.calls[0] as [{ body: { service_type?: string } }];
+    expect(body.service_type).toBe('takeaway');
+  });
+
+  it('refus du serveur (QR a reimprimer): la table n est pas effacee en silence', async () => {
+    saveScannedTable('resto', 'TER-1', 'abcdefghijklmnopqrstuv');
+    submitOrder.mockResolvedValue({
+      status: 'rejected',
+      error: 'qr',
+      code: 'TABLE_TOKEN_INVALID',
+    });
+    render(<CartPage />);
+    fireEvent.click(screen.getByText('confirmOrder'));
+    await waitFor(() => expect(screen.getByText('orderTakeawayInstead')).toBeInTheDocument());
+    expect(readScannedTable('resto')).toBe('TER-1');
   });
 
   it('no scanned table: the order goes out without one', async () => {

@@ -120,7 +120,8 @@ export default function OrderMobileCard({
       </div>
 
       {/* Row 3: Actions */}
-      {config.nextStatus && (
+      {/* D5: une commande a valider se valide (bloc "A valider"), elle ne se prepare pas. */}
+      {config.nextStatus && !order.awaiting_validation && (
         <div className="flex justify-end pt-1">
           <Button
             size="sm"

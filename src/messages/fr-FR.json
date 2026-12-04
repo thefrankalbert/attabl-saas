@@ -202,17 +202,17 @@
     "allMenus": "Toutes les cartes",
     "allCategories": "Toutes les catégories",
     "starters": "Entrées",
-    "mainCourses": "Plats Principaux",
+    "mainCourses": "Plats principaux",
     "desserts": "Desserts",
     "beverages": "Boissons",
     "drinks": "Boissons",
     "discoverMenus": "Découvrir les menus"
   },
   "cart": {
-    "myCart": "Mon Panier",
+    "myCart": "Mon panier",
     "checkout": "Valider la commande",
     "orderSummary": "Récapitulatif de commande",
-    "yourSelection": "Votre Sélection",
+    "yourSelection": "Votre sélection",
     "totalToPay": "Total à payer",
     "cartEmpty": "Votre panier est vide",
     "completeOrder": "Compléter ma commande"
@@ -226,7 +226,7 @@
     "successMsg": "Nos équipes en cuisine s'activent pour vous servir.",
     "orderSentSuccess": "Votre commande a été envoyée ! Elle sera préparée sous peu.",
     "errorSendingOrder": "Une erreur est survenue lors de l'envoi de votre commande. Veuillez réessayer.",
-    "myOrders": "Mes Commandes",
+    "myOrders": "Mes commandes",
     "newOrder": "Nouvelle commande",
     "orderHistory": "Historique et suivi en direct",
     "orderDetails": "Détails de commande",
@@ -256,6 +256,11 @@
     "dateColumn": "Date",
     "searchTable": "Rechercher par table...",
     "noOrdersMatch": "Aucune commande ne correspond",
+    "awaitingValidationTitle": "À valider avant la cuisine ({count})",
+    "awaitingTable": "Table {table}",
+    "validateOrder": "Valider",
+    "validateSuccess": "Commande envoyée en cuisine",
+    "validateError": "Validation impossible",
     "filterNoResults": "Aucun résultat pour ce filtre",
     "statusPendingCard": "En attente",
     "statusPreparingCard": "Préparation",
@@ -293,8 +298,8 @@
     "cancelNeedsMoneyAuthority": "Un acompte est au registre. Seul le propriétaire ou un gérant peut annuler cette commande.",
     "statusLabel": "Statut",
     "printLabel": "Impression",
-    "printKitchenTicket": "Ticket Cuisine",
-    "printClientReceipt": "Reçu Client",
+    "printKitchenTicket": "Ticket cuisine",
+    "printClientReceipt": "Reçu client",
     "printInvoice": "Facture A4",
     "kitchenTicketPrinted": "Impression ticket cuisine lancée",
     "clientReceiptPrinted": "Impression reçu client lancée",
@@ -357,7 +362,7 @@
             "f2": "Commandes sur place et à emporter",
             "f3": "POS cash et carte bancaire",
             "f4": "Dashboard (CA, commandes)",
-            "f5": "1 établissement, 1 admin, 3 employés"
+            "f5": "1 établissement, 1 admin, 5 employés"
           }
         },
         "pro": {
@@ -586,9 +591,9 @@
       "compareSubtitle": "Tout ce qui est inclus, offre par offre."
     },
     "privacy": {
-      "metaTitle": "Politique de Confidentialité",
+      "metaTitle": "Politique de confidentialité",
       "metaDescription": "Quelles données ATTABL collecte, qui les héberge, combien de temps on les garde et comment exercer vos droits.",
-      "heading": "Politique de Confidentialité",
+      "heading": "Politique de confidentialité",
       "lastUpdate": "Dernière mise à jour : 27 novembre 2026",
       "section1Title": "1. Qui est responsable de vos données",
       "section1Body": "ATTABL est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
@@ -870,7 +875,8 @@
         "ctaPrimary": "Essai gratuit",
         "ctaWhatsapp": "Nous contacter",
         "proof": "Ils tiennent leur service avec Attabl",
-        "clientLogoAlt": "Radisson Blu N'Djamena"
+        "clientLogoAlt": "Radisson Blu N'Djamena",
+        "posterAlt": "Un serveur pose deux plats au comptoir, une tablette de caisse devant lui"
       },
       "mosaic": {
         "title": "Du premier couvert au dernier ticket, Attabl suit le rythme.",
@@ -1008,16 +1014,33 @@
         "plans": {
           "starter": {
             "name": "Starter",
-            "desc": "Pour digitaliser sans se compliquer la vie."
+            "desc": "Pour digitaliser sans se compliquer la vie.",
+            "badge": "Essai 14 jours",
+            "points": {
+              "p1": "Caisse, menu QR, commandes sur place et à emporter.",
+              "p2": "1 admin et 5 employés.",
+              "p3": "Pas d'écran cuisine, de tables, de stock ni de rapports. Ils arrivent avec Pro."
+            }
           },
           "pro": {
             "name": "Pro",
             "badge": "Essai 14 jours",
-            "desc": "Pour plus de 50 couverts par jour."
+            "desc": "Pour plus de 50 couverts par jour.",
+            "points": {
+              "p1": "Écran cuisine, tables et serveurs assignés.",
+              "p2": "Stock, fiches techniques et rapports de vente.",
+              "p3": "2 établissements, 2 admins, 15 employés."
+            }
           },
           "business": {
             "name": "Business",
             "desc": "Hôtel, chaîne ou plusieurs sites.",
+            "badge": "Essai 14 jours",
+            "points": {
+              "p1": "Tout Pro, plus room service et livraison.",
+              "p2": "Jusqu'à 10 établissements.",
+              "p3": "Admins et employés illimités."
+            },
             "note": "un seul tableau de bord pour tout piloter"
           }
         },
@@ -1053,6 +1076,23 @@
         "subtitle": "Compte créé en 2 minutes. Votre menu en ligne aujourd'hui.",
         "ctaPrimary": "Essai gratuit",
         "whatsapp": "Nous contacter"
+      },
+      "screens": {
+        "eyebrow": "Le vrai produit",
+        "title": "Voilà ce que vous aurez en main.",
+        "note": "Captures de l'application sur un restaurant de démonstration.",
+        "caisse": {
+          "alt": "Écran de caisse Attabl : la carte à gauche, le ticket en cours et les moyens de paiement à droite",
+          "caption": "La caisse : un plat touché, un ticket, un paiement."
+        },
+        "cuisine": {
+          "alt": "Écran cuisine Attabl : les commandes en cours rangées en colonnes selon leur état",
+          "caption": "La cuisine voit chaque commande arriver, en temps réel."
+        },
+        "rapport": {
+          "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes et répartition par moyen de paiement",
+          "caption": "Le rapport : ce que vous avez vendu, et comment on a payé."
+        }
       }
     },
     "header": {
@@ -1143,10 +1183,10 @@
       "pricingButton": "Voir les tarifs"
     },
     "legal": {
-      "metaTitle": "Conditions Générales d'Utilisation",
+      "metaTitle": "Conditions générales d'utilisation",
       "metaDescription": "Conditions générales d'utilisation de la plateforme ATTABL.",
-      "heading": "Conditions Générales d'Utilisation",
-      "lastUpdate": "Dernière mise à jour : 27 novembre 2026",
+      "heading": "Conditions générales d'utilisation",
+      "lastUpdate": "Dernière mise à jour : 3 décembre 2026",
       "section1Title": "1. Objet",
       "section1Body": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation de la plateforme ATTABL, un service SaaS de gestion digitale pour la restauration et l'hôtellerie.",
       "section2Title": "2. Accès au service",
@@ -1155,14 +1195,18 @@
       "section3Body": "ATTABL propose des plans d'abonnement mensuels et annuels. Les tarifs en vigueur sont disponibles sur la page",
       "section3BodyCont": ". Toute modification tarifaire sera communiquée 30 jours à l'avance.",
       "section3Link": "Tarifs",
-      "section4Title": "4. Propriété des données",
-      "section4Body": "Les données saisies par l'utilisateur (menus, commandes, clients) restent sa propriété exclusive. ATTABL s'engage à ne pas commercialiser ces données.",
-      "section5Title": "5. Contact",
-      "section5Body": "Pour toute question relative aux présentes CGU, contactez-nous à",
-      "section6Title": "6. Éditeur du site",
-      "section6Body": "ATTABL, société de droit camerounais en cours d'immatriculation. Ses numéros d'immatriculation (RCCM) et d'identification fiscale (NIU) seront publiés ici dès leur délivrance.\nSiège social : Cameroun.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : le représentant légal d'ATTABL.\nContact : contact@attabl.com",
-      "section7Title": "7. Hébergement",
-      "section7Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande)."
+      "section4Title": "4. Résiliation et remboursement",
+      "section4Body": "Vous pouvez résilier votre abonnement à tout moment, depuis votre tableau de bord ou en nous écrivant. La résiliation prend effet à la fin de la période déjà payée (fin du mois ou de l'année). Aucun remboursement au prorata n'est fait pour la période en cours, sauf erreur de facturation de notre part : dans ce cas, écrivez-nous et nous corrigeons.",
+      "section5Title": "5. Propriété et export des données",
+      "section5Body": "Les données saisies par l'utilisateur (menus, commandes, clients) restent sa propriété exclusive. ATTABL s'engage à ne pas commercialiser ces données. Vous pouvez exporter votre carte et vos commandes en fichier CSV depuis les Réglages (Exporter mes données), tant que votre accès est ouvert (essai ou abonnement). Si votre essai se termine sans abonnement, l'export reste ouvert 3 jours depuis la page abonnement. Chaque fichier contient au plus 20 000 lignes (pour les commandes, les plus récentes). Cet export est réservé aux personnes qui gèrent l'abonnement et voient les chiffres d'argent.",
+      "section6Title": "6. Fin du contrat et conservation des données",
+      "section6Body": "Quand un restaurant est supprimé, ses données sont conservées 30 jours. Passé ce délai, les données personnelles (équipe, clients à crédit, contacts fournisseurs, notes) sont anonymisées automatiquement. Le nom, le téléphone et l'adresse des clients sur les commandes sont effacés au plus tard 90 jours après la commande. Les commandes et paiements que la loi impose de garder sont conservés sans l'identité des clients. Vous pouvez demander la suppression complète de vos données en nous écrivant depuis l'adresse liée à votre compte.",
+      "section7Title": "7. Contact",
+      "section7Body": "Pour toute question relative aux présentes CGU, contactez-nous à",
+      "section8Title": "8. Éditeur du site",
+      "section8Body": "ATTABL, société de droit camerounais en cours d'immatriculation. Ses numéros d'immatriculation (RCCM) et d'identification fiscale (NIU) seront publiés ici dès leur délivrance.\nSiège social : Cameroun.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : le représentant légal d'ATTABL.\nContact : contact@attabl.com",
+      "section9Title": "9. Hébergement",
+      "section9Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande)."
     },
     "nouveautes": {
       "metaTitle": "Nouveautés",
@@ -1360,7 +1404,7 @@
     "blog": {
       "metaTitle": "Blog - Conseils pour la restauration en Afrique",
       "metaDescription": "Guides pratiques pour digitaliser votre restaurant ou hôtel en Afrique.",
-      "eyebrow": "Le Blog",
+      "eyebrow": "Le blog",
       "title": "Mieux faire tourner votre restaurant.",
       "subtitle": "Gestion, service, stock, chiffres. Des idées concrètes, écrites pour les restaurateurs d'ici.",
       "all": "Tout",
@@ -1600,7 +1644,7 @@
             },
             "b09": {
               "type": "p",
-              "text": "Où en est ATTABL ? Aujourd'hui, la caisse encaisse en espèces et par carte. Le mobile money arrive prochainement."
+              "text": "Où en est ATTABL ? Espèces, carte, Wave, Orange Money, MTN Money : à la caisse, vous notez comment le client a payé."
             },
             "b10": {
               "type": "h2",
@@ -1647,7 +1691,7 @@
         },
         "terminal": {
           "title": "Terminal de paiement",
-          "body": "Encaissez la carte. Le Mobile Money arrive prochainement."
+          "body": "Espèces, carte, Wave, Orange Money, MTN Money : vous notez comment le client a payé."
         },
         "scanner": {
           "title": "Lecteur code-barres",
@@ -1833,7 +1877,7 @@
           },
           "q4": {
             "q": "Comment sont pris les paiements ?",
-            "a": "Carte et espèces dès le départ. Le Mobile Money arrive prochainement."
+            "a": "Espèces, carte, Wave, Orange Money, MTN Money : vous notez comment le client a payé."
           },
           "q5": {
             "q": "Puis-je gérer plusieurs établissements ?",
@@ -1863,13 +1907,19 @@
             "time": "10 min",
             "title": "Ajouter votre équipe et lancer le service",
             "body": "Les rôles, les accès, et c'est parti."
+          },
+          "g4": {
+            "time": "10 min",
+            "title": "Suivre votre stock et vos recettes",
+            "body": "Ajoutez vos ingrédients et liez-les à vos plats : le stock baisse à chaque vente et une alerte arrive avant la rupture. Disponible avec Pro."
           }
         },
         "perks": {
           "p1": "Réponse sous 24 heures en général, en français",
           "p2": "On forme votre équipe avec vous",
           "p3": "Même hors-ligne, le service continue"
-        }
+        },
+        "stepLabel": "Guide {n}, durée :"
       },
       "contact": {
         "title": "Vous n'avez pas trouvé ?",
@@ -2054,6 +2104,24 @@
     }
   },
   "admin": {
+    "firstStepsChecklist": {
+      "title": "Pour bien démarrer",
+      "done": "Fait",
+      "todo": "À faire",
+      "help": "Une question ? Écrivez-nous sur WhatsApp",
+      "qr": {
+        "title": "Imprimer vos QR codes",
+        "hint": "Collez-en un sur chaque table. Fait quand un client a commandé avec."
+      },
+      "team": {
+        "title": "Ajouter votre équipe",
+        "hint": "Serveurs, caissiers, cuisiniers : chacun son accès."
+      },
+      "sale": {
+        "title": "Faire une première vente test",
+        "hint": "Ouvrez la caisse, encaissez un plat. Fait dès qu'une commande est payée."
+      }
+    },
     "platform": {
       "reminders": {
         "tab": "Rappels",
@@ -2241,13 +2309,13 @@
         }
       }
     },
-    "dashboard": "Tableau de Bord",
-    "ordersMgmt": "Gestion des Commandes",
+    "dashboard": "Tableau de bord",
+    "ordersMgmt": "Gestion des commandes",
     "menusMgmt": "Cartes & Menus",
-    "dishesMgmt": "Gestion des Plats",
+    "dishesMgmt": "Gestion des plats",
     "announcementsMgmt": "Annonces & Pub",
     "qrGenerator": "QR Codes",
-    "sysSettings": "Paramètres Système",
+    "sysSettings": "Paramètres système",
     "posCaisse": "Caisse (POS)",
     "kitchenKds": "Cuisine (KDS)",
     "welcomeMsg": "Bonjour,",
@@ -2256,17 +2324,21 @@
     "onboardingResumeDesc": "Votre établissement n'est pas encore configuré. Terminez la configuration pour activer votre menu digital et recevoir des commandes.",
     "onboardingResumeCta": "Reprendre la configuration",
     "onboardingResumeSkip": "Plus tard",
-    "intelligentSys": "Système Intelligent • Actif",
-    "realTimeActivity": "Activité Temps Réel",
+    "reprintQrTitle": "Réimprimez vos QR de table",
+    "reprintQrBody": "Les QR imprimés avant cette mise à jour ne permettent plus de commander sur place. Imprimez les nouveaux depuis la page QR codes.",
+    "reprintQrAction": "Imprimer les nouveaux QR",
+    "reprintQrClose": "Fermer",
+    "intelligentSys": "Système intelligent • Actif",
+    "realTimeActivity": "Activité temps réel",
     "fullHistory": "Historique complet",
-    "revenueDay": "Recettes Jour",
+    "revenueDay": "Recettes jour",
     "ordersCount": "Commandes",
-    "activeItems": "Plats Actifs",
+    "activeItems": "Plats actifs",
     "ordersToday": "Commandes du jour",
     "revenueToday": "Chiffre du jour",
     "satisfaction": "Satisfaction",
-    "topPerformers": "Top Performances",
-    "profitAnalysis": "Analyse de Rentabilité",
+    "topPerformers": "Top performances",
+    "profitAnalysis": "Analyse de rentabilité",
     "viewFullReport": "Voir le rapport complet",
     "kitchen": "Cuisine",
     "greeting": "Bonjour",
@@ -2317,7 +2389,7 @@
     "tipLabel": "Pourboire",
     "settingsLabel": "Paramètres",
     "viewStats": "Voir les stats",
-    "openPosButton": "Ouvrir Caisse",
+    "openPosButton": "Ouvrir caisse",
     "startPreparation": "Commencer la préparation",
     "markReady": "Marquer comme prêt",
     "markDelivered": "Marquer comme livré",
@@ -2575,6 +2647,12 @@
       "paymentMethodsSaved": "Modes de paiement enregistrés",
       "paymentMethodsAtLeastOne": "Gardez au moins un moyen de paiement actif.",
       "paymentMethodsError": "Erreur lors de l'enregistrement des modes de paiement",
+      "exportTitle": "Exporter mes données",
+      "exportDesc": "Votre carte et vos commandes dans un fichier que vous ouvrez avec Excel. Vous pouvez le faire quand vous voulez. Chaque fichier contient au plus 20 000 lignes, les plus récentes pour les commandes.",
+      "exportMenu": "Exporter ma carte",
+      "exportOrders": "Exporter mes commandes",
+      "exportError": "Export impossible. Réessayez dans un instant.",
+      "exportForbidden": "Vous n'avez pas les droits pour exporter. Il faut gérer l'abonnement et voir les chiffres d'argent.",
       "savePaymentMethods": "Enregistrer les modes de paiement",
       "paymentMethod": {
         "cash": {
@@ -2587,19 +2665,19 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "Paiement mobile via l'application Wave Senegal"
+          "desc": "Le client paie avec Wave, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "Paiement mobile via Orange Money Afrique de l'Ouest"
+          "desc": "Le client paie avec Orange Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "Paiement mobile via MTN Mobile Money"
+          "desc": "Le client paie avec MTN Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "Paiement mobile via Free Money"
+          "desc": "Le client paie avec Free Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
         }
       }
     },
@@ -2862,15 +2940,15 @@
     "lightMode": "Clair",
     "darkMode": "Sombre",
     "primaryColor": "Couleur principale",
-    "soundAlerts": "Alertes Sonores",
+    "soundAlerts": "Alertes sonores",
     "preinstalledSounds": "Sons pré-installés",
     "uploadSound": "Charger une nouvelle sonnerie",
     "enableSounds": "Activer les sons",
     "browserAlerts": "Alertes visuelles navigateur",
-    "commercialName": "Nom Commercial",
+    "commercialName": "Nom commercial",
     "currency": "Devise",
-    "timezone": "Fuseau Horaire",
-    "dashboardLanguage": "Langue du Dashboard",
+    "timezone": "Fuseau horaire",
+    "dashboardLanguage": "Langue du dashboard",
     "idleTimeoutDesc": "Verrouiller l'écran après une période d'inactivité",
     "idleTimeoutMinutes": "{count} minutes",
     "screenLockOverlay": "Voile de verrouillage",
@@ -2913,6 +2991,7 @@
     "orderButtonPreview": "Commander (1 200 FCFA)",
     "currencyTaxesAndFees": "Devise, taxes et frais de service",
     "currencyUsedForPriceDisplay": "Devise utilisée pour l'affichage des prix",
+    "currencyLocked": "La devise ne change plus : votre restaurant a déjà des commandes, et leurs montants sont comptés dans cette devise. Contactez le support si elle est fausse.",
     "supportedCurrencies": "Devises acceptées",
     "supportedCurrenciesDesc": "Sélectionnez les devises dans lesquelles les clients peuvent voir les prix",
     "baseCurrencyAlwaysIncluded": "base",
@@ -2957,7 +3036,7 @@
     "invalidColor": "Couleur invalide",
     "notificationSoundsTitle": "Sons de notification",
     "soundsAvailableCount": "3 sons disponibles · 10 avec Premium",
-    "premiumSound": "Son Premium",
+    "premiumSound": "Son premium",
     "premiumSoundDesc": "Ce son est réservé au plan Premium.",
     "soundSelected": "Son sélectionné",
     "soundSelectedDesc": "{name} est maintenant votre son de notification.",
@@ -3081,6 +3160,10 @@
     "enableBarDisplayDesc": "Activer le filtrage par zone (Cuisine / Bar / Tout) dans le KDS. Quand désactivé, toutes les commandes apparaissent sur un seul écran.",
     "securityLockTitle": "Verrouillage de l'écran",
     "securityLockDesc": "Protège la caisse et les chiffres quand la tablette reste sans surveillance.",
+    "qrValidationTitle": "Commandes par QR code",
+    "qrValidationDesc": "Activé, une commande passée par QR n'arrive en cuisine qu'après le clic d'un serveur sur Valider.",
+    "qrValidationToggle": "Un serveur valide chaque commande QR",
+    "qrValidationToggleDesc": "La commande attend dans \"À valider\" sur la liste des commandes. La cuisine la reçoit dès qu'un serveur la valide.",
     "lockAfterLabel": "Verrouiller après",
     "lockMinutes": "{count, plural, one {# minute} other {# minutes}}",
     "unlockLabel": "Pour déverrouiller",
@@ -3227,7 +3310,7 @@
         "steps": {
           "s1": "En bas du menu de gauche, touchez votre nom, puis \"Paramètres\".",
           "s2": "Onglet \"Personnel\", puis \"Gérer l'équipe\".",
-          "s3": "Touchez \"Nouveau Membre\", entrez son e-mail et choisissez son rôle (serveur, caissier, cuisine...).",
+          "s3": "Touchez \"Nouveau membre\", entrez son e-mail et choisissez son rôle (serveur, caissier, cuisine...).",
           "s4": "La personne reçoit une invitation par e-mail. Le menu \"...\" d'un membre permet d'ajuster ce qu'il peut faire."
         }
       },
@@ -3475,8 +3558,7 @@
     "tabActive": "ACTIVES",
     "tabScheduled": "PLANIFIÉES",
     "tabCompleted": "TERMINÉES",
-    "tapToEnableSound": "Appuyez pour activer le son",
-    "tapToEnableSoundDesc": "Les notifications sonores seront activées pour les nouvelles commandes",
+    "soundOff": "Son coupé. Appuyez ici pour activer la sonnerie des commandes.",
     "zoneAll": "Tout",
     "zoneKitchen": "Cuisine",
     "zoneBar": "Bar",
@@ -3601,7 +3683,7 @@
     "userDeleted": "Utilisateur supprimé",
     "inviteUser": "Inviter un utilisateur",
     "inviteSent": "Invitation envoyée",
-    "newMember": "Nouveau Membre",
+    "newMember": "Nouveau membre",
     "roleDefaultLabel": "Utilisateur",
     "postesLabel": "Postes",
     "postesHint": "Cochez un ou plusieurs postes. La personne obtient les droits de chacun.",
@@ -3643,8 +3725,8 @@
     "resend": "Renvoyer",
     "passwordSection": "Mot de passe",
     "sendResetLink": "Envoyer un lien de réinitialisation",
-    "resetLinkHint": "Le lien part sur l adresse du membre. Lui seul choisit son mot de passe.",
-    "resetLinkSent": "Lien de réinitialisation envoyé à l adresse du compte de ce membre",
+    "resetLinkHint": "Le lien part sur l'adresse du membre. Lui seul choisit son mot de passe.",
+    "resetLinkSent": "Lien de réinitialisation envoyé à l'adresse du compte de ce membre",
     "emailRequired": "Veuillez saisir une adresse email",
     "inviteSentTo": "Invitation envoyée à {email}",
     "inviteEmailNotSent": "Invitation créée, mais l'email n'est pas parti. Renvoyez-la depuis la liste.",
@@ -3796,10 +3878,10 @@
     "last3Months": "3 derniers mois",
     "export": "Exporter",
     "revenueLabel": "Chiffre d'Affaires",
-    "ordersVolume": "Volume Commandes",
-    "averageBasket": "Panier Moyen",
-    "revenueEvolution": "Évolution des Revenus",
-    "topProducts": "Top Produits",
+    "ordersVolume": "Volume commandes",
+    "averageBasket": "Panier moyen",
+    "revenueEvolution": "Évolution des revenus",
+    "topProducts": "Top produits",
     "salesCount": "{count} ventes",
     "colName": "Nom",
     "colDate": "Date",
@@ -4048,7 +4130,7 @@
     "announcementDeleted": "Annonce supprimée",
     "noAnnouncements": "Aucune annonce",
     "subtitleClient": "Gérez les popups et messages d'information pour vos clients.",
-    "newAnnouncement": "Nouvelle Annonce",
+    "newAnnouncement": "Nouvelle annonce",
     "statusActive": "Active",
     "statusInactive": "Inactive",
     "fromDate": "Du {date}",
@@ -4095,7 +4177,7 @@
     "deactivate": "Désactiver la publicité",
     "deleteAd": "Supprimer la publicité",
     "title": "Publicités & Bannières",
-    "newAd": "Nouvelle Publicité",
+    "newAd": "Nouvelle publicité",
     "orderLabel": "Ordre: {order}",
     "disable": "Désactiver",
     "enable": "Activer",
@@ -4435,6 +4517,12 @@
     "comped": "Commande offerte",
     "compedBadge": "Offert",
     "compSuccess": "Commande offerte",
+    "cancelComp": "Annuler l'offert",
+    "cancelCompDescription": "La commande redevient à encaisser. Possible le jour même, par le propriétaire ou le gérant. L'annulation est inscrite au journal.",
+    "cancelCompReason": "Pourquoi annuler ?",
+    "cancelCompConfirm": "Annuler l'offert",
+    "cancelCompSuccess": "Offert annulé : la commande est à encaisser",
+    "cancelCompError": "Annulation impossible",
     "compError": "Impossible d'offrir la commande",
     "paymentQueued": "Encaissement en attente de réseau",
     "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau."
@@ -4481,6 +4569,11 @@
     "stepDownload": "Téléchargement",
     "menuUrl": "URL de votre menu",
     "qrRedirectInfo": "Les clients qui scannent ce QR code seront redirigés vers votre menu digital.",
+    "signingUnavailable": "Les QR des tables ne peuvent pas être signés : la clé de signature manque sur le serveur. Les commandes sur place par QR sont refusées, la vente à emporter continue. Prévenez le support.",
+    "rotateHelp": "QR photographié ou recopié ? Renouvelez-le : l'ancien ne permet plus de commander sur place. Réimprimez ensuite celui-ci.",
+    "rotateQr": "Renouveler le QR",
+    "rotateSuccess": "QR renouvelé : réimprimez-le",
+    "rotateError": "Renouvellement impossible",
     "selectTableMenu": "Sélectionnez une table et/ou un menu",
     "table": "Table",
     "noTable": "Aucune table (QR générique)",
@@ -4842,7 +4935,7 @@
     "search": "Recherche",
     "waiterCalled": "Serveur appelé",
     "waiterCalledDesc": "Un membre de l'équipe arrive à votre table.",
-    "dineInEnabled": "Mode Sur Place activé",
+    "dineInEnabled": "Mode sur place activé",
     "takeawayEnabled": "Mode À Emporter activé",
     "installApp": "Installer {appName}",
     "installAppDesc": "Accès rapide & commande simplifiée",
@@ -4924,6 +5017,7 @@
     "connectionRestored": "Connexion rétablie",
     "orderQueued": "{count} commande(s) en attente d'envoi",
     "orderQueuedFailed": "{count} commande(s) refusée(s). Touchez pour fermer.",
+    "orderExpiredCallWaiter": "Commande non envoyée, appelez un serveur.",
     "orderQueuedTitle": "Commande en attente d'envoi",
     "orderQueuedSub": "Elle n'est pas encore arrivée en cuisine. Elle partira dès que le réseau revient. Gardez cette page ouverte : on vous préviendra si elle est refusée.",
     "pageTitleWelcome": "Bienvenue",
@@ -5024,6 +5118,9 @@
     "activeOrderBannerSubtitle": "Suivez l'avancement en temps réel",
     "tableLabel": "Table {num}",
     "takeawayNoTableNotice": "Commande à emporter. Pour manger sur place, scannez le QR de votre table.",
+    "tableQrNeeded": "Pour manger sur place, scannez le QR posé sur votre table. Si ce QR ne marche pas, il doit être réimprimé : appelez un serveur.",
+    "orderTakeawayInstead": "Commander à emporter",
+    "orderAwaitingValidation": "Un serveur va valider votre commande.",
     "navSettings": "Paramètres",
     "etaReady": "Prêt !",
     "etaMinutes": "~{min} min",
@@ -5033,7 +5130,7 @@
     "clearCartConfirm": "Vider le panier ?",
     "connectionError": "Erreur de connexion. Veuillez réessayer.",
     "orderNotFound": "Commande introuvable",
-    "orderReadyTitle": "Commande Prête",
+    "orderReadyTitle": "Commande prête",
     "orderError": "Impossible d'envoyer votre commande. Veuillez réessayer.",
     "cartStaleItems": "Certains plats ne sont plus disponibles. Votre panier a été mis à jour.",
     "cartNotesLabel": "Note pour la cuisine (facultatif)",
@@ -5062,7 +5159,7 @@
     "heroSubtitle": "Découvrez nos délicieux plats",
     "viewAll": "Voir tout",
     "exploreFlavors": "Explorez nos saveurs",
-    "ourUniverses": "Nos Univers",
+    "ourUniverses": "Nos univers",
     "allMenus": "Toutes les cartes",
     "dontMiss": "À ne pas manquer",
     "seeFullMenu": "Voir toute la carte",
@@ -5191,7 +5288,7 @@
     "planProDesc": "Le plus populaire",
     "perMonth": "/mois",
     "billedAnnually": "Facturé {amount} F/an",
-    "currentPlanLabel": "Plan Actuel",
+    "currentPlanLabel": "Plan actuel",
     "loadingPlan": "Chargement...",
     "startFreeTrial": "Commencer gratuitement"
   },
@@ -5259,14 +5356,6 @@
     "trialReminder": "14 jours gratuits - aucune carte requise",
     "stepEstablishment": "Établissement",
     "stepEstablishmentDesc": "Nom, type, adresse",
-    "stepTables": "Tables",
-    "stepTablesDesc": "Vos tables en 30 secondes",
-    "stepBranding": "Personnalisation",
-    "stepBrandingDesc": "Logo et couleurs",
-    "stepMenu": "Menu",
-    "stepMenuDesc": "Votre première carte",
-    "stepLaunch": "Lancement",
-    "stepLaunchDesc": "QR code et mise en ligne",
     "establishmentTitle": "Comment s'appelle votre restaurant ?",
     "establishmentSubtitle": "Le reste, on le prépare pour vous.",
     "nameLabel": "Nom affiché sur votre menu",
@@ -5485,7 +5574,8 @@
     "launchTitleBlocked": "Encore une chose à corriger",
     "launchSubtitleBlocked": "Deux zones de tables partagent un nom ou un préfixe. Corrigez-les à l'étape des tables, puis lancez.",
     "openMenuUrl": "Ouvrir le menu dans un nouvel onglet",
-    "home": "Accueil"
+    "home": "Accueil",
+    "phaseTablesMenu": "Tables et menu"
   },
   "auditLog": {
     "title": "Journal d'audit",
@@ -5583,11 +5673,11 @@
     "openHelp": "Ouvrir l'aide raccourcis",
     "focusSearch": "Focus sur la recherche",
     "then": "puis",
-    "goToDashboard": "Aller au Tableau de bord",
-    "goToOrders": "Aller aux Commandes",
-    "goToKitchen": "Aller à la Cuisine",
+    "goToDashboard": "Aller au tableau de bord",
+    "goToOrders": "Aller aux commandes",
+    "goToKitchen": "Aller à la cuisine",
     "goToPOS": "Aller au POS",
-    "goToSettings": "Aller aux Paramètres",
+    "goToSettings": "Aller aux paramètres",
     "advanceTicket": "Avancer le premier ticket en attente",
     "markAllReady": "Marquer tout prêt",
     "repeatLastItem": "Répéter le dernier article",
@@ -5770,6 +5860,9 @@
     "invalidOrderData": "Données de commande invalides",
     "tableRequired": "Pour manger sur place, scannez le QR de votre table. Sinon, commandez à emporter.",
     "unknownTable": "Cette table n'existe pas dans ce restaurant. Scannez le QR de votre table ou commandez à emporter.",
+    "tableTokenMissing": "Ce QR doit être réimprimé par le restaurant. Appelez un serveur.",
+    "tableTokenInvalid": "Ce QR code n'est plus valide. Scannez le QR posé sur votre table, ou commandez à emporter.",
+    "tableTokenUnavailable": "Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.",
     "invalidCoupon": "Code promo invalide",
     "tenantConfigNotFound": "Configuration du tenant non trouvée",
     "orderSuccess": "Commande enregistrée avec succès !",
@@ -5811,7 +5904,7 @@
       "productionNoteTitle": "Note pour la cuisine",
       "productionNotePlaceholder": "Ex: Sans oignon, bien cuit...",
       "sentToProduction": "Envoyé en cuisine !",
-      "printProductionTicket": "Ticket Cuisine",
+      "printProductionTicket": "Ticket cuisine",
       "productionTicketPrinted": "Impression ticket cuisine lancée",
       "productionZone": "Cuisine"
     },
@@ -5840,7 +5933,7 @@
       "productionNoteTitle": "Note pour la cuisine",
       "productionNotePlaceholder": "Ex: Sans oignon, bien cuit...",
       "sentToProduction": "Envoyé en cuisine !",
-      "printProductionTicket": "Ticket Cuisine",
+      "printProductionTicket": "Ticket cuisine",
       "productionTicketPrinted": "Impression ticket cuisine lancée",
       "productionZone": "Cuisine"
     },
@@ -5869,7 +5962,7 @@
       "productionNoteTitle": "Note pour la préparation",
       "productionNotePlaceholder": "Ex: Emballage cadeau, conditionnement special...",
       "sentToProduction": "Envoyé en préparation !",
-      "printProductionTicket": "Ticket Préparation",
+      "printProductionTicket": "Ticket préparation",
       "productionTicketPrinted": "Impression ticket préparation lancée",
       "productionZone": "Préparation"
     },
@@ -5898,7 +5991,7 @@
       "productionNoteTitle": "Note pour la prestation",
       "productionNotePlaceholder": "Ex: Allergie à certains produits...",
       "sentToProduction": "Envoyé en atelier !",
-      "printProductionTicket": "Ticket Prestation",
+      "printProductionTicket": "Ticket prestation",
       "productionTicketPrinted": "Impression ticket prestation lancée",
       "productionZone": "Atelier"
     }

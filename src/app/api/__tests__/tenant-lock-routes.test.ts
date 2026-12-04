@@ -310,6 +310,8 @@ describe('classement de toutes les routes API', () => {
     'orders/preview',
     'health',
     'version',
+    // Filet des chemins /api inexistants: 404 JSON, aucune donnee.
+    '[...inconnu]',
     // Taux de change public, aucune donnee de restaurant.
     'exchange-rate',
   ];

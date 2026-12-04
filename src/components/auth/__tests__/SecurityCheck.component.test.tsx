@@ -30,9 +30,28 @@ function wrap(token: string): void {
 afterEach(() => vi.useRealTimers());
 
 describe('SecurityCheck', () => {
-  it('explique pourquoi le bouton attend', () => {
+  it('explique pourquoi le bouton attend, mais pas tout de suite', () => {
+    vi.useFakeTimers();
     wrap('');
+    expect(screen.queryByText(fr.auth.form.securityCheckPending)).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1500));
     expect(screen.getByText(fr.auth.form.securityCheckPending)).toBeInTheDocument();
+  });
+
+  it('controle abouti apres le delai: le message disparait', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="" onToken={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    act(() => vi.advanceTimersByTime(1500));
+    rerender(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="ok" onToken={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByText(fr.auth.form.securityCheckPending)).not.toBeInTheDocument();
   });
 
   it('previent si la verification tarde', () => {

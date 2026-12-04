@@ -37,6 +37,8 @@ interface QRExportPanelProps {
   tenantName: string;
   tableName?: string;
   logoUrl?: string;
+  /** D5: called after a successful export of signed table QR codes. */
+  onExported?: () => void;
 }
 
 const FORMAT_IDS: QRCardFormatId[] = [
@@ -57,6 +59,7 @@ export function QRExportPanel({
   tenantName,
   tableName,
   logoUrl,
+  onExported,
 }: QRExportPanelProps) {
   const t = useTranslations('qrCodes');
   const cardRef = useRef<HTMLDivElement>(null);
@@ -297,7 +300,14 @@ export function QRExportPanel({
             <Download className="w-4 h-4" />
             {exporting ? t('exporting') : t('exportPdf')}
           </Button>
-          <Button variant="outline" onClick={() => window.print()} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              window.print();
+              onExported?.();
+            }}
+            className="gap-2"
+          >
             <Printer className="w-4 h-4" />
             {t('print')}
           </Button>

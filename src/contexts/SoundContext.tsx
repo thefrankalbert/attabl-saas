@@ -35,6 +35,20 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
+/** Le son peut-il sonner maintenant ? Faux tant qu'aucun geste ne l'a debloque, ou apres un reveil de la tablette. */
+export function isAudioRunning(): boolean {
+  return getAudioContext()?.state === 'running';
+}
+
+/** A appeler DANS un geste de l'utilisateur: relance le son suspendu. */
+export function resumeAudio(): void {
+  getAudioContext()
+    ?.resume()
+    .catch(() => {
+      logger.warn('Failed to resume AudioContext from the kitchen banner');
+    });
+}
+
 /**
  * "Unlock" the AudioContext and HTML5 Audio on first user gesture.
  * Browsers require a user interaction before audio can play.

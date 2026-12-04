@@ -29,7 +29,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCartSuggestions, type UpsellItem } from '@/hooks/useCartSuggestions';
 import { CartItemsList, getCartItemKey } from '@/components/tenant/cart/CartItemsList';
 import { remainingItemCapacity } from '@/lib/utils/cart-display';
-import { clearScannedTable, readScannedTable, useScannedTable } from '@/hooks/useScannedTable';
+import {
+  clearScannedTable,
+  readScannedTable,
+  readScannedTableToken,
+  useScannedTable,
+} from '@/hooks/useScannedTable';
+import { getDeviceId } from '@/lib/device-id';
 import { UpsellSection } from '@/components/tenant/cart/UpsellSection';
 import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
@@ -95,6 +101,9 @@ export default function CartPage() {
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // D5: la table n'est pas prouvee (QR sans jeton, table inconnue). On ne bascule
+  // JAMAIS a emporter en silence : le convive choisit (bouton sous l'erreur).
+  const [offerTakeaway, setOfferTakeaway] = useState(false);
   const [previewErrors, setPreviewErrors] = useState<string[]>([]);
   const validationErrors = items.length === 0 ? [] : previewErrors;
 
@@ -254,10 +263,20 @@ export default function CartPage() {
     submitLock.current = true;
     setIsSubmitting(true);
     setError(null);
+    setOfferTakeaway(false);
     setPreviewErrors([]);
 
     try {
       const tableNumber = readScannedTable(tenantSlug) || undefined;
+      const tableToken = tableNumber ? readScannedTableToken(tenantSlug) : null;
+      // D5: sur place exige le jeton du QR de la table. Une table choisie a la
+      // main (ou un QR imprime avant la signature) n'en a pas : rien ne part,
+      // le convive scanne le QR ou choisit lui-meme d'emporter.
+      if (tableNumber && !tableToken) {
+        setError(t('tableQrNeeded'));
+        setOfferTakeaway(true);
+        return;
+      }
       const orderItems = mapCartItemsForOrderApi(items);
 
       // Server-side pre-validation. Skipped when the browser is offline (or on a
@@ -270,7 +289,7 @@ export default function CartPage() {
           const previewResponse = await fetch('/api/orders/preview', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ items: orderItems }),
+            body: JSON.stringify({ items: orderItems, device_id: getDeviceId() }),
           });
           const previewData = await previewResponse.json();
           if (!previewResponse.ok) {
@@ -312,14 +331,19 @@ export default function CartPage() {
           display_currency: displayCurrency,
           tip_amount: tipAmount > 0 ? tipAmount : undefined,
           coupon_code: appliedCoupon?.code,
+          // D5: jeton signe du QR de la table, exige pour manger sur place.
+          table_token: tableToken || undefined,
+          // D8: cle des limites de debit (pas l'IP partagee de la salle).
+          device_id: getDeviceId(),
         },
       });
 
       if (result.status === 'rejected') {
-        // C-061: table inconnue ou supprimee: on l'oublie, le prochain envoi
-        // part a emporter et le bandeau l'explique.
-        if (tenantSlug && (result.code === 'UNKNOWN_TABLE' || result.code === 'TABLE_REQUIRED')) {
-          clearScannedTable(tenantSlug);
+        // C-061 / D5: table inconnue, QR sans jeton, renouvele ou indisponible.
+        // La table n'est PAS oubliee en silence : le convive lit pourquoi et
+        // choisit d'emporter s'il le veut (bouton sous l'erreur).
+        if (result.code === 'UNKNOWN_TABLE' || result.code?.startsWith('TABLE_')) {
+          setOfferTakeaway(true);
         }
         // Server refused (validation/price/coupon): keep the cart AND the same
         // idempotency key so a corrected retry dedupes against nothing new.
@@ -364,8 +388,11 @@ export default function CartPage() {
       setCustomTipInput('');
 
       if (result.status === 'sent') {
-        const data = (result.data ?? {}) as { orderId?: string };
-        router.push(`/sites/${tenantSlug}/order-confirmed?orderId=${data.orderId}`);
+        const data = (result.data ?? {}) as { orderId?: string; awaitingValidation?: boolean };
+        // D5: la page de confirmation dit qu'un serveur va valider la commande.
+        router.push(
+          `/sites/${tenantSlug}/order-confirmed?orderId=${data.orderId}${data.awaitingValidation ? '&validation=1' : ''}`,
+        );
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
@@ -524,6 +551,21 @@ export default function CartPage() {
               <div>
                 {error && (
                   <p className="font-semibold text-[var(--color-promo)] text-[13px]">{error}</p>
+                )}
+                {offerTakeaway && tenantSlug && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-2 min-h-[44px]"
+                    onClick={() => {
+                      // Choix EXPLICITE du convive : la commande partira a emporter.
+                      clearScannedTable(tenantSlug);
+                      setOfferTakeaway(false);
+                      setError(null);
+                    }}
+                  >
+                    {t('orderTakeawayInstead')}
+                  </Button>
                 )}
                 {validationErrors.length > 0 && (
                   <ul className="mt-1 text-[13px] text-[var(--color-promo)] list-disc list-inside">

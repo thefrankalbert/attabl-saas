@@ -105,6 +105,9 @@ export async function actionUpdateTenantSettings(formData: FormData) {
           : Number(str('idleTimeoutMinutes'))
         : undefined,
       screenLockMode: formData.has('screenLockMode') ? str('screenLockMode') : undefined,
+      qrOrdersRequireValidation: formData.has('qrOrdersRequireValidation')
+        ? str('qrOrdersRequireValidation') === 'true'
+        : undefined,
       // Opening hours - only included when present (a partial save must not reset the map)
       openingHours: (() => {
         const raw = formData.get('openingHours') as string | null;

@@ -9,9 +9,6 @@ import {
   type PaymentMethodId,
 } from '@/lib/payments/methods';
 
-/** Moyens que la caisse sait enregistrer: especes, ou carte sur le terminal du restaurant. */
-const PICKABLE: readonly PaymentMethodId[] = ['cash', 'card'];
-
 /**
  * Moyens proposes au caissier: actifs dans le registre ET actives pour le
  * restaurant (`enabled_payment_methods`, defaut especes + carte). Les especes
@@ -19,9 +16,7 @@ const PICKABLE: readonly PaymentMethodId[] = ['cash', 'card'];
  */
 export function usePaymentMethodChoices(): PaymentMethodId[] {
   const enabled = useEnabledPaymentMethods() ?? DEFAULT_PAYMENT_METHODS;
-  const choices = PICKABLE.filter(
-    (id) => ACTIVE_PAYMENT_METHOD_IDS.includes(id) && enabled.includes(id),
-  );
+  const choices = ACTIVE_PAYMENT_METHOD_IDS.filter((id) => enabled.includes(id));
   return choices.length > 0 ? choices : ['cash'];
 }
 
@@ -45,7 +40,7 @@ interface PaymentMethodPickerProps {
   disabled?: boolean;
 }
 
-/** Selecteur Especes / Carte (terminal). Masque quand un seul moyen est propose. */
+/** Selecteur du moyen de paiement. Masque quand un seul moyen est propose. */
 export function PaymentMethodPicker({
   value,
   onChange,
@@ -53,9 +48,11 @@ export function PaymentMethodPicker({
   disabled,
 }: PaymentMethodPickerProps) {
   const t = useTranslations('payment');
+  const tm = useTranslations('admin.settings.paymentMethod');
   if (choices.length < 2) return null;
 
-  const label = (id: PaymentMethodId) => (id === 'card' ? t('cardTerminal') : t('cash'));
+  const label = (id: PaymentMethodId) =>
+    id === 'card' ? t('cardTerminal') : id === 'cash' ? t('cash') : tm(`${id}.label`);
 
   return (
     <ToggleGroup
@@ -69,7 +66,7 @@ export function PaymentMethodPicker({
       }}
       disabled={disabled}
       aria-label={t('paymentMethod')}
-      className="w-full shrink-0"
+      className="w-full shrink-0 flex-wrap"
     >
       {choices.map((id) => (
         // Choix actif aux couleurs des pastilles de l'admin (ReportsSummaryHeader,
@@ -80,7 +77,7 @@ export function PaymentMethodPicker({
         <ToggleGroupItem
           key={id}
           value={id}
-          className="h-auto min-h-[44px] min-w-0 flex-1 whitespace-normal py-1.5 text-center text-sm leading-tight font-bold data-[state=on]:border-app-text data-[state=on]:bg-app-text data-[state=on]:text-app-bg"
+          className="h-auto min-h-[44px] min-w-[40%] flex-1 whitespace-normal py-1.5 text-center text-sm leading-tight font-bold data-[state=on]:border-app-text data-[state=on]:bg-app-text data-[state=on]:text-app-bg"
         >
           {label(id)}
         </ToggleGroupItem>

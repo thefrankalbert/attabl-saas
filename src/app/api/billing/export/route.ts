@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
 import { logger } from '@/lib/logger';
 import { dataExportLimiter, getClientIp } from '@/lib/rate-limit';
+import { isTenantServing } from '@/lib/billing/tenant-lock';
 import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
 import { dataExportQuerySchema } from '@/lib/validations/data-export.schema';
 import { createDataExportService } from '@/services/data-export.service';
@@ -16,9 +17,10 @@ import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 /**
  * GET /api/billing/export?type=orders|menu
  *
- * Fin d'essai sans abonnement: le proprietaire telecharge ses commandes et sa
- * carte en CSV, depuis la page abonnement, pendant les 3 jours qui suivent le
- * gel (lib/billing/trial-end-window.ts). Hors de cette fenetre: 403.
+ * Le proprietaire telecharge ses commandes et sa carte en CSV: depuis les
+ * Reglages tant que l'acces est ouvert (abonnement ou essai en cours), depuis
+ * la page abonnement pendant les 3 jours qui suivent le gel d'un essai
+ * (lib/billing/trial-end-window.ts). Hors de ces deux cas: 403.
  * Tenant tire du sous-domaine (x-tenant-slug injecte par le proxy), jamais du
  * client; droits `billing.manage` ENTIER (celui qui paie) ET `reports.money`
  * (la lecture de l'historique des commandes est fermee en base sans lui, L2-B).
@@ -67,10 +69,16 @@ export async function GET(request: Request) {
     !meetsRequirement(member.levels, 'billing.manage') ||
     !meetsRequirement(member.levels, 'reports.money')
   ) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Droits insuffisants pour exporter', code: 'INSUFFICIENT_RIGHTS' },
+      { status: 403 },
+    );
   }
-  if (!trialExportOpenUntil(tenant)) {
-    return NextResponse.json({ error: "L'export n'est pas ouvert" }, { status: 403 });
+  if (!isTenantServing(tenant) && !trialExportOpenUntil(tenant)) {
+    return NextResponse.json(
+      { error: "L'export n'est pas ouvert", code: 'EXPORT_CLOSED' },
+      { status: 403 },
+    );
   }
 
   try {

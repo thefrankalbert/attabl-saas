@@ -51,6 +51,8 @@ function createSettingsSchema(messages: { nameMinLength: string; invalidColor: s
     // Idle timeout
     idleTimeoutMinutes: z.number().int().min(5).max(120).nullable().optional(),
     screenLockMode: z.enum(['overlay', 'password']).optional(),
+    // D5: commandes QR retenues jusqu'a la validation d'un serveur
+    qrOrdersRequireValidation: z.boolean().optional(),
     // Opening hours
     openingHours: openingHoursSchema.optional(),
   });
@@ -87,6 +89,9 @@ export interface SettingsTenant {
   service_day_start_hour?: number;
   idle_timeout_minutes?: number | null;
   screen_lock_mode?: 'overlay' | 'password';
+  qr_orders_require_validation?: boolean;
+  /** D7: la devise est figee des la premiere commande (garde en base). */
+  has_orders?: boolean;
   opening_hours?: OpeningHoursMap | null;
   custom_domain?: string | null;
 }
@@ -153,6 +158,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       // null = idle lock disabled; preserve it instead of silently re-enabling
       idleTimeoutMinutes: tenant.idle_timeout_minutes ?? null,
       screenLockMode: tenant.screen_lock_mode ?? 'overlay',
+      qrOrdersRequireValidation: tenant.qr_orders_require_validation ?? false,
       openingHours: tenant.opening_hours ?? {},
     },
   });
@@ -238,6 +244,10 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
         data.idleTimeoutMinutes == null ? '' : String(data.idleTimeoutMinutes),
       );
       formData.append('screenLockMode', data.screenLockMode || 'overlay');
+      formData.append(
+        'qrOrdersRequireValidation',
+        data.qrOrdersRequireValidation ? 'true' : 'false',
+      );
       // Opening hours (always sent on a full settings save)
       formData.append('openingHours', JSON.stringify(data.openingHours ?? {}));
 

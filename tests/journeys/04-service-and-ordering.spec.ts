@@ -9,6 +9,7 @@
  * Le serveur revalide le prix contre la DB (order.service.validateOrderItems ->
  * ServiceError VALIDATION -> 400): un prix falsifie est rejete.
  */
+import { createHmac } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { hasSeedEnv } from './fixtures/env';
 import { RESTAURANT_TEAM, loginPersona, newApiContext } from './fixtures/personas';
@@ -25,6 +26,19 @@ import {
 
 const CASHIER = RESTAURANT_TEAM.find((p) => p.role === 'cashier')!;
 
+/**
+ * Jeton du QR de la table (src/lib/qr/table-token.ts, version 1), avec le meme
+ * secret que l'app (tire au hasard par run-journeys-local.sh). Recalcule ici
+ * parce que table-token.ts est reserve au serveur (`server-only`).
+ */
+function journeyTableToken(tenantId: string, tableId: string): string {
+  const secret = process.env.QR_TABLE_SIGNING_SECRET ?? '';
+  return createHmac('sha256', secret)
+    .update(`v1:${tenantId}:${tableId}:1`)
+    .digest('base64url')
+    .slice(0, 22);
+}
+
 test.describe.serial('04 - Service & commandes', () => {
   test('une commande vide est rejetee (validation serveur)', async () => {
     const ctx = await newApiContext();
@@ -38,6 +52,7 @@ test.describe.serial('04 - Service & commandes', () => {
 
   test.describe('happy-path (necessite la base de TEST seedee)', () => {
     let seeded: SeededMenu | null = null;
+    let tableToken = '';
 
     test.beforeAll(async () => {
       test.skip(
@@ -46,8 +61,10 @@ test.describe.serial('04 - Service & commandes', () => {
       );
       seeded = await seedTenantWithMenu();
       await seedStaffForTenant(seeded.tenantId, [CASHIER]);
-      // Une commande sur place exige une vraie table (C-009): la table 1.
-      await seedZoneAndTable(seeded.tenantId);
+      // Une commande sur place exige une vraie table (C-009): la table 1, et
+      // le jeton signe de son QR (D5, audit 2026-12-03).
+      const table = await seedZoneAndTable(seeded.tenantId);
+      tableToken = journeyTableToken(seeded.tenantId, table.tableId);
     });
 
     test.afterAll(async () => {
@@ -63,6 +80,7 @@ test.describe.serial('04 - Service & commandes', () => {
           items: [{ id: item.menuItemId, name: item.itemName, price: item.price, quantity: 2 }],
           tableNumber: '1',
           service_type: 'dine_in',
+          table_token: tableToken,
         },
       });
       // Prix correct -> commande creee (2xx). En cas de 429 (rate limit) on tolere.

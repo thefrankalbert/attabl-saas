@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Volume2, WifiOff } from 'lucide-react';
+import { VolumeX, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useKitchenData } from '@/hooks/useKitchenData';
 import { KDS_SOUND_UNLOCKED_KEY, useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
 import { usePermissions } from '@/hooks/usePermissions';
+import { isAudioRunning, resumeAudio } from '@/contexts/SoundContext';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import { Button } from '@/components/ui/button';
 import KitchenFilters from '@/components/features/kitchen/KitchenFilters';
@@ -85,7 +86,7 @@ export default function KitchenClient({
   useEffect(() => {
     let initial = false;
     try {
-      initial = sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY) === 'true';
+      initial = sessionStorage.getItem(KDS_SOUND_UNLOCKED_KEY) === 'true' && isAudioRunning();
     } catch {
       // sessionStorage unavailable
     }
@@ -94,7 +95,24 @@ export default function KitchenClient({
     setSoundUnlocked(initial);
   }, []);
 
+  // Retour sur l'onglet (reveil de la tablette): si le navigateur a coupe le son
+  // entre-temps, le bandeau revient. Sans cela, la cuisine reste muette sans le savoir.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || isAudioRunning()) return;
+      setSoundUnlocked(false);
+      try {
+        sessionStorage.removeItem(KDS_SOUND_UNLOCKED_KEY);
+      } catch {
+        // sessionStorage unavailable
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
   const handleUnlock = useCallback(() => {
+    resumeAudio();
     setSoundUnlocked(true);
     try {
       sessionStorage.setItem(KDS_SOUND_UNLOCKED_KEY, 'true');
@@ -247,16 +265,18 @@ export default function KitchenClient({
       style={safeAreaStyle}
     >
       {!soundUnlocked && (
-        <div
-          className="fixed inset-0 z-[250] bg-app-bg flex items-center justify-center cursor-pointer"
-          onClick={handleUnlock}
-          onTouchStart={handleUnlock}
-        >
-          <div className="text-center p-8">
-            <Volume2 className="w-16 h-16 text-[var(--warning)] mx-auto" />
-            <p className="text-lg font-medium text-app-text mt-4">{t('tapToEnableSound')}</p>
-            <p className="text-sm text-app-text-muted mt-2">{t('tapToEnableSoundDesc')}</p>
-          </div>
+        // Bandeau persistant, pas un ecran qui cache les commandes: la cuisine
+        // continue de voir les tickets, et sait que rien ne sonnera tant qu'on
+        // n'a pas appuye (le navigateur exige un geste pour jouer un son).
+        <div role="status" aria-live="polite" className="shrink-0">
+          <Button
+            type="button"
+            onClick={handleUnlock}
+            className="h-auto min-h-[48px] w-full whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
+          >
+            <VolumeX className="size-5 shrink-0" aria-hidden />
+            {t('soundOff')}
+          </Button>
         </div>
       )}
 

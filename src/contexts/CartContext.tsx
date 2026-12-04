@@ -5,6 +5,7 @@ import { useTenant } from './TenantContext';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { logger } from '@/lib/logger';
 import { MAX_ITEM_QTY } from '@/lib/utils/cart-display';
+import { getDeviceId } from '@/lib/device-id';
 import type {
   ServiceType,
   PricingBreakdown,
@@ -430,6 +431,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
             // Fallback for dev/localhost when middleware subdomain routing
             // doesn't inject x-tenant-slug. Server still prefers the header when set.
             tenantSlug: tenantSlug || undefined,
+            // D8 (audit 2026-12-03): cle des limites de debit a la place de l'IP.
+            device_id: getDeviceId(),
           }),
         });
 

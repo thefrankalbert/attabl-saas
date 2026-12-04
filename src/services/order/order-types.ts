@@ -46,12 +46,19 @@ export interface CreateOrderInput {
   itemPreparationZones?: Map<string, PreparationZone>;
   /** Idempotency key minted client-side. Dedupes offline-replayed order creation. */
   clientRequestId?: string;
+  /**
+   * D5: QR order held "a valider" until a waiter releases it (tenant setting
+   * qr_orders_require_validation). The kitchen views hide it meanwhile.
+   */
+  awaitingValidation?: boolean;
 }
 
 export interface CreateOrderResult {
   orderId: string;
   orderNumber: string;
   /** Order total in integer MINOR units (the value stored in orders.total). */
+  /** D5: the order waits for a waiter's validation (set on lookups). */
+  awaitingValidation?: boolean;
   total: number;
   /**
    * True when the DB function returned an already-existing order for the
@@ -90,4 +97,6 @@ export interface TenantValidationResult {
   subscription_plan: string | null;
   subscription_status: string | null;
   trial_ends_at: string | null;
+  /** D5: QR orders wait for a waiter before reaching the kitchen. */
+  qr_orders_require_validation: boolean;
 }

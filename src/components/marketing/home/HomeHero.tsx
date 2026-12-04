@@ -23,7 +23,7 @@ export async function HomeHero() {
       <div data-media className="home-hero-media">
         <Image
           src={HERO_POSTER}
-          alt=""
+          alt={t('posterAlt')}
           fill
           // Pas de prechargement prioritaire (mesure du 2026-11-24, mobile 4G
           // lente) : ce n'est pas l'element LCP (c'est le sous-titre), et ses
