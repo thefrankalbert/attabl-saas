@@ -464,7 +464,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
 
       // Tip, ledger row, status, paid_at and table release in ONE transaction:
       // encaisser_commande delegates to record_tender (migration
-      // 20261204100100). It reads the order state as the caller (RLS) and only
+      // 20261204130100). It reads the order state as the caller (RLS) and only
       // settles a still-'pending', not cancelled order; the gesture key makes a
       // replay a no-op.
       const { data, error } = await supabase.rpc('encaisser_commande', {

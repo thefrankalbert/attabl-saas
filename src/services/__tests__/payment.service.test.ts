@@ -126,7 +126,7 @@ function createMockSupabase(order: OrderRow, ledger: LedgerRow[] = []) {
 
   // Doublure en memoire de la BASE: record_tender et record_refund portent le
   // verrou, le plafond, le rejeu ET le recalcul du statut dans une transaction
-  // (migration 20261204100100). La regle exacte est prouvee par pgTAP
+  // (migration 20261204130100). La regle exacte est prouvee par pgTAP
   // (lot_commandes_encaissement.test.sql); ici on verifie que le service lui
   // delegue tout et traduit ses reponses.
   const net = () =>

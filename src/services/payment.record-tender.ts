@@ -25,7 +25,7 @@ interface RecordTenderCall {
 }
 
 /**
- * Calls `record_tender` (migration 20261204100100): ledger row, payment status,
+ * Calls `record_tender` (migration 20261204130100): ledger row, payment status,
  * paid_at, payment method and table release in ONE transaction, under the order
  * lock. The only tender path of the app (fiche commande, caisse, ardoises).
  *

@@ -47,7 +47,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
      *
      * The order number (CMD-YYYYMMDD-NNN, per restaurant and service day) is
      * given by the database INSIDE the creation transaction (migration
-     * 20261204100400): a failed creation leaves no gap, and there is no
+     * 20261204130400): a failed creation leaves no gap, and there is no
      * "out of sequence" fallback number any more.
      */
     async createOrderWithItems(input: CreateOrderInput): Promise<CreateOrderResult> {

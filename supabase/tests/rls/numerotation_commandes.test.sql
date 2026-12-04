@@ -26,7 +26,7 @@ select plan(14);
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status)
 values ('bbbb1111-0000-0000-0000-00000000000a', 'numerotation', 'Resto Numero', true, 'XOF', 'active');
 
--- Lot commandes (20261204100400): le numero porte la date LOCALE de la
+-- Lot commandes (20261204130400): le numero porte la date LOCALE de la
 -- journee de service du restaurant (fuseau, heure de debut), plus le jour UTC.
 create temp table attendu on commit drop as
 select to_char((private.debut_journee_service(t.id, now()) at time zone t.timezone)::date, 'YYYYMMDD') as jour,

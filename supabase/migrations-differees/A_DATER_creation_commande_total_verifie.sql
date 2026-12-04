@@ -13,7 +13,7 @@
 -- garde en base : rien ne verifiait que le total correspond aux lignes.
 --
 -- CE QUE FAIT CE FICHIER. Meme fonction que l'etape 5
--- (20261204100400), plus un controle avant toute ecriture :
+-- (20261204130400), plus un controle avant toute ecriture :
 --   total = max(0, somme des lignes - remise) + taxes + service
 --   sous-total (s'il est fourni) = somme des lignes
 -- Refus 23514, indice `orders_total_incoherent`.
@@ -25,7 +25,7 @@
 -- unites mineures.
 --
 -- Retour arriere, dans cet ordre :
---   1. rejouer supabase/migrations/20261204100400_creation_commande_numero_en_transaction.sql
+--   1. rejouer supabase/migrations/20261204130400_creation_commande_numero_en_transaction.sql
 --      (meme fonction, sans le controle ; son CREATE OR REPLACE remplace celle-ci) ;
 --   2. verifier par EXISTENCE que le corps stocke ne contient plus
 --      'orders_total_incoherent' :
