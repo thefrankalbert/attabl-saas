@@ -595,7 +595,7 @@
       "metaTitle": "Politique de confidentialité",
       "metaDescription": "Quelles données ATTABL collecte, qui les héberge, combien de temps on les garde et comment exercer vos droits.",
       "heading": "Politique de confidentialité",
-      "lastUpdate": "Dernière mise à jour : 27 novembre 2026",
+      "lastUpdate": "Dernière mise à jour : 4 décembre 2026",
       "section1Title": "1. Qui est responsable de vos données",
       "section1Body": "ATTABL est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
       "companyHeading": "Identité de l'entreprise",
@@ -607,11 +607,17 @@
       "companyBurkinaAddress": "Établissement au Burkina Faso",
       "section2Title": "2. Données collectées",
       "section2Body": "Compte : nom, adresse e-mail, téléphone, rôle. Établissement : nom, adresse, téléphone, paramètres. Connexion : adresse IP, navigateur et appareil. Commandes : nom, téléphone et adresse de livraison du client quand le restaurant les demande, notes, montants. Équipe : adresse e-mail de la personne invitée. Notifications : identifiant technique de l'appareil si vous les activez. Les données de paiement sont saisies chez Stripe et ne passent jamais par nos serveurs. Nous ne demandons aucune donnée sensible : évitez d'écrire une allergie ou une conviction dans un champ de notes libre.",
-      "section3Title": "3. Pourquoi nous les utilisons",
-      "section3Body": "Pour créer et protéger votre compte, faire fonctionner le menu, les commandes et la caisse, facturer l'abonnement, répondre à vos messages, détecter les abus et corriger les erreurs. Nous n'utilisons pas vos données pour de la publicité et nous ne les vendons pas.",
+      "section3Title": "3. Pourquoi nous les utilisons, et sur quelle base",
+      "section3Intro": "Chaque usage a une base légale. Fournir les données du compte, de l'établissement et des commandes est nécessaire pour utiliser le service : sans elles, nous ne pouvons pas le fournir. Nous n'utilisons pas vos données pour de la publicité et nous ne les vendons pas.",
+      "purposeContract": "Créer votre compte, faire fonctionner le menu, les commandes et la caisse, facturer l'abonnement : exécution du contrat (conditions d'utilisation).",
+      "purposeSecurity": "Protéger les comptes, détecter les abus et les fraudes, limiter les tentatives de connexion, corriger les erreurs et mesurer la performance : intérêt légitime d'ATTABL à garder le service sûr et en état de marche.",
+      "purposeSupport": "Répondre à vos messages et à vos demandes d'aide : intérêt légitime à vous répondre, ou exécution du contrat si vous êtes client.",
+      "purposeLegal": "Conserver les paiements, factures et pièces comptables : obligation légale.",
+      "purposeConsent": "Notifications push du navigateur, accès à l'appareil photo de l'application Atfood, connexion avec un compte Google : votre consentement, que vous pouvez retirer à tout moment (voir la section 6).",
+      "purposeRestaurant": "Pour les clients et l'équipe d'un restaurant, la base légale est celle choisie par le restaurant, responsable de ces données. ATTABL n'utilise ces données que pour son compte.",
       "section4Title": "4. Qui héberge ou traite vos données",
       "section4Intro": "Ces prestataires interviennent pour notre compte. Chacun est limité à la tâche indiquée.",
-      "section4Transfers": "Certains prestataires sont situés hors du Cameroun et du Burkina Faso, notamment dans l'Union européenne et aux États-Unis. Ces transferts reposent sur les engagements contractuels que ces prestataires prennent dans leurs conditions de traitement des données (clauses contractuelles types de l'Union européenne ou équivalent), sur le chiffrement des échanges (HTTPS) et sur le fait que nous ne leur transmettons que ce qui est nécessaire à leur tâche. Les données de la base sont stockées en Irlande, dans l'Union européenne. Vous pouvez nous demander la liste à jour des garanties applicables à chaque prestataire.",
+      "section4Transfers": "Certains prestataires sont situés hors du Cameroun, du Burkina Faso et du Tchad, notamment dans l'Union européenne et aux États-Unis. Ces transferts reposent sur les engagements contractuels que ces prestataires prennent dans leurs conditions de traitement des données (clauses contractuelles types de l'Union européenne ou équivalent), sur le chiffrement des échanges (HTTPS) et sur le fait que nous ne leur transmettons que ce qui est nécessaire à leur tâche. Les données de la base sont stockées en Irlande, dans l'Union européenne. Vous pouvez nous demander la liste à jour des garanties applicables à chaque prestataire.",
       "processors": {
         "supabase": {
           "name": "Supabase",
@@ -675,9 +681,10 @@
         }
       },
       "section5Title": "5. Les lois qui s'appliquent",
-      "section5Body": "Au Cameroun, la loi n° 2024/017 sur la protection des données personnelles. Au Burkina Faso, la loi n° 001-2021/AN portant protection des personnes à l'égard du traitement des données à caractère personnel, sous le contrôle de la CIL. Le règlement européen (RGPD) n'est pas la loi qui nous gouverne : il encadre nos prestataires situés dans l'Union européenne.",
+      "section5Body": "Au Cameroun, la loi n° 2024/017 sur la protection des données personnelles. Au Burkina Faso, la loi n° 001-2021/AN portant protection des personnes à l'égard du traitement des données à caractère personnel, sous le contrôle de la CIL. Une nouvelle loi, adoptée en août 2026, confie ce contrôle à une nouvelle autorité, l'ARCOD, qui reprend le rôle de la CIL : nous suivons son entrée en application. Au Tchad, la loi n° 007/PR/2015 sur la protection des données à caractère personnel, sous le contrôle de l'ANSICE. Le règlement européen (RGPD) n'est pas la loi qui nous gouverne : il encadre nos prestataires situés dans l'Union européenne.",
       "section6Title": "6. Vos droits",
       "section6Body": "Vous pouvez demander l'accès à vos données, leur correction, leur suppression, leur transfert ou vous opposer à un usage. Écrivez-nous depuis l'adresse liée à votre compte, en précisant votre demande : nous répondons sous 30 jours. Si un restaurant est responsable de vos données (vous avez commandé chez lui), nous lui transmettons votre demande. Vous pouvez aussi saisir l'autorité de protection des données de votre pays. Contact :",
+      "section6Consent": "Quand un usage repose sur votre consentement, vous pouvez le retirer à tout moment, sans que cela remette en cause ce qui a été fait avant : notifications push, dans les réglages de votre navigateur ou de l'appareil ; appareil photo de l'application Atfood, dans Réglages iOS > Atfood (vous pouvez alors choisir une photo dans la galerie) ; connexion Google, en nous écrivant pour passer à une connexion par e-mail, ou en supprimant votre compte.",
       "section7Title": "7. Cookies et stockage dans votre navigateur",
       "section7Intro": "Aucun cookie publicitaire et aucun outil de statistiques d'un tiers. Voici exactement ce qui est enregistré sur votre appareil.",
       "cookieAuth": "Cookies de connexion (Supabase) : gardent votre session ouverte. Indispensables.",
@@ -698,7 +705,7 @@
       "retentionBackups": "Sauvegardes de la base : chiffrées, conservées {days} jours puis effacées. Une donnée supprimée de la base disparaît des sauvegardes au plus tard {days} jours après.",
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
       "section9Title": "9. Application mobile Atfood",
-      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, optionnel, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse email, identifiant utilisateur et restaurant auquel vous êtes rattaché. En cas de plantage, un rapport anonyme, sans aucune donnée personnelle, peut être envoyé à Sentry pour corriger le problème. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
+      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, optionnel, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte (le nom enregistré sur votre compte). Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
     },
     "features": {
@@ -1187,7 +1194,7 @@
       "metaTitle": "Conditions générales d'utilisation",
       "metaDescription": "Conditions générales d'utilisation de la plateforme ATTABL.",
       "heading": "Conditions générales d'utilisation",
-      "lastUpdate": "Dernière mise à jour : 3 décembre 2026",
+      "lastUpdate": "Dernière mise à jour : 4 décembre 2026",
       "section1Title": "1. Objet",
       "section1Body": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation de la plateforme ATTABL, un service SaaS de gestion digitale pour la restauration et l'hôtellerie.",
       "section2Title": "2. Accès au service",
@@ -1207,7 +1214,9 @@
       "section8Title": "8. Éditeur du site",
       "section8Body": "ATTABL, société de droit camerounais en cours d'immatriculation. Ses numéros d'immatriculation (RCCM) et d'identification fiscale (NIU) seront publiés ici dès leur délivrance.\nSiège social : Cameroun.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : le représentant légal d'ATTABL.\nContact : contact@attabl.com",
       "section9Title": "9. Hébergement",
-      "section9Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande)."
+      "section9Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande).",
+      "section10Title": "10. Données personnelles et sous-traitance",
+      "section10Body": "Pour les données personnelles de ses clients (convives) et de son personnel qu'un restaurant saisit ou collecte avec ATTABL (commandes, noms, téléphones, adresses de livraison, équipe), le restaurant est responsable du traitement et ATTABL est son sous-traitant. ATTABL traite ces données uniquement pour fournir le service, sur les instructions documentées du restaurant (les présentes CGU et l'usage des fonctions du service), et ne les utilise à aucune autre fin. Les personnes autorisées chez ATTABL sont tenues à la confidentialité. ATTABL met en œuvre des mesures de sécurité adaptées (chiffrement des échanges, cloisonnement par restaurant, contrôle des accès, sauvegardes chiffrées), aide le restaurant à répondre aux demandes d'exercice de droits qu'il reçoit, et le prévient dans les meilleurs délais d'une violation de données qui le concerne. Le restaurant autorise le recours aux sous-traitants ultérieurs listés dans la politique de confidentialité (notamment hébergement, e-mail, supervision) ; ATTABL reste responsable de leur respect de ces obligations et informe le restaurant de tout changement de liste. À la fin du contrat, les données sont supprimées ou anonymisées selon les durées de la politique de confidentialité, et le restaurant peut exporter sa carte et ses commandes comme indiqué à l'article 5. Le restaurant reste responsable d'informer ses clients et son personnel, et de choisir la base légale de ses traitements. Pour les données de son propre compte et de son abonnement, ATTABL est responsable du traitement (voir la politique de confidentialité)."
     },
     "nouveautes": {
       "metaTitle": "Nouveautés",

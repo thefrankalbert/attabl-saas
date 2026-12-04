@@ -89,6 +89,12 @@ export default async function LegalPage() {
         <p className="mt-3 whitespace-pre-line text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section9Body')}
         </p>
+        <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+          {t('section10Title')}
+        </h2>
+        <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
+          {t('section10Body')}
+        </p>
       </div>
     </section>
   );
