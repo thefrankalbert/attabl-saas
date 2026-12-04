@@ -59,7 +59,7 @@ describe.each(Object.entries(LANGS))('conformite /privacy et /legal (%s)', (_lan
     expect(p.section6Consent).toBeTruthy();
   });
 
-  it("ne dit plus 'anonyme' pour les rapports de l'app Atfood, et cite le nom du compte", () => {
+  it("ne dit plus 'anonyme' pour les rapports de l'app Atfood", () => {
     expect(p.section9Body).not.toMatch(/anonym.*personal|rapport anonyme|anonymous crash/i);
     expect(p.section9Body).toMatch(/10 ?%/);
   });

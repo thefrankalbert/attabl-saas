@@ -4,12 +4,12 @@ Préparé le 15 novembre 2026, mis à jour le 4 décembre 2026 (Tchad, procédur
 
 ## 1. En une page
 
-| Où                                                                                                    | Quoi                                                                                                                                  | Obligatoire ?                                                                                                            | Statut de la procédure                                                                                                                                         |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Burkina Faso, CIL**                                                                                 | Déclaration normale des traitements (articles 26-27) **et** demande d'autorisation de transfert vers l'étranger (articles 31, 42, 56) | **Oui**, avant la mise en oeuvre, car la loi s'applique aux opérations menées depuis le territoire burkinabè (article 3) | Procédure lue dans la loi et sur cil.bf. Formulaire, adresse, redevance : **non confirmés** (voir 03, section 0)                                               |
-| **Cameroun, APDP**                                                                                    | Déclaration ou autorisation des traitements (article 19) **et** autorisation de transfert (article 32)                                | **Oui en principe** (société constituée au Cameroun, loi applicable depuis le 23 juin 2026)                              | **Pas de guichet confirmé** : l'Autorité n'apparaît pas opérationnelle, décret d'application non adopté d'après les sources du 15/11/2026 (voir 02, section 0) |
-| **Tchad, ANSICE**                                                                                     | Déclaration ou autorisation avant traitement et, si la loi l'exige, transfert vers l'étranger (loi 007/PR/2015)                       | À confirmer : texte officiel non consulté                                                                                | **Pas de coordonnées ni de guichet trouvés** : voir 05. À défaut de clients au Tchad, retirer N'Djamena de la page support                                     |
-| Chaque prestataire (Supabase, Vercel, Resend, Sentry, Upstash, Stripe, Cloudflare, GitHub, Anthropic) | Accepter ou signer le DPA, en garder une copie datée                                                                                  | Oui, c'est la base des demandes de transfert                                                                             | Voir 04                                                                                                                                                        |
+| Où                                                                                                    | Quoi                                                                                                                                  | Obligatoire ?                                                                                                           | Statut de la procédure                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Burkina Faso, CIL**                                                                                 | Déclaration normale des traitements (articles 26-27) **et** demande d'autorisation de transfert vers l'étranger (articles 31, 42, 56) | **Oui**, avant la mise en œuvre, car la loi s'applique aux opérations menées depuis le territoire burkinabè (article 3) | Procédure lue dans la loi et sur cil.bf. Formulaire, adresse, redevance : **non confirmés** (voir 03, section 0)                                               |
+| **Cameroun, APDP**                                                                                    | Déclaration ou autorisation des traitements (article 19) **et** autorisation de transfert (article 32)                                | **Oui en principe** (société constituée au Cameroun, loi applicable depuis le 23 juin 2026)                             | **Pas de guichet confirmé** : l'Autorité n'apparaît pas opérationnelle, décret d'application non adopté d'après les sources du 15/11/2026 (voir 02, section 0) |
+| **Tchad, ANSICE**                                                                                     | Déclaration ou autorisation avant traitement et, si la loi l'exige, transfert vers l'étranger (loi 007/PR/2015)                       | À confirmer : texte officiel non consulté                                                                               | **Pas de coordonnées ni de guichet trouvés** : voir 05. À défaut de clients au Tchad, retirer N'Djamena de la page support                                     |
+| Chaque prestataire (Supabase, Vercel, Resend, Sentry, Upstash, Stripe, Cloudflare, GitHub, Anthropic) | Accepter ou signer le DPA, en garder une copie datée                                                                                  | Oui, c'est la base des demandes de transfert                                                                            | Voir 04                                                                                                                                                        |
 
 ## 2. Ordre conseillé
 
@@ -25,7 +25,7 @@ Préparé le 15 novembre 2026, mis à jour le 4 décembre 2026 (Tchad, procédur
 ## 3. Délais
 
 - **Burkina, attention** : une nouvelle loi et une nouvelle autorité (ARCOD, qui remplace la CIL) ont été adoptées en août 2026 : vérifier le texte en vigueur et le bon destinataire avant de déposer (voir 03, en tête).
-- **Burkina** : la déclaration doit précéder la mise en oeuvre. Le récépissé est délivré sans délai sauf décision particulière de la CIL (article 33). Le délai de réponse pour l'autorisation de transfert : **inconnu** (décret non retrouvé). Ne pas démarrer l'exploitation burkinabè avant la réponse, ou seulement avec quelques clients pilotes informés (voir 03, point de vigilance).
+- **Burkina** : la déclaration doit précéder la mise en œuvre. Le récépissé est délivré sans délai sauf décision particulière de la CIL (article 33). Le délai de réponse pour l'autorisation de transfert : **inconnu** (décret non retrouvé). Ne pas démarrer l'exploitation burkinabè avant la réponse, ou seulement avec quelques clients pilotes informés (voir 03, point de vigilance).
 - **Cameroun** : le délai de mise en conformité de 18 mois a expiré le 23 juin 2026. Aucun délai de dépôt ni de réponse n'a été confirmé.
 - **Violations** : procédure écrite dans `docs/legal/PROCEDURE-VIOLATION-DONNEES.md` (72 heures au plus par prudence ; Cameroun, article 22 : "immédiatement" selon DLA Piper).
 
@@ -44,7 +44,7 @@ Préparé le 15 novembre 2026, mis à jour le 4 décembre 2026 (Tchad, procédur
 | [TÉLÉPHONE] de la société                                                                                                          | 02                          |
 | [ADRESSE À OUAGADOUGOU] et [NOM DU REPRÉSENTANT AU BURKINA]                                                                        | 01, 02, 03                  |
 | [DATE] de lancement commercial                                                                                                     | 02                          |
-| Adresse de contact dédiée (par exemple privacy@attabl.com, à créer)                                                                | 01                          |
+| Adresse de contact dédiée (privacy@attabl.com, publiée dans la politique : vérifier qu'elle reçoit bien le courrier)               | 01                          |
 | Délégué à la protection des données (nom ou "non désigné")                                                                         | 01, 02, 03                  |
 | [ADRESSE DE L'AUTORITÉ] (APDP), [ADRESSE DE LA CIL ou de l'ARCOD], [ADRESSE DE L'ANSICE] : toutes introuvables en ligne            | 02, 03, 05                  |
 | Durée de conservation des pièces comptables (avec l'expert-comptable) ; les autres durées sont décidées et codées (`retention.ts`) | 01, 02, 03                  |
@@ -64,9 +64,9 @@ Préparé le 15 novembre 2026, mis à jour le 4 décembre 2026 (Tchad, procédur
 ## 6. Liste de contrôle
 
 - [ ] Tous les crochets complétés dans 01, 02, 03, 04
-- [ ] DPA acceptés et copies PDF datées archivées (Supabase, Vercel, Resend, Sentry, Upstash, Stripe, Cloudflare)
+- [ ] DPA acceptés et copies PDF datées archivées (Supabase, Vercel, Resend, Sentry, Upstash, Stripe, Cloudflare, GitHub, Anthropic)
 - [ ] Régions Resend et Sentry (site web) relevées
-- [x] Politique de confidentialité corrigée et republiée (4 décembre 2026)
+- [x] Politique de confidentialité corrigée (4 décembre 2026, à republier par la fusion de la PR)
 - [x] Durées de conservation décidées et codées (reste : pièces comptables)
 - [ ] Dossier Tchad (05) : coordonnées de l'ANSICE obtenues, ou décision de ne pas servir le Tchad
 - [ ] Relecture par un juriste camerounais (02) et burkinabè (03)
@@ -86,4 +86,4 @@ Préparé le 15 novembre 2026, mis à jour le 4 décembre 2026 (Tchad, procédur
 ## 8. Fichiers
 
 - `00-LISEZ-MOI.md` (ce fichier), `01-registre-des-traitements.md`, `02-declaration-cameroun.md`, `03-declaration-burkina-cil.md`, `04-sous-traitants.md`, `05-declaration-tchad.md`.
-- Versions Word (.docx) : regénérées avec `pandoc 0X-nom.md -o 0X-nom.docx` (voir la liste ci-dessus).
+- Versions Word (.docx) : régénérées avec `pandoc 0X-nom.md -o 0X-nom.docx` (voir la liste ci-dessus).

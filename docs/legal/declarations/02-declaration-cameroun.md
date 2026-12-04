@@ -32,7 +32,7 @@ Objet : déclaration et demande d'autorisation de traitements de données à car
 
 Madame, Monsieur,
 
-La société [RAISON SOCIALE], [FORME JURIDIQUE], immatriculée au RCCM sous le numéro [N° RCCM], titulaire du NIU [N° NIU], dont le siège est situé [ADRESSE DU SIÈGE], représentée par [NOM], [FONCTION], a l'honneur de vous adresser sa déclaration des traitements mis en oeuvre par son service numérique ATTABL, ainsi que sa demande d'autorisation de transfert de données vers l'Irlande (Union européenne) et vers les États-Unis d'Amérique.
+La société [RAISON SOCIALE], [FORME JURIDIQUE], immatriculée au RCCM sous le numéro [N° RCCM], titulaire du NIU [N° NIU], dont le siège est situé [ADRESSE DU SIÈGE], représentée par [NOM], [FONCTION], a l'honneur de vous adresser sa déclaration des traitements mis en œuvre par son service numérique ATTABL, ainsi que sa demande d'autorisation de transfert de données vers l'Irlande, la France et l'Allemagne (Union européenne) et vers les États-Unis d'Amérique.
 
 Les pièces jointes sont : le registre des traitements, la liste des sous-traitants, les contrats de sous-traitance (DPA) de nos prestataires, la politique de confidentialité en vigueur et une copie de l'immatriculation RCCM.
 
