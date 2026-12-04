@@ -11,6 +11,7 @@ import {
 import { ServiceError } from '../errors';
 import type { SubscriptionStatus } from '@/types/billing';
 import type { StripeWebhookDeps } from './deps';
+import { journaliserTenantIntrouvable } from './tenant-introuvable';
 import { lireEtatReel, remplacantVerifie } from './etat-stripe';
 import { unsettledDisputeBlocksUnfreeze } from './disputes';
 import {
@@ -76,7 +77,11 @@ export async function handleSubscriptionUpdated(
   );
 
   if (tenantError || !tenant) {
-    logger.warn('Subscription updated: tenant not found', { customerId });
+    journaliserTenantIntrouvable(
+      'Subscription updated: tenant not found',
+      { customerId },
+      tenantError,
+    );
     return;
   }
 
@@ -303,7 +308,11 @@ export async function handleSubscriptionDeleted(
   );
 
   if (tenantDeleteError || !tenant) {
-    logger.warn('Subscription deleted: tenant not found', { customerId });
+    journaliserTenantIntrouvable(
+      'Subscription deleted: tenant not found',
+      { customerId },
+      tenantDeleteError,
+    );
     return;
   }
 
@@ -413,7 +422,7 @@ export async function handleTrialWillEnd(
     .single();
 
   if (tenantError || !tenant) {
-    logger.warn('Trial will end: tenant not found', { customerId });
+    journaliserTenantIntrouvable('Trial will end: tenant not found', { customerId }, tenantError);
     return;
   }
 

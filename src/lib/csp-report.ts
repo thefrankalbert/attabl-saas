@@ -55,3 +55,26 @@ export function resumerRapportsCsp(
       page: sansRequete(r.body?.documentURL ?? r.url),
     }));
 }
+
+/**
+ * Vrai si la page fautive est servie par un deploiement d'apercu Vercel
+ * (`*.vercel.app`) ou par un poste de developpement. Ces pages ne sont pas la
+ * production: leur CSP est la meme, mais les rapports qu'elles envoient (robots
+ * de verification, captures, essais locaux) ne doivent pas declencher d'alerte.
+ * Un domaine de restaurant personnalise reste de la production.
+ */
+export function pageHorsProduction(page: string): boolean {
+  let hote: string;
+  try {
+    hote = new URL(page).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return (
+    hote.endsWith('.vercel.app') ||
+    hote === 'localhost' ||
+    hote.endsWith('.localhost') ||
+    hote === '127.0.0.1' ||
+    hote === '[::1]'
+  );
+}
