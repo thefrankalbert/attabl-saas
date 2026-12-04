@@ -6,9 +6,9 @@ import { ServiceError } from './errors';
 /**
  * Export des commandes et de la carte d'un restaurant, en CSV.
  *
- * Sert au proprietaire dont l'essai vient d'etre gele (fenetre de 3 jours,
- * lib/billing/trial-end-window.ts): il repart avec ses donnees meme s'il ne
- * paie pas. Lecture par le client de SESSION: la RLS reste un filet, chaque
+ * Sert au proprietaire depuis les Reglages tant que l'acces est ouvert, et
+ * apres un gel d'essai (fenetre de 3 jours, lib/billing/trial-end-window.ts):
+ * il repart avec ses donnees meme s'il ne paie pas. Lecture par le client de SESSION: la RLS reste un filet, chaque
  * requete filtre aussi par `tenant_id`.
  */
 
@@ -76,6 +76,7 @@ export function createDataExportService(supabase: SupabaseClient) {
             )
             .eq('tenant_id', tenantId)
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .range(from, to),
         );
         return toCsv(
@@ -112,6 +113,7 @@ export function createDataExportService(supabase: SupabaseClient) {
           .eq('tenant_id', tenantId)
           .is('deleted_at', null)
           .order('name', { ascending: true })
+          .order('id', { ascending: true })
           .range(from, to),
       );
       return toCsv(

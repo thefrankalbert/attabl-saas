@@ -139,7 +139,7 @@ export function useOnboarding() {
       subScreens: ['establishment', 'branding', 'details'],
     },
     {
-      labelKey: 'phaseMenu',
+      labelKey: segmentFeatures.showTables ? 'phaseTablesMenu' : 'phaseMenu',
       icon: UtensilsCrossed,
       subScreens: segmentFeatures.showTables ? ['tables', 'menu'] : ['menu'],
     },

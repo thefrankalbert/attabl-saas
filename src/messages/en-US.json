@@ -357,7 +357,7 @@
             "f2": "Dine-in and takeaway orders",
             "f3": "Cash and card POS",
             "f4": "Dashboard (revenue, orders)",
-            "f5": "1 establishment, 1 admin, 3 staff"
+            "f5": "1 establishment, 1 admin, 5 staff"
           }
         },
         "pro": {
@@ -870,7 +870,8 @@
         "ctaPrimary": "Start free trial",
         "ctaWhatsapp": "Contact sales",
         "proof": "They run their service with Attabl",
-        "clientLogoAlt": "Radisson Blu N'Djamena"
+        "clientLogoAlt": "Radisson Blu N'Djamena",
+        "posterAlt": "A waiter sets two dishes on the counter, a till tablet in front of him"
       },
       "mosaic": {
         "title": "From the first cover to the last ticket, Attabl keeps pace.",
@@ -1008,16 +1009,33 @@
         "plans": {
           "starter": {
             "name": "Starter",
-            "desc": "Go digital without the hassle."
+            "desc": "Go digital without the hassle.",
+            "badge": "14-day trial",
+            "points": {
+              "p1": "Till, QR menu, dine-in and takeaway orders.",
+              "p2": "1 admin and 5 staff.",
+              "p3": "No kitchen screen, tables, stock or reports. Those come with Pro."
+            }
           },
           "pro": {
             "name": "Pro",
             "badge": "14-day trial",
-            "desc": "For more than 50 covers a day."
+            "desc": "For more than 50 covers a day.",
+            "points": {
+              "p1": "Kitchen screen, tables and assigned waiters.",
+              "p2": "Stock, recipe costing and sales reports.",
+              "p3": "2 venues, 2 admins, 15 staff."
+            }
           },
           "business": {
             "name": "Business",
             "desc": "Hotel, chain or multiple sites.",
+            "badge": "14-day trial",
+            "points": {
+              "p1": "Everything in Pro, plus room service and delivery.",
+              "p2": "Up to 10 venues.",
+              "p3": "Unlimited admins and staff."
+            },
             "note": "one dashboard to run it all"
           }
         },
@@ -1053,6 +1071,23 @@
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
         "whatsapp": "Contact sales"
+      },
+      "screens": {
+        "eyebrow": "The real product",
+        "title": "This is what you will hold in your hands.",
+        "note": "Screenshots of the app on a demo restaurant.",
+        "caisse": {
+          "alt": "Attabl till screen: the menu on the left, the current ticket and payment methods on the right",
+          "caption": "The till: tap a dish, get a ticket, take payment."
+        },
+        "cuisine": {
+          "alt": "Attabl kitchen screen: current orders laid out in columns by status",
+          "caption": "The kitchen sees every order arrive, in real time."
+        },
+        "rapport": {
+          "alt": "Attabl sales report: revenue, number of orders and breakdown by payment method",
+          "caption": "The report: what you sold, and how people paid."
+        }
       }
     },
     "header": {
@@ -1146,7 +1181,7 @@
       "metaTitle": "Terms of Service",
       "metaDescription": "Terms of service for the ATTABL platform.",
       "heading": "Terms of Service",
-      "lastUpdate": "Last updated: November 27, 2026",
+      "lastUpdate": "Last updated: December 3, 2026",
       "section1Title": "1. Purpose",
       "section1Body": "These Terms of Service (ToS) govern access to and use of the ATTABL platform, a SaaS service for digital restaurant and hospitality management.",
       "section2Title": "2. Access to the service",
@@ -1155,14 +1190,18 @@
       "section3Body": "ATTABL offers monthly and annual subscription plans. Current pricing is available on the",
       "section3BodyCont": " page. Any pricing change will be communicated 30 days in advance.",
       "section3Link": "Pricing",
-      "section4Title": "4. Ownership of data",
-      "section4Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data.",
-      "section5Title": "5. Contact",
-      "section5Body": "For any question regarding these ToS, contact us at",
-      "section6Title": "6. Site publisher",
-      "section6Body": "ATTABL, a company under Cameroonian law currently being registered. Its trade register (RCCM) and tax (NIU) numbers will be published here as soon as they are issued.\nRegistered office: Cameroon.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: the legal representative of ATTABL.\nContact: contact@attabl.com",
-      "section7Title": "7. Hosting",
-      "section7Body": "Website and application: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States.\nDatabase: Supabase Inc., data stored in the European Union (Ireland)."
+      "section4Title": "4. Cancellation and refunds",
+      "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
+      "section5Title": "5. Ownership and export of data",
+      "section5Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data. You can export your menu and your orders as a CSV file from Settings (Export my data) while your access is open (trial or subscription). If your trial ends without a subscription, the export stays open for 3 days from the subscription page. Each file holds at most 20,000 rows (for orders, the most recent ones). This export is limited to people who manage the subscription and see the money figures.",
+      "section6Title": "6. End of contract and data retention",
+      "section6Body": "When a restaurant is deleted, its data is kept for 30 days. After that, personal data (team, credit customers, supplier contacts, notes) is anonymized automatically. Customer names, phone numbers and addresses on orders are erased at the latest 90 days after the order. Orders and payments that the law requires us to keep are kept without customers' identities. You can ask for your data to be completely deleted by writing to us from the address linked to your account.",
+      "section7Title": "7. Contact",
+      "section7Body": "For any question regarding these ToS, contact us at",
+      "section8Title": "8. Site publisher",
+      "section8Body": "ATTABL, a company under Cameroonian law currently being registered. Its trade register (RCCM) and tax (NIU) numbers will be published here as soon as they are issued.\nRegistered office: Cameroon.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: the legal representative of ATTABL.\nContact: contact@attabl.com",
+      "section9Title": "9. Hosting",
+      "section9Body": "Website and application: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States.\nDatabase: Supabase Inc., data stored in the European Union (Ireland)."
     },
     "nouveautes": {
       "metaTitle": "What's new",
@@ -1600,7 +1639,7 @@
             },
             "b09": {
               "type": "p",
-              "text": "Where does ATTABL stand? Today, the till takes cash and card. Mobile money is coming soon."
+              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN Money: at the till, you record how the customer paid."
             },
             "b10": {
               "type": "h2",
@@ -1647,7 +1686,7 @@
         },
         "terminal": {
           "title": "Card terminal",
-          "body": "Take card payments. Mobile Money is coming soon."
+          "body": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
         },
         "scanner": {
           "title": "Barcode scanner",
@@ -1833,7 +1872,7 @@
           },
           "q4": {
             "q": "How are payments taken?",
-            "a": "Card and cash from day one. Mobile Money is coming soon."
+            "a": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
           },
           "q5": {
             "q": "Can I manage several locations?",
@@ -1863,13 +1902,19 @@
             "time": "10 min",
             "title": "Add your team and start service",
             "body": "The roles, the access, and off you go."
+          },
+          "g4": {
+            "time": "10 min",
+            "title": "Track your stock and recipes",
+            "body": "Add your ingredients and link them to your dishes: stock goes down with every sale and an alert comes before you run out. Available with Pro."
           }
         },
         "perks": {
           "p1": "We usually reply within 24 hours, in French",
           "p2": "We train your team with you",
           "p3": "Even offline, service goes on"
-        }
+        },
+        "stepLabel": "Guide {n}, duration:"
       },
       "contact": {
         "title": "Still stuck?",
@@ -2054,6 +2099,24 @@
     }
   },
   "admin": {
+    "firstStepsChecklist": {
+      "title": "Getting started",
+      "done": "Done",
+      "todo": "To do",
+      "help": "Questions? Write to us on WhatsApp",
+      "qr": {
+        "title": "Print your QR codes",
+        "hint": "Stick one on each table. Done once a customer has ordered with one."
+      },
+      "team": {
+        "title": "Add your team",
+        "hint": "Waiters, cashiers, cooks: each gets their own access."
+      },
+      "sale": {
+        "title": "Make a first test sale",
+        "hint": "Open the till, take payment for a dish. Done as soon as an order is paid."
+      }
+    },
     "platform": {
       "reminders": {
         "tab": "Reminders",
@@ -2575,6 +2638,12 @@
       "paymentMethodsSaved": "Payment methods saved",
       "paymentMethodsAtLeastOne": "Keep at least one payment method on.",
       "paymentMethodsError": "Error saving payment methods",
+      "exportTitle": "Export my data",
+      "exportDesc": "Your menu and your orders in a file you can open with Excel. You can do it whenever you want. Each file holds at most 20,000 rows, the most recent ones for orders.",
+      "exportMenu": "Export my menu",
+      "exportOrders": "Export my orders",
+      "exportError": "Export failed. Try again in a moment.",
+      "exportForbidden": "You do not have the rights to export. You need to manage the subscription and see the money figures.",
       "savePaymentMethods": "Save payment methods",
       "paymentMethod": {
         "cash": {
@@ -2587,19 +2656,19 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "Mobile payment via the Wave Senegal app"
+          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method at the till."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "Mobile payment via Orange Money West Africa"
+          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the till."
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "Mobile payment via MTN Mobile Money"
+          "desc": "The customer pays with MTN Money, the money goes to your merchant account. You record the method at the till."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "Mobile payment via Free Money"
+          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method at the till."
         }
       }
     },
@@ -3475,8 +3544,7 @@
     "tabActive": "ACTIVE",
     "tabScheduled": "SCHEDULED",
     "tabCompleted": "COMPLETED",
-    "tapToEnableSound": "Tap to enable sound",
-    "tapToEnableSoundDesc": "Sound notifications will be enabled for new orders",
+    "soundOff": "Sound is off. Tap here to turn on order alerts.",
     "zoneAll": "All",
     "zoneKitchen": "Kitchen",
     "zoneBar": "Bar",
@@ -5259,14 +5327,6 @@
     "trialReminder": "14 days free - no card required",
     "stepEstablishment": "Establishment",
     "stepEstablishmentDesc": "Name, type, address",
-    "stepTables": "Tables",
-    "stepTablesDesc": "Your tables in 30 seconds",
-    "stepBranding": "Branding",
-    "stepBrandingDesc": "Logo and colors",
-    "stepMenu": "Menu",
-    "stepMenuDesc": "Your first menu",
-    "stepLaunch": "Launch",
-    "stepLaunchDesc": "QR code and go live",
     "establishmentTitle": "What's your restaurant called?",
     "establishmentSubtitle": "We'll prepare the rest for you.",
     "nameLabel": "Name shown on your menu",
@@ -5485,7 +5545,8 @@
     "launchTitleBlocked": "One more thing to fix",
     "launchSubtitleBlocked": "Two table zones share a name or a prefix. Fix them in the tables step, then launch.",
     "openMenuUrl": "Open the menu in a new tab",
-    "home": "Home"
+    "home": "Home",
+    "phaseTablesMenu": "Tables and menu"
   },
   "auditLog": {
     "title": "Audit Log",

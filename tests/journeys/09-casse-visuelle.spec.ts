@@ -419,11 +419,10 @@ test.describe('09 - Aucun ecran casse', () => {
     await avec(contexteConnecte(browser, 375), async (ctx) => {
       const page = await ctx.newPage();
       await page.goto(`${ADMIN}/kitchen`, { waitUntil: 'domcontentloaded' });
-      // Ecran d'accueil de la cuisine: un geste est requis pour activer le son.
-      await page
-        .getByText(/activer le son/i)
-        .first()
-        .click({ timeout: 30_000 });
+      // Bandeau "Son coupe": non bloquant, il reste affiche pendant la mesure
+      // (c'est lui qui pourrait recouvrir les filtres), puis on le clique.
+      const bandeau = page.getByRole('status').getByText(/son coup/i);
+      await bandeau.waitFor({ timeout: 30_000 });
       await page.locator('footer [role="tab"]').first().waitFor({ timeout: 60_000 });
       await attendreChargement(page);
       const recouverts = await page.evaluate(() => {
@@ -441,6 +440,8 @@ test.describe('09 - Aucun ecran casse', () => {
       });
       expect.soft(recouverts, 'filtres recouverts').toEqual([]);
       await verifierCasse(page, 'cuisine a 375px');
+      await bandeau.click();
+      await expect(bandeau).toBeHidden();
     });
   });
 

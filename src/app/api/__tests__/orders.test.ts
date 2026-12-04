@@ -183,8 +183,11 @@ const mockNotificationInsert = vi.fn(() => ({
   }),
 }));
 
+const mockAdminRpc = vi.fn(() => Promise.resolve({ data: true, error: null }));
+
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(() => ({
+    rpc: mockAdminRpc,
     from: vi.fn((table: string) => {
       if (table === 'notifications') {
         return { insert: mockNotificationInsert };
@@ -666,6 +669,18 @@ describe('POST /api/orders - auto-destock wiring', () => {
       orderId: 'order-123',
       orderNumber: 'CMD-20260220-001',
       total: 10000,
+    });
+  });
+
+  it('commande client: pose le marqueur first_guest_order (premiers pas)', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    expect((await parseResponse(response)).status).toBe(200);
+    await vi.waitFor(() => {
+      expect(mockAdminRpc).toHaveBeenCalledWith('claim_activation_event', {
+        p_tenant_id: 'tenant-abc',
+        p_event_key: 'first_guest_order',
+      });
     });
   });
 

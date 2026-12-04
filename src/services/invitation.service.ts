@@ -413,7 +413,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
           sessionPresente: Boolean(input.authenticatedEmail),
         });
         throw new ServiceError(
-          'Pour rejoindre cette equipe, connectez-vous avec l adresse qui a recu l invitation.',
+          "Pour rejoindre cette equipe, connectez-vous avec l'adresse qui a recu l'invitation.",
           'UNAUTHORIZED',
         );
       } else {
