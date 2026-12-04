@@ -16778,7 +16778,7 @@ GRANT ALL ON TABLE "public"."announcements" TO "service_role";
 --
 
 GRANT SELECT,MAINTAIN ON TABLE "public"."audit_log" TO "anon";
-GRANT SELECT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."audit_log" TO "authenticated";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_log" TO "service_role";
 
 

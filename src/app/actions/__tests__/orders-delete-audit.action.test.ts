@@ -20,7 +20,7 @@ vi.mock('@/lib/auth/mfa-assurance', () => ({
   MFA_REQUIRED_MESSAGE: 'mfa',
 }));
 vi.mock('@/lib/auth/resolve-admin-permission', () => ({
-  resolveAdminPermission: vi.fn(async () => ({ allowed: true })),
+  resolveAdminPermission: vi.fn(async () => ({ allowed: true, postes: ['manager'] })),
 }));
 
 const { auditInsert, auditFrom, state } = vi.hoisted(() => {
@@ -84,11 +84,20 @@ describe('actionDeleteOrders: le journal d une suppression de 200 commandes est 
     expect(auditFrom).toHaveBeenCalledWith('audit_log');
     expect(auditInsert).toHaveBeenCalledTimes(1);
     const calls = auditInsert.mock.calls as unknown as Array<
-      [{ tenant_id: string; user_id: string; old_data: { orders: unknown[] } }]
+      [
+        {
+          tenant_id: string;
+          user_id: string;
+          user_role: string | null;
+          old_data: { orders: unknown[] };
+        },
+      ]
     >;
     const row = calls[0][0];
     expect(row.tenant_id).toBe(TENANT_ID);
     expect(row.user_id).toBe('u-1');
+    // Ecrit par service_role: le poste vient de l'action, pas du declencheur.
+    expect(row.user_role).toBe('manager');
     expect(row.old_data.orders).toHaveLength(200);
     // L'instantane depasse largement l'ancienne borne de 16 Kio: il est ecrit.
     expect(JSON.stringify(row.old_data).length).toBeGreaterThan(16384);

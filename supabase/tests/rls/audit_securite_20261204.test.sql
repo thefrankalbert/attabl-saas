@@ -10,7 +10,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(35);
+select plan(44);
 
 -- ---------------------------------------------------------------------------
 -- Donnees : restaurant A (proprietaire, serveur, gerant desactive, gerant
@@ -140,6 +140,18 @@ select ok(not has_table_privilege('authenticated', 'public.audit_log', 'INSERT')
   'C1: le role authenticated n a plus le droit INSERT sur audit_log');
 select ok(not has_table_privilege('anon', 'public.audit_log', 'INSERT'),
   'C1: le role anon n a pas le droit INSERT sur audit_log');
+select ok(not has_table_privilege('authenticated', 'public.audit_log', 'UPDATE'),
+  'C1: le role authenticated n a pas le droit UPDATE sur audit_log');
+select ok(not has_table_privilege('authenticated', 'public.audit_log', 'DELETE'),
+  'C1: le role authenticated n a pas le droit DELETE sur audit_log');
+select ok(not has_table_privilege('authenticated', 'public.audit_log', 'TRUNCATE'),
+  'C1: le role authenticated n a pas le droit TRUNCATE sur audit_log');
+select ok(not has_table_privilege('anon', 'public.audit_log', 'UPDATE'),
+  'C1: le role anon n a pas le droit UPDATE sur audit_log');
+select ok(not has_table_privilege('anon', 'public.audit_log', 'DELETE'),
+  'C1: le role anon n a pas le droit DELETE sur audit_log');
+select ok(not has_table_privilege('anon', 'public.audit_log', 'TRUNCATE'),
+  'C1: le role anon n a pas le droit TRUNCATE sur audit_log');
 select is((select count(*)::int from public.audit_log
             where tenant_id = '5ec00000-0000-4000-8000-00000000000a'), 0,
   'C1: aucune ligne ecrite par les tentatives des membres (effet)');
@@ -165,6 +177,18 @@ select is((select count(*)::int from public.audit_log
   'C1 temoin: les 130 lignes sont la, auteur fourni par le serveur (effet)');
 select is((select user_email from public.audit_log where tenant_id = '5ec00000-0000-4000-8000-00000000000b'),
   'patron-b@sec.test', 'C1 temoin: auteur du serveur conserve (effet)');
+
+-- TRUNCATE ignore le RLS : meme le proprietaire ne vide ni n efface le journal.
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000101","role":"authenticated"}';
+select throws_ok($$truncate public.audit_log$$, '42501', null,
+  'C1: le proprietaire ne vide pas le journal (TRUNCATE refuse)');
+select throws_ok($$delete from public.audit_log where tenant_id = '5ec00000-0000-4000-8000-00000000000a'$$,
+  '42501', null, 'C1: le proprietaire n efface pas de ligne du journal');
+reset role;
+select is((select count(*)::int from public.audit_log
+            where tenant_id = '5ec00000-0000-4000-8000-00000000000a'), 130,
+  'C1: les lignes du journal sont toujours la (effet)');
 
 -- ===========================================================================
 -- S7 : plus de lecture anonyme de la liste des restaurants

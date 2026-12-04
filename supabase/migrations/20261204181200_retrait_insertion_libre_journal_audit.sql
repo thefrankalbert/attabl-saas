@@ -14,13 +14,21 @@
 -- (cancel_comp) ne sont pas concernes. Le declencheur
 -- audit_log_auteur_session reste en place comme defense en profondeur.
 --
--- Retour arriere : GRANT INSERT ON public.audit_log TO authenticated; puis
--- recreer la politique "Admins can insert audit logs" (supabase/schema.sql
--- d'avant cette migration).
+-- Contre-audit (2026-12-04) : les droits UPDATE, DELETE et TRUNCATE donnes
+-- par defaut a authenticated sont retires aussi. Aucune politique UPDATE ou
+-- DELETE n'existe sur audit_log (le RLS les refusait deja), mais TRUNCATE
+-- ignore le RLS : un droit qui ne doit pas exister sur un journal de preuve.
+-- Personne n'en est prive : le code ne fait que lire (session) et inserer
+-- (service_role) ; les suppressions en cascade d'un restaurant et les
+-- fonctions SECURITY DEFINER ne passent pas par les droits de authenticated.
+--
+-- Retour arriere : GRANT INSERT, UPDATE, DELETE, TRUNCATE ON public.audit_log
+-- TO authenticated; puis recreer la politique "Admins can insert audit logs"
+-- (supabase/schema.sql d'avant cette migration).
 
 BEGIN;
 
 DROP POLICY IF EXISTS "Admins can insert audit logs" ON public.audit_log;
-REVOKE INSERT ON public.audit_log FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.audit_log FROM authenticated, anon;
 
 COMMIT;
