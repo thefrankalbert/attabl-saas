@@ -24,8 +24,8 @@ export interface MinorOrderAmounts {
 
 /**
  * Order amounts in integer MINOR units, with the same formula as the database
- * check of create_order_with_items (supabase/migrations-differees/
- * A_DATER_creation_commande_total_verifie.sql):
+ * check of create_order_with_items (supabase/migrations/
+ * 20261204140000_creation_commande_total_verifie.sql):
  *   line     = quantity x (price + options converted once per line)
  *   subtotal = sum of lines
  *   total    = max(0, subtotal - discount) + tax + service charge

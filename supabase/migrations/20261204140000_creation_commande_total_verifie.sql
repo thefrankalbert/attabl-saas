@@ -1,9 +1,7 @@
 -- ===========================================================================
--- MIGRATION DIFFEREE. NE PAS DEPLACER dans supabase/migrations/ avant que le
--- code de la PR #531 soit deploye ET servi (verifier /api/version). Ce dossier
--- n'est lu par AUCUN outil ; le fichier recoit son horodatage le jour ou il
--- est deplace. Les tests pgTAP l'appliquent dans leur transaction
--- (supabase/tests/appliquer_total_verifie.sql).
+-- Migration du total verifie. Appliquee en production le 2026-12-04, APRES le
+-- deploiement et la mise en service du code de la PR #531 (version enregistree
+-- 20261204140000). Rangee ici le meme jour : plus aucune etape differee.
 -- ===========================================================================
 --
 -- Lot "commandes et argent" (audit 2026-12-03, constat 3.10), etape 8 :
