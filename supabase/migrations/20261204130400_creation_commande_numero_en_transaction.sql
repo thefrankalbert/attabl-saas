@@ -22,9 +22,15 @@
 --      supprimee dans la meme transaction (sinon PostgREST repondrait PGRST203,
 --      appel ambigu). Un appel de l'ancien code, qui fournit son numero et ne
 --      connait pas le nouveau parametre, se resout sur la nouvelle signature.
+--   3. `destock_order` : recree a l'identique du corps stocke (schema.sql) avec
+--      une garde : sous le verrou consultatif, la ligne de commande est lue
+--      `FOR SHARE` et une commande annulee rend 0 sans rien deduire. Une
+--      annulation concurrente attend donc la fin du destockage. Droits
+--      inchanges (CREATE OR REPLACE les conserve).
 --
--- Retour arriere : recreer la fonction de schema.sql (21 parametres) et le
--- corps precedent de next_order_number (jour UTC).
+-- Retour arriere : recreer la fonction de schema.sql (21 parametres), le
+-- corps precedent de next_order_number (jour UTC) et le corps de destock_order
+-- de schema.sql (sans la garde).
 
 BEGIN;
 
@@ -198,5 +204,115 @@ GRANT EXECUTE ON FUNCTION public.create_order_with_items(
   uuid, text, bigint, text, text, text, text, text, text, text,
   bigint, bigint, bigint, bigint, bigint, uuid, uuid, text, text, jsonb, uuid, boolean)
   TO service_role;
+
+-- 3. Destockage : jamais pour une commande annulee.
+CREATE OR REPLACE FUNCTION "public"."destock_order"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+DECLARE
+  v_count INT := 0;
+  v_item RECORD;
+  v_recipe RECORD;
+  v_new_stock NUMERIC(10,3);
+  v_required NUMERIC(10,3);
+  v_ref uuid;
+  v_status text;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('destock_order:' || p_order_id::text));
+
+  -- C.9 : la reference lisible d'une commande est son kitchen_id, plus son id.
+  -- Lot commandes : la ligne de commande est verrouillee en partage, donc une
+  -- annulation concurrente attend la fin du destockage (et retrouvera les
+  -- mouvements a reintegrer) ; une commande deja annulee ne consomme rien.
+  SELECT o.kitchen_id, o.status INTO v_ref, v_status
+    FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR SHARE OF o;
+
+  IF v_status = 'cancelled' THEN
+    RETURN 0;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.stock_movements
+    WHERE reference_id = v_ref
+      AND movement_type = 'order_destock'
+  ) THEN
+    RETURN 0;
+  END IF;
+
+  FOR v_item IN
+    SELECT oi.menu_item_id, oi.quantity
+    FROM public.order_items oi
+    JOIN public.orders o ON o.id = oi.order_id
+    WHERE oi.order_id = p_order_id
+      AND o.tenant_id = p_tenant_id
+  LOOP
+    FOR v_recipe IN
+      SELECT r.ingredient_id, r.quantity_needed
+      FROM public.recipes r
+      WHERE r.menu_item_id = v_item.menu_item_id
+        AND r.tenant_id = p_tenant_id
+    LOOP
+      v_required := v_recipe.quantity_needed * v_item.quantity;
+
+      -- C-048 (decision du proprietaire du 2026-11-12): on deduit ce qui est
+      -- consomme, meme si le stock passe sous zero. Le stock reste juste (le
+      -- registre explique chaque gramme) et le controle de stock bas, lance
+      -- juste apres par schedule-destock, previent le restaurant.
+      UPDATE public.ingredients
+      SET current_stock = current_stock - v_required
+      WHERE id = v_recipe.ingredient_id
+        AND tenant_id = p_tenant_id
+      RETURNING current_stock INTO v_new_stock;
+
+      -- Ingredient disparu depuis la fiche technique: rien a deduire, et
+      -- surtout pas de blocage du reste de la commande.
+      IF NOT FOUND THEN
+        CONTINUE;
+      END IF;
+
+      INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, created_by)
+      VALUES (
+        p_tenant_id, v_recipe.ingredient_id, 'order_destock',
+        -v_required, v_ref, p_created_by
+      );
+
+      v_count := v_count + 1;
+    END LOOP;
+  END LOOP;
+
+  -- La disponibilite est recalculee APRES la boucle, jamais dedans.
+  -- ORDRE DE VERROUS: tous les chemins stock prennent d'abord les lignes
+  -- `ingredients`, puis `menu_items`. Appeler sync dans la boucle gardait un
+  -- verrou sur `menu_items` pendant qu'on allait verrouiller l'ingredient
+  -- suivant, ce qui fermait un cycle avec une reception de marchandise
+  -- (`adjust_ingredient_stock_tx`, qui verrouille l'ingredient puis les plats):
+  -- deadlock 40P01, et ce declencheur tourne sur le chemin chaud de la prise de
+  -- commande. En sortant d'ici, l'ordre est le meme partout.
+  -- (Reste inchange et hors sujet ici: deux destockages concurrents peuvent
+  -- encore se croiser sur deux ingredients, la boucle de recette n'ayant pas
+  -- d'ordre garanti.)
+  FOR v_recipe IN
+    SELECT sm.ingredient_id, SUM(sm.quantity) AS delta
+    FROM public.stock_movements sm
+    WHERE sm.reference_id = v_ref
+      AND sm.tenant_id = p_tenant_id
+      AND sm.movement_type = 'order_destock'
+    GROUP BY sm.ingredient_id
+  LOOP
+    SELECT current_stock INTO v_new_stock
+    FROM public.ingredients
+    WHERE id = v_recipe.ingredient_id AND tenant_id = p_tenant_id;
+    -- delta est negatif: l'etat d'avant est `apres - delta`.
+    PERFORM public.sync_menu_availability(
+      p_tenant_id, v_recipe.ingredient_id, v_new_stock - v_recipe.delta, v_new_stock
+    );
+  END LOOP;
+
+  RETURN v_count;
+END;
+$$;
 
 COMMIT;

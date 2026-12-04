@@ -75,8 +75,14 @@ uuid = NULL, created_by uuid = NULL, require_pending boolean = false, tip_ajout 
   Aucun secret par défaut. Le banc des parcours en tire un au hasard.
 - Bandeau "Réimprimez vos QR de table" : seulement si `tenants.qr_reimpression_requise`
   (posé par la migration 4 sur les restaurants qui existent alors et ont une table
-  active ; un nouveau restaurant naît à false) ET au moins une table active.
-- Une commande annulée ne déduit pas le stock (garde dans `scheduleDestock`).
+  active ; un nouveau restaurant naît à false) ET au moins une table active. Le
+  propriétaire ou le gérant qui télécharge ou imprime des QR de table signés l'éteint
+  pour tout le restaurant (`marquer_qr_reimprimes`, droit `settings.edit`, poste
+  vérifié en base) ; fermer le bandeau ne le masque que sur l'appareil.
+- Une commande annulée ne déduit pas le stock : `destock_order` lit la commande
+  `FOR SHARE` sous son verrou et rend 0 si elle est annulée (une annulation
+  concurrente attend la fin du destockage) ; `scheduleDestock` ne déduit pas une
+  commande annulée, ni quand son statut est illisible (journal, restaurant prévenu).
 - Le rejeu d'une commande déjà créée est dédupliqué AVANT le contrôle de table.
 - Panier : jamais de bascule silencieuse à emporter. Table sans jeton : rien ne part,
   message, bouton "Commander à emporter" (choix explicite). Le sélecteur manuel de

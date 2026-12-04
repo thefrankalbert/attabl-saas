@@ -12,6 +12,11 @@ export const rotateTableQrSchema = z.object({
   tableId: z.string().uuid(),
 });
 
+/** D5: le proprietaire ou le gerant a telecharge ou imprime ses QR signes. */
+export const markQrReprintedSchema = z.object({
+  tenantId: z.string().uuid(),
+});
+
 /** D9: annuler un offert, avec un motif trace au journal d'audit. */
 export const cancelCompSchema = z.object({
   tenantId: z.string().uuid(),

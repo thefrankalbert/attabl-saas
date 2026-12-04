@@ -8,7 +8,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { scheduleDestock } from '@/app/api/orders/schedule-destock';
 import { ServiceError } from '@/services/errors';
 import { createQrOrderService } from '@/services/qr-order.service';
-import { rotateTableQrSchema, validateQrOrderSchema } from '@/lib/validations/qr-order.schema';
+import {
+  markQrReprintedSchema,
+  rotateTableQrSchema,
+  validateQrOrderSchema,
+} from '@/lib/validations/qr-order.schema';
 
 type ActionResult =
   { success: true; validated?: boolean; version?: number } | { success: false; error: string };
@@ -82,5 +86,24 @@ export async function actionRotateTableQr(
     return { success: true, version };
   } catch (err) {
     return toError(err, 'actionRotateTableQr');
+  }
+}
+
+/**
+ * D5: le proprietaire ou le gerant a telecharge ou imprime ses QR signes. Le
+ * bandeau de reimpression disparait pour tout le restaurant, sur tous les
+ * appareils. Droit `settings.edit` (gestion des tables et des QR), poste
+ * proprietaire ou gerant reverifie en base.
+ */
+export async function actionMarkQrReprinted(tenantId: string): Promise<ActionResult> {
+  const parsed = markQrReprintedSchema.safeParse({ tenantId });
+  if (!parsed.success) return { success: false, error: 'Donnees invalides' };
+  try {
+    const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, 'settings.edit');
+    await assertTenantServing(parsed.data.tenantId);
+    await createQrOrderService(supabase).markQrReprinted(parsed.data.tenantId);
+    return { success: true };
+  } catch (err) {
+    return toError(err, 'actionMarkQrReprinted');
   }
 }

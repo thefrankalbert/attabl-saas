@@ -3,6 +3,7 @@
 import { useState, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQRDesignConfig } from '@/hooks/useQRDesignConfig';
+import { useMarkQrReprinted } from '@/hooks/useMarkQrReprinted';
 import { QRCustomizerLayout } from '@/components/qr/QRCustomizerLayout';
 import { QRPreview } from '@/components/qr/QRPreview';
 import { QRExportBar } from '@/components/qr/QRExportBar';
@@ -83,6 +84,7 @@ export function QRCodePage({
     selectedTable ? tableTokens[selectedTable.id] : undefined,
   );
 
+  const qrReprinted = useMarkQrReprinted(tenantId, selectedTable?.id, tableTokens);
   // Subtitle for the QR code (display_name for human readability)
   const qrSubtitle = selectedTable
     ? selectedTable.display_name || selectedTable.table_number
@@ -311,6 +313,7 @@ export function QRCodePage({
                   tenantName={tenant.name}
                   tableName={qrSubtitle}
                   logoUrl={tenant.logoUrl}
+                  onExported={qrReprinted.onSingle}
                 />
               </CardContent>
             </Card>
@@ -339,6 +342,7 @@ export function QRCodePage({
                     config={config}
                     previewRef={downloadPreviewRef}
                     tenantSlug={tenant.slug}
+                    onExported={qrReprinted.onSingle}
                   />
                 </div>
               </CardContent>
@@ -367,6 +371,7 @@ export function QRCodePage({
                     tenantName={tenant.name}
                     config={config}
                     tableTokens={tableTokens}
+                    onExported={qrReprinted.onBatch}
                   />
                 </CardContent>
               </Card>

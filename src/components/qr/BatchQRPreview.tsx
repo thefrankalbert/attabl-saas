@@ -30,6 +30,8 @@ interface BatchQRPreviewProps {
   config: QRDesignConfig;
   /** D5: signed QR token of each table, by table id (computed on the server). */
   tableTokens: Record<string, string>;
+  /** D5: called after a successful export of signed table QR codes. */
+  onExported?: () => void;
 }
 
 /**
@@ -46,6 +48,7 @@ export function BatchQRPreview({
   tenantName,
   config,
   tableTokens,
+  onExported,
 }: BatchQRPreviewProps) {
   const t = useTranslations('qrCodes');
   const [generating, setGenerating] = useState(false);
@@ -86,6 +89,7 @@ export function BatchQRPreview({
         (done, total) => setProgress({ done, total }),
       );
 
+      onExported?.();
       if (skipped.length > 0) {
         toast.warning(t('batchSkipped', { count: skipped.length }));
       } else {

@@ -21,6 +21,19 @@ describe('createQrOrderService (D5)', () => {
     });
   });
 
+  it('markQrReprinted delegue a marquer_qr_reimprimes avec le tenant de la session', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    const service = createQrOrderService({ rpc } as unknown as SupabaseClient);
+    await expect(service.markQrReprinted('t-1')).resolves.toBe(true);
+    expect(rpc).toHaveBeenCalledWith('marquer_qr_reimprimes', { p_tenant_id: 't-1' });
+  });
+
+  it('markQrReprinted traduit le refus de droit en UNAUTHORIZED (temoin negatif)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+    const service = createQrOrderService({ rpc } as unknown as SupabaseClient);
+    await expect(service.markQrReprinted('t-1')).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  });
+
   function tablesMock(row: unknown, updated: unknown[]) {
     const update = vi.fn();
     const chain: Record<string, unknown> = {};

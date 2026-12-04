@@ -43,12 +43,16 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
 // Statut relu avant la deduction (commande annulee = rien a deduire).
 const orderStatus = { value: 'pending' };
+const statusReadError: { value: { message: string } | null } = { value: null };
 const supabase = {
   from: () => {
     const chain: Record<string, unknown> = {};
     chain.select = () => chain;
     chain.eq = () => chain;
-    chain.maybeSingle = async () => ({ data: { status: orderStatus.value }, error: null });
+    chain.maybeSingle = async () =>
+      statusReadError.value
+        ? { data: null, error: statusReadError.value }
+        : { data: { status: orderStatus.value }, error: null };
     return chain;
   },
 } as unknown as SupabaseClient;
@@ -61,6 +65,7 @@ async function runScheduled() {
 beforeEach(() => {
   afterCallbacks.length = 0;
   orderStatus.value = 'pending';
+  statusReadError.value = null;
   vi.clearAllMocks();
   mockDestockOrder.mockResolvedValue(1);
   mockCheckAndNotifyLowStock.mockResolvedValue(undefined);
@@ -87,6 +92,19 @@ describe('scheduleDestock', () => {
     scheduleDestock(supabase, { orderId: 'order-x', tenantId: 'tenant-1', channel: 'convive' });
     await runScheduled();
     expect(mockDestockOrder).not.toHaveBeenCalled();
+  });
+
+  it('statut illisible: aucune deduction, le restaurant est prevenu', async () => {
+    statusReadError.value = { message: 'connexion perdue' };
+    const { scheduleDestock } = await import('../schedule-destock');
+    scheduleDestock(supabase, { orderId: 'order-r', tenantId: 'tenant-1', channel: 'pos' });
+    await runScheduled();
+    expect(mockDestockOrder).not.toHaveBeenCalled();
+    expect(mockNotifyDestockFailed).toHaveBeenCalledWith({
+      tenantId: 'tenant-1',
+      orderId: 'order-r',
+    });
+    expect(mockCheckAndNotifyLowStock).not.toHaveBeenCalled();
   });
 
   it('forwards the acting operator for the anti-theft trail', async () => {

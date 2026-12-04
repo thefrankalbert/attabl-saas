@@ -29,12 +29,15 @@ export function scheduleDestock(
     try {
       // Une commande annulee entre-temps (commande QR refusee par le serveur,
       // annulation juste apres l'envoi) ne consomme pas le stock.
-      const { data: current } = await adminSupabase
+      // Statut illisible : on ne deduit pas a l'aveugle. L'erreur part dans le
+      // chemin d'echec ci-dessous (journal, Sentry, restaurant prevenu).
+      const { data: current, error: statusError } = await adminSupabase
         .from('orders')
         .select('status')
         .eq('id', orderId)
         .eq('tenant_id', tenantId)
         .maybeSingle();
+      if (statusError) throw statusError;
       if ((current as { status?: string } | null)?.status === 'cancelled') return;
 
       const inventoryService = createInventoryService(adminSupabase);

@@ -357,6 +357,7 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionCancelComp',
       'actionValidateQrOrder',
       'actionRotateTableQr',
+      'actionMarkQrReprinted',
     ]);
     const covered = new Set(writes.map(([name]) => name));
 

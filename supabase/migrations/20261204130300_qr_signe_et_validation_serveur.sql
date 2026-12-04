@@ -12,6 +12,8 @@
 --   3. `orders.awaiting_validation` (defaut false) : commande "a valider".
 --      `tenants.qr_reimpression_requise` : restaurants existants avec des
 --      tables, a qui le tableau de bord rappelle de reimprimer leurs QR.
+--      `public.marquer_qr_reimprimes` le remet a false (proprietaire ou gerant
+--      qui telecharge ou imprime ses QR signes).
 --   4. Vues cuisine : une commande a valider en est absente (meme corps que
 --      20261128130000, une condition en plus).
 --   5. Diffusion cuisine : aussi a la validation, pour que l'ecran se recharge.
@@ -25,7 +27,7 @@
 -- `ADD COLUMN ... NOT NULL DEFAULT <constante>` ne reecrit pas la table
 -- (Postgres 11+) : applicable en service.
 --
--- Retour arriere : supprimer validate_qr_order, remettre les vues et le
+-- Retour arriere : supprimer validate_qr_order et marquer_qr_reimprimes, remettre les vues et le
 -- declencheur de 20261128130000, puis DROP COLUMN des trois colonnes.
 
 BEGIN;
@@ -58,6 +60,43 @@ UPDATE public.tenants t
  WHERE NOT t.qr_reimpression_requise
    AND EXISTS (SELECT 1 FROM public.tables tb WHERE tb.tenant_id = t.id AND tb.is_active IS TRUE);
 GRANT SELECT (qr_reimpression_requise) ON public.tenants TO authenticated;
+
+-- Le proprietaire ou le gerant qui telecharge ou imprime ses QR signes eteint
+-- le bandeau pour tout le restaurant (pas seulement sur son appareil). Fonction
+-- dediee plutot qu'un droit UPDATE sur la colonne : elle ne sait que la passer
+-- a false, et seulement pour un proprietaire ou un gerant actif ayant le droit
+-- de gerer les QR (`settings.edit`, celui des tables), ou un super administrateur.
+CREATE OR REPLACE FUNCTION public.marquer_qr_reimprimes(p_tenant_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+DECLARE
+  v_changed integer;
+BEGIN
+  IF (SELECT auth.uid()) IS NULL THEN
+    RAISE EXCEPTION 'Connexion requise' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.is_super_admin() THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.admin_users a
+       WHERE a.user_id = (SELECT auth.uid())
+         AND a.tenant_id = p_tenant_id
+         AND a.is_active IS TRUE
+         AND a.deleted_at IS NULL
+         AND a.postes && ARRAY['owner', 'manager']::text[]
+    ) OR NOT public.has_tenant_write_permission(p_tenant_id, 'settings.edit') THEN
+      RAISE EXCEPTION 'Seuls le proprietaire et le gerant gerent les QR'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  UPDATE public.tenants
+     SET qr_reimpression_requise = false
+   WHERE id = p_tenant_id AND qr_reimpression_requise;
+  GET DIAGNOSTICS v_changed = ROW_COUNT;
+  RETURN v_changed > 0;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.marquer_qr_reimprimes(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.marquer_qr_reimprimes(uuid) TO authenticated;
 
 -- Le bloc "A valider" lit les commandes a valider d'un restaurant.
 CREATE INDEX IF NOT EXISTS idx_orders_tenant_a_valider

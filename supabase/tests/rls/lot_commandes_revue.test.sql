@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(33);
+select plan(42);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -162,6 +162,16 @@ select throws_ok(
 reset role;
 select ok(not has_function_privilege('authenticated', 'public.recalculer_reglement_commande(uuid,uuid)', 'EXECUTE'),
   'droits: authenticated ne peut pas appeler le recalcul seul');
+select ok(not has_function_privilege('anon', 'public.recalculer_reglement_commande(uuid,uuid)', 'EXECUTE'),
+  'droits: anon ne peut pas appeler le recalcul seul');
+select ok(has_function_privilege('service_role', 'public.recalculer_reglement_commande(uuid,uuid)', 'EXECUTE'),
+  'temoin droits: service_role peut appeler le recalcul seul');
+set local role service_role;
+set local request.jwt.claims = '{"role":"service_role"}';
+select throws_ok(
+  $$ select public.recalculer_reglement_commande('e7e00000-0000-4000-8000-00000000000b', 'e7a00000-0000-4000-8000-00000000000b') $$,
+  'P0002', null, 'recalcul seul: commande de A appelee avec le restaurant B -> introuvable');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- encaisser_commande delegue a record_tender
@@ -239,6 +249,32 @@ select throws_ok(
 select lives_ok(
   $$ update public.orders set status = 'cancelled' where id = 'e7e00000-0000-4000-8000-000000000007' $$,
   'temoin: refuser (annuler) une commande a valider reste possible');
+
+-- ---------------------------------------------------------------------------
+-- Drapeau de reimpression des QR : eteint par le proprietaire ou le gerant
+-- ---------------------------------------------------------------------------
+update public.tenants set qr_reimpression_requise = true where id = 'e7a00000-0000-4000-8000-00000000000a';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"e7000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
+select throws_ok(
+  $$ select public.marquer_qr_reimprimes('e7a00000-0000-4000-8000-00000000000a') $$,
+  '42501', null, 'QR reimprimes: refuse a un caissier');
+set local request.jwt.claims = '{"sub":"e7000000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal2"}';
+select throws_ok(
+  $$ select public.marquer_qr_reimprimes('e7a00000-0000-4000-8000-00000000000b') $$,
+  '42501', null, 'QR reimprimes: refuse au gerant de A pour le restaurant B');
+reset role;
+select is((select qr_reimpression_requise from public.tenants where id = 'e7a00000-0000-4000-8000-00000000000a'),
+  true, 'temoin: apres les refus, le drapeau reste allume');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"e7000000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal2"}';
+select is(public.marquer_qr_reimprimes('e7a00000-0000-4000-8000-00000000000a'), true,
+  'QR reimprimes: le gerant (facteur, aal2) eteint le drapeau');
+reset role;
+select is((select qr_reimpression_requise from public.tenants where id = 'e7a00000-0000-4000-8000-00000000000a'),
+  false, 'QR reimprimes: drapeau eteint pour tout le restaurant');
+select ok(not has_function_privilege('anon', 'public.marquer_qr_reimprimes(uuid)', 'EXECUTE'),
+  'droits: anon ne peut pas eteindre le drapeau');
 
 select * from finish();
 rollback;

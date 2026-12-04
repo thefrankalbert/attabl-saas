@@ -59,5 +59,27 @@ export function createQrOrderService(supabase: SupabaseClient) {
       }
       return current + 1;
     },
+
+    /**
+     * Eteint le bandeau "Reimprimez vos QR de table" pour tout le restaurant
+     * (proprietaire ou gerant avec `settings.edit`, reverifie en base). Renvoie
+     * false si le drapeau etait deja eteint.
+     */
+    async markQrReprinted(tenantId: string): Promise<boolean> {
+      const { data, error } = await supabase.rpc('marquer_qr_reimprimes', {
+        p_tenant_id: tenantId,
+      });
+      if (error) {
+        if ((error as { code?: string }).code === '42501') {
+          throw new ServiceError(
+            'Seuls le proprietaire et le gerant gerent les QR',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
+        throw new ServiceError('Erreur lors de la mise a jour des QR', 'INTERNAL', error);
+      }
+      return data === true;
+    },
   };
 }
