@@ -305,11 +305,22 @@ describe('actionCompOrder - manager gating + audit', () => {
       levels: TAKE_LEVELS,
       user: { id: 'user-9', email: 'boss@resto.test' },
       adminUserId: 'admin-9',
+      postes: ['manager', 'cashier'],
     });
     mockCompOrder.mockResolvedValue({
       summary: { paymentStatus: 'comp' },
       comped: true,
     });
+  });
+
+  it('le journal de l offert porte le poste de l auteur (ecrit par service_role)', async () => {
+    const { createAuditService } = await import('@/services/audit.service');
+    const { actionCompOrder } = await import('@/app/actions/orders');
+    await actionCompOrder(TENANT_ID, ORDER_ID, 'Geste commercial');
+    expect(createAuditService).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ userId: 'user-9', userRole: 'manager+cashier' }),
+    );
   });
 
   it('is gated to MONEY_PERMISSIONS (NOT cashier/chef/waiter) and derives compedBy = adminUserId', async () => {
@@ -372,6 +383,7 @@ describe('actions d argent - coupure du restaurant', () => {
       levels: TAKE_LEVELS,
       user: { id: 'user-9', email: 'boss@resto.test' },
       adminUserId: 'admin-9',
+      postes: ['manager'],
     });
     mockAuthedSupabase.from.mockReturnValue(
       makeChain({

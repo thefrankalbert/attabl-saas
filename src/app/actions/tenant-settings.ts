@@ -10,6 +10,7 @@ import { detailsForType } from '@/lib/validations/establishment-details.schema';
 import { createTenantService } from '@/services/tenant.service';
 import { getStorageCleanup } from '@/services/storage-cleanup.service';
 import { createAuditService } from '@/services/audit.service';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { ServiceError } from '@/services/errors';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import { getTranslations } from 'next-intl/server';
@@ -108,6 +109,9 @@ export async function actionUpdateTenantSettings(formData: FormData) {
       qrOrdersRequireValidation: formData.has('qrOrdersRequireValidation')
         ? str('qrOrdersRequireValidation') === 'true'
         : undefined,
+      takeawayOrdersDirectToKitchen: formData.has('takeawayOrdersDirectToKitchen')
+        ? str('takeawayOrdersDirectToKitchen') === 'true'
+        : undefined,
       // Opening hours - only included when present (a partial save must not reset the map)
       openingHours: (() => {
         const raw = formData.get('openingHours') as string | null;
@@ -170,7 +174,7 @@ export async function actionUpdateTenantSettings(formData: FormData) {
     if (settings.logoUrl !== undefined) await cleanup.release(tenantId, previousLogo);
 
     // Fire-and-forget audit log
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId,
       userId: user.id,
       userEmail: user.email,

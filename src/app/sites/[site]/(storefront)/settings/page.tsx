@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import { storefrontPageMetadata } from '@/lib/storefront-page-metadata';
-import { headers } from 'next/headers';
 import ClientSettings from '@/components/tenant/ClientSettings';
 import { getCachedTenant } from '@/lib/cache';
 import { computeOpeningState, localClock } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import { notFound } from 'next/navigation';
 import type { OpeningHoursDay } from '@/types/admin.types';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 const DAY_KEYS: OpeningHoursDay[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -21,8 +21,7 @@ export async function generateMetadata({
 
 export default async function SettingsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getCachedTenant(tenantSlug);
   if (!tenant) return notFound();

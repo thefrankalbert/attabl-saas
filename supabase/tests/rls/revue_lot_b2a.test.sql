@@ -247,6 +247,15 @@ select lives_ok(
 -- ===========================================================================
 -- B110: auteur du journal d audit force depuis la session
 -- ===========================================================================
+reset role;
+-- C1 (contre-audit 2026-12-04): le role authenticated n'ecrit plus le journal
+-- (20261204181200, le serveur ecrit par service_role). Le declencheur d'auteur
+-- reste une defense en profondeur: le droit lui est rendu le temps du test
+-- (transaction annulee a la fin) pour verifier qu'il tient toujours.
+grant insert on public.audit_log to authenticated;
+create policy test_insertion_temporaire on public.audit_log for insert to authenticated
+  with check (tenant_id = any (public.get_my_tenant_ids_array())
+              and (user_id is null or user_id = (select auth.uid())));
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"b2a00000-0000-4000-8000-000000000106","role":"authenticated","email":"serveur@b2a.test"}';
 insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type)

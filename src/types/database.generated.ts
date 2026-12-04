@@ -3,6 +3,33 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_log: {
+        Row: {
+          channel: string;
+          created_at: string;
+          id: string;
+          role: string;
+          tenant_id: string | null;
+          user_id: string;
+        };
+        Insert: {
+          channel: string;
+          created_at?: string;
+          id?: string;
+          role: string;
+          tenant_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel?: string;
+          created_at?: string;
+          id?: string;
+          role?: string;
+          tenant_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       account_deletion_requests: {
         Row: {
           email: string;
@@ -1240,6 +1267,27 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      mobile_app_config: {
+        Row: {
+          min_version: string;
+          platform: string;
+          store_url: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          min_version: string;
+          platform: string;
+          store_url?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          min_version?: string;
+          platform?: string;
+          store_url?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
       };
       newsletter_subscriber: {
         Row: {
@@ -2884,6 +2932,7 @@ export type Database = {
           suspended_at: string | null;
           suspended_by: string | null;
           table_count: number | null;
+          takeaway_orders_direct_to_kitchen: boolean;
           tax_rate: number | null;
           timezone: string;
           trial_ends_at: string | null;
@@ -2949,6 +2998,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
           trial_ends_at?: string | null;
@@ -3014,6 +3064,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
           trial_ends_at?: string | null;

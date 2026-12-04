@@ -110,6 +110,7 @@ export const updateTenantSettingsSchema = z.object({
     .optional(),
   screenLockMode: z.enum(['overlay', 'password']).optional(),
   qrOrdersRequireValidation: z.boolean().optional(),
+  takeawayOrdersDirectToKitchen: z.boolean().optional(),
   // --- Opening hours ---------------------------------------
   openingHours: openingHoursSchema.optional(),
 });

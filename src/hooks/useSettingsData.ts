@@ -53,6 +53,8 @@ function createSettingsSchema(messages: { nameMinLength: string; invalidColor: s
     screenLockMode: z.enum(['overlay', 'password']).optional(),
     // D5: commandes QR retenues jusqu'a la validation d'un serveur
     qrOrdersRequireValidation: z.boolean().optional(),
+    // S2: commandes sans table envoyees directement en cuisine
+    takeawayOrdersDirectToKitchen: z.boolean().optional(),
     // Opening hours
     openingHours: openingHoursSchema.optional(),
   });
@@ -90,6 +92,7 @@ export interface SettingsTenant {
   idle_timeout_minutes?: number | null;
   screen_lock_mode?: 'overlay' | 'password';
   qr_orders_require_validation?: boolean;
+  takeaway_orders_direct_to_kitchen?: boolean;
   /** D7: la devise est figee des la premiere commande (garde en base). */
   has_orders?: boolean;
   opening_hours?: OpeningHoursMap | null;
@@ -159,6 +162,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       idleTimeoutMinutes: tenant.idle_timeout_minutes ?? null,
       screenLockMode: tenant.screen_lock_mode ?? 'overlay',
       qrOrdersRequireValidation: tenant.qr_orders_require_validation ?? false,
+      takeawayOrdersDirectToKitchen: tenant.takeaway_orders_direct_to_kitchen ?? false,
       openingHours: tenant.opening_hours ?? {},
     },
   });
@@ -247,6 +251,10 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append(
         'qrOrdersRequireValidation',
         data.qrOrdersRequireValidation ? 'true' : 'false',
+      );
+      formData.append(
+        'takeawayOrdersDirectToKitchen',
+        data.takeawayOrdersDirectToKitchen ? 'true' : 'false',
       );
       // Opening hours (always sent on a full settings save)
       formData.append('openingHours', JSON.stringify(data.openingHours ?? {}));

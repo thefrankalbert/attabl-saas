@@ -74,6 +74,19 @@ const LIGNE_SERVANTE = {
 };
 let tenantRow: Record<string, unknown> | null = { ...LIGNE_SERVANTE };
 
+/**
+ * S11: la ligne `admin_users` de l'appelant. Elle ne sort que si TOUS les
+ * filtres de la requete la retiennent, comme en base.
+ */
+const MEMBRE_VIVANT = {
+  id: 'a1',
+  user_id: 'u1',
+  tenant_id: 't1',
+  is_active: true,
+  deleted_at: null,
+};
+let memberRow: Record<string, unknown> = { ...MEMBRE_VIVANT };
+
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () =>
     Promise.resolve({
@@ -103,15 +116,18 @@ vi.mock('@/lib/supabase/server', () => ({
           };
         }
         if (table === 'admin_users') {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  eq: () => ({ maybeSingle: () => Promise.resolve({ data: { id: 'a1' } }) }),
-                }),
-              }),
-            }),
-          };
+          const filtres: Array<[string, unknown]> = [];
+          const qb: Record<string, unknown> = {};
+          qb.select = () => qb;
+          qb.eq = (col: string, val: unknown) => (filtres.push([col, val]), qb);
+          qb.is = (col: string, val: unknown) => (filtres.push([col, val]), qb);
+          qb.maybeSingle = () =>
+            Promise.resolve({
+              data: filtres.every(([col, val]) => memberRow[col] === val)
+                ? { id: memberRow.id }
+                : null,
+            });
+          return qb;
         }
         // order_mutation_requests
         return {
@@ -194,6 +210,17 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     existingProcessedAt = null;
     staleTakeoverRow = null;
     tenantRow = { ...LIGNE_SERVANTE };
+    memberRow = { ...MEMBRE_VIVANT };
+  });
+
+  it('S11: un membre RETIRE (deleted_at) est refuse avant toute action', async () => {
+    memberRow = { ...MEMBRE_VIVANT, deleted_at: '2026-12-01T00:00:00Z' };
+    const { POST } = await import('@/app/api/orders/mutations/route');
+    const res = await POST(
+      post({ type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' }),
+    );
+    expect(res.status).toBe(403);
+    expect(mockActionStatus).not.toHaveBeenCalled();
   });
 
   it('runs the action once on a fresh request', async () => {

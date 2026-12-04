@@ -21,7 +21,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(28);
+select plan(29);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -123,10 +123,17 @@ select is(
 
 set local role anon;
 set local request.jwt.claims = '{}';
+-- Audit securite 2026-12-04 (S7): anon ne lit plus la table `tenants` (la
+-- liste de tous les restaurants sortait en une requete). La vitrine resout
+-- son restaurant par get_tenant_by_slug (SECURITY DEFINER).
 select is(
-  (select slug from public.tenants where id = 'f2000000-0000-0000-0000-00000000000a'),
+  (select slug from public.get_tenant_by_slug('reste-a')),
   'reste-a',
-  'T-02 temoin: anon lit toujours la vitrine d''un restaurant actif');
+  'T-02 temoin: anon resout toujours la vitrine d''un restaurant actif');
+select is(
+  (select count(*)::int from public.tenants),
+  0,
+  'S7: anon ne liste plus aucun restaurant par la table');
 
 -- ------------------------------------------------------------------ T-04
 select is(

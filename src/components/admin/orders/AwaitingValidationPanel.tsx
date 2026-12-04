@@ -50,6 +50,7 @@ export default function AwaitingValidationPanel({
 
   return (
     <section
+      id="a-valider"
       aria-label={t('awaitingValidationTitle', { count: waiting.length })}
       className="mt-3 rounded-xl border border-status-warning bg-status-warning-bg p-3"
     >
