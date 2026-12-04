@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { Venue, Category, MenuItem, Tenant, Zone, Table, Menu } from '@/types/admin.types';
-import { saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
+import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
 
@@ -285,7 +285,14 @@ export function useClientMenuDetail({
 
   // - Handlers -
 
+  // D5: une table prouvee par le QR scanne (jeton signe) ne se remplace pas a
+  // la main : le selecteur n'est propose que sans jeton, et un choix manuel
+  // n'en porte jamais (le panier n'envoie pas de commande sur place sans lui).
+  const tableToken = tableNum ? readScannedTableToken(tenant.slug) : null;
+  const canPickTable = !tableToken;
+
   const handleTableSelect = (table: Table) => {
+    if (readScannedTableToken(tenant.slug)) return;
     saveScannedTable(tenant.slug, table.table_number);
     toast({
       title: t('tableSelected'),
@@ -338,6 +345,7 @@ export function useClientMenuDetail({
     setSelectedItem,
     isTablePickerOpen,
     setIsTablePickerOpen,
+    canPickTable,
     searchQuery,
     setSearchQuery,
     showSearch,

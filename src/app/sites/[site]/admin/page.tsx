@@ -9,6 +9,7 @@ import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { meetsRequirement } from '@/lib/permissions';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
+import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
 import type { Order, DashboardStats } from '@/types/admin.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
@@ -349,6 +350,16 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     initialChannelBuckets = { week: [], month: [], quarter: [] };
   }
 
+  // D5: restaurant existant au moment de la migration (avec des tables) ET au
+  // moins une table active aujourd'hui. Un nouveau restaurant n'a pas de QR a
+  // reimprimer.
+  const { data: reprintRow } = await supabase
+    .from('tenants')
+    .select('qr_reimpression_requise')
+    .eq('id', tenant.id)
+    .maybeSingle();
+  const showReprintQr = reprintRow?.qr_reimpression_requise === true && activeTablesTotal > 0;
+
   // "Premiers pas": trois tests d'existence, lus seulement par qui voit tout (L1,
   // sans quoi la RLS donnerait des faux "pas encore"). Une etape n'est montree
   // (valeur non nulle) que si le membre peut en ouvrir le lien ET agir dessus.
@@ -396,6 +407,9 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   return (
     <div className="flex-1 min-h-0">
       <AdminSrTitle label={tTitle('navDashboard')} />
+      {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place.
+          Seulement pour un restaurant qui existait avant ce lot et a des tables. */}
+      {showReprintQr && <ReprintQrBanner tenantSlug={tenant.slug} />}
       <DashboardClient
         tenantId={tenant.id}
         tenantSlug={tenant.slug}

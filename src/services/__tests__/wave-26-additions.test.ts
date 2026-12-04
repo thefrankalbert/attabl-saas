@@ -189,6 +189,8 @@ describe('order.service Wave 26 additions', () => {
       p_tenant_id: 'tenant-A',
       p_method: 'cash',
       p_tip_ajout: 500,
+      p_client_request_id: null,
+      p_created_by: null,
     });
   });
 

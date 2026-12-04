@@ -76,7 +76,13 @@ async function dispatch(
     case 'release':
       return actionReleaseAssignment(tenantId, input.assignmentId);
     case 'pay':
-      return actionMarkOrderPaid(tenantId, input.orderId, input.method, input.tipMinor);
+      return actionMarkOrderPaid(
+        tenantId,
+        input.orderId,
+        input.method,
+        input.tipMinor,
+        input.client_request_id,
+      );
     case 'item_status':
       return actionUpdateItemStatus(tenantId, input.orderId, input.itemIds, input.status);
     case 'course_held':

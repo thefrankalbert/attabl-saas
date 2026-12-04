@@ -4,46 +4,10 @@ import { logger } from '@/lib/logger';
 import { toMinorUnits } from '@/lib/utils/money';
 import type { CreateOrderInput, CreateOrderResult } from './order-types';
 import { verifiedPriceKey } from './verified-price-key';
+import { minorOrderAmounts } from './minor-order-amounts';
 
 export function createCreationMethods(supabase: SupabaseClient) {
   return {
-    /**
-     * Rend un numero de commande sequentiel, unique par restaurant et par jour.
-     * Format: CMD-YYYYMMDD-001.
-     *
-     * La sequence vit dans `order_number_counters` et est incrementee
-     * atomiquement par la RPC `next_order_number` (migration 20261107160000).
-     * Elle ne redescend jamais: supprimer une commande ne libere pas son numero.
-     *
-     * LE SECOURS EST VISIBLE, ET C'EST VOLONTAIRE. Si la RPC echoue, on ne
-     * refuse pas la commande - un service en salle ne s'arrete pas pour un
-     * numero. Mais le numero rendu alors n'appartient PAS a la sequence, et il
-     * le dit: le prefixe `CMD-HS-` (hors sequence) le rend visible en
-     * comptabilite au lieu de se faire passer pour un numero normal. Mesure du
-     * 2026-11-07: ce secours a deja servi 7 fois (le 2026-05-02), et ces sept
-     * numeros etaient indiscernables d'un numero legitime.
-     */
-    async generateOrderNumber(tenantId: string): Promise<string> {
-      try {
-        const { data, error } = await supabase.rpc('next_order_number', {
-          p_tenant_id: tenantId,
-        });
-
-        if (error || !data) {
-          logger.error('Numerotation hors sequence: la RPC next_order_number a echoue', {
-            rpcError: error?.message,
-            tenantId,
-          });
-          return `CMD-HS-${Date.now().toString(36).toUpperCase()}`;
-        }
-
-        return data as string;
-      } catch (erreur) {
-        logger.error('Numerotation hors sequence: appel RPC impossible', { erreur, tenantId });
-        return `CMD-HS-${Date.now().toString(36).toUpperCase()}`;
-      }
-    },
-
     /**
      * Returns an existing order for a client-minted idempotency key, or null.
      * Used to short-circuit an offline-replayed order BEFORE any side effect
@@ -55,7 +19,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
     ): Promise<CreateOrderResult | null> {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, order_number, total')
+        .select('id, order_number, total, awaiting_validation')
         .eq('tenant_id', tenantId)
         .eq('client_request_id', clientRequestId)
         .maybeSingle();
@@ -69,6 +33,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
         orderId: data.id as string,
         orderNumber: data.order_number as string,
         total: data.total as number,
+        awaitingValidation: data.awaiting_validation === true,
       };
     },
 
@@ -79,10 +44,13 @@ export function createCreationMethods(supabase: SupabaseClient) {
      *
      * Idempotent when input.clientRequestId is set: a replay returns the
      * already-created order (the DB function dedupes on (tenant, key)).
+     *
+     * The order number (CMD-YYYYMMDD-NNN, per restaurant and service day) is
+     * given by the database INSIDE the creation transaction (migration
+     * 20261204130400): a failed creation leaves no gap, and there is no
+     * "out of sequence" fallback number any more.
      */
     async createOrderWithItems(input: CreateOrderInput): Promise<CreateOrderResult> {
-      const orderNumber = await this.generateOrderNumber(input.tenantId);
-
       // Money crosses the boundary here: CreateOrderInput carries MAJOR-unit
       // amounts (menu prices, computed pricing) and the DB stores integer MINOR
       // units. Convert every transactional amount with the order's currency.
@@ -129,10 +97,17 @@ export function createCreationMethods(supabase: SupabaseClient) {
         };
       });
 
+      // Les montants partent des PARTIES en unites mineures, et le total en est
+      // la somme: la base refuse un total qui ne correspond pas aux lignes
+      // (migrations-differees/A_DATER_creation_commande_total_verifie.sql, meme
+      // formule). Convertir le total majeur a part
+      // pouvait s'ecarter d'une unite (remise en pourcentage arrondie).
+      const amounts = minorOrderAmounts(itemsJson, input, currency);
+
       const { data, error } = await supabase.rpc('create_order_with_items', {
         p_tenant_id: input.tenantId,
-        p_order_number: orderNumber,
-        p_total: toMinorUnits(input.total, currency),
+        p_order_number: null,
+        p_total: amounts.total,
         p_table_number: input.tableNumber || null,
         p_customer_name: input.customerName || null,
         p_customer_phone: input.customerPhone || null,
@@ -140,10 +115,10 @@ export function createCreationMethods(supabase: SupabaseClient) {
         p_service_type: input.service_type || 'dine_in',
         p_room_number: input.room_number || null,
         p_delivery_address: input.delivery_address || null,
-        p_subtotal: toMinorUnits(input.subtotal ?? input.total, currency),
-        p_tax_amount: toMinorUnits(input.tax_amount ?? 0, currency),
-        p_service_charge_amount: toMinorUnits(input.service_charge_amount ?? 0, currency),
-        p_discount_amount: toMinorUnits(input.discount_amount ?? 0, currency),
+        p_subtotal: amounts.subtotal,
+        p_tax_amount: amounts.tax,
+        p_service_charge_amount: amounts.serviceCharge,
+        p_discount_amount: amounts.discount,
         p_tip_amount: toMinorUnits(input.tip_amount ?? 0, currency),
         p_coupon_id: input.coupon_id || null,
         p_server_id: input.server_id ?? null,
@@ -151,6 +126,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
         p_preparation_zone: input.preparation_zone || 'kitchen',
         p_items: itemsJson,
         p_client_request_id: input.clientRequestId ?? null,
+        p_awaiting_validation: input.awaitingValidation === true,
       });
 
       if (error) {

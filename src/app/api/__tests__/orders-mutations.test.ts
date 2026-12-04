@@ -317,7 +317,8 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     );
     expect(res.status).toBe(200);
     // 't1' vient du lookup tenant serveur, JAMAIS du corps de la requete.
-    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'cash', 500);
+    // La cle du geste devient la cle du versement (record_tender).
+    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'cash', 500, rid);
   });
 
   it('pay: un rejeu de la meme cle ne cree PAS une deuxieme ligne de paiement', async () => {

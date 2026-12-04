@@ -84,6 +84,15 @@ export const createOrderSchema = z
     // Idempotency key minted client-side when the order is composed. Lets an
     // offline-replayed order dedupe server-side instead of creating a duplicate.
     client_request_id: z.string().uuid().optional(),
+    // D5: jeton signe du QR de la table (`?k=` de l'URL imprimee), exige pour
+    // une commande sur place. 22 caracteres base64url (table-token.ts).
+    table_token: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{22}$/)
+      .optional(),
+    // D8: identifiant d'appareil tire une fois par le navigateur. Cle des
+    // limites de debit a la place de l'IP seule (Wi-Fi partage d'une salle).
+    device_id: z.string().uuid().optional(),
   })
   .superRefine(requireDestinationForServiceType);
 
@@ -177,6 +186,8 @@ export const createPOSOrderSchema = z
 /** Cart pre-validation before POST /api/orders (same item shape, no checkout fields). */
 export const orderPreviewSchema = z.object({
   items: createOrderSchema.shape.items,
+  // D8: cle des limites de debit (voir createOrderSchema).
+  device_id: z.string().uuid().optional(),
 });
 
 export type OrderItemInput = z.infer<typeof orderItemSchema>;

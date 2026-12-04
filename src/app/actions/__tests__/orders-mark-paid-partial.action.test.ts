@@ -10,7 +10,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/server', () => ({ after: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }));
+// Role service : seule la reparation du statut d'une commande historique l'utilise.
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(() => ({ rpc: mockAdminRpc })),
+}));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/auth/resolve-admin-permission', () => ({ resolveAdminPermission: vi.fn() }));
 vi.mock('@/lib/billing/assert-tenant-serving', () => ({
@@ -52,8 +55,8 @@ vi.mock('@/services/order-annotation.service', () => ({ createOrderAnnotationSer
 vi.mock('@/services/order-ready.service', () => ({ createOrderReadyService: vi.fn() }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
 
-const { mockMarkPaid, mockGetSummary, mockRecordTender, mockResync } = vi.hoisted(() => ({
-  mockResync: vi.fn(),
+const { mockMarkPaid, mockGetSummary, mockRecordTender, mockAdminRpc } = vi.hoisted(() => ({
+  mockAdminRpc: vi.fn(async () => ({ data: {}, error: null })),
   mockMarkPaid: vi.fn(),
   mockGetSummary: vi.fn(),
   mockRecordTender: vi.fn(),
@@ -65,7 +68,6 @@ vi.mock('@/services/payment.service', () => ({
   createPaymentService: () => ({
     getSummary: mockGetSummary,
     recordTender: mockRecordTender,
-    resyncStatus: mockResync,
   }),
 }));
 
@@ -114,8 +116,11 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     );
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash');
     expect(res).toEqual({ success: true, paid: false });
-    // Si la mise a jour de statut de l'autre caisse a echoue, elle est refaite.
-    expect(mockResync).toHaveBeenCalledWith(ORDER, TENANT);
+    // L'autre caisse a solde : si son statut etait reste partial, il est refait.
+    expect(mockAdminRpc).toHaveBeenCalledWith('recalculer_reglement_commande', {
+      p_order_id: ORDER,
+      p_tenant_id: TENANT,
+    });
   });
 
   it('temoin: refus sans course (solde toujours du apres relecture): l erreur reste', async () => {
@@ -148,24 +153,31 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     expect(mockMarkPaid).not.toHaveBeenCalled();
   });
 
-  // Constat L132: registre solde mais commande restee `partial` (la mise a
-  // jour de statut avait echoue). Le nouvel essai refait le calcul du statut,
-  // sans rien encaisser, au lieu de repondre "deja reglee" sans rien reparer.
-  it('commande coincee (registre solde, statut partial): statut refait, pas de second encaissement', async () => {
+  // Solde deja nul (encaisse par un autre appareil): "deja reglee", rien n'est
+  // encaisse. Depuis record_tender (lot commandes 3.2) le statut suit le
+  // registre dans la meme transaction: il n'y a plus de commande coincee.
+  it('solde nul: deja reglee, pas de second encaissement', async () => {
     orderRow.value = { payment_status: 'partial' };
     mockGetSummary.mockResolvedValue({ due: 10000, net: 10000, paymentStatus: 'paid' });
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash');
     expect(res).toEqual({ success: true, paid: false });
-    expect(mockResync).toHaveBeenCalledWith(ORDER, TENANT);
+    // Commande historique restee partial : RECALCUL SEUL en base, jamais un
+    // "encaisser le solde" fonde sur un solde lu hors verrou.
+    expect(mockAdminRpc).toHaveBeenCalledTimes(1);
+    expect(mockAdminRpc).toHaveBeenCalledWith('recalculer_reglement_commande', {
+      p_order_id: ORDER,
+      p_tenant_id: TENANT,
+    });
+    expect(mockAdminRpc).not.toHaveBeenCalledWith('record_tender', expect.anything());
     expect(mockRecordTender).not.toHaveBeenCalled();
     expect(mockMarkPaid).not.toHaveBeenCalled();
   });
 
-  it('recordTender a seulement repare le statut (aucun argent entre): paid false', async () => {
+  it('recordTender n a fait entrer aucun argent (net inchange): paid false', async () => {
     orderRow.value = { payment_status: 'partial' };
     mockGetSummary.mockResolvedValue({ due: 10000, net: 4000, paymentStatus: 'partial' });
-    // recordTender renvoie 'paid' sans que le net ait bouge: CET appel n'a fait
-    // entrer aucun argent (il n'a fait que refaire le statut).
+    // recordTender renvoie 'paid' sans que le net ait bouge (rejeu): CET appel
+    // n'a fait entrer aucun argent.
     mockRecordTender.mockResolvedValue({ paymentStatus: 'paid', net: 4000 });
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash');
     expect(res).toEqual({ success: true, paid: false });

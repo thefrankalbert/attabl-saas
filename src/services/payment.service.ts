@@ -4,7 +4,8 @@ import { logger } from '@/lib/logger';
 import { createOrderService } from './order.service';
 import type { CompInput, CompResult, PaymentSummary, TenderInput } from './payment.types';
 import { dueFor, summarize } from './payment.calc';
-import { fetchOrder, fetchTenders, isReplayedTender, recompute } from './payment.queries';
+import { fetchOrder, fetchTenders } from './payment.queries';
+import { callRecordTender } from './payment.record-tender';
 
 /**
  * Payment service - split / partial / refund tenders (audit findings H2 + H8,
@@ -41,8 +42,14 @@ export function createPaymentService(supabase: SupabaseClient) {
 
     /**
      * Record one tender against an order. Multiple calls accumulate, so this is
-     * the split / partial entry point: call it once per tender. The order's
-     * payment_status is recomputed from the ledger afterwards. Tenant-scoped.
+     * the split / partial entry point: call it once per tender.
+     *
+     * Everything happens in ONE database transaction (`record_tender`, audit
+     * 2026-12-03 constat 3.2): under the order lock it checks the rights, the
+     * replay key, a cancelled or offered order and the balance ceiling, writes
+     * the ledger row, recomputes payment_status / paid_at / payment_method and
+     * frees the table once settled. There is no intermediate state left to
+     * repair, hence no "stuck partial" case any more. Tenant-scoped.
      */
     async recordTender(
       orderId: string,
@@ -52,117 +59,14 @@ export function createPaymentService(supabase: SupabaseClient) {
       if (amount <= 0) {
         throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
       }
-
-      const order = await fetchOrder(supabase, orderId, tenantId);
-      if (order.status === 'cancelled') {
-        throw new ServiceError('Impossible d encaisser une commande annulee', 'CONFLICT');
-      }
-      // Une commande OFFERTE est close et sans solde: `summarize` la court-circuite
-      // a 'comp' mais laisse net a 0, donc le plafond calculait un solde restant
-      // egal au total et acceptait un encaissement plein. Le registre aurait
-      // enregistre de l'argent sur une addition offerte, et les colonnes de
-      // l'offert (comp_amount) auraient cesse de correspondre a la caisse.
-      // Le message dit ce que le code fait vraiment: il n'existe aucun chemin
-      // d'annulation de l'offert dans l'application, donc envoyer l'utilisateur
-      // "annuler l'offert avant d'encaisser" le ferait chercher un bouton qui
-      // n'existe pas. Une commande offerte est definitive.
-      if (order.payment_status === 'comp') {
-        throw new ServiceError(
-          'Impossible d encaisser une commande offerte: une commande offerte est definitive.',
-          'CONFLICT',
-        );
-      }
-
-      // F5: plafonner au solde restant du. Le seul garde-fou etait cote interface
-      // (OrderPaymentPanel desactive le bouton quand remaining <= 0), et une
-      // interface ne protege pas une caisse: sur une commande de 10 000, un rejeu
-      // reseau ou une tablette relancee inserait DEUX tenders de 10 000. La
-      // commande passait 'paid' avec 20 000 encaisses pour 10 000 en caisse, et
-      // rien ne le signalait. Un sur-encaissement volontaire (rendu de monnaie) se
-      // gere en amont, pas en gonflant le registre.
-      const remaining =
-        dueFor(order) - summarize(order, await fetchTenders(supabase, orderId, tenantId)).net;
-      if (amount > remaining) {
-        // Commande COINCEE: le registre est solde mais le statut est reste
-        // 'partial' (la mise a jour de statut avait echoue apres le dernier
-        // versement, constat L132). Rien a encaisser: on refait seulement le
-        // calcul du statut, qui libere aussi la table.
-        if (remaining <= 0 && order.payment_status === 'partial') {
-          return this.resyncStatus(orderId, tenantId);
-        }
-        // Le REJEU d'un encaissement deja enregistre depasse forcement le solde
-        // (le premier envoi l'a solde): ce n'est pas un depassement, c'est le
-        // meme paiement. Sans ce test, le rejeu d'un encaissement du total
-        // affichait une erreur sur un paiement abouti.
-        if (await isReplayedTender(supabase, orderId, tenantId, clientRequestId)) {
-          return this.getSummary(orderId, tenantId);
-        }
-        throw new ServiceError('Montant superieur au solde du', 'VALIDATION');
-      }
-
-      const { error } = await supabase.from('payments').insert({
-        tenant_id: tenantId,
-        order_id: orderId,
+      await callRecordTender(supabase, {
+        orderId,
+        tenantId,
         amount,
         method,
-        status: 'completed',
-        created_by: createdBy ?? null,
-        client_request_id: clientRequestId ?? null,
+        createdBy: createdBy ?? null,
+        clientRequestId: clientRequestId ?? null,
       });
-
-      if (error) {
-        // 23505 = violation de l'index unique (tenant_id, client_request_id).
-        // C'est un REJEU, pas une erreur: le premier envoi a deja encaisse. On
-        // renvoie l'etat courant sans second mouvement de caisse, exactement
-        // comme la creation de commande le fait pour sa propre cle.
-        if (error.code === '23505' && clientRequestId) {
-          return this.getSummary(orderId, tenantId);
-        }
-        // 22023 + HINT 'payments_bound_balance' = la garde du registre a refuse
-        // sous verrou de la commande: un autre appareil a encaisse entre la
-        // lecture du solde ci-dessus et cette insertion (audit M-07). Seul ce
-        // refus est une erreur d'entree; les autres 22023 (annulee, offerte,
-        // moyen inconnu) gardent leur propre traitement.
-        if (error.code === '22023' && error.hint === 'payments_bound_balance') {
-          // La garde s'execute avant l'index unique: un rejeu concurrent arrive ici.
-          if (await isReplayedTender(supabase, orderId, tenantId, clientRequestId)) {
-            return this.getSummary(orderId, tenantId);
-          }
-          throw new ServiceError('Montant superieur au solde du', 'VALIDATION');
-        }
-        throw new ServiceError('Erreur lors de l enregistrement du paiement', 'INTERNAL', error);
-      }
-
-      try {
-        await recompute(supabase, order, tenantId);
-      } catch (err) {
-        // Le versement EST au registre: le dire, au lieu d'une erreur qui fait
-        // croire au caissier que rien n'est passe. Un nouvel essai ne peut pas
-        // encaisser deux fois (solde relu nul) et refait le calcul du statut
-        // (resyncStatus). Second contre-audit L132, point 4.
-        logger.error('Tender recorded but order status update failed', {
-          orderId,
-          tenantId,
-          err,
-        });
-        throw new ServiceError(
-          "Le versement est enregistre, mais le statut de la commande n'a pas pu etre mis a jour. Rafraichissez la commande.",
-          'INTERNAL',
-          err,
-        );
-      }
-      return this.getSummary(orderId, tenantId);
-    },
-
-    /**
-     * Refait le calcul du statut de paiement depuis le registre, SANS nouvel
-     * encaissement (commande au registre solde mais restee 'partial'). Meme
-     * ecriture qu'apres un encaissement (`recompute`): statut, moyen dominant,
-     * horodatage et liberation de la table. Tenant-scoped.
-     */
-    async resyncStatus(orderId: string, tenantId: string): Promise<PaymentSummary> {
-      const order = await fetchOrder(supabase, orderId, tenantId);
-      await recompute(supabase, order, tenantId);
       return this.getSummary(orderId, tenantId);
     },
 
@@ -180,7 +84,8 @@ export function createPaymentService(supabase: SupabaseClient) {
         throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
       }
 
-      const order = await fetchOrder(supabase, orderId, tenantId);
+      // Commande introuvable -> NOT_FOUND avant tout mouvement de caisse.
+      await fetchOrder(supabase, orderId, tenantId);
 
       // F5: le controle "montant <= net" vit dans la RPC, PAS ici. Lu cote
       // application, il etait un TOCTOU: `summarize` etait evalue AVANT
@@ -211,7 +116,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         throw new ServiceError('Erreur lors du remboursement', 'INTERNAL', error);
       }
 
-      await recompute(supabase, order, tenantId);
+      // record_refund recomputes the status in the same transaction.
       return this.getSummary(orderId, tenantId);
     },
 
@@ -299,6 +204,44 @@ export function createPaymentService(supabase: SupabaseClient) {
       }
 
       return { summary: await this.getSummary(orderId, tenantId), comped: true };
+    },
+
+    /**
+     * D9 (audit 2026-12-03): annule un offert. Proprietaire ou gerant, et
+     * seulement pendant la journee de service ou il a ete fait: la base le
+     * verifie (`cancel_comp`) et ecrit le journal d'audit dans la meme
+     * transaction. La commande redevient a encaisser. Renvoie false sur un
+     * double appui (offert deja annule).
+     */
+    async cancelComp(orderId: string, tenantId: string, reason: string): Promise<boolean> {
+      const { data, error } = await supabase.rpc('cancel_comp', {
+        p_order_id: orderId,
+        p_tenant_id: tenantId,
+        p_reason: reason,
+      });
+      if (error) {
+        const { code, hint } = error as { code?: string; hint?: string };
+        if (hint === 'offert_hors_journee') {
+          throw new ServiceError(
+            "Un offert ne s'annule que pendant la journee de service ou il a ete fait.",
+            'CONFLICT',
+            error,
+          );
+        }
+        if (code === '42501') {
+          throw new ServiceError(
+            'Seuls le proprietaire et le gerant peuvent annuler un offert.',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
+        if (code === '22023') {
+          throw new ServiceError('Motif d annulation requis', 'VALIDATION', error);
+        }
+        if (code === 'P0002') throw new ServiceError('Commande introuvable', 'NOT_FOUND', error);
+        throw new ServiceError('Erreur lors de l annulation de l offert', 'INTERNAL', error);
+      }
+      return (data as { cancelled?: boolean } | null)?.cancelled === true;
     },
   };
 }

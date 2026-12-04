@@ -188,7 +188,7 @@ export function useHomeHeader({
 
   function handleQRScan(result: QRScanResult) {
     if (result.tableNumber) {
-      saveScannedTable(site, result.tableNumber);
+      saveScannedTable(site, result.tableNumber, result.tableToken);
     }
     setIsQROpen(false);
     const target = result.menuSlug

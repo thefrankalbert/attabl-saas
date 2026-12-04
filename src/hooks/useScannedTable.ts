@@ -14,7 +14,15 @@ export const SCANNED_TABLE_TTL_MS = 6 * 60 * 60 * 1000;
 interface StoredTable {
   table: string;
   at: number;
+  /**
+   * D5 (audit 2026-12-03): signed token of the table's QR (`?k=`), required by
+   * the server for a dine-in order. Absent when the table was picked by hand.
+   */
+  token?: string;
 }
+
+/** Same shape as the server check (table-token.ts): 22 base64url characters. */
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 
 // In-tab listeners: the `storage` event only fires in OTHER tabs, so a write
 // made here notifies the readers itself.
@@ -31,9 +39,10 @@ function subscribe(listener: () => void) {
  * Persist the customer's table for a tenant. The cart reads this key back when
  * the order is placed, so it is what attaches an order to its table.
  */
-export function saveScannedTable(tenantSlug: string, tableNumber: string) {
+export function saveScannedTable(tenantSlug: string, tableNumber: string, token?: string | null) {
   try {
     const stored: StoredTable = { table: tableNumber, at: Date.now() };
+    if (token && TOKEN_PATTERN.test(token)) stored.token = token;
     localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored));
   } catch {
     // localStorage unavailable (private mode) - nothing to persist
@@ -93,6 +102,24 @@ export function readScannedTable(
 }
 
 /**
+ * Signed QR token of the persisted table, or null (picked by hand, expired,
+ * older format). Sent with the order: the server refuses dine-in without it.
+ */
+export function readScannedTableToken(
+  tenantSlug: string | null,
+  now: number = Date.now(),
+): string | null {
+  if (!tenantSlug || !readScannedTable(tenantSlug, now)) return null;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(tableKey(tenantSlug)) ?? 'null') as unknown;
+    const token = (parsed as StoredTable | null)?.token;
+    return typeof token === 'string' && TOKEN_PATTERN.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The table the customer sits at, for one tenant. A table carried by the scanned
  * URL (`initialTable`) is persisted on arrival; the hook returns the persisted
  * table and re-renders when it changes. Used by every storefront entry a QR can
@@ -106,7 +133,15 @@ export function useScannedTable(tenantSlug: string | null, initialTable?: string
   );
 
   useEffect(() => {
-    if (tenantSlug && initialTable) saveScannedTable(tenantSlug, initialTable);
+    // The QR token travels next to the table in the scanned URL (`?k=`). An
+    // in-app scan navigates to `?table=` alone after saving the token: keep it
+    // when the table is the same one.
+    if (tenantSlug && initialTable) {
+      const fromUrl = new URLSearchParams(window.location.search).get('k');
+      const kept =
+        readScannedTable(tenantSlug) === initialTable ? readScannedTableToken(tenantSlug) : null;
+      saveScannedTable(tenantSlug, initialTable, fromUrl ?? kept);
+    }
   }, [tenantSlug, initialTable]);
 
   return table;

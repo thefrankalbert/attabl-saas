@@ -199,7 +199,8 @@ export function useOrdersColumns({
               >
                 <Eye className="w-4 h-4" />
               </Button>
-              {config.nextStatus && (
+              {/* D5: une commande a valider se valide (bloc "A valider"), elle ne se prepare pas. */}
+              {config.nextStatus && !order.awaiting_validation && (
                 <Button
                   size="sm"
                   onClick={(e) => {
