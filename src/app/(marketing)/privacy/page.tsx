@@ -19,6 +19,15 @@ const PROCESSOR_IDS = [
   'exchangerate',
 ] as const;
 
+const PURPOSE_KEYS = [
+  'purposeContract',
+  'purposeSecurity',
+  'purposeSupport',
+  'purposeLegal',
+  'purposeConsent',
+  'purposeRestaurant',
+] as const;
+
 const COOKIE_KEYS = [
   'cookieAuth',
   'cookieLocale',
@@ -119,7 +128,8 @@ export default async function PrivacyPage() {
         </Section>
 
         <Section title={t('section3Title')}>
-          <Body>{t('section3Body')}</Body>
+          <Body>{t('section3Intro')}</Body>
+          <Bullets items={PURPOSE_KEYS.map((key) => t(key))} />
         </Section>
 
         <Section title={t('section4Title')}>
@@ -150,6 +160,7 @@ export default async function PrivacyPage() {
         </Section>
 
         <Section title={t('section6Title')}>
+          <Body>{t('section6Consent')}</Body>
           <Body>
             {t('section6Body')}{' '}
             <a
