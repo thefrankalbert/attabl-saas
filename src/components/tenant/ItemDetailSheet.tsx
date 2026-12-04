@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Minus, Plus, Utensils, Leaf, Check, X, Star } from 'lucide-react';
@@ -90,6 +90,15 @@ export default function ItemDetailSheet({
   const [activePhoto, setActivePhoto] = useState(0);
   const [showSuccess, setShowSuccess] = useState(false);
   const [requiredError, setRequiredError] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Annule la fermeture differee si la fiche est demontee avant la fin des 400 ms.
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    },
+    [],
+  );
 
   // --- Reset state when item changes ------------------------------------
 
@@ -226,7 +235,9 @@ export default function ItemDetailSheet({
 
     setShowSuccess(true);
 
-    setTimeout(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setShowSuccess(false);
       onClose();
     }, 400);

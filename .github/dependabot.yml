@@ -42,3 +42,10 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 2
+    # Les actions github/codeql-action/* (init, analyze, upload-sarif) doivent
+    # toujours avoir la meme version: melangees, elles ne fonctionnent pas
+    # ensemble et CodeQL echoue (cas de la PR #522, qui ne montait qu'analyze).
+    groups:
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'
