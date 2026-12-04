@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { handleInvoicePaid } from '../invoice';
 import { ServiceError } from '../../errors';
+import { logger } from '@/lib/logger';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
@@ -166,5 +167,33 @@ describe('invoice.paid ne leve l impaye que si Stripe dit l abonnement en regle 
 
     expect(retrieve).not.toHaveBeenCalled();
     expect(base.row.subscription_status).toBe('active');
+  });
+
+  // Sentry ATTABL-SAAS-4J: client inconnu (abonnement de test, restaurant supprime).
+  it('client sans restaurant, abonnement pas en regle: simple info, aucun avertissement Sentry', async () => {
+    vi.clearAllMocks();
+    const base = fausseBase(enImpaye({ stripe_customer_id: 'cus_autre' }));
+    const { stripe } = fauxStripe(statut('canceled'));
+
+    await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
+
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith(
+      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      expect.objectContaining({ customerId: 'cus_1' }),
+    );
+  });
+
+  it('TEMOIN: restaurant reel en impaye, abonnement pas en regle: reste un avertissement', async () => {
+    vi.clearAllMocks();
+    const base = fausseBase(enImpaye());
+    const { stripe } = fauxStripe(statut('canceled'));
+
+    await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      expect.objectContaining({ customerId: 'cus_1' }),
+    );
   });
 });

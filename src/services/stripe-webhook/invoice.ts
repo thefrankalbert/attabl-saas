@@ -10,6 +10,7 @@ import { ServiceError } from '../errors';
 import type { StripeWebhookDeps } from './deps';
 import { isActiveUnlessLocked, isHealthySubscriptionStatus } from './status';
 import { abonnementDeLaFacture, abonnementEnRegle } from './etat-stripe';
+import { journaliserTenantIntrouvable } from './tenant-introuvable';
 
 /**
  * Les evenements de FACTURE: l'impaye, l'action de paiement requise, et la
@@ -113,7 +114,11 @@ export async function handleInvoicePaymentFailed(
     .single();
 
   if (tenantPaymentError || !tenant) {
-    logger.warn('Payment failed: tenant not found', { customerId });
+    journaliserTenantIntrouvable(
+      'Payment failed: tenant not found',
+      { customerId },
+      tenantPaymentError,
+    );
     return;
   }
 
@@ -234,10 +239,13 @@ export async function handleInvoicePaid(
     if (!courant || courant.subscription_status === 'past_due') {
       leverImpaye = await abonnementEstEnRegle();
       if (!leverImpaye) {
-        logger.warn('invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu', {
-          customerId,
-          invoiceId: invoice.id,
-        });
+        // Sans restaurant pour ce client (abonnement de test, restaurant
+        // supprime), il n'y a aucun impaye a maintenir: simple trace. Avec un
+        // restaurant en impaye, c'est un vrai suivi: avertissement.
+        const contexte = { customerId, invoiceId: invoice.id };
+        const message = 'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu';
+        if (courant) logger.warn(message, contexte);
+        else logger.info(message, contexte);
       }
     }
   }

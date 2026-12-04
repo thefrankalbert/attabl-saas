@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { kitchenItemLimiter, getClientIp } from '@/lib/rate-limit';
-import { resumerRapportsCsp } from '@/lib/csp-report';
+import { pageHorsProduction, resumerRapportsCsp } from '@/lib/csp-report';
 
 /**
  * Rapports de violation CSP (audit K3.16), declares par `report-uri` dans
@@ -47,7 +47,13 @@ export async function POST(request: Request) {
   if (!violations) return new NextResponse(null, { status: 400 });
 
   for (const violation of violations.slice(0, VIOLATIONS_MAX_PAR_RAPPORT)) {
-    logger.warn('CSP violation', { ...violation });
+    // Apercu Vercel ou poste local: journal info (pas d'alerte). Production,
+    // y compris un domaine de restaurant personnalise: avertissement Sentry.
+    if (pageHorsProduction(violation.page)) {
+      logger.info('CSP violation (hors production)', { ...violation });
+    } else {
+      logger.warn('CSP violation', { ...violation });
+    }
   }
   return new NextResponse(null, { status: 204 });
 }

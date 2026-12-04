@@ -642,7 +642,7 @@ describe('Stripe Webhook - POST /api/webhooks/stripe', () => {
 
     it('warns and continues when tenant is not found (subscription.updated)', async () => {
       setupSupabaseChain({
-        selectResult: { data: null, error: { message: 'not found' } },
+        selectResult: { data: null, error: { code: 'PGRST116', message: 'not found' } },
       });
 
       const event = makeStripeEvent('customer.subscription.updated', {
@@ -658,9 +658,11 @@ describe('Stripe Webhook - POST /api/webhooks/stripe', () => {
       const body = (await response.json()) as { received: boolean };
       expect(body.received).toBe(true);
 
-      expect(logger.warn).toHaveBeenCalledWith('Subscription updated: tenant not found', {
+      expect(logger.info).toHaveBeenCalledWith('Subscription updated: tenant not found', {
         customerId: 'cus_ghost',
       });
+      expect(logger.warn).not.toHaveBeenCalled();
+      expect(logger.error).not.toHaveBeenCalled();
     });
   });
 });
