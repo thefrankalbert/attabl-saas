@@ -12,6 +12,12 @@ import {
 } from '@/components/ui/table';
 import { LOT3_ACTIONS, type AuditLogEntry } from './types';
 
+/** Les seules actions ou "Valide par" a un sens (ecrites par la base). */
+const VALIDATED_BY_ACTIONS: ReadonlySet<string> = new Set([
+  'manager_override_used',
+  'manager_override_granted',
+]);
+
 interface AuditLogTableProps {
   logs: AuditLogEntry[];
 }
@@ -71,7 +77,11 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
 
   const renderChanges = (entry: AuditLogEntry) => {
     // Lot 3 : un geste valide par un responsable porte les DEUX noms (B.6).
-    const approver = entry.metadata?.approbateur_nom;
+    // Seules les deux actions ecrites par la base l'affichent : le champ ne
+    // vaut rien sur une autre ligne (la base refuse aussi qu'un membre l'ecrive).
+    const approver = VALIDATED_BY_ACTIONS.has(entry.action)
+      ? entry.metadata?.approbateur_nom
+      : undefined;
     if (typeof approver === 'string' && approver) {
       return (
         <span className="text-[10px] text-app-text-muted">

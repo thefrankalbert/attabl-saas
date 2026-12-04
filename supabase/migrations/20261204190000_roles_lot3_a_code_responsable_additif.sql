@@ -94,10 +94,19 @@ REVOKE ALL ON FUNCTION private.journaliser(uuid, text, text, uuid, jsonb, jsonb,
 -- et la garde ne se declencherait jamais. Independante de la politique
 -- d'insertion et du declencheur d'auteur : elle reste juste que l'insertion
 -- directe dans `audit_log` soit encore ouverte ou deja retiree.
+-- Les metadonnees du responsable (`approbateur_nom`, `approbateur_id`) sont
+-- reservees elles aussi, quelle que soit l'action : sans cela, une ligne
+-- `update` ou `order_cancelled` qui les porte suffisait a fabriquer un
+-- "Valide par".
 CREATE OR REPLACE FUNCTION public.refuser_journal_lot3_hors_fonction()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
 BEGIN
+  IF current_user IN ('authenticated', 'anon')
+     AND coalesce(NEW.metadata ?| ARRAY['approbateur_nom', 'approbateur_id'], false) THEN
+    RAISE EXCEPTION 'Cette ligne du journal ne s''ecrit que par la base'
+      USING ERRCODE = '42501', HINT = 'journal_action_reservee';
+  END IF;
   IF current_user IN ('authenticated', 'anon')
      AND NEW.action IN ('manager_override_granted', 'manager_override_used',
                         'manager_code_failed', 'manager_code_locked',

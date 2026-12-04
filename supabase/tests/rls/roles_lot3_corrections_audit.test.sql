@@ -11,7 +11,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(21);
+select plan(24);
 
 \ir ../lot2_jeu_commun.sql
 
@@ -55,6 +55,20 @@ select throws_ok($$ insert into public.audit_log (tenant_id, action, entity_type
 select lives_ok($$ insert into public.audit_log (tenant_id, action, entity_type)
                    values ('c2000000-0000-4000-8000-00000000000a', 'update', 'order') $$,
                 'temoin : une autre action passe la garde (le refus vient bien de l action)');
+select throws_ok($$ insert into public.audit_log (tenant_id, action, entity_type, metadata)
+                    values ('c2000000-0000-4000-8000-00000000000a', 'update', 'order',
+                            '{"approbateur_nom": "Le gerant"}'::jsonb) $$,
+                 '42501', 'Cette ligne du journal ne s''ecrit que par la base',
+                 'une action NON reservee portant approbateur_nom est refusee');
+select throws_ok($$ insert into public.audit_log (tenant_id, action, entity_type, metadata)
+                    values ('c2000000-0000-4000-8000-00000000000a', 'order_cancelled', 'order',
+                            '{"approbateur_id": "c2000000-0000-4000-8000-000000000202"}'::jsonb) $$,
+                 '42501', 'Cette ligne du journal ne s''ecrit que par la base',
+                 'une action NON reservee portant approbateur_id est refusee');
+select lives_ok($$ insert into public.audit_log (tenant_id, action, entity_type, metadata)
+                   values ('c2000000-0000-4000-8000-00000000000a', 'update', 'order',
+                           '{"motif": "correction"}'::jsonb) $$,
+                'temoin : update avec d autres metadonnees passe');
 -- Positif : une fonction DEFINER du lot 3 ecrit sa ligne sous la session du membre.
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000101","role":"authenticated"}';
 select lives_ok($$ select public.definir_mon_code('c2000000-0000-4000-8000-00000000000a', '731946') $$,
