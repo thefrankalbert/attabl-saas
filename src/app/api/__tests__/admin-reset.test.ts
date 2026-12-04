@@ -28,13 +28,7 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 vi.mock('@/lib/csrf', () => ({ verifyOrigin: vi.fn(() => null) }));
 vi.mock('@/lib/supabase/admin', () => ({
-  // S6: le journal s'ecrit par la fonction bornee `ecrire_journal_audit`;
-  // mockInsert recoit ses arguments, mockRpc le reste (l'effacement).
-  createAdminClient: () => ({
-    rpc: (nom: string, args: unknown) =>
-      nom === 'ecrire_journal_audit' ? mockInsert(args) : mockRpc(nom, args),
-    from: mockFrom,
-  }),
+  createAdminClient: () => ({ rpc: mockRpc, from: mockFrom }),
 }));
 vi.mock('@/lib/auth/get-session', () => ({
   getAuthenticatedUserWithTenant: () => mockAuth(),
@@ -101,8 +95,8 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
   it('trace la demande AVANT l effacement, puis le bilan chiffre', async () => {
     as('owner');
     const ordre: string[] = [];
-    mockInsert.mockImplementation(async (r: { p_metadata: { phase: string } }) => {
-      ordre.push(`audit:${r.p_metadata.phase}`);
+    mockInsert.mockImplementation(async (r: { metadata: { phase: string } }) => {
+      ordre.push(`audit:${r.metadata.phase}`);
       return { error: null };
     });
     mockRpc.mockImplementation(async () => {
@@ -115,15 +109,15 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
     const res = await POST(resetRequest());
     expect(res.status).toBe(200);
     expect(ordre).toEqual(['audit:demandee', 'effacement', 'audit:effectuee']);
-    expect(mockFrom).not.toHaveBeenCalledWith('audit_log');
+    expect(mockFrom).toHaveBeenCalledWith('audit_log');
     expect(mockInsert).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        p_tenant_id: 'tenant-1',
-        p_user_id: 'user-1',
-        p_user_role: 'owner',
-        p_action: 'delete',
-        p_entity_type: 'order',
-        p_metadata: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        user_role: 'owner',
+        action: 'delete',
+        entity_type: 'order',
+        metadata: expect.objectContaining({
           operation: 'reset_tenant_data',
           resetType: 'orders',
           ordersDeleted: 3,
@@ -148,7 +142,7 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
     expect(res.status).toBe(500);
     expect(mockInsert).toHaveBeenCalledTimes(1);
     expect(mockInsert).toHaveBeenCalledWith(
-      expect.objectContaining({ p_metadata: expect.objectContaining({ phase: 'demandee' }) }),
+      expect.objectContaining({ metadata: expect.objectContaining({ phase: 'demandee' }) }),
     );
   });
 });

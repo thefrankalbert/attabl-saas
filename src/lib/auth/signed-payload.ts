@@ -33,13 +33,22 @@ function sign(label: string, encodedPayload: string): Buffer {
 
 /**
  * Transition. Les jetons emis AVANT ce changement sont signes avec la cle
- * brute. Le plus durable est le cookie d'appareil connu (400 jours,
- * appareil-connu.ts); le lien de changement d'adresse vit 24 h, le marqueur
- * de reinitialisation 15 min. L'ancienne signature reste donc acceptee
- * jusqu'a cette date (livraison + 400 jours, arrondie), puis plus jamais.
- * Les nouveaux jetons ne sont signes qu'avec la cle derivee.
+ * brute. Contre-audit C5: la fenetre d'acceptation de l'ancienne signature
+ * depend de la duree de vie du jeton, pas d'une date commune.
+ *
+ * - Cookie d'appareil connu (400 jours, appareil-connu.ts): ancienne
+ *   signature acceptee jusqu'a cette date (livraison + 400 jours, arrondie),
+ *   l'appelant la passe explicitement a `verifyPayload`.
  */
 export const LEGACY_SIGNATURE_ACCEPTED_UNTIL = Date.UTC(2028, 0, 31);
+/**
+ * - Tous les autres jetons (lien de changement d'adresse, 24 h ; marqueur de
+ *   reinitialisation, 15 min): fenetre coupee a 2 jours apres la mise en
+ *   production prevue. Si la livraison arrive plus tard, l'ancienne signature
+ *   est simplement deja refusee: un lien emis juste avant doit etre redemande,
+ *   rien de plus. C'est la valeur par defaut de `verifyPayload`.
+ */
+export const SHORT_LEGACY_SIGNATURE_ACCEPTED_UNTIL = Date.UTC(2026, 11, 9);
 function signLegacy(label: string, encodedPayload: string): Buffer {
   return createHmac('sha256', serviceRoleKey()).update(`${label}${encodedPayload}`).digest();
 }
@@ -65,6 +74,7 @@ export function verifyPayload(
   label: string,
   token: string,
   now: number = Date.now(),
+  legacyAcceptedUntil: number = SHORT_LEGACY_SIGNATURE_ACCEPTED_UNTIL,
 ): Record<string, unknown> | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -73,7 +83,7 @@ export function verifyPayload(
   const given = Buffer.from(signature, 'base64url');
   const valid =
     sameSignature(given, sign(label, encoded)) ||
-    (now <= LEGACY_SIGNATURE_ACCEPTED_UNTIL && sameSignature(given, signLegacy(label, encoded)));
+    (now <= legacyAcceptedUntil && sameSignature(given, signLegacy(label, encoded)));
   if (!valid) return null;
 
   let payload: unknown;

@@ -8,6 +8,7 @@ import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import {
   orderLimiter,
   orderIpLimiter,
+  unprovenOrderIpLimiter,
   untrustedOrderLimiter,
   couponClaimLimiter,
   couponClaimIpLimiter,
@@ -217,6 +218,17 @@ export async function POST(request: Request) {
     // ou: elle attend desormais un serveur, sauf si le restaurant a choisi
     // "Envoyer directement en cuisine les commandes a emporter".
     const presenceProven = !!orderTable;
+    // C2 (contre-audit 2026-12-04): sans table prouvee, plafond par adresse
+    // plus bas (10 par minute et par restaurant au lieu de 30).
+    if (!presenceProven) {
+      const { success: unprovenAllowed } = await unprovenOrderIpLimiter.check(identifier);
+      if (!unprovenAllowed) {
+        return NextResponse.json(
+          { error: t('rateLimited') },
+          { status: 429, headers: { 'Retry-After': '60' } },
+        );
+      }
+    }
     const awaitingValidation =
       tenant.qr_orders_require_validation === true ||
       (!presenceProven && tenant.takeaway_orders_direct_to_kitchen !== true);
@@ -420,6 +432,7 @@ export async function POST(request: Request) {
       tableNumber: orderTable,
       itemsCount: items.length,
       orderId: result.orderId,
+      awaitingValidation,
     });
 
     // 10. Behavioral email triggers.

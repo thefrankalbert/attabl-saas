@@ -65,11 +65,20 @@
 -- l'ancien instantane puis la migration, et en comparant le pg_dump au
 -- chargement de CE fichier: aucune difference. 64 tables.
 --
+-- 2026-12-04 : migrations de l'audit de securite (PR #538) : 20261204170000,
+-- 20261204171000 a 20261204171400. Methode: base locale jetable chargee avec
+-- l'ancien instantane (marqueur 20261204160000) puis ces migrations, pg_dump 17
+-- des schemas public et private; ce fichier recharge seul donne un pg_dump
+-- identique (aucune difference). Les annexes auth.users, realtime.messages et
+-- storage sont conservees; l'annexe storage porte les politiques qr-designs
+-- de 20261204171400. ATTENTION: cet instantane decrit la base APRES la PR, pas
+-- la production tant que ces migrations n'y sont pas appliquees.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261204160000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261204171400
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -9303,6 +9312,7 @@ CREATE TABLE "public"."tenants" (
     "service_day_start_hour" smallint DEFAULT 6 NOT NULL,
     "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
     "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
+    "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
     CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
     CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
     CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
@@ -9364,6 +9374,13 @@ COMMENT ON COLUMN "public"."tenants"."freeze_reason" IS 'Cause du gel: dispute, 
 --
 
 COMMENT ON COLUMN "public"."tenants"."refund_frozen_at" IS 'Date du gel pour remboursement. Une facture payee avant cette date ne leve pas le gel.';
+
+
+--
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Audit S2: false = une commande sans table prouvee (a emporter, livraison, chambre) attend la validation d''un serveur.';
 
 
 --
@@ -13012,13 +13029,6 @@ ALTER TABLE ONLY "public"."zones"
 
 
 --
--- Name: audit_log Admins can insert audit logs; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Admins can insert audit logs" ON "public"."audit_log" FOR INSERT WITH CHECK ((("tenant_id" = ANY ("public"."get_my_tenant_ids_array"())) AND (("user_id" IS NULL) OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: audit_log Admins can read audit logs; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13834,13 +13844,6 @@ CREATE POLICY "Price variants viewable by anon for available items" ON "public".
 
 
 --
--- Name: tenants Public can read active tenants; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Public can read active tenants" ON "public"."tenants" FOR SELECT TO "anon" USING (("is_active" = true));
-
-
---
 -- Name: announcements Public can view active announcements; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13897,6 +13900,13 @@ CREATE POLICY "Settings managers can delete own tenant venues" ON "public"."venu
 
 
 --
+-- Name: onboarding_progress Settings managers can insert onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can insert onboarding_progress" ON "public"."onboarding_progress" FOR INSERT TO "authenticated" WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
 -- Name: qr_designs Settings managers can insert own tenant qr designs; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13922,6 +13932,13 @@ CREATE POLICY "Settings managers can insert own tenant supports" ON "public"."te
 --
 
 CREATE POLICY "Settings managers can insert own tenant venues" ON "public"."venues" FOR INSERT WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
+-- Name: onboarding_progress Settings managers can update onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can update onboarding_progress" ON "public"."onboarding_progress" FOR UPDATE TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text")) WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
 
 
 --
@@ -13960,6 +13977,13 @@ CREATE POLICY "Settings managers can update own tenant venues" ON "public"."venu
 
 
 --
+-- Name: onboarding_progress Settings managers can view onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can view onboarding_progress" ON "public"."onboarding_progress" FOR SELECT TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
 -- Name: platform_settings Super admin: ajout des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13978,13 +14002,6 @@ CREATE POLICY "Super admin: modification des reglages plateforme" ON "public"."p
 --
 
 CREATE POLICY "Super admin: suppression des reglages plateforme" ON "public"."platform_settings" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
-
-
---
--- Name: user_sessions Tenant admins can view tenant sessions; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Tenant admins can view tenant sessions" ON "public"."user_sessions" FOR SELECT USING (("tenant_id" IN ( SELECT "public"."get_my_tenant_ids"() AS "get_my_tenant_ids")));
 
 
 --
@@ -14018,15 +14035,6 @@ CREATE POLICY "Un membre gere ses abonnements push de son restaurant" ON "public
 
 
 --
--- Name: onboarding_progress Users can insert own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can insert own onboarding_progress" ON "public"."onboarding_progress" FOR INSERT WITH CHECK (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: user_preferences Users can insert own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -14045,32 +14053,12 @@ CREATE POLICY "Users can insert own sessions" ON "public"."user_sessions" FOR IN
 
 
 --
--- Name: onboarding_progress Users can update own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can update own onboarding_progress" ON "public"."onboarding_progress" FOR UPDATE USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: user_preferences Users can update own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
 CREATE POLICY "Users can update own preferences" ON "public"."user_preferences" FOR UPDATE USING (("user_id" IN ( SELECT "admin_users"."id"
    FROM "public"."admin_users"
   WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
--- Name: onboarding_progress Users can view own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can view own onboarding_progress" ON "public"."onboarding_progress" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
    FROM "public"."admin_users"
   WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
 
@@ -16621,7 +16609,7 @@ GRANT ALL ON TABLE "public"."announcements" TO "service_role";
 --
 
 GRANT SELECT,MAINTAIN ON TABLE "public"."audit_log" TO "anon";
-GRANT ALL ON TABLE "public"."audit_log" TO "authenticated";
+GRANT SELECT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_log" TO "service_role";
 
 
@@ -17869,6 +17857,13 @@ GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenti
 
 
 --
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct_to_kitchen") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
 -- Name: TABLE "user_preferences"; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -18004,8 +17999,8 @@ CREATE POLICY "cuisine_ecoute_son_restaurant" ON "realtime"."messages" FOR SELEC
 -- 2026-12-04 : 11 politiques, toutes pour le role authenticated ; aucune pour
 -- anon (les cinq espaces logos, menu-items, qr-designs, tenant-sounds, images
 -- sont publics et servis par leur adresse). RLS active sur storage.objects.
--- La migration 20261204171400 remplace les trois politiques "QR designs"
--- ci-dessous (droit settings.edit) : l'instantane suivant les reprendra.
+-- Les trois politiques "QR designs" ci-dessous sont celles que pose la
+-- migration 20261204171400 (droit settings.edit), reprise dans cet instantane.
 --
 -- Le banc de test et la CI n'ont pas de schema storage : bloc garde par son
 -- existence, sans effet la-bas.
@@ -18016,10 +18011,11 @@ BEGIN
   IF to_regclass('storage.objects') IS NULL THEN
     RETURN;
   END IF;
-  EXECUTE $p$CREATE POLICY "Tenants can delete QR designs" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
-   FROM (public.tenants t
-     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
-  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can delete QR designs" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
   EXECUTE $p$CREATE POLICY "Tenants can delete own menu photos" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
 CASE
     WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
@@ -18034,13 +18030,15 @@ END))$p$;
    FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
   EXECUTE $p$CREATE POLICY "Tenants can read own sounds" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.t)::text AS t
    FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
-  EXECUTE $p$CREATE POLICY "Tenants can update QR designs" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
-   FROM (public.tenants t
-     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
-  WHERE (au.user_id = auth.uid()))))) WITH CHECK (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
-   FROM (public.tenants t
-     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
-  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update QR designs" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
   EXECUTE $p$CREATE POLICY "Tenants can update own menu photos" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
 CASE
     WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
@@ -18059,10 +18057,11 @@ CASE
     WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
     ELSE false
 END))$p$;
-  EXECUTE $p$CREATE POLICY "Tenants can upload QR designs" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
-   FROM (public.tenants t
-     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
-  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload QR designs" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
   EXECUTE $p$CREATE POLICY "Tenants can upload menu photos" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'menu-items'::text) AND
 CASE
     WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)

@@ -1,12 +1,18 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LEGACY_SIGNATURE_ACCEPTED_UNTIL, signPayload, verifyPayload } from '../signed-payload';
+import {
+  LEGACY_SIGNATURE_ACCEPTED_UNTIL,
+  SHORT_LEGACY_SIGNATURE_ACCEPTED_UNTIL,
+  signPayload,
+  verifyPayload,
+} from '../signed-payload';
 
 // S9 (audit securite 2026-12-04): cle de signature derivee (HKDF) au lieu de
 // la cle service_role brute, avec une transition pour les jetons deja emis.
 
 const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const KEY = 'cle-service-role-de-test';
+// Cle tiree au hasard a chaque execution: aucune cle ecrite en dur.
+const KEY = randomBytes(32).toString('hex');
 const LABEL = 'attabl:test:v1:';
 
 /** Jeton signe comme AVANT le changement: HMAC avec la cle brute. */
@@ -35,16 +41,28 @@ describe('signed-payload: cle derivee', () => {
     expect(token).not.toBe(legacyToken({ u: 1 }, now + 60_000));
   });
 
-  it('transition: un ancien jeton (cle brute) reste accepte avant la date limite', () => {
+  it('transition courte (defaut): un ancien jeton reste accepte avant la date courte', () => {
     const now = Date.UTC(2026, 11, 5);
     const token = legacyToken({ u: 1 }, now + 60_000);
     expect(verifyPayload(LABEL, token, now)).toEqual({ u: 1 });
   });
 
-  it('transition: un ancien jeton est refuse apres la date limite', () => {
-    const now = LEGACY_SIGNATURE_ACCEPTED_UNTIL + 1;
+  it('C5: lien d adresse ou marqueur (defaut): ancien jeton refuse apres la date courte', () => {
+    const now = SHORT_LEGACY_SIGNATURE_ACCEPTED_UNTIL + 1;
     const token = legacyToken({ u: 1 }, now + 60_000);
     expect(verifyPayload(LABEL, token, now)).toBeNull();
+  });
+
+  it('C5 temoin: le cookie d appareil (fenetre longue) accepte encore ce meme ancien jeton', () => {
+    const now = SHORT_LEGACY_SIGNATURE_ACCEPTED_UNTIL + 1;
+    const token = legacyToken({ u: 1 }, now + 60_000);
+    expect(verifyPayload(LABEL, token, now, LEGACY_SIGNATURE_ACCEPTED_UNTIL)).toEqual({ u: 1 });
+  });
+
+  it('transition longue: un ancien jeton est refuse apres la date limite', () => {
+    const now = LEGACY_SIGNATURE_ACCEPTED_UNTIL + 1;
+    const token = legacyToken({ u: 1 }, now + 60_000);
+    expect(verifyPayload(LABEL, token, now, LEGACY_SIGNATURE_ACCEPTED_UNTIL)).toBeNull();
   });
 
   it('temoin: un nouveau jeton reste accepte apres la date limite', () => {

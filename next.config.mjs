@@ -117,6 +117,18 @@ const nextConfig = {
         headers: [staticFilesCsp],
       },
       {
+        // Contre-audit C3: les morceaux de worker et les cartes de sources
+        // exclus du proxy rendaient une page introuvable SANS CSP. Meme
+        // politique fixe. /sw.js n'est pas vise (sa CSP s'appliquerait au
+        // worker); une CSP sur un script charge par importScripts est ignoree.
+        source: '/:file((?:swe-worker|workbox)-[\\w-]+\\.js)',
+        headers: [staticFilesCsp],
+      },
+      {
+        source: '/:file([\\w.-]+\\.js\\.map)',
+        headers: [staticFilesCsp],
+      },
+      {
         // The Serwist worker must never be pinned by the browser HTTP cache or
         // the CDN: a stale /sw.js is exactly what stranded devices on old JS
         // before. `no-store` guarantees the SW update check fetches the live one.

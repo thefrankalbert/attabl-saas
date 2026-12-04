@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import ServiceManager from '@/components/admin/ServiceManager';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
@@ -9,6 +8,7 @@ import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navService');
@@ -20,8 +20,7 @@ export default async function ServicePage({ params }: { params: Promise<{ site: 
   const { site } = await params;
   await requireAdminMember(site);
   const tTitle = await getTranslations('sidebar');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

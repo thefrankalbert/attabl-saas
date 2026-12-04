@@ -33,30 +33,43 @@ export interface AuditService {
   logOrThrow(input: LogAuditInput): Promise<void>;
 }
 
+/**
+ * Ecrit le journal d'audit. Le client recu DOIT etre le client service_role
+ * (`createAdminClient()`), jamais le client de session.
+ *
+ * C1 (contre-audit securite 2026-12-04): le journal s'ecrit par le SERVEUR
+ * seulement. Un membre qui pouvait ecrire lui-meme (insertion directe, puis
+ * fonction `ecrire_journal_audit` plafonnee a 120 lignes par minute) pouvait
+ * saturer ce plafond et faire disparaitre en silence la trace de ses vraies
+ * actions (offert, suppressions). Desormais le role authenticated n'a plus
+ * aucun droit d'ecriture sur `audit_log` (migration 20261204171200).
+ *
+ * Usage de service_role justifie (regle CLAUDE.md: operations admin): l'ecriture
+ * du journal se fait APRES le controle de droit deja fait par l'action
+ * (getAuthenticatedUserForTenant / getUser), avec un tenant_id derive de la
+ * session et un auteur (`userId`) qui est l'utilisateur verifie par
+ * `auth.getUser()` cote serveur, jamais une valeur venue du client.
+ */
 export function createAuditService(
-  supabase: SupabaseClient,
+  adminClient: SupabaseClient,
   context: { tenantId: string; userId?: string; userEmail?: string; userRole?: string },
 ): AuditService {
-  // S6 (audit securite 2026-12-04): le journal ne s'ecrit plus par insertion
-  // directe. La fonction `ecrire_journal_audit` borne l'action, l'entite, la
-  // taille des donnees et le debit, et tire l'auteur de la session (role
-  // authenticated). Le serveur (service_role) garde l'auteur qu'il fournit.
-  const args = ({ action, entityType, entityId, oldData, newData, metadata }: LogAuditInput) => ({
-    p_tenant_id: context.tenantId,
-    p_action: action,
-    p_entity_type: entityType,
-    p_entity_id: entityId || null,
-    p_old_data: oldData || null,
-    p_new_data: newData || null,
-    p_metadata: metadata || null,
-    p_user_id: context.userId || null,
-    p_user_email: context.userEmail || null,
-    p_user_role: context.userRole || null,
+  const row = ({ action, entityType, entityId, oldData, newData, metadata }: LogAuditInput) => ({
+    tenant_id: context.tenantId,
+    user_id: context.userId || null,
+    user_email: context.userEmail || null,
+    user_role: context.userRole || null,
+    action,
+    entity_type: entityType,
+    entity_id: entityId || null,
+    old_data: oldData || null,
+    new_data: newData || null,
+    metadata: metadata || null,
   });
 
   return {
     async logOrThrow(input: LogAuditInput): Promise<void> {
-      const { error } = await supabase.rpc('ecrire_journal_audit', args(input));
+      const { error } = await adminClient.from('audit_log').insert(row(input));
       if (error) {
         logger.error('Audit log insert refused (strict)', error, {
           action: input.action,
@@ -70,27 +83,25 @@ export function createAuditService(
      * Log an audit event. Fire-and-forget - never throws.
      * The audit log should never block the primary operation.
      */
-    async log({
-      action,
-      entityType,
-      entityId,
-      oldData,
-      newData,
-      metadata,
-    }: LogAuditInput): Promise<void> {
+    async log(input: LogAuditInput): Promise<void> {
       try {
-        // B30: PostgREST rend un refus (RLS, contrainte) dans `error` sans lever:
+        // B30: PostgREST rend un refus (contrainte) dans `error` sans lever:
         // non lu, la ligne d'audit disparaissait sans trace.
-        const { error } = await supabase.rpc(
-          'ecrire_journal_audit',
-          args({ action, entityType, entityId, oldData, newData, metadata }),
-        );
+        const { error } = await adminClient.from('audit_log').insert(row(input));
         if (error) {
-          logger.error('Audit log insert refused', error, { action, entityType, entityId });
+          logger.error('Audit log insert refused', error, {
+            action: input.action,
+            entityType: input.entityType,
+            entityId: input.entityId,
+          });
         }
       } catch (error) {
         // Audit logging should NEVER fail the parent operation
-        logger.error('Audit log insert failed', error, { action, entityType, entityId });
+        logger.error('Audit log insert failed', error, {
+          action: input.action,
+          entityType: input.entityType,
+          entityId: input.entityId,
+        });
       }
     },
   };

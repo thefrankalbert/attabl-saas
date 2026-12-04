@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import CategoriesClient from '@/components/admin/CategoriesClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import {
@@ -11,6 +10,7 @@ import {
 import type { Category, Menu } from '@/types/admin.types';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navCategories');
@@ -28,8 +28,7 @@ export default async function CategoriesPage({
   const { site } = await params;
   const sp = await searchParams;
   await requireAdminMember(site);
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

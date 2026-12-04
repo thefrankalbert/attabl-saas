@@ -8,23 +8,26 @@ vi.mock('@/lib/logger', () => ({
 
 import { createAuditService } from '../audit.service';
 
-const rpc = vi.fn();
+const insert = vi.fn();
 const from = vi.fn();
+const rpc = vi.fn();
 
 function clientReturning(result: { error: unknown }): SupabaseClient {
-  rpc.mockImplementation(async () => result);
-  return { rpc, from } as unknown as SupabaseClient;
+  insert.mockImplementation(async () => result);
+  from.mockImplementation(() => ({ insert }));
+  return { from, rpc } as unknown as SupabaseClient;
 }
 
-describe('createAuditService.log (B30)', () => {
-  beforeEach(() => {
-    loggerError.mockClear();
-    rpc.mockReset();
-    from.mockReset();
-  });
+beforeEach(() => {
+  loggerError.mockClear();
+  insert.mockReset();
+  from.mockReset();
+  rpc.mockReset();
+});
 
+describe('createAuditService.log (B30)', () => {
   it('journalise un refus d insertion rendu dans error, sans lever', async () => {
-    const audit = createAuditService(clientReturning({ error: { code: '42501' } }), {
+    const audit = createAuditService(clientReturning({ error: { code: '23514' } }), {
       tenantId: 't1',
     });
     await expect(
@@ -32,7 +35,7 @@ describe('createAuditService.log (B30)', () => {
     ).resolves.toBeUndefined();
     expect(loggerError).toHaveBeenCalledWith(
       'Audit log insert refused',
-      { code: '42501' },
+      { code: '23514' },
       expect.objectContaining({ action: 'update', entityType: 'setting', entityId: 's1' }),
     );
   });
@@ -44,13 +47,8 @@ describe('createAuditService.log (B30)', () => {
   });
 });
 
-describe('createAuditService: ecriture par la fonction bornee (S6)', () => {
-  beforeEach(() => {
-    rpc.mockReset();
-    from.mockReset();
-  });
-
-  it('ecrit par ecrire_journal_audit, jamais par insertion directe', async () => {
+describe('createAuditService: ecriture par le serveur seulement (C1)', () => {
+  it('insere dans audit_log avec l auteur fourni par le serveur, sans fonction RPC', async () => {
     const audit = createAuditService(clientReturning({ error: null }), {
       tenantId: 't1',
       userId: 'u1',
@@ -58,29 +56,45 @@ describe('createAuditService: ecriture par la fonction bornee (S6)', () => {
       userRole: 'owner',
     });
     await audit.log({ action: 'update', entityType: 'setting', entityId: 's1', newData: { a: 1 } });
-    expect(rpc).toHaveBeenCalledWith('ecrire_journal_audit', {
-      p_tenant_id: 't1',
-      p_action: 'update',
-      p_entity_type: 'setting',
-      p_entity_id: 's1',
-      p_old_data: null,
-      p_new_data: { a: 1 },
-      p_metadata: null,
-      p_user_id: 'u1',
-      p_user_email: 'a@b.test',
-      p_user_role: 'owner',
+    expect(from).toHaveBeenCalledWith('audit_log');
+    expect(insert).toHaveBeenCalledWith({
+      tenant_id: 't1',
+      user_id: 'u1',
+      user_email: 'a@b.test',
+      user_role: 'owner',
+      action: 'update',
+      entity_type: 'setting',
+      entity_id: 's1',
+      old_data: null,
+      new_data: { a: 1 },
+      metadata: null,
     });
-    expect(from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('logOrThrow leve si la fonction refuse la ligne', async () => {
-    const audit = createAuditService(clientReturning({ error: { code: '22023' } }), {
+  it('une action journalise toujours, meme apres 120 lignes dans la minute', async () => {
+    const audit = createAuditService(clientReturning({ error: null }), {
+      tenantId: 't1',
+      userId: 'u1',
+    });
+    for (let i = 0; i < 125; i += 1) {
+      await audit.log({ action: 'update', entityType: 'order', entityId: `o${i}` });
+    }
+    // La 121e ligne et les suivantes sont ecrites comme les autres: plus de
+    // plafond par personne qu'un membre pourrait saturer.
+    expect(insert).toHaveBeenCalledTimes(125);
+    expect(insert).toHaveBeenLastCalledWith(expect.objectContaining({ entity_id: 'o124' }));
+    expect(loggerError).not.toHaveBeenCalled();
+  });
+
+  it('logOrThrow leve si la base refuse la ligne', async () => {
+    const audit = createAuditService(clientReturning({ error: { code: '23514' } }), {
       tenantId: 't1',
     });
     await expect(audit.logOrThrow({ action: 'delete', entityType: 'order' })).rejects.toThrow();
   });
 
-  it('temoin: logOrThrow passe quand la fonction accepte', async () => {
+  it('temoin: logOrThrow passe quand la base accepte', async () => {
     const audit = createAuditService(clientReturning({ error: null }), { tenantId: 't1' });
     await expect(
       audit.logOrThrow({ action: 'delete', entityType: 'order' }),

@@ -1,15 +1,22 @@
--- Audit securite du 2026-12-04, constat S6, partie RETRAIT D'ACCES : a
--- appliquer APRES que le code de la PR soit servi (le code ecrit desormais
--- par public.ecrire_journal_audit, ajoutee par 20261204170100). Appliquee
--- avant, les ecritures de journal du code encore servi seraient refusees.
+-- Audit securite du 2026-12-04, constat S6, et contre-audit C1 : partie
+-- RETRAIT D'ACCES, a appliquer APRES que le code de la PR soit servi. Le code
+-- servi ecrit desormais le journal par le client service_role
+-- (src/services/audit.service.ts) ; applique avant, les ecritures de journal
+-- du code ENCORE servi (client de session) seraient refusees.
 --
 -- POURQUOI. Tout membre pouvait inserer par PostgREST des lignes au contenu
--- libre dans `audit_log`. Apres ce fichier, le role authenticated n'ecrit
--- plus que par la fonction bornee ; service_role et les fonctions SECURITY
--- DEFINER (cancel_comp) ne sont pas concernes.
+-- libre dans `audit_log`. Le contre-audit a montre qu'une fonction bornee
+-- avec un plafond par personne ne suffisait pas : un membre pouvait saturer
+-- le plafond par appels directs et faire disparaitre en silence la trace de
+-- ses vraies actions (offert, suppressions). Decision : le journal s'ecrit
+-- par le SERVEUR seulement. Apres ce fichier, ni authenticated ni anon n'ont
+-- de droit d'ecriture ; service_role et les fonctions SECURITY DEFINER
+-- (cancel_comp) ne sont pas concernes. Le declencheur
+-- audit_log_auteur_session reste en place comme defense en profondeur.
 --
 -- Retour arriere : GRANT INSERT ON public.audit_log TO authenticated; puis
--- recreer la politique "Admins can insert audit logs" (supabase/schema.sql).
+-- recreer la politique "Admins can insert audit logs" (supabase/schema.sql
+-- d'avant cette migration).
 
 BEGIN;
 

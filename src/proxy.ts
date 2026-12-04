@@ -645,9 +645,10 @@ export const config = {
      *   demonstration, le service worker Serwist et ses morceaux (sw.js doit
      *   etre servi tel quel, jamais reecrit vers un chemin de restaurant);
      * - dossiers reels de public/ avec leur extension: un segment de dossier
-     *   ne contient pas de point, donc pas de `..`.
+     *   ne contient pas de point, donc pas de `..`. Liste elargie (S1 faible)
+     *   aux types statiques probables; aucune route n'existe sous ces dossiers.
      * Teste par src/__tests__/proxy-matcher.test.ts avec le compilateur de Next.
      */
-    '/((?!_next/static/|_next/image$|(?:favicon\\.ico|manifest\\.json|demo-menu-epicurien\\.xlsx|(?:sw|swe-worker-[\\w-]+|workbox-[\\w-]+)\\.js(?:\\.map)?)$|(?:sounds|marketing|icons|avatars|category-icons|fonts)/(?:[\\w-]+/)*[\\w.-]+\\.(?:wav|mp4|png|webp|svg|woff2)$|auth/[\\w.-]+\\.webp$|\\.well-known/security\\.txt$).*)',
+    '/((?!_next/static/|_next/image$|(?:favicon\\.ico|manifest\\.json|demo-menu-epicurien\\.xlsx|(?:sw|swe-worker-[\\w-]+|workbox-[\\w-]+)\\.js(?:\\.map)?)$|(?:sounds|marketing|icons|avatars|category-icons|fonts)/(?:[\\w-]+/)*[\\w.-]+\\.(?:wav|mp3|ogg|mp4|webm|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2|woff|ttf|txt|xml|json)$|auth/[\\w.-]+\\.webp$|\\.well-known/security\\.txt$).*)',
   ],
 };

@@ -275,7 +275,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   for (const tid of tenantIds) {
     const ordersForTenant = deletedOrders.filter((o) => o.tenant_id === tid);
     if (ordersForTenant.length === 0) continue;
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId: tid,
       userId: user.id,
       userEmail: user.email ?? undefined,
@@ -997,7 +997,7 @@ export async function actionCompOrder(
 
     // Audit only a real comp transition (skip idempotent replays).
     if (result.comped) {
-      createAuditService(supabase, {
+      createAuditService(createAdminClient(), {
         tenantId: parsed.data.tenantId,
         userId: user.id,
         userEmail: user.email ?? undefined,

@@ -53,6 +53,10 @@ const mockCouponClaimCheck = vi.fn<() => Promise<{ success: boolean }>>();
 // D8: filets par IP (commande et code promo), la cle principale etant l'appareil.
 const mockOrderIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
 const mockCouponClaimIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
+// C2: plafond par IP plus bas pour une commande sans table prouvee.
+const mockUnprovenIpCheck = vi.fn<(id?: string) => Promise<{ success: boolean }>>(async () => ({
+  success: true,
+}));
 
 vi.mock('@/lib/rate-limit', () => ({
   orderLimiter: { check: (...args: unknown[]) => mockRateLimitCheck(...(args as [])) },
@@ -61,6 +65,9 @@ vi.mock('@/lib/rate-limit', () => ({
   },
   couponClaimLimiter: { check: (...args: unknown[]) => mockCouponClaimCheck(...(args as [])) },
   orderIpLimiter: { check: (...args: unknown[]) => mockOrderIpCheck(...(args as [])) },
+  unprovenOrderIpLimiter: {
+    check: (...args: unknown[]) => mockUnprovenIpCheck(...(args as [string])),
+  },
   couponClaimIpLimiter: {
     check: (...args: unknown[]) => mockCouponClaimIpCheck(...(args as [])),
   },
@@ -752,6 +759,24 @@ describe('POST /api/orders', () => {
     expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
       expect.objectContaining({ awaitingValidation: true }),
     );
+  });
+
+  it('C2: sans table prouvee, le plafond par adresse plus bas refuse au-dela', async () => {
+    mockUnprovenIpCheck.mockResolvedValueOnce({ success: false });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: undefined }),
+    );
+    expect(response.status).toBe(429);
+    expect(mockUnprovenIpCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant');
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('C2 temoin: une commande a table prouvee ne consomme pas ce plafond', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    expect(response.status).toBe(200);
+    expect(mockUnprovenIpCheck).not.toHaveBeenCalled();
   });
 
   it('should return success with pricing breakdown on valid order', async () => {

@@ -1,4 +1,4 @@
-import { signPayload, verifyPayload } from './signed-payload';
+import { LEGACY_SIGNATURE_ACCEPTED_UNTIL, signPayload, verifyPayload } from './signed-payload';
 
 /**
  * "Appareil connu" pour l'alerte de nouvelle connexion (audit Q19).
@@ -37,7 +37,8 @@ function marqueDuCompte(userId: string): string {
 
 function lireMarques(cookie: string | undefined, maintenant: number): string[] {
   if (!cookie) return [];
-  const claims = verifyPayload(LABEL, cookie, maintenant);
+  // Seul ce cookie (400 jours) garde la longue fenetre de l'ancienne signature (C5).
+  const claims = verifyPayload(LABEL, cookie, maintenant, LEGACY_SIGNATURE_ACCEPTED_UNTIL);
   const marques = claims?.m;
   return Array.isArray(marques) ? marques.filter((m): m is string => typeof m === 'string') : [];
 }

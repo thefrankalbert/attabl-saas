@@ -10,7 +10,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(37);
+select plan(35);
 
 -- ---------------------------------------------------------------------------
 -- Donnees : restaurant A (proprietaire, serveur, gerant desactive, gerant
@@ -119,67 +119,52 @@ select is((select count(*)::int from public.onboarding_progress
   'S5: ni le retire ni le serveur n ont modifie le brouillon (effet)');
 
 -- ===========================================================================
--- S6 : le journal d'audit ne s'ecrit plus que par la fonction bornee
+-- S6 / C1 : le journal d'audit ne s'ecrit plus que par le SERVEUR
+-- (service_role). Un membre ne peut ni inserer ni appeler de fonction
+-- d'ecriture: il ne peut donc ni fabriquer de lignes ni saturer un plafond
+-- pour faire disparaitre la trace de ses vraies actions.
 -- ===========================================================================
 set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000101","role":"authenticated","email":"patron@sec.test"}';
+select throws_ok(
+  $$insert into public.audit_log (tenant_id, action, entity_type) values ('5ec00000-0000-4000-8000-00000000000a', 'update', 'order')$$,
+  '42501', null, 'C1: meme le proprietaire n insere pas dans le journal par PostgREST (avant: accepte)');
 set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000102","role":"authenticated","email":"serveur@sec.test"}';
 select throws_ok(
   $$insert into public.audit_log (tenant_id, action, entity_type) values ('5ec00000-0000-4000-8000-00000000000a', 'refund', 'payment')$$,
-  '42501', null, 'S6: un membre n insere plus de ligne libre par PostgREST (avant: accepte)');
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'refund', 'order')$$,
-  '22023', null, 'S6: action hors liste refusee');
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'update', 'payment')$$,
-  '22023', null, 'S6: entite hors liste refusee');
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'update', 'order', null,
-      null, jsonb_build_object('x', repeat('a', 20000)))$$,
-  '22023', null, 'S6: donnees de plus de 16 Kio refusees');
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000b', 'update', 'order')$$,
-  '42501', null, 'S6: personne n ecrit dans le journal d un autre restaurant');
-select lives_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'update', 'order',
-      null, null, '{"status": "served"}', null,
-      '5ec00000-0000-4000-8000-000000000101', 'patron@sec.test', 'owner')$$,
-  'S6 temoin: un membre vivant journalise une operation de son restaurant');
+  '42501', null, 'C1: un serveur n insere pas de ligne libre');
 reset role;
-select is((select user_id::text || '/' || user_email from public.audit_log
-            where tenant_id = '5ec00000-0000-4000-8000-00000000000a'),
-  '5ec00000-0000-4000-8000-000000000102/serveur@sec.test',
-  'S6: l auteur vient de la SESSION, pas des parametres (le serveur ne signe pas pour le patron)');
+select hasnt_function('public', 'ecrire_journal_audit',
+  'C1: aucune fonction d ecriture du journal appelable par un membre (ecrire_journal_audit n existe pas)');
+select ok(not has_table_privilege('authenticated', 'public.audit_log', 'INSERT'),
+  'C1: le role authenticated n a plus le droit INSERT sur audit_log');
+select ok(not has_table_privilege('anon', 'public.audit_log', 'INSERT'),
+  'C1: le role anon n a pas le droit INSERT sur audit_log');
+select is((select count(*)::int from public.audit_log
+            where tenant_id = '5ec00000-0000-4000-8000-00000000000a'), 0,
+  'C1: aucune ligne ecrite par les tentatives des membres (effet)');
 
-set local role authenticated;
-set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000103","role":"authenticated"}';
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'update', 'order')$$,
-  '42501', null, 'S6: un membre desactive ne journalise plus');
-reset role;
-
--- Debit : 120 lignes par minute et par personne.
-insert into public.audit_log (tenant_id, user_id, action, entity_type)
-select '5ec00000-0000-4000-8000-00000000000a', '5ec00000-0000-4000-8000-000000000101', 'update', 'order'
-  from generate_series(1, 120);
-set local role authenticated;
-set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000101","role":"authenticated"}';
-select throws_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000a', 'update', 'order')$$,
-  '54000', null, 'S6: au-dela de 120 lignes par minute, la fonction refuse');
-reset role;
-
+-- Temoin positif : le serveur (service_role) ecrit, sans plafond par personne.
 set local role service_role;
 set local "request.jwt.claims" = '{"role":"service_role"}';
 select lives_ok(
-  $$select public.ecrire_journal_audit('5ec00000-0000-4000-8000-00000000000b', 'delete', 'user',
-      null, null, null, '{"phase": "demandee"}', '5ec00000-0000-4000-8000-000000000105', 'patron-b@sec.test', 'owner')$$,
-  'S6 temoin: le serveur (service_role) journalise avec l auteur qu il fournit');
+  $$insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type, metadata)
+    select '5ec00000-0000-4000-8000-00000000000a', '5ec00000-0000-4000-8000-000000000102',
+           'serveur@sec.test', 'waiter', 'update', 'order', jsonb_build_object('n', n)
+      from generate_series(1, 130) n$$,
+  'C1 temoin: le serveur ecrit 130 lignes d une meme personne dans la minute');
+select lives_ok(
+  $$insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type, old_data)
+    values ('5ec00000-0000-4000-8000-00000000000b', '5ec00000-0000-4000-8000-000000000105',
+            'patron-b@sec.test', 'owner', 'delete', 'order', jsonb_build_object('x', repeat('a', 40000)))$$,
+  'C1 temoin: un instantane de plus de 16 Kio (200 commandes supprimees) est ecrit');
 reset role;
+select is((select count(*)::int from public.audit_log
+            where tenant_id = '5ec00000-0000-4000-8000-00000000000a'
+              and user_id = '5ec00000-0000-4000-8000-000000000102'), 130,
+  'C1 temoin: les 130 lignes sont la, auteur fourni par le serveur (effet)');
 select is((select user_email from public.audit_log where tenant_id = '5ec00000-0000-4000-8000-00000000000b'),
-  'patron-b@sec.test', 'S6 temoin: auteur du serveur conserve (effet)');
-select ok(not has_function_privilege('anon',
-  'public.ecrire_journal_audit(uuid, text, text, uuid, jsonb, jsonb, jsonb, uuid, text, text)', 'EXECUTE'),
-  'S6: la fonction n est pas executable sans connexion');
+  'patron-b@sec.test', 'C1 temoin: auteur du serveur conserve (effet)');
 
 -- ===========================================================================
 -- S7 : plus de lecture anonyme de la liste des restaurants

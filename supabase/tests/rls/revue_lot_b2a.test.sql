@@ -247,17 +247,23 @@ select lives_ok(
 -- ===========================================================================
 -- B110: auteur du journal d audit force depuis la session
 -- ===========================================================================
+reset role;
+-- C1 (contre-audit 2026-12-04): le role authenticated n'ecrit plus le journal
+-- (20261204171200, le serveur ecrit par service_role). Le declencheur d'auteur
+-- reste une defense en profondeur: le droit lui est rendu le temps du test
+-- (transaction annulee a la fin) pour verifier qu'il tient toujours.
+grant insert on public.audit_log to authenticated;
+create policy test_insertion_temporaire on public.audit_log for insert to authenticated
+  with check (tenant_id = any (public.get_my_tenant_ids_array())
+              and (user_id is null or user_id = (select auth.uid())));
 set local role authenticated;
--- Audit securite 2026-12-04 (S6): une session n'insere plus directement dans
--- le journal; elle passe par ecrire_journal_audit, qui garde la meme regle
--- d'auteur (l'auteur propose en parametre est ignore pour une session).
 set local "request.jwt.claims" = '{"sub":"b2a00000-0000-4000-8000-000000000106","role":"authenticated","email":"serveur@b2a.test"}';
-select public.ecrire_journal_audit('b2a00000-0000-4000-8000-000000000001', 'update', 'setting',
-  null, null, null, null, null, 'patron@b2a.test', 'owner');
+insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type)
+values ('b2a00000-0000-4000-8000-000000000001', null, 'patron@b2a.test', 'owner', 'update', 'setting');
 -- Le gerant, sans e-mail dans le jeton: repli sur sa ligne admin_users.
 set local "request.jwt.claims" = '{"sub":"b2a00000-0000-4000-8000-000000000103","role":"authenticated"}';
-select public.ecrire_journal_audit('b2a00000-0000-4000-8000-000000000001', 'update', 'menu',
-  null, null, null, null, null, 'patron@b2a.test', 'owner');
+insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type)
+values ('b2a00000-0000-4000-8000-000000000001', null, 'patron@b2a.test', 'owner', 'update', 'menu');
 reset role;
 
 select is(

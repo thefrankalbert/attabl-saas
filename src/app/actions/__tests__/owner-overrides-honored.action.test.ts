@@ -37,6 +37,8 @@ vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
+// Le journal s'ecrit par le client service_role (C1); le service d'audit est simule.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 
 const TENANT_ID = '22222222-2222-4222-a222-222222222222';
 const CATEGORY_ID = '66666666-6666-4666-a666-666666666666';

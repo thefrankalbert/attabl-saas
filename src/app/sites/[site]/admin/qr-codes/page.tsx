@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import { QRCodePage } from './QRCodePage';
 import { getTenantUrl } from '@/lib/constants';
 import TenantNotFound from '@/components/admin/TenantNotFound';
@@ -8,6 +7,7 @@ import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { isTableTokenConfigured, signTableToken } from '@/lib/qr/table-token';
 import { meetsRequirement } from '@/lib/permissions';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navQrCodes');
@@ -24,8 +24,7 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
   // recoivent: un serveur, un cuisinier ou un ancien employe ne repart plus
   // avec les jetons de toutes les tables. Les autres gardent le QR de la carte.
   const canManageTableQr = meetsRequirement(levels, 'settings.edit');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   // Get tenant data
   const tenant = await getTenant(tenantSlug);

@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import UsersClient from '@/components/admin/UsersClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
@@ -14,6 +13,7 @@ import type { AdminUser } from '@/types/admin.types';
 import type { StaffPoste } from '@/types/permission.types';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navUsers');
@@ -31,8 +31,7 @@ export default async function UsersPage({
   const { site } = await params;
   await requireAdminPermission(site, 'team.view');
   const sp = await searchParams;
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

@@ -67,10 +67,19 @@ select is((select count(*)::int from public.audit_log), 0,
   'audit: un gerant a qui le proprietaire retire audit.view ne lit PLUS le journal (l ancienne liste de roles le laissait lire)');
 
 -- L'auteur d'une ligne d'audit porte ses postes, cumul compris.
+reset role;
+-- C1 (contre-audit 2026-12-04): le role authenticated n'ecrit plus le journal
+-- (20261204171200, le serveur ecrit par service_role). Le declencheur d'auteur
+-- reste une defense en profondeur: le droit lui est rendu le temps du test
+-- (transaction annulee a la fin) pour verifier qu'il tient toujours.
+grant insert on public.audit_log to authenticated;
+create policy test_insertion_temporaire on public.audit_log for insert to authenticated
+  with check (tenant_id = any (public.get_my_tenant_ids_array())
+              and (user_id is null or user_id = (select auth.uid())));
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"ab000000-0000-4000-8000-000000000109"}';
--- Audit securite 2026-12-04 (S6): plus d'insertion directe, l'ecriture passe
--- par la fonction bornee, qui pose l'auteur comme le faisait le declencheur.
-select public.ecrire_journal_audit('ab000000-0000-4000-8000-000000000001', 'update', 'order');
+insert into public.audit_log (tenant_id, action, entity_type)
+values ('ab000000-0000-4000-8000-000000000001', 'update', 'order');
 reset role;
 select is((select user_role from public.audit_log where action = 'update' and tenant_id = 'ab000000-0000-4000-8000-000000000001'),
   'cashier+waiter', 'audit: user_role recoit les postes de l auteur, cumul compris');

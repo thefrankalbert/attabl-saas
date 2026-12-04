@@ -6,6 +6,7 @@ import { revalidateTag } from 'next/cache';
 import { CACHE_TAG_MENUS } from '@/lib/cache-tags';
 import type { PreparationZone } from '@/types/admin.types';
 import { createAuditService } from '@/services/audit.service';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { createCategoryService } from '@/services/category.service';
 import { getStorageCleanup } from '@/services/storage-cleanup.service';
 import { ServiceError } from '@/services/errors';
@@ -109,7 +110,7 @@ export async function actionToggleCategoryActive(
   }
 
   // Fire-and-forget audit log
-  const audit = createAuditService(supabase, {
+  const audit = createAuditService(createAdminClient(), {
     tenantId,
     userId: user?.id,
     userEmail: user?.email ?? undefined,

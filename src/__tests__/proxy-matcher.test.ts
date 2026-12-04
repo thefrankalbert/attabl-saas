@@ -27,6 +27,7 @@ const ANCIEN_MOTIF =
 
 function compiler(motif: string): RegExp {
   const [matcher] = getMiddlewareMatchers([motif], {});
+  // nosemgrep: detect-non-literal-regexp -- test seul, le motif est la sortie de Next pour une constante de proxy.ts, aucune entree utilisateur
   return new RegExp(matcher.regexp);
 }
 
@@ -45,10 +46,12 @@ const ADRESSES_DE_ROUTE = [
   '/auth/x.png',
   '/marketing/../sites/demo/admin/x.png',
   '/marketing/x.html',
-  '/sounds/x.mp3',
   '/api/orders',
   '/robots.txt',
   '/sitemap.xml',
+  '/sites/demo/x.json',
+  '/sites/demo/admin/x.jpg',
+  '/marketing/../sites/demo/admin/x.json',
 ];
 
 describe('S1: filtre du proxy', () => {
@@ -85,7 +88,28 @@ describe('S1: filtre du proxy', () => {
     '/sw.js',
     '/swe-worker-5c72df51.js',
     '/workbox-4d2b7a1e.js',
+    '/sw.js.map',
   ])('les ressources du build %s restent hors proxy', (adresse) => {
+    expect(proxyMatcher.test(adresse)).toBe(false);
+  });
+
+  // S1 faible: liste d'extensions elargie aux types statiques probables, dans
+  // les seuls dossiers statiques (aucune route n'y existe).
+  it.each([
+    '/marketing/photo.jpg',
+    '/marketing/photo.jpeg',
+    '/marketing/anim.gif',
+    '/marketing/photo.avif',
+    '/icons/x.ico',
+    '/marketing/clip.webm',
+    '/sounds/bip.mp3',
+    '/sounds/bip.ogg',
+    '/fonts/x.woff',
+    '/fonts/x.ttf',
+    '/marketing/notes.txt',
+    '/marketing/flux.xml',
+    '/icons/donnees.json',
+  ])('fichier statique %s hors proxy', (adresse) => {
     expect(proxyMatcher.test(adresse)).toBe(false);
   });
 });
