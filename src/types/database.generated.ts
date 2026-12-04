@@ -657,134 +657,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      flutterwave_anomalies: {
-        Row: {
-          amount: number | null;
-          currency: string | null;
-          detected_at: string;
-          flw_transaction_id: number;
-          id: string;
-          kind: string;
-          payment_id: string | null;
-          reason: string;
-          resolution_note: string | null;
-          resolved_at: string | null;
-          tenant_id: string | null;
-          tx_ref: string | null;
-        };
-        Insert: {
-          amount?: number | null;
-          currency?: string | null;
-          detected_at?: string;
-          flw_transaction_id: number;
-          id?: string;
-          kind: string;
-          payment_id?: string | null;
-          reason: string;
-          resolution_note?: string | null;
-          resolved_at?: string | null;
-          tenant_id?: string | null;
-          tx_ref?: string | null;
-        };
-        Update: {
-          amount?: number | null;
-          currency?: string | null;
-          detected_at?: string;
-          flw_transaction_id?: number;
-          id?: string;
-          kind?: string;
-          payment_id?: string | null;
-          reason?: string;
-          resolution_note?: string | null;
-          resolved_at?: string | null;
-          tenant_id?: string | null;
-          tx_ref?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'flutterwave_anomalies_payment_id_fkey';
-            columns: ['payment_id'];
-            isOneToOne: false;
-            referencedRelation: 'flutterwave_payments';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'flutterwave_anomalies_tenant_id_fkey';
-            columns: ['tenant_id'];
-            isOneToOne: false;
-            referencedRelation: 'tenants';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      flutterwave_payments: {
-        Row: {
-          amount: number;
-          anchor_day: number | null;
-          billing_interval: string;
-          created_at: string;
-          currency: string;
-          flw_transaction_id: number | null;
-          id: string;
-          last_checked_at: string | null;
-          payment_link: string | null;
-          period_end: string | null;
-          period_start: string | null;
-          plan: string;
-          reminder_d1_at: string | null;
-          reminder_d7_at: string | null;
-          status: string;
-          tenant_id: string;
-          tx_ref: string;
-        };
-        Insert: {
-          amount: number;
-          anchor_day?: number | null;
-          billing_interval: string;
-          created_at?: string;
-          currency: string;
-          flw_transaction_id?: number | null;
-          id?: string;
-          last_checked_at?: string | null;
-          payment_link?: string | null;
-          period_end?: string | null;
-          period_start?: string | null;
-          plan: string;
-          reminder_d1_at?: string | null;
-          reminder_d7_at?: string | null;
-          status?: string;
-          tenant_id: string;
-          tx_ref: string;
-        };
-        Update: {
-          amount?: number;
-          anchor_day?: number | null;
-          billing_interval?: string;
-          created_at?: string;
-          currency?: string;
-          flw_transaction_id?: number | null;
-          id?: string;
-          last_checked_at?: string | null;
-          payment_link?: string | null;
-          period_end?: string | null;
-          period_start?: string | null;
-          plan?: string;
-          reminder_d1_at?: string | null;
-          reminder_d7_at?: string | null;
-          status?: string;
-          tenant_id?: string;
-          tx_ref?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'flutterwave_payments_tenant_id_fkey';
-            columns: ['tenant_id'];
-            isOneToOne: false;
-            referencedRelation: 'tenants';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
       house_accounts: {
         Row: {
           created_at: string;
@@ -3583,17 +3455,6 @@ export type Database = {
         Returns: number;
       };
       anonymize_closed_tenants: { Args: { p_cutoff: string }; Returns: number };
-      apply_flutterwave_payment: {
-        Args: {
-          p_current_price: number;
-          p_flw_transaction_id: number;
-          p_now?: string;
-          p_paid_amount: number;
-          p_payment_id: string;
-          p_stripe_live: boolean;
-        };
-        Returns: Json;
-      };
       assert_inventory_edit: {
         Args: { p_tenant_id: string };
         Returns: undefined;
@@ -3728,21 +3589,6 @@ export type Database = {
       expire_stale_payment_sessions: {
         Args: { p_max_age_minutes?: number };
         Returns: number;
-      };
-      flutterwave_freeze_overdue: {
-        Args: { p_grace: string; p_limit: number; p_now: string };
-        Returns: number;
-      };
-      flutterwave_renewals_due: {
-        Args: { p_limit: number; p_now: string };
-        Returns: {
-          billing_interval: string;
-          payment_id: string;
-          period_end: string;
-          plan: string;
-          reminder: string;
-          tenant_id: string;
-        }[];
       };
       generate_menu_slug: {
         Args: { p_name: string; p_tenant_id: string };

@@ -15,7 +15,7 @@
 --   3. `anon` lit 0 ligne de B. Un refus de privilege (42501, table sans
 --      GRANT SELECT a anon) compte comme 0 ligne lue.
 -- Proprietaire et non simple employe: c'est le membre le plus puissant, celui
--- que les politiques reservees (journal d'audit, paiements Flutterwave,
+-- que les politiques reservees (journal d'audit,
 -- invitations) laissent lire.
 --
 -- HORS DE CE TEST, PAR CONCEPTION. Les tables du catalogue public (`menus`,
@@ -40,7 +40,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(67);
+select plan(64);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -93,8 +93,6 @@ begin
   insert into public.audit_log (tenant_id, action, entity_type) values (p_tenant, 'update', 'order');
   insert into public.invitations (tenant_id, email, role, invited_by, token, expires_at)
   values (p_tenant, 'invite-' || p_email, 'waiter', v_admin, gen_random_uuid()::text, now() + interval '1 day');
-  insert into public.flutterwave_payments (tenant_id, tx_ref, plan, billing_interval, amount, currency)
-  values (p_tenant, 'lx-' || p_tenant::text, 'pro', 'monthly', 10000, 'XOF');
   insert into public.user_sessions (user_id, tenant_id) values (v_admin, p_tenant);
 end;
 $$;
@@ -122,7 +120,7 @@ insert into lx_tables values
   ('orders'), ('order_items'), ('payments'), ('admin_users'), ('table_sessions'),
   ('order_notes'), ('house_accounts'), ('ingredients'), ('stock_movements'), ('suppliers'),
   ('recipes'), ('notifications'), ('coupons'), ('coupon_redemptions'), ('settings'),
-  ('audit_log'), ('invitations'), ('flutterwave_payments'), ('user_sessions'),
+  ('audit_log'), ('invitations'), ('user_sessions'),
   ('kitchen_orders'), ('kitchen_order_items');
 grant select on lx_tables to authenticated, anon;
 

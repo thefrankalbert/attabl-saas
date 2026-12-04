@@ -6,8 +6,6 @@
 --        delegation dans les deux sens). L'ancien role `admin` est couvert
 --        une seule fois, dans transition_anciens_roles.test.sql;
 --   B147 lecture de `tenants` par les seuls membres actifs;
---   B148 `apply_flutterwave_payment`: "doublon" seulement pour la MEME
---        transaction;
 --   B149 purge legale d'un restaurant ferme hors verrou Inventaire, verrou
 --        intact pour un restaurant vivant;
 --   B110 auteur du journal d'audit force depuis la session;
@@ -29,22 +27,20 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(77);
+select plan(72);
 
 -- ---------------------------------------------------------------------------
 -- Donnees
 -- ---------------------------------------------------------------------------
 -- T1 restaurant principal (business actif), T2 second restaurant, TX futur
 -- restaurant ferme, TL restaurant vivant sans droit Inventaire, TS restaurant
--- sans carte (slugs), TF restaurant en essai (Flutterwave).
+-- sans carte (slugs).
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status, subscription_plan, tax_rate) values
   ('b2a00000-0000-4000-8000-000000000001', 'b2a-un', 'B2A Un', true, 'XOF', 'active', 'business', 18),
   ('b2a00000-0000-4000-8000-000000000002', 'b2a-deux', 'B2A Deux', true, 'XOF', 'active', 'business', 18),
   ('b2a00000-0000-4000-8000-000000000003', 'b2a-ferme', 'B2A Ferme', true, 'XOF', 'active', 'business', 18),
   ('b2a00000-0000-4000-8000-000000000004', 'b2a-vivant', 'B2A Vivant', true, 'XOF', 'active', 'starter', 18),
   ('b2a00000-0000-4000-8000-000000000005', 'b2a-slug', 'B2A Slug', true, 'XOF', 'active', 'business', 18);
-insert into public.tenants (id, slug, name, is_active, currency, subscription_status, subscription_plan, trial_ends_at) values
-  ('b2a00000-0000-4000-8000-000000000006', 'b2a-flw', 'B2A FLW', true, 'XOF', 'trial', 'starter', now() + interval '5 days');
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 select ('b2a00000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid,
@@ -152,28 +148,6 @@ set local role anon;
 select is((select count(id)::int from public.tenants where id = 'b2a00000-0000-4000-8000-000000000001'), 1,
   'B147 temoin: la lecture publique d un restaurant actif est intacte');
 reset role;
-
--- ===========================================================================
--- B148: "doublon" seulement pour la MEME transaction Flutterwave
--- ===========================================================================
-insert into public.flutterwave_payments (id, tenant_id, tx_ref, plan, billing_interval, amount, currency, status, created_at) values
-  ('b2a00000-0000-4000-8000-000000000401', 'b2a00000-0000-4000-8000-000000000006', 'atb_b2a_1', 'pro', 'monthly', 79000, 'XOF', 'pending', now());
-
-select is(public.apply_flutterwave_payment('b2a00000-0000-4000-8000-000000000401', 9001, 79000, 79000, false, now()) ->> 'outcome',
-  'applied', 'B148 temoin: la premiere transaction est appliquee');
-select is(public.apply_flutterwave_payment('b2a00000-0000-4000-8000-000000000401', 9002, 79000, 79000, false, now()) ->> 'outcome',
-  'already_settled_by_other_transaction',
-  'B148: une AUTRE transaction sur une tentative deja reglee n est pas un doublon (avant: duplicate)');
-select is(public.apply_flutterwave_payment('b2a00000-0000-4000-8000-000000000401', 9001, 79000, 79000, false, now()) ->> 'outcome',
-  'duplicate', 'B148 temoin: la MEME transaction rejouee reste un doublon');
-select is((select row(status, flw_transaction_id)::text from public.flutterwave_payments where id = 'b2a00000-0000-4000-8000-000000000401'),
-  row('successful', 9001::bigint)::text,
-  'B148: la ligne garde la transaction qui l a reglee, rien n est ecrit pour la seconde');
-select ok(
-  not has_function_privilege('authenticated', 'public.apply_flutterwave_payment(uuid,bigint,bigint,bigint,boolean,timestamptz)', 'EXECUTE')
-  and not has_function_privilege('anon', 'public.apply_flutterwave_payment(uuid,bigint,bigint,bigint,boolean,timestamptz)', 'EXECUTE')
-  and has_function_privilege('service_role', 'public.apply_flutterwave_payment(uuid,bigint,bigint,bigint,boolean,timestamptz)', 'EXECUTE'),
-  'B148: droits inchanges (service_role seulement)');
 
 -- ===========================================================================
 -- B149: purge legale hors verrou Inventaire
