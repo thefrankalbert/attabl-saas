@@ -1303,9 +1303,10 @@ describe('OrderService', () => {
   });
 
   describe('cancelOrder (reverses side-effects)', () => {
-    // In-memory order row that REALLY applies the filters the code sets
-    // (eq / neq / or), like Postgres re-checks them on the locked row:
-    // without that, a double cancellation could not be told from a single one.
+    // Lot 3 : l'annulation est UNE fonction en base, `annuler_commande`
+    // (SECURITY INVOKER). Le double applique les memes filtres qu'elle (pas
+    // deja annulee, pas payee, NULL vaut pending), comme Postgres les rejuge
+    // sur la ligne verrouillee : un double appui ne s'annule qu'une fois.
     type Row = {
       id: string;
       status: string;
@@ -1320,52 +1321,35 @@ describe('OrderService', () => {
       paidJustBeforeUpdate?: boolean;
     }) {
       const state = { row: opts.order ? { ...opts.order } : null };
-      // Postgres semantics: a comparison with NULL is never true.
-      const neq = (a: unknown, b: unknown) => a !== null && a !== undefined && a !== b;
-      function chain(payload: Record<string, unknown> | null) {
-        const tests: Array<(r: Record<string, unknown>) => boolean> = [];
+      const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+        if (name !== 'annuler_commande') return { data: null, error: null };
+        if (opts.updateError) return { data: null, error: opts.updateError };
+        if (opts.paidJustBeforeUpdate && state.row) state.row.payment_status = 'paid';
+        const r = state.row;
+        const ok =
+          !!r &&
+          r.id === args.p_order_id &&
+          r.status !== 'cancelled' &&
+          (r.payment_status === null || r.payment_status !== 'paid');
+        if (!ok) return { data: false, error: null };
+        r!.status = 'cancelled';
+        return { data: true, error: null };
+      });
+      const select = vi.fn(() => {
         const api = {
-          eq(k: string, v: unknown) {
-            if (k !== 'tenant_id') tests.push((r) => r[k] === v);
-            return api;
-          },
-          neq(k: string, v: unknown) {
-            tests.push((r) => neq(r[k], v));
-            return api;
-          },
-          or(expr: string) {
-            // Only the form the code uses: "<col>.is.null,<col>.neq.<value>".
-            const [isNull, notEq] = expr.split(',');
-            const col = isNull.split('.')[0];
-            const value = notEq.split('.').slice(2).join('.');
-            tests.push((r) => r[col] === null || neq(r[col], value));
-            return api;
-          },
-          async select() {
-            if (opts.updateError) return { data: null, error: opts.updateError };
-            if (payload && opts.paidJustBeforeUpdate && state.row) {
-              state.row.payment_status = 'paid';
-            }
-            const row = state.row as Record<string, unknown> | null;
-            const ok = !!row && tests.every((t) => t(row));
-            if (!payload || !ok) return { data: [], error: null };
-            Object.assign(row as Record<string, unknown>, payload);
-            return { data: [{ id: row!.id }], error: null };
-          },
+          eq: () => api,
           async maybeSingle() {
             return { data: state.row ? { ...state.row } : null, error: opts.fetchError ?? null };
           },
         };
         return api;
-      }
-      const update = vi.fn((payload: Record<string, unknown>) => chain(payload));
-      const select = vi.fn(() => chain(null));
-      const rpc = vi.fn().mockResolvedValue({ error: null });
+      });
+      const update = vi.fn();
       const from = vi.fn().mockReturnValue({ select, update });
       return { client: { from, rpc } as unknown as SupabaseClient, rpc, update, state };
     }
 
-    it('marks cancelled, with no RPC from the staff session (coupon and stock by the caller)', async () => {
+    it('marks cancelled through annuler_commande only (coupon and stock by the caller)', async () => {
       const m = makeSupabase({
         order: { id: 'o1', status: 'preparing', payment_status: 'pending', coupon_id: 'c1' },
       });
@@ -1373,11 +1357,42 @@ describe('OrderService', () => {
 
       await expect(service.cancelOrder('o1', 'tenant-123')).resolves.toBe(true);
 
-      // Neither restock nor coupon release from the staff session: both are
-      // service-role only and done by the caller.
-      expect(m.rpc).not.toHaveBeenCalled();
-      expect(m.update).toHaveBeenCalledWith({ status: 'cancelled' });
+      // One call, the cancellation itself: neither restock nor coupon release
+      // from the staff session (service-role only, done by the caller), and no
+      // direct UPDATE any more.
+      expect(m.rpc).toHaveBeenCalledTimes(1);
+      expect(m.rpc).toHaveBeenCalledWith('annuler_commande', {
+        p_order_id: 'o1',
+        p_tenant_id: 'tenant-123',
+        p_autorisation: null,
+      });
+      expect(m.update).not.toHaveBeenCalled();
       expect(m.state.row?.status).toBe('cancelled');
+    });
+
+    it('lot 3 : transmet l autorisation d un responsable', async () => {
+      const m = makeSupabase({
+        order: { id: 'o1', status: 'preparing', payment_status: 'pending', coupon_id: null },
+      });
+      const service = createOrderService(m.client);
+      await service.cancelOrder('o1', 'tenant-123', 'aut-1');
+      expect(m.rpc).toHaveBeenCalledWith('annuler_commande', {
+        p_order_id: 'o1',
+        p_tenant_id: 'tenant-123',
+        p_autorisation: 'aut-1',
+      });
+    });
+
+    it('lot 3 : une autorisation expiree devient UNAUTHORIZED', async () => {
+      const m = makeSupabase({
+        order: { id: 'o1', status: 'preparing', payment_status: 'pending', coupon_id: null },
+        updateError: { code: '42501', hint: 'autorisation_invalide' },
+      });
+      const service = createOrderService(m.client);
+      await expect(service.cancelOrder('o1', 'tenant-123', 'aut-1')).rejects.toMatchObject({
+        code: 'UNAUTHORIZED',
+        message: expect.stringMatching(/redemandez le code/),
+      });
     });
 
     it('B67: of two concurrent cancellations, only one cancels', async () => {
@@ -1478,7 +1493,8 @@ describe('OrderService', () => {
         code: 'CONFLICT',
         details: { reason: 'cancel_needs_money_authority' },
       });
-      expect(m.rpc).not.toHaveBeenCalled();
+      // Une seule fonction appelee : l annulation elle-meme.
+      expect(m.rpc).toHaveBeenCalledTimes(1);
     });
 
     it('maps the refund-first refusal (ledger covers the due) to CONFLICT', async () => {

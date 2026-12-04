@@ -16,6 +16,9 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { actionCompOrder } from '@/app/actions/orders';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useManagerOverride } from '@/components/admin/useManagerOverride';
+import { actMode } from '@/lib/admin-roles';
 
 interface CompOrderDialogProps {
   tenantId: string;
@@ -25,11 +28,11 @@ interface CompOrderDialogProps {
 }
 
 /**
- * "Offrir la commande" (comp) - a MANAGER action. Only rendered when the caller
- * has already established the actor is manager-capable; the server action
- * re-checks the money authority (the four money rights) so this is defense-in-depth, not the
- * only gate. Closing an order for free is a fraud surface, hence the reason is
- * required and audited server-side.
+ * "Offrir la commande" (comp). Lot 3 (F.5) : une remise de 100 %. "Remise" en
+ * entier offre directement ; au niveau borne (caissier, serveur), le code d'un
+ * responsable est demande d'abord, et la base consomme l'autorisation dans la
+ * transaction de l'offert. Fermer une commande gratuitement est une surface de
+ * fraude : le motif est exige et journalise.
  */
 export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrderDialogProps) {
   const t = useTranslations('payment');
@@ -39,11 +42,20 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
+  const { levels } = usePermissions();
+  const mode = actMode(levels, 'discount');
+  const { askOverride, overrideDialog } = useManagerOverride(tenantId);
 
   const handleComp = async () => {
     if (!reason.trim()) return;
+    let overrideId: string | undefined;
+    if (mode === 'code') {
+      const granted = await askOverride({ act: 'discount', orderId });
+      if (!granted) return;
+      overrideId = granted;
+    }
     setLoading(true);
-    const res = await actionCompOrder(tenantId, orderId, reason.trim());
+    const res = await actionCompOrder(tenantId, orderId, reason.trim(), overrideId);
     setLoading(false);
     if (res.error) {
       toast({ title: t('compError'), description: res.error, variant: 'destructive' });
@@ -97,6 +109,7 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {overrideDialog}
     </>
   );
 }

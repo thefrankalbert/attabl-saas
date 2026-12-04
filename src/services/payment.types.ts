@@ -62,13 +62,22 @@ export interface TenderInput {
    * (tenant_id, client_request_id).
    */
   clientRequestId?: string | null;
+  /**
+   * Lot 3 : autorisation a usage unique d'un responsable (niveau borne de
+   * "Rembourser"), consommee par `record_refund` dans sa transaction.
+   */
+  overrideId?: string | null;
 }
 
 export interface CompInput {
   /** Free-text reason (Zod-validated upstream). */
   reason: string;
-  /** admin_users.id of the manager offering the order (NOT the auth user id). */
-  compedBy?: string | null;
+  /**
+   * Lot 3 : autorisation a usage unique d'un responsable (niveau borne de
+   * "Remise"), consommee par `offrir_commande` dans sa transaction. L'auteur
+   * (`comped_by`) est derive de la session par la base.
+   */
+  overrideId?: string | null;
 }
 
 /**

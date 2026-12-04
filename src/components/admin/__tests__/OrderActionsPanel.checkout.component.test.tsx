@@ -11,6 +11,21 @@ import { OrderActionsPanel } from '../order-details/OrderActionsPanel';
 vi.mock('../OrderPaymentPanel', () => ({ default: () => null }));
 // Le bouton d'annulation de la fiche appelle une action serveur: simulee ici.
 vi.mock('@/app/actions/orders', () => ({ actionUpdateOrderStatus: vi.fn() }));
+// Lot 3 : le bouton d'annulation lit les droits du membre (ici le gerant).
+vi.mock('@/hooks/usePermissions', () => ({
+  usePermissions: () => ({
+    levels: {
+      'orders.pay': 'full',
+      'orders.cancel': 'full',
+      'orders.refund': 'full',
+      'orders.discount': 'full',
+    },
+    can: () => true,
+  }),
+}));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: vi.fn(), overrideDialog: null }),
+}));
 
 type Overrides = Partial<Pick<Order, 'status' | 'payment_status'>>;
 

@@ -209,17 +209,15 @@ describe('UserPermissionsDialog - retirer un droit borne', () => {
   });
 });
 
-// Audits M3 et M4: droits que rien ne consomme encore, et mentions vraies.
-describe('UserPermissionsDialog - droits a venir et mentions', () => {
+// Lot 3 : plus aucun droit "a venir" ; les mentions disent ce qui est vrai.
+describe('UserPermissionsDialog - droits de caisse reglables et mentions', () => {
   afterEach(cleanup);
 
-  it('les 2 droits a venir ont un interrupteur inactif ; les autres restent actifs (temoin)', () => {
+  it('la caisse (cloturer, compter) se regle comme les autres droits', () => {
     renderDialog(userWith(['cashier']));
     for (const key of ['cash_close', 'cash_count'] as const) {
-      expect(getSwitch(perm[key])).toBeDisabled();
+      expect(getSwitch(perm[key])).toBeEnabled();
     }
-    expect(screen.getAllByText(messages.permissions.comingSoon)).toHaveLength(2);
-    // Lot 2 : les rapports de la carte et "mes ventes" sont vivants, donc reglables.
     for (const key of ['reports_menu', 'reports_own'] as const) {
       expect(getSwitch(perm[key])).toBeEnabled();
     }
@@ -234,10 +232,9 @@ describe('UserPermissionsDialog - droits a venir et mentions', () => {
     expect(screen.getByText(messages.permissions.note.orders_refund)).toBeInTheDocument();
   });
 
-  it('les mentions des droits bornes ne promettent plus un mecanisme absent', () => {
-    // Le code d'un responsable et la limite au QR marchand arrivent au lot 3.
-    expect(messages.permissions.limited.code).toMatch(/^bientôt/);
-    expect(messages.permissions.limited.merchantQr).toMatch(/^bientôt/);
-    expect(messages.permissions.limited.code).not.toMatch(/^avec le code/);
+  it('les mentions des droits bornes disent le mecanisme du lot 3', () => {
+    expect(messages.permissions.limited.code).toMatch(/^avec le code/);
+    expect(messages.permissions.limited.merchantQr).toMatch(/mobile money/);
+    expect(messages.permissions.limited.code).not.toMatch(/bientôt/);
   });
 });

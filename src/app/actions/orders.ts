@@ -31,11 +31,15 @@ import {
   TenantLockedError,
 } from '@/lib/billing/assert-tenant-serving';
 import {
-  MONEY_PERMISSIONS,
+  DISCOUNT_REQ,
   ORDERS_ADVANCE,
   ORDERS_VIEW,
+  PAY_REQ,
+  REFUND_REQ,
   orderStatusRequirement,
 } from '@/lib/admin-roles';
+import { overrideIdSchema } from '@/lib/validations/manager-code.schema';
+import { isMerchantMethod, MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
 
 const deleteOrdersSchema = z.array(z.string().uuid()).min(1).max(200);
 
@@ -43,7 +47,18 @@ const updateOrderStatusSchema = z.object({
   tenantId: z.string().uuid(),
   orderId: z.string().uuid(),
   status: z.enum(['pending', 'preparing', 'ready', 'delivered', 'cancelled']),
+  // Lot 3 : autorisation d'un responsable pour annuler avec un niveau borne.
+  overrideId: overrideIdSchema.optional(),
 });
+
+/**
+ * Lot 3 : message quand un geste borne arrive sans la validation d'un
+ * responsable (l'interface ouvre le dialogue du code avant d'appeler).
+ */
+async function overrideRequiredError(): Promise<string> {
+  const t = await getTranslations('orders');
+  return t('overrideRequired');
+}
 
 const markOrderPaidSchema = z.object({
   tenantId: z.string().uuid(),
@@ -92,6 +107,7 @@ const refundOrderSchema = z.object({
   // F5: cle d'idempotence frappee par le client. Optionnelle pour ne pas casser
   // un appelant existant, mais la garantie n'existe que si elle est fournie.
   clientRequestId: z.string().uuid().optional(),
+  overrideId: overrideIdSchema.optional(),
 });
 
 const updateItemStatusSchema = z.object({
@@ -171,11 +187,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   // Get the tenant IDs involved
   const tenantIds = [...new Set(orders.map((o) => o.tenant_id))];
 
-  // Detruire une note impayee revient a l'annuler: c'est un geste d'argent. La
-  // base exige l'autorite d'argent (`has_tenant_money_permission`: les quatre
-  // droits ensemble) pour supprimer une commande ou ses articles. La meme regle
-  // est appliquee ici, par restaurant: sans elle, un membre refuse par la base
-  // recevait un succes (un DELETE refuse par la RLS ne leve aucune erreur).
+  // Detruire une note impayee efface sa trace: c'est "Annuler" EN ENTIER, jamais
+  // par code (lot 3, decision F.5). La base exige la meme chose (politiques
+  // DELETE de 20261204190000). La regle est appliquee ici, par restaurant: sans
+  // elle, un membre refuse par la base recevait un succes (un DELETE refuse par
+  // la RLS ne leve aucune erreur).
   // `resolveAdminPermission` ne retient que les membres VIVANTS (actifs, non
   // retires) du restaurant, ou un super-administrateur de la plateforme.
   // Postes de l'auteur par restaurant, pour le journal : ecrit par service_role,
@@ -186,13 +202,12 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
       supabase,
       user.id,
       tid,
-      MONEY_PERMISSIONS,
+      'orders.cancel',
     );
     if (postes) postesByTenant.set(tid, postes.join('+'));
     if (!allowed) {
-      return {
-        error: "Vos droits ne permettent pas de supprimer une commande (autorite d'argent).",
-      };
+      const t = await getTranslations('orders');
+      return { error: t('deleteNeedsCancelFull') };
     }
   }
 
@@ -353,8 +368,13 @@ export async function actionUpdateOrderStatus(
   tenantId: string,
   orderId: string,
   status: string,
-): Promise<{ success?: boolean; error?: string; code?: ServiceErrorCode }> {
-  const parsed = updateOrderStatusSchema.safeParse({ tenantId, orderId, status });
+  overrideId?: string,
+): Promise<{
+  success?: boolean;
+  error?: string;
+  code?: ServiceErrorCode;
+}> {
+  const parsed = updateOrderStatusSchema.safeParse({ tenantId, orderId, status, overrideId });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
@@ -362,9 +382,8 @@ export async function actionUpdateOrderStatus(
   try {
     // Le droit depend du statut pose (`orderStatusRequirement`): "en
     // preparation" et "pret" sont des gestes de cuisine (`kitchen.track`),
-    // servir reste ouvert a la salle. L'ANNULER annule une note impayee:
-    // prendre l'argent puis annuler la commande est le detournement classique,
-    // d'ou `orders.pay` (decision du proprietaire du 2026-11-09).
+    // servir reste ouvert a la salle. ANNULER est "Annuler" (lot 3) : en entier
+    // sans code, borne avec le code d'un responsable (juge par la base).
     const { supabase, user, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       orderStatusRequirement(parsed.data.status),
@@ -393,6 +412,13 @@ export async function actionUpdateOrderStatus(
       realOrderId,
     );
     const service = createOrderService(supabase);
+    if (
+      parsed.data.status === 'cancelled' &&
+      levels['orders.cancel'] !== 'full' &&
+      !parsed.data.overrideId
+    ) {
+      return { error: await overrideRequiredError() };
+    }
     if (parsed.data.status === 'cancelled') {
       // Cancellation reverses side-effects (audit C7), in two halves by design:
       //  - cancelOrder (authenticated): refuse a paid order, set
@@ -404,7 +430,11 @@ export async function actionUpdateOrderStatus(
       //  - stock given back only by the call that really cancelled (audit
       //    B123). Neither `unclaim_coupon_usage` nor `restock_order` is
       //    callable by a staff session.
-      const cancelledNow = await service.cancelOrder(realOrderId, parsed.data.tenantId);
+      const cancelledNow = await service.cancelOrder(
+        realOrderId,
+        parsed.data.tenantId,
+        parsed.data.overrideId,
+      );
       // Never throws: a failure is logged, the cancellation itself stands.
       await createCouponService(createAdminClient()).releaseForCancelledOrder(
         realOrderId,
@@ -745,10 +775,14 @@ export async function actionMarkOrderPaid(
   }
 
   try {
-    const { supabase, adminUserId } = await getAuthenticatedUserForTenant(
+    const { supabase, adminUserId, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
-      'orders.pay',
+      PAY_REQ,
     );
+    // Lot 3 (F.4) : le niveau borne (serveur) encaisse le mobile money seulement.
+    if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
+      return { error: MERCHANT_ONLY_MESSAGE, code: 'UNAUTHORIZED' };
+    }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -843,10 +877,13 @@ export async function actionRecordTender(
   }
 
   try {
-    const { supabase, adminUserId } = await getAuthenticatedUserForTenant(
+    const { supabase, adminUserId, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
-      'orders.pay',
+      PAY_REQ,
     );
+    if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
+      return { error: MERCHANT_ONLY_MESSAGE };
+    }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -882,9 +919,10 @@ export async function actionRecordTender(
 
 /**
  * Refund part or all of an order's net settled amount. Inserts an offsetting
- * ledger row and recomputes payment_status (-> partial or refunded). Refunds are
- * a manager action: MONEY_PERMISSIONS (the four money rights together), so the
- * cashier, who takes payments, still cannot give money back.
+ * ledger row and recomputes payment_status (-> partial or refunded). Lot 3:
+ * "Rembourser" in full refunds directly; the bounded level (cashier) needs a
+ * manager's validation (`overrideId`), consumed by `record_refund` in the same
+ * transaction. The waiter has no refund at all, even with a code.
  */
 export async function actionRefundOrder(
   tenantId: string,
@@ -892,23 +930,32 @@ export async function actionRefundOrder(
   amount: number,
   method: string,
   clientRequestId?: string,
-): Promise<{ success?: boolean; paymentStatus?: PaymentStatus; error?: string }> {
+  overrideId?: string,
+): Promise<{
+  success?: boolean;
+  paymentStatus?: PaymentStatus;
+  error?: string;
+}> {
   const parsed = refundOrderSchema.safeParse({
     tenantId,
     orderId,
     amount,
     method,
     clientRequestId,
+    overrideId,
   });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
 
   try {
-    const { supabase, adminUserId } = await getAuthenticatedUserForTenant(
+    const { supabase, adminUserId, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
-      MONEY_PERMISSIONS,
+      REFUND_REQ,
     );
+    if (levels['orders.refund'] !== 'full' && !parsed.data.overrideId) {
+      return { error: await overrideRequiredError() };
+    }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -922,6 +969,7 @@ export async function actionRefundOrder(
         method: parsed.data.method,
         createdBy: adminUserId,
         clientRequestId: parsed.data.clientRequestId,
+        overrideId: parsed.data.overrideId,
       },
     );
     return { success: true, paymentStatus: summary.paymentStatus };
@@ -972,9 +1020,10 @@ export async function actionGetPaymentSummary(
 }
 
 /**
- * Comp / offer an order (close it for FREE). This is a MANAGER privilege - the
- * fraud surface of letting a waiter or a cashier zero out checks is why the gate
- * is MONEY_PERMISSIONS (the four money rights together). Comp is columns-only
+ * Comp / offer an order (close it for FREE). Lot 3 (F.5): offering is a 100 %
+ * discount, so it follows "Remise": in full without a code, bounded (cashier,
+ * waiter) with a manager's validation (`overrideId`) consumed by
+ * `offrir_commande` in the same transaction. Comp is columns-only
  * on the order (never a payments row) and
  * is auto-excluded from revenue (payment_status='comp' is not 'paid'). A comped
  * transition is snapshotted into the audit log; an idempotent replay is not.
@@ -983,17 +1032,26 @@ export async function actionCompOrder(
   tenantId: string,
   orderId: string,
   reason: string,
-): Promise<{ success?: boolean; paymentStatus?: PaymentStatus; error?: string }> {
+  overrideId?: string,
+): Promise<{
+  success?: boolean;
+  paymentStatus?: PaymentStatus;
+  error?: string;
+}> {
   const parsed = compOrderSchema.safeParse({ tenantId, orderId, reason });
-  if (!parsed.success) {
+  const parsedOverride = overrideIdSchema.optional().safeParse(overrideId);
+  if (!parsed.success || !parsedOverride.success) {
     return { error: 'Donnees invalides' };
   }
 
   try {
-    const { supabase, user, adminUserId, postes } = await getAuthenticatedUserForTenant(
+    const { supabase, user, levels, postes } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
-      MONEY_PERMISSIONS,
+      DISCOUNT_REQ,
     );
+    if (levels['orders.discount'] !== 'full' && !parsedOverride.data) {
+      return { error: await overrideRequiredError() };
+    }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -1002,7 +1060,7 @@ export async function actionCompOrder(
     const result = await createPaymentService(supabase).compOrder(
       parsed.data.orderId,
       parsed.data.tenantId,
-      { reason: parsed.data.reason, compedBy: adminUserId },
+      { reason: parsed.data.reason, overrideId: parsedOverride.data },
     );
 
     // Audit only a real comp transition (skip idempotent replays).

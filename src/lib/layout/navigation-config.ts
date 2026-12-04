@@ -23,6 +23,7 @@ import {
   Receipt,
   ScrollText,
   Wallet,
+  Landmark,
 } from 'lucide-react';
 
 // --- Types ----------------------------------------------
@@ -220,6 +221,11 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         path: '/my-sales',
         icon: Wallet,
         labelKey: 'navMySales',
+      },
+      {
+        path: '/cash-register',
+        icon: Landmark,
+        labelKey: 'navCashRegister',
       },
     ],
   },

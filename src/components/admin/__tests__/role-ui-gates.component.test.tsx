@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels, meetsRequirement } from '@/lib/permissions';
 import { orderStatusRequirement } from '@/lib/admin-roles';
@@ -28,6 +28,9 @@ vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() 
 vi.mock('../OrderPaymentPanel', () => ({ default: () => null }));
 // Le bouton d'annulation de la fiche appelle une action serveur: simulee ici.
 vi.mock('@/app/actions/orders', () => ({ actionUpdateOrderStatus: vi.fn() }));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: vi.fn(), overrideDialog: null }),
+}));
 
 function withRole(poste: Poste, ui: React.ReactElement, overrides: PermissionMap = {}) {
   const levels = getEffectiveLevels({ postes: [poste], permission_overrides: overrides });
@@ -61,7 +64,7 @@ describe('Ajouter un plat (menu.edit)', () => {
   });
 });
 
-describe('Suppression groupee des commandes (autorite d argent)', () => {
+describe('Suppression groupee des commandes (Annuler en entier, lot 3)', () => {
   const bar = (
     <OrdersBulkActionBar
       selectedIds={new Set(['o1'])}
@@ -72,7 +75,7 @@ describe('Suppression groupee des commandes (autorite d argent)', () => {
       setShowDeleteConfirm={noop}
     />
   );
-  it('le gerant (les quatre droits d argent) voit la corbeille', () => {
+  it('le gerant (Annuler en entier) voit la corbeille', () => {
     withRole('manager', bar);
     expect(screen.getByLabelText('delete')).toBeInTheDocument();
     expect(screen.getByLabelText('aria.next')).toBeInTheDocument();
@@ -82,21 +85,16 @@ describe('Suppression groupee des commandes (autorite d argent)', () => {
     expect(screen.queryByLabelText('delete')).toBeNull();
     expect(screen.getByLabelText('aria.next')).toBeInTheDocument();
   });
-  it('un caissier avec UN SEUL des quatre droits ne la voit pas', () => {
+  it('un caissier avec Rembourser en entier ne la voit pas (jamais par code)', () => {
     withRole('cashier', bar, { 'orders.refund': true });
     expect(screen.queryByLabelText('delete')).toBeNull();
   });
-  it('un caissier avec les quatre droits la voit', () => {
-    withRole('cashier', bar, {
-      'orders.pay': true,
-      'orders.refund': true,
-      'orders.cancel': true,
-      'orders.discount': true,
-    });
+  it('un caissier avec Annuler en entier la voit', () => {
+    withRole('cashier', bar, { 'orders.cancel': true });
     expect(screen.getByLabelText('delete')).toBeInTheDocument();
   });
-  it('le gerant a qui le proprietaire retire orders.pay ne la voit plus', () => {
-    withRole('manager', bar, { 'orders.pay': false });
+  it('le gerant a qui le proprietaire retire orders.cancel ne la voit plus', () => {
+    withRole('manager', bar, { 'orders.cancel': false });
     expect(screen.queryByLabelText('delete')).toBeNull();
   });
 });
@@ -151,12 +149,15 @@ describe('Detail de commande: encaisser ou marquer servie', () => {
     expect(screen.getByText('statusButtonReady')).toBeInTheDocument();
     expect(screen.getByText('statusButtonServed')).toBeInTheDocument();
   });
-  // Annuler depuis la fiche exige le meme droit que l'action (orders.pay).
-  it('sans orders.pay: pas de bouton "annuler la commande"', () => {
-    withRole('waiter', panel(false));
+  // Lot 3 : annuler depuis la fiche suit "Annuler" (borne : avec le code).
+  it('sans Annuler (chef): pas de bouton "annuler la commande"', () => {
+    withRole('chef', panel(false, 'chef'));
     expect(screen.queryByText('cancelOrderButton')).toBeNull();
   });
-  it('avec orders.pay: bouton "annuler la commande" sur la fiche', () => {
+  it('Annuler borne (serveur, caissier): bouton present, le code sera demande', () => {
+    withRole('waiter', panel(false));
+    expect(screen.getByText('cancelOrderButton')).toBeInTheDocument();
+    cleanup();
     withRole('cashier', panel(true));
     expect(screen.getByText('cancelOrderButton')).toBeInTheDocument();
   });

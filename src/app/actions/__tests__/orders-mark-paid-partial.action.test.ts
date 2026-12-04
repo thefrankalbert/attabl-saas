@@ -46,6 +46,8 @@ vi.mock('@/lib/auth/get-session', () => ({
     supabase,
     user: { id: 'u-1' },
     adminUserId: 'admin-1',
+    // Lot 3 : caissier, "Encaisser" en entier (tout moyen).
+    levels: { 'orders.pay': 'full' },
   })),
   AuthError: class AuthError extends Error {},
 }));

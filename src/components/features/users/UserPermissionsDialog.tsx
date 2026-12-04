@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 import { actionUpdateAdminUser } from '@/app/actions/admin';
 import {
-  COMING_SOON_PERMISSIONS,
   LIMITED_HINT_KEYS,
   PERMISSION_CATEGORIES,
   PERMISSIONS_WITH_NOTE,
@@ -225,11 +224,6 @@ export default function UserPermissionsDialog({
                         <span className="text-sm text-app-text truncate">
                           {permissionLabel(perm)}
                         </span>
-                        {COMING_SOON_PERMISSIONS.includes(perm) && (
-                          <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-[0.625rem] border border-[var(--border)] text-app-text-secondary">
-                            {t('comingSoon')}
-                          </span>
-                        )}
                         {isOverridden && (
                           <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-[0.625rem] border border-[var(--border)] text-[var(--warning)]">
                             {/* Borne par les postes puis retire: l'interrupteur
@@ -266,8 +260,6 @@ export default function UserPermissionsDialog({
                         <Switch
                           checked={enabled}
                           onCheckedChange={() => handleToggle(perm)}
-                          // Droit pas encore consomme: rien a regler.
-                          disabled={COMING_SOON_PERMISSIONS.includes(perm)}
                           className={cn(enabled ? 'data-[state=checked]:bg-[var(--success)]' : '')}
                           aria-label={permissionLabel(perm)}
                         />

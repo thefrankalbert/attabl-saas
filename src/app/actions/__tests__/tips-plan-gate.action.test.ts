@@ -27,7 +27,8 @@ vi.mock('@/lib/auth/get-session', async (importActual) => ({
       eq: () => chain,
       maybeSingle: async () => ({ data: { payment_status: 'pending' }, error: null }),
     };
-    return { supabase: { from: () => chain } };
+    // Lot 3 : caissier, "Encaisser" en entier.
+    return { supabase: { from: () => chain }, levels: { 'orders.pay': 'full' } };
   }),
 }));
 vi.mock('@/lib/billing/assert-tenant-serving', async (importActual) => ({

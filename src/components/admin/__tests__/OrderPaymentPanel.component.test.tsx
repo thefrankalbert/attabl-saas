@@ -42,6 +42,11 @@ vi.mock('@/components/admin/orders/CompOrderDialog', () => ({ default: () => nul
 vi.mock('@/components/admin/orders/OrderNotesSection', () => ({ default: () => null }));
 vi.mock('@/components/admin/orders/AttachToHouseAccount', () => ({ default: () => null }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+// Lot 3 : le dialogue du code d'un responsable (teste a part).
+const { mockAskOverride } = vi.hoisted(() => ({ mockAskOverride: vi.fn() }));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: mockAskOverride, overrideDialog: null }),
+}));
 
 // Acteur courant: modifiable par test (poste + reglage par personne), niveaux
 // toujours calcules par la vraie resolution.
@@ -136,13 +141,23 @@ describe('OrderPaymentPanel', () => {
       actor.overrides = {};
     });
 
-    // Decision du 2026-11-09: le serveur et le chef ne touchent pas a l'argent.
-    // Ils voient ce qui est paye, sans champ d'encaissement ni de remboursement.
-    it('montre le detail en lecture seule au serveur', async () => {
+    // Lot 3 (F.4) : le serveur encaisse le mobile money declare SEULEMENT, et
+    // ne rembourse jamais. Restaurant sans mobile money : lecture seule.
+    it('serveur, restaurant sans mobile money : detail en lecture seule', async () => {
       actor.poste = 'waiter';
-      renderPanel();
+      renderPanel(['cash', 'card']);
       expect(await screen.findByText('Espèces')).toBeInTheDocument();
       expect(screen.queryByLabelText('Montant')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Rembourser/ })).toBeNull();
+    });
+
+    it('serveur, mobile money active : il encaisse, sans especes ni carte proposees', async () => {
+      actor.poste = 'waiter';
+      renderPanel(['cash', 'card', 'wave', 'orange_money']);
+      expect(await screen.findByLabelText('Montant')).toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: 'Espèces' })).toBeNull();
+      expect(screen.queryByRole('radio', { name: 'Carte (terminal)' })).toBeNull();
+      expect(screen.getAllByRole('radio').length).toBe(2);
       expect(screen.queryByRole('button', { name: /Rembourser/ })).toBeNull();
     });
 
@@ -153,19 +168,18 @@ describe('OrderPaymentPanel', () => {
       expect(screen.queryByLabelText('Montant')).toBeNull();
     });
 
-    // Le caissier encaisse mais ne rembourse pas: le serveur le refusait apres
-    // coup, le bouton etait pourtant affiche.
-    it('laisse le caissier encaisser sans lui montrer le remboursement', async () => {
+    // Lot 3 : le caissier ("Rembourser" borne) voit le remboursement ; le code
+    // d'un responsable est demande au moment du geste.
+    it('le caissier encaisse et voit le remboursement (avec le code)', async () => {
       actor.poste = 'cashier';
       renderPanel();
       expect(await screen.findByLabelText('Montant')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Rembourser/ })).toBeNull();
+      expect(screen.getByRole('button', { name: /Rembourser/ })).toBeInTheDocument();
     });
 
-    // MONEY_PERMISSIONS exige les QUATRE droits: un seul ne suffit pas.
-    it('un caissier avec UN SEUL des quatre droits ne voit pas le remboursement', async () => {
+    it('un caissier a qui l on retire Rembourser ne voit pas le remboursement', async () => {
       actor.poste = 'cashier';
-      actor.overrides = { 'orders.refund': true };
+      actor.overrides = { 'orders.refund': false };
       renderPanel();
       expect(await screen.findByLabelText('Montant')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Rembourser/ })).toBeNull();
