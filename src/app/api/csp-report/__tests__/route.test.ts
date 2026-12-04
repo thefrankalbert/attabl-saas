@@ -100,13 +100,17 @@ describe('POST /api/csp-report', () => {
     }
   });
 
-  it('domaine de restaurant personnalise: reste un avertissement (production)', async () => {
+  it.each([
+    'https://theblutable.com/menu',
+    'https://attabl.com/menu',
+    'https://radisson.attabl.com/menu',
+  ])('page de production %s: reste un avertissement', async (page) => {
     await POST(
       requete(
         'application/csp-report',
         JSON.stringify({
           'csp-report': {
-            'document-uri': 'https://theblutable.com/menu',
+            'document-uri': page,
             'effective-directive': 'script-src-elem',
             'blocked-uri': 'https://evil.example/x.js',
           },

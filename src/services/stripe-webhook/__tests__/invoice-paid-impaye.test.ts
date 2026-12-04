@@ -20,7 +20,7 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: 
 type Row = Record<string, unknown>;
 type Filtre = [string, unknown];
 
-function fausseBase(row: Row) {
+function fausseBase(row: Row, erreurLecture: unknown = null) {
   const rows = [row];
   const match = (r: Row, f: Filtre[]) => f.every(([c, v]) => r[c] === v);
   const ecritures: Row[] = [];
@@ -32,7 +32,10 @@ function fausseBase(row: Row) {
       const ch: Record<string, unknown> = {
         eq: (c: string, v: unknown) => (f.push([c, v]), ch),
         or: () => ch,
-        maybeSingle: async () => ({ data: rows.find((r) => match(r, f)) ?? null, error: null }),
+        maybeSingle: async () =>
+          erreurLecture && columns.includes('subscription_status')
+            ? { data: null, error: erreurLecture }
+            : { data: rows.find((r) => match(r, f)) ?? null, error: null },
       };
       return ch;
     },
@@ -191,6 +194,23 @@ describe('invoice.paid ne leve l impaye que si Stripe dit l abonnement en regle 
 
     await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
 
+    expect(logger.warn).toHaveBeenCalledWith(
+      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      expect.objectContaining({ customerId: 'cus_1' }),
+    );
+  });
+
+  it('TEMOIN NEGATIF: lecture du restaurant en echec, abonnement pas en regle: pas de niveau info', async () => {
+    vi.clearAllMocks();
+    const base = fausseBase(enImpaye(), { message: 'connexion perdue' });
+    const { stripe } = fauxStripe(statut('canceled'));
+
+    await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
+
+    expect(logger.info).not.toHaveBeenCalledWith(
+      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      expect.anything(),
+    );
     expect(logger.warn).toHaveBeenCalledWith(
       'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
       expect.objectContaining({ customerId: 'cus_1' }),
