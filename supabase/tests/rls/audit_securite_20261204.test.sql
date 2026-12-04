@@ -1,5 +1,5 @@
 -- Audit securite du 2026-12-04 : constats S2, S4, S5, S6, S7 et V3 (qr-designs).
--- Migrations 20261204170000 a 20261204171400.
+-- Migrations 20261204180000 a 20261204181400.
 --
 -- Chaque refus a son temoin positif. Sans les migrations, les assertions
 -- marquees "(avant: ...)" echouent.
@@ -198,7 +198,7 @@ grant usage on schema storage to authenticated;
 grant select, insert, update, delete on storage.objects to authenticated;
 insert into storage.buckets (id, name, public) values ('qr-designs', 'qr-designs', true)
 on conflict (id) do nothing;
-\ir ../../migrations/20261204171400_stockage_qr_designs_droit_reglages.sql
+\ir ../../migrations/20261204181400_stockage_qr_designs_droit_reglages.sql
 
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"5ec00000-0000-4000-8000-000000000102","role":"authenticated"}';

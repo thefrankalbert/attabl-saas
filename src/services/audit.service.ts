@@ -42,7 +42,7 @@ export interface AuditService {
  * fonction `ecrire_journal_audit` plafonnee a 120 lignes par minute) pouvait
  * saturer ce plafond et faire disparaitre en silence la trace de ses vraies
  * actions (offert, suppressions). Desormais le role authenticated n'a plus
- * aucun droit d'ecriture sur `audit_log` (migration 20261204171200).
+ * aucun droit d'ecriture sur `audit_log` (migration 20261204181200).
  *
  * Usage de service_role justifie (regle CLAUDE.md: operations admin): l'ecriture
  * du journal se fait APRES le controle de droit deja fait par l'action

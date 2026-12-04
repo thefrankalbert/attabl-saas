@@ -69,7 +69,7 @@ select is((select count(*)::int from public.audit_log), 0,
 -- L'auteur d'une ligne d'audit porte ses postes, cumul compris.
 reset role;
 -- C1 (contre-audit 2026-12-04): le role authenticated n'ecrit plus le journal
--- (20261204171200, le serveur ecrit par service_role). Le declencheur d'auteur
+-- (20261204181200, le serveur ecrit par service_role). Le declencheur d'auteur
 -- reste une defense en profondeur: le droit lui est rendu le temps du test
 -- (transaction annulee a la fin) pour verifier qu'il tient toujours.
 grant insert on public.audit_log to authenticated;
