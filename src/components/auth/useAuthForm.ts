@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useSearchParams } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { HONEYPOT_FIELD } from '@/lib/honeypot';
+import { RefusAttendu, erreurDeReponse } from '@/lib/auth/refus-attendu';
 import { prepareLogoutInBrowser } from '@/lib/offline/browser-logout-cleanup';
 import { resolvePostLoginRedirect } from '@/lib/auth/post-login-redirect';
 import { usePasswordIssueText } from './PasswordRules';
@@ -133,7 +134,7 @@ export function useAuthForm(mode: AuthMode) {
                 : typeof data.error === 'string' && data.error.length > 0
                   ? (passwordIssueText(data.error) ?? data.error)
                   : tErr('signupGeneric');
-          throw new Error(apiError);
+          throw erreurDeReponse(apiError, response.status);
         }
 
         // Account created - show confirmation message. If the backend could not
@@ -163,9 +164,9 @@ export function useAuthForm(mode: AuthMode) {
 
         if (!response.ok) {
           if (data.code === 'email_not_confirmed') {
-            throw new Error('Email not confirmed');
+            throw erreurDeReponse('Email not confirmed', response.status);
           }
-          throw new Error(data.error || tErr('loginGeneric'));
+          throw erreurDeReponse(data.error || tErr('loginGeneric'), response.status);
         }
 
         // Destination du serveur, ou la page demandee avant la connexion
@@ -181,7 +182,13 @@ export function useAuthForm(mode: AuthMode) {
           : destination;
       }
     } catch (err) {
-      logger.error('Auth form submit failed', err);
+      // Un refus 4xx (mot de passe faux, limite atteinte, champ invalide) est un
+      // cas normal: journal info sans donnee personnelle, pas d'erreur Sentry.
+      if (err instanceof RefusAttendu) {
+        logger.info('Auth form submit refused', { mode, status: err.status });
+      } else {
+        logger.error('Auth form submit failed', err);
+      }
       const errorMessage = err instanceof Error ? err.message : 'Erreur inconnue';
       // The 'Email not confirmed' path re-throws with that literal string
       // (line 125). All other errors come pre-translated from /api/login or
@@ -211,7 +218,7 @@ export function useAuthForm(mode: AuthMode) {
       });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || tErr('resendGeneric'));
+        throw erreurDeReponse(data.error || tErr('resendGeneric'), response.status);
       }
       // Start 60s cooldown
       setResendCooldown(60);
@@ -226,7 +233,11 @@ export function useAuthForm(mode: AuthMode) {
         });
       }, 1000);
     } catch (err) {
-      logger.error('Failed to resend confirmation', err);
+      if (err instanceof RefusAttendu) {
+        logger.info('Resend confirmation refused', { status: err.status });
+      } else {
+        logger.error('Failed to resend confirmation', err);
+      }
     } finally {
       setResending(false);
     }

@@ -11,7 +11,11 @@ import { redirectToLoginAfterAccountDeletion } from '@/lib/auth/redirect-to-main
 import { adminResetLimiter } from '@/lib/rate-limit';
 import { CACHE_TAG_TENANT_DOMAIN, tenantConfigTag } from '@/lib/cache-tags';
 import { accountDeletionSchema } from '@/lib/validations/account-deletion.schema';
-import { createAccountDeletionService } from '@/services/account-deletion.service';
+import {
+  accountDeletionErrorCode,
+  createAccountDeletionService,
+  type AccountDeletionErrorCode,
+} from '@/services/account-deletion.service';
 import { ServiceError } from '@/services/errors';
 import { logger } from '@/lib/logger';
 
@@ -32,20 +36,8 @@ import { logger } from '@/lib/logger';
  * interne ne sort.
  */
 
-type AccountDeletionErrorCode =
-  'rateLimited' | 'invalid' | 'mismatch' | 'forbidden' | 'ownerMustClose' | 'failed';
-
 /** En cas de succes, l'action ne rend rien: elle redirige vers /login?deleted=true. */
 type AccountDeletionResult = { success: false; error: AccountDeletionErrorCode };
-
-function codeFor(err: unknown): AccountDeletionErrorCode {
-  if (err instanceof ServiceError) {
-    if (err.code === 'VALIDATION') return 'mismatch';
-    if (err.code === 'CONFLICT') return 'ownerMustClose';
-    if (err.code === 'UNAUTHORIZED' || err.code === 'NOT_FOUND') return 'forbidden';
-  }
-  return 'failed';
-}
 
 async function run(input: unknown, kind: 'owner' | 'staff'): Promise<AccountDeletionResult> {
   const parsed = accountDeletionSchema.safeParse(input);
@@ -74,6 +66,7 @@ async function run(input: unknown, kind: 'owner' | 'staff'): Promise<AccountDele
         userId: user.id,
         tenantSlug: slug,
         confirmation: parsed.data.confirmation,
+        channel: 'web',
       });
       // Le restaurant disparait des caches de resolution: les autres membres
       // encore connectes sont renvoyes a la connexion.
@@ -83,13 +76,14 @@ async function run(input: unknown, kind: 'owner' | 'staff'): Promise<AccountDele
       await service.deleteStaffAccount({
         userId: user.id,
         confirmation: parsed.data.confirmation,
+        channel: 'web',
       });
     }
   } catch (err) {
     if (!(err instanceof ServiceError)) {
       logger.error('Suppression de compte: erreur inattendue', err, { userId: user.id, kind });
     }
-    return { success: false, error: codeFor(err) };
+    return { success: false, error: accountDeletionErrorCode(err) };
   }
 
   // Deconnexion de CET appareil. Un compte efface ne peut deja plus se

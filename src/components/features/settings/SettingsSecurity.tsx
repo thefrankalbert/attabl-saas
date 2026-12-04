@@ -135,6 +135,19 @@ export default function SettingsSecurity({
               }
             />
           </SecurityRow>
+          {/* S2: une commande sans table (a emporter) attend un serveur par defaut */}
+          <SecurityRow
+            title={t('takeawayDirectToggle')}
+            description={t('takeawayDirectToggleDesc')}
+          >
+            <Switch
+              aria-label={t('takeawayDirectToggle')}
+              checked={watch('takeawayOrdersDirectToKitchen') === true}
+              onCheckedChange={(on) =>
+                setValue('takeawayOrdersDirectToKitchen', on, { shouldDirty: true })
+              }
+            />
+          </SecurityRow>
         </SecuritySection>
 
         <SecurityAccountSection />

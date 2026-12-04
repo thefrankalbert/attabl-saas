@@ -171,6 +171,8 @@ export async function POST(request: Request) {
         .eq('user_id', user.id)
         .eq('tenant_id', tenant.id)
         .eq('is_active', true)
+        // S11 (audit securite 2026-12-04): un membre retire n'est plus membre.
+        .is('deleted_at', null)
         .maybeSingle();
       if (!adminUser) return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
       tenantId = tenant.id;
@@ -180,6 +182,7 @@ export async function POST(request: Request) {
         .select('tenant_id')
         .eq('user_id', user.id)
         .eq('is_active', true)
+        .is('deleted_at', null)
         .limit(2);
       if (memberships?.length === 1) {
         tenantId = memberships[0].tenant_id;

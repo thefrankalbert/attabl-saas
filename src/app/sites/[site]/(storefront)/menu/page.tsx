@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { NextIntlClientProvider } from 'next-intl';
@@ -7,6 +6,7 @@ import ClientMenuDetailPage from '@/components/tenant/ClientMenuDetailPage';
 import { getCachedTenant, getCachedMenuData, getTableOccupied, toPublicTenant } from '@/lib/cache';
 import { keepKnownTable, resolveTableParam } from '@/lib/qr/table-param';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export const revalidate = 30;
 
@@ -59,9 +59,7 @@ export default async function MenuDetailPage({
   const initialSection = resolvedSearchParams.section || undefined;
   const initialItemId = resolvedSearchParams.item || undefined;
   const messages = await getStorefrontMessages();
-
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   if (!tenantSlug) {
     return notFound();

@@ -194,8 +194,17 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   // la RLS ne leve aucune erreur).
   // `resolveAdminPermission` ne retient que les membres VIVANTS (actifs, non
   // retires) du restaurant, ou un super-administrateur de la plateforme.
+  // Postes de l'auteur par restaurant, pour le journal : ecrit par service_role,
+  // le declencheur d'auteur ne remplit plus user_role (C1).
+  const postesByTenant = new Map<string, string>();
   for (const tid of tenantIds) {
-    const { allowed } = await resolveAdminPermission(supabase, user.id, tid, 'orders.cancel');
+    const { allowed, postes } = await resolveAdminPermission(
+      supabase,
+      user.id,
+      tid,
+      'orders.cancel',
+    );
+    if (postes) postesByTenant.set(tid, postes.join('+'));
     if (!allowed) {
       const t = await getTranslations('orders');
       return { error: t('deleteNeedsCancelFull') };
@@ -290,10 +299,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   for (const tid of tenantIds) {
     const ordersForTenant = deletedOrders.filter((o) => o.tenant_id === tid);
     if (ordersForTenant.length === 0) continue;
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId: tid,
       userId: user.id,
       userEmail: user.email ?? undefined,
+      userRole: postesByTenant.get(tid),
     });
     audit.log({
       action: 'delete',
@@ -1035,7 +1045,7 @@ export async function actionCompOrder(
   }
 
   try {
-    const { supabase, user, levels } = await getAuthenticatedUserForTenant(
+    const { supabase, user, levels, postes } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       DISCOUNT_REQ,
     );
@@ -1055,10 +1065,11 @@ export async function actionCompOrder(
 
     // Audit only a real comp transition (skip idempotent replays).
     if (result.comped) {
-      createAuditService(supabase, {
+      createAuditService(createAdminClient(), {
         tenantId: parsed.data.tenantId,
         userId: user.id,
         userEmail: user.email ?? undefined,
+        userRole: postes.join('+'),
       }).log({
         action: 'update',
         entityType: 'order',

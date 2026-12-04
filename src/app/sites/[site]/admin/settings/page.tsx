@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import { SettingsForm } from '@/components/admin/settings/SettingsForm';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -15,6 +14,7 @@ import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { parseReminderSettings } from '@/lib/validations/reminders.schema';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navSettings');
@@ -31,8 +31,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   await requireAdminPermission(site, 'settings.edit');
   const sp = await searchParams;
   const initialTab = parseSettingsTab(sp.tab);
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 
@@ -64,7 +63,9 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   // stored ones at the next save.
   const { data: detailsRow, error: detailsError } = await supabase
     .from('tenants')
-    .select('establishment_details, service_day_start_hour, qr_orders_require_validation')
+    .select(
+      'establishment_details, service_day_start_hour, qr_orders_require_validation, takeaway_orders_direct_to_kitchen',
+    )
     .eq('id', tenant.id)
     .maybeSingle();
   if (detailsError) {
@@ -128,6 +129,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
           idle_timeout_minutes: tenant.idle_timeout_minutes,
           screen_lock_mode: tenant.screen_lock_mode,
           qr_orders_require_validation: detailsRow?.qr_orders_require_validation === true,
+          takeaway_orders_direct_to_kitchen: detailsRow?.takeaway_orders_direct_to_kitchen === true,
           has_orders: hasOrders,
           opening_hours: tenant.opening_hours,
         }}

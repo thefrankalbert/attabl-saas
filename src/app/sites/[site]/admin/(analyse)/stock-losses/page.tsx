@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import LossesReportClient from '@/components/admin/LossesReportClient';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
@@ -11,6 +10,7 @@ import { createInventoryService } from '@/services/inventory.service';
 import { logger } from '@/lib/logger';
 import type { LossByReason } from '@/types/inventory.types';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navStockLosses');
@@ -21,8 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function StockLossesPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   await requireAdminPermission(site, 'inventory.view');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

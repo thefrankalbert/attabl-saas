@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import OrdersClient from '@/components/admin/OrdersClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
@@ -16,6 +15,7 @@ import {
 } from '@/lib/pagination';
 import type { Order, ItemStatus, Course } from '@/types/admin.types';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navOrders');
@@ -37,8 +37,7 @@ export default async function OrdersPage({
   // porte donc sa propre garde, comme toutes les autres pages admin.
   const { levels } = await requireAdminPermission(site, ORDERS_VIEW);
   const sp = await searchParams;
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

@@ -65,11 +65,21 @@
 -- l'ancien instantane puis la migration, et en comparant le pg_dump au
 -- chargement de CE fichier: aucune difference. 64 tables.
 --
+-- 2026-12-04 : migrations de l'audit Atfood (20261204170000 a 20261204170200,
+-- arrivees sur main) et de l'audit de securite (PR #538 : 20261204180000,
+-- 20261204181000 a 20261204181400). Methode: base locale jetable chargee avec
+-- l'ancien instantane (marqueur 20261204160000) puis ces migrations, pg_dump 17
+-- des schemas public et private; ce fichier recharge seul donne un pg_dump
+-- identique (aucune difference). Les annexes auth.users, realtime.messages et
+-- storage sont conservees; l'annexe storage porte les politiques qr-designs
+-- de 20261204181400. ATTENTION: cet instantane decrit la base APRES ces
+-- migrations, pas la production tant qu'elles n'y sont pas appliquees.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261204160000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261204181400
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -119,6 +129,23 @@ ALTER SCHEMA "public" OWNER TO "pg_database_owner";
 
 COMMENT ON SCHEMA "public" IS 'standard public schema';
 
+
+--
+-- Name: account_deletion_log_ajout_seul(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."account_deletion_log_ajout_seul"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'account_deletion_log est en ajout seul (% refuse)', TG_OP
+    USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+
+
+ALTER FUNCTION "private"."account_deletion_log_ajout_seul"() OWNER TO "postgres";
 
 --
 -- Name: codes_droits(); Type: FUNCTION; Schema: private; Owner: postgres
@@ -2229,6 +2256,11 @@ BEGIN
   IF v_blocking_tenant IS NOT NULL THEN
     RETURN 'sole_owner:' || v_blocking_tenant;
   END IF;
+
+  -- Trace before anything is deleted (audit Q12). Same transaction: if the
+  -- deletion rolls back, so does the trace.
+  INSERT INTO account_deletion_log (user_id, role, tenant_id, channel)
+  VALUES (v_uid, 'staff', NULL, 'ios');
 
   -- Leave every restaurant the way the web removes a member (delete_admin_user_atomic, else-branch).
   FOR m IN SELECT id, tenant_id FROM admin_users WHERE user_id = v_uid LOOP
@@ -7872,6 +7904,31 @@ SET default_tablespace = '';
 SET default_table_access_method = "heap";
 
 --
+-- Name: account_deletion_log; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."account_deletion_log" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "role" "text" NOT NULL,
+    "tenant_id" "uuid",
+    "channel" "text" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "account_deletion_log_channel_check" CHECK (("channel" = ANY (ARRAY['web'::"text", 'ios'::"text"]))),
+    CONSTRAINT "account_deletion_log_role_check" CHECK (("role" = ANY (ARRAY['owner'::"text", 'staff'::"text"])))
+);
+
+
+ALTER TABLE "public"."account_deletion_log" OWNER TO "postgres";
+
+--
+-- Name: TABLE "account_deletion_log"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE "public"."account_deletion_log" IS 'Trace des suppressions de compte (audit Q12), une ligne avant chaque suppression. Ajout seul, lecture plateforme.';
+
+
+--
 -- Name: account_deletion_requests; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -8631,6 +8688,28 @@ COMMENT ON COLUMN "public"."menus"."is_transversal_menu" IS 'When TRUE, this men
 
 
 --
+-- Name: mobile_app_config; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."mobile_app_config" (
+    "platform" "text" NOT NULL,
+    "min_version" "text" NOT NULL,
+    "store_url" "text",
+    "updated_at" timestamp with time zone DEFAULT "now"(),
+    CONSTRAINT "mobile_app_config_platform_check" CHECK (("platform" = 'ios'::"text"))
+);
+
+
+ALTER TABLE "public"."mobile_app_config" OWNER TO "postgres";
+
+--
+-- Name: TABLE "mobile_app_config"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE "public"."mobile_app_config" IS 'Garde de version de l''application mobile, lue au lancement (anon). Ecriture: service_role.';
+
+
+--
 -- Name: newsletter_subscriber; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -9303,6 +9382,7 @@ CREATE TABLE "public"."tenants" (
     "service_day_start_hour" smallint DEFAULT 6 NOT NULL,
     "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
     "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
+    "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
     CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
     CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
     CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
@@ -9364,6 +9444,13 @@ COMMENT ON COLUMN "public"."tenants"."freeze_reason" IS 'Cause du gel: dispute, 
 --
 
 COMMENT ON COLUMN "public"."tenants"."refund_frozen_at" IS 'Date du gel pour remboursement. Une facture payee avant cette date ne leve pas le gel.';
+
+
+--
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Audit S2: false = une commande sans table prouvee (a emporter, livraison, chambre) attend la validation d''un serveur.';
 
 
 --
@@ -9475,6 +9562,14 @@ CREATE TABLE "public"."zones" (
 
 
 ALTER TABLE "public"."zones" OWNER TO "postgres";
+
+--
+-- Name: account_deletion_log account_deletion_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."account_deletion_log"
+    ADD CONSTRAINT "account_deletion_log_pkey" PRIMARY KEY ("id");
+
 
 --
 -- Name: account_deletion_requests account_deletion_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
@@ -9706,6 +9801,14 @@ ALTER TABLE ONLY "public"."menus"
 
 ALTER TABLE ONLY "public"."menus"
     ADD CONSTRAINT "menus_tenant_id_slug_key" UNIQUE ("tenant_id", "slug");
+
+
+--
+-- Name: mobile_app_config mobile_app_config_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."mobile_app_config"
+    ADD CONSTRAINT "mobile_app_config_pkey" PRIMARY KEY ("platform");
 
 
 --
@@ -10159,6 +10262,13 @@ CREATE UNIQUE INDEX "admin_users_un_proprietaire" ON "public"."admin_users" USIN
 --
 
 CREATE UNIQUE INDEX "adresses_email_bloquees_email_hash_key" ON "public"."adresses_email_bloquees" USING "btree" ("email_hash");
+
+
+--
+-- Name: idx_account_deletion_log_user_id; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_account_deletion_log_user_id" ON "public"."account_deletion_log" USING "btree" ("user_id");
 
 
 --
@@ -11524,6 +11634,20 @@ CREATE TRIGGER "aa_admin_users_sync_postes" BEFORE INSERT OR UPDATE ON "public".
 --
 
 CREATE TRIGGER "aa_invitations_sync_postes" BEFORE INSERT OR UPDATE ON "public"."invitations" FOR EACH ROW EXECUTE FUNCTION "private"."sync_postes_invitations"();
+
+
+--
+-- Name: account_deletion_log account_deletion_log_ajout_seul; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "account_deletion_log_ajout_seul" BEFORE DELETE OR UPDATE ON "public"."account_deletion_log" FOR EACH ROW EXECUTE FUNCTION "private"."account_deletion_log_ajout_seul"();
+
+
+--
+-- Name: account_deletion_log account_deletion_log_sans_vidage; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "account_deletion_log_sans_vidage" BEFORE TRUNCATE ON "public"."account_deletion_log" FOR EACH STATEMENT EXECUTE FUNCTION "private"."account_deletion_log_ajout_seul"();
 
 
 --
@@ -13012,13 +13136,6 @@ ALTER TABLE ONLY "public"."zones"
 
 
 --
--- Name: audit_log Admins can insert audit logs; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Admins can insert audit logs" ON "public"."audit_log" FOR INSERT WITH CHECK ((("tenant_id" = ANY ("public"."get_my_tenant_ids_array"())) AND (("user_id" IS NULL) OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: audit_log Admins can read audit logs; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13081,10 +13198,17 @@ CREATE POLICY "Admins can view own tenant orders" ON "public"."orders" FOR SELEC
 
 
 --
--- Name: dish_photo_drafts Admins manage own tenant drafts; Type: POLICY; Schema: public; Owner: postgres
+-- Name: dish_photo_drafts Admins create own drafts; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Admins manage own tenant drafts" ON "public"."dish_photo_drafts" USING ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text")) WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text"));
+CREATE POLICY "Admins create own drafts" ON "public"."dish_photo_drafts" FOR INSERT TO "authenticated" WITH CHECK (("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text") AND ("created_by" = ( SELECT "auth"."uid"() AS "uid"))));
+
+
+--
+-- Name: dish_photo_drafts Admins delete own tenant drafts; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Admins delete own tenant drafts" ON "public"."dish_photo_drafts" FOR DELETE TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text"));
 
 
 --
@@ -13103,6 +13227,20 @@ CREATE POLICY "Admins read own credits" ON "public"."ai_photo_credits" FOR SELEC
 CREATE POLICY "Admins read own ledger" ON "public"."ai_credits_ledger" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
    FROM "public"."admin_users"
   WHERE (("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("admin_users"."is_active" = true)))));
+
+
+--
+-- Name: dish_photo_drafts Admins read own tenant drafts; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Admins read own tenant drafts" ON "public"."dish_photo_drafts" FOR SELECT TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text"));
+
+
+--
+-- Name: dish_photo_drafts Admins update own tenant drafts; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Admins update own tenant drafts" ON "public"."dish_photo_drafts" FOR UPDATE TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text")) WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'menu.edit'::"text"));
 
 
 --
@@ -13450,6 +13588,13 @@ CREATE POLICY "Item modifiers viewable by anon for available items" ON "public".
 CREATE POLICY "Item options viewable by anon for available items" ON "public"."item_options" FOR SELECT TO "anon", "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."menu_items" "mi"
   WHERE (("mi"."id" = "item_options"."menu_item_id") AND ("mi"."tenant_id" = "item_options"."tenant_id") AND ("mi"."is_available" = true) AND ("mi"."deleted_at" IS NULL)))));
+
+
+--
+-- Name: mobile_app_config Lecture publique de la configuration mobile; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Lecture publique de la configuration mobile" ON "public"."mobile_app_config" FOR SELECT TO "anon", "authenticated" USING (true);
 
 
 --
@@ -13818,6 +13963,13 @@ CREATE POLICY "Order managers can update own tenant orders" ON "public"."orders"
 
 
 --
+-- Name: account_deletion_log Plateforme lit la trace des suppressions; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Plateforme lit la trace des suppressions" ON "public"."account_deletion_log" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+
+--
 -- Name: admin_users Platform-removed admin rows are frozen for tenants; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13831,13 +13983,6 @@ CREATE POLICY "Platform-removed admin rows are frozen for tenants" ON "public"."
 CREATE POLICY "Price variants viewable by anon for available items" ON "public"."item_price_variants" FOR SELECT TO "anon", "authenticated" USING ((EXISTS ( SELECT 1
    FROM "public"."menu_items" "mi"
   WHERE (("mi"."id" = "item_price_variants"."menu_item_id") AND ("mi"."tenant_id" = "item_price_variants"."tenant_id") AND ("mi"."is_available" = true) AND ("mi"."deleted_at" IS NULL)))));
-
-
---
--- Name: tenants Public can read active tenants; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Public can read active tenants" ON "public"."tenants" FOR SELECT TO "anon" USING (("is_active" = true));
 
 
 --
@@ -13897,6 +14042,13 @@ CREATE POLICY "Settings managers can delete own tenant venues" ON "public"."venu
 
 
 --
+-- Name: onboarding_progress Settings managers can insert onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can insert onboarding_progress" ON "public"."onboarding_progress" FOR INSERT TO "authenticated" WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
 -- Name: qr_designs Settings managers can insert own tenant qr designs; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13922,6 +14074,13 @@ CREATE POLICY "Settings managers can insert own tenant supports" ON "public"."te
 --
 
 CREATE POLICY "Settings managers can insert own tenant venues" ON "public"."venues" FOR INSERT WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
+-- Name: onboarding_progress Settings managers can update onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can update onboarding_progress" ON "public"."onboarding_progress" FOR UPDATE TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text")) WITH CHECK ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
 
 
 --
@@ -13960,6 +14119,13 @@ CREATE POLICY "Settings managers can update own tenant venues" ON "public"."venu
 
 
 --
+-- Name: onboarding_progress Settings managers can view onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Settings managers can view onboarding_progress" ON "public"."onboarding_progress" FOR SELECT TO "authenticated" USING ("public"."has_tenant_write_permission"("tenant_id", 'settings.edit'::"text"));
+
+
+--
 -- Name: platform_settings Super admin: ajout des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -13978,13 +14144,6 @@ CREATE POLICY "Super admin: modification des reglages plateforme" ON "public"."p
 --
 
 CREATE POLICY "Super admin: suppression des reglages plateforme" ON "public"."platform_settings" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
-
-
---
--- Name: user_sessions Tenant admins can view tenant sessions; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Tenant admins can view tenant sessions" ON "public"."user_sessions" FOR SELECT USING (("tenant_id" IN ( SELECT "public"."get_my_tenant_ids"() AS "get_my_tenant_ids")));
 
 
 --
@@ -14018,15 +14177,6 @@ CREATE POLICY "Un membre gere ses abonnements push de son restaurant" ON "public
 
 
 --
--- Name: onboarding_progress Users can insert own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can insert own onboarding_progress" ON "public"."onboarding_progress" FOR INSERT WITH CHECK (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: user_preferences Users can insert own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -14045,32 +14195,12 @@ CREATE POLICY "Users can insert own sessions" ON "public"."user_sessions" FOR IN
 
 
 --
--- Name: onboarding_progress Users can update own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can update own onboarding_progress" ON "public"."onboarding_progress" FOR UPDATE USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
 -- Name: user_preferences Users can update own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
 CREATE POLICY "Users can update own preferences" ON "public"."user_preferences" FOR UPDATE USING (("user_id" IN ( SELECT "admin_users"."id"
    FROM "public"."admin_users"
   WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
-
-
---
--- Name: onboarding_progress Users can view own onboarding_progress; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "Users can view own onboarding_progress" ON "public"."onboarding_progress" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
    FROM "public"."admin_users"
   WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
 
@@ -14101,6 +14231,12 @@ CREATE POLICY "Users can view own sessions" ON "public"."user_sessions" FOR SELE
 
 CREATE POLICY "Venues are publicly readable" ON "public"."venues" FOR SELECT USING (("is_active" = true));
 
+
+--
+-- Name: account_deletion_log; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."account_deletion_log" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: account_deletion_requests; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -14284,6 +14420,12 @@ ALTER TABLE "public"."menu_items" ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE "public"."menus" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: mobile_app_config; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."mobile_app_config" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: newsletter_subscriber; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -14818,6 +14960,13 @@ GRANT USAGE ON SCHEMA "public" TO "postgres";
 GRANT USAGE ON SCHEMA "public" TO "anon";
 GRANT USAGE ON SCHEMA "public" TO "authenticated";
 GRANT USAGE ON SCHEMA "public" TO "service_role";
+
+
+--
+-- Name: FUNCTION "account_deletion_log_ajout_seul"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."account_deletion_log_ajout_seul"() FROM PUBLIC;
 
 
 --
@@ -16517,6 +16666,14 @@ GRANT ALL ON FUNCTION "public"."verify_stock_ledger"("p_tenant_id" "uuid") TO "s
 
 
 --
+-- Name: TABLE "account_deletion_log"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT ON TABLE "public"."account_deletion_log" TO "authenticated";
+GRANT SELECT,INSERT ON TABLE "public"."account_deletion_log" TO "service_role";
+
+
+--
 -- Name: TABLE "account_deletion_requests"; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -16621,7 +16778,7 @@ GRANT ALL ON TABLE "public"."announcements" TO "service_role";
 --
 
 GRANT SELECT,MAINTAIN ON TABLE "public"."audit_log" TO "anon";
-GRANT ALL ON TABLE "public"."audit_log" TO "authenticated";
+GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_log" TO "service_role";
 
 
@@ -16663,8 +16820,57 @@ GRANT ALL ON TABLE "public"."cron_heartbeats" TO "service_role";
 --
 
 GRANT SELECT,MAINTAIN ON TABLE "public"."dish_photo_drafts" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN ON TABLE "public"."dish_photo_drafts" TO "authenticated";
 GRANT ALL ON TABLE "public"."dish_photo_drafts" TO "service_role";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."storage_path"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("storage_path") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."public_url"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("public_url") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."device_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("device_id") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."exif_taken_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("exif_taken_at") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."attached_menu_item_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("attached_menu_item_id") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."status"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("status") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+
+
+--
+-- Name: COLUMN "dish_photo_drafts"."updated_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("updated_at") ON TABLE "public"."dish_photo_drafts" TO "authenticated";
 
 
 --
@@ -17144,9 +17350,212 @@ GRANT UPDATE("served_at") ON TABLE "public"."kitchen_orders" TO "authenticated";
 -- Name: TABLE "menu_items"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."menu_items" TO "anon";
+GRANT MAINTAIN ON TABLE "public"."menu_items" TO "anon";
 GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."menu_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."menu_items" TO "service_role";
+
+
+--
+-- Name: COLUMN "menu_items"."id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("id") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."tenant_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("tenant_id") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."category_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("category_id") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."name"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("name") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."name_en"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("name_en") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."description"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("description") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."description_en"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("description_en") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."price"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("price") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."image_url"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("image_url") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."is_available"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("is_available") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."is_featured"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("is_featured") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."created_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("created_at") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."updated_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("updated_at") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."prices"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("prices") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."allergens"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("allergens") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."calories"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("calories") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."image_uploaded_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("image_uploaded_at") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."image_source"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("image_source") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."image_ai_processed"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("image_ai_processed") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."deleted_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("deleted_at") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."rating"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("rating") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."rating_count"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("rating_count") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."is_vegetarian"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("is_vegetarian") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."is_spicy"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("is_spicy") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."favorite_count"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("favorite_count") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."options_title_fr"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("options_title_fr") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."options_title_en"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("options_title_en") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."images"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("images") ON TABLE "public"."menu_items" TO "anon";
+
+
+--
+-- Name: COLUMN "menu_items"."masque_par_stock"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("masque_par_stock") ON TABLE "public"."menu_items" TO "anon";
 
 
 --
@@ -17156,6 +17565,15 @@ GRANT ALL ON TABLE "public"."menu_items" TO "service_role";
 GRANT SELECT,MAINTAIN ON TABLE "public"."menus" TO "anon";
 GRANT ALL ON TABLE "public"."menus" TO "authenticated";
 GRANT ALL ON TABLE "public"."menus" TO "service_role";
+
+
+--
+-- Name: TABLE "mobile_app_config"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON TABLE "public"."mobile_app_config" TO "service_role";
+GRANT SELECT ON TABLE "public"."mobile_app_config" TO "anon";
+GRANT SELECT ON TABLE "public"."mobile_app_config" TO "authenticated";
 
 
 --
@@ -17869,6 +18287,13 @@ GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenti
 
 
 --
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct_to_kitchen") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
 -- Name: TABLE "user_preferences"; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -17993,6 +18418,104 @@ CREATE TRIGGER tg_owner_trial_ledger_confirm_upd AFTER UPDATE OF email_confirmed
 --
 
 CREATE POLICY "cuisine_ecoute_son_restaurant" ON "realtime"."messages" FOR SELECT TO "authenticated" USING ((("extension" = 'broadcast'::"text") AND ("topic" = ( SELECT "realtime"."topic"() AS "topic")) AND (( SELECT "realtime"."topic"() AS "topic") IN ( SELECT ('kitchen:'::"text" || ("t"."t")::"text") FROM UNNEST(( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")) "t"("t")))));
+
+
+--
+-- Annexe : politiques du stockage (schema storage, table storage.objects).
+--
+-- Audit securite du 2026-12-04, point V3. pg_dump --schema public --schema
+-- private ne les emporte pas. Definitions relues en production (pg_policies,
+-- session en lecture seule, search_path vide pour des noms qualifies) le
+-- 2026-12-04 : 11 politiques, toutes pour le role authenticated ; aucune pour
+-- anon (les cinq espaces logos, menu-items, qr-designs, tenant-sounds, images
+-- sont publics et servis par leur adresse). RLS active sur storage.objects.
+-- Les trois politiques "QR designs" ci-dessous sont celles que pose la
+-- migration 20261204181400 (droit settings.edit), reprise dans cet instantane.
+--
+-- Le banc de test et la CI n'ont pas de schema storage : bloc garde par son
+-- existence, sans effet la-bas.
+--
+
+DO $annexe_storage$
+BEGIN
+  IF to_regclass('storage.objects') IS NULL THEN
+    RETURN;
+  END IF;
+  EXECUTE $p$CREATE POLICY "Tenants can delete QR designs" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can delete own menu photos" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can delete sounds" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can read own menu photos" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'menu-items'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.t)::text AS t
+   FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can read own sounds" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.t)::text AS t
+   FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update QR designs" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update own menu photos" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update sounds" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload QR designs" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'qr-designs'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload menu photos" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload sounds" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+END
+$annexe_storage$;
+
+--
+-- Annexe : ligne initiale de public.mobile_app_config (20261204170000).
+-- pg_dump --schema-only n'emporte pas les donnees ; la garde de version de
+-- l'application mobile lit cette ligne (anon) et le test pgTAP
+-- atfood_config_et_trace_suppression l'attend. Meme instruction que la
+-- migration, sans effet si la ligne existe deja.
+--
+
+INSERT INTO "public"."mobile_app_config" ("platform", "min_version", "store_url")
+VALUES ('ios', '1.0.0', NULL)
+ON CONFLICT ("platform") DO NOTHING;
 
 --
 -- PostgreSQL database dump complete

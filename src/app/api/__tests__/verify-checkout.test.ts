@@ -80,19 +80,35 @@ async function jsonBody(response: Response): Promise<Record<string, unknown>> {
  */
 function configureMockSupabase(
   tableResponses: Record<string, { data: unknown; error: unknown }>,
+  memberRow?: Record<string, unknown>,
 ): void {
   mockFrom.mockImplementation((table: string) => {
     const response = tableResponses[table] ?? { data: null, error: { message: 'no mock' } };
-    return {
-      select: vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            single: vi.fn().mockResolvedValue(response),
-          }),
-          single: vi.fn().mockResolvedValue(response),
-        }),
-      }),
+    const filters: Array<[string, unknown]> = [];
+    // S11: une ligne admin_users simulee ne sort que si TOUS les filtres de la
+    // requete la retiennent, comme en base. Sans ligne, la reponse fixe sert.
+    const resolve = async () => {
+      if (table === 'admin_users' && memberRow) {
+        const retenue = filters.every(([col, val]) => memberRow[col] === val);
+        return retenue
+          ? { data: { tenant_id: memberRow.tenant_id }, error: null }
+          : { data: null, error: null };
+      }
+      return response;
     };
+    const qb: Record<string, unknown> = {};
+    qb.select = vi.fn(() => qb);
+    qb.eq = vi.fn((col: string, val: unknown) => {
+      filters.push([col, val]);
+      return qb;
+    });
+    qb.is = vi.fn((col: string, val: unknown) => {
+      filters.push([col, val]);
+      return qb;
+    });
+    qb.single = vi.fn(resolve);
+    qb.maybeSingle = vi.fn(resolve);
+    return qb;
   });
 }
 
@@ -229,5 +245,44 @@ describe('GET /api/verify-checkout', () => {
       slug: 'mon-restaurant',
       status: 'paid',
     });
+  });
+
+  it('S11: un membre DESACTIVE du restaurant est refuse', async () => {
+    mockSessionRetrieve.mockResolvedValue({
+      metadata: { tenant_id: 'tenant-abc' },
+      payment_status: 'paid',
+    });
+    configureMockSupabase(
+      { tenants: { data: { slug: 'mon-restaurant' }, error: null } },
+      { user_id: 'user-123', tenant_id: 'tenant-abc', is_active: false, deleted_at: null },
+    );
+    const response = await GET(makeRequest('cs_test_desactive'));
+    expect(response.status).toBe(403);
+  });
+
+  it('S11: un membre RETIRE du restaurant est refuse', async () => {
+    mockSessionRetrieve.mockResolvedValue({
+      metadata: { tenant_id: 'tenant-abc' },
+      payment_status: 'paid',
+    });
+    configureMockSupabase(
+      { tenants: { data: { slug: 'mon-restaurant' }, error: null } },
+      { user_id: 'user-123', tenant_id: 'tenant-abc', is_active: true, deleted_at: '2026-12-01' },
+    );
+    const response = await GET(makeRequest('cs_test_retire'));
+    expect(response.status).toBe(403);
+  });
+
+  it('S11 temoin: un membre vivant passe', async () => {
+    mockSessionRetrieve.mockResolvedValue({
+      metadata: { tenant_id: 'tenant-abc' },
+      payment_status: 'paid',
+    });
+    configureMockSupabase(
+      { tenants: { data: { slug: 'mon-restaurant' }, error: null } },
+      { user_id: 'user-123', tenant_id: 'tenant-abc', is_active: true, deleted_at: null },
+    );
+    const response = await GET(makeRequest('cs_test_vivant'));
+    expect(response.status).toBe(200);
   });
 });

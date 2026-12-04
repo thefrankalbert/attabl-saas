@@ -42,7 +42,28 @@ async function sonderRedis(): Promise<boolean> {
   }
 }
 
+// S10 (audit securite 2026-12-04): la sonde de la base etait lancee a CHAQUE
+// appel, sur un point public et sans limiteur: une rafale consommait des
+// connexions a la base. Son resultat est garde 10 s par instance, et les appels
+// simultanes partagent la meme sonde. La sonde Sentry (toutes les 5 min) voit
+// donc toujours un resultat de moins de 10 s.
+const DUREE_CACHE_BASE_MS = 10_000;
+let derniereBase: { ok: boolean; a: number } | null = null;
+let baseEnCours: Promise<boolean> | null = null;
+
 async function baseRepond(): Promise<boolean> {
+  if (derniereBase && Date.now() - derniereBase.a < DUREE_CACHE_BASE_MS) return derniereBase.ok;
+  if (!baseEnCours) {
+    baseEnCours = sonderBase().then((ok) => {
+      derniereBase = { ok, a: Date.now() };
+      baseEnCours = null;
+      return ok;
+    });
+  }
+  return baseEnCours;
+}
+
+async function sonderBase(): Promise<boolean> {
   try {
     const supabase = await createClient();
     const { error } = await supabase

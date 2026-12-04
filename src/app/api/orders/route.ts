@@ -8,6 +8,7 @@ import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import {
   orderLimiter,
   orderIpLimiter,
+  unprovenOrderIpLimiter,
   untrustedOrderLimiter,
   couponClaimLimiter,
   couponClaimIpLimiter,
@@ -210,7 +211,27 @@ export async function POST(request: Request) {
       );
     }
     // D5: reglage du restaurant "les commandes QR attendent un serveur".
-    const awaitingValidation = tenant.qr_orders_require_validation === true;
+    // S2 (audit securite 2026-12-04): seule une table prouvee par son QR signe
+    // atteste la presence (orderTable n'est defini que dans ce cas). Une
+    // commande sans table prouvee (a emporter, livraison, chambre) partait
+    // directement en cuisine pour n'importe quel restaurant, depuis n'importe
+    // ou: elle attend desormais un serveur, sauf si le restaurant a choisi
+    // "Envoyer directement en cuisine les commandes a emporter".
+    const presenceProven = !!orderTable;
+    // C2 (contre-audit 2026-12-04): sans table prouvee, plafond par adresse
+    // plus bas (10 par minute et par restaurant au lieu de 30).
+    if (!presenceProven) {
+      const { success: unprovenAllowed } = await unprovenOrderIpLimiter.check(identifier);
+      if (!unprovenAllowed) {
+        return NextResponse.json(
+          { error: t('rateLimited') },
+          { status: 429, headers: { 'Retry-After': '60' } },
+        );
+      }
+    }
+    const awaitingValidation =
+      tenant.qr_orders_require_validation === true ||
+      (!presenceProven && tenant.takeaway_orders_direct_to_kitchen !== true);
 
     const { validatedTotal, verifiedPrices, verifiedLabels, categoryIds, itemCategoryMap } =
       await orderService.validateOrderItems(tenantId, items);
@@ -411,6 +432,7 @@ export async function POST(request: Request) {
       tableNumber: orderTable,
       itemsCount: items.length,
       orderId: result.orderId,
+      awaitingValidation,
     });
 
     // 10. Behavioral email triggers.

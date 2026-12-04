@@ -50,15 +50,20 @@ interface AccountDeletionDeps {
   stripe: StripeSubscriptionApi;
 }
 
+/** Canal de la demande, ecrit dans la trace: l'action web ou l'application iOS. */
+export type AccountDeletionChannel = 'web' | 'ios';
+
 interface CloseRestaurantInput {
   userId: string;
   tenantSlug: string;
   confirmation: string;
+  channel: AccountDeletionChannel;
 }
 
 interface DeleteStaffAccountInput {
   userId: string;
   confirmation: string;
+  channel: AccountDeletionChannel;
 }
 
 interface TenantRow {
@@ -111,6 +116,20 @@ function isPlatformAccount(rows: { is_super_admin: boolean | null; role: string 
   return rows.some((r) => r.is_super_admin === true || r.role === 'super_admin');
 }
 
+/** Codes rendus au client (action web et route mobile): aucun detail interne. */
+export type AccountDeletionErrorCode =
+  'rateLimited' | 'invalid' | 'mismatch' | 'forbidden' | 'ownerMustClose' | 'failed';
+
+/** Traduit une erreur du service en code client. */
+export function accountDeletionErrorCode(err: unknown): AccountDeletionErrorCode {
+  if (err instanceof ServiceError) {
+    if (err.code === 'VALIDATION') return 'mismatch';
+    if (err.code === 'CONFLICT') return 'ownerMustClose';
+    if (err.code === 'UNAUTHORIZED' || err.code === 'NOT_FOUND') return 'forbidden';
+  }
+  return 'failed';
+}
+
 export function createAccountDeletionService({ admin, stripe }: AccountDeletionDeps) {
   async function lireRestaurant(tenantSlug: string): Promise<TenantRow> {
     // `deleted_at` n'est PAS filtre: un restaurant deja ferme doit etre trouve
@@ -135,6 +154,35 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       .eq('user_id', userId);
     if (error) throw new ServiceError('Lecture du compte impossible', 'INTERNAL', error);
     return (data ?? []) as unknown as MembershipRow[];
+  }
+
+  /**
+   * Trace de la suppression (audit Q12), ecrite AVANT toute etape destructive.
+   * ECHEC FERME: sans trace, rien n'est supprime. Un nouvel essai apres un
+   * echec plus loin ecrit une seconde ligne (table en ajout seul).
+   */
+  async function tracer(entree: {
+    userId: string;
+    role: 'owner' | 'staff';
+    tenantId: string | null;
+    channel: AccountDeletionChannel;
+  }): Promise<void> {
+    const { error } = await admin.from('account_deletion_log').insert({
+      user_id: entree.userId,
+      role: entree.role,
+      tenant_id: entree.tenantId,
+      channel: entree.channel,
+    });
+    if (error) {
+      logger.error('Suppression de compte: trace impossible, rien supprime', error, {
+        userId: entree.userId,
+      });
+      throw new ServiceError(
+        'Suppression impossible pour le moment, reessayez.',
+        'INTERNAL',
+        error,
+      );
+    }
   }
 
   function echecStripe(err: unknown, tenantId: string): ServiceError {
@@ -228,6 +276,12 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         throw new ServiceError('Le nom saisi ne correspond pas au restaurant', 'VALIDATION');
       }
 
+      await tracer({
+        userId: input.userId,
+        role: 'owner',
+        tenantId: tenant.id,
+        channel: input.channel,
+      });
       await arreterFacturationStripe(tenant);
 
       // Uniquement CETTE ligne: les autres restaurants du groupe restent ouverts.
@@ -286,6 +340,8 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
           'CONFLICT',
         );
       }
+
+      await tracer({ userId: input.userId, role: 'staff', tenantId: null, channel: input.channel });
 
       // Retrait ET anonymisation de chaque ligne, meme forme que la purge de
       // conservation, sauf `ban_reason`: ce n'est pas une donnee de contact et

@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import CouponsClient from '@/components/admin/CouponsClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
@@ -9,6 +8,7 @@ import { resolveTenantTimezone } from '@/lib/timezones';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navCoupons');
@@ -19,8 +19,7 @@ export const dynamic = 'force-dynamic';
 export default async function CouponsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   await requireAdminPermission(site, 'orders.discount');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

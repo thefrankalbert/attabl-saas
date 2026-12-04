@@ -1,7 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { headers } from 'next/headers';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
@@ -35,6 +34,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/lib/permissions';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,8 +55,7 @@ export default async function AdminLayout({
   params: Promise<{ site: string }>;
 }) {
   const { site } = await params;
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   // Run tenant fetch + auth check in PARALLEL to cut latency
   const supabase = await createClient();

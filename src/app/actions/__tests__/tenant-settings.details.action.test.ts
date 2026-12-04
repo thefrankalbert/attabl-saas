@@ -41,6 +41,8 @@ vi.mock('next/cache', () => ({ revalidateTag: vi.fn(), revalidatePath: vi.fn() }
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
+// Le journal s'ecrit par le client service_role (C1); le service d'audit est simule.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 vi.mock('@/services/tenant.service', () => ({ createTenantService: () => ({ updateSettings }) }));
 vi.mock('@/lib/auth/get-session', () => ({
   AuthError: class AuthError extends Error {},

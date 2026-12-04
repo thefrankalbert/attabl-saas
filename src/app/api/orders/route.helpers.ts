@@ -9,7 +9,7 @@ import {
 } from '@/services/trigger-emails.service';
 import { createPushService } from '@/services/push.service';
 import { loadOrderPushAudience } from '@/services/order-push-audience';
-import { ORDERS_PATH } from '@/lib/auth/order-landing-path';
+import { ORDERS_AWAITING_VALIDATION_PATH, ORDERS_PATH } from '@/lib/auth/order-landing-path';
 
 // Fallback translations for API routes where locale may not be resolved
 export const FALLBACK_ERRORS: Record<string, string> = {
@@ -70,13 +70,19 @@ const MAX_ETIQUETTE_TABLE = 12;
  * emporter, en chambre et au comptoir n'ont pas de ligne, et le titre
  * deviendrait generique pour elles - une perte d'information.
  */
-export function titreNouvelleCommande(tableNumber: string | undefined): string {
+export function titreNouvelleCommande(
+  tableNumber: string | undefined,
+  awaitingValidation = false,
+): string {
   const propre = (tableNumber ?? '')
     .replace(/[^\p{L}\p{N} .-]/gu, '')
     .trim()
     .slice(0, MAX_ETIQUETTE_TABLE)
     .trim();
-  return propre.length > 0 ? `Nouvelle commande - Table ${propre}` : 'Nouvelle commande';
+  // S2: une commande qui attend un serveur ne se prepare pas encore, son titre
+  // le dit (meme langue que l'alerte "Nouvelle commande", ecrite en base).
+  const base = awaitingValidation ? 'Commande a valider' : 'Nouvelle commande';
+  return propre.length > 0 ? `${base} - Table ${propre}` : base;
 }
 
 // 9. Notification aux equipes du restaurant: ligne dans l'application ET push.
@@ -98,10 +104,16 @@ export function scheduleOrderNotification(
     tableNumber: string | undefined;
     itemsCount: number;
     orderId: string;
+    /** S2: la commande attend la validation d'un serveur. */
+    awaitingValidation?: boolean;
   },
 ): void {
   const { tenantId, tenantSlug, tableNumber, itemsCount, orderId } = params;
-  const titre = titreNouvelleCommande(tableNumber);
+  const awaitingValidation = params.awaitingValidation === true;
+  const titre = titreNouvelleCommande(tableNumber, awaitingValidation);
+  // Une commande a valider est invisible a l'ecran cuisine: l'alerte mene a la
+  // page Commandes, la ou se trouve le panneau de validation.
+  const lien = awaitingValidation ? ORDERS_AWAITING_VALIDATION_PATH : CHEMIN_COMMANDES;
   // Lot 2 des roles (C.6) : AUCUN montant. La ligne est commune a tout le
   // restaurant et le push arrive sur l'ecran verrouille d'un poste de cuisine.
   const corps = `${itemsCount} article${itemsCount > 1 ? 's' : ''}`;
@@ -113,7 +125,7 @@ export function scheduleOrderNotification(
       type: 'info',
       title: titre,
       body: corps,
-      link: CHEMIN_COMMANDES,
+      link: lien,
     });
     if (notifError) {
       logger.error('Failed to create order notification', notifError, {
@@ -144,6 +156,9 @@ export function scheduleOrderNotification(
       const audience = await loadOrderPushAudience(adminSupabase, tenantId);
       const push = createPushService(adminSupabase);
       for (const [url, membres] of audience) {
+        // Commande a valider: seuls ceux qui ouvrent la page Commandes peuvent
+        // la valider; la cuisine et la salle ne la voient pas encore.
+        if (awaitingValidation && url !== ORDERS_PATH) continue;
         // Un `try` par groupe : l'echec d'un groupe (la caisse) ne prive pas
         // le suivant (la cuisine) de son alerte.
         try {
@@ -158,7 +173,7 @@ export function scheduleOrderNotification(
               // le personnel ne preparait qu'une commande sur deux en coup de feu -
               // exactement le defaut que ce push est cense corriger.
               tag: `commande-${kitchenId}`,
-              url,
+              url: awaitingValidation ? ORDERS_AWAITING_VALIDATION_PATH : url,
               slug: tenantSlug,
             },
             { membres },

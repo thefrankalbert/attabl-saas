@@ -286,6 +286,40 @@ describe('scheduleOrderNotification', () => {
     });
   });
 
+  describe('S2: commande a valider', () => {
+    it('titre "Commande a valider", lien vers le panneau de la page Commandes', async () => {
+      equipe = [
+        { id: 'm-cuisine', postes: ['cook'], permission_overrides: null },
+        { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+      ];
+      scheduleOrderNotification(fausseBase(), { ...PARAMS, awaitingValidation: true });
+      await executerLesTaches();
+
+      expect(insertions[0].title).toBe('Commande a valider - Table 4');
+      expect(insertions[0].link).toBe('/orders#a-valider');
+      // La cuisine ne voit pas une commande a valider: pas de push vers /kitchen.
+      expect(envoyerPush).toHaveBeenCalledTimes(1);
+      const [, charge, options] = envoyerPush.mock.calls[0];
+      expect(charge.titre).toBe('Commande a valider - Table 4');
+      expect(charge.url).toBe('/orders#a-valider');
+      expect(options).toEqual({ membres: ['m-caisse'] });
+    });
+
+    it('temoin: sans validation, le titre reste "Nouvelle commande" et la cuisine est prevenue', async () => {
+      equipe = [
+        { id: 'm-cuisine', postes: ['cook'], permission_overrides: null },
+        { id: 'm-caisse', postes: ['cashier'], permission_overrides: null },
+      ];
+      scheduleOrderNotification(fausseBase(), { ...PARAMS, awaitingValidation: false });
+      await executerLesTaches();
+
+      expect(insertions[0].title).toBe('Nouvelle commande - Table 4');
+      expect(insertions[0].link).toBe('/orders');
+      const urls = envoyerPush.mock.calls.map((a) => a[1].url).sort();
+      expect(urls).toEqual(['/kitchen', '/orders']);
+    });
+  });
+
   /**
    * `/admin/orders` ecrit en dur ouvrait une 404: `src/app/admin/orders`
    * n'existe pas, et la connexion par defaut depose le personnel sur

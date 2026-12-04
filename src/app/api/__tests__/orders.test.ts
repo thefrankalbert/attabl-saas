@@ -53,6 +53,10 @@ const mockCouponClaimCheck = vi.fn<() => Promise<{ success: boolean }>>();
 // D8: filets par IP (commande et code promo), la cle principale etant l'appareil.
 const mockOrderIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
 const mockCouponClaimIpCheck = vi.fn<() => Promise<{ success: boolean }>>();
+// C2: plafond par IP plus bas pour une commande sans table prouvee.
+const mockUnprovenIpCheck = vi.fn<(id?: string) => Promise<{ success: boolean }>>(async () => ({
+  success: true,
+}));
 
 vi.mock('@/lib/rate-limit', () => ({
   orderLimiter: { check: (...args: unknown[]) => mockRateLimitCheck(...(args as [])) },
@@ -61,6 +65,9 @@ vi.mock('@/lib/rate-limit', () => ({
   },
   couponClaimLimiter: { check: (...args: unknown[]) => mockCouponClaimCheck(...(args as [])) },
   orderIpLimiter: { check: (...args: unknown[]) => mockOrderIpCheck(...(args as [])) },
+  unprovenOrderIpLimiter: {
+    check: (...args: unknown[]) => mockUnprovenIpCheck(...(args as [string])),
+  },
   couponClaimIpLimiter: {
     check: (...args: unknown[]) => mockCouponClaimIpCheck(...(args as [])),
   },
@@ -690,6 +697,86 @@ describe('POST /api/orders', () => {
     expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
       expect.objectContaining({ awaitingValidation: false }),
     );
+  });
+
+  it('S2: a emporter sans table, la commande attend un serveur par defaut', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const body = { ...validOrderBody(), service_type: 'takeaway' as const, tableNumber: undefined };
+    const response = await POST(createMockRequest(body));
+    const parsed = await parseResponse(response);
+
+    expect(parsed.status).toBe(200);
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: true }),
+    );
+    expect(parsed.body.awaitingValidation).toBe(true);
+  });
+
+  it('S2: a emporter avec une table NON prouvee, la commande attend aussi', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce('TABLE_TOKEN_MISSING');
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(createMockRequest({ ...validOrderBody(), service_type: 'takeaway' }));
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: true, tableNumber: undefined }),
+    );
+  });
+
+  it('S2 temoin: reglage "directement en cuisine" actif, a emporter part en cuisine', async () => {
+    mockValidateTenant.mockResolvedValueOnce({
+      id: 'tenant-abc',
+      currency: 'XAF',
+      tax_rate: 0,
+      service_charge_rate: 0,
+      enable_tax: false,
+      enable_service_charge: false,
+      qr_orders_require_validation: false,
+      takeaway_orders_direct_to_kitchen: true,
+    } as never);
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: undefined }),
+    );
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: false }),
+    );
+  });
+
+  it('S2 temoin: le reglage general de validation QR l emporte sur le reglage a emporter', async () => {
+    mockValidateTenant.mockResolvedValueOnce({
+      id: 'tenant-abc',
+      currency: 'XAF',
+      tax_rate: 0,
+      service_charge_rate: 0,
+      enable_tax: false,
+      enable_service_charge: false,
+      qr_orders_require_validation: true,
+      takeaway_orders_direct_to_kitchen: true,
+    } as never);
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: undefined }),
+    );
+    expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ awaitingValidation: true }),
+    );
+  });
+
+  it('C2: sans table prouvee, le plafond par adresse plus bas refuse au-dela', async () => {
+    mockUnprovenIpCheck.mockResolvedValueOnce({ success: false });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({ ...validOrderBody(), service_type: 'takeaway', tableNumber: undefined }),
+    );
+    expect(response.status).toBe(429);
+    expect(mockUnprovenIpCheck).toHaveBeenCalledWith('127.0.0.1:test-restaurant');
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('C2 temoin: une commande a table prouvee ne consomme pas ce plafond', async () => {
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(createMockRequest(validOrderBody()));
+    expect(response.status).toBe(200);
+    expect(mockUnprovenIpCheck).not.toHaveBeenCalled();
   });
 
   it('should return success with pricing breakdown on valid order', async () => {

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { storefrontPageMetadata } from '@/lib/storefront-page-metadata';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { NextIntlClientProvider } from 'next-intl';
@@ -8,6 +7,7 @@ import { getCachedTenant } from '@/lib/cache';
 import { computeOpeningState } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import WelcomeSplash from '@/components/tenant/client/WelcomeSplash';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata({
   params,
@@ -20,8 +20,7 @@ export async function generateMetadata({
 
 export default async function WelcomePage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getCachedTenant(tenantSlug);
   if (!tenant) return notFound();
