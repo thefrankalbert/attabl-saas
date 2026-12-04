@@ -41,7 +41,17 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
-const supabase = {} as SupabaseClient;
+// Statut relu avant la deduction (commande annulee = rien a deduire).
+const orderStatus = { value: 'pending' };
+const supabase = {
+  from: () => {
+    const chain: Record<string, unknown> = {};
+    chain.select = () => chain;
+    chain.eq = () => chain;
+    chain.maybeSingle = async () => ({ data: { status: orderStatus.value }, error: null });
+    return chain;
+  },
+} as unknown as SupabaseClient;
 
 async function runScheduled() {
   const pending = afterCallbacks.splice(0, afterCallbacks.length);
@@ -50,6 +60,7 @@ async function runScheduled() {
 
 beforeEach(() => {
   afterCallbacks.length = 0;
+  orderStatus.value = 'pending';
   vi.clearAllMocks();
   mockDestockOrder.mockResolvedValue(1);
   mockCheckAndNotifyLowStock.mockResolvedValue(undefined);
@@ -68,6 +79,14 @@ describe('scheduleDestock', () => {
 
     expect(mockDestockOrder).toHaveBeenCalledWith('order-1', 'tenant-1', undefined);
     expect(mockCheckAndNotifyLowStock).toHaveBeenCalledWith('tenant-1');
+  });
+
+  it('C6: une commande deja annulee ne destocke pas', async () => {
+    orderStatus.value = 'cancelled';
+    const { scheduleDestock } = await import('../schedule-destock');
+    scheduleDestock(supabase, { orderId: 'order-x', tenantId: 'tenant-1', channel: 'convive' });
+    await runScheduled();
+    expect(mockDestockOrder).not.toHaveBeenCalled();
   });
 
   it('forwards the acting operator for the anti-theft trail', async () => {

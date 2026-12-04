@@ -27,6 +27,16 @@ export function scheduleDestock(
     // deducted - and the owner would then "correct" a correct figure by hand.
     // The alert must only ever fire for a failed deduction.
     try {
+      // Une commande annulee entre-temps (commande QR refusee par le serveur,
+      // annulation juste apres l'envoi) ne consomme pas le stock.
+      const { data: current } = await adminSupabase
+        .from('orders')
+        .select('status')
+        .eq('id', orderId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+      if ((current as { status?: string } | null)?.status === 'cancelled') return;
+
       const inventoryService = createInventoryService(adminSupabase);
       await inventoryService.destockOrder(orderId, tenantId, createdBy);
     } catch (err) {

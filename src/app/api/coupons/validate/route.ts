@@ -43,7 +43,9 @@ export async function POST(request: Request) {
 
     // 1. Rate limiting (D8) : filet par (IP, restaurant) ET limite par
     // (restaurant, appareil), une fois le restaurant connu. Les deux doivent
-    // passer : toute une salle sort par la meme IP de Wi-Fi.
+    // passer : toute une salle sort par la meme IP de Wi-Fi. Cles PREFIXEES
+    // 'coupon-validate:' : compteurs propres, distincts de ceux de la
+    // creation de commande.
     const ip = getClientIp(request);
     const rateLimited = () =>
       NextResponse.json(
@@ -78,9 +80,11 @@ export async function POST(request: Request) {
       // Mask this internal error with a generic "invalid code" message for users
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
     }
-    if (!(await orderIpLimiter.check(`${ip}:${tenantSlug}`)).success) return rateLimited();
+    if (!(await orderIpLimiter.check(`coupon-validate:${ip}:${tenantSlug}`)).success)
+      return rateLimited();
     const subject = rateLimitSubject(parseResult.data.device_id, ip);
-    if (!(await orderLimiter.check(`${tenantSlug}:${subject}`)).success) return rateLimited();
+    if (!(await orderLimiter.check(`coupon-validate:${tenantSlug}:${subject}`)).success)
+      return rateLimited();
 
     // Resolution du tenant: client ANON + RPC security-definer, aucun contournement
     // de RLS. C'est une donnee publique (un slug de restaurant).

@@ -56,7 +56,8 @@ uuid = NULL, created_by uuid = NULL, require_pending boolean = false, tip_ajout 
   comme l'appelant puis délègue à `record_tender` ; la fermeture de table TypeScript de
   `markPaid` est supprimée. `markPaid` transmet la clé du geste et l'auteur.
 - Commandes historiques restées `partial` au registre soldé : l'action caisse appelle
-  `record_tender` sans montant par le rôle service, qui refait le statut.
+  `recalculer_reglement_commande` (rôle service seulement), qui verrouille la commande
+  et refait le statut sans JAMAIS insérer de versement.
 - Supprimés : `revertPaidFlip`, `resyncStatus`, `recompute`, `isReplayedTender`,
   `dominantMethod`, le cas "commande coincée".
 
@@ -72,6 +73,11 @@ uuid = NULL, created_by uuid = NULL, require_pending boolean = false, tip_ajout 
   ignorée. La caisse n'est pas concernée.
 - Sans secret de 32 caractères au moins, partout : aucune commande sur place par QR.
   Aucun secret par défaut. Le banc des parcours en tire un au hasard.
+- Bandeau "Réimprimez vos QR de table" : seulement si `tenants.qr_reimpression_requise`
+  (posé par la migration 4 sur les restaurants qui existent alors et ont une table
+  active ; un nouveau restaurant naît à false) ET au moins une table active.
+- Une commande annulée ne déduit pas le stock (garde dans `scheduleDestock`).
+- Le rejeu d'une commande déjà créée est dédupliqué AVANT le contrôle de table.
 - Panier : jamais de bascule silencieuse à emporter. Table sans jeton : rien ne part,
   message, bouton "Commander à emporter" (choix explicite). Le sélecteur manuel de
   table n'est proposé que sans table prouvée et n'écrase jamais un jeton.
@@ -100,6 +106,9 @@ Commandes, aperçu du panier et validation de code promo : 20/min par (restauran
 appareil), l'IP à défaut d'identifiant, ET un filet de 30/min par (IP, restaurant)
 [DÉCISION]. Réclamation de code promo : 3/h par (restaurant, code, appareil) ET un
 filet de 6/h par (IP, restaurant, code) [DÉCISION]. Les deux limites doivent passer.
+L'aperçu et la validation de code promo ont leurs propres compteurs (clés préfixées
+`preview:` et `coupon-validate:`) : une commande convive ne consomme qu'un jeton du
+compteur de création.
 Le filet par IP est plus large qu'avant pour qu'une salle sur un seul Wi-Fi ne soit
 plus bloquée ; un script qui change d'identifiant d'appareil reste borné par lui.
 

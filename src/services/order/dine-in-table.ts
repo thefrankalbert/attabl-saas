@@ -59,8 +59,10 @@ export async function checkDineInTable(
   if (!data) return 'UNKNOWN_TABLE';
   if (!guestQr) return null;
 
-  if (!guestQr.token) return 'TABLE_TOKEN_MISSING';
+  // Secret absent d'abord : aucune preuve n'est verifiable, avec ou sans jeton
+  // (une seule trace Sentry, quel que soit le QR).
   if (!isTableTokenConfigured()) return 'TABLE_TOKEN_UNAVAILABLE';
+  if (!guestQr.token) return 'TABLE_TOKEN_MISSING';
   const row = data as { id: string; qr_version: number | null };
   const valid = verifyTableToken(guestQr.token, {
     tenantId,

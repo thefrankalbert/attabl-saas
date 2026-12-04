@@ -205,6 +205,14 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'notifications') {
         return { insert: mockNotificationInsert };
       }
+      if (table === 'orders') {
+        // scheduleDestock relit le statut (une commande annulee ne destocke pas).
+        const chain: Record<string, unknown> = {};
+        chain.select = () => chain;
+        chain.eq = () => chain;
+        chain.maybeSingle = async () => ({ data: { status: 'pending' }, error: null });
+        return chain;
+      }
       return { select: mockSupabaseSelect };
     }),
   })),
@@ -598,6 +606,38 @@ describe('POST /api/orders', () => {
     expect(mockCreateOrderWithItems).toHaveBeenCalledWith(
       expect.objectContaining({ tableNumber: '5' }),
     );
+  });
+
+  it('C4: un rejeu d une commande deja creee est deduplique AVANT le controle de table', async () => {
+    mockFindOrderByClientRequestId.mockResolvedValueOnce({
+      orderId: 'o-dup',
+      orderNumber: 'CMD-1',
+      total: 10000,
+    });
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '99999999-9999-4999-a999-999999999999',
+      }),
+    );
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body.deduplicated).toBe(true);
+    expect(mockCheckDineInTable).not.toHaveBeenCalled();
+  });
+
+  it('C4 temoin: une nouvelle commande passe bien par le controle de table', async () => {
+    mockCheckDineInTable.mockResolvedValueOnce('TABLE_TOKEN_INVALID');
+    const { POST } = await import('@/app/api/orders/route');
+    const response = await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        client_request_id: '99999999-9999-4999-a999-999999999998',
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(mockCheckDineInTable).toHaveBeenCalled();
   });
 
   it('D5: une reponse dedupliquee dit aussi si la commande attend un serveur', async () => {

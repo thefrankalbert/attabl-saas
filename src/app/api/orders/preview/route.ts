@@ -31,13 +31,16 @@ export async function POST(request: Request) {
 
     // D8: filet par (IP, restaurant) avant de lire le corps ; la limite
     // historique s'applique a l'appareil plus bas. Les deux doivent passer.
+    // Cles PREFIXEES 'preview:' : l'apercu a ses propres compteurs et ne
+    // consomme pas ceux de la creation de commande (une commande convive ne
+    // coute pas deux ou trois jetons).
     const ip = getClientIp(request);
     const rateLimited = () =>
       NextResponse.json(
         { error: FALLBACK_ERRORS.rateLimited },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
-    if (!(await orderIpLimiter.check(`${ip}:${tenantSlug}`)).success) return rateLimited();
+    if (!(await orderIpLimiter.check(`preview:${ip}:${tenantSlug}`)).success) return rateLimited();
 
     let body: unknown;
     try {
@@ -56,7 +59,8 @@ export async function POST(request: Request) {
     }
 
     const subject = rateLimitSubject(parseResult.data.device_id, ip);
-    if (!(await orderLimiter.check(`${tenantSlug}:${subject}`)).success) return rateLimited();
+    if (!(await orderLimiter.check(`preview:${tenantSlug}:${subject}`)).success)
+      return rateLimited();
 
     const adminSupabase = createAdminClient();
     const orderService = createOrderService(adminSupabase);

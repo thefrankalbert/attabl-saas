@@ -79,8 +79,10 @@ describe('POST /api/orders/preview', () => {
 
   it('D8: limite par (restaurant, IP a defaut d appareil) et filet (IP, restaurant)', async () => {
     await POST(buildPreviewRequest());
-    expect(mockIpCheck).toHaveBeenCalledWith('127.0.0.1:demo');
-    expect(mockRateLimitCheck).toHaveBeenCalledWith('demo:ip:127.0.0.1');
+    // Compteurs propres a l'apercu: ils ne consomment pas ceux de la commande.
+    expect(mockIpCheck).toHaveBeenCalledWith('preview:127.0.0.1:demo');
+    expect(mockRateLimitCheck).toHaveBeenCalledWith('preview:demo:ip:127.0.0.1');
+    expect(mockRateLimitCheck).not.toHaveBeenCalledWith('demo:ip:127.0.0.1');
   });
 
   it('D8 temoin: le filet par IP refuse avant tout calcul', async () => {

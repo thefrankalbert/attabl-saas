@@ -15,7 +15,6 @@ import { createOrderService } from '@/services/order.service';
 import { CANCEL_NEEDS_MONEY_AUTHORITY } from '@/services/order/order-lifecycle';
 import { resolveKitchenTarget } from '@/services/order/kitchen-target';
 import { createPaymentService, type PaymentSummary } from '@/services/payment.service';
-import { callRecordTender } from '@/services/payment.record-tender';
 import { createInventoryService } from '@/services/inventory.service';
 import { createCouponService } from '@/services/coupon.service';
 import { createOrderReadyService } from '@/services/order-ready.service';
@@ -632,21 +631,22 @@ export async function actionSetCourseHeld(
   }
 }
 
-/** Refait le statut d'une commande au registre solde, sans rien encaisser. */
-async function repairSettledStatus(
-  orderId: string,
-  tenantId: string,
-  method: string,
-  adminUserId: string,
-): Promise<void> {
-  const parsedMethod = paymentMethodSchema.safeParse(method);
-  await callRecordTender(createAdminClient(), {
-    orderId,
-    tenantId,
-    amount: null,
-    method: parsedMethod.success ? parsedMethod.data : 'cash',
-    createdBy: adminUserId,
+/**
+ * Refait le statut d'une commande au registre solde, SANS jamais encaisser :
+ * `recalculer_reglement_commande` (role service seulement) verrouille la
+ * commande et recalcule depuis le registre. Le solde lu plus haut l'a ete hors
+ * verrou par le client du membre : s'en servir pour "encaisser le solde"
+ * pourrait creer un versement fantome (remboursement concurrent, ligne
+ * invisible pour la caisse).
+ */
+async function repairSettledStatus(orderId: string, tenantId: string): Promise<void> {
+  const { error } = await createAdminClient().rpc('recalculer_reglement_commande', {
+    p_order_id: orderId,
+    p_tenant_id: tenantId,
   });
+  if (error) {
+    logger.error('repairSettledStatus: recalcul impossible', error, { orderId, tenantId });
+  }
 }
 
 /**
@@ -669,12 +669,10 @@ async function settlePartialBalance(
   if (balance <= 0) {
     // Registre solde mais commande restee `partial` : cas HISTORIQUE (avant
     // record_tender, la mise a jour du statut pouvait echouer apres le
-    // versement). record_tender avec un montant nul n'encaisse rien et refait
-    // le statut dans la base (et libere la table). Le role service est
-    // necessaire : pour un membre, un appel qui n'encaisse rien n'ecrit rien
-    // (aucune ecriture hors de sa fenetre de lecture). Le droit `orders.pay`
-    // et le restaurant ont ete verifies par l'appelant.
-    await repairSettledStatus(orderId, tenantId, method, adminUserId);
+    // versement). Recalcul seul en base, qui n'insere jamais rien (et libere la
+    // table). Le droit `orders.pay` et le restaurant ont ete verifies par
+    // l'appelant.
+    await repairSettledStatus(orderId, tenantId);
     return { success: true, paid: false };
   }
   // Aucun chemin n'ajoute un pourboire a une commande deja payee en partie: la
@@ -706,7 +704,7 @@ async function settlePartialBalance(
     if (err instanceof ServiceError && err.code === 'VALIDATION') {
       const reread = await paymentService.getSummary(orderId, tenantId);
       if (reread.due - reread.net <= 0) {
-        await repairSettledStatus(orderId, tenantId, method, adminUserId);
+        await repairSettledStatus(orderId, tenantId);
         return { success: true, paid: false };
       }
     }

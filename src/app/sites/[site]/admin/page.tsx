@@ -347,11 +347,22 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
     initialChannelBuckets = { week: [], month: [], quarter: [] };
   }
 
+  // D5: restaurant existant au moment de la migration (avec des tables) ET au
+  // moins une table active aujourd'hui. Un nouveau restaurant n'a pas de QR a
+  // reimprimer.
+  const { data: reprintRow } = await supabase
+    .from('tenants')
+    .select('qr_reimpression_requise')
+    .eq('id', tenant.id)
+    .maybeSingle();
+  const showReprintQr = reprintRow?.qr_reimpression_requise === true && activeTablesTotal > 0;
+
   return (
     <div className="flex-1 min-h-0">
       <AdminSrTitle label={tTitle('navDashboard')} />
-      {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place. */}
-      <ReprintQrBanner tenantSlug={tenant.slug} />
+      {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place.
+          Seulement pour un restaurant qui existait avant ce lot et a des tables. */}
+      {showReprintQr && <ReprintQrBanner tenantSlug={tenant.slug} />}
       <DashboardClient
         tenantId={tenant.id}
         tenantSlug={tenant.slug}

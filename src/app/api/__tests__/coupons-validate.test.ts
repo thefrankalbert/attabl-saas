@@ -130,10 +130,14 @@ describe('POST /api/coupons/validate', () => {
         device_id: '77777777-7777-4777-a777-777777777777',
       }),
     );
+    // Compteurs propres a la validation, distincts de ceux de la commande.
     expect(orderLimiter.check).toHaveBeenCalledWith(
+      'coupon-validate:my-restaurant:dev:77777777-7777-4777-a777-777777777777',
+    );
+    expect(orderIpLimiter.check).toHaveBeenCalledWith('coupon-validate:127.0.0.1:my-restaurant');
+    expect(orderLimiter.check).not.toHaveBeenCalledWith(
       'my-restaurant:dev:77777777-7777-4777-a777-777777777777',
     );
-    expect(orderIpLimiter.check).toHaveBeenCalledWith('127.0.0.1:my-restaurant');
   });
 
   it('D8 temoin: changer d appareil ne contourne pas le filet par IP', async () => {

@@ -10,6 +10,8 @@
 --   2. `tenants.qr_orders_require_validation` (defaut false) : les commandes
 --      QR attendent la validation d'un serveur avant la cuisine.
 --   3. `orders.awaiting_validation` (defaut false) : commande "a valider".
+--      `tenants.qr_reimpression_requise` : restaurants existants avec des
+--      tables, a qui le tableau de bord rappelle de reimprimer leurs QR.
 --   4. Vues cuisine : une commande a valider en est absente (meme corps que
 --      20261128130000, une condition en plus).
 --   5. Diffusion cuisine : aussi a la validation, pour que l'ecran se recharge.
@@ -44,6 +46,18 @@ GRANT SELECT (qr_orders_require_validation), UPDATE (qr_orders_require_validatio
 
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS awaiting_validation boolean NOT NULL DEFAULT false;
+
+-- Bandeau "Reimprimez vos QR de table" : seulement pour les restaurants qui
+-- existent AU MOMENT de cette migration (appliquee juste avant le code) et ont
+-- au moins une table active. Leurs QR imprimes n'ont pas de jeton. Un
+-- restaurant cree ensuite nait a false : ses QR sont signes des le depart.
+ALTER TABLE public.tenants
+  ADD COLUMN IF NOT EXISTS qr_reimpression_requise boolean NOT NULL DEFAULT false;
+UPDATE public.tenants t
+   SET qr_reimpression_requise = true
+ WHERE NOT t.qr_reimpression_requise
+   AND EXISTS (SELECT 1 FROM public.tables tb WHERE tb.tenant_id = t.id AND tb.is_active IS TRUE);
+GRANT SELECT (qr_reimpression_requise) ON public.tenants TO authenticated;
 
 -- Le bloc "A valider" lit les commandes a valider d'un restaurant.
 CREATE INDEX IF NOT EXISTS idx_orders_tenant_a_valider

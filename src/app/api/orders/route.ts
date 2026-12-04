@@ -167,6 +167,25 @@ export async function POST(request: Request) {
       tenant.currency || 'XAF',
     );
 
+    // Idempotency: if this order was already created (offline replay), return it
+    // unchanged BEFORE any side effect (coupon claim, order creation) AND before
+    // the table check: a replay of an order already accepted must get its
+    // deduplicated answer even if its QR was renewed since.
+    if (client_request_id) {
+      const existing = await orderService.findOrderByClientRequestId(tenantId, client_request_id);
+      if (existing) {
+        return NextResponse.json({
+          success: true,
+          orderId: existing.orderId,
+          orderNumber: existing.orderNumber,
+          total: existing.total,
+          message: t('orderSuccess'),
+          deduplicated: true,
+          awaitingValidation: existing.awaitingValidation === true,
+        });
+      }
+    }
+
     // C-009/C-061: sur place = une vraie table de ce restaurant.
     // D5: et le jeton signe du QR de cette table, pour toute table annoncee.
     const tableProblem = await checkDineInTable(
@@ -191,23 +210,6 @@ export async function POST(request: Request) {
     }
     // D5: reglage du restaurant "les commandes QR attendent un serveur".
     const awaitingValidation = tenant.qr_orders_require_validation === true;
-
-    // Idempotency: if this order was already created (offline replay), return it
-    // unchanged BEFORE any side effect (coupon claim, order creation).
-    if (client_request_id) {
-      const existing = await orderService.findOrderByClientRequestId(tenantId, client_request_id);
-      if (existing) {
-        return NextResponse.json({
-          success: true,
-          orderId: existing.orderId,
-          orderNumber: existing.orderNumber,
-          total: existing.total,
-          message: t('orderSuccess'),
-          deduplicated: true,
-          awaitingValidation: existing.awaitingValidation === true,
-        });
-      }
-    }
 
     const { validatedTotal, verifiedPrices, verifiedLabels, categoryIds, itemCategoryMap } =
       await orderService.validateOrderItems(tenantId, items);
@@ -279,7 +281,7 @@ export async function POST(request: Request) {
       //
       // D8 (audit 2026-12-03): le seuil de 3/h vise le couple (code, APPAREIL),
       // plus l'IP seule: la 4e table d'une salle sur le meme Wi-Fi n'est plus
-      // refusee. Le filet par IP (30/h) borne un script qui change d'appareil.
+      // refusee. Le filet par IP (6/h) borne un script qui change d'appareil.
       const claimIdentifier = `${tenantSlug}:${couponResult.couponId}:${subject}`;
       const claimIpIdentifier = `${ip}:${tenantSlug}:${couponResult.couponId}`;
       const [{ success: claimAllowed }, { success: claimIpAllowed }] = await Promise.all([

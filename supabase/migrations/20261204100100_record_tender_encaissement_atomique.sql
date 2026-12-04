@@ -37,7 +37,8 @@
 -- bigint) de 20261120220000 apres DROP FUNCTION public.encaisser_commande(uuid,
 -- uuid, text, bigint, uuid, uuid) ; remettre le corps precedent de record_refund
 -- (schema.sql) ; DROP FUNCTION public.record_tender(uuid, uuid, bigint, text,
--- uuid, uuid, boolean, bigint) ; DROP FUNCTION private.recalculer_reglement(uuid, uuid).
+-- uuid, uuid, boolean, bigint) ; DROP FUNCTION public.recalculer_reglement_commande(uuid,
+-- uuid) ; DROP FUNCTION private.recalculer_reglement(uuid, uuid).
 
 BEGIN;
 
@@ -193,6 +194,7 @@ BEGIN
     IF p_created_by IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM public.admin_users a
        WHERE a.id = p_created_by AND a.tenant_id = p_tenant_id
+         AND a.is_active IS TRUE AND a.deleted_at IS NULL
     ) THEN
       RAISE EXCEPTION 'Auteur inconnu pour ce restaurant' USING ERRCODE = '22023';
     END IF;
@@ -335,6 +337,35 @@ $function$;
 REVOKE ALL ON FUNCTION public.record_tender(uuid, uuid, bigint, text, uuid, uuid, boolean, bigint) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.record_tender(uuid, uuid, bigint, text, uuid, uuid, boolean, bigint)
   TO authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 2 ter. Recalcul seul (reparation), role service uniquement
+-- ---------------------------------------------------------------------------
+-- Commandes HISTORIQUES restees `partial` alors que le registre est solde
+-- (avant record_tender, la mise a jour du statut pouvait echouer apres le
+-- versement). Cette fonction n'insere JAMAIS rien : elle verrouille la commande
+-- et refait son reglement depuis le registre. Elle remplace un appel
+-- "encaisser le solde" fonde sur un solde lu HORS verrou (un remboursement
+-- concurrent aurait cree un versement fantome). Role service seulement :
+-- l'action caisse a deja verifie `orders.pay` et le restaurant.
+CREATE OR REPLACE FUNCTION public.recalculer_reglement_commande(p_order_id uuid, p_tenant_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'Recalcul reserve au serveur applicatif' USING ERRCODE = '42501';
+  END IF;
+  PERFORM 1 FROM public.orders o
+   WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+     FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN private.recalculer_reglement(p_order_id, p_tenant_id);
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.recalculer_reglement_commande(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.recalculer_reglement_commande(uuid, uuid) TO service_role;
 
 -- ---------------------------------------------------------------------------
 -- 2 bis. encaisser_commande delegue a record_tender

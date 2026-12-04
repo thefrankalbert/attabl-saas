@@ -121,6 +121,14 @@ describe('checkDineInTable: QR signe (D5)', () => {
     );
   });
 
+  it('C6: sans secret, meme un QR sans jeton repond TABLE_TOKEN_UNAVAILABLE', async () => {
+    vi.stubEnv('QR_TABLE_SIGNING_SECRET', '');
+    const { supabase } = mockSupabase({ id: 'x', qr_version: 1 });
+    expect(await checkDineInTable(supabase, 't1', 'dine_in', 'TER-1', {})).toBe(
+      'TABLE_TOKEN_UNAVAILABLE',
+    );
+  });
+
   it('temoin: un jeton signe avec un AUTRE secret est refuse', async () => {
     const otherToken = signTableToken({ tenantId: 't1', tableId: 'x', version: 1 });
     vi.stubEnv('QR_TABLE_SIGNING_SECRET', 's'.repeat(40));

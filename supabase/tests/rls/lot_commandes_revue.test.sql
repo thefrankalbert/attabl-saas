@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(27);
+select plan(33);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -20,7 +20,8 @@ values
   ('e7000000-0000-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'chef-rv@test.local', 'x', now(), now()),
   ('e7000000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'gerant-rv@test.local', 'x', now(), now()),
   ('e7000000-0000-4000-8000-000000000004', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'gerant-mfa-rv@test.local', 'x', now(), now()),
-  ('e7000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sa-rv@test.local', 'x', now(), now());
+  ('e7000000-0000-4000-8000-000000000005', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sa-rv@test.local', 'x', now(), now()),
+  ('e7000000-0000-4000-8000-000000000006', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'ancien-rv@test.local', 'x', now(), now());
 
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status, currency)
 values ('e7a00000-0000-4000-8000-00000000000a', 'rv-a', 'RV A', true, 'pro', 'active', 'XOF'),
@@ -34,6 +35,8 @@ values
   ('e7b00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000003', 'gerant-rv@test.local', 'manager', true, false),
   ('e7b00000-0000-4000-8000-000000000004', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000004', 'gerant-mfa-rv@test.local', 'manager', true, false),
   ('e7b00000-0000-4000-8000-000000000005', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000005', 'sa-rv@test.local', 'super_admin', true, true),
+  -- Ancien membre de A (desactive), pour l'auteur inactif.
+  ('e7b00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000006', 'ancien-rv@test.local', 'cashier', false, false),
   -- Membre de B, pour l'auteur d'un autre restaurant.
   ('e7b00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', 'chef', true, false);
 set local request.jwt.claim.role = '';
@@ -58,11 +61,17 @@ values
   -- A valider.
   ('e7e00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000a', 'RV-6', 5000, 5000, 'pending', 'pending', 0, 'takeaway', null, null, false, null, null, null, true),
   ('e7e00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'RV-7', 5000, 5000, 'pending', 'pending', 0, 'takeaway', null, null, false, null, null, null, true),
+  -- Recalcul seul : registre solde mais statut reste partial (cas historique)...
+  ('e7e00000-0000-4000-8000-00000000000a', 'e7a00000-0000-4000-8000-00000000000a', 'RV-10', 3000, 3000, 'served', 'partial', 0, 'takeaway', null, null, false, null, null, null, false),
+  -- ... et solde encore du (temoin : aucune ligne inseree).
+  ('e7e00000-0000-4000-8000-00000000000b', 'e7a00000-0000-4000-8000-00000000000a', 'RV-11', 3000, 3000, 'served', 'partial', 0, 'takeaway', null, null, false, null, null, null, false),
   -- Moyen historique hors liste deja au registre.
   ('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', 'RV-8', 5000, 5000, 'served', 'pending', 0, 'takeaway', null, null, false, null, null, null, false);
 
 insert into public.payments (tenant_id, order_id, amount, method, status, created_at)
-values ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-000000000008', 4000, 'cheque', 'completed', now() - interval '1 minute');
+values ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-000000000008', 4000, 'cheque', 'completed', now() - interval '1 minute'),
+       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000a', 3000, 'cash', 'completed', now()),
+       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000b', 1000, 'cash', 'completed', now());
 
 -- ---------------------------------------------------------------------------
 -- record_tender
@@ -79,6 +88,9 @@ select throws_ok(
 select throws_ok(
   $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', null, 'e7b00000-0000-4000-8000-000000000006') $$,
   '22023', 'Auteur inconnu pour ce restaurant', 'auteur d un autre restaurant refuse');
+select throws_ok(
+  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', null, 'e7b00000-0000-4000-8000-000000000007') $$,
+  '22023', 'Auteur inconnu pour ce restaurant', 'auteur desactive refuse');
 select lives_ok(
   $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000001', 'e7b00000-0000-4000-8000-000000000001') $$,
   'temoin: auteur du restaurant accepte');
@@ -127,6 +139,29 @@ select ok(
   public.record_tender('e7e00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000003') ? 'payment_status',
   'temoin: le role service (route caisse, deja controlee) recoit l etat');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Recalcul seul (reparation des commandes historiques)
+-- ---------------------------------------------------------------------------
+set local role service_role;
+set local request.jwt.claims = '{"role":"service_role"}';
+select is(
+  public.recalculer_reglement_commande('e7e00000-0000-4000-8000-00000000000a', 'e7a00000-0000-4000-8000-00000000000a') ->> 'payment_status',
+  'paid', 'registre solde, statut reste partial: le recalcul le passe a paid');
+select is(
+  public.recalculer_reglement_commande('e7e00000-0000-4000-8000-00000000000b', 'e7a00000-0000-4000-8000-00000000000a') ->> 'payment_status',
+  'partial', 'temoin: solde encore du, la commande reste partial');
+reset role;
+select is((select count(*)::int from public.payments where order_id in ('e7e00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000b')),
+  2, 'recalcul seul: AUCUNE ligne inseree, meme avec un solde du');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"e7000000-0000-4000-8000-000000000003","role":"authenticated"}';
+select throws_ok(
+  $$ select public.recalculer_reglement_commande('e7e00000-0000-4000-8000-00000000000b', 'e7a00000-0000-4000-8000-00000000000a') $$,
+  '42501', null, 'recalcul seul refuse a un membre connecte (role service seulement)');
+reset role;
+select ok(not has_function_privilege('authenticated', 'public.recalculer_reglement_commande(uuid,uuid)', 'EXECUTE'),
+  'droits: authenticated ne peut pas appeler le recalcul seul');
 
 -- ---------------------------------------------------------------------------
 -- encaisser_commande delegue a record_tender
