@@ -9006,7 +9006,7 @@ CREATE TABLE "public"."tenants" (
     "enable_coupons" boolean DEFAULT false,
     "bar_display_enabled" boolean DEFAULT false NOT NULL,
     "opening_hours" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
+    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text"] NOT NULL,
     "activation_events" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "last_active_at" timestamp with time zone,
     "at_food_enabled" boolean DEFAULT true,

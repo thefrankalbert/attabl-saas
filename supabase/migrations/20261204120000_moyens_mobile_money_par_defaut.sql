@@ -12,8 +12,11 @@
 -- Additive et idempotente (rejouable sans effet). Aucun BEGIN/COMMIT: le runner
 -- (supabase db push, psql --single-transaction) fournit la transaction.
 --
--- Ordre de mise en production: cette migration d'abord, puis le code (aucun
--- risque: le code lit la liste telle qu'elle est en base).
+-- Ordre de mise en production: le CODE d'abord (fusion et deploiement), puis
+-- cette migration juste apres. Pourquoi: l'ancien code ne connait que cash et
+-- card dans le formulaire des modes de paiement; un restaurant qui enregistre
+-- ses reglages avec l'ancien code RETIRE les 4 moyens que cette migration vient
+-- d'ajouter. Le nouveau code les garde, donc la migration passe apres lui.
 --
 -- Retour arriere: supabase/retour-arriere/20261204120000_moyens_mobile_money_par_defaut.sql
 

@@ -359,18 +359,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
       meetsRequirement(levels, 'team.manage') && canOpenAdminSubPath('/users', levels);
     const showSale = meetsRequirement(levels, 'orders.pay') && canOpenAdminSubPath('/pos', levels);
     try {
-      const [guestRes, teamRes, paidRes] = await Promise.all([
-        // Commande de client: avec table, sans caissier ni serveur. Aucune colonne
-        // "source" n'existe en base; `cashier_id`/`server_id` sont mis a NULL
-        // si un membre est supprime (ON DELETE SET NULL), d'ou `table_id` en plus.
-        supabase
-          .from('orders')
-          .select('id')
-          .eq('tenant_id', tenant.id)
-          .not('table_id', 'is', null)
-          .is('cashier_id', null)
-          .is('server_id', null)
-          .limit(1),
+      const [teamRes, paidRes] = await Promise.all([
         // Un autre membre actif que le proprietaire (un seul proprietaire vivant).
         showTeam
           ? supabase
@@ -391,9 +380,10 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
               .limit(1)
           : Promise.resolve({ data: [], error: null }),
       ]);
-      if (!guestRes.error && !teamRes.error && !paidRes.error) {
+      if (!teamRes.error && !paidRes.error) {
         firstSteps = {
-          qr: (guestRes.data?.length ?? 0) > 0,
+          // Marqueur pose par /api/orders a la premiere commande d'un client.
+          qr: Boolean(tenant.activation_events?.first_guest_order),
           team: showTeam ? (teamRes.data?.length ?? 0) > 0 : null,
           sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
         };
