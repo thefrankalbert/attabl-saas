@@ -44,7 +44,7 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodId[] = [...ACTIVE_PAYMENT_MET
  * Moyens "compte marchand" (lot 3 des roles, decision F.4) : un poste qui n'a
  * qu'un niveau borne d'"Encaisser" (le serveur) n'encaisse QUE ceux-ci, declares
  * (Wave, Orange Money, MTN, Free). Especes et carte sont refusees par la base.
- * MIROIR de `private.moyens_compte_marchand()` (migration 20261204180000) : un
+ * MIROIR de `private.moyens_compte_marchand()` (migration 20261204190000) : un
  * test compare les deux.
  */
 export const MERCHANT_METHOD_IDS: readonly PaymentMethodId[] = [

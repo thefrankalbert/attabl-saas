@@ -20,7 +20,7 @@
 -- donner "Annuler" en entier par le reglage par personne.
 --
 -- PREALABLES, tous requis.
---   1. L3-A (20261204180000) appliquee et verifiee en production.
+--   1. L3-A (20261204190000) appliquee et verifiee en production.
 --   2. Le code du lot 3 FUSIONNE ET SERVI (il demande deja le code au caissier :
 --      apres cette migration, l'ancien code refuserait l'annulation au caissier
 --      sans lui proposer le code).
@@ -30,7 +30,7 @@
 --
 -- Pas de BEGIN/COMMIT : appliquer avec `psql --single-transaction -f`.
 -- Retour arriere : reappliquer le corps de refuser_argent_sans_orders_pay de
--- 20261204180000.
+-- 20261204190000.
 
 CREATE OR REPLACE FUNCTION public.refuser_argent_sans_orders_pay()
 RETURNS trigger

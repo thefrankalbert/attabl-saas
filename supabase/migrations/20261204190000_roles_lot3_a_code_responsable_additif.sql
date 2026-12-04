@@ -33,7 +33,7 @@
 -- de la SESSION (auth.uid()) : le declencheur d'auteur ne joue pas en DEFINER.
 --
 -- Retour arriere (tant que le code du lot 3 n'est pas servi) :
---   supabase/retour-arriere/20261204180000_roles_lot3_a_code_responsable_additif.sql
+--   supabase/retour-arriere/20261204190000_roles_lot3_a_code_responsable_additif.sql
 
 BEGIN;
 

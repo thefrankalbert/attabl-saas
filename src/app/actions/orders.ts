@@ -189,7 +189,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   // Detruire une note impayee efface sa trace: c'est "Annuler" EN ENTIER, jamais
   // par code (lot 3, decision F.5). La base exige la meme chose (politiques
-  // DELETE de 20261204180000). La regle est appliquee ici, par restaurant: sans
+  // DELETE de 20261204190000). La regle est appliquee ici, par restaurant: sans
   // elle, un membre refuse par la base recevait un succes (un DELETE refuse par
   // la RLS ne leve aucune erreur).
   // `resolveAdminPermission` ne retient que les membres VIVANTS (actifs, non

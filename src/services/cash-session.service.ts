@@ -4,7 +4,7 @@ import { ServiceError } from './errors';
 /**
  * Sessions de caisse et comptage a l'aveugle (lot 3 des roles, F.7 a F.9).
  *
- * Toutes les regles vivent en base (migration 20261204180000) : une caisse
+ * Toutes les regles vivent en base (migration 20261204190000) : une caisse
  * ouverte par restaurant, fond par defaut regle par le gerant, une seule
  * declaration du caissier, attendu et ecart lus par le gerant seulement. Le
  * caissier n'a AUCUNE lecture de l'attendu : `myCash` ne le rend pas.

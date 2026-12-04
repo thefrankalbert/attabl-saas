@@ -1,4 +1,4 @@
--- Retour arriere de 20261204180000_roles_lot3_a_code_responsable_additif.sql.
+-- Retour arriere de 20261204190000_roles_lot3_a_code_responsable_additif.sql.
 -- A n'appliquer que tant que le code du lot 3 n'est PAS servi (il appelle les
 -- fonctions supprimees ici). Corps d'origine recopies de supabase/schema.sql
 -- (instantane 20261204140000). Les codes, autorisations et sessions de caisse
