@@ -99,4 +99,9 @@ export interface TenantValidationResult {
   trial_ends_at: string | null;
   /** D5: QR orders wait for a waiter before reaching the kitchen. */
   qr_orders_require_validation: boolean;
+  /**
+   * S2 (audit securite 2026-12-04): an order without a proven table (takeaway,
+   * delivery, room service) waits for a waiter unless this is on.
+   */
+  takeaway_orders_direct_to_kitchen: boolean;
 }

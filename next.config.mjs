@@ -83,6 +83,11 @@ const nextConfig = {
         value: 'max-age=63072000; includeSubDomains; preload',
       });
     }
+    const staticFilesCsp = {
+      key: 'Content-Security-Policy',
+      value:
+        "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    };
     // Content-Security-Policy is now set dynamically in src/proxy.ts
     // with per-request nonces (replaces 'unsafe-inline' in script-src).
     // CORS: /api/* routes are same-origin (called from *.attabl.com subdomains).
@@ -94,6 +99,22 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: baseHeaders,
+      },
+      {
+        // Audit securite 2026-12-04, S1. Les dossiers de fichiers statiques
+        // sont les seules adresses servies SANS proxy (voir le filtre de
+        // src/proxy.ts), donc sans sa CSP a jeton. Un fichier absent y rend la
+        // page introuvable: cette politique fixe, sans script, la couvre, et
+        // couvre aussi un SVG ouvert directement. Elle ne touche pas aux pages
+        // (le proxy pose la sienne) ni au service worker (exclu ici: une CSP
+        // sur sa reponse s'appliquerait au worker lui-meme).
+        source: '/:dir(sounds|marketing|icons|avatars|category-icons|fonts)/:path*',
+        headers: [staticFilesCsp],
+      },
+      {
+        // /auth/ porte aussi des routes (retour OAuth): seules ses images.
+        source: '/auth/:file([\\w.-]+\\.webp)',
+        headers: [staticFilesCsp],
       },
       {
         // The Serwist worker must never be pinned by the browser HTTP cache or

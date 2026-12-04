@@ -70,8 +70,9 @@ select is((select count(*)::int from public.audit_log), 0,
 
 -- L'auteur d'une ligne d'audit porte ses postes, cumul compris.
 set local request.jwt.claims = '{"sub":"ab000000-0000-4000-8000-000000000109"}';
-insert into public.audit_log (tenant_id, action, entity_type)
-values ('ab000000-0000-4000-8000-000000000001', 'update', 'order');
+-- Audit securite 2026-12-04 (S6): plus d'insertion directe, l'ecriture passe
+-- par la fonction bornee, qui pose l'auteur comme le faisait le declencheur.
+select public.ecrire_journal_audit('ab000000-0000-4000-8000-000000000001', 'update', 'order');
 reset role;
 select is((select user_role from public.audit_log where action = 'update' and tenant_id = 'ab000000-0000-4000-8000-000000000001'),
   'cashier+waiter', 'audit: user_role recoit les postes de l auteur, cumul compris');

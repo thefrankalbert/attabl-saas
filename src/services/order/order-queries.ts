@@ -14,7 +14,7 @@ export function createQueryMethods(supabase: SupabaseClient) {
       const { data: tenant, error: tenantError } = await supabase
         .from('tenants')
         .select(
-          `id, ${TENANT_LOCK_COLUMNS}, currency, tax_rate, service_charge_rate, enable_tax, enable_service_charge, subscription_plan, qr_orders_require_validation`,
+          `id, ${TENANT_LOCK_COLUMNS}, currency, tax_rate, service_charge_rate, enable_tax, enable_service_charge, subscription_plan, qr_orders_require_validation, takeaway_orders_direct_to_kitchen`,
         )
         .eq('slug', slug)
         // Soft-deleted tenants accept no orders, independently of is_active.
@@ -49,6 +49,7 @@ export function createQueryMethods(supabase: SupabaseClient) {
         subscription_status: tenant.subscription_status ?? null,
         trial_ends_at: tenant.trial_ends_at ?? null,
         qr_orders_require_validation: tenant.qr_orders_require_validation === true,
+        takeaway_orders_direct_to_kitchen: tenant.takeaway_orders_direct_to_kitchen === true,
       };
     },
 

@@ -274,13 +274,16 @@ select lives_ok(
 -- B110: auteur du journal d audit force depuis la session
 -- ===========================================================================
 set local role authenticated;
+-- Audit securite 2026-12-04 (S6): une session n'insere plus directement dans
+-- le journal; elle passe par ecrire_journal_audit, qui garde la meme regle
+-- d'auteur (l'auteur propose en parametre est ignore pour une session).
 set local "request.jwt.claims" = '{"sub":"b2a00000-0000-4000-8000-000000000106","role":"authenticated","email":"serveur@b2a.test"}';
-insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type)
-values ('b2a00000-0000-4000-8000-000000000001', null, 'patron@b2a.test', 'owner', 'update', 'setting');
+select public.ecrire_journal_audit('b2a00000-0000-4000-8000-000000000001', 'update', 'setting',
+  null, null, null, null, null, 'patron@b2a.test', 'owner');
 -- Le gerant, sans e-mail dans le jeton: repli sur sa ligne admin_users.
 set local "request.jwt.claims" = '{"sub":"b2a00000-0000-4000-8000-000000000103","role":"authenticated"}';
-insert into public.audit_log (tenant_id, user_id, user_email, user_role, action, entity_type)
-values ('b2a00000-0000-4000-8000-000000000001', null, 'patron@b2a.test', 'owner', 'update', 'menu');
+select public.ecrire_journal_audit('b2a00000-0000-4000-8000-000000000001', 'update', 'menu',
+  null, null, null, null, null, 'patron@b2a.test', 'owner');
 reset role;
 
 select is(

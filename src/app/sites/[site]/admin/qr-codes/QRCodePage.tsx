@@ -46,6 +46,8 @@ interface QRCodePageProps {
   tableTokens: Record<string, string>;
   /** D5: false when the server cannot sign table QR codes. */
   signingReady: boolean;
+  /** S3: the viewer cannot manage QR codes, so no table QR (nor token) is sent. */
+  tableQrRestricted?: boolean;
 }
 
 export function QRCodePage({
@@ -58,6 +60,7 @@ export function QRCodePage({
   tenantId,
   tableTokens,
   signingReady,
+  tableQrRestricted = false,
 }: QRCodePageProps) {
   const t = useTranslations('qrCodes');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
@@ -232,6 +235,9 @@ export function QRCodePage({
                   tableId={selectedTable?.id}
                   signingReady={signingReady}
                 />
+                {tableQrRestricted && (
+                  <p className="mt-3 text-xs text-app-text-secondary">{t('tableQrManagersOnly')}</p>
+                )}
 
                 {/* Dynamic URL Preview */}
                 {(selectedTable || selectedMenu) && (

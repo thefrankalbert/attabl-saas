@@ -7,6 +7,7 @@ import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { isTableTokenConfigured, signTableToken } from '@/lib/qr/table-token';
+import { meetsRequirement } from '@/lib/permissions';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navQrCodes');
@@ -16,7 +17,13 @@ export const dynamic = 'force-dynamic';
 
 export default async function QRCodesPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
-  await requireAdminMember(site);
+  const { levels } = await requireAdminMember(site);
+  // S3 (audit securite 2026-12-04): les QR de TABLE portent un jeton signe qui
+  // ouvre la commande sur place. Seuls ceux qui gerent les QR (droit
+  // `settings.edit`, celui de "Renouveler le QR" et de la reimpression) les
+  // recoivent: un serveur, un cuisinier ou un ancien employe ne repart plus
+  // avec les jetons de toutes les tables. Les autres gardent le QR de la carte.
+  const canManageTableQr = meetsRequirement(levels, 'settings.edit');
   const headersList = await headers();
   const tenantSlug = headersList.get('x-tenant-slug') || site;
 
@@ -33,7 +40,9 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
   const [{ data: zones }, { data: tables }, { data: menus }, { data: designs }] = await Promise.all(
     [
       supabase.from('zones').select('*').eq('tenant_id', tenant.id).order('name'),
-      supabase.from('tables').select('*').eq('tenant_id', tenant.id).order('table_number'),
+      canManageTableQr
+        ? supabase.from('tables').select('*').eq('tenant_id', tenant.id).order('table_number')
+        : Promise.resolve({ data: [] }),
       supabase
         .from('menus')
         .select('id, name, slug, is_active')
@@ -82,6 +91,7 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
         tenantId={tenant.id}
         tableTokens={tableTokens}
         signingReady={isTableTokenConfigured()}
+        tableQrRestricted={!canManageTableQr}
       />
     </div>
   );

@@ -210,7 +210,16 @@ export async function POST(request: Request) {
       );
     }
     // D5: reglage du restaurant "les commandes QR attendent un serveur".
-    const awaitingValidation = tenant.qr_orders_require_validation === true;
+    // S2 (audit securite 2026-12-04): seule une table prouvee par son QR signe
+    // atteste la presence (orderTable n'est defini que dans ce cas). Une
+    // commande sans table prouvee (a emporter, livraison, chambre) partait
+    // directement en cuisine pour n'importe quel restaurant, depuis n'importe
+    // ou: elle attend desormais un serveur, sauf si le restaurant a choisi
+    // "Envoyer directement en cuisine les commandes a emporter".
+    const presenceProven = !!orderTable;
+    const awaitingValidation =
+      tenant.qr_orders_require_validation === true ||
+      (!presenceProven && tenant.takeaway_orders_direct_to_kitchen !== true);
 
     const { validatedTotal, verifiedPrices, verifiedLabels, categoryIds, itemCategoryMap } =
       await orderService.validateOrderItems(tenantId, items);

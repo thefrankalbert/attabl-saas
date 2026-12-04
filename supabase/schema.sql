@@ -18433,6 +18433,88 @@ CREATE TRIGGER tg_owner_trial_ledger_confirm_upd AFTER UPDATE OF email_confirmed
 
 CREATE POLICY "cuisine_ecoute_son_restaurant" ON "realtime"."messages" FOR SELECT TO "authenticated" USING ((("extension" = 'broadcast'::"text") AND ("topic" = ( SELECT "realtime"."topic"() AS "topic")) AND (( SELECT "realtime"."topic"() AS "topic") IN ( SELECT ('kitchen:'::"text" || ("t"."t")::"text") FROM UNNEST(( SELECT "public"."tenants_avec_droit"('kitchen.track'::"text") AS "tenants_avec_droit")) "t"("t")))));
 
+
+--
+-- Annexe : politiques du stockage (schema storage, table storage.objects).
+--
+-- Audit securite du 2026-12-04, point V3. pg_dump --schema public --schema
+-- private ne les emporte pas. Definitions relues en production (pg_policies,
+-- session en lecture seule, search_path vide pour des noms qualifies) le
+-- 2026-12-04 : 11 politiques, toutes pour le role authenticated ; aucune pour
+-- anon (les cinq espaces logos, menu-items, qr-designs, tenant-sounds, images
+-- sont publics et servis par leur adresse). RLS active sur storage.objects.
+-- La migration 20261204171400 remplace les trois politiques "QR designs"
+-- ci-dessous (droit settings.edit) : l'instantane suivant les reprendra.
+--
+-- Le banc de test et la CI n'ont pas de schema storage : bloc garde par son
+-- existence, sans effet la-bas.
+--
+
+DO $annexe_storage$
+BEGIN
+  IF to_regclass('storage.objects') IS NULL THEN
+    RETURN;
+  END IF;
+  EXECUTE $p$CREATE POLICY "Tenants can delete QR designs" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
+   FROM (public.tenants t
+     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
+  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can delete own menu photos" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can delete sounds" ON storage.objects AS PERMISSIVE FOR DELETE TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can read own menu photos" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'menu-items'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.t)::text AS t
+   FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can read own sounds" ON storage.objects AS PERMISSIVE FOR SELECT TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.t)::text AS t
+   FROM unnest(public.get_my_tenant_ids_array()) t(t)))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update QR designs" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
+   FROM (public.tenants t
+     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
+  WHERE (au.user_id = auth.uid()))))) WITH CHECK (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
+   FROM (public.tenants t
+     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
+  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update own menu photos" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can update sounds" ON storage.objects AS PERMISSIVE FOR UPDATE TO authenticated USING (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END)) WITH CHECK (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload QR designs" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'qr-designs'::text) AND ((storage.foldername(name))[1] IN ( SELECT (t.id)::text AS id
+   FROM (public.tenants t
+     JOIN public.admin_users au ON ((au.tenant_id = t.id)))
+  WHERE (au.user_id = auth.uid())))))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload menu photos" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'menu-items'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'menu.edit'::text)
+    ELSE false
+END))$p$;
+  EXECUTE $p$CREATE POLICY "Tenants can upload sounds" ON storage.objects AS PERMISSIVE FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'tenant-sounds'::text) AND
+CASE
+    WHEN ((storage.foldername(name))[1] ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'::text) THEN public.has_tenant_write_permission(((storage.foldername(name))[1])::uuid, 'settings.edit'::text)
+    ELSE false
+END))$p$;
+END
+$annexe_storage$;
+
 --
 -- PostgreSQL database dump complete
 --

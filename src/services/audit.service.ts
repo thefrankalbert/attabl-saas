@@ -37,22 +37,26 @@ export function createAuditService(
   supabase: SupabaseClient,
   context: { tenantId: string; userId?: string; userEmail?: string; userRole?: string },
 ): AuditService {
-  const row = ({ action, entityType, entityId, oldData, newData, metadata }: LogAuditInput) => ({
-    tenant_id: context.tenantId,
-    user_id: context.userId || null,
-    user_email: context.userEmail || null,
-    user_role: context.userRole || null,
-    action,
-    entity_type: entityType,
-    entity_id: entityId || null,
-    old_data: oldData || null,
-    new_data: newData || null,
-    metadata: metadata || null,
+  // S6 (audit securite 2026-12-04): le journal ne s'ecrit plus par insertion
+  // directe. La fonction `ecrire_journal_audit` borne l'action, l'entite, la
+  // taille des donnees et le debit, et tire l'auteur de la session (role
+  // authenticated). Le serveur (service_role) garde l'auteur qu'il fournit.
+  const args = ({ action, entityType, entityId, oldData, newData, metadata }: LogAuditInput) => ({
+    p_tenant_id: context.tenantId,
+    p_action: action,
+    p_entity_type: entityType,
+    p_entity_id: entityId || null,
+    p_old_data: oldData || null,
+    p_new_data: newData || null,
+    p_metadata: metadata || null,
+    p_user_id: context.userId || null,
+    p_user_email: context.userEmail || null,
+    p_user_role: context.userRole || null,
   });
 
   return {
     async logOrThrow(input: LogAuditInput): Promise<void> {
-      const { error } = await supabase.from('audit_log').insert(row(input));
+      const { error } = await supabase.rpc('ecrire_journal_audit', args(input));
       if (error) {
         logger.error('Audit log insert refused (strict)', error, {
           action: input.action,
@@ -77,9 +81,10 @@ export function createAuditService(
       try {
         // B30: PostgREST rend un refus (RLS, contrainte) dans `error` sans lever:
         // non lu, la ligne d'audit disparaissait sans trace.
-        const { error } = await supabase
-          .from('audit_log')
-          .insert(row({ action, entityType, entityId, oldData, newData, metadata }));
+        const { error } = await supabase.rpc(
+          'ecrire_journal_audit',
+          args({ action, entityType, entityId, oldData, newData, metadata }),
+        );
         if (error) {
           logger.error('Audit log insert refused', error, { action, entityType, entityId });
         }
