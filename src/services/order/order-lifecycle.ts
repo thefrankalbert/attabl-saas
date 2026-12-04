@@ -41,7 +41,7 @@ export const CANCEL_NEEDS_MONEY_AUTHORITY = 'cancel_needs_money_authority';
  */
 const CANCEL_HINT_NEEDS_REFUND = 'orders_annulation_exige_remboursement';
 const CANCEL_HINT_NEEDS_MONEY_AUTHORITY = 'orders_annulation_exige_autorite_argent';
-/** HINT of `utiliser_autorisation` (migration 20261204150000): expired or reused. */
+/** HINT of `utiliser_autorisation` (migration 20261204180000): expired or reused. */
 const CANCEL_HINT_OVERRIDE_INVALID = 'autorisation_invalide';
 
 /** D5: message of a status change refused on an order still waiting for a waiter. */

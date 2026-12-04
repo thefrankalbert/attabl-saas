@@ -89,7 +89,7 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{t('myCashTitle')}</CardTitle>
-        <CardDescription>{t('myCashDesc')}</CardDescription>
+        <CardDescription>{t(canClose ? 'myCashDescManager' : 'myCashDesc')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {error ? (

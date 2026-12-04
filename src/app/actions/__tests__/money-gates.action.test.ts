@@ -158,7 +158,7 @@ beforeEach(() => {
 });
 
 const OVERRIDE_ID = '66666666-6666-4666-a666-666666666666';
-const NEEDS_OVERRIDE = "Ce geste demande la validation d'un responsable : saisissez son code.";
+const NEEDS_OVERRIDE = 'traduit:overrideRequired';
 
 describe('argent: chef refuse, serveur mobile money seulement, caissier accepte', () => {
   it('le chef ne marque PAS une commande payee', async () => {
@@ -329,7 +329,6 @@ describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
     member.poste = poste;
     const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
     const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
-    expect(res.needsOverride).toBe(true);
     expect(res.error).toBe(NEEDS_OVERRIDE);
     expect(mockCancelOrder).not.toHaveBeenCalled();
   });
@@ -414,7 +413,7 @@ describe('lot 3 : rembourser et offrir, acte par acte', () => {
     member.poste = 'cashier';
     const { actionRefundOrder } = await import('@/app/actions/orders');
     const res = await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash');
-    expect(res.needsOverride).toBe(true);
+    expect(res.error).toBe(NEEDS_OVERRIDE);
     expect(mockRefund).not.toHaveBeenCalled();
   });
 
@@ -449,7 +448,7 @@ describe('lot 3 : rembourser et offrir, acte par acte', () => {
     member.poste = 'cashier';
     const { actionCompOrder } = await import('@/app/actions/orders');
     const res = await actionCompOrder(TENANT_ID, ORDER_ID, 'cadeau maison');
-    expect(res.needsOverride).toBe(true);
+    expect(res.error).toBe(NEEDS_OVERRIDE);
     expect(mockComp).not.toHaveBeenCalled();
   });
 

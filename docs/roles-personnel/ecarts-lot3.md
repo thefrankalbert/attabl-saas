@@ -43,7 +43,8 @@ La conception changeait leur garde interne (`orders.pay` vers `orders.discount`)
 
 ### 2.1 Ce qui est dans L3-A et ce qui est différé
 
-- **L3-A** (`20261204150000_roles_lot3_a_code_responsable_additif.sql`, additive) contient aussi trois **élargissements** que la conception mettait en L3-B : rembourser avec `orders.refund` seul (au lieu des quatre droits), supprimer une commande impayée avec `orders.cancel` entier, offrir avec `orders.discount` entier. Ce sont des ouvertures, pas des retraits : elles ne cassent rien pour l'ancien code. Le contrôle E.0 compte **0 personne** concernée en production aujourd'hui (voir section 4).
+- **L3-A** (`20261204180000_roles_lot3_a_code_responsable_additif.sql`, additive) contient aussi quatre **élargissements** que la conception mettait en L3-B : rembourser avec `orders.refund` seul (au lieu des quatre droits), supprimer une commande impayée avec `orders.cancel` entier, offrir avec `orders.discount` entier, et **annuler une commande avec `orders.cancel` entier** sans `orders.pay` (garde `refuser_argent_sans_orders_pay` ; l'ancien droit `orders.pay` reste accepté jusqu'à L3-B). Ce sont des ouvertures, pas des retraits : elles ne cassent rien pour l'ancien code. Le contrôle E.0 compte **0 personne** concernée en production aujourd'hui pour chacun des quatre (voir section 4 ; l'annulation a été recomptée le 2026-12-04 après l'audit, en lecture seule).
+- **Numéro** : la migration était d'abord numérotée `20261204150000`, inférieur à `20261204160000` (retrait Flutterwave, déjà appliquée en production). `scripts/run-pgtap.sh` ne rejoue que les migrations postérieures à l'instantané : la migration était sautée et pgTAP échouait en CI. Renumérotée `20261204180000`, au-dessus de tout ce qui existe ou est en cours (la PR #538 utilise `20261204170000` à `20261204171400`).
 - **L3-B** (`supabase/migrations-differees/A_DATER_roles_lot3_b_fin_interim.sql`, retrait d'accès, sans horodatage) ne contient plus qu'une règle : annuler une commande n'est plus ouvert par `orders.pay` seul. Le test `roles_lot3_b_fin_interim.test.sql` l'applique dans sa propre transaction pour prouver son effet.
 - **Côté application**, la règle est appliquée dès le déploiement du code : un caissier dont « Annuler » est borné doit saisir le code d'un responsable, même avant L3-B. L3-B ferme seulement le chemin direct par l'API.
 
@@ -54,6 +55,8 @@ La conception changeait leur garde interne (`orders.pay` vers `orders.discount`)
 ### 2.3 Blocage par employé : un compteur plutôt qu'une table d'essais
 
 La conception prévoyait une table d'essais horodatés purgée à chaque appel. Réalisé avec `private.essais_code_employes` (une ligne par employé : erreurs, début de la fenêtre de 15 minutes, blocage jusqu'à). Même règle (5 erreurs en 15 minutes bloquent 15 minutes), sans purge à programmer. Le blocage par responsable (10 erreurs cumulées, 15 minutes, `manager_code_locked` au journal) est celui de la conception.
+
+**Alerte (F.2)** : au blocage du code d'un responsable, `demander_autorisation` écrit aussi une notification personnelle (`public.notifications`, type `warning`, « Code de validation bloqué », avec le nom du responsable et de l'employé qui a fait la dernière tentative) pour le propriétaire et chaque gérant vivant du restaurant. Elle apparaît dans le centre de notifications de l'admin, comme les autres alertes écrites par la base. Pas de notification push : l'envoi push passe par le serveur applicatif (`push.service.ts`), qu'une fonction de la base ne peut pas appeler, et `demander_autorisation` ne dit volontairement pas à l'employé que le code vient d'être bloqué.
 
 ### 2.4 Comparaison en temps constant
 
@@ -72,6 +75,7 @@ Les politiques `Money managers can delete own tenant orders` et `... order items
 - **Fond par défaut** : table `private.reglages_caisse` et fonction `regler_fond_caisse`, réservée à `cash.close` (le gérant, F.7), au lieu d'une colonne de `tenants` réglée par `settings.edit`. Raison : F.7 dit « seul le gérant change le fond », et une colonne de `tenants` aurait demandé un droit de lecture par colonne.
 - **Fonctions ajoutées** : `apercu_caisse` (le gérant voit l'attendu, le compte et l'écart avant de clôturer, et les espèces arrivées après le comptage) et `sessions_caisse` (historique avec les noms). Toutes deux réservées à `cash.close`.
 - **Le caissier** ne lit jamais `cash_sessions` (RLS) ; `ma_caisse` ne rend ni attendu ni écart. Un test Vitest vérifie aussi que le service n'en laisse passer aucun.
+- **Limite connue de l'aveugle (décision par défaut, recommandation adoptée)** : le caissier (`orders.pay` entier) lit la table `payments` du restaurant, car il doit voir chaque paiement pour rendre la monnaie et encaisser le reste dû. Il peut donc additionner les espèces de la journée et recalculer l'attendu à la main. F.8 est tenu au sens « la base ne lui montre jamais l'attendu ni l'écart », pas au sens « il ne peut pas le déduire ». Fermer cette lecture casserait l'encaissement. Le propriétaire peut revenir sur ce choix. Décrit par `roles_lot3_corrections_audit.test.sql` (section B).
 - **Comptage bloqué** à l'écran hors ligne et tant que la file hors ligne de l'appareil n'est pas vide.
 
 ### 2.8 Écrans
@@ -82,6 +86,7 @@ Les politiques `Money managers can delete own tenant orders` et `... order items
 - Le dialogue du code (`ManagerCodeDialog`) est partagé par annuler, offrir, rembourser et le coupon de la caisse.
 - Annulation groupée et suppression : réservées au niveau entier (une autorisation vaut pour UNE commande).
 - Coupon à la caisse pour un poste borné : le code est demandé quand le coupon est appliqué. L'autorisation dure 2 minutes : si la vente part plus tard, la route répond qu'il faut redemander le code. Le bouton coupon est désactivé hors ligne pour un poste borné (F.3).
+- **Écart : l'autorisation du coupon n'est pas consommée dans la transaction de création de la commande.** La route la consomme avec le client de l'employé (`utiliser_autorisation`), puis crée la commande avec la clé de service : deux transactions, la conception n'y pouvait rien sans réécrire la création de commande. Si la création échoue après la consommation, l'autorisation est perdue. Pour que la file hors ligne ne boucle pas, ce refus (et le coupon borné sans autorisation) répond **422** et non 403 : `classifyStatus` (`src/lib/offline/outbox-replay.ts`) classe un 403 en « réessayer » (session expirée pendant une coupure) mais un 422 en échec définitif. La vente est rendue au caissier avec le message « Validation du responsable expirée ou déjà utilisée. Cette vente n'est pas partie : refaites-la avec un nouveau code. » Code dans `src/app/api/orders/pos/pos-money-gates.ts`.
 - Le serveur voit le paiement à la caisse et dans la fiche commande seulement si au moins un moyen mobile money est activé pour le restaurant ; il ne voit que ces moyens.
 - Les droits `cash.close` et `cash.count` ne sont plus « à venir » : la liste `COMING_SOON_PERMISSIONS` et son libellé sont supprimés ; un test vérifie maintenant que **chaque** droit du catalogue est lu quelque part.
 - Le journal d'audit affiche « Validé par <nom> » et les libellés des onze nouvelles actions.
@@ -96,6 +101,14 @@ Inchangée. Seul le commentaire de `private.journees_caisse` dit qu'elle ne suit
 
 ---
 
+### 2.11 Corrections après les trois audits de la PR #540
+
+- **Journal non falsifiable** : un déclencheur `trg_audit_log_actions_lot3_reservees` (fonction `refuser_journal_lot3_hors_fonction`, SECURITY INVOKER) refuse en `42501` toute ligne de `audit_log` portant une des onze actions du lot 3 quand elle vient d'une session `authenticated` ou `anon`. Les fonctions SECURITY DEFINER du lot 3 écrivent en tant que propriétaire et passent. La garde ne dépend pas de la politique d'insertion directe : elle reste juste avec ou sans la PR #538 qui la retire.
+- **Remboursement rejoué** : `record_refund` juge l'idempotence (`p_client_request_id`) avant de consommer l'autorisation. Pour le niveau borné, seul son propre remboursement de cette commande est rendu.
+- **Encaissement par la clé de service** : `record_tender` refuse un auteur absent ou sans droit d'encaisser (en plus de l'auteur borné hors mobile money). La route de caisse nomme toujours l'auteur.
+- **`record_refund` et `close_table_session_if_settled`** : `search_path` vide, noms qualifiés.
+- **Commentaires de sécurité** (B138, B144, B68, liste blanche de colonnes, règles 1 et 2 de l'annulation, verrou de table) remis dans les corps réécrits.
+
 ## 3. Non fait, et pourquoi
 
 - **Instantané `supabase/schema.sql` et types générés** : non régénérés dans cette PR. L'instantané représente la production ; la migration n'y est pas appliquée. Ils se régénèrent après application en production, dans une PR dédiée, comme la PR #533 l'a fait pour la PR #531. Le banc pgTAP applique la migration après l'instantané : elle est testée.
@@ -108,22 +121,23 @@ Inchangée. Seul le commentaire de `private.journees_caisse` dit qu'elle ne suit
 
 Connexion en transaction `READ ONLY`, aucune écriture.
 
-| Contrôle                                                                                                  | Résultat                                     |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| L2-A et L2-B appliquées (`private.journees_caisse`, `private.tenants_caisse`)                             | oui                                          |
-| PR #531 appliquée (`record_tender`, `recalculer_reglement`, `cancel_comp`, `record_refund` à 6 arguments) | oui                                          |
-| `pgcrypto` dans le schéma `extensions`                                                                    | oui                                          |
-| Paiements avec un moyen hors des six connus                                                               | 0                                            |
-| Commandes non soldées                                                                                     | 103, dans 4 restaurants (98 dans l'un d'eux) |
-| Numéros `2026120415*` / `2026120416*` déjà utilisés, objets du lot 3 déjà présents                        | aucun                                        |
-| Membres actifs                                                                                            | 8                                            |
-| F.11 point 2 : « Rembourser » en entier sans les quatre droits (élargissement)                            | 0                                            |
-| F.11 point 1 : annulent aujourd'hui par `orders.pay` sans « Annuler » entier (perdent cela en L3-B)       | 0                                            |
-| Serveurs (`orders.pay` borné) qui pourront encaisser le mobile money                                      | 1                                            |
-| Suppression ou offert élargis par L3-A                                                                    | 0 et 0                                       |
-| Membres qui auront besoin du code d'un responsable (un acte borné)                                        | 1                                            |
-| Membres qui peuvent définir un code (un acte en entier)                                                   | 6                                            |
-| Membres qui ont accès à la caisse (`cash.count` ou `cash.close`)                                          | 6                                            |
+| Contrôle                                                                                                                                                 | Résultat                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| L2-A et L2-B appliquées (`private.journees_caisse`, `private.tenants_caisse`)                                                                            | oui                                          |
+| PR #531 appliquée (`record_tender`, `recalculer_reglement`, `cancel_comp`, `record_refund` à 6 arguments)                                                | oui                                          |
+| `pgcrypto` dans le schéma `extensions`                                                                                                                   | oui                                          |
+| Paiements avec un moyen hors des six connus                                                                                                              | 0                                            |
+| Commandes non soldées                                                                                                                                    | 103, dans 4 restaurants (98 dans l'un d'eux) |
+| Objets du lot 3 déjà présents ; numéro `20261204180000` libre (le premier numéro, `20261204150000`, était inférieur à `20261204160000` appliquée depuis) | aucun                                        |
+| Membres actifs                                                                                                                                           | 8                                            |
+| F.11 point 2 : « Rembourser » en entier sans les quatre droits (élargissement)                                                                           | 0                                            |
+| F.11 point 1 : annulent aujourd'hui par `orders.pay` sans « Annuler » entier (perdent cela en L3-B)                                                      | 0                                            |
+| Serveurs (`orders.pay` borné) qui pourront encaisser le mobile money                                                                                     | 1                                            |
+| Suppression ou offert élargis par L3-A                                                                                                                   | 0 et 0                                       |
+| Annulation élargie par L3-A (`orders.cancel` entier sans `orders.pay` entier), recompté le 2026-12-04                                                    | 0 (8 membres actifs)                         |
+| Membres qui auront besoin du code d'un responsable (un acte borné)                                                                                       | 1                                            |
+| Membres qui peuvent définir un code (un acte en entier)                                                                                                  | 6                                            |
+| Membres qui ont accès à la caisse (`cash.count` ou `cash.close`)                                                                                         | 6                                            |
 
 Rappel : les restaurants de production sont des restaurants de test (mémoire du projet). Les chiffres valent pour aujourd'hui ; les recompter juste avant L3-B.
 
@@ -135,4 +149,5 @@ Rappel : les restaurants de production sont des restaurants de test (mémoire du
 - Captures : `docs/roles-personnel/captures-lot3/`, nommées `<écran>-<poste>-<largeur>-<thème>.png`. Trois écrans : la page Caisse vue par la caissière (comptage à l'aveugle), la page Caisse vue par le gérant (attendu, écart, clôture, fond, code), le dialogue du code ouvert par la caissière qui annule une commande. Largeurs 375, 768, 1024, 1280 et 1440 px, clair et sombre : 30 captures.
 - Mesures prises sur chaque capture : aucun débordement horizontal du document ni de `main#main-content` (0 px sur les 30).
 - Défauts vus et corrigés pendant la vérification : heure affichée au format anglais (« 01:35 PM ») au lieu de la langue de l'application ; les trois cases Attendu / Compté / Écart trop serrées à 1024 px (empilées de 1024 à 1279 px).
+- Refaites le 2026-12-04 après les audits (textes changés : description « Ma caisse » du gérant, bouton « Fermer » du dialogue du code) : `caisse-gerant-*` et `code-caissier-*` à 375 et 1280 px, clair et sombre (8 captures), sur un banc neuf (Supabase local ports 596xx, build de production sur 3290, arrêtés après). 0 px de débordement horizontal mesuré sur chacune. Les autres largeurs gardent les captures d'avant, dont le texte ne change que par ces deux libellés.
 - Limite : la caissière ne voit jamais l'attendu, ce que montrent les captures `caisse-caissier-*` (seuls le fond de départ et le champ de comptage).

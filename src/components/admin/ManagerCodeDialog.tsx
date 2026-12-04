@@ -203,7 +203,7 @@ export function ManagerCodeDialog({
                 onClick={onCancel}
                 disabled={loading}
               >
-                {t('cancel')}
+                {t('close')}
               </Button>
               <Button
                 type="submit"

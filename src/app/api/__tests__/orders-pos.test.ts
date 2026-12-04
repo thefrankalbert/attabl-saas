@@ -5,6 +5,7 @@ import { checkAndNotifyLowStock } from '@/services/notification.service';
 import * as Sentry from '@sentry/nextjs';
 import { getEffectiveLevels } from '@/lib/permissions';
 import type { Poste } from '@/types/permission.types';
+import { classifyStatus } from '@/lib/offline/outbox-replay';
 
 // --- Mock external dependencies --------------------------------
 // after() runs its callback inline; NextResponse kept real.
@@ -586,7 +587,8 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       const { POST } = await import('@/app/api/orders/pos/route');
       const response = await POST(createMockRequest({ ...validPosBody(), coupon_code: 'PROMO10' }));
 
-      expect(response.status).toBe(403);
+      // 422 et non 403 : la file hors ligne rejoue un 403, pas un 422.
+      expect(response.status).toBe(422);
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
       expect(mockMemberRpc).not.toHaveBeenCalled();
     });
@@ -620,7 +622,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       );
     });
 
-    it('coupon du caissier avec une autorisation refusee : 403, coupon non reserve', async () => {
+    it('coupon du caissier avec une autorisation refusee : 422 definitif, coupon non reserve', async () => {
       mockValidateCoupon.mockResolvedValueOnce({
         valid: true,
         discountAmount: 100,
@@ -638,7 +640,8 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
           discount_autorisation: '77777777-7777-4777-a777-777777777777',
         }),
       );
-      expect(response.status).toBe(403);
+      expect(response.status).toBe(422);
+      expect(classifyStatus(response.status, '/api/orders/pos')).toBe('permanent');
       expect(mockClaimUsage).not.toHaveBeenCalled();
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });

@@ -33,7 +33,7 @@
 -- de la SESSION (auth.uid()) : le declencheur d'auteur ne joue pas en DEFINER.
 --
 -- Retour arriere (tant que le code du lot 3 n'est pas servi) :
---   supabase/retour-arriere/20261204150000_roles_lot3_a_code_responsable_additif.sql
+--   supabase/retour-arriere/20261204180000_roles_lot3_a_code_responsable_additif.sql
 
 BEGIN;
 
@@ -84,6 +84,39 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION private.journaliser(uuid, text, text, uuid, jsonb, jsonb, jsonb)
   FROM PUBLIC, anon, authenticated;
+
+-- Les actions du lot 3 ("Valide par", caisse) ne s'ecrivent QUE depuis les
+-- fonctions SECURITY DEFINER de cette migration, qui ecrivent en tant que
+-- proprietaire (current_user = postgres). Sans cette garde, tout membre pouvait
+-- inserer par l'API une ligne `manager_override_used`, `cash_session_closed`,
+-- etc. avec des metadonnees libres, et falsifier le journal que lit le gerant.
+-- SECURITY INVOKER : en DEFINER, current_user vaudrait toujours le proprietaire
+-- et la garde ne se declencherait jamais. Independante de la politique
+-- d'insertion et du declencheur d'auteur : elle reste juste que l'insertion
+-- directe dans `audit_log` soit encore ouverte ou deja retiree.
+CREATE OR REPLACE FUNCTION public.refuser_journal_lot3_hors_fonction()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $function$
+BEGIN
+  IF current_user IN ('authenticated', 'anon')
+     AND NEW.action IN ('manager_override_granted', 'manager_override_used',
+                        'manager_code_failed', 'manager_code_locked',
+                        'manager_code_set', 'manager_code_cleared',
+                        'cash_session_opened', 'cash_counted',
+                        'cash_recount_requested', 'cash_session_closed',
+                        'cash_float_changed') THEN
+    RAISE EXCEPTION 'Cette ligne du journal ne s''ecrit que par la base'
+      USING ERRCODE = '42501', HINT = 'journal_action_reservee';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.refuser_journal_lot3_hors_fonction()
+  FROM PUBLIC, anon, authenticated, service_role;
+DROP TRIGGER IF EXISTS trg_audit_log_actions_lot3_reservees ON public.audit_log;
+CREATE TRIGGER trg_audit_log_actions_lot3_reservees
+  BEFORE INSERT OR UPDATE ON public.audit_log
+  FOR EACH ROW EXECUTE FUNCTION public.refuser_journal_lot3_hors_fonction();
 
 -- Nom affichable d'un membre, recopie au moment du geste (B.6).
 CREATE OR REPLACE FUNCTION private.nom_membre(p_admin_user_id uuid)
@@ -465,6 +498,21 @@ BEGIN
          SET bloque_jusqu = now() + interval '15 minutes', echecs = 0
        WHERE c.admin_user_id = p_approbateur;
       PERFORM private.journaliser(p_tenant, 'manager_code_locked', 'admin_user', p_approbateur, v_meta);
+      -- Alerte (F.2) : une notification personnelle au proprietaire et a
+      -- chaque gerant VIVANT du restaurant (centre de notifications de
+      -- l'admin, meme table que les autres alertes). Le texte est en francais,
+      -- comme les autres notifications ecrites par la base.
+      INSERT INTO public.notifications (tenant_id, user_id, type, title, body)
+      SELECT p_tenant, a.user_id, 'warning', 'Code de validation bloque',
+             'Le code de ' || coalesce(private.nom_membre(p_approbateur), 'un responsable')
+             || ' est bloque 15 minutes apres 10 erreurs. Derniere tentative : '
+             || coalesce(private.nom_membre(v_moi), 'un employe') || '.'
+        FROM public.admin_users a
+       WHERE a.tenant_id = p_tenant
+         AND a.user_id IS NOT NULL
+         AND a.is_active IS TRUE
+         AND a.deleted_at IS NULL
+         AND a.postes && ARRAY['owner', 'manager']::text[];
     END IF;
     RETURN jsonb_build_object('ok', false, 'raison', 'code_faux');
   END IF;
@@ -605,9 +653,9 @@ GRANT EXECUTE ON FUNCTION private.peut_encaisser(uuid, text) TO authenticated;
 
 -- record_tender : corps de 20261204130100, seul le controle du droit change
 -- (bloc 2) : `orders.pay` entier, ou borne pour un moyen marchand. Pour le role
--- service (route caisse), l'auteur nomme ne peut pas, avec un niveau borne,
--- encaisser un moyen hors du compte marchand : la route le verifie deja, la
--- base le reverifie.
+-- service (route caisse), l'auteur est obligatoire et doit avoir `orders.pay`,
+-- et, avec un niveau borne, ne peut pas encaisser un moyen hors du compte
+-- marchand : la route le verifie deja, la base le reverifie.
 CREATE OR REPLACE FUNCTION public.record_tender(
   p_order_id uuid,
   p_tenant_id uuid,
@@ -640,6 +688,14 @@ BEGIN
          AND a.is_active IS TRUE AND a.deleted_at IS NULL
     ) THEN
       RAISE EXCEPTION 'Auteur inconnu pour ce restaurant' USING ERRCODE = '22023';
+    END IF;
+    -- Cle de service (route de caisse) : l'auteur est OBLIGATOIRE et doit
+    -- pouvoir encaisser. La route le nomme toujours ; sans cette regle, un
+    -- appel de service sans auteur, ou au nom d'un membre sans `orders.pay`,
+    -- inscrivait un paiement que personne n'avait le droit de prendre.
+    IF v_service AND (p_created_by IS NULL
+                      OR private.niveau_droit_membre(p_created_by, 'orders.pay') IS NULL) THEN
+      RAISE EXCEPTION 'Encaissement sans auteur autorise' USING ERRCODE = '42501';
     END IF;
     IF p_created_by IS NOT NULL
        AND private.niveau_droit_membre(p_created_by, 'orders.pay') = 'limited'
@@ -827,16 +883,19 @@ $$;
 -- Fermer une table reglee n'est pas un geste d'argent : le niveau borne
 -- d'`orders.pay` suffit (sans cela, l'encaissement mobile money du serveur
 -- echouait a la fermeture de la table, appelee dans la meme transaction).
+-- Corps de 20261115200000 sinon inchange, search_path vide (noms deja
+-- qualifies).
 CREATE OR REPLACE FUNCTION public.close_table_session_if_settled(
   p_session_id uuid, p_tenant_id uuid,
   p_stale_before timestamp with time zone DEFAULT NULL::timestamp with time zone,
   p_require_served boolean DEFAULT true)
 RETURNS text
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 declare
   v_table_number text;
   v_stale_before timestamptz;
 begin
+  -- Membre du restaurant, super admin ou service_role; refus sinon.
   perform public.assert_tenant_member(p_tenant_id);
 
   if coalesce(auth.role(), '') <> 'service_role' then
@@ -844,12 +903,19 @@ begin
       raise exception 'access denied: manual table release is server-side only'
         using errcode = '42501';
     end if;
+    -- Meme droit que la policy UPDATE de table_sessions: un employe connecte
+    -- ne ferme une table que s'il peut encaisser (lot 3 : le niveau borne du
+    -- serveur, qui encaisse le mobile money, suffit). Les gestes de cuisine et
+    -- de salle passent par le serveur applicatif (service_role).
     if public.tenant_permission_level(p_tenant_id, 'orders.pay') is null then
       raise exception 'access denied: closing a table requires orders.pay'
         using errcode = '42501';
     end if;
   end if;
 
+  -- Le delai "commande payee jamais servie" ne se negocie pas: seul le serveur
+  -- applicatif (service_role) le fournit. Un employe connecte qui passerait sa
+  -- propre limite (ex: now()) liberait une table payee encore en cuisine.
   v_stale_before := case
     when coalesce(auth.role(), '') = 'service_role' then p_stale_before
     -- Meme valeur que STALE_PAID_ORDER_MS (src/services/order/order-lifecycle.ts).
@@ -863,6 +929,7 @@ begin
     return 'not_open';
   end if;
 
+  -- MEME cle que create_order_with_items: les deux s'excluent mutuellement.
   perform pg_advisory_xact_lock(
     hashtext('table_session:' || p_tenant_id::text || ':' || v_table_number)
   );
@@ -910,6 +977,7 @@ LANGUAGE plpgsql
 SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
+  -- B138: la commande est-elle offerte ou remboursee, avant et apres.
   v_argent_avant boolean :=
     coalesce(OLD.payment_status, '') IN ('comp', 'refunded') OR coalesce(OLD.is_comp, false);
   v_argent_apres boolean :=
@@ -922,12 +990,16 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- B144: une commande annulee ne revient pas. L'annulation a rendu le stock et
+  -- le coupon; la sortir de `cancelled` ne les reprend pas. Aucun client, quel
+  -- que soit son droit (l'application ne fait jamais cette transition).
   IF OLD.status = 'cancelled' AND NEW.status IS DISTINCT FROM 'cancelled' THEN
     RAISE EXCEPTION
       'Une commande annulee ne peut pas revenir: creez une nouvelle commande'
       USING ERRCODE = '42501';
   END IF;
 
+  -- B68: une commande payee ne s'annule pas; elle se rembourse.
   IF OLD.payment_status = 'paid'
      AND NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled' THEN
     RAISE EXCEPTION
@@ -935,10 +1007,26 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  -- LISTE BLANCHE, comme la section 10 pour `order_items`. Sans `orders.pay`,
+  -- seules ces colonnes peuvent changer: faire avancer la commande (`status`,
+  -- `served_at`), la prendre en charge (`server_id`), et `updated_at` que le
+  -- declencheur update_orders_updated_at reecrit de toute facon. Une premiere
+  -- version listait au contraire les colonnes INTERDITES: toute colonne
+  -- oubliee restait ouverte au serveur par l'API directe, y compris
+  -- `wave_checkout_id` et `orange_money_pay_token`, qui relient un paiement
+  -- mobile a SA commande (les reecrire fait payer une commande par l'argent
+  -- d'une autre). Une colonne ajoutee plus tard est gardee par defaut.
+  -- Les seuls UPDATE applicatifs sous jeton d'employe sans `orders.pay`
+  -- (order-lifecycle: status + served_at; assignment.service: server_id)
+  -- n'ecrivent que ces colonnes. Seule exception (lot 3) : l'offert autorise
+  -- ci-dessous, borne a ses propres colonnes.
   v_hors_cuisine :=
        (to_jsonb(NEW) - ARRAY['status', 'served_at', 'server_id', 'updated_at'])
          IS DISTINCT FROM
        (to_jsonb(OLD) - ARRAY['status', 'served_at', 'server_id', 'updated_at']);
+  -- Annuler une note impayee apres avoir pris l'argent est le detournement
+  -- classique: l'annulation reste une operation d'argent (droit d'annuler,
+  -- ou validation d'un responsable, plus bas).
   v_annulation := NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled';
 
   -- Offrir : une commande non reglee passe a 'comp' et SEULES les colonnes de
@@ -959,6 +1047,7 @@ BEGIN
       OR private.autorisation_de_la_transaction('discount', OLD.id);
   END IF;
 
+  -- Jugee sur le restaurant PROPRIETAIRE (OLD), comme les autres gardes.
   IF v_hors_cuisine AND NOT v_offert_autorise
      AND NOT public.has_tenant_write_permission(OLD.tenant_id, 'orders.pay')
   THEN
@@ -977,6 +1066,11 @@ BEGIN
       USING ERRCODE = '42501', HINT = 'annulation_exige_validation';
   END IF;
 
+  -- B138: offrir ou rembourser exige l'autorite sur l'argent (regle reprise de
+  -- l'ancien WITH CHECK de la politique UPDATE), sauf l'offert autorise du lot
+  -- 3. Sur une commande deja offerte ou remboursee, seul le suivi de cuisine
+  -- reste libre: toute autre colonne, ou l'annulation, exige aussi cette
+  -- autorite.
   IF (v_argent_avant OR v_argent_apres)
      AND (NOT v_argent_avant OR v_hors_cuisine OR v_annulation)
      AND NOT v_offert_autorise
@@ -996,6 +1090,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.exiger_registre_rembourse_pour_annuler()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY INVOKER
 SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
@@ -1007,10 +1102,13 @@ DECLARE
   v_du numeric;
   v_net numeric;
 BEGIN
+  -- Lu a la validation de la transaction, pas au moment de l'ecriture.
   IF current_user NOT IN ('authenticated', 'anon') THEN
     RETURN NULL;
   END IF;
 
+  -- Etat COURANT: si la meme transaction a fait repartir la commande d'un
+  -- autre statut, il n'y a plus d'annulation a juger.
   SELECT o.status, o.payment_status, o.total, o.tip_amount, o.tenant_id
     INTO v_status, v_payment_status, v_total, v_tip, v_tenant
     FROM public.orders o
@@ -1021,6 +1119,8 @@ BEGIN
       RETURN NULL;
     END IF;
   ELSE
+    -- Ligne invisible ou supprimee dans la meme transaction: on juge sur la
+    -- valeur ecrite. Ferme par defaut.
     v_payment_status := NEW.payment_status;
     v_total := NEW.total;
     v_tip := NEW.tip_amount;
@@ -1029,6 +1129,7 @@ BEGIN
 
   v_du := coalesce(v_total, 0) + coalesce(v_tip, 0);
 
+  -- Meme calcul que exiger_registre_pour_paid (20261124100000).
   SELECT coalesce(sum(CASE WHEN p.status = 'refunded' THEN -p.amount
                            WHEN p.status = 'completed' THEN p.amount
                            ELSE 0 END), 0)
@@ -1037,6 +1138,7 @@ BEGIN
    WHERE p.order_id = NEW.id
      AND p.tenant_id = v_tenant;
 
+  -- Regle 1: commande reglee. Il faut un remboursement, quel que soit le role.
   IF v_payment_status = 'paid' OR v_net >= greatest(v_du, 1) THEN
     RAISE EXCEPTION
       'Une commande payee ne s''annule pas: il faut d''abord la rembourser'
@@ -1044,6 +1146,8 @@ BEGIN
             HINT = 'orders_annulation_exige_remboursement';
   END IF;
 
+  -- Regle 2: de l'argent reste en caisse. Decision de qui peut rembourser
+  -- (lot 3 : `orders.refund` entier, au lieu des quatre droits d'argent).
   IF v_net > 0 AND NOT public.has_tenant_write_permission(v_tenant, 'orders.refund') THEN
     RAISE EXCEPTION
       'Annuler une commande dont l''argent est encore en caisse exige le droit de rembourser'
@@ -1114,7 +1218,10 @@ GRANT EXECUTE ON FUNCTION public.offrir_commande(uuid, uuid, text, uuid) TO auth
 -- Rembourser : `orders.refund` entier, ou borne + autorisation consommee dans la
 -- transaction. Nouvelle signature (p_autorisation) : l'ancienne est REMPLACEE,
 -- un appel de l'ancien code (6 arguments nommes) retombe sur le defaut NULL.
--- Corps de 20261204130100 sinon inchange (recalcul et marque de caisse).
+-- Corps de 20261204130100 sinon inchange (recalcul et marque de caisse), avec
+-- deux corrections : search_path vide (noms qualifies), et l'idempotence jugee
+-- AVANT la consommation de l'autorisation (un rejeu reseau du meme geste
+-- rendait sinon 42501, l'autorisation ayant deja servi au premier envoi).
 DROP FUNCTION IF EXISTS public.record_refund(uuid, uuid, numeric, text, uuid, uuid);
 CREATE OR REPLACE FUNCTION public.record_refund(
   p_order_id uuid,
@@ -1126,13 +1233,14 @@ CREATE OR REPLACE FUNCTION public.record_refund(
   p_autorisation uuid DEFAULT NULL
 )
 RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public' AS $function$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
 DECLARE
   v_total      numeric;
   v_tip        numeric;
   v_net        numeric;
   v_payment_id uuid;
   v_actor      uuid;
+  v_entier     boolean;
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
@@ -1143,6 +1251,7 @@ BEGIN
 
   IF auth.role() = 'service_role' OR public.is_super_admin() THEN
     v_actor := p_created_by;
+    v_entier := true;
   ELSE
     SELECT a.id INTO v_actor
     FROM public.admin_users AS a
@@ -1155,53 +1264,60 @@ BEGIN
       RAISE EXCEPTION 'access denied: no active membership for tenant %', p_tenant_id
         USING ERRCODE = '42501';
     END IF;
-
-    IF NOT public.has_tenant_write_permission(p_tenant_id, 'orders.refund') THEN
-      IF p_autorisation IS NULL
-         OR private.consommer_autorisation(p_autorisation, 'refund', p_tenant_id, p_order_id,
-                                           NULL, ceil(p_amount)::bigint) IS NULL THEN
-        RAISE EXCEPTION 'access denied: refund requires the refund permission or a manager validation'
-          USING ERRCODE = '42501', HINT = 'remboursement_exige_validation';
-      END IF;
-    END IF;
+    v_entier := public.has_tenant_write_permission(p_tenant_id, 'orders.refund');
   END IF;
 
+  -- Idempotence D'ABORD. Pour le niveau borne, seul un rejeu de SON propre
+  -- remboursement de CETTE commande est rendu (aucune autre ligne n'est
+  -- revelee) ; sinon on continue, et la consommation juge l'autorisation.
   IF p_client_request_id IS NOT NULL THEN
-    SELECT id INTO v_payment_id
-    FROM payments
-    WHERE tenant_id = p_tenant_id
-      AND client_request_id = p_client_request_id;
+    SELECT p.id INTO v_payment_id
+    FROM public.payments AS p
+    WHERE p.tenant_id = p_tenant_id
+      AND p.client_request_id = p_client_request_id
+      AND (v_entier
+           OR (p.order_id = p_order_id AND p.status = 'refunded' AND p.created_by = v_actor));
     IF FOUND THEN
       RETURN v_payment_id;
     END IF;
   END IF;
 
-  SELECT total, COALESCE(tip_amount, 0)
+  IF NOT v_entier THEN
+    IF p_autorisation IS NULL
+       OR private.consommer_autorisation(p_autorisation, 'refund', p_tenant_id, p_order_id,
+                                         NULL, ceil(p_amount)::bigint) IS NULL THEN
+      RAISE EXCEPTION 'access denied: refund requires the refund permission or a manager validation'
+        USING ERRCODE = '42501', HINT = 'remboursement_exige_validation';
+    END IF;
+  END IF;
+
+  SELECT o.total, COALESCE(o.tip_amount, 0)
     INTO v_total, v_tip
-  FROM orders
-  WHERE id = p_order_id AND tenant_id = p_tenant_id
+  FROM public.orders AS o
+  WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'no_data_found';
   END IF;
 
-  SELECT COALESCE(SUM(CASE WHEN status = 'refunded' THEN -amount ELSE amount END), 0)
+  SELECT COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)
     INTO v_net
-  FROM payments
-  WHERE order_id = p_order_id AND tenant_id = p_tenant_id;
+  FROM public.payments AS p
+  WHERE p.order_id = p_order_id AND p.tenant_id = p_tenant_id;
 
   IF p_amount > v_net THEN
     RAISE EXCEPTION 'Le montant du remboursement depasse le montant encaisse'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  INSERT INTO payments (tenant_id, order_id, amount, method, status, created_by, client_request_id)
+  INSERT INTO public.payments (tenant_id, order_id, amount, method, status, created_by, client_request_id)
   VALUES (p_tenant_id, p_order_id, p_amount, p_method, 'refunded', v_actor, p_client_request_id)
   RETURNING id INTO v_payment_id;
 
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
-    UPDATE orders SET caisse_at = now() WHERE id = p_order_id AND tenant_id = p_tenant_id;
+    UPDATE public.orders AS o SET caisse_at = now()
+     WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
   END IF;
   PERFORM private.recalculer_reglement(p_order_id, p_tenant_id);
 

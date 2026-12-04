@@ -9,7 +9,7 @@ import { isMerchantMethod, MERCHANT_METHOD_IDS } from '../methods';
  */
 describe('moyens du compte marchand : parite application / base', () => {
   const sql = readFileSync(
-    'supabase/migrations/20261204150000_roles_lot3_a_code_responsable_additif.sql',
+    'supabase/migrations/20261204180000_roles_lot3_a_code_responsable_additif.sql',
     'utf8',
   );
   const body = sql.slice(sql.indexOf('FUNCTION private.moyens_compte_marchand()'));

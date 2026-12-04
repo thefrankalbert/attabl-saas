@@ -23,6 +23,9 @@ vi.mock('@/lib/billing/assert-tenant-serving', async () => {
 // client Supabase est simule (ligne de membre et reglages des postes).
 
 vi.mock('next/server', () => ({ after: vi.fn() }));
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => `traduit:${key}`,
+}));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }));
@@ -125,7 +128,7 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
   it('caissier par defaut (Annuler borne): refuse, rien n est supprime (temoin: le gerant passe)', async () => {
     ledger.member = { postes: ['cashier'], permission_overrides: null };
     const res = await actionDeleteOrders([ORDER_ID]);
-    expect(res.error).toMatch(/Annuler en entier/);
+    expect(res.error).toBe('traduit:deleteNeedsCancelFull');
     expect(res.success).toBeUndefined();
     expect(mockDelete).not.toHaveBeenCalled();
   });
@@ -136,7 +139,7 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
     async (code) => {
       ledger.member = { postes: ['cashier'], permission_overrides: { [code]: true } };
       const res = await actionDeleteOrders([ORDER_ID]);
-      expect(res.error).toMatch(/Annuler en entier/);
+      expect(res.error).toBe('traduit:deleteNeedsCancelFull');
       expect(mockDelete).not.toHaveBeenCalled();
     },
   );
@@ -151,7 +154,7 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
   it('gerant a qui le proprietaire retire orders.cancel: refuse', async () => {
     ledger.member = { postes: ['manager'], permission_overrides: { 'orders.cancel': false } };
     const res = await actionDeleteOrders([ORDER_ID]);
-    expect(res.error).toMatch(/Annuler en entier/);
+    expect(res.error).toBe('traduit:deleteNeedsCancelFull');
     expect(mockDelete).not.toHaveBeenCalled();
   });
 

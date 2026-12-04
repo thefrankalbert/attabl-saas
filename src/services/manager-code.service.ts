@@ -5,7 +5,7 @@ import type { ManagerAct } from '@/lib/admin-roles';
 /**
  * Code du responsable et autorisation a usage unique (lot 3 des roles).
  *
- * Tout est juge par la base (migration 20261204150000) : le code est hache
+ * Tout est juge par la base (migration 20261204180000) : le code est hache
  * (bcrypt) et compare en temps constant, les blocages (5 erreurs par employe,
  * 10 par responsable, 15 minutes) et le journal sont ecrits par elle.
  * L'autorisation dure 2 minutes et ne sert qu'une fois, pour UN acte et UNE

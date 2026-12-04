@@ -6,8 +6,6 @@ import { orderLimiter } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
 import { createOrderService } from '@/services/order.service';
 import { createCouponService } from '@/services/coupon.service';
-import { createManagerCodeService } from '@/services/manager-code.service';
-import { isMerchantMethod, MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
 import { createAssignmentService } from '@/services/assignment.service';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
@@ -15,6 +13,7 @@ import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service'
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
 import { applyPosPayment, type PosPaymentOutcome } from './apply-pos-payment';
+import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
 import { canAccessFeature, getPlanLimits } from '@/lib/plans/features';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
@@ -120,48 +119,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
     }
 
-    // ENCAISSER A LA CAISSE = `orders.pay`, pas seulement `orders.take`.
-    //
-    // Decision du proprietaire (2026-11-09) puis lot 3 (F.4) : trois controles
-    // SEPARES, avec chacun son message.
-    //  - Moyen de paiement et pourboire : `orders.pay` entier, tout moyen ;
-    //    `orders.pay` borne (serveur), le mobile money declare SEULEMENT (Wave,
-    //    Orange Money, MTN, Free). La base le reverifie (`record_tender`, auteur
-    //    nomme borne).
-    //  - Coupon : c'est une remise. `orders.discount` entier, ou borne AVEC
-    //    l'autorisation d'un responsable (`discount_autorisation`), consommee
-    //    plus bas avec le client DE L'EMPLOYE avant la reservation du coupon.
-    //    La commande etant creee par la cle de service, c'est cette route qui
-    //    exige l'autorisation ; la base garantit qu'elle est valide et ne sert
-    //    qu'une fois (F.11 point 4).
+    // Encaissement, pourboire et coupon : droits du poste (pos-money-gates.ts).
     // Places AVANT le rejeu hors ligne, qui rappelle aussi applyPosPayment.
-    if (payment_method || (tip_amount ?? 0) > 0) {
-      const payLevel = levels['orders.pay'];
-      if (!payLevel) {
-        return NextResponse.json(
-          {
-            error: "Votre poste ne permet pas d'encaisser. Envoyez la commande sans paiement.",
-          },
-          { status: 403 },
-        );
-      }
-      if (payLevel === 'limited' && (!payment_method || !isMerchantMethod(payment_method))) {
-        return NextResponse.json({ error: MERCHANT_ONLY_MESSAGE }, { status: 403 });
-      }
-    }
-    if (coupon_code) {
-      const discountLevel = levels['orders.discount'];
-      if (!discountLevel || (discountLevel === 'limited' && !discount_autorisation)) {
-        return NextResponse.json(
-          {
-            error: discountLevel
-              ? "Un coupon demande la validation d'un responsable : saisissez son code."
-              : "Votre poste ne permet pas d'appliquer un coupon. Envoyez la commande sans coupon.",
-          },
-          { status: 403 },
-        );
-      }
-    }
+    const gateRefusal = checkPosMoneyGates({
+      levels,
+      paymentMethod: payment_method,
+      tipAmount: tip_amount,
+      couponCode: coupon_code,
+      discountAutorisation: discount_autorisation,
+    });
+    if (gateRefusal) return gateRefusal;
 
     // COUPURE DU RESTAURANT - avant tout effet de bord, rejeu compris.
     //
@@ -428,27 +395,16 @@ export async function POST(request: Request) {
       tenant.currency,
     );
 
-    // 10a. Lot 3 : coupon d'un poste borne. L'autorisation est consommee avec
-    // le client DE L'EMPLOYE (la base verifie demandeur = appelant, acte,
-    // coupon, expiration, usage unique), AVANT la reservation du coupon.
+    // 10a. Lot 3 : coupon d'un poste borne, autorisation consommee AVANT la
+    // reservation du coupon (pos-money-gates.ts).
     if (couponResult?.couponId && levels['orders.discount'] !== 'full' && discount_autorisation) {
-      try {
-        await createManagerCodeService(memberSupabase).consumeCouponOverride(
-          tenant_id,
-          discount_autorisation,
-          couponResult.couponId,
-        );
-      } catch (err) {
-        if (err instanceof ServiceError) {
-          return NextResponse.json(
-            { error: err.message },
-            {
-              status: serviceErrorToStatus(err.code) === 401 ? 403 : serviceErrorToStatus(err.code),
-            },
-          );
-        }
-        throw err;
-      }
+      const overrideRefusal = await consumePosCouponOverride(
+        memberSupabase,
+        tenant_id,
+        discount_autorisation,
+        couponResult.couponId,
+      );
+      if (overrideRefusal) return overrideRefusal;
     }
 
     // 10. Atomically claim coupon usage BEFORE order creation

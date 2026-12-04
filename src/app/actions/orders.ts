@@ -55,8 +55,10 @@ const updateOrderStatusSchema = z.object({
  * Lot 3 : message quand un geste borne arrive sans la validation d'un
  * responsable (l'interface ouvre le dialogue du code avant d'appeler).
  */
-const OVERRIDE_REQUIRED_MESSAGE =
-  "Ce geste demande la validation d'un responsable : saisissez son code.";
+async function overrideRequiredError(): Promise<string> {
+  const t = await getTranslations('orders');
+  return t('overrideRequired');
+}
 
 const markOrderPaidSchema = z.object({
   tenantId: z.string().uuid(),
@@ -187,7 +189,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   // Detruire une note impayee efface sa trace: c'est "Annuler" EN ENTIER, jamais
   // par code (lot 3, decision F.5). La base exige la meme chose (politiques
-  // DELETE de 20261204150000). La regle est appliquee ici, par restaurant: sans
+  // DELETE de 20261204180000). La regle est appliquee ici, par restaurant: sans
   // elle, un membre refuse par la base recevait un succes (un DELETE refuse par
   // la RLS ne leve aucune erreur).
   // `resolveAdminPermission` ne retient que les membres VIVANTS (actifs, non
@@ -195,10 +197,8 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   for (const tid of tenantIds) {
     const { allowed } = await resolveAdminPermission(supabase, user.id, tid, 'orders.cancel');
     if (!allowed) {
-      return {
-        error:
-          'Vos droits ne permettent pas de supprimer une commande (il faut Annuler en entier).',
-      };
+      const t = await getTranslations('orders');
+      return { error: t('deleteNeedsCancelFull') };
     }
   }
 
@@ -363,7 +363,6 @@ export async function actionUpdateOrderStatus(
   success?: boolean;
   error?: string;
   code?: ServiceErrorCode;
-  needsOverride?: boolean;
 }> {
   const parsed = updateOrderStatusSchema.safeParse({ tenantId, orderId, status, overrideId });
   if (!parsed.success) {
@@ -408,7 +407,7 @@ export async function actionUpdateOrderStatus(
       levels['orders.cancel'] !== 'full' &&
       !parsed.data.overrideId
     ) {
-      return { error: OVERRIDE_REQUIRED_MESSAGE, needsOverride: true };
+      return { error: await overrideRequiredError() };
     }
     if (parsed.data.status === 'cancelled') {
       // Cancellation reverses side-effects (audit C7), in two halves by design:
@@ -926,7 +925,6 @@ export async function actionRefundOrder(
   success?: boolean;
   paymentStatus?: PaymentStatus;
   error?: string;
-  needsOverride?: boolean;
 }> {
   const parsed = refundOrderSchema.safeParse({
     tenantId,
@@ -946,7 +944,7 @@ export async function actionRefundOrder(
       REFUND_REQ,
     );
     if (levels['orders.refund'] !== 'full' && !parsed.data.overrideId) {
-      return { error: OVERRIDE_REQUIRED_MESSAGE, needsOverride: true };
+      return { error: await overrideRequiredError() };
     }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
@@ -1029,7 +1027,6 @@ export async function actionCompOrder(
   success?: boolean;
   paymentStatus?: PaymentStatus;
   error?: string;
-  needsOverride?: boolean;
 }> {
   const parsed = compOrderSchema.safeParse({ tenantId, orderId, reason });
   const parsedOverride = overrideIdSchema.optional().safeParse(overrideId);
@@ -1043,7 +1040,7 @@ export async function actionCompOrder(
       DISCOUNT_REQ,
     );
     if (levels['orders.discount'] !== 'full' && !parsedOverride.data) {
-      return { error: OVERRIDE_REQUIRED_MESSAGE, needsOverride: true };
+      return { error: await overrideRequiredError() };
     }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par

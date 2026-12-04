@@ -1,4 +1,4 @@
--- Retour arriere de 20261204150000_roles_lot3_a_code_responsable_additif.sql.
+-- Retour arriere de 20261204180000_roles_lot3_a_code_responsable_additif.sql.
 -- A n'appliquer que tant que le code du lot 3 n'est PAS servi (il appelle les
 -- fonctions supprimees ici). Corps d'origine recopies de supabase/schema.sql
 -- (instantane 20261204140000). Les codes, autorisations et sessions de caisse
@@ -539,6 +539,8 @@ ALTER POLICY "Money managers can delete own tenant order items" ON public.order_
    FROM "public"."orders" "o"
   WHERE (("o"."id" = "order_items"."order_id") AND ("o"."tenant_id" = "order_items"."tenant_id"))))));
 
+DROP TRIGGER IF EXISTS trg_audit_log_actions_lot3_reservees ON public.audit_log;
+DROP FUNCTION IF EXISTS public.refuser_journal_lot3_hors_fonction();
 DROP FUNCTION IF EXISTS public.annuler_commande(uuid, uuid, uuid);
 DROP FUNCTION IF EXISTS public.offrir_commande(uuid, uuid, text, uuid);
 DROP FUNCTION IF EXISTS public.utiliser_autorisation(uuid, text, uuid, uuid, uuid, bigint);

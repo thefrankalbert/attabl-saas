@@ -57,7 +57,7 @@ export function CancelOrderButton({ order, onCancelled }: CancelOrderButtonProps
   // impossible" apres avoir confirme). Le bouton suit la regle reelle.
   if ((paymentStatus === 'refunded' || paymentStatus === 'comp') && !canManageMoney) return null;
   // Acompte au registre (partial): la base ne laisse annuler qu'a qui detient
-  // "Rembourser" en entier (20261204150000); cancelOrder traduit ce refus.
+  // "Rembourser" en entier (20261204180000); cancelOrder traduit ce refus.
   if (paymentStatus === 'partial' && levels['orders.refund'] !== 'full') return null;
 
   const handleConfirm = async () => {
