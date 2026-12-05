@@ -1,9 +1,15 @@
 'use client';
+import {
+  Download01Icon,
+  FileCodeIcon,
+  FileImageIcon,
+  Loading03Icon,
+} from '@hugeicons/core-free-icons';
 
 import { useState, useCallback, type RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Download, FileImage, FileCode, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
 import { captureElementToCanvas } from '@/lib/qr/capture-template';
@@ -159,9 +165,14 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
         {/* PDF - always available */}
         <Button onClick={downloadPDF} disabled={loading !== null} className="gap-2">
           {loading === 'pdf' ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
           ) : (
-            <Download className="h-4 w-4" />
+            <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
           )}
           {loading === 'pdf' ? t('exporting') : t('exportPdf')}
         </Button>
@@ -176,9 +187,14 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
           className="gap-2"
         >
           {loading === 'png' ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
           ) : (
-            <FileImage className="h-4 w-4" />
+            <HugeiconsIcon icon={FileImageIcon} size={16} strokeWidth={1.5} />
           )}
           {t('exportPng')}
         </Button>
@@ -191,9 +207,14 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
           className="gap-2"
         >
           {loading === 'svg' ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
           ) : (
-            <FileCode className="h-4 w-4" />
+            <HugeiconsIcon icon={FileCodeIcon} size={16} strokeWidth={1.5} />
           )}
           {t('exportSvgOnly')}
         </Button>

@@ -14,7 +14,7 @@ export function SectionCard({
   ...rest
 }: {
   icon: IconSvgElement;
-  title: string;
+  title: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
   contentClassName?: string;

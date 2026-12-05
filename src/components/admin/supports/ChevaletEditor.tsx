@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Download, FileText, Save } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon, File02Icon, FloppyDiskIcon } from '@hugeicons/core-free-icons';
 import { createClient } from '@/lib/supabase/client';
 import { createSupportsService } from '@/services/supports.service';
 import { useToast } from '@/components/ui/use-toast';
@@ -164,10 +166,10 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
         {/* Statut sauvegarde */}
         <div className="w-full flex justify-end">
           {saveStatus !== 'idle' && (
-            <span className="flex items-center gap-1.5 text-xs text-app-text-muted">
-              <Save className="w-3 h-3" />
+            <Badge variant="muted" className="gap-1.5">
+              <HugeiconsIcon size={14} icon={FloppyDiskIcon} strokeWidth={1.5} />
               {saveStatus === 'saving' ? t('saving') : t('saved')}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -179,18 +181,18 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
           <Button
             type="button"
             onClick={() => void handleExportPdf()}
-            className="flex items-center gap-2 h-10 px-5 text-sm font-semibold"
+            className="h-10 px-5 text-sm font-semibold"
           >
-            <FileText className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={File02Icon} strokeWidth={1.5} />
             {t('exportPdf')}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => void handleExportPng()}
-            className="flex items-center gap-2 h-10 px-5 text-sm font-semibold"
+            className="h-10 px-5 text-sm font-semibold"
           >
-            <Download className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
             {t('exportPng')}
           </Button>
         </div>

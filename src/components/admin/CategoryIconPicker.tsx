@@ -2,10 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Search } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+// ponytail: exception Lucide assumee. Les noms d'icones sont stockes en base et la vitrine
+// (components/tenant/client/CategoryIcon.tsx) les rend avec Lucide: l'admin doit montrer la
+// meme icone que le client. Migrer vers Hugeicons demande une table de correspondance ET
+// la migration de la vitrine (hors lot Carte).
 import { FOOD_ICONS } from '@/lib/config/lucide-food-icons';
 
 interface CategoryIconPickerProps {
@@ -39,7 +44,12 @@ export function CategoryIconPicker({ value, usedIcons, onChange }: CategoryIconP
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-app-text-muted" />
+        <HugeiconsIcon
+          size={14}
+          icon={Search01Icon}
+          strokeWidth={1.5}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted"
+        />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}

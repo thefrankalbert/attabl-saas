@@ -3,7 +3,13 @@
 import { useState, useCallback, useId, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus, Folder, GripVertical, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  DragDropVerticalIcon,
+  Folder01Icon,
+  PlusSignIcon,
+  Restaurant01Icon,
+} from '@hugeicons/core-free-icons';
 import {
   DndContext,
   closestCenter,
@@ -20,10 +26,12 @@ import { useCategories } from '@/hooks/queries';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { logger } from '@/lib/logger';
 import { revalidateMenuCache } from '@/lib/revalidate';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import type { Category, Menu } from '@/types/admin.types';
 import { actionDeleteCategory, actionReorderCategories } from '@/app/actions/categories';
 import { ListPagination } from '@/components/admin/ListPagination';
@@ -55,6 +63,7 @@ export default function CategoriesClient({
   const pathname = usePathname();
   const dndId = useId();
   const t = useTranslations('categories');
+  const itemTerms = useItemTermParams();
   // Page consultable avec `menu.view`; creer/modifier/supprimer = `menu.edit`.
   const canEdit = usePermissions().can('menu.edit');
   const tc = useTranslations('common');
@@ -210,7 +219,7 @@ export default function CategoriesClient({
   const handleDelete = async (cat: CategoryWithCount) => {
     if (cat.items_count && cat.items_count > 0) {
       toast({
-        title: t('categoryHasDishes', { count: cat.items_count }),
+        title: t('categoryHasDishes', { count: cat.items_count, ...itemTerms }),
         variant: 'destructive',
       });
       return;
@@ -250,9 +259,9 @@ export default function CategoriesClient({
                   variant="default"
                   size="sm"
                   aria-label={t('newCategory')}
-                  className="gap-1.5 shrink-0"
+                  className="ml-auto shrink-0"
                 >
-                  <Plus className="w-4 h-4" />
+                  <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
                   <span className="hidden sm:inline">{t('newCategory')}</span>
                 </Button>
               ) : undefined
@@ -300,14 +309,23 @@ export default function CategoriesClient({
                           if (!cat) return null;
                           return (
                             <div className="flex items-center gap-4 px-4 py-3 bg-app-bg border-b border-accent shadow-sm">
-                              <GripVertical className="w-4 h-4 text-app-text-secondary" />
+                              <HugeiconsIcon
+                                size={16}
+                                icon={DragDropVerticalIcon}
+                                strokeWidth={1.5}
+                                className="text-app-text-secondary"
+                              />
                               <div className="flex-1 min-w-0">
                                 <p className="font-medium text-app-text text-sm">{cat.name}</p>
                               </div>
                               <div className="flex items-center gap-1.5 text-xs text-app-text-secondary">
-                                <Utensils className="w-3.5 h-3.5" />
+                                <HugeiconsIcon
+                                  size={14}
+                                  icon={Restaurant01Icon}
+                                  strokeWidth={1.5}
+                                />
                                 <span className="font-medium">
-                                  {t('dishCount', { count: cat.items_count || 0 })}
+                                  {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
                                 </span>
                               </div>
                             </div>
@@ -325,18 +343,18 @@ export default function CategoriesClient({
               />
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-              <div className="w-14 h-14 bg-app-elevated rounded-xl flex items-center justify-center mx-auto mb-4">
-                <Folder className="w-7 h-7 text-app-text-muted" />
-              </div>
-              <h3 className="text-base font-bold text-app-text">{t('noCategories')}</h3>
-              <p className="text-sm text-app-text-secondary mt-2">{t('noCategoriesDesc')}</p>
-              {canEdit && (
-                <Button onClick={openNewModal} variant="default" className="mt-4">
-                  {t('createCategory')}
-                </Button>
-              )}
-            </div>
+            <AdminEmptyState
+              icon={Folder01Icon}
+              title={t('noCategories')}
+              description={t('noCategoriesDesc')}
+              action={
+                canEdit ? (
+                  <Button onClick={openNewModal} variant="default">
+                    {t('createCategory')}
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
         </div>
 

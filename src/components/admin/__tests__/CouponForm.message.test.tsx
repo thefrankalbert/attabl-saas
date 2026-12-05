@@ -60,7 +60,6 @@ describe('CouponForm: message de succes', () => {
         isOpen
         onClose={vi.fn()}
         onSuccess={vi.fn()}
-        currency="XOF"
         timeZone="Africa/Ouagadougou"
         initialData={existing}
       />,
@@ -78,7 +77,6 @@ describe('CouponForm: message de succes', () => {
         isOpen
         onClose={vi.fn()}
         onSuccess={vi.fn()}
-        currency="XOF"
         timeZone="Africa/Ouagadougou"
         initialData={null}
       />,

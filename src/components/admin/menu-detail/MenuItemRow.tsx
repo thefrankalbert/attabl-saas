@@ -1,8 +1,13 @@
 'use client';
 
-import { Utensils, Edit2, Check, X, Settings2 } from 'lucide-react';
+import Image from 'next/image';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PencilEdit02Icon, Restaurant01Icon, Settings02Icon } from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import type { MenuItem } from '@/types/admin.types';
 import type { MenuDetailVM } from './use-menu-detail';
@@ -30,25 +35,35 @@ export function MenuItemRow({ vm, item }: Props) {
   } = vm;
 
   return (
-    <div className="flex items-center gap-3 p-3 bg-app-bg rounded-lg hover:bg-app-bg/80 transition-colors group/item">
+    <div className="flex flex-wrap items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-app-elevated">
       {item.image_url ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
+        <Image
           src={item.image_url}
           alt={item.name}
-          className="w-8 h-8 rounded object-cover shrink-0"
+          width={32}
+          height={32}
+          className="size-8 shrink-0 rounded-md border border-app-border object-cover"
         />
       ) : (
-        <Utensils className="w-3.5 h-3.5 text-app-text-muted shrink-0" />
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-app-border bg-app-elevated">
+          <HugeiconsIcon
+            icon={Restaurant01Icon}
+            size={14}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
+        </div>
       )}
-      <span className="flex-1 text-sm text-app-text font-medium break-words">{item.name}</span>
+      <span className="min-w-32 flex-1 break-words text-sm font-medium text-app-text">
+        {item.name}
+      </span>
 
       {/* Inline price editing */}
       {editingPriceId === item.id ? (
         <Input
           ref={priceInputRef}
           type="number"
-          className="w-24 text-base md:text-sm font-bold text-app-text tabular-nums bg-app-card border border-app-border rounded px-2 py-0.5 text-right focus:outline-none focus:ring-1 focus:ring-accent/30 h-auto shadow-none"
+          className="h-8 w-28 text-right text-base font-bold tabular-nums text-app-text md:text-sm"
           value={editingPriceValue}
           onChange={(e) => setEditingPriceValue(e.target.value)}
           onBlur={() => saveInlinePrice(item)}
@@ -63,7 +78,7 @@ export function MenuItemRow({ vm, item }: Props) {
           variant="ghost"
           onClick={() => startEditingPrice(item)}
           disabled={!canEdit}
-          className="text-sm font-bold text-app-text tabular-nums hover:text-accent hover:underline h-auto px-1 py-0"
+          className="h-auto px-1 py-0 text-sm font-bold tabular-nums text-app-text hover:text-accent hover:underline"
           title={t('editItem')}
         >
           {t('priceFcfa', { count: item.price })}
@@ -71,9 +86,9 @@ export function MenuItemRow({ vm, item }: Props) {
       )}
 
       {(item.modifiers?.length ?? 0) > 0 && (
-        <span className="text-[10px] font-bold text-accent bg-accent-muted px-1.5 py-0.5 rounded-full">
+        <Badge variant="default" className="px-1.5 py-0 text-[10px] font-bold">
           {item.modifiers!.length} mod.
-        </span>
+        </Badge>
       )}
 
       {/* Action buttons */}
@@ -86,7 +101,7 @@ export function MenuItemRow({ vm, item }: Props) {
             onClick={() => openEditItemModal(item)}
             title={t('editItem')}
           >
-            <Edit2 className="w-4 h-4" />
+            <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
           </Button>
           <Button
             variant="ghost"
@@ -98,33 +113,28 @@ export function MenuItemRow({ vm, item }: Props) {
             }}
             title={t('manageModifiers')}
           >
-            <Settings2 className="w-4 h-4" />
+            <HugeiconsIcon icon={Settings02Icon} size={16} strokeWidth={1.5} />
           </Button>
         </>
       )}
-      <Button
-        variant="outline"
-        onClick={() => toggleItemAvailable(item)}
-        disabled={!canEdit}
-        className={cn(
-          'px-2 py-0.5 rounded-[0.625rem] text-xs font-medium h-auto',
-          item.is_available
-            ? 'border border-[var(--border)] text-[var(--success)]'
-            : 'bg-app-bg text-app-text-secondary border-app-border',
-        )}
-      >
-        {item.is_available ? (
-          <>
-            <Check className="w-3 h-3 inline mr-0.5" />
-            {t('stockLabel')}
-          </>
-        ) : (
-          <>
-            <X className="w-3 h-3 inline mr-0.5" />
-            {t('exhaustedLabel')}
-          </>
-        )}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Label
+          htmlFor={`item-available-${item.id}`}
+          className={cn(
+            'text-xs font-medium',
+            item.is_available ? 'text-status-success' : 'text-app-text-muted',
+          )}
+        >
+          {item.is_available ? t('stockLabel') : t('exhaustedLabel')}
+        </Label>
+        <Switch
+          id={`item-available-${item.id}`}
+          checked={item.is_available}
+          onCheckedChange={() => toggleItemAvailable(item)}
+          disabled={!canEdit}
+          aria-label={t('itemAvailableSwitch', { name: item.name })}
+        />
+      </div>
     </div>
   );
 }

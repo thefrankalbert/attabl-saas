@@ -7,7 +7,8 @@ import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import { AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
@@ -47,7 +48,13 @@ export default async function CouponsPage({ params }: { params: Promise<{ site: 
           role="status"
           className="mb-4 flex items-start gap-3 rounded-lg border border-status-warning/20 bg-status-warning-bg px-4 py-3"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" aria-hidden />
+          <HugeiconsIcon
+            size={16}
+            icon={Alert02Icon}
+            strokeWidth={1.5}
+            className="mt-0.5 shrink-0 text-status-warning"
+            aria-hidden
+          />
           <div className="min-w-0 text-sm">
             <p className="font-medium text-app-text">{t('disabledTitle')}</p>
             <p className="text-app-text-secondary">{t('disabledBody')}</p>
