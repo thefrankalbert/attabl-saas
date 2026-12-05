@@ -6,19 +6,20 @@ import { createClient } from '@/lib/supabase/client';
 import { useTenant } from '@/contexts/TenantContext';
 import { useLocale, useTranslations } from 'next-intl';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Check,
-  CheckCircle2,
-  ArrowLeft,
-  ArrowRight,
-  ChefHat,
-  ShoppingBag,
-  Utensils,
-  Bell,
-  BellRing,
-  UploadCloud,
-  X,
-} from 'lucide-react';
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  ChefHatIcon,
+  CloudUploadIcon,
+  Notification01Icon,
+  Notification03Icon,
+  Restaurant01Icon,
+  ShoppingBag01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import { Button } from '@/components/ui/button';
 import { PriceStacked } from '@/components/tenant/PriceStacked';
@@ -33,7 +34,7 @@ import {
   parseLineModifiers,
   type TrackedLineModifier,
 } from '@/lib/utils/order-line-display';
-import { TOUCH_EXTEND_3 } from '@/components/tenant/touch-zone';
+import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 
 // --- Types -----------------------------------------------
 interface OrderData {
@@ -271,7 +272,12 @@ function OrderConfirmedContent() {
       <div className="flex h-full flex-col bg-white">
         <div className="relative flex flex-1 flex-col items-center justify-center px-7 text-center">
           <div className="relative flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[var(--color-ink)]">
-            <UploadCloud className="h-11 w-11 text-white" strokeWidth={2} />
+            <HugeiconsIcon
+              icon={CloudUploadIcon}
+              size={44}
+              strokeWidth={2}
+              className="h-11 w-11 text-white"
+            />
           </div>
           <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
             {checking ? t('orderCheckingTitle') : t('orderQueuedTitle')}
@@ -288,8 +294,13 @@ function OrderConfirmedContent() {
             asChild
             className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
           >
-            <Link href={menuPath}>
-              <ArrowLeft className="h-4 w-4" />
+            <Link href={menuPath} data-nav-dir="back">
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="h-4 w-4"
+              />
               {t('backToMenu')}
             </Link>
           </Button>
@@ -298,7 +309,9 @@ function OrderConfirmedContent() {
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`}>{t('backHome')}</Link>
+            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+              {t('backHome')}
+            </Link>
           </Button>
         </div>
       </div>
@@ -338,6 +351,7 @@ function OrderConfirmedContent() {
         ) : (
           <Link
             href={menuPath}
+            data-nav-dir="back"
             className="text-white px-6 py-3 rounded-xl font-medium"
             style={{ backgroundColor: 'var(--color-ink)' }}
           >
@@ -357,7 +371,12 @@ function OrderConfirmedContent() {
             <div className="h-40 w-40 rounded-full bg-[var(--color-brand-light)] opacity-90 blur-[40px]" />
           </div>
           <div className="confirm-pop relative flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[var(--color-brand)] shadow-[0_12px_30px_rgba(6,193,103,0.4)]">
-            <Check className="h-12 w-12 text-white" strokeWidth={3} />
+            <HugeiconsIcon
+              icon={Tick02Icon}
+              size={48}
+              strokeWidth={3}
+              className="h-12 w-12 text-white"
+            />
           </div>
           <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
             {t('orderSent')}
@@ -404,14 +423,21 @@ function OrderConfirmedContent() {
             className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
           >
             {t('trackOrder')}
-            <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+            <HugeiconsIcon
+              icon={ArrowRight02Icon}
+              size={16}
+              strokeWidth={2.2}
+              className="h-4 w-4"
+            />
           </Button>
           <Button
             asChild
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`}>{t('backHome')}</Link>
+            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+              {t('backHome')}
+            </Link>
           </Button>
         </div>
       </div>
@@ -431,10 +457,10 @@ function OrderConfirmedContent() {
   const isCancelled = order.status === 'cancelled';
   const stepIdx = isCancelled ? -1 : (STATUS_TO_STEP[order.status] ?? 0);
   const steps = [
-    { label: t('stepReceived'), Icon: Check },
-    { label: t('stepPreparing'), Icon: ChefHat },
-    { label: t('stepReady'), Icon: ShoppingBag },
-    { label: t('stepDelivered'), Icon: CheckCircle2 },
+    { label: t('stepReceived'), Icon: Tick02Icon },
+    { label: t('stepPreparing'), Icon: ChefHatIcon },
+    { label: t('stepReady'), Icon: ShoppingBag01Icon },
+    { label: t('stepDelivered'), Icon: CheckmarkCircle02Icon },
   ];
   const statusLabel = isCancelled ? t('statusCancelled') : (steps[stepIdx]?.label ?? '');
   const orderedTime = new Date(order.created_at).toLocaleTimeString(locale, {
@@ -448,27 +474,12 @@ function OrderConfirmedContent() {
       style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* TopBar */}
-      <div className="sticky top-0 z-40 border-b border-[var(--color-divider)] bg-white">
-        <div className="mx-auto flex max-w-lg items-center gap-2.5 px-[14px] py-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setView('confirmation')}
-            aria-label={t('ariaGoBack')}
-            className={`h-[38px] w-[38px] shrink-0 rounded-full bg-[var(--color-surface-alt)] text-[var(--color-ink)] relative ${TOUCH_EXTEND_3}`}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[16px] font-semibold leading-[1.15] tracking-[-0.4px] text-[var(--color-ink)]">
-              {t('trackingTitle')}
-            </h1>
-            <div className="font-mono text-[11.5px] text-[var(--color-ink-muted)]">
-              {order.order_number}
-            </div>
-          </div>
-        </div>
-      </div>
+      <AppNavBar
+        title={t('trackingTitle')}
+        subtitle={<span className="font-mono">{order.order_number}</span>}
+        fallbackHref={`/sites/${tenantSlug}/orders`}
+        onBack={() => setView('confirmation')}
+      />
 
       <div className="mx-auto max-w-lg space-y-3 px-3 pt-3.5">
         {/* Order ready banner - prominent notification */}
@@ -477,7 +488,12 @@ function OrderConfirmedContent() {
             className="relative text-white rounded-xl px-4 py-4 flex items-center gap-3 animate-pulse-once"
             style={{ backgroundColor: 'var(--color-ink)' }}
           >
-            <BellRing className="w-6 h-6 shrink-0" />
+            <HugeiconsIcon
+              icon={Notification03Icon}
+              size={24}
+              strokeWidth={1.5}
+              className="w-6 h-6 shrink-0"
+            />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold">{t('orderReadyNotifTitle')}</p>
               <p className="text-xs opacity-90">
@@ -491,7 +507,7 @@ function OrderConfirmedContent() {
               className="p-1.5 rounded-full hover:bg-white/20 transition-colors shrink-0 h-8 w-8 text-white"
               aria-label={t('close')}
             >
-              <X className="w-4 h-4" />
+              <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} className="w-4 h-4" />
             </Button>
           </div>
         )}
@@ -504,10 +520,15 @@ function OrderConfirmedContent() {
             <Button
               variant="ghost"
               onClick={requestPermission}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors h-auto justify-start"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors h-auto justify-start whitespace-normal text-left"
               style={{ backgroundColor: 'var(--color-surface-alt)', color: 'var(--color-ink)' }}
             >
-              <Bell className="w-4 h-4 shrink-0" />
+              <HugeiconsIcon
+                icon={Notification01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4 shrink-0"
+              />
               <span>{t('enableNotifications')}</span>
             </Button>
           )}
@@ -565,11 +586,18 @@ function OrderConfirmedContent() {
                       }`}
                     >
                       {done ? (
-                        <Check className="h-[13px] w-[13px] text-white" strokeWidth={2.6} />
+                        <HugeiconsIcon
+                          icon={Tick02Icon}
+                          size={13}
+                          strokeWidth={2.6}
+                          className="h-[13px] w-[13px] text-white"
+                        />
                       ) : (
-                        <Ico
-                          className={`h-[13px] w-[13px] ${active ? 'text-white' : 'text-[var(--color-ink-soft)]'}`}
+                        <HugeiconsIcon
+                          icon={Ico}
+                          size={13}
                           strokeWidth={2}
+                          className={`h-[13px] w-[13px] ${active ? 'text-white' : 'text-[var(--color-ink-soft)]'}`}
                         />
                       )}
                     </div>
@@ -611,7 +639,12 @@ function OrderConfirmedContent() {
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">
-                        <Utensils className="h-4 w-4 text-[var(--color-ink-soft)]" />
+                        <HugeiconsIcon
+                          icon={Restaurant01Icon}
+                          size={16}
+                          strokeWidth={1.5}
+                          className="h-4 w-4 text-[var(--color-ink-soft)]"
+                        />
                       </div>
                     )}
                   </div>
@@ -704,8 +737,8 @@ function OrderConfirmedContent() {
           variant="outline"
           className="h-12 w-full gap-2 rounded-full border-[var(--color-divider)] bg-white text-[14px] font-semibold text-[var(--color-ink)]"
         >
-          <Link href={menuPath}>
-            <ArrowLeft className="h-4 w-4" />
+          <Link href={menuPath} data-nav-dir="back">
+            <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="h-4 w-4" />
             {t('backToMenu')}
           </Link>
         </Button>

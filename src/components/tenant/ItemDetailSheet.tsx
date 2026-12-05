@@ -1,9 +1,18 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, useId } from 'react';
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Minus, Plus, Utensils, Leaf, Check, X, Star } from 'lucide-react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Add01Icon,
+  Cancel01Icon,
+  Leaf01Icon,
+  MinusSignIcon,
+  Restaurant01Icon,
+  StarIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useCart } from '@/contexts/CartContext';
@@ -15,6 +24,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { MAX_ITEM_QTY } from '@/lib/utils/cart-display';
 import { TOUCH_EXTEND_3, TOUCH_EXTEND_6 } from '@/components/tenant/touch-zone';
+import { useLayer } from '@/components/tenant/app-shell/app-shell-context';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 // --- Props ---------------------------------------------------------------
 
@@ -75,6 +86,14 @@ export default function ItemDetailSheet({
   const t = useTranslations('tenant');
   const { formatDisplayPrice, resolveAndFormatPrice } = useDisplayCurrency();
   const shouldReduceMotion = useReducedMotion();
+  // Couche du registre: le retour systeme ferme la fiche au lieu de quitter la page.
+  useLayer(isOpen, onClose);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, isOpen && !!item);
+  const titleId = useId();
+  // Glisser pour fermer: demarre depuis la poignee seulement (la feuille defile
+  // et la photo est un carrousel horizontal, un glisser global bloquerait les deux).
+  const dragControls = useDragControls();
 
   // --- Local state -------------------------------------------------------
   const [selectedVariant, setSelectedVariant] = useState<ItemPriceVariant | null>(null);
@@ -304,7 +323,21 @@ export default function ItemDetailSheet({
               largeur (bouton d'ajout de 1300 px, prix colle au bord droit). */}
           <motion.div
             key="sheet"
-            className="fixed inset-x-0 bottom-0 top-[46px] z-[61] mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[var(--radius-modal)] bg-white shadow-[0_20px_25px_-5px_rgba(26,26,26,0.10),0_8px_10px_-6px_rgba(26,26,26,0.04)]"
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            drag={shouldReduceMotion ? false : 'y'}
+            dragListener={false}
+            dragControls={dragControls}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.4 }}
+            dragMomentum={false}
+            onDragEnd={(_, info) => {
+              if (info.offset.y > 120 || info.velocity.y > 500) onClose();
+            }}
+            className="fixed inset-x-0 bottom-0 top-[46px] z-[61] outline-none mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[var(--radius-modal)] group-data-[platform=android]/app:rounded-t-[28px] bg-white shadow-[0_20px_25px_-5px_rgba(26,26,26,0.10),0_8px_10px_-6px_rgba(26,26,26,0.04)]"
             initial={{ y: shouldReduceMotion ? 0 : '100%', opacity: shouldReduceMotion ? 0 : 1 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{
@@ -316,8 +349,15 @@ export default function ItemDetailSheet({
               shouldReduceMotion ? { duration: 0.15 } : { duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }
             }
           >
-            {/* Grabber */}
-            <div className="absolute left-1/2 top-2 z-[3] h-1 w-10 -translate-x-1/2 rounded-full bg-white/85" />
+            {/* Poignee: zone de 44 px de haut pour le doigt, la barre visible reste fine. */}
+            <div
+              className="absolute left-1/2 top-0 z-[3] flex h-11 w-24 -translate-x-1/2 touch-none items-start justify-center pt-2"
+              onPointerDown={(e) => {
+                if (!shouldReduceMotion) dragControls.start(e);
+              }}
+            >
+              <span className="h-1.5 w-10 rounded-full bg-white/90 shadow-[0_0_0_1px_rgba(26,26,26,0.12)]" />
+            </div>
 
             <div className="flex-1 overflow-y-auto overscroll-contain scrollbar-hide">
               {/* Hero photo */}
@@ -353,7 +393,12 @@ export default function ItemDetailSheet({
                   </div>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <Utensils className="h-12 w-12 text-[var(--color-ink-soft)]" />
+                    <HugeiconsIcon
+                      icon={Restaurant01Icon}
+                      size={48}
+                      strokeWidth={1.5}
+                      className="h-12 w-12 text-[var(--color-ink-soft)]"
+                    />
                   </div>
                 )}
                 {isMultiPhoto && (
@@ -376,7 +421,12 @@ export default function ItemDetailSheet({
                   aria-label={t('close')}
                   className={`absolute right-3.5 top-3.5 h-[38px] w-[38px] rounded-full bg-white/90 p-0 shadow-[0_1px_3px_0_rgba(26,26,26,0.06)] backdrop-blur hover:bg-white ${TOUCH_EXTEND_3}`}
                 >
-                  <X className="h-[18px] w-[18px] text-[var(--color-ink)]" strokeWidth={2.2} />
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    size={18}
+                    strokeWidth={2.2}
+                    className="h-[18px] w-[18px] text-[var(--color-ink)]"
+                  />
                 </Button>
                 {item.is_featured && (
                   <span className="absolute bottom-3.5 left-4 inline-flex items-center rounded-[var(--radius-tag)] bg-[var(--color-warning-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-warning-fg)]">
@@ -387,7 +437,10 @@ export default function ItemDetailSheet({
 
               <div className="px-[18px] pb-6 pt-5">
                 {/* Name */}
-                <h2 className="text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-[var(--color-ink)]">
+                <h2
+                  id={titleId}
+                  className="text-[22px] font-semibold leading-[1.2] tracking-[-0.7px] text-[var(--color-ink)]"
+                >
                   {itemName}
                 </h2>
 
@@ -396,11 +449,13 @@ export default function ItemDetailSheet({
                   <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                     {item.rating != null && item.rating > 0 && (
                       <span className="inline-flex items-center gap-1 text-[13px] font-semibold tabular-nums text-[var(--color-ink-2)]">
-                        <Star
+                        <HugeiconsIcon
+                          icon={StarIcon}
+                          size={24}
+                          strokeWidth={0}
                           className="text-[var(--color-rating)]"
                           style={{ width: 14, height: 14 }}
                           fill="currentColor"
-                          strokeWidth={0}
                         />
                         {item.rating.toFixed(1)}
                         {item.rating_count != null && (
@@ -422,7 +477,12 @@ export default function ItemDetailSheet({
                       <>
                         <span className="h-[3px] w-[3px] rounded-full bg-[var(--color-ink-soft)]" />
                         <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--color-brand-dark)]">
-                          <Leaf className="h-3 w-3" />
+                          <HugeiconsIcon
+                            icon={Leaf01Icon}
+                            size={12}
+                            strokeWidth={1.5}
+                            className="h-3 w-3"
+                          />
                           {t('vegetarian')}
                         </span>
                       </>
@@ -581,7 +641,12 @@ export default function ItemDetailSheet({
                                 }`}
                               >
                                 {isActive && (
-                                  <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                                  <HugeiconsIcon
+                                    icon={Tick02Icon}
+                                    size={12}
+                                    strokeWidth={3}
+                                    className="h-3 w-3 text-white"
+                                  />
                                 )}
                               </span>
                               <span className="min-w-0 flex-1 break-words text-[14px] font-medium tracking-[-0.2px] text-[var(--color-ink-2)]">
@@ -640,7 +705,12 @@ export default function ItemDetailSheet({
                     aria-label={t('ariaDecrease')}
                     className={`h-8 w-8 rounded-full bg-white p-0 shadow-[0_1px_2px_0_rgba(26,26,26,0.04)] hover:bg-white disabled:opacity-40 relative ${TOUCH_EXTEND_6}`}
                   >
-                    <Minus className="h-3.5 w-3.5 text-[var(--color-ink)]" strokeWidth={2.4} />
+                    <HugeiconsIcon
+                      icon={MinusSignIcon}
+                      size={12}
+                      strokeWidth={2.4}
+                      className="h-3.5 w-3.5 text-[var(--color-ink)]"
+                    />
                   </Button>
                   <span className="min-w-[30px] text-center text-[14px] font-semibold tabular-nums text-[var(--color-ink)]">
                     {quantity}
@@ -652,7 +722,12 @@ export default function ItemDetailSheet({
                     aria-label={t('ariaIncrease')}
                     className={`h-8 w-8 rounded-full bg-[var(--color-ink)] p-0 hover:bg-[var(--color-ink)] relative ${TOUCH_EXTEND_6}`}
                   >
-                    <Plus className="h-3.5 w-3.5 text-white" strokeWidth={2.4} />
+                    <HugeiconsIcon
+                      icon={Add01Icon}
+                      size={12}
+                      strokeWidth={2.4}
+                      className="h-3.5 w-3.5 text-white"
+                    />
                   </Button>
                 </div>
                 <Button
@@ -667,7 +742,12 @@ export default function ItemDetailSheet({
                       animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 600, damping: 15 }}
                     >
-                      <Check className="h-5 w-5" />
+                      <HugeiconsIcon
+                        icon={Tick02Icon}
+                        size={20}
+                        strokeWidth={1.5}
+                        className="h-5 w-5"
+                      />
                     </motion.div>
                   ) : item?.is_available === false ? (
                     <span className="mx-auto min-w-0 truncate">{t('unavailable')}</span>

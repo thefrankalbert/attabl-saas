@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { useLayer } from '@/components/tenant/app-shell/app-shell-context';
 
 interface TablePickerProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export default function TablePicker({
   tables,
 }: TablePickerProps) {
   const t = useTranslations('tenant');
+  useLayer(isOpen, onClose);
   const [selectedZone, setSelectedZone] = useState<Zone | null>(null);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
 

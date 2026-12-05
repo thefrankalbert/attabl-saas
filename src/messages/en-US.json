@@ -5083,7 +5083,7 @@
     "specialInstructionsPlaceholder": "Allergies, preferences...",
     "extras": "Extras",
     "size": "Size",
-    "confirmOrder": "Confirm my order",
+    "confirmOrder": "Place order",
     "ariaAddUpsell": "Add {name}",
     "clearCart": "Clear Cart",
     "emptyCart": "Your cart is empty",
@@ -6003,7 +6003,14 @@
     "close": "Close",
     "iosStep1": "1. Tap Share",
     "iosStep2": "2. Select Add to Home Screen",
-    "installOnHomeScreen": "Install {appName} on your home screen"
+    "installOnHomeScreen": "Install {appName} on your home screen",
+    "installAppShort": "Install the app",
+    "sheetBody": "The {name} menu on your home screen, like an app.",
+    "iosHowTo": "Tap Share, then Add to Home Screen",
+    "later": "Not now"
+  },
+  "appShell": {
+    "back": "Back"
   },
   "contact": {
     "successTitle": "Request sent",

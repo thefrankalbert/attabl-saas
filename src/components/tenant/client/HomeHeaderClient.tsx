@@ -2,7 +2,14 @@
 
 import Link from './StorefrontLink';
 import dynamic from 'next/dynamic';
-import { MapPin, Search, QrCode, ChevronDown, User } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  Location01Icon,
+  QrCodeIcon,
+  Search01Icon,
+  UserIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { Table, MenuItem } from '@/types/admin.types';
@@ -75,7 +82,12 @@ export function HomeHeaderClient({
       <header className="flex items-center justify-between bg-white px-4 pb-2.5 pt-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--color-divider)] bg-[var(--color-surface-alt)]">
-            <MapPin className="h-3.5 w-3.5 text-[var(--color-ink-2)]" />
+            <HugeiconsIcon
+              icon={Location01Icon}
+              size={14}
+              strokeWidth={1.5}
+              className="h-3.5 w-3.5 text-[var(--color-ink-2)]"
+            />
           </div>
           <div className="min-w-0">
             <div className="font-mono text-xs font-medium uppercase tracking-[0.4px] text-[var(--color-ink-muted)]">
@@ -91,9 +103,11 @@ export function HomeHeaderClient({
                   &nbsp;-&nbsp;{t('tableLabel', { table: tableNum })}
                 </span>
               )}
-              <ChevronDown
-                className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink-muted)]"
+              <HugeiconsIcon
+                icon={ArrowDown01Icon}
+                size={14}
                 strokeWidth={2}
+                className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink-muted)]"
               />
             </Link>
           </div>
@@ -103,15 +117,22 @@ export function HomeHeaderClient({
           className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-divider)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]"
           aria-label={t('accountSettings')}
         >
-          <User className="h-[18px] w-[18px] text-[var(--color-ink-2)]" strokeWidth={2} />
+          <HugeiconsIcon
+            icon={UserIcon}
+            size={18}
+            strokeWidth={2}
+            className="h-[18px] w-[18px] text-[var(--color-ink-2)]"
+          />
         </Link>
       </header>
 
       <div className="px-4 pb-3.5 pt-1.5">
         <div className="flex h-11 items-center gap-2.5 rounded-[var(--radius-search)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-3">
-          <Search
-            className="h-[17px] w-[17px] shrink-0 text-[var(--color-ink-muted)]"
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={17}
             strokeWidth={2}
+            className="h-[17px] w-[17px] shrink-0 text-[var(--color-ink-muted)]"
           />
           <Button
             type="button"
@@ -129,7 +150,12 @@ export function HomeHeaderClient({
             aria-label={t('scanQR')}
             className="relative h-[26px] w-[26px] rounded-lg bg-[var(--color-ink)] p-0 before:absolute before:-inset-[9px] before:content-[''] hover:bg-[var(--color-ink)]"
           >
-            <QrCode className="h-3.5 w-3.5 text-white" strokeWidth={2} />
+            <HugeiconsIcon
+              icon={QrCodeIcon}
+              size={14}
+              strokeWidth={2}
+              className="h-3.5 w-3.5 text-white"
+            />
           </Button>
         </div>
       </div>

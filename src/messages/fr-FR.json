@@ -5083,7 +5083,7 @@
     "specialInstructionsPlaceholder": "Allergies, préférences...",
     "extras": "Suppléments",
     "size": "Taille",
-    "confirmOrder": "Confirmer ma commande",
+    "confirmOrder": "Commander",
     "ariaAddUpsell": "Ajouter {name}",
     "clearCart": "Vider le panier",
     "emptyCart": "Votre panier est vide",
@@ -6003,7 +6003,14 @@
     "close": "Fermer",
     "iosStep1": "1. Appuyez sur Partager",
     "iosStep2": "2. Sélectionnez Sur l'écran d'accueil",
-    "installOnHomeScreen": "Installer {appName} sur votre écran d'accueil"
+    "installOnHomeScreen": "Installer {appName} sur votre écran d'accueil",
+    "installAppShort": "Installer l'app",
+    "sheetBody": "La carte de {name} sur votre écran d'accueil, comme une app.",
+    "iosHowTo": "Touchez Partager, puis Sur l'écran d'accueil",
+    "later": "Plus tard"
+  },
+  "appShell": {
+    "back": "Retour"
   },
   "contact": {
     "successTitle": "Demande envoyée",
