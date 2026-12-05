@@ -52,13 +52,26 @@ async function call(body: unknown, token?: string | null) {
 }
 
 const user = (factors: { status: string }[] = []) => ({ id: 'u-1', factors });
+const now = () => Math.floor(Date.now() / 1000);
+// Revendications d'un jeton tout juste emis apres une reconnexion (amr frais).
+const claims = (extra: Record<string, unknown> = {}) => ({
+  data: {
+    claims: {
+      aal: 'aal1',
+      iat: now(),
+      amr: [{ method: 'password', timestamp: now() }],
+      ...extra,
+    },
+  },
+  error: null,
+});
 
 describe('POST /api/mobile/account-deletion', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
     getUser.mockReset().mockResolvedValue({ data: { user: user() }, error: null });
-    getClaims.mockReset().mockResolvedValue({ data: { claims: { aal: 'aal1' } }, error: null });
+    getClaims.mockReset().mockResolvedValue(claims());
     limiterCheck.mockReset().mockResolvedValue({ success: true });
     closeOwnerRestaurant.mockReset().mockResolvedValue({ alreadyClosed: false });
     deleteStaffAccount.mockReset().mockResolvedValue(undefined);
@@ -95,10 +108,49 @@ describe('POST /api/mobile/account-deletion', () => {
       error: 'forbidden',
     });
     expect(getClaims).toHaveBeenCalledWith('jwt-1');
-    getClaims.mockResolvedValue({ data: { claims: { aal: 'aal2' } }, error: null });
+    getClaims.mockResolvedValue(
+      claims({
+        aal: 'aal2',
+        amr: [
+          { method: 'totp', timestamp: now() },
+          { method: 'password', timestamp: now() - 3600 },
+        ],
+      }),
+    );
     expect((await call({ kind: 'staff', confirmation: 'supprimer' })).json).toEqual({
       status: 'deleted',
     });
+  });
+
+  it('K7.13: last sign-in older than 5 minutes is refused, even with a freshly refreshed iat', async () => {
+    getClaims.mockResolvedValue(
+      claims({ iat: now(), amr: [{ method: 'password', timestamp: now() - 301 }] }),
+    );
+    expect(await call({ kind: 'staff', confirmation: 'supprimer' })).toEqual({
+      status: 403,
+      json: { error: 'forbidden' },
+    });
+    expect(getClaims).toHaveBeenCalledWith('jwt-1');
+    expect(deleteStaffAccount).not.toHaveBeenCalled();
+  });
+
+  it('K7.13: missing or unreadable amr fails closed', async () => {
+    getClaims.mockResolvedValue(claims({ amr: undefined }));
+    expect((await call({ kind: 'staff', confirmation: 'supprimer' })).status).toBe(403);
+    getClaims.mockResolvedValue(claims({ amr: [] }));
+    expect((await call({ kind: 'staff', confirmation: 'supprimer' })).status).toBe(403);
+    getClaims.mockResolvedValue({ data: null, error: { message: 'bad jwt' } });
+    expect((await call({ kind: 'staff', confirmation: 'supprimer' })).status).toBe(403);
+    expect(deleteStaffAccount).not.toHaveBeenCalled();
+  });
+
+  it('K7.13: account with a verified factor, fresh sign-in but still aal1: refused', async () => {
+    getUser.mockResolvedValue({ data: { user: user([{ status: 'verified' }]) }, error: null });
+    expect(await call({ kind: 'staff', confirmation: 'supprimer' })).toEqual({
+      status: 403,
+      json: { error: 'forbidden' },
+    });
+    expect(deleteStaffAccount).not.toHaveBeenCalled();
   });
 
   it('rate limited per account', async () => {
