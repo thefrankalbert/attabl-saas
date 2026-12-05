@@ -30,7 +30,7 @@ export function HelpModal({ tenantName, onClose }: { tenantName: string; onClose
         aria-labelledby={titleId}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg overflow-hidden rounded-t-2xl bg-white"
+        className="relative w-full max-w-lg overflow-hidden outline-none rounded-t-2xl bg-white"
         style={{ boxShadow: '0 -2px 16px rgba(0,0,0,0.08)' }}
       >
         <div

@@ -520,9 +520,9 @@ export default function CartPage() {
     <div
       className="min-h-full bg-[var(--color-surface-alt)]"
       style={{
-        // CTA 54px + 12px gap + breathing room. La barre d'onglets est une soeur
-        // flex de main: main s'arrete deja au-dessus d'elle et de sa zone sure.
-        paddingBottom: '80px',
+        // Barre d'action (54px + 2x12px + filet) + marge: le Total reste lisible
+        // au-dessus. La barre d'onglets est une soeur flex de main.
+        paddingBottom: '112px',
       }}
     >
       {/* Cart header */}
@@ -773,12 +773,12 @@ export default function CartPage() {
 
       {/* FLOATING CTA - hidden while the note field is focused (keyboard overlap) */}
       <div
-        className={`fixed left-0 right-0 z-[60] px-4 pointer-events-none ${
+        className={`fixed left-0 right-0 z-[60] border-t border-app-border bg-white px-4 py-3 ${
           noteFocused ? 'hidden' : ''
         }`}
-        style={{ bottom: 'calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px)' }}
+        style={{ bottom: 'calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px))' }}
       >
-        <div className="max-w-lg mx-auto pointer-events-auto">
+        <div className="max-w-lg mx-auto">
           <Button
             onClick={handleSubmitOrder}
             disabled={isSubmitting || items.length === 0}
@@ -800,11 +800,7 @@ export default function CartPage() {
                     strokeWidth={2}
                     className="h-[17px] w-[17px] shrink-0"
                   />
-                  {/* Deux lignes plutot qu'une coupe: a 375 px "Confirmer ma commande"
-                      finissait en "Confirmer ma comm..." a cote du total. */}
-                  <span className="whitespace-normal text-left leading-tight">
-                    {t('confirmOrder')}
-                  </span>
+                  <span className="whitespace-nowrap">{t('confirmOrder')}</span>
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-2 tabular-nums">
                   {formatDisplayPrice(finalTotal, currencyCode)}

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Download01Icon, Share08Icon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon, Download01Icon, Share03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -155,11 +155,15 @@ const sheetKeys = (slug: string) => ({
   last: `attabl-install-sheet-last:${slug}`,
   visits: `attabl-install-sheet-visits:${slug}`,
   counted: `attabl-install-sheet-counted:${slug}`,
+  ordered: `attabl-install-sheet-ordered:${slug}`,
 });
 
+// Seuls l'accueil, la carte et la liste des commandes: jamais sur la
+// confirmation ni le suivi d'une commande (elle recouvrirait l'information).
+const OFFER_PATH = /^(\/sites\/[^/]+)?(\/(menu|orders))?\/?$/;
+
 function shouldOfferSheet(pathname: string, slug: string): boolean {
-  // Jamais sur le splash d'accueil.
-  if (pathname.endsWith('/welcome')) return false;
+  if (!OFFER_PATH.test(pathname)) return false;
   const keys = sheetKeys(slug);
   try {
     const last = Number(localStorage.getItem(keys.last)) || 0;
@@ -173,7 +177,7 @@ function shouldOfferSheet(pathname: string, slug: string): boolean {
       );
     }
     const visits = Number(localStorage.getItem(keys.visits)) || 0;
-    return visits >= 2 || pathname.includes('/order-confirmed');
+    return visits >= 2 || sessionStorage.getItem(keys.ordered) === '1';
   } catch {
     // Stockage bloque: on ne harcele pas, on n'invite pas.
     return false;
@@ -186,7 +190,7 @@ function shouldOfferSheet(pathname: string, slug: string): boolean {
  * iOS: les deux gestes a faire (Partager, puis Sur l'ecran d'accueil), car
  * Safari n'a pas d'API d'installation; jamais dans les navigateurs integres
  * (WhatsApp, Instagram...), ou ces gestes n'existent pas. Une fois tous les
- * 14 jours au plus, a la deuxieme visite ou apres une commande envoyee, jamais
+ * 14 jours au plus, a la deuxieme visite ou au retour sur l'accueil apres une commande, jamais
  * si l'app est installee.
  */
 export function InstallSheet({ tenantName, slug }: { tenantName: string; slug: string }) {
@@ -218,6 +222,14 @@ export function InstallSheet({ tenantName, slug }: { tenantName: string; slug: s
   }, []);
 
   useEffect(() => {
+    // Commande envoyee: on proposera au retour sur l'accueil, pas ici.
+    if (pathname.includes('/order-confirmed')) {
+      try {
+        sessionStorage.setItem(sheetKeys(slug).ordered, '1');
+      } catch {
+        // ignore: pas d'invitation apres commande, sans gravite.
+      }
+    }
     if (open || isStandalone()) return;
     const installable =
       (platform === 'ios' && isIosSafari(navigator.userAgent)) ||
@@ -257,14 +269,19 @@ export function InstallSheet({ tenantName, slug }: { tenantName: string; slug: s
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && close()}>
-      <SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-2xl bg-white">
+      <SheetContent
+        side="bottom"
+        className="mx-auto max-w-lg rounded-t-2xl bg-white"
+        // Pas de focus visible sur "Plus tard" a l'ouverture; Tab y mene toujours.
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <SheetHeader className="text-left">
           <SheetTitle>{t('installAppShort')}</SheetTitle>
           <SheetDescription>{t('sheetBody', { name: tenantName })}</SheetDescription>
         </SheetHeader>
         {platform === 'ios' ? (
           <p className="mt-4 flex items-center gap-2 text-sm text-[var(--color-ink)]">
-            <HugeiconsIcon icon={Share08Icon} size={20} strokeWidth={1.5} className="shrink-0" />
+            <HugeiconsIcon icon={Share03Icon} size={20} strokeWidth={1.5} className="shrink-0" />
             {t('iosHowTo')}
           </p>
         ) : (

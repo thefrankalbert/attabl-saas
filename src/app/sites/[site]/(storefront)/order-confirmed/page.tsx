@@ -515,7 +515,7 @@ function OrderConfirmedContent() {
             <Button
               variant="ghost"
               onClick={requestPermission}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors h-auto justify-start"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors h-auto justify-start whitespace-normal text-left"
               style={{ backgroundColor: 'var(--color-surface-alt)', color: 'var(--color-ink)' }}
             >
               <HugeiconsIcon

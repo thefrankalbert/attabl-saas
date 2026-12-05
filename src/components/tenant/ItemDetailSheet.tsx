@@ -337,7 +337,7 @@ export default function ItemDetailSheet({
             onDragEnd={(_, info) => {
               if (info.offset.y > 120 || info.velocity.y > 500) onClose();
             }}
-            className="fixed inset-x-0 bottom-0 top-[46px] z-[61] mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[var(--radius-modal)] group-data-[platform=android]/app:rounded-t-[28px] bg-white shadow-[0_20px_25px_-5px_rgba(26,26,26,0.10),0_8px_10px_-6px_rgba(26,26,26,0.04)]"
+            className="fixed inset-x-0 bottom-0 top-[46px] z-[61] outline-none mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[var(--radius-modal)] group-data-[platform=android]/app:rounded-t-[28px] bg-white shadow-[0_20px_25px_-5px_rgba(26,26,26,0.10),0_8px_10px_-6px_rgba(26,26,26,0.04)]"
             initial={{ y: shouldReduceMotion ? 0 : '100%', opacity: shouldReduceMotion ? 0 : 1 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{

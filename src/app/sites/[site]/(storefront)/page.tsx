@@ -14,6 +14,7 @@ import { resolveTenantTimezone } from '@/lib/timezones';
 import Link from 'next/link';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
+import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
 import { CategoryTile } from '@/components/tenant/client/CategoryTile';
 import type { ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { HomeItemsSection } from '@/components/tenant/client/HomeItemsSection';
@@ -206,7 +207,9 @@ export default async function HomePage({
   const tables = (tablesResult.data || []) as unknown as Table[];
   const ads = (adsResult.data || []) as HomeAd[];
 
-  const clientCategories = allCategories.slice(0, 8).map((cat) => toClientCategory(cat, lang));
+  const clientCategories = dedupeCategoriesByName(allCategories)
+    .slice(0, 8)
+    .map((cat) => toClientCategory(cat, lang));
 
   const featuredLabel = t('featured');
   const featuredFull = featuredItems.slice(0, 6);
@@ -249,7 +252,7 @@ export default async function HomePage({
 
   return (
     <NextIntlClientProvider messages={messages}>
-      <div className="pb-20">
+      <div className="pb-28">
         {/* O13: un titre de page par ecran. Le nom du restaurant est affiche par
             l'en-tete (lien), d'ou un h1 reserve aux lecteurs d'ecran. */}
         <h1 className="sr-only">{tenant.name}</h1>

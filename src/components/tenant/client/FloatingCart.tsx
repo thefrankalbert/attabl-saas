@@ -22,6 +22,8 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
   if (totalItems === 0) return null;
   if (pathname?.includes('/cart')) return null;
   if (pathname?.endsWith('/welcome')) return null;
+  // Confirmation et suivi: le panier flottant chevaucherait "Retour a l'accueil".
+  if (pathname?.includes('/order-confirmed') || pathname?.includes('/orders/')) return null;
 
   const thumbItems = items.filter((i) => i.image_url).slice(0, 3);
 

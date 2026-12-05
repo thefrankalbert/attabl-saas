@@ -29,7 +29,7 @@ export function PrivacyModal({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative max-h-[85vh] w-full max-w-lg overflow-hidden rounded-t-2xl bg-white"
+        className="relative max-h-[85vh] w-full outline-none max-w-lg overflow-hidden rounded-t-2xl bg-white"
         style={{ boxShadow: '0 -2px 16px rgba(0,0,0,0.08)' }}
       >
         <div
