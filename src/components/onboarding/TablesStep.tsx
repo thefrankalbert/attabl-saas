@@ -15,6 +15,7 @@ import { ModeSelector } from './tables/ModeSelector';
 import { SkipState } from './tables/SkipState';
 import { MinimumZones } from './tables/MinimumZones';
 import { CompleteZones } from './tables/CompleteZones';
+import { StepTitle } from './onboarding-ui';
 
 interface TablesStepProps {
   data: OnboardingData;
@@ -109,59 +110,47 @@ export function TablesStep({ data, updateData }: TablesStepProps) {
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto" data-onboarding-scroll>
-        <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-          <div className="mx-auto w-full max-w-xl">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="mb-1.5 text-xl font-semibold tracking-tight text-app-text">
-                {t('tablesTitle')}
-              </h1>
-              <p className="text-sm text-app-text-secondary">{t('tablesSubtitle')}</p>
-            </div>
+    <>
+      <StepTitle title={t('tablesTitle')} subtitle={t('tablesSubtitle')} />
 
-            {/* Mode Selector */}
-            <ModeSelector mode={mode} onModeChange={handleModeChange} />
+      {/* Mode Selector */}
+      <ModeSelector mode={mode} onModeChange={handleModeChange} />
 
-            {/* Mode: Skip */}
-            {mode === 'skip' && <SkipState />}
+      {/* Mode: Skip */}
+      {mode === 'skip' && <SkipState />}
 
-            {/* Mode: Minimum */}
-            {mode === 'minimum' && (
-              <MinimumZones
-                zones={zones}
-                previewPrefixes={draftZones.map((z) => z.prefix)}
-                issues={issues}
-                updateZone={updateZone}
-                addZone={addZone}
-                removeZone={removeZone}
-              />
-            )}
+      {/* Mode: Minimum */}
+      {mode === 'minimum' && (
+        <MinimumZones
+          zones={zones}
+          previewPrefixes={draftZones.map((z) => z.prefix)}
+          issues={issues}
+          updateZone={updateZone}
+          addZone={addZone}
+          removeZone={removeZone}
+        />
+      )}
 
-            {/* Mode: Complete */}
-            {mode === 'complete' && (
-              <CompleteZones
-                zones={zones}
-                issues={issues}
-                updateZone={updateZone}
-                addZone={addZone}
-                removeZone={removeZone}
-              />
-            )}
+      {/* Mode: Complete */}
+      {mode === 'complete' && (
+        <CompleteZones
+          zones={zones}
+          issues={issues}
+          updateZone={updateZone}
+          addZone={addZone}
+          removeZone={removeZone}
+        />
+      )}
 
-            {/* Naming hint */}
-            {mode !== 'skip' && (
-              <div className="mt-8 rounded-xl border border-app-border bg-app-elevated p-4 shadow-sm">
-                <p className="text-xs text-app-text-secondary">
-                  <span className="font-semibold text-app-text">{t('tipPrefix')}</span>{' '}
-                  {zones[0]?.prefix || 'XXX'}-1, {zones[0]?.prefix || 'XXX'}-2, ...
-                </p>
-              </div>
-            )}
-          </div>
+      {/* Naming hint */}
+      {mode !== 'skip' && (
+        <div className="mt-6 rounded-lg border border-app-border bg-app-elevated/40 p-4">
+          <p className="text-xs text-app-text-secondary">
+            <span className="font-semibold text-app-text">{t('tipPrefix')}</span>{' '}
+            {zones[0]?.prefix || 'XXX'}-1, {zones[0]?.prefix || 'XXX'}-2, ...
+          </p>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

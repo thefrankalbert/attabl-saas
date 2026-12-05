@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import type { ReactNode } from 'react';

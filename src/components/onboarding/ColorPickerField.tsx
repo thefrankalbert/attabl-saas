@@ -60,23 +60,18 @@ export function ColorPickerField({
 
   return (
     <div>
-      <Label htmlFor={id} className="mb-2 block text-xs font-medium text-app-text-secondary">
+      <Label htmlFor={id} className="mb-2 block text-sm font-medium">
         {label}
       </Label>
       <div className="flex items-center gap-2">
-        <div
-          role="button"
-          tabIndex={0}
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
           aria-label={t('colorPickerToggle')}
           aria-expanded={isOpen}
           onClick={onToggle}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onToggle();
-            }
-          }}
-          className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-app-border shadow-sm transition-all duration-150 hover:border-app-border-hover"
+          className="size-11 shrink-0 rounded-lg border-app-border"
           style={{ backgroundColor: value }}
         />
         <Input
@@ -88,7 +83,7 @@ export function ColorPickerField({
           aria-describedby={invalid ? errorId : undefined}
           onChange={(e) => handleText(e.target.value)}
           onBlur={() => setDraft(null)}
-          className="h-10 rounded-lg border-app-border bg-app-elevated px-3.5 font-mono text-base md:text-xs uppercase shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
+          className="font-mono uppercase"
         />
       </div>
       {invalid && (
@@ -97,7 +92,7 @@ export function ColorPickerField({
         </p>
       )}
       {isOpen && (
-        <div className="mt-2 grid grid-cols-5 gap-2 rounded-lg border border-app-border bg-app-elevated p-3 shadow-sm">
+        <div className="mt-2 grid grid-cols-5 gap-2 rounded-lg border border-app-border bg-app-elevated/40 p-3">
           {colors.map((color) => (
             <Button
               key={color}
