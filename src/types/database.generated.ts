@@ -816,7 +816,7 @@ export type Database = {
           telephone_contact: string | null;
           tenant_id: string;
           token: string | null;
-          token_hash: string;
+          token_hash: string | null;
         };
         Insert: {
           accepted_at?: string | null;
@@ -835,7 +835,7 @@ export type Database = {
           telephone_contact?: string | null;
           tenant_id: string;
           token?: string | null;
-          token_hash?: string;
+          token_hash?: string | null;
         };
         Update: {
           accepted_at?: string | null;
@@ -854,7 +854,7 @@ export type Database = {
           telephone_contact?: string | null;
           tenant_id?: string;
           token?: string | null;
-          token_hash?: string;
+          token_hash?: string | null;
         };
         Relationships: [
           {

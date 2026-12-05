@@ -83,11 +83,20 @@
 -- recharge seul redonne un pg_dump identique. ATTENTION: ces migrations ne sont
 -- pas forcement appliquees en production au moment ou ce fichier est lu.
 --
+-- 2026-12-05 (correction de la PR #550) : la migration du lot 4 PR A passe de
+-- 20261205100000 a 20261205150000, car main a recu K7.13
+-- (20261205100000_k713_retrait_execution_delete_my_account) entre-temps. Methode:
+-- base locale jetable chargee avec l'instantane de main (marqueur 20261204181400)
+-- puis L3-A (20261204190000), K7.13 (20261205100000) et le lot 4 PR A
+-- (20261205150000), pg_dump 17 des schemas public et private; annexes conservees.
+-- delete_my_account n'est plus executable par authenticated (K7.13) et la
+-- migration du lot 4 efface le numero de contact des invitations acceptees.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261205100000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261205150000
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -98,8 +107,8 @@
 --
 
 
--- Dumped from database version 17.10 (Debian 17.10-1.pgdg13+1)
--- Dumped by pg_dump version 17.10 (Homebrew)
+-- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
+-- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -1354,7 +1363,8 @@ BEGIN
   );
 
   UPDATE public.invitations
-     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id
+     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id,
+         telephone_contact = NULL
    WHERE id = v_inv.id;
 
   SELECT t.slug INTO v_slug FROM public.tenants AS t WHERE t.id = v_inv.tenant_id;
@@ -1427,7 +1437,8 @@ BEGIN
           true, v_inv.postes, v_inv.permission_overrides, v_inv.invited_by);
 
   UPDATE public.invitations
-     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id
+     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id,
+         telephone_contact = NULL
    WHERE id = v_inv.id;
 
   SELECT t.slug INTO v_slug FROM public.tenants AS t WHERE t.id = v_inv.tenant_id;
@@ -17241,7 +17252,6 @@ GRANT ALL ON FUNCTION "public"."delete_admin_user_atomic"("p_admin_user_id" "uui
 --
 
 REVOKE ALL ON FUNCTION "public"."delete_my_account"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."delete_my_account"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."delete_my_account"() TO "service_role";
 
 

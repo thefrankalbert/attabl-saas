@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(69);
+select plan(94);
 
 \ir ../lot2_jeu_commun.sql
 
@@ -13,7 +13,8 @@ select plan(69);
 -- Restaurant B : 21 owner. Ajouts de ce test :
 --   comptes 1NN (51 a 69) qui rejoignent ou servent d'invitants ;
 --   lignes 2NN : 61 gerant retire, 62 gerant desactive, 63 gerant sans
---   team.manage, 65 serveur retire (cas MEMBER_REMOVED) ;
+--   team.manage, 64 gerant dont orders.refund est retire par reglage personnel,
+--   65 serveur retire (cas MEMBER_REMOVED) ;
 --   invitations 7NN.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 select ('c2000000-0000-4000-8000-0000000001' || g)::uuid,
@@ -26,11 +27,13 @@ select ('c2000000-0000-4000-8000-0000000002' || x.n)::uuid,
        'c2000000-0000-4000-8000-00000000000a',
        ('c2000000-0000-4000-8000-0000000001' || x.n)::uuid,
        'lot4-' || x.n || '@test.local', 'Membre ' || x.n, array[x.poste], true
-  from (values (61, 'manager'), (62, 'manager'), (63, 'manager'), (65, 'waiter')) as x(n, poste);
+  from (values (61, 'manager'), (62, 'manager'), (63, 'manager'), (64, 'manager'), (65, 'waiter')) as x(n, poste);
 update public.admin_users set deleted_at = now() where id = 'c2000000-0000-4000-8000-000000000261';
 update public.admin_users set is_active = false where id = 'c2000000-0000-4000-8000-000000000262';
 update public.admin_users set permission_overrides = '{"team.manage": false}'::jsonb
  where id = 'c2000000-0000-4000-8000-000000000263';
+update public.admin_users set permission_overrides = '{"orders.refund": false}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000264';
 update public.admin_users set deleted_at = now() where id = 'c2000000-0000-4000-8000-000000000265';
 
 -- Fabrique d'invitation (superutilisateur, comme le service_role du serveur).
@@ -111,6 +114,16 @@ update public.invitations set token = repeat('cd', 32) where id = 'c2000000-0000
 select is((select token_hash from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
           encode(sha256(convert_to(repeat('cd', 32), 'UTF8')), 'hex'),
           'UPDATE OF token (ancien renvoi) : empreinte recalculee');
+-- Audit PR #550 F2 : le nouveau code renouvelle l'empreinte ET efface le jeton
+-- en clair (`token = null`). Le declencheur ne doit alors PAS recalculer
+-- l'empreinte (il ne recalcule que si `token` n'est pas nul), sinon l'empreinte
+-- ecrasee serait celle d'un jeton nul.
+update public.invitations set token_hash = 'hrenouvele710', token = null
+ where id = 'c2000000-0000-4000-8000-000000000710';
+select is((select token_hash from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
+          'hrenouvele710', 'renouvellement avec token = null : l empreinte posee est conservee');
+select is((select token from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
+          null, 'renouvellement avec token = null : le jeton en clair est efface');
 select throws_ok($$ insert into public.invitations (tenant_id, canal, postes, invited_by, token_hash, expires_at)
                     values ('c2000000-0000-4000-8000-00000000000a', 'lien', '{waiter}',
                             'c2000000-0000-4000-8000-000000000202', 'h701', now() + interval '1 day') $$,
@@ -228,6 +241,74 @@ select is(pg_temp.lien(741, 65) ->> 'error', 'MEMBER_REMOVED', 'compte retire de
 select is(pg_temp.lien(741, 11) ->> 'error', 'ALREADY_MEMBER', 'membre vivant : refuse');
 select is(pg_temp.lien(741, 60) ->> 'tenantSlug', 'lot2-a', 'temoin : un nouvel utilisateur entre');
 
+-- ---------------------------------------------------------------------------
+-- 6 bis. Audit PR #550 (securite F7) : isolation, reglage par personne, adresse
+-- ---------------------------------------------------------------------------
+-- (1) L'invitant doit etre une ligne de CE restaurant. Temoin : le proprietaire
+-- de A, qui a tous les droits, peut donner le poste gerant ; la meme invitation
+-- portee par le proprietaire de B (qui a aussi tous les droits chez lui) est
+-- refusee : seule l'appartenance au restaurant les distingue.
+select pg_temp.inv(760, 'lien', null, '{manager}', 1);
+select pg_temp.inv(761, 'lien', null, '{manager}', 21);
+select ok(private.invitation_dans_les_droits_de_l_invitant('c2000000-0000-4000-8000-000000000760'),
+          'temoin : le proprietaire de A peut donner le poste gerant dans A');
+select ok(not private.invitation_dans_les_droits_de_l_invitant('c2000000-0000-4000-8000-000000000761'),
+          'invitant d un AUTRE restaurant : invitation hors de ses droits');
+select is(pg_temp.lien(761, 66) ->> 'error', 'INVITER_NOT_ALLOWED',
+          'invitant d un autre restaurant : adhesion refusee');
+select is(pg_temp.statut(761), 'cancelled', 'invitant d un autre restaurant : invitation annulee');
+select ok(not exists (select 1 from public.admin_users where user_id = 'c2000000-0000-4000-8000-000000000166'),
+          'invitant d un autre restaurant : aucune ligne creee');
+
+-- (2) Le reglage PAR PERSONNE de l'invitation ne peut pas depasser les droits
+-- de l'invitant. Le gerant 64 a perdu orders.refund par reglage personnel.
+insert into public.invitations (id, tenant_id, canal, postes, permission_overrides, invited_by,
+                                token_hash, expires_at)
+values ('c2000000-0000-4000-8000-000000000762', 'c2000000-0000-4000-8000-00000000000a', 'lien',
+        '{waiter}', '{"orders.refund": true}'::jsonb, 'c2000000-0000-4000-8000-000000000264',
+        'h762', now() + interval '1 day'),
+       ('c2000000-0000-4000-8000-000000000763', 'c2000000-0000-4000-8000-00000000000a', 'lien',
+        '{waiter}', '{"orders.refund": false}'::jsonb, 'c2000000-0000-4000-8000-000000000264',
+        'h763', now() + interval '1 day');
+select ok(private.invitation_dans_les_droits_de_l_invitant('c2000000-0000-4000-8000-000000000763'),
+          'temoin : un reglage qui retire le droit reste dans les droits de l invitant');
+select ok(not private.invitation_dans_les_droits_de_l_invitant('c2000000-0000-4000-8000-000000000762'),
+          'reglage de l invitation qui donne un droit que l invitant n a pas : hors de ses droits');
+select is(pg_temp.lien(762, 67) ->> 'error', 'INVITER_NOT_ALLOWED',
+          'reglage par personne depassant l invitant : adhesion refusee');
+select is(pg_temp.statut(762), 'cancelled', 'reglage depassant : invitation annulee');
+select is(pg_temp.lien(763, 67) ->> 'tenantSlug', 'lot2-a', 'temoin : reglage dans les droits, adhesion');
+
+-- (3) MEMBER_REMOVED et ALREADY_MEMBER se reconnaissent aussi par l'ADRESSE seule
+-- (un autre compte, la meme adresse, casse differente). Temoin : adresse neuve.
+select pg_temp.inv(764, 'lien', null, '{waiter}', 2);
+select is(pg_temp.lien(764, 68, 'LOT4-65@test.local') ->> 'error', 'MEMBER_REMOVED',
+          'adresse d un membre retire, autre compte : refuse');
+select is(pg_temp.lien(764, 68, 'Lot2-11@test.local') ->> 'error', 'ALREADY_MEMBER',
+          'adresse d un membre vivant, autre compte : refuse');
+select is(pg_temp.statut(764), 'pending', 'temoin : ces refus laissent le lien utilisable');
+select is(pg_temp.lien(764, 68, 'lot4-neuve-68@test.local') ->> 'tenantSlug', 'lot2-a',
+          'temoin : une adresse neuve entre');
+
+-- (4) Minimisation (audit PR #550 M4) : le numero de contact est recopie dans
+-- admin_users.phone puis EFFACE de l'invitation, pour les deux canaux.
+select pg_temp.inv(770, 'lien', null, '{cook}', 2, interval '1 day', '+22670555555');
+select pg_temp.inv(771, 'email', 'lot4-mail-771@test.local', '{cook}', 2, interval '1 day', '+22670666666');
+select is((select telephone_contact from public.invitations where id = 'c2000000-0000-4000-8000-000000000770'),
+          '+22670555555', 'temoin : le numero est present tant que le lien est en attente');
+select is(pg_temp.lien(770, 69) ->> 'tenantSlug', 'lot2-a', 'adhesion par lien avec numero de contact');
+select is((select telephone_contact from public.invitations where id = 'c2000000-0000-4000-8000-000000000770'),
+          null, 'lien accepte : numero efface de l invitation');
+select is((select phone::text from public.admin_users where user_id = 'c2000000-0000-4000-8000-000000000169'),
+          '+22670555555', 'lien accepte : le numero reste chez le membre');
+select is((select telephone_contact from public.invitations where id = 'c2000000-0000-4000-8000-000000000771'),
+          '+22670666666', 'temoin : le numero est present tant que l invitation e-mail est en attente');
+select is(pg_temp.mail(771, 55) ->> 'tenantSlug', 'lot2-a', 'adhesion par e-mail avec numero de contact');
+select is((select telephone_contact from public.invitations where id = 'c2000000-0000-4000-8000-000000000771'),
+          null, 'e-mail accepte : numero efface de l invitation');
+select is((select phone::text from public.admin_users where user_id = 'c2000000-0000-4000-8000-000000000155'),
+          '+22670666666', 'e-mail accepte : le numero reste chez le membre');
+
 -- ===========================================================================
 -- 7. Parite niveau_droit_postes / niveau_droit_membre
 -- ===========================================================================
@@ -266,6 +347,8 @@ reset role;
 set local role anon;
 select throws_ok($$ select public.accept_link_invitation('h741', 'c2000000-0000-4000-8000-000000000161', 'x@y.z', null, null) $$,
                  '42501', null, 'anon : accept_link_invitation refusee');
+select throws_ok($$ select public.accept_invitation_membership('c2000000-0000-4000-8000-000000000740', 'c2000000-0000-4000-8000-000000000161', 'x') $$,
+                 '42501', null, 'anon : accept_invitation_membership refusee');
 select throws_ok($$ select private.niveau_droit_postes('c2000000-0000-4000-8000-00000000000a', '{waiter}', null, 'menu.view') $$,
                  '42501', null, 'anon : niveau_droit_postes refusee');
 select throws_ok($$ select private.invitation_dans_les_droits_de_l_invitant('c2000000-0000-4000-8000-000000000740') $$,

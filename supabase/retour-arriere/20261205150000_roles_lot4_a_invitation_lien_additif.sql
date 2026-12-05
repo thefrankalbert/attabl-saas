@@ -1,4 +1,4 @@
--- Retour arriere de 20261205100000_roles_lot4_a_invitation_lien_additif.sql.
+-- Retour arriere de 20261205150000_roles_lot4_a_invitation_lien_additif.sql.
 --
 -- PROCEDURE (conception-lot4 A.7, F7), dans cet ordre :
 --   1. Revenir d'abord a l'ANCIEN CODE (celui d'avant la PR A). Le nouveau code

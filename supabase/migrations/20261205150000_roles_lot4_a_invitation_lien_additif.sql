@@ -15,7 +15,9 @@
 --      `team.manage` en entier, et detenir chaque droit que l'invitation donne
 --      (postes, reglages du restaurant par poste, reglage par personne).
 --   4. Le numero de l'employe comme CONTACT facultatif (jamais un identifiant),
---      recopie dans `admin_users.phone` a l'adhesion.
+--      recopie dans `admin_users.phone` a l'adhesion puis EFFACE de
+--      l'invitation (minimisation : l'invitation acceptee n'est jamais purgee,
+--      le numero ne doit pas y survivre au membre).
 --
 -- CONTRE-AUDIT v2, N1. Une exception PL/pgSQL annule l'instruction qui l'a
 -- levee, donc l'UPDATE qui la precede : `status = 'expired'` ou `'cancelled'`
@@ -28,8 +30,12 @@
 -- et appelle `accept_invitation_membership`, dont seuls deux cas changent de
 -- forme : invitation expiree (l'ancien code la refuse deja avant l'appel) et
 -- invitant qui n'a plus les droits (nouveau refus, rendu en jsonb que l'ancien
--- code ne lit pas : aucune ligne n'est creee, l'ecran annonce a tort un succes
--- jusqu'au service du nouveau code).
+-- code ne lit pas : aucune ligne n'est creee, l'ecran annonce a tort un succes,
+-- ET un compte d'authentification reste sans restaurant, ce qui bloque une
+-- reinvitation sans session : audit PR #550 F2). La fenetre doit donc etre la
+-- PLUS COURTE possible : appliquer cette migration juste avant la promotion du
+-- code, jamais la veille. Un renvoi fait par le NOUVEAU code efface desormais le
+-- jeton en clair (`token = null`), l'ancien lien meurt aussi pour l'ancien code.
 --
 -- SECURITE. Fonctions nouvelles : search_path vide, EXECUTE retire a PUBLIC,
 -- anon et authenticated ; `accept_link_invitation` est executable par
@@ -44,7 +50,7 @@
 -- sur les donnees : postes inchanges). Compter les lignes de `invitations`.
 --
 -- Retour arriere (procedure dans le fichier) :
---   supabase/retour-arriere/20261205100000_roles_lot4_a_invitation_lien_additif.sql
+--   supabase/retour-arriere/20261205150000_roles_lot4_a_invitation_lien_additif.sql
 
 BEGIN;
 
@@ -277,7 +283,8 @@ BEGIN
           true, v_inv.postes, v_inv.permission_overrides, v_inv.invited_by);
 
   UPDATE public.invitations
-     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id
+     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id,
+         telephone_contact = NULL
    WHERE id = v_inv.id;
 
   SELECT t.slug INTO v_slug FROM public.tenants AS t WHERE t.id = v_inv.tenant_id;
@@ -336,7 +343,8 @@ BEGIN
   );
 
   UPDATE public.invitations
-     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id
+     SET status = 'accepted', accepted_at = now(), accepted_user_id = p_user_id,
+         telephone_contact = NULL
    WHERE id = v_inv.id;
 
   SELECT t.slug INTO v_slug FROM public.tenants AS t WHERE t.id = v_inv.tenant_id;
