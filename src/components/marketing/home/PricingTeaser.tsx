@@ -50,7 +50,7 @@ export async function PricingTeaser() {
                 </p>
                 <p className="mt-2 text-[14px] text-white/50">{detail}</p>
                 <ul className="mt-6 space-y-2 text-[15px] text-white/75">
-                  {POINT_KEYS.map((n) => (
+                  {POINT_KEYS.filter((n) => t.has(`plans.${k}.points.${n}`)).map((n) => (
                     <li key={n}>{t(`plans.${k}.points.${n}`)}</li>
                   ))}
                 </ul>

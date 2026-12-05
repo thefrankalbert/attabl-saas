@@ -892,7 +892,15 @@
     },
     "home": {
       "hero": {
-        "title": "Your restaurant,\nunder control.",
+        "title": "Your {type},\nunder control.",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hotel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast food"
+        },
         "subtitle": "Register, orders, kitchen and stock in one app. Even when the internet drops.",
         "ctaPrimary": "Start free trial",
         "ctaWhatsapp": "Contact sales",
@@ -1040,8 +1048,7 @@
             "badge": "14-day trial",
             "points": {
               "p1": "Till, QR menu, dine-in and takeaway orders.",
-              "p2": "1 admin and 5 staff.",
-              "p3": "No kitchen screen, tables, stock or reports. Those come with Pro."
+              "p2": "1 admin and 5 staff."
             }
           },
           "pro": {

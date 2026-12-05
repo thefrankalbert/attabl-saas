@@ -892,7 +892,15 @@
     },
     "home": {
       "hero": {
-        "title": "Votre restaurant,\nsous contrôle.",
+        "title": "Votre {type},\nsous contrôle.",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hôtel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast-food"
+        },
         "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. Même quand internet coupe.",
         "ctaPrimary": "Essai gratuit",
         "ctaWhatsapp": "Nous contacter",
@@ -1040,8 +1048,7 @@
             "badge": "Essai 14 jours",
             "points": {
               "p1": "Caisse, menu QR, commandes sur place et à emporter.",
-              "p2": "1 admin et 5 employés.",
-              "p3": "Pas d'écran cuisine, de tables, de stock ni de rapports. Ils arrivent avec Pro."
+              "p2": "1 admin et 5 employés."
             }
           },
           "pro": {
