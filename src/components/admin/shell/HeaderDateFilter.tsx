@@ -47,7 +47,8 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
         <Button
           type="button"
           variant="outline"
-          className="hidden h-8 gap-1.5 px-2.5 text-[13px] font-normal sm:inline-flex"
+          aria-label={`${t('periodLabel')}, ${t(labelKey)}`}
+          className="h-8 w-8 gap-1.5 px-0 text-[13px] font-normal sm:w-auto sm:px-2.5"
         >
           <HugeiconsIcon
             icon={Calendar03Icon}
@@ -55,12 +56,12 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
             strokeWidth={1.5}
             className="text-[var(--muted-foreground)]"
           />
-          {t(labelKey)}
+          <span className="hidden sm:inline">{t(labelKey)}</span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
             size={15}
             strokeWidth={1.5}
-            className="text-[var(--muted-foreground)]"
+            className="hidden text-[var(--muted-foreground)] sm:block"
           />
         </Button>
       </PopoverTrigger>

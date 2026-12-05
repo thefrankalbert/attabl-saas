@@ -11,11 +11,15 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { groupByWeek } from '@/lib/dashboard/week-buckets';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 
 type RangeKey = 'quarter' | 'month' | 'week';
+
+/** Pastille active sur fond muted, comme la TabsList d'origine (contraste AA en clair et en sombre). */
+const RANGE_ITEM =
+  'rounded-sm px-3 hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground';
 
 interface RevenueChartLabels {
   title: string;
@@ -24,6 +28,8 @@ interface RevenueChartLabels {
   surplace: string;
   emporter: string;
   range90d: string;
+  /** Nom accessible du choix de periode (sans panneaux: groupe de bascules, pas d'onglets). */
+  rangeGroup: string;
   range30d: string;
   range7d: string;
   /** Mention ajoutee a l'infobulle d'une semaine vue en partie. */
@@ -116,13 +122,24 @@ export function RevenueChart({ series, formatValue, locale, labels }: RevenueCha
           {labels.title}
         </CardTitle>
         <div className="ml-auto flex items-center gap-2">
-          <Tabs value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-            <TabsList>
-              <TabsTrigger value="week">{labels.range7d}</TabsTrigger>
-              <TabsTrigger value="month">{labels.range30d}</TabsTrigger>
-              <TabsTrigger value="quarter">{labels.range90d}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <ToggleGroup
+            type="single"
+            size="sm"
+            value={range}
+            onValueChange={(v) => v && setRange(v as RangeKey)}
+            aria-label={labels.rangeGroup}
+            className="h-10 rounded-md bg-muted p-1 text-muted-foreground"
+          >
+            <ToggleGroupItem value="week" className={RANGE_ITEM}>
+              {labels.range7d}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="month" className={RANGE_ITEM}>
+              {labels.range30d}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="quarter" className={RANGE_ITEM}>
+              {labels.range90d}
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </CardHeader>
       <CardContent className="pt-4">

@@ -296,6 +296,8 @@
     "cancelOrderDone": "Commande annulée",
     "cancelOrderFailed": "Annulation impossible",
     "cancelNeedsMoneyAuthority": "Un acompte est au registre. Seul le propriétaire ou un gérant peut annuler cette commande.",
+    "overrideRequired": "Ce geste demande la validation d'un responsable : saisissez son code.",
+    "deleteNeedsCancelFull": "Vos droits ne permettent pas de supprimer une commande (il faut Annuler en entier).",
     "statusLabel": "Statut",
     "printLabel": "Impression",
     "printKitchenTicket": "Ticket cuisine",
@@ -610,7 +612,7 @@
       "section3Intro": "Chaque usage a une base légale. Fournir les données du compte, de l'établissement et des commandes est nécessaire pour utiliser le service : sans elles, nous ne pouvons pas le fournir. Nous n'utilisons pas vos données pour de la publicité et nous ne les vendons pas.",
       "purposeContract": "Créer votre compte, faire fonctionner le menu, les commandes et la caisse, facturer l'abonnement : exécution du contrat (conditions d'utilisation).",
       "purposeSecurity": "Protéger les comptes, détecter les abus et les fraudes, limiter les tentatives de connexion, corriger les erreurs et mesurer la performance : intérêt légitime d'ATTABL à garder le service sûr et en état de marche.",
-      "purposeSupport": "Répondre à vos messages et à vos demandes d'aide : intérêt légitime à vous répondre, ou exécution du contrat si vous êtes client.",
+      "purposeSupport": "Répondre à vos messages et à vos demandes d'aide : intérêt légitime d'ATTABL à vous répondre.",
       "purposeLegal": "Conserver les paiements, factures et pièces comptables : obligation légale.",
       "purposeConsent": "Notifications push du navigateur, accès à l'appareil photo de l'application Atfood, connexion avec un compte Google : votre consentement, que vous pouvez retirer à tout moment (voir la section 6).",
       "purposeRestaurant": "Pour les clients et l'équipe d'un restaurant, la base légale est celle choisie par le restaurant, responsable de ces données. ATTABL n'utilise ces données que pour son compte.",
@@ -704,7 +706,7 @@
       "retentionBackups": "Sauvegardes de la base : chiffrées, conservées {days} jours puis effacées. Une donnée supprimée de la base disparaît des sauvegardes au plus tard {days} jours après.",
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
       "section9Title": "9. Application mobile Atfood",
-      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, optionnel, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte (le nom enregistré sur votre compte). Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
+      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, optionnel, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
     },
     "features": {
@@ -3541,7 +3543,8 @@
     "newOrderShortcut": "Raccourci : G puis P",
     "navServiceHall": "Salle et service",
     "planCardTrialDays": "Votre essai se termine dans {count, plural, one {# jour} other {# jours}}.",
-    "planCardUpgradeCta": "Passer au plan Pro"
+    "planCardUpgradeCta": "Passer au plan Pro",
+    "navCashRegister": "Tiroir-caisse"
   },
   "kitchen": {
     "title": "Cuisine (KDS)",
@@ -3777,7 +3780,10 @@
     "durationHours": "{count, plural, one {# heure} other {# heures}}",
     "durationDays": "{count, plural, one {# jour} other {# jours}}",
     "invitationExpired": "Invitation expirée",
-    "limitBannerCta": "Voir les plans"
+    "limitBannerCta": "Voir les plans",
+    "clearValidationCode": "Effacer le code de validation",
+    "validationCodeCleared": "Code effacé. La personne peut en choisir un nouveau.",
+    "validationCodeNone": "Cette personne n'avait pas de code."
   },
   "reports": {
     "advanced": {
@@ -4011,8 +4017,8 @@
       "billing_manage": "Abonnement ATTABL"
     },
     "limited": {
-      "code": "bientôt, avec un code responsable",
-      "merchantQr": "bientôt, par QR marchand",
+      "code": "avec le code d'un responsable",
+      "merchantQr": "mobile money seulement",
       "invoices": "factures seulement",
       "removed": "retiré"
     },
@@ -4026,11 +4032,10 @@
       "settings": "Réglages"
     },
     "ownerOnlyHint": "Seul le propriétaire du restaurant règle les droits.",
-    "comingSoon": "à venir",
     "note": {
-      "orders_cancel": "Pour l'instant, annuler une commande non réglée suit le droit Encaisser.",
-      "orders_discount": "Gère les codes promo. À la caisse, appliquer un code suit le droit Encaisser.",
-      "orders_refund": "Pour l'instant, rembourser demande aussi Encaisser, Annuler et Faire une remise."
+      "orders_cancel": "Au niveau limité, annuler se fait avec le code d'un responsable.",
+      "orders_discount": "Au niveau limité, offrir ou appliquer un coupon à la caisse se fait avec le code d'un responsable.",
+      "orders_refund": "Au niveau limité, rembourser se fait avec le code d'un responsable."
     }
   },
   "coupons": {
@@ -5650,7 +5655,22 @@
     "more": "de plus",
     "showing": "{from}-{to} sur {total}",
     "loadError": "Erreur lors du chargement du journal",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "validatedBy": "Validé par {name}",
+    "action_manager_override_granted": "Code accepté",
+    "action_manager_override_used": "Geste validé",
+    "action_manager_code_failed": "Code refusé",
+    "action_manager_code_locked": "Code bloqué",
+    "action_manager_code_set": "Code défini",
+    "action_manager_code_cleared": "Code effacé",
+    "action_cash_session_opened": "Caisse ouverte",
+    "action_cash_counted": "Caisse comptée",
+    "action_cash_recount_requested": "Nouveau comptage",
+    "action_cash_session_closed": "Caisse clôturée",
+    "action_cash_float_changed": "Fond de caisse",
+    "entity_cash_session": "Caisse",
+    "entity_admin_user": "Membre",
+    "entity_tenant": "Restaurant"
   },
   "invoices": {
     "title": "Historique des factures",
@@ -6220,5 +6240,89 @@
     "byMethodTitle": "Encaissé par moyen de paiement",
     "nothingCollected": "Aucun encaissement sur cette période.",
     "paymentsCount": "{count, plural, one {# paiement} other {# paiements}}"
+  },
+  "managerCode": {
+    "title": "Validation d'un responsable",
+    "description": "Pour {act}, un responsable présent tape son code. Il vaut pour ce geste seulement, pendant 2 minutes.",
+    "act_cancel": "annuler cette commande",
+    "act_discount": "offrir ou appliquer cette remise",
+    "act_refund": "rembourser ce montant",
+    "approverLabel": "Qui valide ?",
+    "approverPlaceholder": "Choisir le responsable",
+    "loadingApprovers": "Chargement des responsables...",
+    "noApprover": "Aucun responsable n'a encore de code. Le gérant le crée dans Caisse.",
+    "codeLabel": "Son code (6 chiffres)",
+    "codeFormat": "Le code fait 6 chiffres.",
+    "chooseApprover": "Choisissez le responsable.",
+    "validate": "Valider",
+    "close": "Fermer",
+    "offline": "Il faut du réseau pour la validation d'un responsable. Réessayez quand la connexion revient.",
+    "networkError": "La validation n'a pas pu partir. Vérifiez la connexion.",
+    "refusal_code_faux": "Code incorrect.",
+    "refusal_employe_bloque": "Trop d'essais. Réessayez dans 15 minutes.",
+    "refusal_code_bloque": "Ce code est bloqué 15 minutes après trop d'erreurs. Demandez à un autre responsable.",
+    "refusal_code_absent": "Ce responsable n'a pas encore de code."
+  },
+  "cashRegister": {
+    "title": "Tiroir-caisse",
+    "loading": "Chargement...",
+    "loadError": "La caisse ne s'affiche pas. Rechargez la page.",
+    "myCashTitle": "Ma caisse",
+    "myCashDesc": "Ouvrez la caisse le matin, comptez-la le soir. Vous ne voyez pas le montant attendu : comptez ce qu'il y a vraiment.",
+    "myCashDescManager": "Ouvrez la caisse le matin, comptez-la le soir. Le montant attendu et l'écart sont dans le panneau de clôture, après le comptage.",
+    "defaultFloat": "Fond de caisse : {amount}",
+    "todayFloatLabel": "Fond du jour (laisser vide pour le fond habituel)",
+    "todayFloatPlaceholder": "Montant",
+    "openButton": "Ouvrir la caisse",
+    "opened": "Caisse ouverte.",
+    "openError": "La caisse n'a pas pu s'ouvrir",
+    "openedBy": "Ouverte par {name} à {time}",
+    "openingFloat": "Fond de départ : {amount}",
+    "countLabel": "Ce que vous comptez dans le tiroir",
+    "countPlaceholder": "Montant compté",
+    "countHelp": "Une seule déclaration. Pour recompter, demandez au gérant.",
+    "countButton": "Envoyer mon comptage",
+    "countSent": "Comptage envoyé. Le gérant clôture la caisse.",
+    "countError": "Le comptage n'est pas parti",
+    "countOffline": "Pas de réseau : le comptage attend la connexion.",
+    "countPending": "{count} vente(s) attendent encore le réseau. Comptez quand elles sont parties, sinon elles tomberaient dans la caisse de demain.",
+    "alreadyCounted": "Comptage envoyé. Le gérant clôture la caisse ou demande un nouveau comptage.",
+    "managerTitle": "Clôture (gérant)",
+    "managerDesc": "L'écart compare le comptage au fond plus les espèces encaissées, moins les remboursements en espèces.",
+    "mobileMoneyReminder": "Chaque jour, comparez les paiements mobile money avec le relevé de votre compte marchand. ATTABL note le moyen déclaré, pas l'arrivée de l'argent.",
+    "expected": "Attendu",
+    "counted": "Compté",
+    "variance": "Écart",
+    "notCountedYet": "pas encore",
+    "cashAfterCount": "{amount} en espèces sont arrivés après le comptage (ventes envoyées en retard). Ils ne sont pas dans l'attendu.",
+    "recountLabel": "Demander un nouveau comptage",
+    "recountPlaceholder": "Pourquoi ? (ex : billets mal comptés)",
+    "recountButton": "Faire recompter",
+    "recountRequested": "Nouveau comptage demandé.",
+    "closeAmountLabel": "Pas encore comptée : saisissez ce que vous comptez",
+    "closeNoteLabel": "Note de clôture (facultatif)",
+    "closeButton": "Clôturer la caisse",
+    "closed": "Caisse clôturée.",
+    "actionError": "Le geste n'a pas abouti",
+    "defaultFloatLabel": "Fond de caisse habituel",
+    "defaultFloatSave": "Enregistrer le fond",
+    "defaultFloatSaved": "Fond de caisse enregistré.",
+    "historyTitle": "Dernières caisses",
+    "historyEmpty": "Aucune caisse pour le moment.",
+    "historyPeople": "Ouverte par {opened}, comptée par {counted}, clôturée par {closed}",
+    "status_open": "ouverte",
+    "status_counted": "comptée",
+    "status_closed": "clôturée",
+    "codeTitle": "Mon code de validation",
+    "codeDefined": "Votre code est enregistré. Vous pouvez le changer ici.",
+    "codeUndefined": "Choisissez 6 chiffres. Vous les taperez sur l'appareil d'un employé pour valider une annulation, un offert, un remboursement ou un coupon.",
+    "codeNew": "Nouveau code",
+    "codeConfirm": "Retapez le code",
+    "codeHelp": "Évitez 123456 ou 111111 : ils sont refusés. Ne le donnez à personne.",
+    "codeMismatch": "Les deux codes ne sont pas les mêmes.",
+    "codeSave": "Enregistrer mon code",
+    "codeChange": "Changer mon code",
+    "codeSaved": "Code enregistré.",
+    "codeError": "Le code n'a pas été enregistré"
   }
 }

@@ -27,7 +27,8 @@ import AttachToHouseAccount from '@/components/admin/orders/AttachToHouseAccount
 import type { PaymentSummary } from '@/services/payment.service';
 import type { CurrencyCode } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
-import { MONEY_PERMISSIONS } from '@/lib/admin-roles';
+import { MONEY_PERMISSIONS, PAY_REQ, REFUND_REQ, actMode } from '@/lib/admin-roles';
+import { useManagerOverride } from '@/components/admin/useManagerOverride';
 
 interface OrderPaymentPanelProps {
   tenantId: string;
@@ -67,15 +68,20 @@ export default function OrderPaymentPanel({
   // Libelles des moyens de paiement: meme source que les reglages du restaurant.
   const tMethod = useTranslations('admin.settings.paymentMethod');
   const { toast } = useToast();
-  // Memes regles que le serveur: encaisser et l'ardoise = `orders.pay`;
-  // rembourser = l'autorite d'argent (les quatre droits). Les autres voient le detail en
-  // lecture seule au lieu d'un champ qui finit en refus.
-  const { can, postes } = usePermissions();
+  // Memes regles que le serveur (lot 3) : encaisser = `orders.pay` (borne :
+  // mobile money seulement, filtre par usePaymentMethodChoices) ; l'ardoise =
+  // `orders.pay` entier ; rembourser = "Rembourser" (borne : avec le code d'un
+  // responsable). Les autres voient le detail en lecture seule.
+  const { can, postes, levels } = usePermissions();
   // D9: annuler un offert = poste proprietaire ou gerant (la base exige en plus
   // l'autorite argent et la journee de service).
-  const canCancelComp = canComp && (postes.includes('owner') || postes.includes('manager'));
-  const canPay = can('orders.pay');
-  const canGiveMoneyBack = can(MONEY_PERMISSIONS);
+  const canCancelComp =
+    can(MONEY_PERMISSIONS) && (postes.includes('owner') || postes.includes('manager'));
+  const canPay = can(PAY_REQ);
+  const canPayFull = levels['orders.pay'] === 'full';
+  const canGiveMoneyBack = can(REFUND_REQ);
+  const refundMode = actMode(levels, 'refund');
+  const { askOverride, overrideDialog } = useManagerOverride(tenantId);
 
   const [loading, setLoading] = useState(false);
   const [tenderAmount, setTenderAmount] = useState('');
@@ -136,13 +142,19 @@ export default function OrderPaymentPanel({
   );
   const isComp = summary.paymentStatus === 'comp';
   // A comped order is closed for free: hide the settle/refund inputs.
+  // Lot 3 : un poste borne sans moyen mobile money active n'a rien a encaisser.
   const canSettle =
-    canPay && remaining > 0 && summary.paymentStatus !== 'paid' && !isComp && !orderCancelled;
+    canPay &&
+    methodChoices.length > 0 &&
+    remaining > 0 &&
+    summary.paymentStatus !== 'paid' &&
+    !isComp &&
+    !orderCancelled;
   const canRefund = canGiveMoneyBack && summary.net > 0;
   // Comp only applies to a fully-unsettled order (the server rejects partial).
   const canOfferComp = canComp && summary.paymentStatus === 'pending' && !orderCancelled;
   // Put an unpaid order on a running tab (never once paid or comped).
-  const canAttach = canPay && summary.paymentStatus !== 'paid' && !isComp && !orderCancelled;
+  const canAttach = canPayFull && summary.paymentStatus !== 'paid' && !isComp && !orderCancelled;
 
   const handleRecord = async () => {
     // The cashier types a MAJOR-unit amount (e.g. 12.50); the ledger stores minor.
@@ -178,14 +190,24 @@ export default function OrderPaymentPanel({
     // Major-unit input -> minor-unit ledger row.
     const amount = parseFloat(refundAmount);
     if (!Number.isFinite(amount) || amount <= 0) return;
+    const minor = toMinorUnits(amount, currency);
+    // Lot 3 : niveau borne, la validation d'un responsable d'abord (pour CE
+    // montant au plus, sur CETTE commande, 2 minutes).
+    let overrideId: string | undefined;
+    if (refundMode === 'code') {
+      const granted = await askOverride({ act: 'refund', orderId, amount: minor });
+      if (!granted) return;
+      overrideId = granted;
+    }
     setLoading(true);
     refundKeyRef.current ??= crypto.randomUUID();
     const res = await actionRefundOrder(
       tenantId,
       orderId,
-      toMinorUnits(amount, currency),
+      minor,
       refundMethod,
       refundKeyRef.current,
+      overrideId,
     );
     setLoading(false);
     if (res.error) {
@@ -358,6 +380,7 @@ export default function OrderPaymentPanel({
 
       {/* Manager notes (append-only trail) */}
       <OrderNotesSection tenantId={tenantId} orderId={orderId} />
+      {overrideDialog}
     </div>
   );
 }

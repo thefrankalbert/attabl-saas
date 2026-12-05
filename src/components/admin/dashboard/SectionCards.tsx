@@ -65,24 +65,27 @@ export function SectionCards({ cards }: SectionCardsProps) {
             </div>
           </CardHeader>
           <CardFooter className="mt-auto flex-col items-start gap-1 px-5 pb-5 pt-0 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              {c.deltaText && (
-                <Badge
-                  variant={c.tone === 'neutral' ? 'secondary' : c.up ? 'success' : 'destructive'}
-                  className="gap-1"
-                >
-                  {c.tone !== 'neutral' && (
-                    <HugeiconsIcon
-                      icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
-                      size={12}
-                      strokeWidth={1.5}
-                    />
-                  )}
-                  {c.deltaText}
-                </Badge>
-              )}
-              <p className="font-medium">{c.line1}</p>
-            </div>
+            {/* Une tendance n'a pas de sens sous une valeur masquee. */}
+            {!c.masked && (
+              <div className="flex flex-wrap items-center gap-2">
+                {c.deltaText && (
+                  <Badge
+                    variant={c.tone === 'neutral' ? 'secondary' : c.up ? 'success' : 'destructive'}
+                    className="gap-1"
+                  >
+                    {c.tone !== 'neutral' && (
+                      <HugeiconsIcon
+                        icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
+                        size={12}
+                        strokeWidth={1.5}
+                      />
+                    )}
+                    {c.deltaText}
+                  </Badge>
+                )}
+                <p className="font-medium">{c.line1}</p>
+              </div>
+            )}
             <p className="text-muted-foreground">{c.line2}</p>
           </CardFooter>
         </Card>

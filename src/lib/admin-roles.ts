@@ -1,12 +1,11 @@
-import type { PermissionRequirement } from '@/lib/permissions';
-import type { PermissionCode } from '@/types/permission.types';
+import type { PermissionLevels, PermissionRequirement } from '@/lib/permissions';
+import type { PermissionCode, PermissionLevel } from '@/types/permission.types';
 
 /**
- * Autorite d'argent du lot 1 : rembourser, offrir, supprimer une commande,
- * ouvrir ou solder une ardoise. Les QUATRE droits ensemble, comme la garde de
- * la base `has_tenant_money_permission`. Par defaut : proprietaire et gerant.
- * Donner un seul de ces droits a une personne n'ouvre pas le lot entier. Le
- * lot 3 decoupe par acte.
+ * Autorite d'argent du lot 1, gardee pour les ARDOISES seulement (ouvrir,
+ * solder) : les QUATRE droits ensemble, comme la garde de la base
+ * `has_tenant_money_permission`. Depuis le lot 3, rembourser, offrir, annuler
+ * et supprimer sont juges acte par acte (ci-dessous).
  */
 export const MONEY_PERMISSIONS: readonly PermissionCode[] = [
   'orders.pay',
@@ -37,7 +36,8 @@ const KITCHEN_STATUSES: readonly string[] = ['preparing', 'ready'];
  * Droit exige pour poser un statut sur une commande ou sur une ligne de
  * commande. Une seule regle pour l'action, l'interface et la base (declencheur
  * `garder_statut_cuisine`) :
- *   - `cancelled` : `orders.pay` (decision G.b.2, jusqu'au lot 3) ;
+ *   - `cancelled` : `orders.cancel`, au moins borne (lot 3 : le niveau borne
+ *     exige ensuite le code d'un responsable, juge par la base) ;
  *   - `preparing`, `ready` : `kitchen.track` (cahier des charges, section 5 :
  *     ni le caissier ni le serveur ne suivent en cuisine) ;
  *   - le reste (`pending`, `delivered`, `served`) : salle ou cuisine. Servir
@@ -45,9 +45,44 @@ const KITCHEN_STATUSES: readonly string[] = ['preparing', 'ready'];
  *     "Termine" sur un ticket pret.
  */
 export function orderStatusRequirement(status: string): PermissionRequirement {
-  if (status === 'cancelled') return 'orders.pay';
+  if (status === 'cancelled') return CANCEL_REQ;
   if (KITCHEN_STATUSES.includes(status)) return 'kitchen.track';
   return ORDERS_ADVANCE;
+}
+
+/**
+ * Lot 3 : exigences par acte. Le niveau borne (`limited`) ouvre le geste AVEC
+ * le code d'un responsable : la base consomme l'autorisation dans la meme
+ * transaction (`annuler_commande`, `offrir_commande`, `record_refund`). Le
+ * niveau entier n'a pas besoin de code.
+ */
+export const CANCEL_REQ: PermissionRequirement = { atLeastLimited: 'orders.cancel' };
+export const DISCOUNT_REQ: PermissionRequirement = { atLeastLimited: 'orders.discount' };
+export const REFUND_REQ: PermissionRequirement = { atLeastLimited: 'orders.refund' };
+/** Encaisser : le niveau borne (serveur) encaisse le mobile money seulement. */
+export const PAY_REQ: PermissionRequirement = { atLeastLimited: 'orders.pay' };
+
+/**
+ * Page Caisse : compter (`cash.count`), cloturer (`cash.close`), ou definir son
+ * code de validation (un acte a valider en entier).
+ */
+export const CASH_REGISTER_PAGE: PermissionRequirement = {
+  anyOf: ['cash.count', 'cash.close', 'orders.cancel', 'orders.discount', 'orders.refund'],
+};
+
+/** Acte validable par un responsable, nom court partage avec la base. */
+export type ManagerAct = 'cancel' | 'discount' | 'refund';
+
+/**
+ * Comment un membre fait un acte : `direct` (droit entier), `code` (niveau
+ * borne : il faut la validation d'un responsable), `none` (aucun droit : un
+ * code ne donne jamais un droit "Non").
+ */
+export function actMode(levels: PermissionLevels, act: ManagerAct): 'direct' | 'code' | 'none' {
+  const level: PermissionLevel | null = levels[`orders.${act}` as PermissionCode];
+  if (level === 'full') return 'direct';
+  if (level === 'limited') return 'code';
+  return 'none';
 }
 
 /** Voir l'abonnement et les factures : le niveau borne du gerant suffit. */

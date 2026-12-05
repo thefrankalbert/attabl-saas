@@ -1,0 +1,266 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
+import { Info, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import {
+  actionCloseCash,
+  actionRequestRecount,
+  actionSetDefaultFloat,
+} from '@/app/actions/cash-session';
+import { cashKeys, useCashPreview, useMyCash } from '@/hooks/queries/useCashRegister';
+import { formatCurrencyMinor, toMinorUnits } from '@/lib/utils/money';
+import { cn } from '@/lib/utils';
+import type { CurrencyCode } from '@/types/admin.types';
+
+interface ManagerCashPanelProps {
+  tenantId: string;
+  currency: CurrencyCode;
+}
+
+const parseMajor = (raw: string): number | null => {
+  const n = Number(raw.replace(',', '.'));
+  return raw.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+/**
+ * Le gerant (`cash.close`) : fond par defaut, apercu de la caisse en cours
+ * (attendu, compte, ecart, especes arrivees apres le comptage), nouveau
+ * comptage a la demande (journalise) et cloture. Rappel du rapprochement
+ * mobile money (decision F.4).
+ */
+export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPanelProps) {
+  const t = useTranslations('cashRegister');
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: view } = useMyCash(tenantId, true);
+  const session = view?.session ?? null;
+  const { data: preview } = useCashPreview(tenantId, session?.id ?? null, true);
+  const [defaultFloat, setDefaultFloat] = useState('');
+  const [reason, setReason] = useState('');
+  const [closeAmount, setCloseAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const fmt = (minor: number) => formatCurrencyMinor(minor, currency);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: cashKeys.all(tenantId) });
+
+  const run = async (
+    key: string,
+    fn: () => Promise<{ success: boolean; error?: string }>,
+    done: string,
+  ) => {
+    setBusy(key);
+    const res = await fn();
+    setBusy(null);
+    if (!res.success) {
+      toast({ title: t('actionError'), description: res.error, variant: 'destructive' });
+      return false;
+    }
+    toast({ title: done });
+    await refresh();
+    return true;
+  };
+
+  const saveDefault = async () => {
+    const major = parseMajor(defaultFloat);
+    if (major === null) return;
+    const ok = await run(
+      'float',
+      async () => {
+        const res = await actionSetDefaultFloat(tenantId, toMinorUnits(major, currency));
+        return res.success ? res : { success: false, error: res.error };
+      },
+      t('defaultFloatSaved'),
+    );
+    if (ok) setDefaultFloat('');
+  };
+
+  const recount = async () => {
+    if (!session) return;
+    const ok = await run(
+      'recount',
+      async () => {
+        const res = await actionRequestRecount(tenantId, session.id, reason);
+        return res.success ? res : { success: false, error: res.error };
+      },
+      t('recountRequested'),
+    );
+    if (ok) setReason('');
+  };
+
+  const close = async () => {
+    if (!session) return;
+    const major = session.counted ? null : parseMajor(closeAmount);
+    if (!session.counted && major === null) return;
+    const ok = await run(
+      'close',
+      async () => {
+        const res = await actionCloseCash({
+          tenantId,
+          sessionId: session.id,
+          countedAmount: major === null ? undefined : toMinorUnits(major, currency),
+          note: note.trim() || undefined,
+        });
+        return res.success ? { success: true } : { success: false, error: res.error };
+      },
+      t('closed'),
+    );
+    if (ok) {
+      setCloseAmount('');
+      setNote('');
+    }
+  };
+
+  const variance = preview?.variance ?? null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{t('managerTitle')}</CardTitle>
+        <CardDescription>{t('managerDesc')}</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text-secondary">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {t('mobileMoneyReminder')}
+        </p>
+
+        {session && preview && (
+          <div className="space-y-3">
+            <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+              <div className="rounded-lg border border-app-border p-3">
+                <dt className="text-xs text-app-text-secondary">{t('expected')}</dt>
+                <dd className="font-mono tabular-nums text-app-text">
+                  {preview.expected === null ? '-' : fmt(preview.expected)}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-app-border p-3">
+                <dt className="text-xs text-app-text-secondary">{t('counted')}</dt>
+                <dd className="font-mono tabular-nums text-app-text">
+                  {preview.counted === null ? t('notCountedYet') : fmt(preview.counted)}
+                </dd>
+              </div>
+              <div className="rounded-lg border border-app-border p-3">
+                <dt className="text-xs text-app-text-secondary">{t('variance')}</dt>
+                <dd
+                  className={cn(
+                    'font-mono tabular-nums',
+                    variance === null || variance === 0
+                      ? 'text-app-text'
+                      : variance < 0
+                        ? 'text-status-error'
+                        : 'text-[var(--warning)]',
+                  )}
+                >
+                  {variance === null ? '-' : fmt(variance)}
+                </dd>
+              </div>
+            </dl>
+            {preview.cashAfterCount !== 0 && (
+              <p className="text-sm text-[var(--warning)]">
+                {t('cashAfterCount', { amount: fmt(preview.cashAfterCount) })}
+              </p>
+            )}
+
+            {session.counted && (
+              <div className="space-y-1.5">
+                <Label htmlFor="cash-recount-reason">{t('recountLabel')}</Label>
+                <Textarea
+                  id="cash-recount-reason"
+                  rows={2}
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={t('recountPlaceholder')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-[44px] w-full sm:w-auto"
+                  disabled={busy !== null || reason.trim().length < 3}
+                  onClick={() => void recount()}
+                >
+                  {busy === 'recount' && (
+                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                  )}
+                  {t('recountButton')}
+                </Button>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              {!session.counted && (
+                <>
+                  <Label htmlFor="cash-close-amount">{t('closeAmountLabel')}</Label>
+                  <Input
+                    id="cash-close-amount"
+                    inputMode="decimal"
+                    value={closeAmount}
+                    onChange={(e) => setCloseAmount(e.target.value)}
+                    placeholder={t('countPlaceholder')}
+                  />
+                </>
+              )}
+              <Label htmlFor="cash-close-note">{t('closeNoteLabel')}</Label>
+              <Input
+                id="cash-close-note"
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <Button
+                type="button"
+                className="min-h-[44px] w-full sm:w-auto"
+                disabled={busy !== null || (!session.counted && parseMajor(closeAmount) === null)}
+                onClick={() => void close()}
+              >
+                {busy === 'close' && (
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                )}
+                {t('closeButton')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <form
+          className="space-y-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveDefault();
+          }}
+        >
+          <Label htmlFor="cash-default-float">{t('defaultFloatLabel')}</Label>
+          <p className="text-xs text-app-text-secondary">
+            {t('defaultFloat', { amount: fmt(view?.defaultFloat ?? 0) })}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
+            <Input
+              id="cash-default-float"
+              inputMode="decimal"
+              value={defaultFloat}
+              onChange={(e) => setDefaultFloat(e.target.value)}
+              placeholder={t('todayFloatPlaceholder')}
+            />
+            <Button
+              type="submit"
+              variant="outline"
+              className="min-h-[44px]"
+              disabled={busy !== null || parseMajor(defaultFloat) === null}
+            >
+              {busy === 'float' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {t('defaultFloatSave')}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

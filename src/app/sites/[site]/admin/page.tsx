@@ -17,8 +17,6 @@ import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
 import { averageLedgerTicket, sumLedgerNet } from '@/lib/orders/revenue';
 import { buildChannelBuckets, fetchChartPayments } from '@/lib/dashboard/channel-buckets';
-import { getTranslations } from 'next-intl/server';
-import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
@@ -34,7 +32,6 @@ const RECENT_ORDERS_LIMIT = 200;
 export default async function AdminDashboard({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   const { levels } = await requireAdminMember(site);
-  const tTitle = await getTranslations('sidebar');
   const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
@@ -407,7 +404,6 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
   return (
     <div className="flex-1 min-h-0">
-      <AdminSrTitle label={tTitle('navDashboard')} />
       {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place.
           Seulement pour un restaurant qui existait avant ce lot et a des tables. */}
       {showReprintQr && <ReprintQrBanner tenantSlug={tenant.slug} />}

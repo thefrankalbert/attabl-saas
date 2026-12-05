@@ -41,6 +41,8 @@ export const CANCEL_NEEDS_MONEY_AUTHORITY = 'cancel_needs_money_authority';
  */
 const CANCEL_HINT_NEEDS_REFUND = 'orders_annulation_exige_remboursement';
 const CANCEL_HINT_NEEDS_MONEY_AUTHORITY = 'orders_annulation_exige_autorite_argent';
+/** HINT of `utiliser_autorisation` (migration 20261204190000): expired or reused. */
+const CANCEL_HINT_OVERRIDE_INVALID = 'autorisation_invalide';
 
 /** D5: message of a status change refused on an order still waiting for a waiter. */
 export const AWAITING_VALIDATION_MESSAGE =
@@ -316,25 +318,27 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
      * admin, manager) may cancel. The refusal carries a HINT that is mapped
      * below to a clear message; no second computation of the ledger here.
      */
-    async cancelOrder(orderId: string, tenantId: string): Promise<boolean> {
-      const { data: cancelled, error: updateError } = await supabase
-        .from('orders')
-        .update({ status: 'cancelled' })
-        .eq('id', orderId)
-        .eq('tenant_id', tenantId)
-        .neq('status', 'cancelled')
-        // `neq` alone would skip a NULL payment status (NULL <> 'paid' is not
-        // true), which the application treats as pending.
-        .or('payment_status.is.null,payment_status.neq.paid')
-        // `payment_status` DOIT figurer dans le select: PostgREST refuse un
-        // filtre `or` sur une colonne absente des lignes renvoyees (42703
-        // "column orders.payment_status does not exist", mesure sur v14.3 le
-        // 2026-11-24). Avec `select('id')`, AUCUNE annulation n'aboutissait.
-        .select('id, payment_status');
+    async cancelOrder(orderId: string, tenantId: string, overrideId?: string): Promise<boolean> {
+      // Lot 3 : une seule fonction en base (`annuler_commande`, SECURITY
+      // INVOKER : tous les declencheurs de `orders` s'appliquent). Avec une
+      // autorisation de responsable, elle la consomme DANS la transaction de
+      // l'annulation. Memes filtres qu'avant : pas deja annulee, pas payee.
+      const { data: cancelledNow, error: updateError } = await supabase.rpc('annuler_commande', {
+        p_order_id: orderId,
+        p_tenant_id: tenantId,
+        p_autorisation: overrideId ?? null,
+      });
       if (updateError) {
         // 42501: a guard trigger refused (no orders.pay, or an offered /
         // refunded order without the money authority).
         const { code, hint } = updateError as { code?: string; hint?: string };
+        if (code === '42501' && hint === CANCEL_HINT_OVERRIDE_INVALID) {
+          throw new ServiceError(
+            'Validation du responsable expiree ou invalide : redemandez le code.',
+            'UNAUTHORIZED',
+            updateError,
+          );
+        }
         if (code === '42501' && hint === CANCEL_HINT_NEEDS_REFUND) {
           throw new ServiceError(
             'Une commande payee ne peut pas etre annulee - utiliser un remboursement',
@@ -359,8 +363,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         throw new ServiceError("Erreur lors de l'annulation", 'INTERNAL', updateError);
       }
 
-      const row = (cancelled ?? [])[0] as { id: string } | undefined;
-      if (!row) {
+      if (cancelledNow !== true) {
         // Nothing touched: say why. Already cancelled is the idempotent no-op,
         // paid needs a refund, and a row the policy hides (no orders.take nor kitchen.track)
         // is a refusal - RLS raises no error, it only hides.

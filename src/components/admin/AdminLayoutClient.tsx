@@ -258,6 +258,7 @@ function ShellBody({
           onToggleSidebar={toggleSidebar}
           isDark={isDark}
           title={breadcrumbs}
+          establishmentType={establishmentType}
           notifications={notifications}
         />
       )}

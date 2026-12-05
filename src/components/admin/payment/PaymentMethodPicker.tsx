@@ -3,9 +3,12 @@
 import { useTranslations } from 'next-intl';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useEnabledPaymentMethods } from '@/contexts/PaymentMethodsContext';
+import { useContext } from 'react';
+import { PermissionsContext } from '@/contexts/PermissionsContext';
 import {
   ACTIVE_PAYMENT_METHOD_IDS,
   DEFAULT_PAYMENT_METHODS,
+  isMerchantMethod,
   type PaymentMethodId,
 } from '@/lib/payments/methods';
 
@@ -13,10 +16,17 @@ import {
  * Moyens proposes au caissier: actifs dans le registre ET actives pour le
  * restaurant (`enabled_payment_methods`, defaut especes + carte). Les especes
  * restent le repli si l'intersection est vide.
+ *
+ * Lot 3 (F.4) : un poste qui n'a "Encaisser" qu'au niveau borne (le serveur)
+ * ne voit que le mobile money declare. La base refuse le reste de toute facon.
+ * Hors du fournisseur de droits (ecran sans membre), aucun filtre n'est pose :
+ * l'action serveur et la base restent juges.
  */
 export function usePaymentMethodChoices(): PaymentMethodId[] {
   const enabled = useEnabledPaymentMethods() ?? DEFAULT_PAYMENT_METHODS;
+  const permissions = useContext(PermissionsContext);
   const choices = ACTIVE_PAYMENT_METHOD_IDS.filter((id) => enabled.includes(id));
+  if (permissions?.levels['orders.pay'] === 'limited') return choices.filter(isMerchantMethod);
   return choices.length > 0 ? choices : ['cash'];
 }
 

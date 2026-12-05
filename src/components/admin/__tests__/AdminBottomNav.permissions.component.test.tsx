@@ -33,15 +33,26 @@ function hrefOf(label: string): string | null {
 }
 
 describe('AdminBottomNav - permissions effectives', () => {
-  it('caissier: Analyse mene a "Mes ventes" (reports.own), seule page ouverte', () => {
+  it('caissier: Analyse (Mes ventes + Caisse) porte le nom de section et mene a "Mes ventes"', () => {
     renderNav('cashier');
-    expect(hrefOf('navMySales')).toBe('/sites/resto/admin/my-sales');
+    expect(hrefOf('secGestion')).toBe('/sites/resto/admin/my-sales');
     expect(screen.getByText('navPos')).toBeInTheDocument();
   });
 
-  it('caissier sans reports.own: pas d Analyse (aucune page ouverte)', () => {
+  // Lot 3 : la Caisse (compter) est rangee dans Analyse : le caissier sans
+  // reports.own garde ce groupe ; sans compter ni reports.own, plus rien.
+  it('caissier sans reports.own: Analyse reste (la Caisse)', () => {
     renderNav('cashier', { 'reports.own': false });
+    // Une seule page ouverte dans le groupe : il porte le nom de cette page.
+    expect(hrefOf('navCashRegister')).toBe('/sites/resto/admin/cash-register');
+    expect(screen.queryByText('navMySales')).toBeNull();
+  });
+
+  it('caissier sans reports.own ni cash.count: pas d Analyse (aucune page ouverte)', () => {
+    renderNav('cashier', { 'reports.own': false, 'cash.count': false });
     expect(screen.queryByText('secGestion')).toBeNull();
+    expect(screen.queryByText('navMySales')).toBeNull();
+    expect(screen.queryByText('navCashRegister')).toBeNull();
   });
 
   it('serveur: la caisse, decision du 2026-11-09', () => {

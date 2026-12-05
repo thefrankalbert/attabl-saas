@@ -69,7 +69,8 @@ apres l'export, et dans cet ordre.
 1. **Exporter d'abord** (etape 2) et garder l'export : c'est la seule trace de ce qui a
    ete supprime.
 2. **Verifier la sauvegarde du jour.** Supabase sauvegarde quotidiennement sur le plan
-   Pro, avec 7 jours d'historique. Au-dela, la suppression est definitive.
+   Pro (7 jours d'historique chez Supabase) ; la sauvegarde externe chiffree est gardee
+   35 jours. Au-dela de 35 jours, la suppression est definitive.
 3. **Distinguer ce qui doit etre conserve.** Les commandes et les encaissements ont une
    valeur comptable et fiscale. Dans la plupart des cas, la bonne reponse n'est pas de
    les effacer mais de les **anonymiser** : vider `orders.customer_name`,
@@ -93,8 +94,12 @@ apres l'export, et dans cet ordre.
 - Relancer l'export sur le meme sujet : il doit montrer ce qui reste, et c'est la
   verification que la suppression a porte.
 - Consigner la date et le perimetre a cote du manifeste.
-- Les donnees subsistent dans les **sauvegardes** pendant 7 jours. C'est normal et
-  admis, mais il faut le savoir et pouvoir le dire au demandeur.
+- Les donnees subsistent dans les **sauvegardes** jusqu'a 35 jours (sauvegarde externe
+  chiffree ; 7 jours chez Supabase). C'est normal et admis, mais il faut le savoir et
+  pouvoir le dire au demandeur.
+- Si une sauvegarde est restauree, la personne supprimee reapparait : relire
+  `account_deletion_log` et rejouer ces suppressions (procedure dans
+  `docs/EXPLOITATION-INCIDENTS-ET-REPRISE.md`, section 5, apres restauration).
 
 ## 4. Ce que ce document ne couvre pas
 

@@ -1,4 +1,4 @@
-import { BILLING_READ, ORDERS_VIEW, REPORTS_VIEW } from '@/lib/admin-roles';
+import { BILLING_READ, CASH_REGISTER_PAGE, ORDERS_VIEW, REPORTS_VIEW } from '@/lib/admin-roles';
 import {
   meetsRequirement,
   type PermissionLevels,
@@ -35,6 +35,8 @@ const ROUTE_PERMISSIONS: ReadonlyArray<{ test: RegExp; permission: PermissionReq
   { test: /^\/reports\/venues(\/|$)/, permission: 'reports.money' },
   { test: /^\/reports(\/|$)/, permission: REPORTS_VIEW },
   { test: /^\/my-sales(\/|$)/, permission: 'reports.own' },
+  // Lot 3 : caisse (compter, cloturer) et code de validation des responsables.
+  { test: /^\/cash-register(\/|$)/, permission: CASH_REGISTER_PAGE },
   { test: /^\/inventory\/counts(\/|$)/, permission: 'inventory.view' },
   { test: /^\/inventory(\/|$)/, permission: 'inventory.view' },
   { test: /^\/stock-history(\/|$)/, permission: 'inventory.view' },

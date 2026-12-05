@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { HideInApp } from './HideInApp';
 
 const COL_LINK = 'inline-block py-1 hover:text-white';
 const LEGAL_LINK = 'inline-block py-1 underline-offset-4 hover:text-white hover:underline';
@@ -56,9 +57,17 @@ export default async function Footer() {
             <ul className="mt-3 space-y-1 text-[15px] text-white/80">
               {col.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className={COL_LINK}>
-                    {l.label}
-                  </Link>
+                  {l.href === '/pricing' ? (
+                    <HideInApp>
+                      <Link href={l.href} className={COL_LINK}>
+                        {l.label}
+                      </Link>
+                    </HideInApp>
+                  ) : (
+                    <Link href={l.href} className={COL_LINK}>
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

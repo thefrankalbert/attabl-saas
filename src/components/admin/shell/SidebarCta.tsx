@@ -27,11 +27,14 @@ export function SidebarCta({ basePath, labelProps }: SidebarCtaProps) {
           <Link href={`${basePath}/pos`} prefetch={false}>
             <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
             <span {...labelProps}>{t('newOrder')}</span>
-            <KbdGroup className="ml-auto group-data-[collapsible=icon]:hidden" aria-hidden>
+            <KbdGroup
+              className="ml-auto hidden md:inline-flex group-data-[collapsible=icon]:hidden"
+              aria-hidden
+            >
               <Kbd>G</Kbd>
               <Kbd>P</Kbd>
             </KbdGroup>
-            <span className="sr-only">{t('newOrderShortcut')}</span>
+            <span className="sr-only max-md:hidden">{t('newOrderShortcut')}</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>

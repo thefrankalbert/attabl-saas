@@ -3,7 +3,7 @@ import { ServiceError } from './errors';
 import { logger } from '@/lib/logger';
 import { createOrderService } from './order.service';
 import type { CompInput, CompResult, PaymentSummary, TenderInput } from './payment.types';
-import { dueFor, summarize } from './payment.calc';
+import { summarize } from './payment.calc';
 import { fetchOrder, fetchTenders } from './payment.queries';
 import { callRecordTender } from './payment.record-tender';
 
@@ -78,7 +78,7 @@ export function createPaymentService(supabase: SupabaseClient) {
     async refund(
       orderId: string,
       tenantId: string,
-      { amount, method, createdBy, clientRequestId }: TenderInput,
+      { amount, method, createdBy, clientRequestId, overrideId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
         throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
@@ -100,9 +100,17 @@ export function createPaymentService(supabase: SupabaseClient) {
         p_method: method,
         p_created_by: createdBy ?? null,
         p_client_request_id: clientRequestId ?? null,
+        p_autorisation: overrideId ?? null,
       });
 
       if (error) {
+        if ((error as { hint?: string }).hint === 'remboursement_exige_validation') {
+          throw new ServiceError(
+            "Rembourser demande la validation d'un responsable (code expire ou deja utilise : redemandez-le).",
+            'UNAUTHORIZED',
+            error,
+          );
+        }
         // La RPC leve check_violation quand le montant depasse le net encaisse:
         // (la garde du registre, pour l'insertion directe, leve 22023 avec un
         // autre message: ce chemin-ci passe toujours par la RPC)
@@ -121,8 +129,9 @@ export function createPaymentService(supabase: SupabaseClient) {
     },
 
     /**
-     * Comp / offer an order: close it for FREE (no tender). This is a MANAGER
-     * privilege (fraud surface) - the action layer gates it to the money authority (the four money rights).
+     * Comp / offer an order: close it for FREE (no tender). Lot 3 (F.5): a
+     * 100 % discount, gated by "Remise" (in full, or bounded with a manager's
+     * validation consumed by the database).
      *
      * Comp is COLUMNS-ONLY on orders (payment_status='comp', is_comp, comp_reason,
      * comped_by, comped_at, comp_amount). It is NEVER written to the payments
@@ -139,7 +148,7 @@ export function createPaymentService(supabase: SupabaseClient) {
     async compOrder(
       orderId: string,
       tenantId: string,
-      { reason, compedBy }: CompInput,
+      { reason, overrideId }: CompInput,
     ): Promise<CompResult> {
       const order = await fetchOrder(supabase, orderId, tenantId);
 
@@ -158,32 +167,37 @@ export function createPaymentService(supabase: SupabaseClient) {
         return { summary: await this.getSummary(orderId, tenantId), comped: false };
       }
 
-      // comp_amount snapshots the value offered (total + tip) at comp time.
-      const compAmount = dueFor(order);
-
-      const { data: updated, error } = await supabase
-        .from('orders')
-        .update({
-          payment_status: 'comp',
-          is_comp: true,
-          comp_reason: reason,
-          comped_by: compedBy ?? null,
-          comped_at: new Date().toISOString(),
-          comp_amount: compAmount,
-        })
-        .eq('id', orderId)
-        .eq('tenant_id', tenantId)
-        .eq('payment_status', 'pending')
-        // Une commande annulee est 'pending' elle aussi: sans ce filtre on
-        // pouvait "offrir" une commande annulee, ce qui la faisait reapparaitre
-        // comme offerte dans les rapports.
-        .neq('status', 'cancelled')
-        .select('id');
+      // Lot 3 : une seule fonction en base (`offrir_commande`, SECURITY
+      // INVOKER : les declencheurs de `orders` s'appliquent). Elle pose les
+      // colonnes de l'offert (comp_amount = total + pourboire, auteur derive de
+      // la session) sur une commande encore 'pending' et non annulee, et
+      // consomme l'autorisation d'un responsable dans la meme transaction.
+      const { data: comped, error } = await supabase.rpc('offrir_commande', {
+        p_order_id: orderId,
+        p_tenant_id: tenantId,
+        p_reason: reason,
+        p_autorisation: overrideId ?? null,
+      });
 
       if (error) {
+        const { code, hint } = error as { code?: string; hint?: string };
+        if (hint === 'autorisation_invalide') {
+          throw new ServiceError(
+            'Validation du responsable expiree ou invalide : redemandez le code.',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
+        if (code === '42501') {
+          throw new ServiceError(
+            "Offrir demande le droit Remise ou la validation d'un responsable.",
+            'UNAUTHORIZED',
+            error,
+          );
+        }
         throw new ServiceError('Erreur lors de l offre de la commande', 'INTERNAL', error);
       }
-      if (!updated || updated.length === 0) {
+      if (comped !== true) {
         // Zero ligne touchee: soit l'etat n'est plus 'pending' au moment de
         // l'ecriture (partial/refunded, ou un changement concurrent) - une
         // commande deja encaissee en partie doit etre remboursee avant d'etre

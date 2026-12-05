@@ -62,17 +62,30 @@ export function ShellBrandSwitcher({
                   {initialsOf(tenantName)}
                 </AvatarFallback>
               </Avatar>
-              <span className="grid min-w-0 flex-1 text-left leading-tight">
-                <span className="truncate text-[13px] font-semibold">{tenantName}</span>
+              {/* Nom long tronque expres (parcours 09); en mode icone il reste lisible aux lecteurs d ecran. */}
+              <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
+                <span
+                  data-troncature-voulue=""
+                  title={tenantName}
+                  className="truncate text-[13px] font-semibold"
+                >
+                  {tenantName}
+                </span>
                 {subtitle ? (
-                  <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+                  <span
+                    data-troncature-voulue=""
+                    title={subtitle}
+                    className="truncate text-xs text-muted-foreground"
+                  >
+                    {subtitle}
+                  </span>
                 ) : null}
               </span>
               <HugeiconsIcon
                 icon={UnfoldMoreIcon}
                 size={14}
                 strokeWidth={1.5}
-                className="shrink-0 text-muted-foreground"
+                className="shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
               />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
