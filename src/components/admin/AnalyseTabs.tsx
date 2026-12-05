@@ -4,26 +4,27 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  BarChart3,
-  ChartNoAxesCombined,
-  History,
-  MapPin,
-  Receipt,
-  ScrollText,
-  TrendingDown,
-} from 'lucide-react';
+  Chart03Icon,
+  ChartBarLineIcon,
+  HistoryIcon,
+  Location01Icon,
+  ReceiptTextIcon,
+  ScrollTextIcon,
+  TradeDownIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { permissionForAdminSubPath } from '@/lib/auth/admin-route-permissions';
 
 export const ANALYSE_TABS = [
-  { path: '/reports', labelKey: 'tabReports', icon: BarChart3 },
-  { path: '/reports/venues', labelKey: 'tabVenueReports', icon: MapPin },
-  { path: '/reports/advanced', labelKey: 'tabAdvancedReports', icon: ChartNoAxesCombined },
-  { path: '/stock-history', labelKey: 'tabStockHistory', icon: History },
-  { path: '/stock-losses', labelKey: 'tabStockLosses', icon: TrendingDown },
-  { path: '/invoices', labelKey: 'tabInvoices', icon: Receipt },
-  { path: '/audit-logs', labelKey: 'tabAuditLogs', icon: ScrollText },
+  { path: '/reports', labelKey: 'tabReports', icon: Chart03Icon },
+  { path: '/reports/venues', labelKey: 'tabVenueReports', icon: Location01Icon },
+  { path: '/reports/advanced', labelKey: 'tabAdvancedReports', icon: ChartBarLineIcon },
+  { path: '/stock-history', labelKey: 'tabStockHistory', icon: HistoryIcon },
+  { path: '/stock-losses', labelKey: 'tabStockLosses', icon: TradeDownIcon },
+  { path: '/invoices', labelKey: 'tabInvoices', icon: ReceiptTextIcon },
+  { path: '/audit-logs', labelKey: 'tabAuditLogs', icon: ScrollTextIcon },
 ] as const;
 
 export default function AnalyseTabs() {
@@ -44,7 +45,7 @@ export default function AnalyseTabs() {
 
   return (
     <div className="flex items-center gap-1 border-b border-app-border pb-2 mb-1 overflow-x-auto">
-      {tabs.map(({ path, labelKey, icon: Icon }) => {
+      {tabs.map(({ path, labelKey, icon }) => {
         const href = `${basePath}${path}`;
         // L'onglet actif est celui dont le chemin est le plus long a correspondre:
         // /reports/venues ne doit pas allumer aussi l'onglet /reports.
@@ -65,7 +66,7 @@ export default function AnalyseTabs() {
                 : 'text-app-text-muted hover:text-app-text hover:bg-app-hover',
             )}
           >
-            <Icon className="w-3.5 h-3.5" />
+            <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
             {t(labelKey)}
           </Link>
         );

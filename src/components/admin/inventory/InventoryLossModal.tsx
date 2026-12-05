@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -48,16 +49,16 @@ export default function InventoryLossModal({
   const tl = useTranslations('losses');
   const tc = useTranslations('common');
   return (
-    <AdminModal isOpen={isOpen} onClose={onClose} title={t('declareLoss')} size="lg">
+    <AdminModal isOpen={isOpen} onClose={onClose} title={t('declareLoss')} size="sm">
       {selectedIngredient && (
         <>
-          <p className="text-sm text-app-text-secondary mb-4">
-            {selectedIngredient.name} - {t('currentStock')} :{' '}
-            <span className="font-bold">
-              {selectedIngredient.current_stock}{' '}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-app-text">{selectedIngredient.name}</span>
+            <Badge variant="outline" className="font-normal tabular-nums">
+              {t('currentStock')} : {selectedIngredient.current_stock}{' '}
               {INGREDIENT_UNITS[selectedIngredient.unit]?.labelShort}
-            </span>
-          </p>
+            </Badge>
+          </div>
 
           <div className="space-y-4">
             <div>
@@ -71,7 +72,7 @@ export default function InventoryLossModal({
                 value={lossReason}
                 onValueChange={(val) => setLossReason(val as LossReasonCode)}
               >
-                <SelectTrigger id="loss-reason" className="w-full h-10">
+                <SelectTrigger id="loss-reason" className="h-10 w-full sm:w-64">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -91,15 +92,21 @@ export default function InventoryLossModal({
               >
                 {t('lossQty')}
               </Label>
-              <Input
-                id="loss-quantity"
-                type="number"
-                step="0.01"
-                value={lossQty}
-                onChange={(e) => setLossQty(e.target.value)}
-                placeholder="0"
-                autoFocus
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="loss-quantity"
+                  type="number"
+                  step="0.01"
+                  className="w-28"
+                  value={lossQty}
+                  onChange={(e) => setLossQty(e.target.value)}
+                  placeholder="0"
+                  autoFocus
+                />
+                <span className="text-sm text-app-text-secondary">
+                  {INGREDIENT_UNITS[selectedIngredient.unit]?.labelShort}
+                </span>
+              </div>
               {parseFloat(lossQty) > selectedIngredient.current_stock && (
                 <p role="alert" className="text-xs text-status-warning mt-1">
                   {t('exceedsStockWarning', {

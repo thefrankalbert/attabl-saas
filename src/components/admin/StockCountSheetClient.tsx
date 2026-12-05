@@ -2,9 +2,10 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, ArrowLeft02Icon, Calendar03Icon } from '@hugeicons/core-free-icons';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { progressPercent } from '@/lib/inventory/progress';
 import { useToast } from '@/components/ui/use-toast';
 
 import { cn } from '@/lib/utils';
@@ -67,6 +73,7 @@ function StatusBadge({ status }: { status: StockCountStatus }) {
 }
 
 export default function StockCountSheetClient({ tenantId, countId }: StockCountSheetClientProps) {
+  const locale = useLocale();
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -202,10 +209,10 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
   if (isLoading) {
     return (
       <div className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 gap-4">
-        <div className="animate-pulse h-8 w-48 rounded bg-app-elevated" />
+        <Skeleton className="h-8 w-48" />
         <div className="flex-1 space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="animate-pulse h-12 rounded bg-app-elevated" />
+            <Skeleton key={i} className="h-12" />
           ))}
         </div>
       </div>
@@ -214,14 +221,15 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
 
   if (!data) {
     return (
-      <div className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 items-center justify-center text-app-text-muted">
-        <AlertTriangle className="h-8 w-8 mb-2" />
-        <p>{t('countNotFound')}</p>
+      <div className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 justify-center">
+        <AdminEmptyState icon={Alert02Icon} title={t('countNotFound')} />
       </div>
     );
   }
 
   const { count, lines } = data;
+  // Avancement du comptage sur les lignes chargees (saisies en cours comprises).
+  const percent = progressPercent(countedLinesCount, lines.length);
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -234,16 +242,29 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
           onClick={() => router.back()}
           aria-label={tc('back')}
         >
-          <ArrowLeft className="h-4 w-4" />
+          <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} />
         </Button>
         <div className="flex-1 min-w-0">
           <h1 className="text-base font-semibold truncate">{count.reference ?? t('countSheet')}</h1>
-          <div className="flex items-center gap-2 mt-0.5">
+          <div className="mt-1 flex flex-wrap items-center gap-2">
             <StatusBadge status={count.status} />
-            <span className="text-xs text-app-text-muted">
-              {new Date(count.created_at).toLocaleDateString('fr-FR')}
-            </span>
+            <Badge variant="outline" className="gap-1.5 font-normal text-app-text-muted">
+              <HugeiconsIcon icon={Calendar03Icon} size={14} strokeWidth={1.5} />
+              {new Date(count.created_at).toLocaleDateString(locale)}
+            </Badge>
           </div>
+          {percent !== null && (
+            <div className="mt-2 max-w-sm space-y-1">
+              <p className="text-xs text-app-text-secondary tabular-nums">
+                {t('countProgressLabel', {
+                  counted: countedLinesCount,
+                  total: lines.length,
+                  percent,
+                })}
+              </p>
+              <Progress value={percent} className="h-1.5" aria-label={t('countProgressAria')} />
+            </div>
+          )}
         </div>
         {!isReadOnly && (
           <Button
@@ -263,10 +284,10 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[40%]">{t('ingredients')}</TableHead>
-              <TableHead className="text-right">{t('theoreticalQty')}</TableHead>
-              <TableHead className="text-right">{t('countedQty')}</TableHead>
-              <TableHead className="text-right">{t('variance')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'w-[40%]')}>{t('ingredients')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('theoreticalQty')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('countedQty')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('variance')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -275,16 +296,16 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
 
               return (
                 <TableRow key={line.id}>
-                  <TableCell className="py-2">
+                  <TableCell className={cn(CELL_CLS, 'whitespace-normal')}>
                     <div className="font-medium text-sm">{line.ingredient?.name ?? '-'}</div>
                     <div className="text-xs text-app-text-muted">{line.ingredient?.unit ?? ''}</div>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm">
+                  <TableCell className={cn(CELL_CLS, 'text-right tabular-nums')}>
                     {formatQuantity(line.theoretical_qty)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className={cn(CELL_CLS, 'text-right')}>
                     {isReadOnly ? (
-                      <span className="tabular-nums text-sm">
+                      <span className="tabular-nums">
                         {line.counted_qty === null ? '-' : formatQuantity(line.counted_qty)}
                       </span>
                     ) : (
@@ -312,7 +333,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
                     )}
                   </TableCell>
                   <TableCell
-                    className={cn('text-right tabular-nums text-sm', {
+                    className={cn(CELL_CLS, 'text-right tabular-nums', {
                       'text-status-error': variance !== null && variance < 0,
                       'text-status-warning': variance !== null && variance > 0,
                       'text-app-text-muted': variance === null || variance === 0,

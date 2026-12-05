@@ -3,7 +3,9 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ColumnDef } from '@tanstack/react-table';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
+import { Store01Icon } from '@hugeicons/core-free-icons';
 import { CHART_NEUTRAL, CHART_PALETTE } from '@/lib/design-tokens';
 import { cn } from '@/lib/utils';
 import { revenueShares } from '@/lib/reports/revenue-shares';
@@ -138,8 +140,7 @@ export function VenueComparisonTable({
   const hasUnassigned = lines.some((l) => l.venueId === null);
 
   return (
-    <div className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <h3 className="text-sm font-bold text-app-text">{tv('comparisonTitle')}</h3>
+    <SectionCard icon={Store01Icon} title={tv('comparisonTitle')} contentClassName="space-y-3">
       <ResponsiveDataTable
         columns={columns}
         data={lines}
@@ -177,6 +178,6 @@ export function VenueComparisonTable({
         }}
       />
       {hasUnassigned && <p className="text-xs text-app-text-muted">{tv('unassignedHint')}</p>}
-    </div>
+    </SectionCard>
   );
 }

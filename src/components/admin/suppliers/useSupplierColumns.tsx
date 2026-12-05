@@ -2,9 +2,15 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Pencil, Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  CancelCircleIcon,
+  Delete02Icon,
+  PencilEdit01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { StatusBadge } from '@/components/admin/shared/StatusBadge';
 import { SortableHeader } from '@/components/admin/ResponsiveDataTable';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { Supplier } from '@/types/supplier.types';
@@ -96,16 +102,12 @@ export function useSupplierColumns({
         header: () => <span className="w-full text-center block">{t('filterActive')}</span>,
         cell: ({ row }) => (
           <div className="text-center">
-            <span
-              className={cn(
-                'px-2 py-0.5 rounded-full text-xs font-medium',
-                row.original.is_active
-                  ? 'bg-status-success-bg text-status-success'
-                  : 'bg-app-bg text-app-text-secondary',
-              )}
+            <StatusBadge
+              tone={row.original.is_active ? 'success' : 'neutral'}
+              icon={row.original.is_active ? Tick02Icon : CancelCircleIcon}
             >
               {row.original.is_active ? t('active') : t('inactive')}
-            </span>
+            </StatusBadge>
           </div>
         ),
         enableSorting: false,
@@ -125,7 +127,7 @@ export function useSupplierColumns({
                       onClick={() => openEdit(supplier)}
                       className="gap-1 text-xs"
                     >
-                      <Pencil className="w-3 h-3" />
+                      <HugeiconsIcon icon={PencilEdit01Icon} size={12} strokeWidth={1.5} />
                       {t('edit')}
                     </Button>
                     <Button
@@ -163,7 +165,7 @@ export function useSupplierColumns({
                         title={tc('delete')}
                         className="text-xs text-status-error hover:text-status-error"
                       >
-                        <Trash2 className="w-3 h-3" />
+                        <HugeiconsIcon icon={Delete02Icon} size={12} strokeWidth={1.5} />
                       </Button>
                     )}
                   </div>

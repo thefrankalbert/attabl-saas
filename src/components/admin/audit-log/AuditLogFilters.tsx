@@ -2,10 +2,11 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
-import { Search } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Select,
   SelectContent,
@@ -13,7 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { FILTER_CHIP_CLS } from '@/components/admin/shared/FilterChips';
 import { ACTIONS, ENTITY_TYPES } from './types';
+import { useEntityLabel } from './useEntityLabel';
 
 interface AuditLogFiltersProps {
   filterAction: string;
@@ -39,89 +42,81 @@ export default function AuditLogFilters({
   const t = useTranslations('auditLog');
   const tc = useTranslations('common');
 
-  const entityLabel = (type: string) => {
-    const key = `entity_${type}` as Parameters<typeof t>[0];
-    try {
-      return t(key);
-    } catch {
-      return type;
-    }
+  const entityLabel = useEntityLabel();
+
+  const actionLabels: Record<(typeof ACTIONS)[number], string> = {
+    create: t('actionCreate'),
+    update: t('actionUpdate'),
+    delete: t('actionDelete'),
   };
 
   return (
-    <div className="bg-app-card rounded-xl border border-app-border/60 p-4 space-y-3 animate-in fade-in slide-in-from-top-1">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div>
-          <Label className="text-xs font-semibold text-app-text mb-1 block">
-            {t('filterAction')}
-          </Label>
-          <Select
-            value={filterAction || '__all__'}
-            onValueChange={(val) => {
-              setFilterAction(val === '__all__' ? '' : val);
-              setPage(0);
-            }}
-          >
-            <SelectTrigger aria-label={t('filterAction')} className="w-full h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{tc('all')}</SelectItem>
-              {ACTIONS.map((a) => (
-                <SelectItem key={a} value={a}>
-                  {t(
-                    `action${a.charAt(0).toUpperCase()}${a.slice(1)}` as
-                      'actionCreate' | 'actionUpdate' | 'actionDelete',
-                  ) || a}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label className="text-xs font-semibold text-app-text mb-1 block">
-            {t('filterEntity')}
-          </Label>
-          <Select
-            value={filterEntity || '__all__'}
-            onValueChange={(val) => {
-              setFilterEntity(val === '__all__' ? '' : val);
-              setPage(0);
-            }}
-          >
-            <SelectTrigger aria-label={t('filterEntity')} className="w-full h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">{tc('all')}</SelectItem>
-              {ENTITY_TYPES.map((e) => (
-                <SelectItem key={e} value={e}>
-                  {entityLabel(e)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label className="text-xs font-semibold text-app-text mb-1 block">
-            {t('filterUser')}
-          </Label>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-app-text-muted" />
-            <Input
-              value={searchEmail}
-              onChange={(e) => {
-                setSearchEmail(e.target.value);
-                setPage(0);
-              }}
-              placeholder={t('searchPlaceholder')}
-              className="pl-8 h-9 text-base md:text-sm"
-            />
-          </div>
-        </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-40 flex-1 md:w-64 md:flex-none">
+        <HugeiconsIcon
+          icon={Search01Icon}
+          size={16}
+          strokeWidth={1.5}
+          className="absolute left-2.5 top-2.5 text-app-text-muted"
+        />
+        <Input
+          value={searchEmail}
+          onChange={(e) => {
+            setSearchEmail(e.target.value);
+            setPage(0);
+          }}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('filterUser')}
+          className="pl-9"
+        />
       </div>
+
+      <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto scrollbar-hide">
+        <span className="shrink-0 text-xs text-app-text-muted">{t('filterAction')}</span>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={filterAction || '__all__'}
+          // Radix renvoie '' quand on reclique la puce active: retour a "Toutes".
+          onValueChange={(val) => {
+            setFilterAction(!val || val === '__all__' ? '' : val);
+            setPage(0);
+          }}
+          aria-label={t('filterByAction')}
+          className="w-max"
+        >
+          {['__all__', ...ACTIONS].map((a) => (
+            <ToggleGroupItem key={a} value={a} className={FILTER_CHIP_CLS}>
+              {a === '__all__' ? tc('all') : actionLabels[a as (typeof ACTIONS)[number]]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+
+      <Select
+        value={filterEntity || '__all__'}
+        onValueChange={(val) => {
+          setFilterEntity(val === '__all__' ? '' : val);
+          setPage(0);
+        }}
+      >
+        <SelectTrigger aria-label={t('filterEntity')} className="w-auto min-w-28 sm:w-48">
+          <span className="text-app-text-muted">{t('filterEntity')}</span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__all__">{tc('all')}</SelectItem>
+          {ENTITY_TYPES.map((e) => (
+            <SelectItem key={e} value={e}>
+              {entityLabel(e)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
       {(filterAction || filterEntity || searchEmail) && (
-        <Button variant="ghost" size="sm" onClick={onReset} className="text-xs">
+        <Button variant="ghost" size="sm" onClick={onReset} className="shrink-0">
           {t('clearFilters')}
         </Button>
       )}

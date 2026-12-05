@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { Calendar03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -12,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import { computeDelta } from '@/lib/reports/advanced-report-math';
 import {
   usePeriodComparison,
@@ -19,6 +22,7 @@ import {
   type ComparisonRow,
 } from '@/hooks/queries/useAdvancedReports';
 import type { CurrencyFormatter } from '../reports.types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface PeriodComparisonCardProps {
   tenantId: string;
@@ -45,9 +49,11 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
   const previous = data?.find((r) => r.period === 'previous');
 
   return (
-    <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-app-text">{t('comparisonTitle')}</h3>
+    <SectionCard
+      icon={Calendar03Icon}
+      title={t('comparisonTitle')}
+      contentClassName="space-y-3"
+      action={
         <div className="flex gap-1.5">
           {(['week', 'month'] as const).map((m) => (
             <Button
@@ -58,20 +64,20 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
               className={cn(
-                'h-8 min-h-[44px] sm:min-h-0 text-xs font-semibold',
-                mode === m && 'bg-app-text text-app-bg border-app-text',
+                'min-h-[44px] border-app-border text-[13px] sm:min-h-0',
+                mode === m && 'bg-app-elevated text-app-text',
               )}
             >
               {t(m === 'week' ? 'modeWeek' : 'modeMonth')}
             </Button>
           ))}
         </div>
-      </div>
-
+      }
+    >
       {error ? (
         <p className="text-sm text-status-error">{t('loadError')}</p>
       ) : isLoading || !current || !previous ? (
-        <div className="h-40 animate-pulse rounded-lg bg-app-elevated" />
+        <Skeleton className="h-40 rounded-lg" />
       ) : (
         <>
           {/* Moins de 640 px: une ligne par indicateur, sans tableau a 5 colonnes. */}
@@ -103,15 +109,15 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
             <Table className="text-sm">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-xs">{t('colMetric')}</TableHead>
-                  <TableHead className="text-xs text-right">
+                  <TableHead className={HEAD_CLS}>{t('colMetric')}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, 'text-right')}>
                     {t(mode === 'week' ? 'thisWeek' : 'thisMonth')}
                   </TableHead>
-                  <TableHead className="text-xs text-right">
+                  <TableHead className={cn(HEAD_CLS, 'text-right')}>
                     {t(mode === 'week' ? 'lastWeek' : 'lastMonth')}
                   </TableHead>
-                  <TableHead className="text-xs text-right">{t('colDiff')}</TableHead>
-                  <TableHead className="text-xs text-right">{t('colDiffPct')}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('colDiff')}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('colDiffPct')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -123,18 +129,20 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
                   const tone = toneOf(diff);
                   return (
                     <TableRow key={key}>
-                      <TableCell className="font-medium">{t(labelKey)}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      <TableCell className={cn(CELL_CLS, 'font-medium')}>{t(labelKey)}</TableCell>
+                      <TableCell className={cn(CELL_CLS, 'text-right tabular-nums')}>
                         {show(cur)}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap text-app-text-secondary">
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                      >
                         {show(prev)}
                       </TableCell>
-                      <TableCell className={cn('text-right tabular-nums whitespace-nowrap', tone)}>
+                      <TableCell className={cn(CELL_CLS, 'text-right tabular-nums', tone)}>
                         {diff > 0 ? '+' : ''}
                         {show(diff)}
                       </TableCell>
-                      <TableCell className={cn('text-right tabular-nums whitespace-nowrap', tone)}>
+                      <TableCell className={cn(CELL_CLS, 'text-right tabular-nums', tone)}>
                         {pct === null ? '-' : `${pct > 0 ? '+' : ''}${pct}%`}
                       </TableCell>
                     </TableRow>
@@ -148,6 +156,6 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
       <p className="text-xs text-app-text-muted">
         {t(mode === 'week' ? 'comparisonHintWeek' : 'comparisonHintMonth')}
       </p>
-    </section>
+    </SectionCard>
   );
 }

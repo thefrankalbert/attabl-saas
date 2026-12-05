@@ -1,7 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Users } from 'lucide-react';
+import { UserGroupIcon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   Table,
@@ -23,13 +27,9 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
   const t = useTranslations('reports');
 
   return (
-    <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-4">
-        <Users className="w-4 h-4 text-app-text-muted" />
-        <h3 className="text-sm font-bold text-app-text">{t('serverPerformance')}</h3>
-      </div>
+    <SectionCard icon={UserGroupIcon} title={t('serverPerformance')}>
       {serverStats.length === 0 ? (
-        <p className="text-sm text-app-text-muted text-center py-6">{t('noServerData')}</p>
+        <AdminEmptyState icon={UserGroupIcon} title={t('noServerData')} compact />
       ) : (
         <div className="space-y-4">
           <ResponsiveContainer width="100%" height={Math.max(serverStats.length * 40, 100)}>
@@ -71,36 +71,39 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
           </ResponsiveContainer>
 
           {/* Compact server table */}
-          <Table className="text-sm">
+          <Table>
             <TableHeader>
-              <TableRow className="border-b border-app-border/60">
-                <TableHead className="text-left py-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-                  {t('serverName')}
-                </TableHead>
-                <TableHead className="text-right py-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-                  {t('ordersCount')}
-                </TableHead>
-                <TableHead className="text-right py-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-                  {t('revenueLabel')}
-                </TableHead>
+              <TableRow>
+                <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('serverName')}</TableHead>
+                <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('ordersCount')}</TableHead>
+                <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('revenueLabel')}</TableHead>
                 {/* Below sm, and between lg and xl (two cards side by side),
                     average and tips move under the server name: the 5 columns
                     overflowed the card (measured at 375 and 1024 px). */}
-                <TableHead className="hidden sm:table-cell lg:hidden xl:table-cell text-right py-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
+                <TableHead
+                  className={cn(
+                    HEAD_CLS,
+                    'hidden sm:table-cell lg:hidden xl:table-cell text-right',
+                  )}
+                >
                   {t('avgOrderValue')}
                 </TableHead>
-                <TableHead className="hidden sm:table-cell lg:hidden xl:table-cell text-right py-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
+                <TableHead
+                  className={cn(
+                    HEAD_CLS,
+                    'hidden sm:table-cell lg:hidden xl:table-cell text-right',
+                  )}
+                >
                   {t('tipsLabel')}
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {serverStats.map((s) => (
-                <TableRow
-                  key={s.serverName}
-                  className="border-b border-app-border/30 hover:bg-app-elevated/50 transition-colors"
-                >
-                  <TableCell className="py-2 px-2 font-medium text-app-text text-sm">
+                <TableRow key={s.serverName}>
+                  <TableCell
+                    className={cn(CELL_CLS, 'whitespace-normal font-medium text-app-text')}
+                  >
                     {s.serverName}
                     <span className="block text-xs font-normal text-app-text-muted sm:hidden lg:block xl:hidden">
                       {t('avgOrderValue')} : {fmt(s.avgOrder)}
@@ -109,16 +112,30 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
                       {t('tipsLabel')} : {fmt(s.tips)}
                     </span>
                   </TableCell>
-                  <TableCell className="py-2 px-2 text-right tabular-nums text-app-text-secondary">
+                  <TableCell
+                    className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                  >
                     {s.orders}
                   </TableCell>
-                  <TableCell className="py-2 px-2 text-right tabular-nums text-app-text font-semibold">
+                  <TableCell
+                    className={cn(CELL_CLS, 'text-right tabular-nums font-semibold text-app-text')}
+                  >
                     {fmt(s.revenue)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell lg:hidden xl:table-cell py-2 px-2 text-right tabular-nums text-app-text-secondary">
+                  <TableCell
+                    className={cn(
+                      CELL_CLS,
+                      'hidden sm:table-cell lg:hidden xl:table-cell text-right tabular-nums text-app-text-secondary',
+                    )}
+                  >
                     {fmt(s.avgOrder)}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell lg:hidden xl:table-cell py-2 px-2 text-right tabular-nums text-app-text-secondary">
+                  <TableCell
+                    className={cn(
+                      CELL_CLS,
+                      'hidden sm:table-cell lg:hidden xl:table-cell text-right tabular-nums text-app-text-secondary',
+                    )}
+                  >
                     {fmt(s.tips)}
                   </TableCell>
                 </TableRow>
@@ -127,6 +144,6 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
           </Table>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

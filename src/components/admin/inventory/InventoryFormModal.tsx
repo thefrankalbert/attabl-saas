@@ -2,7 +2,8 @@
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
-import { Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -101,7 +102,7 @@ export default function InventoryFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'add' ? t('addIngredient') : t('editIngredient')}
-      size="lg"
+      size="md"
     >
       <div className="space-y-4">
         <div>
@@ -120,8 +121,8 @@ export default function InventoryFormModal({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-40 flex-1">
             <Label
               htmlFor="ingredient-form-unit"
               className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -160,7 +161,7 @@ export default function InventoryFormModal({
             )}
           </div>
           {mode === 'add' && (
-            <div>
+            <div className="w-32">
               <Label
                 htmlFor="ingredient-form-stock"
                 className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -179,8 +180,8 @@ export default function InventoryFormModal({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="w-32">
             <Label
               htmlFor="ingredient-form-min-alert"
               className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -196,7 +197,7 @@ export default function InventoryFormModal({
               placeholder="0"
             />
           </div>
-          <div>
+          <div className="w-32">
             <Label
               htmlFor="ingredient-form-cost"
               className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -229,8 +230,8 @@ export default function InventoryFormModal({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-40 flex-1">
             <Label
               htmlFor="ingredient-form-purchase-unit"
               className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -245,7 +246,7 @@ export default function InventoryFormModal({
               maxLength={40}
             />
           </div>
-          <div>
+          <div className="w-32">
             <Label
               htmlFor="ingredient-form-units-per-purchase"
               className="text-xs font-medium text-app-text-secondary mb-1 block"
@@ -295,7 +296,7 @@ export default function InventoryFormModal({
                 onClick={() => setConfirmDeactivate(true)}
                 className="text-status-error hover:text-status-error gap-2"
               >
-                <Trash2 className="w-4 h-4" />
+                <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
                 {tc('delete')}
               </Button>
             ))}

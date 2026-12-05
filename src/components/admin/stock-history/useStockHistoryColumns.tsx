@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { SortableHeader } from '@/components/admin/ResponsiveDataTable';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -87,9 +88,19 @@ export function useStockHistoryColumns({
           return (
             <div className="flex items-center justify-end gap-1">
               {isPositive ? (
-                <ArrowUpRight className="w-3.5 h-3.5 text-status-success" />
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  size={14}
+                  strokeWidth={1.5}
+                  className="text-status-success"
+                />
               ) : (
-                <ArrowDownRight className="w-3.5 h-3.5 text-status-error" />
+                <HugeiconsIcon
+                  icon={ArrowDownRight01Icon}
+                  size={14}
+                  strokeWidth={1.5}
+                  className="text-status-error"
+                />
               )}
               <span
                 className={cn(

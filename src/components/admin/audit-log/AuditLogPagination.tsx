@@ -2,7 +2,8 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { PAGE_SIZE } from './types';
 
@@ -38,7 +39,7 @@ export default function AuditLogPagination({
           disabled={page === 0}
           className="h-9 w-9 p-0"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} />
         </Button>
         <span className="text-sm font-medium text-app-text px-3">
           {page + 1} / {totalPages}
@@ -50,7 +51,7 @@ export default function AuditLogPagination({
           disabled={page >= totalPages - 1}
           className="h-9 w-9 p-0"
         >
-          <ChevronRight className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
         </Button>
       </div>
     </div>

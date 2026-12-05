@@ -1,68 +1,36 @@
 import { useTranslations } from 'next-intl';
-import { ArrowUpRight, ArrowDownRight, Box } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon, BoxIcon } from '@hugeicons/core-free-icons';
+import { ReportKpiCard } from '@/components/admin/reports/ReportKpiCard';
 
 interface StockHistoryStatsProps {
   stats: { additions: number; removals: number; uniqueIngredients: number };
 }
 
+/** Trois chiffres sur une seule rangee a toutes les largeurs (la liste garde sa hauteur sur telephone). */
 export default function StockHistoryStats({ stats }: StockHistoryStatsProps) {
   const t = useTranslations('stockHistory');
   return (
-    <div className="flex items-stretch rounded-xl border border-app-border/60 bg-app-card divide-x divide-app-border/60 overflow-hidden">
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <ArrowUpRight
-            className={cn(
-              'w-4 h-4',
-              stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted',
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p
-            className={cn(
-              'text-xl font-bold tabular-nums leading-none',
-              stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted',
-            )}
-          >
-            +{stats.additions}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsAdditions')}</p>
-        </div>
-      </div>
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <ArrowDownRight
-            className={cn(
-              'w-4 h-4',
-              stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted',
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p
-            className={cn(
-              'text-xl font-bold tabular-nums leading-none',
-              stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted',
-            )}
-          >
-            -{stats.removals}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsRemovals')}</p>
-        </div>
-      </div>
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <Box className="w-4 h-4 text-app-text-muted" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xl font-bold text-app-text tabular-nums leading-none">
-            {stats.uniqueIngredients}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsProducts')}</p>
-        </div>
-      </div>
+    <div className="grid grid-cols-3 gap-2 sm:gap-4">
+      <ReportKpiCard
+        compact
+        icon={ArrowUpRight01Icon}
+        label={t('statsAdditions')}
+        value={`+${stats.additions}`}
+        valueClassName={stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted'}
+      />
+      <ReportKpiCard
+        compact
+        icon={ArrowDownRight01Icon}
+        label={t('statsRemovals')}
+        value={`-${stats.removals}`}
+        valueClassName={stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted'}
+      />
+      <ReportKpiCard
+        compact
+        icon={BoxIcon}
+        label={t('statsProducts')}
+        value={String(stats.uniqueIngredients)}
+      />
     </div>
   );
 }

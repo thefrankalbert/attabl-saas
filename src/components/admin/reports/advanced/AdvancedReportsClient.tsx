@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { BarChart3 } from 'lucide-react';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { PeriodPills } from '@/components/admin/reports/PeriodPills';
-import { Button } from '@/components/ui/button';
+import { ReportLoadError } from '@/components/admin/reports/ReportLoadError';
 import { useAdvancedReports } from '@/hooks/queries/useAdvancedReports';
 import { useSessionState } from '@/hooks/useSessionState';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -17,6 +16,7 @@ import { SalesHeatmapCard } from './SalesHeatmapCard';
 import { PaymentMethodsCard } from './PaymentMethodsCard';
 import { DishMarginsCard } from './DishMarginsCard';
 import { StockLossesCard } from './StockLossesCard';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface AdvancedReportsClientProps {
   tenantId: string;
@@ -67,17 +67,15 @@ export default function AdvancedReportsClient({
           {withMoney && <PeriodComparisonCard tenantId={tenantId} timezone={timezone} fmt={fmt} />}
 
           {error ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <BarChart3 className="w-10 h-10 text-app-text-muted mb-3" />
-              <p className="text-sm text-status-error">{t('loadError')}</p>
-              <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
-                {t('retry')}
-              </Button>
-            </div>
+            <ReportLoadError
+              title={t('loadError')}
+              retryLabel={t('retry')}
+              onRetry={() => refetch()}
+            />
           ) : isLoading || !mounted || !data ? (
             <div className="space-y-4" aria-busy="true">
-              <div className="h-72 animate-pulse rounded-xl bg-app-elevated" />
-              <div className="h-72 animate-pulse rounded-xl bg-app-elevated" />
+              <Skeleton className="h-72 rounded-xl" />
+              <Skeleton className="h-72 rounded-xl" />
             </div>
           ) : (
             <>

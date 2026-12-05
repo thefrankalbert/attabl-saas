@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Filter, ScrollText } from 'lucide-react';
+import { Alert02Icon, ScrollTextIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { createClient } from '@/lib/supabase/client';
 import { createAuditReadService } from '@/services/audit.service';
 import { useSessionState } from '@/hooks/useSessionState';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { PAGE_SIZE, type AuditLogEntry } from './audit-log/types';
 import AuditLogFilters from './audit-log/AuditLogFilters';
@@ -36,7 +36,6 @@ export default function AuditLogClient({
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useSessionState('auditLog:page', 0);
   const [totalCount, setTotalCount] = useState(initialCount || 0);
-  const [showFilters, setShowFilters] = useState(false);
 
   // Filters
   const [filterAction, setFilterAction] = useSessionState<string>('auditLog:filterAction', '');
@@ -84,32 +83,18 @@ export default function AuditLogClient({
         <AdminPageHeader
           title={t('title')}
           actions={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowFilters(!showFilters)}
-              type="button"
-              className={cn(showFilters && 'bg-app-bg')}
-            >
-              <Filter className="w-4 h-4 mr-1.5" />
-              {t('filters')}
-            </Button>
+            <AuditLogFilters
+              filterAction={filterAction}
+              filterEntity={filterEntity}
+              searchEmail={searchEmail}
+              setFilterAction={setFilterAction}
+              setFilterEntity={setFilterEntity}
+              setSearchEmail={setSearchEmail}
+              setPage={setPage}
+              onReset={handleFilterReset}
+            />
           }
         />
-
-        {/* Filters */}
-        {showFilters && (
-          <AuditLogFilters
-            filterAction={filterAction}
-            filterEntity={filterEntity}
-            searchEmail={searchEmail}
-            setFilterAction={setFilterAction}
-            setFilterEntity={setFilterEntity}
-            setSearchEmail={setSearchEmail}
-            setPage={setPage}
-            onReset={handleFilterReset}
-          />
-        )}
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
@@ -117,20 +102,20 @@ export default function AuditLogClient({
         {loading ? (
           <ListRowsSkeleton />
         ) : error ? (
-          <div className="text-center py-12">
-            <p className="text-sm text-status-error">{error}</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={fetchLogs}>
-              {t('retry')}
-            </Button>
+          <div role="alert">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={t('errorTitle')}
+              description={error}
+              action={
+                <Button variant="outline" size="sm" onClick={fetchLogs}>
+                  {t('retry')}
+                </Button>
+              }
+            />
           </div>
         ) : logs.length === 0 ? (
-          <div className="bg-app-card rounded-xl border border-app-border/60 p-12 text-center">
-            <div className="w-14 h-14 bg-app-bg rounded-xl flex items-center justify-center mx-auto mb-4">
-              <ScrollText className="w-7 h-7 text-app-text-muted" />
-            </div>
-            <h3 className="text-base font-bold text-app-text">{t('empty')}</h3>
-            <p className="text-sm text-app-text-secondary mt-2">{t('emptyDesc')}</p>
-          </div>
+          <AdminEmptyState icon={ScrollTextIcon} title={t('empty')} description={t('emptyDesc')} />
         ) : (
           <>
             <AuditLogTable logs={logs} />

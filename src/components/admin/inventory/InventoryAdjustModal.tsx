@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -102,17 +103,17 @@ export default function InventoryAdjustModal({
       isOpen={isOpen}
       onClose={onClose}
       title={canReceiveInPurchaseUnit ? t('receiveStock') : t('adjustStock')}
-      size="lg"
+      size="sm"
     >
       {selectedIngredient && (
         <>
-          <p className="text-sm text-app-text-secondary mb-4">
-            {selectedIngredient.name} - {t('currentStock')} :{' '}
-            <span className="font-bold">
-              {selectedIngredient.current_stock}{' '}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-app-text">{selectedIngredient.name}</span>
+            <Badge variant="outline" className="font-normal tabular-nums">
+              {t('currentStock')} : {selectedIngredient.current_stock}{' '}
               {INGREDIENT_UNITS[selectedIngredient.unit]?.labelShort}
-            </span>
-          </p>
+            </Badge>
+          </div>
 
           <div className="space-y-4">
             <div>
@@ -126,7 +127,7 @@ export default function InventoryAdjustModal({
                 value={adjustType}
                 onValueChange={(val) => setAdjustType(val as MovementType)}
               >
-                <SelectTrigger id="adjust-movement-type" className="w-full h-10">
+                <SelectTrigger id="adjust-movement-type" className="h-10 w-full sm:w-64">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,7 +158,7 @@ export default function InventoryAdjustModal({
                   value={receiveUnitMode}
                   onValueChange={(val) => setReceiveUnitMode(val as 'base' | 'purchase')}
                 >
-                  <SelectTrigger id="adjust-enter-in" className="w-full h-10">
+                  <SelectTrigger id="adjust-enter-in" className="h-10 w-full sm:w-64">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -179,15 +180,19 @@ export default function InventoryAdjustModal({
               >
                 {tc('quantity')}
               </Label>
-              <Input
-                id="adjust-quantity"
-                type="number"
-                step="0.01"
-                value={adjustQty}
-                onChange={(e) => setAdjustQty(e.target.value)}
-                placeholder="0"
-                autoFocus
-              />
+              <div className="flex items-center gap-2">
+                <Input
+                  id="adjust-quantity"
+                  type="number"
+                  step="0.01"
+                  className="w-28"
+                  value={adjustQty}
+                  onChange={(e) => setAdjustQty(e.target.value)}
+                  placeholder="0"
+                  autoFocus
+                />
+                <span className="text-sm text-app-text-secondary">{enteredUnit}</span>
+              </div>
               {convertedHint && <p className="text-xs text-app-text-muted mt-1">{convertedHint}</p>}
               {adjustType === 'opening' && (
                 <p className="text-xs text-app-text-muted mt-1">{t('openingStockHint')}</p>
@@ -213,6 +218,7 @@ export default function InventoryAdjustModal({
                 </Label>
                 <Input
                   id="adjust-unit-cost"
+                  className="w-32"
                   type="number"
                   inputMode="decimal"
                   min="0"
@@ -240,7 +246,7 @@ export default function InventoryAdjustModal({
                   value={adjustSupplierId || '__none__'}
                   onValueChange={(val) => setAdjustSupplierId(val === '__none__' ? '' : val)}
                 >
-                  <SelectTrigger id="adjust-supplier" className="w-full h-10">
+                  <SelectTrigger id="adjust-supplier" className="h-10 w-full sm:w-64">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
