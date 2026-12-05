@@ -92,7 +92,7 @@ async function props() {
   const { default: DashboardClient } = await import('@/components/admin/DashboardClient');
   const client = trouve(el, DashboardClient) ?? (el.type === DashboardClient ? el : undefined);
   return (client?.props ?? {}) as {
-    firstSteps?: { team: boolean | null };
+    firstSteps?: { qr: boolean | null; team: boolean | null };
     firstStepsTeamPostes: string[];
   };
 }
@@ -123,6 +123,18 @@ describe('Tableau de bord - premiers pas (lot 4 B)', () => {
     const p = await props();
     expect(typeof p.firstSteps?.team).toBe('boolean');
     expect(p.firstStepsTeamPostes).toEqual(['waiter', 'cook']);
+  });
+
+  it('cuisine sans salle : pas d etape QR de table (null)', async () => {
+    state.tenantRow = {
+      data: { establishment_type: 'dark_kitchen', taille_equipe: '3-7', establishment_details: {} },
+      error: null,
+    };
+    expect((await props()).firstSteps?.qr).toBeNull();
+  });
+
+  it('temoin negatif : restaurant, l etape QR reste un booleen', async () => {
+    expect(typeof (await props()).firstSteps?.qr).toBe('boolean');
   });
 
   it('lecture du profil en erreur : le bloc disparait et l erreur est journalisee', async () => {

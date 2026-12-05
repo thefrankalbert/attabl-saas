@@ -443,14 +443,19 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
           const map = toPermissionMap(row.permissions);
           if (map) posteOverrides[row.poste as StaffPoste] = map;
         }
+        const typeEtablissement = profilRes.data?.establishment_type ?? tenant.establishment_type;
         teamPostes = postesDeDepart(
-          profilRes.data?.establishment_type ?? tenant.establishment_type,
+          typeEtablissement,
           taille,
           parseEstablishmentDetails(profilRes.data?.establishment_details),
         ).filter((poste) => canGrantPostes(levels, [poste], posteOverrides));
         firstSteps = {
           // Marqueur pose par /api/orders a la premiere commande d'un client.
-          qr: Boolean(tenant.activation_events?.first_guest_order),
+          // Une cuisine sans salle n'a pas de table : pas d'etape QR de table.
+          qr:
+            typeEtablissement === 'dark_kitchen'
+              ? null
+              : Boolean(tenant.activation_events?.first_guest_order),
           team: showTeam && !estEquipeSolo(taille) ? (teamRes.data?.length ?? 0) > 0 : null,
           sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
         };

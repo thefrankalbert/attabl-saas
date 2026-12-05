@@ -13,7 +13,7 @@ import type { StaffPoste } from '@/types/permission.types';
 /** `null`: etape non montree (le membre ne peut pas en ouvrir le lien). */
 export interface FirstStepsState {
   /** Un client a deja commande depuis un QR (commande de table sans caissier ni serveur). */
-  qr: boolean;
+  qr: boolean | null;
   /** Au moins un autre membre actif que le proprietaire. */
   team: boolean | null;
   /** Au moins une commande payee. */
