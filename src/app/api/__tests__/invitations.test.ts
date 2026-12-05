@@ -223,7 +223,6 @@ function setupMockAdminClient(overrides?: {
       email: 'new@test.com',
       postes: ['waiter'],
       status: 'pending',
-      token: 'secret',
     },
   ];
   const invitation = overrides?.invitation ?? {
@@ -231,7 +230,6 @@ function setupMockAdminClient(overrides?: {
     email: 'new@test.com',
     postes: ['waiter'],
     status: 'pending',
-    token: 'secret',
     tenant_id: 'tenant-1',
   };
   const tenant = overrides?.tenant ?? { name: 'Test Restaurant', logo_url: null, slug: 'test' };
@@ -262,13 +260,14 @@ function setupMockAdminClient(overrides?: {
   };
 
   vi.mocked(createAdminClient).mockReturnValue(adminClient as never);
-  const createInvitation = vi.fn().mockResolvedValue(invitation);
+  // Lot 4: le service rend l'invitation ET le jeton brut, une seule fois.
+  const createInvitation = vi.fn().mockResolvedValue({ invitation, token: 'secret' });
   vi.mocked(createInvitationService).mockReturnValue({
     getPendingInvitations: vi.fn().mockResolvedValue({ invitations, total: invitations.length }),
     assertNotAlreadyMember: vi.fn().mockResolvedValue(undefined),
     createInvitation,
     cancelInvitation: vi.fn().mockResolvedValue(undefined),
-    resendInvitation: vi.fn().mockResolvedValue(invitation),
+    resendInvitation: vi.fn().mockResolvedValue({ invitation, token: 'secret' }),
   } as never);
   vi.mocked(createPlanEnforcementService).mockReturnValue({
     canAddAdmin: vi.fn().mockResolvedValue(undefined),
@@ -322,6 +321,7 @@ describe('GET /api/invitations', () => {
     expect(res.status).toBe(200);
     expect(json.invitations).toHaveLength(1);
     expect(json.invitations[0]).not.toHaveProperty('token');
+    expect(json.invitations[0]).not.toHaveProperty('token_hash');
     expect(json.invitations[0]).toHaveProperty('email', 'new@test.com');
   });
 });
@@ -548,12 +548,14 @@ describe('POST /api/invitations', () => {
     setupMockAdminClient();
 
     const createInvitation = vi.fn().mockResolvedValue({
-      id: TEST_INVITATION_ID,
-      email: 'new@test.com',
-      postes: ['waiter'],
-      status: 'pending',
+      invitation: {
+        id: TEST_INVITATION_ID,
+        email: 'new@test.com',
+        postes: ['waiter'],
+        status: 'pending',
+        tenant_id: 'tenant-1',
+      },
       token: 'secret',
-      tenant_id: 'tenant-1',
     });
     vi.mocked(createInvitationService).mockReturnValue({
       getPendingInvitations: vi.fn(),
@@ -851,6 +853,8 @@ describe('POST /api/invitations/[id]/resend', () => {
 
     expect(res.status).toBe(429);
     expect(json.error).toContain('Trop de requ');
+    // Temoin negatif : le limiteur de debit ne porte PAS le code du plafond quotidien.
+    expect((json as { code?: string }).code).toBeUndefined();
   });
 
   it('P-10: un renvoi consomme le meme plafond quotidien et est refuse au-dela', async () => {
@@ -862,6 +866,8 @@ describe('POST /api/invitations/[id]/resend', () => {
     const res = await RESEND_POST(buildResendRequest(), buildParams());
 
     expect(res.status).toBe(429);
+    // Audit PR #550 M2 : le code permet au bouton "Nouveau lien" d'afficher le bon message.
+    expect(((await res.json()) as { code?: string }).code).toBe('DAILY_LIMIT');
     expect(invitationTenantDailyLimiter.check).toHaveBeenCalledWith('tenant-1');
     expect(vi.mocked(createInvitationService)).not.toHaveBeenCalled();
   });

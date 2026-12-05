@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { HideInApp } from '@/components/marketing/HideInApp';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('marketing.legal');
@@ -38,12 +39,14 @@ export default async function LegalPage() {
         </h2>
         <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section3Body')}{' '}
-          <Link
-            href="/pricing"
-            className="font-medium text-orange-700 hover:underline dark:text-orange-400"
-          >
-            {t('section3Link')}
-          </Link>
+          <HideInApp inApp={t('section3Link')}>
+            <Link
+              href="/pricing"
+              className="font-medium text-orange-700 hover:underline dark:text-orange-400"
+            >
+              {t('section3Link')}
+            </Link>
+          </HideInApp>
           {t('section3BodyCont')}
         </p>
         <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
@@ -88,6 +91,12 @@ export default async function LegalPage() {
         </h2>
         <p className="mt-3 whitespace-pre-line text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
           {t('section9Body')}
+        </p>
+        <h2 className="mt-10 text-xl font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+          {t('section10Title')}
+        </h2>
+        <p className="mt-3 text-base leading-[1.6] text-zinc-600 dark:text-zinc-400">
+          {t('section10Body')}
         </p>
       </div>
     </section>

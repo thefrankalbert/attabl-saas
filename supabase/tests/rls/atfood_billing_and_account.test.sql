@@ -1,7 +1,7 @@
 -- Colonnes de facturation fermees aux utilisateurs connectes + suppression de compte Atfood.
 --
 -- Doit echouer si quelqu'un regrant les identifiants Stripe a `authenticated`, ou ouvre
--- delete_my_account() a anon.
+-- delete_my_account() a anon ou a authenticated (K7.13).
 --
 -- Execution: psql "$LOCAL_DB" -f supabase/tests/rls/atfood_billing_and_account.test.sql
 
@@ -37,9 +37,11 @@ select lives_ok(
 reset role;
 
 -- ------------------------------------------------- suppression de compte
+-- K7.13 (20261205100000) : la suppression passe par POST /api/mobile/account-deletion
+-- (aal2 + connexion recente) ; la RPC directe n'est plus ouverte aux roles d'API.
 select ok(
-  has_function_privilege('authenticated', 'public.delete_my_account()', 'execute'),
-  'authenticated peut appeler delete_my_account()'
+  not has_function_privilege('authenticated', 'public.delete_my_account()', 'execute'),
+  'authenticated ne peut plus appeler delete_my_account()'
 );
 select ok(
   not has_function_privilege('anon', 'public.delete_my_account()', 'execute'),
@@ -47,10 +49,12 @@ select ok(
 );
 
 set local role authenticated;
-select is(
-  public.delete_my_account(),
-  'not_authenticated',
-  'sans session, delete_my_account() ne supprime rien'
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal1"}';
+select throws_ok(
+  'select public.delete_my_account()',
+  '42501',
+  null,
+  'une session authenticated (aal1) ne peut plus appeler delete_my_account() (42501)'
 );
 reset role;
 

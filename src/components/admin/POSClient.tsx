@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useState, useMemo, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,10 @@ import PaymentModal from '@/components/admin/PaymentModal';
 import type { PaymentData } from '@/components/admin/PaymentModal';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { usePaymentMethodChoices } from '@/components/admin/payment/PaymentMethodPicker';
+import { DISCOUNT_REQ } from '@/lib/admin-roles';
+import { useManagerOverride } from '@/components/admin/useManagerOverride';
 import type { ShortcutDefinition } from '@/hooks/useKeyboardShortcuts';
 import { usePosUnpaidOrders, UNPAID_LIMIT } from '@/hooks/usePosUnpaidOrders';
 import { usePosDestinationCheck } from '@/components/features/pos/usePosDestinationCheck';
@@ -29,11 +33,17 @@ interface POSClientProps {
 export default function POSClient({ tenantId }: POSClientProps) {
   const t = useTranslations('pos');
   const { isMobile } = useDevice();
-  // Le serveur prend les commandes a la caisse sans encaisser (decision du
-  // 2026-11-09): sans `orders.pay`, ni "Valider le paiement" ni "A encaisser",
-  // ni coupon (une remise). La route /api/orders/pos refuse de toute facon un
-  // paiement, un pourboire ou un coupon sans ce droit.
-  const canPay = usePermissions().can('orders.pay');
+  // Lot 3 (F.4) : "Encaisser" entier = tout moyen ; borne (le serveur) = le
+  // mobile money declare seulement, s'il est active pour le restaurant. Le
+  // coupon suit "Remise" (borne : code d'un responsable, en ligne seulement,
+  // F.3). La route /api/orders/pos et la base refusent le reste de toute facon.
+  const { can, levels } = usePermissions();
+  const methodChoices = usePaymentMethodChoices();
+  const canPay =
+    levels['orders.pay'] === 'full' ||
+    (levels['orders.pay'] === 'limited' && methodChoices.length > 0);
+  const { isOnline } = useNetworkStatus();
+  const canCoupon = levels['orders.discount'] === 'full' || (can(DISCOUNT_REQ) && isOnline);
   const [mobileView, setMobileView] = useState<'products' | 'cart'>('products');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   // -- "A encaisser" (C2): bill an existing QR/served order from the caisse --
@@ -53,7 +63,13 @@ export default function POSClient({ tenantId }: POSClientProps) {
   );
 
   const ts = useTranslations('shortcuts');
-  const pos = usePOSData(tenantId);
+  // Lot 3 : coupon d'un poste borne = code d'un responsable (dialogue ici).
+  const { askOverride, overrideDialog } = useManagerOverride(tenantId);
+  const requireCouponOverride = useCallback(
+    (couponId: string) => askOverride({ act: 'discount', couponId }),
+    [askOverride],
+  );
+  const pos = usePOSData(tenantId, requireCouponOverride);
 
   const destinationReady = usePosDestinationCheck(pos);
 
@@ -175,7 +191,7 @@ export default function POSClient({ tenantId }: POSClientProps) {
                   }}
                   orderNotes={pos.orderNotes}
                   setOrderNotes={pos.setOrderNotes}
-                  enableCoupons={canPay && pos.enableCoupons}
+                  enableCoupons={canCoupon && pos.enableCoupons}
                   couponCode={pos.couponCode}
                   setCouponCode={pos.setCouponCode}
                   appliedCoupon={pos.appliedCoupon}
@@ -273,6 +289,7 @@ export default function POSClient({ tenantId }: POSClientProps) {
             )}
           </>
         )}
+        {overrideDialog}
       </div>
     </RoleGuard>
   );

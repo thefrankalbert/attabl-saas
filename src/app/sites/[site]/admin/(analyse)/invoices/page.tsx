@@ -1,11 +1,11 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import InvoiceHistoryClient from '@/components/admin/InvoiceHistoryClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { BILLING_READ } from '@/lib/admin-roles';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navInvoices');
@@ -17,8 +17,7 @@ export default async function InvoicesPage({ params }: { params: Promise<{ site:
   const { site } = await params;
   // Billing/Stripe surface - keep consistent with subscription (`billing.manage`, bounded level included: owner and manager).
   const { tenantId } = await requireAdminPermission(site, BILLING_READ);
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

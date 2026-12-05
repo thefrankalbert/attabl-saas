@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COMING_SOON_PERMISSIONS, nextOverride, posteLabelKey } from '../permission-catalogue-ui';
+import { nextOverride, posteLabelKey } from '../permission-catalogue-ui';
 import frMessages from '@/messages/fr-FR.json';
 import enMessages from '@/messages/en-US.json';
 import { PERMISSION_CODES, POSTE_CODES } from '@/types/permission.types';
@@ -45,12 +45,11 @@ describe('libelles des postes : une seule source (users.role<Poste>)', () => {
 });
 
 /**
- * Les droits affiches "a venir" ne doivent etre lus NULLE PART dans le code de
- * l'application. Le jour ou l'un d'eux commence a servir (lots 2 et 3), ce test
- * echoue : il faut alors le retirer de la liste, sinon l'ecran dirait "a venir"
- * d'un droit qui agit deja, avec un interrupteur inactif.
+ * Lot 3 : plus aucun droit "a venir". Chaque droit du catalogue doit etre LU
+ * quelque part dans le code de l'application ; sinon l'ecran des droits
+ * afficherait un interrupteur qui ne regle rien.
  */
-describe('droits "a venir" : rien ne les consomme encore', () => {
+describe('droits du catalogue : chacun est consomme', () => {
   const ALLOWED = [
     'src/types/permission.types.ts', // le catalogue et la matrice
     'src/lib/permission-catalogue-ui.ts', // l'affichage
@@ -70,26 +69,23 @@ describe('droits "a venir" : rien ne les consomme encore', () => {
     return out;
   }
   const files = sources('src').filter((f) => !ALLOWED.includes(f.split('\\').join('/')));
+  const texts = files.map((f) => readFileSync(f, 'utf8'));
 
   it('temoin : le balayage lit bien le code (un droit consomme y est trouve)', () => {
     expect(files.length).toBeGreaterThan(500);
-    expect(files.some((f) => readFileSync(f, 'utf8').includes("'reports.money'"))).toBe(true);
+    expect(texts.some((text) => text.includes("'reports.money'"))).toBe(true);
+    expect(texts.some((text) => text.includes("'droit.inexistant'"))).toBe(false);
   });
 
-  it('lot 2 : les rapports de la carte et "mes ventes" sont vivants, la caisse reste a venir', () => {
-    expect(COMING_SOON_PERMISSIONS).not.toContain('reports.menu');
-    expect(COMING_SOON_PERMISSIONS).not.toContain('reports.own');
-    expect(COMING_SOON_PERMISSIONS).toContain('cash.close');
-    expect(COMING_SOON_PERMISSIONS).toContain('cash.count');
-    expect(COMING_SOON_PERMISSIONS).toHaveLength(2);
-  });
-
-  it.each([...COMING_SOON_PERMISSIONS])('%s n est lu par aucun fichier de src', (code) => {
-    expect(PERMISSION_CODES).toContain(code);
-    const users = files.filter((f) => {
-      const text = readFileSync(f, 'utf8');
-      return text.includes(`'${code}'`) || text.includes(`"${code}"`);
-    });
-    expect(users).toEqual([]);
+  it.each([...PERMISSION_CODES])('%s est lu par au moins un fichier de src', (code) => {
+    const lu = texts.some(
+      (text) =>
+        text.includes(`'${code}'`) ||
+        text.includes(`"${code}"`) ||
+        text.includes(`\`${code}\``) ||
+        // orders.cancel, orders.discount, orders.refund : lus par acte (`orders.${act}`).
+        (code.startsWith('orders.') && text.includes('`orders.${act}`')),
+    );
+    expect(lu).toBe(true);
   });
 });

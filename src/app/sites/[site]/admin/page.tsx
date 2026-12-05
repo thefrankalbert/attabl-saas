@@ -3,7 +3,6 @@ import { getTenant } from '@/lib/cache';
 import { getTenantDayStart, resolveTenantTimezone } from '@/lib/timezones';
 import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from '@/lib/service-day';
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
-import { headers } from 'next/headers';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { meetsRequirement } from '@/lib/permissions';
@@ -20,6 +19,7 @@ import { buildChannelBuckets, fetchChartPayments } from '@/lib/dashboard/channel
 import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navDashboard');
@@ -34,8 +34,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   const { site } = await params;
   const { levels } = await requireAdminMember(site);
   const tTitle = await getTranslations('sidebar');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
   if (!tenant) {

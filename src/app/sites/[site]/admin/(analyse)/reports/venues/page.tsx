@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import VenueReportsClient from '@/components/admin/reports/VenueReportsClient';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
@@ -8,6 +7,7 @@ import { canAccessFeature } from '@/lib/plans/features';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navVenueReports');
@@ -18,8 +18,7 @@ export const dynamic = 'force-dynamic';
 export default async function VenueReportsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   await requireAdminPermission(site, 'reports.money');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
   if (!tenant) {

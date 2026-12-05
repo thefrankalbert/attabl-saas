@@ -1,6 +1,16 @@
 'use client';
 
-import { UserX, MoreVertical, Check, X, Activity, Pencil, ShieldCheck } from 'lucide-react';
+import {
+  UserX,
+  MoreVertical,
+  Check,
+  X,
+  Activity,
+  Pencil,
+  ShieldCheck,
+  KeyRound,
+  MessageCircle,
+} from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { getPostesConfig } from '@/lib/role-config';
 import { canActOnMember, type TeamActor } from '@/lib/auth/poste-authority';
 import { getEffectiveLevels, type PosteOverrides } from '@/lib/permissions';
+import { buildContactWhatsAppUrl } from '@/lib/invite-whatsapp';
 import type { AdminUser } from '@/types/admin.types';
 
 interface UsersTableProps {
@@ -30,6 +41,8 @@ interface UsersTableProps {
   onDeleteUser: (userId: string) => Promise<void>;
   onEditUser?: (user: AdminUser) => void;
   onEditPermissions?: (user: AdminUser) => void;
+  /** Lot 3 : le proprietaire efface le code de validation d'un membre. */
+  onClearCode?: (user: AdminUser) => void;
 }
 
 // --- Component ---------------------------------------------
@@ -43,6 +56,7 @@ export default function UsersTable({
   onDeleteUser,
   onEditUser,
   onEditPermissions,
+  onClearCode,
 }: UsersTableProps) {
   const t = useTranslations('users');
   const tc = useTranslations('common');
@@ -53,6 +67,8 @@ export default function UsersTable({
       <div className="divide-y divide-app-border">
         {users.map((user) => {
           const badges = getPostesConfig(user.postes, t);
+          // Lot 4 : numero de CONTACT donne par le membre (jamais un identifiant).
+          const whatsappUrl = buildContactWhatsAppUrl(user.phone);
           const canAct =
             canManageUsers &&
             canActOnMember(actor, {
@@ -92,6 +108,27 @@ export default function UsersTable({
                   <p className="truncate text-sm text-app-text-secondary" title={user.email}>
                     {user.email}
                   </p>
+                  {user.phone && whatsappUrl && (
+                    <Button
+                      asChild
+                      variant="link"
+                      className="h-auto min-h-[28px] justify-start gap-1 p-0 text-xs font-normal text-app-text-secondary underline-offset-2 hover:text-app-text hover:underline"
+                    >
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t('contactOnWhatsApp', { phone: user.phone })}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                        {user.phone}
+                      </a>
+                    </Button>
+                  )}
+                  {/* Numero sans indicatif : pas de lien wa.me qui n'aboutirait pas. */}
+                  {user.phone && !whatsappUrl && (
+                    <p className="truncate text-xs text-app-text-secondary">{user.phone}</p>
+                  )}
                   {/* Phone: the postes sit under the email. Beside it, the badge
                       squeezed the name and email down to a single letter. */}
                   <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
@@ -163,6 +200,12 @@ export default function UsersTable({
                         <DropdownMenuItem onClick={() => onEditPermissions(user)}>
                           <ShieldCheck className="w-4 h-4 mr-2" />
                           {t('editPermissions')}
+                        </DropdownMenuItem>
+                      )}
+                      {onClearCode && (
+                        <DropdownMenuItem onClick={() => onClearCode(user)}>
+                          <KeyRound className="w-4 h-4 mr-2" />
+                          {t('clearValidationCode')}
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem onClick={() => onToggleStatus(user)}>

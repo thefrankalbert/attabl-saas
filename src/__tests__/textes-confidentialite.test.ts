@@ -48,12 +48,34 @@ describe.each(Object.entries(LANGS))('politique /privacy (%s)', (_lang, m) => {
   });
 });
 
+describe.each(Object.entries(LANGS))('conformite /privacy et /legal (%s)', (_lang, m) => {
+  const p = m.marketing.privacy;
+
+  it('donne une base legale par finalite et le retrait du consentement', () => {
+    expect(p.purposeContract).toBeTruthy();
+    expect(p.purposeSecurity).toBeTruthy();
+    expect(p.purposeLegal).toBeTruthy();
+    expect(p.purposeConsent).toBeTruthy();
+    expect(p.section6Consent).toBeTruthy();
+  });
+
+  it("ne dit plus 'anonyme' pour les rapports de l'app Atfood", () => {
+    expect(p.section9Body).not.toMatch(/anonym.*personal|rapport anonyme|anonymous crash/i);
+    expect(p.section9Body).toMatch(/10 ?%/);
+  });
+
+  it('couvre le Tchad et porte la clause de sous-traitance des CGU', () => {
+    expect(p.section5Body).toMatch(/007\/PR\/2015/);
+    expect(m.marketing.legal.section10Body).toMatch(/ATTABL/);
+  });
+});
+
 describe('champs de mot de passe', () => {
   const lire = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 
   it.each([
     ['src/app/reset-password/page.tsx', 2, 'new-password'],
-    ['src/app/auth/accept-invite/page.tsx', 2, 'new-password'],
+    ['src/components/auth/invite/EmailInviteForm.tsx', 2, 'new-password'],
     ['src/components/admin/ScreenLock.tsx', 1, 'current-password'],
   ])('%s declare autoComplete', (f, n, valeur) => {
     const src = lire(f);

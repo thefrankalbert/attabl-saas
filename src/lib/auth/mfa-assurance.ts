@@ -30,9 +30,12 @@ export function hasVerifiedFactor(user: FactorCarrier | null | undefined): boole
  */
 export async function currentAssuranceLevel(
   supabase: Pick<SupabaseClient, 'auth'>,
+  jwt?: string,
 ): Promise<AssuranceLevel | null> {
   try {
-    const { data, error } = await supabase.auth.getClaims();
+    // `jwt`: jeton porte par l'en-tete Authorization (application mobile), le
+    // client n'ayant alors aucune session stockee a relire.
+    const { data, error } = await supabase.auth.getClaims(jwt);
     if (error || !data) return null;
     const aal: unknown = data.claims.aal;
     return aal === 'aal1' || aal === 'aal2' ? aal : null;
@@ -59,9 +62,10 @@ export const MFA_REQUIRED_CODE = 'MFA_REQUIRED';
 export async function isMfaSatisfied(
   supabase: Pick<SupabaseClient, 'auth'>,
   user: FactorCarrier,
+  jwt?: string,
 ): Promise<boolean> {
   if (!hasVerifiedFactor(user)) return true;
-  return (await currentAssuranceLevel(supabase)) === 'aal2';
+  return (await currentAssuranceLevel(supabase, jwt)) === 'aal2';
 }
 
 /**
@@ -101,4 +105,36 @@ export function decideMfaPage(input: {
   if (!input.signedIn) return 'login';
   if (input.hasFactor) return input.level === 'aal2' ? 'continue' : 'challenge';
   return input.mustEnroll ? 'enroll' : 'continue';
+}
+
+/** Age maximal de la derniere authentification pour une operation sensible. */
+export const RECENT_SIGN_IN_SECONDS = 300;
+
+/**
+ * Vrai si la derniere authentification (mot de passe, Google, Apple ou code
+ * TOTP) de CE jeton date de moins de `maxAgeSeconds`. On lit les horodatages
+ * de `amr`, pas `iat` : un rafraichissement de session remet `iat` a neuf sans
+ * nouvelle preuve d'identite, alors que `amr` garde la date de la preuve.
+ * ECHEC FERME : revendications illisibles ou `amr` absent -> faux.
+ */
+export async function isRecentSignIn(
+  supabase: Pick<SupabaseClient, 'auth'>,
+  jwt: string,
+  maxAgeSeconds = RECENT_SIGN_IN_SECONDS,
+  nowSeconds = Date.now() / 1000,
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.auth.getClaims(jwt);
+    if (error || !data) return false;
+    const amr: unknown = data.claims.amr;
+    if (!Array.isArray(amr)) return false;
+    const latest = Math.max(
+      ...amr.map((e: { timestamp?: unknown }) =>
+        typeof e?.timestamp === 'number' ? e.timestamp : -Infinity,
+      ),
+    );
+    return nowSeconds - latest <= maxAgeSeconds;
+  } catch {
+    return false;
+  }
 }

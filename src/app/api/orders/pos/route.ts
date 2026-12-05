@@ -13,10 +13,10 @@ import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service'
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
 import { applyPosPayment, type PosPaymentOutcome } from './apply-pos-payment';
+import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
 import { canAccessFeature, getPlanLimits } from '@/lib/plans/features';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
-import { resolveAdminPermission } from '@/lib/auth/resolve-admin-permission';
 import { SERVICE_POSTES } from '@/lib/admin-roles';
 import { TENANT_LOCK_COLUMNS, tenantLockReason } from '@/lib/billing/tenant-lock';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
@@ -56,6 +56,8 @@ export async function POST(request: Request) {
       tenantId: tenant_id,
       user,
       postes,
+      levels,
+      supabase: memberSupabase,
     } = await getAuthenticatedUserWithTenant('orders.take');
 
     // 2. Rate limiting, keyed by the authenticated cashier, not the IP. This
@@ -97,6 +99,7 @@ export async function POST(request: Request) {
       tip_amount,
       notes,
       coupon_code,
+      discount_autorisation,
       items,
       client_request_id,
     } = parseResult.data;
@@ -116,36 +119,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
     }
 
-    // ENCAISSER A LA CAISSE = `orders.pay`, pas seulement `orders.take`.
-    //
-    // Decision du proprietaire (2026-11-09): le serveur prend les commandes a
-    // la caisse mais ne touche pas a l'argent. Cette route cree la commande ET,
-    // si un moyen de paiement est fourni, la passe a `paid` et inscrit le tender
-    // dans `payments` (applyPosPayment). Avec `orders.take` seul, donner la
-    // caisse au serveur lui donnait aussi l'encaissement et les pourboires.
-    // Un moyen de paiement ou un pourboire exige donc `orders.pay`; sans lui,
-    // la commande part en cuisine impayee et le caissier l'encaisse ensuite.
-    // Place AVANT le rejeu hors ligne, qui rappelle aussi applyPosPayment.
-    // Un coupon aussi: c'est une remise sur l'addition, et le proprietaire a
-    // exclu toute remise pour le serveur. Sans ce droit, le serveur baissait le
-    // total avec n'importe quel coupon actif.
-    if (payment_method || (tip_amount ?? 0) > 0 || coupon_code) {
-      const { allowed } = await resolveAdminPermission(
-        adminSupabase,
-        user.id,
-        tenant_id,
-        'orders.pay',
-      );
-      if (!allowed) {
-        return NextResponse.json(
-          {
-            error:
-              "Votre role ne permet pas d'encaisser ni d'appliquer un coupon. Envoyez la commande sans paiement.",
-          },
-          { status: 403 },
-        );
-      }
-    }
+    // Encaissement, pourboire et coupon : droits du poste (pos-money-gates.ts).
+    // Places AVANT le rejeu hors ligne, qui rappelle aussi applyPosPayment.
+    const gateRefusal = checkPosMoneyGates({
+      levels,
+      paymentMethod: payment_method,
+      tipAmount: tip_amount,
+      couponCode: coupon_code,
+      discountAutorisation: discount_autorisation,
+    });
+    if (gateRefusal) return gateRefusal;
 
     // COUPURE DU RESTAURANT - avant tout effet de bord, rejeu compris.
     //
@@ -411,6 +394,18 @@ export async function POST(request: Request) {
       discountAmount,
       tenant.currency,
     );
+
+    // 10a. Lot 3 : coupon d'un poste borne, autorisation consommee AVANT la
+    // reservation du coupon (pos-money-gates.ts).
+    if (couponResult?.couponId && levels['orders.discount'] !== 'full' && discount_autorisation) {
+      const overrideRefusal = await consumePosCouponOverride(
+        memberSupabase,
+        tenant_id,
+        discount_autorisation,
+        couponResult.couponId,
+      );
+      if (overrideRefusal) return overrideRefusal;
+    }
 
     // 10. Atomically claim coupon usage BEFORE order creation
     if (couponResult?.couponId) {

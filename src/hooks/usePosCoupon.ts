@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 
@@ -12,16 +12,33 @@ export interface AppliedCoupon {
   discountAmount: number;
   /** Cart total the discount was computed on; a different cart re-checks it. */
   validatedTotal: number;
+  /**
+   * Lot 3 : autorisation d'un responsable (poste dont "Remise" est borne),
+   * demandee quand le coupon est applique, valable 2 minutes pour CE coupon.
+   */
+  overrideId?: string;
 }
 
-/** Coupon entry, validation and re-check of the till for a cart total (split out of usePOSData). */
-export function usePosCoupon(total: number) {
+/**
+ * Coupon entry, validation and re-check of the till for a cart total (split out
+ * of usePOSData). `requireOverride` (lot 3) : pour un poste borne, demande le
+ * code d'un responsable pour ce coupon ; `null` = renonce, le coupon n'est pas
+ * applique.
+ */
+export function usePosCoupon(
+  total: number,
+  requireOverride?: (couponId: string) => Promise<string | null>,
+) {
   const t = useTranslations('pos');
   // --- Coupon state ---------------------------------------
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
+  const appliedRef = useRef<AppliedCoupon | null>(null);
+  useEffect(() => {
+    appliedRef.current = appliedCoupon;
+  }, [appliedCoupon]);
   // --- Coupon validation (client-side preview) ------------
   const validateCoupon = useCallback(
     async (code: string) => {
@@ -48,7 +65,21 @@ export function usePosCoupon(total: number) {
           error?: string;
         } = await res.json();
         if (data.valid && data.coupon) {
+          // Re-controle d'un coupon deja valide pour ce panier : l'autorisation
+          // deja obtenue suit le coupon (meme identifiant).
+          const previous = appliedRef.current;
+          let overrideId =
+            previous && previous.id === data.coupon.id ? previous.overrideId : undefined;
+          if (requireOverride && !overrideId) {
+            const granted = await requireOverride(data.coupon.id);
+            if (!granted) {
+              setAppliedCoupon(null);
+              return;
+            }
+            overrideId = granted;
+          }
           setAppliedCoupon({
+            overrideId,
             id: data.coupon.id,
             code: data.coupon.code,
             discount_type: data.coupon.discount_type,
@@ -72,7 +103,7 @@ export function usePosCoupon(total: number) {
         setCouponLoading(false);
       }
     },
-    [total, t],
+    [total, t, requireOverride],
   );
 
   const removeCoupon = useCallback(() => {

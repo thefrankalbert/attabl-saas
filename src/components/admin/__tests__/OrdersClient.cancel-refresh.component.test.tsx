@@ -118,6 +118,9 @@ vi.mock('@/components/admin/orders/use-bulk-delete-orders', () => ({
   useBulkDeleteOrders: () => ({ handleBulkDelete: vi.fn(), isDeleting: false }),
 }));
 vi.mock('@/components/admin/PaymentModal', () => ({ default: () => null }));
+vi.mock('@/components/admin/useManagerOverride', () => ({
+  useManagerOverride: () => ({ askOverride: vi.fn(), overrideDialog: null }),
+}));
 vi.mock('@/components/admin/orders/AttachToHouseAccount', () => ({ default: () => null }));
 vi.mock('@/components/admin/orders/CompOrderDialog', () => ({ default: () => null }));
 vi.mock('@/components/admin/orders/OrderNotesSection', () => ({ default: () => null }));
@@ -170,7 +173,9 @@ describe('Page Commandes: la fenetre de detail suit l etat reel', () => {
         (b) => b.textContent?.trim() === 'Annuler la commande',
       ) as HTMLElement,
     );
-    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledWith(TENANT, 'o1', 'cancelled'));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith(TENANT, 'o1', 'cancelled', undefined),
+    );
 
     // La liste est relue, et la fenetre avec elle.
     await waitFor(() =>

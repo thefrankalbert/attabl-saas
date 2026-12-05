@@ -14,19 +14,16 @@ import {
 import { verifyOrigin } from '@/lib/csrf';
 import { createInvitationService } from '@/services/invitation.service';
 import { createAuditService } from '@/services/audit.service';
-import { canGrantPostes } from '@/lib/auth/poste-authority';
-import { loadPosteOverrides } from '@/lib/auth/member-rights';
 import { createInvitationSchema } from '@/lib/validations/invitation.schema';
 import { sendInvitationEmail } from '@/services/email.service';
 import { jsonWithCache } from '@/lib/cache-headers';
-import { createPlanEnforcementService, isAdminSeat } from '@/services/plan-enforcement.service';
-import type { Tenant } from '@/types/admin.types';
 import { parsePaginationFromUrl, buildPaginationMeta } from '@/lib/pagination';
 import { runApiRoute } from '@/lib/api-route-context';
+import { guardInvitationCreation } from '@/lib/auth/invitation-creation-guard';
+import { buildInviteUrl } from '@/lib/invite-whatsapp';
 import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
 import { getTranslations } from 'next-intl/server';
 import { retryAfterSeconds } from '@/lib/retry-after';
-import { tenantLockResponse } from '@/lib/billing/tenant-lock-response';
 
 export async function GET(request: Request) {
   return runApiRoute(request, async () => {
@@ -89,14 +86,11 @@ export async function GET(request: Request) {
         pageSize,
       });
 
-      // Strip sensitive token field before returning
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const sanitized = invitations.map(({ token: _token, ...rest }) => rest);
-
+      // Lot 4: le service ne lit ni `token` ni `token_hash`; rien a retirer.
       // no-store: invitations per-tenant, URL identique par user -> pas de cache navigateur.
       return jsonWithCache(
         {
-          invitations: sanitized,
+          invitations,
           pagination: buildPaginationMeta(page, pageSize, total),
         },
         'realtime',
@@ -163,90 +157,17 @@ export async function POST(request: Request) {
         );
       }
 
-      // Scope to the tenant being managed (middleware-injected header), then verify
-      // membership. Never derive the tenant from admin_users by user_id alone - it
-      // breaks for multi-tenant owners and is ambiguous about which tenant to invite to.
-      const headersList = await headers();
-      const tenantSlug = readTenantSlug(headersList).slug;
-      if (!tenantSlug) {
-        return NextResponse.json({ error: 'Tenant non identifie' }, { status: 400 });
-      }
-      const { data: currentTenant } = await supabase
-        .from('tenants')
-        .select('id')
-        .eq('slug', tenantSlug)
-        .single();
-      if (!currentTenant) {
-        return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
-      }
-      // Inviter fait entrer du personnel: le droit `team.manage` decide seul,
-      // comme pour modifier un membre (check-tenant-admin).
-      const actor = await resolveLiveMember(supabase, user.id, currentTenant.id);
-      if (actor?.levels['team.manage'] !== 'full') {
-        return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
-      }
-      const actorIsOwner = actor.isOwner;
-
-      // Coupure du restaurant: inviter est une ecriture (revoquer, lui, reste permis).
-      const locked = await tenantLockResponse(currentTenant.id);
-      if (locked) return locked;
-
-      // Seul le proprietaire pose un reglage par personne (decision du
-      // 2026-11-09). Ce reglage prime sur tout: l'accepter d'un gerant lui
-      // permettait de donner l'encaissement ou les reglages a un employe.
-      if (parsed.data.permission_overrides && !actorIsOwner) {
-        return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
-      }
-
-      const tenantId = currentTenant.id;
-
-      const adminClient = createAdminClient();
-
-      // SECURITE: on ne donne pas un droit qu'on n'a pas. Les postes de
-      // l'invitation, avec les reglages du restaurant, ne doivent rien ouvrir
-      // que l'invitant ne detienne. Meme regle que le changement de postes
-      // (`canGrantPostes`), pour que les deux chemins ne divergent pas. ECHEC
-      // FERME si les reglages du restaurant ne se lisent pas.
-      const { overrides, failed } = await loadPosteOverrides(
-        adminClient,
-        tenantId,
+      // Restaurant de l'en-tete, `team.manage`, coupure, reglage par personne
+      // (proprietaire seul), "on ne donne pas un droit qu'on n'a pas" et limites
+      // du plan: memes controles que la creation d'un lien WhatsApp.
+      const guard = await guardInvitationCreation(
+        supabase,
+        user.id,
         parsed.data.postes,
+        parsed.data.permission_overrides,
       );
-      if (failed || !canGrantPostes(actor.levels, parsed.data.postes, overrides)) {
-        return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
-      }
-
-      // Check plan limits before creating invitation
-      const { data: tenant } = await adminClient
-        .from('tenants')
-        .select(
-          'id, name, slug, subscription_plan, subscription_status, trial_ends_at, is_active, created_at',
-        )
-        .eq('id', tenantId)
-        .single();
-
-      if (tenant) {
-        const enforcement = createPlanEnforcementService(adminClient);
-        // Siege d'administrateur ou de personnel: regle `isAdminSeat` (G.a).
-        try {
-          if (isAdminSeat(parsed.data.postes)) {
-            await enforcement.canAddAdmin(tenant as Tenant);
-          } else {
-            await enforcement.canAddStaff(tenant as Tenant);
-          }
-        } catch (limitError) {
-          // Limite du plan: code dedie pour que l'ecran Equipe affiche le
-          // bandeau "plan superieur". Les membres deja presents ne sont jamais
-          // touches, seul l'ajout est refuse.
-          if (limitError instanceof ServiceError && limitError.code === 'VALIDATION') {
-            return NextResponse.json(
-              { error: limitError.message, code: 'PLAN_LIMIT' },
-              { status: serviceErrorToStatus(limitError.code) },
-            );
-          }
-          throw limitError;
-        }
-      }
+      if (!guard.ok) return guard.response;
+      const { tenantId, actor, adminClient } = guard;
 
       const service = createInvitationService(adminClient);
       await service.assertNotAlreadyMember(tenantId, parsed.data.email);
@@ -263,7 +184,7 @@ export async function POST(request: Request) {
           { status: 429, headers: { 'Retry-After': retryAfterSeconds(daily.reset) } },
         );
       }
-      const invitation = await service.createInvitation({
+      const { invitation, token } = await service.createInvitation({
         tenantId,
         email: parsed.data.email,
         postes: parsed.data.postes,
@@ -300,7 +221,8 @@ export async function POST(request: Request) {
           .eq('id', tenantId)
           .single();
 
-        const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com'}/auth/accept-invite?token=${invitation.token}`;
+        // Lot 4: jeton rendu une fois par le service, dans le fragment `#t=`.
+        const inviteUrl = buildInviteUrl(token);
 
         try {
           const sent = await sendInvitationEmail(parsed.data.email, {
@@ -326,13 +248,8 @@ export async function POST(request: Request) {
         }
       }
 
-      // Strip sensitive token field before returning
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { token: _token, ...sanitizedInvitation } = invitation;
-      return NextResponse.json(
-        { success: true, invitation: sanitizedInvitation, emailSent },
-        { status: 201 },
-      );
+      // Le jeton n'est jamais dans la reponse (seul le courriel le porte).
+      return NextResponse.json({ success: true, invitation, emailSent }, { status: 201 });
     } catch (error) {
       if (error instanceof ServiceError) {
         // B54: refus metier (membre retire): code dedie, pas une panne a journaliser.

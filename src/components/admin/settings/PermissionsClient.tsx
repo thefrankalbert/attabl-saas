@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/table';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import {
-  COMING_SOON_PERMISSIONS,
   LIMITED_HINT_KEYS,
   PERMISSION_CATEGORIES,
   PERMISSIONS_WITH_NOTE,
@@ -174,11 +173,6 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
                         {/* Permission label (no code column) */}
                         <TableCell className="text-sm text-app-text px-5 py-3 sticky left-0 bg-inherit z-10">
                           <span className="font-medium">{permissionLabel(perm)}</span>
-                          {COMING_SOON_PERMISSIONS.includes(perm) && (
-                            <span className="ml-2 text-[10px] font-medium px-1.5 py-0.5 rounded-[0.625rem] border border-[var(--border)] text-app-text-secondary">
-                              {t('comingSoon')}
-                            </span>
-                          )}
                           {PERMISSIONS_WITH_NOTE.includes(perm) && (
                             <p className="mt-1 text-xs font-normal text-app-text-secondary whitespace-normal">
                               {t(`note.${permissionLabelKey(perm)}`)}
@@ -216,8 +210,6 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
                                 <Switch
                                   checked={isEnabled}
                                   onCheckedChange={() => handleToggle(poste, perm)}
-                                  // Droit pas encore consomme: rien a regler.
-                                  disabled={COMING_SOON_PERMISSIONS.includes(perm)}
                                   className={cn(
                                     isEnabled ? 'data-[state=checked]:bg-[var(--success)]' : '',
                                   )}

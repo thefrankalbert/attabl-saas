@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import StockCountClient from '@/components/admin/StockCountClient';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
@@ -7,6 +6,7 @@ import { canAccessFeature } from '@/lib/plans/features';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navStockCounts');
@@ -17,8 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function StockCountsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   await requireAdminPermission(site, 'inventory.view');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

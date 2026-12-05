@@ -1,5 +1,4 @@
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import KitchenClient from '@/components/admin/KitchenClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
@@ -11,6 +10,7 @@ import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { APP_VERSION } from '@/lib/app-version';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navKitchen');
@@ -22,8 +22,7 @@ export default async function KitchenPage({ params }: { params: Promise<{ site: 
   const { site } = await params;
   await requireAdminPermission(site, 'kitchen.track');
   const tTitle = await getTranslations('sidebar');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

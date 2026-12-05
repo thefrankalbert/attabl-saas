@@ -34,6 +34,7 @@ function AuthForm({ mode }: AuthFormProps) {
   const {
     isConfirmed,
     isAccountDeleted,
+    fromApp,
     urlError,
     loading,
     oauthLoading,
@@ -356,12 +357,16 @@ function AuthForm({ mode }: AuthFormProps) {
       </AuthCard>
 
       {/* Footer Link */}
-      <p className="mt-6 text-center text-sm text-[var(--muted)] [@media(min-height:720px)_and_(max-height:819px)]:mt-4 [@media(min-height:680px)_and_(max-height:719px)]:mt-3 [@media(max-height:679px)]:mt-2">
-        {isLogin ? tForm('noAccount') : tForm('hasAccount')}{' '}
-        <Link href={isLogin ? '/signup' : '/login'} className="auth-link">
-          {isLogin ? tForm('submitSignup') : tForm('submitLogin')}
-        </Link>
-      </p>
+      {/* Ouverte depuis l'app Atfood (?source=app): pas d'appel a l'inscription payante
+          hors app (regle Apple 3.1.3(f)). */}
+      {!(isLogin && fromApp) && (
+        <p className="mt-6 text-center text-sm text-[var(--muted)] [@media(min-height:720px)_and_(max-height:819px)]:mt-4 [@media(min-height:680px)_and_(max-height:719px)]:mt-3 [@media(max-height:679px)]:mt-2">
+          {isLogin ? tForm('noAccount') : tForm('hasAccount')}{' '}
+          <Link href={isLogin ? '/signup' : '/login'} className="auth-link">
+            {isLogin ? tForm('submitSignup') : tForm('submitLogin')}
+          </Link>
+        </p>
+      )}
 
       {/* D1: politique et conditions joignables depuis la connexion et l'inscription.
           Sous 1024px la page defile normalement; a partir de 1024px ces liens

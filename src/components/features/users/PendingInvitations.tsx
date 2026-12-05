@@ -1,6 +1,6 @@
 'use client';
 
-import { Mail, Loader2, RefreshCw, Clock, X } from 'lucide-react';
+import { Mail, Loader2, RefreshCw, Clock, X, MessageCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton'
 import { canManageInvitationRights, type TeamActor } from '@/lib/auth/poste-authority';
 import { getEffectiveLevels, type PosteOverrides } from '@/lib/permissions';
 import type { Invitation } from '@/types/invitation.types';
+import type { LinkInvitationState } from '@/hooks/useLinkInvitation';
 import { timeAgo, timeUntil } from '@/hooks/useUsersData';
 
 interface PendingInvitationsProps {
@@ -21,6 +22,8 @@ interface PendingInvitationsProps {
   cancellingId: string | null;
   onResend: (invitationId: string) => Promise<void>;
   onCancel: (invitationId: string) => Promise<void>;
+  /** Lot 4 : lien WhatsApp en attente, "Nouveau lien" (l'ancien meurt). */
+  link: Pick<LinkInvitationState, 'regeneratingId' | 'handleRegenerate'>;
 }
 
 // --- Component ---------------------------------------------
@@ -34,6 +37,7 @@ export default function PendingInvitations({
   cancellingId,
   onResend,
   onCancel,
+  link,
 }: PendingInvitationsProps) {
   const t = useTranslations('users');
   const expiryLabel = (expiresAt: string): string => {
@@ -67,6 +71,12 @@ export default function PendingInvitations({
                 posteOverrides,
               ),
             );
+            // Lot 4 : un lien WhatsApp n'a pas d'adresse ; on montre le prenom
+            // prevu, et "Nouveau lien" remplace "Renvoyer".
+            const isLink = invitation.canal === 'lien';
+            const busy = isLink
+              ? link.regeneratingId === invitation.id
+              : resendingId === invitation.id;
             return (
               <div
                 key={invitation.id}
@@ -76,9 +86,17 @@ export default function PendingInvitations({
                     ligne a 375 px, "Annuler" sortait de la carte (coupe a "A"). */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-start gap-3">
-                    <Mail className="w-5 h-5 text-app-text-muted mt-0.5 shrink-0" />
-                    <div className="space-y-1">
-                      <p className="font-medium text-app-text">{invitation.email}</p>
+                    {isLink ? (
+                      <MessageCircle className="w-5 h-5 text-app-text-muted mt-0.5 shrink-0" />
+                    ) : (
+                      <Mail className="w-5 h-5 text-app-text-muted mt-0.5 shrink-0" />
+                    )}
+                    <div className="min-w-0 space-y-1">
+                      <p className="truncate font-medium text-app-text">
+                        {isLink
+                          ? invitation.prenom_prevu || t('linkPendingLabel')
+                          : invitation.email}
+                      </p>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-app-text-secondary">
                         {badges.map((badge) => (
                           <div
@@ -107,15 +125,19 @@ export default function PendingInvitations({
                         variant="ghost"
                         size="sm"
                         className="h-8 gap-1.5 text-xs"
-                        onClick={() => onResend(invitation.id)}
-                        disabled={resendingId === invitation.id}
+                        onClick={() =>
+                          isLink
+                            ? link.handleRegenerate(invitation.id, invitation.prenom_prevu)
+                            : onResend(invitation.id)
+                        }
+                        disabled={busy}
                       >
-                        {resendingId === invitation.id ? (
+                        {busy ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
                           <RefreshCw className="w-3.5 h-3.5" />
                         )}
-                        {t('resend')}
+                        {isLink ? t('linkNew') : t('resend')}
                       </Button>
                       <Button
                         variant="ghost"

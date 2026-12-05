@@ -631,14 +631,24 @@ function extractSubdomain(hostname: string): string | null {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization)
-     * - favicon.ico (favicon file)
-     * - sw.js (Serwist service worker at the root scope - must be served
-     *   verbatim, never rewritten to a tenant path)
-     * - public folder
+     * Toutes les adresses passent par le proxy, SAUF les vrais fichiers
+     * statiques, designes par leur dossier ET leur extension (liste fermee).
+     *
+     * Audit securite 2026-12-04, S1. L'ancienne exclusion portait sur
+     * l'extension seule (`.*\.(png|csv|pdf...)$`): `/sites/<slug>/admin/orders/x.png`
+     * atteignait une vraie route dynamique SANS proxy, donc sans CSP, sans les
+     * gardes de connexion et de droits, et avec un `x-tenant-slug` fourni par
+     * le client (le proxy est le seul a l'effacer). Ici, aucune adresse qui
+     * peut atteindre du code de route n'echappe au proxy:
+     * - _next/static/, _next/image: ressources du build et optimiseur d'images;
+     * - fichiers racine connus: favicon.ico, manifest.json, le classeur de
+     *   demonstration, le service worker Serwist et ses morceaux (sw.js doit
+     *   etre servi tel quel, jamais reecrit vers un chemin de restaurant);
+     * - dossiers reels de public/ avec leur extension: un segment de dossier
+     *   ne contient pas de point, donc pas de `..`. Liste elargie (S1 faible)
+     *   aux types statiques probables; aucune route n'existe sous ces dossiers.
+     * Teste par src/__tests__/proxy-matcher.test.ts avec le compilateur de Next.
      */
-    '/((?!_next/static|_next/image|favicon.ico|sw.js|sounds/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|wav|mp3|ogg|pdf|xlsx|xls|csv|woff|woff2|ttf|eot)$).*)',
+    '/((?!_next/static/|_next/image$|(?:favicon\\.ico|manifest\\.json|demo-menu-epicurien\\.xlsx|(?:sw|swe-worker-[\\w-]+|workbox-[\\w-]+)\\.js(?:\\.map)?)$|(?:sounds|marketing|icons|avatars|category-icons|fonts)/(?:[\\w-]+/)*[\\w.-]+\\.(?:wav|mp3|ogg|mp4|webm|png|jpg|jpeg|gif|webp|avif|svg|ico|woff2|woff|ttf|txt|xml|json)$|auth/[\\w.-]+\\.webp$|\\.well-known/security\\.txt$).*)',
   ],
 };

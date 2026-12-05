@@ -45,6 +45,8 @@ export interface UseUsersDataReturn {
   inviting: boolean;
   /** Message du dernier refus d'invitation pour limite de plan (bandeau). */
   planLimitMessage: string | null;
+  /** Affiche le bandeau de limite du plan (refus d'un lien WhatsApp, lot 4). */
+  showPlanLimit: (message: string) => void;
 
   // Pending invitations
   pendingInvitations: Invitation[];
@@ -52,6 +54,9 @@ export interface UseUsersDataReturn {
   resendingId: string | null;
   cancellingId: string | null;
   pendingOnly: Invitation[];
+
+  /** Recharge les invitations en attente. */
+  refreshInvitations: () => void;
 
   // Actions
   handleSendInvitation: () => Promise<void>;
@@ -349,12 +354,14 @@ export function useUsersData({
     setInvitePostes,
     inviting,
     planLimitMessage,
+    showPlanLimit: setPlanLimitMessage,
 
     pendingInvitations,
     loadingInvitations,
     resendingId,
     cancellingId,
     pendingOnly,
+    refreshInvitations: () => void fetchInvitations(),
 
     handleSendInvitation,
     handleResendInvitation,

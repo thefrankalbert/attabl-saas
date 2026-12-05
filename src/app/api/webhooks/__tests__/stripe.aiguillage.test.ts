@@ -174,7 +174,7 @@ function setupMock(options: MockOptions = {}) {
         select: vi.fn(() =>
           makeChain(() => ({
             data: tenantRow,
-            error: tenantRow ? null : { message: 'not found' },
+            error: tenantRow ? null : { code: 'PGRST116', message: 'not found' },
           })),
         ),
         update: vi.fn((payload: Record<string, unknown>) => {
@@ -233,6 +233,10 @@ describe('verification de signature', () => {
     expect(await response.json()).toEqual({ error: 'Missing stripe-signature header' });
     // Aucune table n'est touchee: pas meme la ligne d'idempotence.
     expect(chain.tablesTouched).toEqual([]);
+    // Bruit d'internet: journal info, jamais une erreur ni un avertissement Sentry.
+    expect(logger.info).toHaveBeenCalledWith('Missing stripe-signature header');
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
     expect(mockConstructEvent).not.toHaveBeenCalled();
   });
 
@@ -416,9 +420,11 @@ describe('customer.subscription.trial_will_end', () => {
 
     expect(response.status).toBe(200);
     expect(chain.updatePayloads).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledWith('Trial will end: tenant not found', {
+    expect(logger.info).toHaveBeenCalledWith('Trial will end: tenant not found', {
       customerId: 'cus_ghost',
     });
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });
 
@@ -437,9 +443,11 @@ describe('customer.subscription.deleted', () => {
 
     expect(response.status).toBe(200);
     expect(chain.updatePayloads).toEqual([]);
-    expect(logger.warn).toHaveBeenCalledWith('Subscription deleted: tenant not found', {
+    expect(logger.info).toHaveBeenCalledWith('Subscription deleted: tenant not found', {
       customerId: 'cus_ghost',
     });
+    expect(logger.warn).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('n ecrit rien quand le tenant est DEJA gele (idempotence du gestionnaire)', async () => {

@@ -7,6 +7,7 @@ import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-sessio
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
 import { createQrDesignService } from '@/services/qr-design.service';
 import { createAuditService } from '@/services/audit.service';
+import { createAdminClient } from '@/lib/supabase/admin';
 import {
   saveQrDesignSchema,
   assignQrDesignSchema,
@@ -73,7 +74,7 @@ export async function actionSaveQrDesign(input: unknown) {
     const service = createQrDesignService(supabase);
     const design = await service.saveDesign(tenantId, parsed.data);
 
-    createAuditService(supabase, {
+    createAuditService(createAdminClient(), {
       tenantId,
       userId: user.id,
       userEmail: user.email,

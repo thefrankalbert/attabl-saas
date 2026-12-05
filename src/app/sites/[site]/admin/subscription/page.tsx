@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import { SubscriptionManager } from '@/components/tenant/SubscriptionManager';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
@@ -13,6 +12,7 @@ import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
 import { FREEZE_REASONS } from '@/lib/billing/freeze-reason';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navSubscription');
@@ -24,8 +24,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
   const { site } = await params;
   const tTitle = await getTranslations('sidebar');
   const { tenantId, levels } = await requireAdminPermission(site, BILLING_READ);
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   // Récupérer le tenant et l'email du propriétaire (si possible)
   const tenant = await getTenant(tenantSlug);

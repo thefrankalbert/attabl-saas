@@ -1,0 +1,113 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
+import { KeyRound, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useToast } from '@/components/ui/use-toast';
+import { actionDefineMyCode } from '@/app/actions/manager-code';
+import { cashKeys, useHasMyCode } from '@/hooks/queries/useCashRegister';
+
+interface ValidationCodeCardProps {
+  tenantId: string;
+}
+
+const CODE = /^[0-9]{6}$/;
+
+/**
+ * "Mon code de validation" (lot 3, F.1) : 6 chiffres, tape par le responsable
+ * sur l'appareil d'un employe pour valider UN geste (annuler, offrir,
+ * rembourser, coupon). Stocke hache en base, jamais affiche. Un code par
+ * restaurant.
+ */
+export default function ValidationCodeCard({ tenantId }: ValidationCodeCardProps) {
+  const t = useTranslations('cashRegister');
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: defined } = useHasMyCode(tenantId, true);
+  const [code, setCode] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const mismatch = confirm.length === 6 && code !== confirm;
+
+  const save = async () => {
+    if (!CODE.test(code) || code !== confirm) return;
+    setBusy(true);
+    const res = await actionDefineMyCode(tenantId, code);
+    setBusy(false);
+    setCode('');
+    setConfirm('');
+    if (!res.success) {
+      toast({ title: t('codeError'), description: res.error, variant: 'destructive' });
+      return;
+    }
+    toast({ title: t('codeSaved') });
+    await queryClient.invalidateQueries({ queryKey: cashKeys.code(tenantId) });
+  };
+
+  const digits = (raw: string) => raw.replace(/[^0-9]/g, '').slice(0, 6);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <KeyRound className="h-4 w-4" aria-hidden />
+          {t('codeTitle')}
+        </CardTitle>
+        <CardDescription>{defined ? t('codeDefined') : t('codeUndefined')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="my-code">{t('codeNew')}</Label>
+              <Input
+                id="my-code"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(digits(e.target.value))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="my-code-confirm">{t('codeConfirm')}</Label>
+              <Input
+                id="my-code-confirm"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={6}
+                value={confirm}
+                onChange={(e) => setConfirm(digits(e.target.value))}
+                aria-invalid={mismatch}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-app-text-secondary">
+            {mismatch ? t('codeMismatch') : t('codeHelp')}
+          </p>
+          <Button
+            type="submit"
+            className="min-h-[44px] w-full sm:w-auto"
+            disabled={busy || !CODE.test(code) || code !== confirm}
+          >
+            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+            {defined ? t('codeChange') : t('codeSave')}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

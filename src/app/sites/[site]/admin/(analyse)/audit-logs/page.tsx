@@ -1,10 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import AuditLogClient from '@/components/admin/AuditLogClient';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navAuditLogs');
@@ -15,8 +15,7 @@ export const dynamic = 'force-dynamic';
 export default async function AuditLogsPage({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   await requireAdminPermission(site, 'audit.view');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
 

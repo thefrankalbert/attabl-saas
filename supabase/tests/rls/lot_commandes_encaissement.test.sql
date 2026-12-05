@@ -170,11 +170,11 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000006', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'cash', 'c6000000-0000-4000-8000-000000000006', null, true) ->> 'inserted'),
+     null, 'cash', 'c6000000-0000-4000-8000-000000000006', 'c3000000-0000-4000-8000-000000000001', true) ->> 'inserted'),
   'true', 'caisse: premier envoi, le solde est encaisse');
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000006', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'cash', 'c6000000-0000-4000-8000-000000000006', null, true) ->> 'inserted'),
+     null, 'cash', 'c6000000-0000-4000-8000-000000000006', 'c3000000-0000-4000-8000-000000000001', true) ->> 'inserted'),
   'false', 'caisse: rejeu de la meme cle, aucun second versement');
 reset role;
 select is((select count(*)::int from public.payments where order_id = 'c4000000-0000-4000-8000-000000000006'),
@@ -188,11 +188,11 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000007', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'cash', 'c6000000-0000-4000-8000-000000000007', null, true) ->> 'inserted'),
+     null, 'cash', 'c6000000-0000-4000-8000-000000000007', 'c3000000-0000-4000-8000-000000000001', true) ->> 'inserted'),
   'false', 'temoin negatif: deja payee en partie, la caisse n encaisse pas le reste');
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000007', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'cash', 'c6000000-0000-4000-8000-000000000008', null, false) ->> 'payment_status'),
+     null, 'cash', 'c6000000-0000-4000-8000-000000000008', 'c3000000-0000-4000-8000-000000000001', false) ->> 'payment_status'),
   'paid', 'temoin positif: sans p_require_pending (fiche commande), le solde est encaisse');
 reset role;
 

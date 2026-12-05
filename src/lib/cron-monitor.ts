@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { logger } from '@/lib/logger';
+import { isCronAuthorized } from '@/lib/auth/cron-secret';
 
 /**
  * Surveille une tache planifiee avec un moniteur Sentry.
@@ -23,7 +24,7 @@ export async function surveillerCron(
   handler: () => Promise<Response>,
 ): Promise<Response> {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!secret || !isCronAuthorized(request.headers.get('authorization'), secret)) {
     return handler();
   }
 

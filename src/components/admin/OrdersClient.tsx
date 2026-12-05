@@ -136,7 +136,9 @@ export default function OrdersClient({
     onInsert: (record) => {
       playNotification();
       toast({
-        title: t('newOrderAlert'),
+        // S2: une commande qui attend un serveur se valide ici, pas en cuisine.
+        title:
+          record.awaiting_validation === true ? t('awaitingValidationAlert') : t('newOrderAlert'),
         description: `Table ${String(record.table_number ?? '')}`,
       });
     },
