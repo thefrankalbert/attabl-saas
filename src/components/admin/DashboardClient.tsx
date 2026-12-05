@@ -322,6 +322,7 @@ export default function DashboardClient(props: DashboardClientProps) {
                 surplace: t('channelSurplace'),
                 emporter: t('channelEmporter'),
                 range90d: t('range90d'),
+                rangeGroup: t('periodLabel'),
                 range30d: t('range30d'),
                 range7d: t('range7d'),
                 partialWeek: t('chartPartialWeek'),
