@@ -81,7 +81,7 @@ export function OrderInfoHeader({
           </Badge>
         )}
         {/* Un offert a deja sa pastille ci-dessus: pas de doublon. */}
-        {!isComp && order.payment_status && order.payment_status in PAYMENT_META && (
+        {!isComp && order.payment_status && Object.hasOwn(PAYMENT_META, order.payment_status) && (
           <Badge variant={PAYMENT_BADGE[order.payment_status]} className="border-0 text-[10px]">
             {ta(PAYMENT_META[order.payment_status].labelKey as Parameters<typeof ta>[0])}
           </Badge>

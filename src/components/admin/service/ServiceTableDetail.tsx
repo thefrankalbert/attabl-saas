@@ -196,6 +196,7 @@ export function ServiceTableDetail({
             {STATUSES.map((s) => (
               <span
                 key={s.key}
+                aria-current={status === s.key ? 'true' : undefined}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-[11px] font-medium',
                   status === s.key

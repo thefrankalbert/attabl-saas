@@ -130,6 +130,8 @@ describe('Commandes: filtre de statut et adresse', () => {
     render(page());
     fireEvent.click(screen.getByText('preparing'));
     expect(spy).toHaveBeenCalledTimes(1);
+    // Etat `null`: sinon Next ne synchronise pas useSearchParams.
+    expect(spy.mock.calls[0]?.[0]).toBeNull();
     const url = String(spy.mock.calls[0]?.[2]);
     expect(url).toContain('page=2');
     expect(url).toContain('status=preparing');

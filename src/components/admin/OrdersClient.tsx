@@ -145,15 +145,17 @@ export default function OrdersClient({
   );
 
   // Le filtre est applique en memoire sur la page chargee: l'adresse est mise a
-  // jour par l'historique du navigateur (Next la synchronise avec
-  // useSearchParams), sans navigation: pas de requete serveur, la page reste.
+  // jour par l'historique du navigateur, sans navigation (pas de requete
+  // serveur, la page reste). Premier argument `null` obligatoire: Next ignore
+  // un etat qui porte deja sa marque interne et ne synchronise alors pas
+  // useSearchParams.
   const handleStatusesChange = useCallback(
     (next: OrderFilterStatus[]) => {
       setStoredStatuses(next);
       const qs = mergeSearchParams(window.location.search, {
         status: serializeStatusParam(next),
       });
-      window.history.replaceState(window.history.state, '', qs ? `${pathname}?${qs}` : pathname);
+      window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
     },
     [setStoredStatuses, pathname],
   );
