@@ -65,9 +65,12 @@ run_case 'staging avec la ref de production encodee %XX: refus' 3 no --target st
 echo "DATABASE_URL=postgresql:///postgres" > "$sandbox/.env.staging"
 run_case 'staging sans hote explicite: refus' 3 no --target staging
 # Un `\c` dans le mot de passe coupait la forme normalisee (printf %b) avant la ref.
-printf '%s\n' "DATABASE_URL=postgresql://postgres:p\\c@db.${prod_ref}.supabase.co:5432/postgres" > "$sandbox/.env.staging"
+# Faux mots de passe de test, separes de l'URL (aucun identifiant reel).
+faux_mdp_antislash='p\c'
+faux_mdp_encode='p%5Cc'
+printf '%s\n' "DATABASE_URL=postgresql://postgres:${faux_mdp_antislash}@db.${prod_ref}.supabase.co:5432/postgres" > "$sandbox/.env.staging"
 run_case 'staging avec \c avant la ref de production: refus' 3 no --target staging
-echo "DATABASE_URL=postgresql://postgres:p%5Cc@db.${prod_ref}.supabase.co:5432/postgres" > "$sandbox/.env.staging"
+echo "DATABASE_URL=postgresql://postgres:${faux_mdp_encode}@db.${prod_ref}.supabase.co:5432/postgres" > "$sandbox/.env.staging"
 run_case 'staging avec %5Cc avant la ref de production: refus' 3 no --target staging
 echo "$remote" > "$sandbox/.env.staging"
 run_case 'temoin: staging avec une autre base pousse bien' 0 yes --target staging
