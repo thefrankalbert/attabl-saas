@@ -5,5 +5,5 @@
  */
 export function progressPercent(done: number, total: number): number | null {
   if (!Number.isFinite(done) || !Number.isFinite(total) || total <= 0) return null;
-  return Math.min(100, Math.max(0, Math.floor((done / total) * 100)));
+  return Math.min(100, Math.max(0, Math.floor((done * 100) / total)));
 }

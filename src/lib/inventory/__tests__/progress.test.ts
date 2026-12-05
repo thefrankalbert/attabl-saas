@@ -14,6 +14,12 @@ describe('progressPercent', () => {
     expect(progressPercent(200, 200)).toBe(100);
   });
 
+  it('sans erreur de virgule flottante: 29/100 vaut 29, pas 28', () => {
+    expect(progressPercent(29, 100)).toBe(29);
+    expect(progressPercent(57, 100)).toBe(57);
+    expect(progressPercent(29, 50)).toBe(58);
+  });
+
   it('borne a 0 et 100', () => {
     expect(progressPercent(0, 8)).toBe(0);
     expect(progressPercent(8, 8)).toBe(100);

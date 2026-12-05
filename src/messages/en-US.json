@@ -5720,7 +5720,6 @@
     "actionDelete": "Delete",
     "entity_order": "Order",
     "entity_menu": "Menu",
-    "entity_item": "Item",
     "entity_category": "Category",
     "entity_user": "User",
     "entity_permission": "Permission",

@@ -5720,7 +5720,6 @@
     "actionDelete": "Suppression",
     "entity_order": "Commande",
     "entity_menu": "Carte",
-    "entity_item": "Plat",
     "entity_category": "Catégorie",
     "entity_user": "Utilisateur",
     "entity_permission": "Permission",
