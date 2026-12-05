@@ -9,6 +9,8 @@ import { usePosExtras } from '@/hooks/usePosExtras';
 import { usePosOccupancy } from '@/hooks/usePosOccupancy';
 import { usePosCoupon } from '@/hooks/usePosCoupon';
 import { usePosCartState } from '@/hooks/usePosCartState';
+import { usePermissions } from '@/hooks/usePermissions';
+import { actMode } from '@/lib/admin-roles';
 import {
   readOrderKey,
   writeOrderKey,
@@ -26,8 +28,19 @@ import type { ServiceType, PricingBreakdown } from '@/types/admin.types';
 export type { AppliedCoupon } from '@/hooks/usePosCoupon';
 export type { CartItem } from '@/hooks/usePosCartState';
 
-export function usePOSData(tenantId: string) {
+/**
+ * `requireCouponOverride` (lot 3) : fourni par la caisse (dialogue du code d'un
+ * responsable). Appele quand un poste dont "Remise" est borne applique un
+ * coupon ; rend l'autorisation, ou null si l'employe renonce.
+ */
+export function usePOSData(
+  tenantId: string,
+  requireCouponOverride?: (couponId: string) => Promise<string | null>,
+) {
   const t = useTranslations('pos');
+  // Lot 3 : coupon d'un poste dont "Remise" est borne = code d'un responsable.
+  const { levels } = usePermissions();
+  const discountMode = actMode(levels, 'discount');
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createOrder = useCreateOrder(tenantId);
@@ -178,7 +191,7 @@ export function usePOSData(tenantId: string) {
     setCouponError,
     validateCoupon,
     removeCoupon,
-  } = usePosCoupon(total);
+  } = usePosCoupon(total, discountMode === 'code' ? requireCouponOverride : undefined);
 
   // --- Pricing breakdown (subtotal + tax + service charge - discount) -
   const discountAmount = appliedCoupon?.discountAmount ?? 0;
@@ -279,6 +292,7 @@ export function usePOSData(tenantId: string) {
         tip_amount: options?.paymentData?.tipAmount,
         notes: orderNotes || undefined,
         coupon_code: appliedCoupon?.code,
+        discount_autorisation: appliedCoupon?.overrideId,
         items: cart.map((item) => ({
           menu_item_id: item.id,
           quantity: item.quantity,
@@ -403,6 +417,7 @@ export function usePOSData(tenantId: string) {
 
     // Coupon
     enableCoupons,
+    discountMode,
     couponCode,
     setCouponCode,
     appliedCoupon,

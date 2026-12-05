@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
-import { isMfaSatisfied } from '@/lib/auth/mfa-assurance';
+import { isMfaSatisfied, isRecentSignIn } from '@/lib/auth/mfa-assurance';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { stripe } from '@/lib/stripe/server';
 import { adminResetLimiter } from '@/lib/rate-limit';
@@ -28,6 +28,8 @@ import { logger } from '@/lib/logger';
  * Reponses: 200 {"status":"deleted"}; sinon {"error": code} avec
  *   invalid 400, forbidden 403, mismatch 422, ownerMustClose 409,
  *   rateLimited 429, failed 500.
+ * forbidden couvre aussi: compte avec facteur hors aal2, et jeton dont la
+ *   derniere authentification (claim `amr`) date de plus de 5 minutes.
  */
 
 const STATUS: Record<AccountDeletionErrorCode, number> = {
@@ -79,6 +81,9 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser(token);
   if (authError || !user) return refus('forbidden');
   if (!(await isMfaSatisfied(supabase, user, token))) return refus('forbidden');
+  // K7.13: l'app se reconnecte (puis code TOTP) juste avant l'appel; un jeton
+  // dont la derniere preuve d'identite a plus de 5 minutes est refuse.
+  if (!(await isRecentSignIn(supabase, token))) return refus('forbidden');
 
   // Meme compartiment que l'action web: 3 essais par heure et par COMPTE.
   const { success: allowed } = await adminResetLimiter.check(`account-deletion:${user.id}`);

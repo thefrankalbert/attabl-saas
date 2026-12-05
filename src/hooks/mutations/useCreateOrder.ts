@@ -19,6 +19,8 @@ interface CreateOrderInput {
   tip_amount?: number;
   notes?: string;
   coupon_code?: string;
+  /** Lot 3 : autorisation d'un responsable pour le coupon d'un poste borne. */
+  discount_autorisation?: string;
   items: {
     menu_item_id: string;
     quantity: number;
@@ -74,6 +76,7 @@ export function useCreateOrder(tenantId: string) {
         tip_amount: input.tip_amount,
         notes: input.notes,
         coupon_code: input.coupon_code,
+        discount_autorisation: input.discount_autorisation,
         items: input.items.map((item) => ({
           menu_item_id: item.menu_item_id,
           quantity: item.quantity,

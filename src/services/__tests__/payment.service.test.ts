@@ -438,20 +438,39 @@ describe('createPaymentService', () => {
 });
 
 /**
- * Dedicated in-memory double for compOrder: it exercises the optimistic
- * update().eq('id').eq('tenant_id').eq('payment_status','pending')
- *   .neq('status','cancelled').select('id')
- * chain (the shared createMockSupabase only models a 2-eq update). Records the
- * update patch and the eq/neq filters so tenant-scoping and the cancelled guard
- * can be asserted.
+ * Dedicated in-memory double for compOrder (lot 3): the write is ONE database
+ * function, `offrir_commande` (SECURITY INVOKER, all `orders` triggers apply),
+ * which offers only a 'pending', non-cancelled order of the given tenant and
+ * consumes a manager's authorization in the same transaction. The double
+ * records the rpc arguments and applies the same filters.
  */
-function createCompMock(order: OrderRow) {
+function createCompMock(order: OrderRow, rpcError: unknown = null) {
   const calls = {
-    updatePatch: null as Record<string, unknown> | null,
-    updateEqs: [] as Array<[string, unknown]>,
-    updateNeqs: [] as Array<[string, unknown]>,
-    updateCount: 0,
+    rpcArgs: null as Record<string, unknown> | null,
+    rpcCount: 0,
   };
+
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    if (name !== 'offrir_commande') throw new Error(`Unexpected rpc ${name}`);
+    calls.rpcCount += 1;
+    calls.rpcArgs = args;
+    if (rpcError) return { data: null, error: rpcError };
+    const statut = (order as { status?: string }).status;
+    if (
+      args.p_tenant_id === TENANT &&
+      order.payment_status === 'pending' &&
+      statut !== 'cancelled'
+    ) {
+      Object.assign(order, {
+        payment_status: 'comp',
+        is_comp: true,
+        comp_reason: args.p_reason,
+        comp_amount: Number(order.total) + Number(order.tip_amount ?? 0),
+      });
+      return { data: true, error: null };
+    }
+    return { data: false, error: null };
+  });
 
   const from = vi.fn((table: string) => {
     if (table === 'orders') {
@@ -460,29 +479,6 @@ function createCompMock(order: OrderRow) {
           const b: Record<string, unknown> = {};
           b.eq = vi.fn(() => b);
           b.maybeSingle = vi.fn(async () => ({ data: order, error: null }));
-          return b;
-        }),
-        update: vi.fn((patch: Record<string, unknown>) => {
-          calls.updateCount += 1;
-          calls.updatePatch = patch;
-          const b: Record<string, unknown> = {};
-          b.eq = vi.fn((col: string, val: unknown) => {
-            calls.updateEqs.push([col, val]);
-            return b;
-          });
-          b.neq = vi.fn((col: string, val: unknown) => {
-            calls.updateNeqs.push([col, val]);
-            return b;
-          });
-          b.select = vi.fn(async () => {
-            // Optimistic guard: only a 'pending' row that is not cancelled matches.
-            const statut = (order as { status?: string }).status;
-            if (order.payment_status === 'pending' && statut !== 'cancelled') {
-              Object.assign(order, patch);
-              return { data: [{ id: order.id }], error: null };
-            }
-            return { data: [], error: null };
-          });
           return b;
         }),
       };
@@ -500,51 +496,53 @@ function createCompMock(order: OrderRow) {
     throw new Error(`Unexpected table ${table}`);
   });
 
-  return { from, _order: order, _calls: calls };
+  return { from, rpc, _order: order, _calls: calls };
 }
 
 describe('createPaymentService - compOrder', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('sets comp fields on a pending order, tenant-scoped, comp_amount = due', async () => {
+  it('offers a pending order through offrir_commande, tenant-scoped, comp_amount = due', async () => {
     const mock = createCompMock(baseOrder({ total: 8000, tip_amount: 500 }));
     const service = createPaymentService(mock as unknown as SupabaseClient);
 
-    const result = await service.compOrder(ORDER_ID, TENANT, {
-      reason: 'Geste commercial',
-      compedBy: 'admin-7',
-    });
+    const result = await service.compOrder(ORDER_ID, TENANT, { reason: 'Geste commercial' });
 
     expect(result.comped).toBe(true);
     expect(result.summary.paymentStatus).toBe('comp');
     expect(mock._order.payment_status).toBe('comp');
-    // comp is columns-only.
-    expect(mock._calls.updatePatch).toMatchObject({
-      payment_status: 'comp',
-      is_comp: true,
-      comp_reason: 'Geste commercial',
-      comped_by: 'admin-7',
-      comp_amount: 8500, // total + tip
+    expect(mock._order).toMatchObject({ comp_amount: 8500 }); // total + tip
+    expect(mock._calls.rpcArgs).toEqual({
+      p_order_id: ORDER_ID,
+      p_tenant_id: TENANT,
+      p_reason: 'Geste commercial',
+      p_autorisation: null,
     });
-    expect(mock._calls.updatePatch?.comped_at).toBeTruthy();
-    // tenant scoping + optimistic pending guard on the update.
-    expect(mock._calls.updateEqs).toEqual([
-      ['id', ORDER_ID],
-      ['tenant_id', TENANT],
-      ['payment_status', 'pending'],
-    ]);
-    // Une commande annulee est 'pending' elle aussi: sans ce filtre on pouvait
-    // "offrir" une commande annulee, qui reapparaissait offerte dans les rapports.
-    expect(mock._calls.updateNeqs).toEqual([['status', 'cancelled']]);
+  });
+
+  it('transmet l autorisation d un responsable (niveau borne, lot 3)', async () => {
+    const mock = createCompMock(baseOrder());
+    const service = createPaymentService(mock as unknown as SupabaseClient);
+    await service.compOrder(ORDER_ID, TENANT, { reason: 'x', overrideId: 'aut-1' });
+    expect(mock._calls.rpcArgs).toMatchObject({ p_autorisation: 'aut-1' });
+  });
+
+  it('une autorisation expiree devient UNAUTHORIZED, rien n est offert', async () => {
+    const mock = createCompMock(baseOrder(), { code: '42501', hint: 'autorisation_invalide' });
+    const service = createPaymentService(mock as unknown as SupabaseClient);
+    await expect(
+      service.compOrder(ORDER_ID, TENANT, { reason: 'x', overrideId: 'aut-1' }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(mock._order.payment_status).toBe('pending');
   });
 
   it('refuse d offrir une commande ANNULEE', async () => {
     const mock = createCompMock(baseOrder({ status: 'cancelled' }));
     const service = createPaymentService(mock as unknown as SupabaseClient);
 
-    await expect(
-      service.compOrder(ORDER_ID, TENANT, { reason: 'x', compedBy: 'admin-7' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(service.compOrder(ORDER_ID, TENANT, { reason: 'x' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
     expect(mock._order.payment_status).toBe('pending');
   });
 
@@ -552,39 +550,29 @@ describe('createPaymentService - compOrder', () => {
     const mock = createCompMock(baseOrder({ payment_status: 'paid', paid_at: 'x' }));
     const service = createPaymentService(mock as unknown as SupabaseClient);
 
-    await expect(
-      service.compOrder(ORDER_ID, TENANT, { reason: 'x', compedBy: 'admin-7' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect(mock._calls.updateCount).toBe(0);
+    await expect(service.compOrder(ORDER_ID, TENANT, { reason: 'x' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(mock._calls.rpcCount).toBe(0);
   });
 
-  it('throws CONFLICT on a cancelled order', async () => {
-    const mock = createCompMock(baseOrder({ status: 'cancelled' }));
-    const service = createPaymentService(mock as unknown as SupabaseClient);
-
-    await expect(
-      service.compOrder(ORDER_ID, TENANT, { reason: 'x', compedBy: 'admin-7' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
-    expect(mock._calls.updateCount).toBe(0);
-  });
-
-  it('is an idempotent no-op when already comp (no update, no second side-effect)', async () => {
+  it('is an idempotent no-op when already comp (no write, no second side-effect)', async () => {
     const mock = createCompMock(baseOrder({ payment_status: 'comp' }));
     const service = createPaymentService(mock as unknown as SupabaseClient);
 
-    const result = await service.compOrder(ORDER_ID, TENANT, { reason: 'x', compedBy: 'admin-7' });
+    const result = await service.compOrder(ORDER_ID, TENANT, { reason: 'x' });
     expect(result.comped).toBe(false);
     expect(result.summary.paymentStatus).toBe('comp');
-    expect(mock._calls.updateCount).toBe(0);
+    expect(mock._calls.rpcCount).toBe(0);
   });
 
-  it('throws CONFLICT when the order is partially settled (optimistic guard misses)', async () => {
+  it('throws CONFLICT when the order is partially settled (the database filter misses)', async () => {
     const mock = createCompMock(baseOrder({ payment_status: 'partial' }));
     const service = createPaymentService(mock as unknown as SupabaseClient);
 
-    await expect(
-      service.compOrder(ORDER_ID, TENANT, { reason: 'x', compedBy: 'admin-7' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(service.compOrder(ORDER_ID, TENANT, { reason: 'x' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
   });
 });
 

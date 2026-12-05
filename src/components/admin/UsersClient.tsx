@@ -27,6 +27,7 @@ import {
 } from '@/app/actions/admin';
 import PostesPicker from '@/components/features/users/PostesPicker';
 import { usePermissions } from '@/hooks/usePermissions';
+import { actionClearMemberCode } from '@/app/actions/manager-code';
 import { canGrantPostes } from '@/lib/auth/poste-authority';
 import type { PosteOverrides } from '@/lib/permissions';
 import type { AdminUser } from '@/types/admin.types';
@@ -61,6 +62,17 @@ export default function UsersClient({
   const tc = useTranslations('common');
   const { toast } = useToast();
   const { isOwner, levels } = usePermissions();
+
+  // Lot 3 : code de validation oublie ou membre parti. La base verifie que
+  // l'appelant est proprietaire et journalise l'effacement.
+  const handleClearCode = async (member: AdminUser) => {
+    const res = await actionClearMemberCode(tenantId, member.id);
+    if (!res.success) {
+      toast({ title: res.error, variant: 'destructive' });
+      return;
+    }
+    toast({ title: res.cleared ? t('validationCodeCleared') : t('validationCodeNone') });
+  };
   // Meme regle que le serveur (`canGrantPostes`): on ne propose que les postes
   // que l'acteur peut donner.
   const grantablePostes = useMemo(
@@ -243,6 +255,7 @@ export default function UsersClient({
             onDeleteUser={data.handleDeleteUser}
             onEditUser={data.canManageUsers ? openEditModal : undefined}
             onEditPermissions={data.canEditPermissions ? setPermsUser : undefined}
+            onClearCode={isOwner ? handleClearCode : undefined}
           />
 
           {useServerPagination && serverListPagination && (

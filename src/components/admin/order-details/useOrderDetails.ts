@@ -13,7 +13,7 @@ import { printInvoice } from '@/lib/printing/invoice-html';
 import { printKitchenTicket } from '@/lib/printing/kitchen-ticket';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import { usePermissions } from '@/hooks/usePermissions';
-import { MONEY_PERMISSIONS, orderStatusRequirement } from '@/lib/admin-roles';
+import { DISCOUNT_REQ, PAY_REQ, orderStatusRequirement } from '@/lib/admin-roles';
 
 interface UseOrderDetailsParams {
   order: Order;
@@ -38,10 +38,11 @@ export function useOrderDetails({
   const locale = useLocale();
   const { toast } = useToast();
   const { can } = usePermissions();
-  // Memes regles que le serveur: encaisser = `orders.pay`; offrir = l'autorite
-  // d'argent (les quatre droits). Le serveur et le chef n'encaissent pas.
-  const canPay = can('orders.pay');
-  const canComp = can(MONEY_PERMISSIONS);
+  // Memes regles que le serveur (lot 3) : encaisser = `orders.pay`, au moins
+  // borne (le serveur encaisse le mobile money seulement) ; offrir = "Remise",
+  // au moins borne (avec le code d'un responsable). Le chef n'encaisse pas.
+  const canPay = can(PAY_REQ);
+  const canComp = can(DISCOUNT_REQ);
   const canSetStatus = (status: OrderStatus) => can(orderStatusRequirement(status));
   const isComp = order.payment_status === 'comp';
 

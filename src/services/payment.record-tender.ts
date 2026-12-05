@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
+import { MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
 
 /** Answer of the `record_tender` database function. */
 export interface RecordTenderResult {
@@ -74,6 +75,9 @@ export async function callRecordTender(
         'CONFLICT',
         error,
       );
+    }
+    if (hint === 'moyen_non_autorise') {
+      throw new ServiceError(MERCHANT_ONLY_MESSAGE, 'UNAUTHORIZED', error);
     }
     if (hint === 'payments_moyen_inconnu') {
       throw new ServiceError('Moyen de paiement non accepte', 'VALIDATION', error);

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ServiceError } from '@/services/errors';
+import { MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
 
 /**
  * Decision du proprietaire (2026-11-09):
@@ -156,14 +157,38 @@ beforeEach(() => {
   mockSettle.mockResolvedValue(undefined);
 });
 
-describe('argent: chef et serveur refuses, caissier accepte', () => {
-  it.each(['chef', 'waiter'])('%s ne marque PAS une commande payee', async (poste) => {
-    member.poste = poste;
+const OVERRIDE_ID = '66666666-6666-4666-a666-666666666666';
+const NEEDS_OVERRIDE = 'traduit:overrideRequired';
+
+describe('argent: chef refuse, serveur mobile money seulement, caissier accepte', () => {
+  it('le chef ne marque PAS une commande payee', async () => {
+    member.poste = 'chef';
     const { actionMarkOrderPaid } = await import('@/app/actions/orders');
     const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, 'cash');
     expect(res.error).toBe('Permissions insuffisantes');
     expect(mockMarkPaid).not.toHaveBeenCalled();
   });
+
+  // Lot 3 (F.4) : le serveur ("Encaisser" borne) encaisse le mobile money
+  // declare seulement. Especes et carte refusees AVANT le service.
+  it.each(['cash', 'card'])('le serveur n encaisse PAS en %s', async (method) => {
+    member.poste = 'waiter';
+    const { actionMarkOrderPaid } = await import('@/app/actions/orders');
+    const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, method);
+    expect(res.error).toBe(MERCHANT_ONLY_MESSAGE);
+    expect(mockMarkPaid).not.toHaveBeenCalled();
+  });
+
+  it.each(['wave', 'orange_money', 'mtn_momo', 'free_money'])(
+    'temoin : le serveur encaisse en %s',
+    async (method) => {
+      member.poste = 'waiter';
+      const { actionMarkOrderPaid } = await import('@/app/actions/orders');
+      const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, method);
+      expect(res.success).toBe(true);
+      expect(mockMarkPaid).toHaveBeenCalled();
+    },
+  );
 
   it('le caissier marque une commande payee', async () => {
     member.poste = 'cashier';
@@ -173,12 +198,22 @@ describe('argent: chef et serveur refuses, caissier accepte', () => {
     expect(mockMarkPaid).toHaveBeenCalled();
   });
 
-  it.each(['chef', 'waiter'])('%s n inscrit PAS de tender', async (poste) => {
-    member.poste = poste;
+  it('le chef n inscrit PAS de tender', async () => {
+    member.poste = 'chef';
     const { actionRecordTender } = await import('@/app/actions/orders');
     const res = await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'cash');
     expect(res.error).toBe('Permissions insuffisantes');
     expect(mockRecordTender).not.toHaveBeenCalled();
+  });
+
+  it('le serveur n inscrit PAS de tender en especes, mais en Wave oui', async () => {
+    member.poste = 'waiter';
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    expect((await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'cash')).error).toBe(
+      MERCHANT_ONLY_MESSAGE,
+    );
+    expect(mockRecordTender).not.toHaveBeenCalled();
+    expect((await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'wave')).success).toBe(true);
   });
 
   it('le caissier inscrit un tender', async () => {
@@ -281,21 +316,39 @@ describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
     );
   });
 
-  it.each(['waiter', 'chef'])('%s n annule PAS une commande (note impayee)', async (poste) => {
-    member.poste = poste;
+  it('le chef n annule PAS une commande (pas de droit Annuler)', async () => {
+    member.poste = 'chef';
     const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
     const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
     expect(res.error).toBe('Permissions insuffisantes');
     expect(mockCancelOrder).not.toHaveBeenCalled();
   });
 
-  it('le caissier annule une commande', async () => {
-    member.poste = 'cashier';
+  // Lot 3 : "Annuler" borne (serveur, caissier) = code d'un responsable.
+  it.each(['waiter', 'cashier'])('%s sans code : validation demandee', async (poste) => {
+    member.poste = poste;
+    const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
+    const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
+    expect(res.error).toBe(NEEDS_OVERRIDE);
+    expect(mockCancelOrder).not.toHaveBeenCalled();
+  });
+
+  it.each(['waiter', 'cashier'])('%s avec un code : l autorisation va a la base', async (poste) => {
+    member.poste = poste;
+    mockCancelOrder.mockResolvedValue(true);
+    const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
+    const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled', OVERRIDE_ID);
+    expect(res.success).toBe(true);
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, OVERRIDE_ID);
+  });
+
+  it('temoin : le gerant annule sans code', async () => {
+    member.poste = 'manager';
     mockCancelOrder.mockResolvedValue(true);
     const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
     const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
     expect(res.success).toBe(true);
-    expect(mockCancelOrder).toHaveBeenCalled();
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
   });
 
   it('un acompte au registre refuse au caissier: message traduit, pas le texte brut', async () => {
@@ -304,7 +357,7 @@ describe('statut: avancer oui, annuler non, pour le serveur et le chef', () => {
       new ServiceError('texte brut', 'CONFLICT', { reason: 'cancel_needs_money_authority' }),
     );
     const { actionUpdateOrderStatus } = await import('@/app/actions/orders');
-    const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
+    const res = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled', OVERRIDE_ID);
     expect(res.error).toBe('traduit:cancelNeedsMoneyAuthority');
   });
 });
@@ -340,31 +393,98 @@ describe('lecture du reglement: voir les commandes suffit (ORDERS_VIEW)', () => 
 });
 
 /**
- * Autorite d'argent (MONEY_PERMISSIONS): rembourser, offrir, creer et solder
- * une ardoise exigent les QUATRE droits orders.pay, refund, cancel, discount
- * ensemble, comme la garde de la base. Meme requete, plusieurs membres, des
- * resultats differents: si la garde etait retiree (ou reduite a un seul droit),
- * le caissier et le caissier a un droit passeraient et ces tests echoueraient.
+ * Lot 3 : rembourser et offrir sont juges ACTE PAR ACTE. Entier : sans code.
+ * Borne (caissier) : avec le code d'un responsable, transmis au service.
+ * Aucun droit (serveur pour rembourser) : refuse, meme avec un code.
  */
-describe('autorite d argent: les quatre droits ensemble', () => {
+describe('lot 3 : rembourser et offrir, acte par acte', () => {
+  it('rembourser : le gerant sans code', async () => {
+    member.poste = 'manager';
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    expect((await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash')).success).toBe(true);
+    expect(mockRefund).toHaveBeenCalledWith(
+      ORDER_ID,
+      TENANT_ID,
+      expect.objectContaining({ overrideId: undefined }),
+    );
+  });
+
+  it('rembourser : le caissier sans code est renvoye vers la validation', async () => {
+    member.poste = 'cashier';
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    const res = await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash');
+    expect(res.error).toBe(NEEDS_OVERRIDE);
+    expect(mockRefund).not.toHaveBeenCalled();
+  });
+
+  it('rembourser : le caissier avec un code transmet l autorisation', async () => {
+    member.poste = 'cashier';
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    const res = await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash', undefined, OVERRIDE_ID);
+    expect(res.success).toBe(true);
+    expect(mockRefund).toHaveBeenCalledWith(
+      ORDER_ID,
+      TENANT_ID,
+      expect.objectContaining({ overrideId: OVERRIDE_ID }),
+    );
+  });
+
+  it('rembourser : le serveur est refuse meme avec un code (droit Non)', async () => {
+    member.poste = 'waiter';
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    const res = await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash', undefined, OVERRIDE_ID);
+    expect(res.error).toBe('Permissions insuffisantes');
+    expect(mockRefund).not.toHaveBeenCalled();
+  });
+
+  it('rembourser : "Rembourser" seul en entier suffit (plus les quatre droits)', async () => {
+    member.poste = 'cashier';
+    member.custom = { 'orders.refund': true };
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    expect((await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash')).success).toBe(true);
+  });
+
+  it('offrir : le caissier sans code est renvoye vers la validation', async () => {
+    member.poste = 'cashier';
+    const { actionCompOrder } = await import('@/app/actions/orders');
+    const res = await actionCompOrder(TENANT_ID, ORDER_ID, 'cadeau maison');
+    expect(res.error).toBe(NEEDS_OVERRIDE);
+    expect(mockComp).not.toHaveBeenCalled();
+  });
+
+  it('offrir : le serveur avec un code transmet l autorisation', async () => {
+    member.poste = 'waiter';
+    const { actionCompOrder } = await import('@/app/actions/orders');
+    const res = await actionCompOrder(TENANT_ID, ORDER_ID, 'cadeau maison', OVERRIDE_ID);
+    expect(res.success).toBe(true);
+    expect(mockComp).toHaveBeenCalledWith(
+      ORDER_ID,
+      TENANT_ID,
+      expect.objectContaining({ overrideId: OVERRIDE_ID }),
+    );
+  });
+
+  it('offrir : le chef est refuse (pas de droit Remise)', async () => {
+    member.poste = 'chef';
+    const { actionCompOrder } = await import('@/app/actions/orders');
+    const res = await actionCompOrder(TENANT_ID, ORDER_ID, 'cadeau maison', OVERRIDE_ID);
+    expect(res.error).toBe('Permissions insuffisantes');
+  });
+
+  it('offrir : le gerant sans code', async () => {
+    member.poste = 'manager';
+    const { actionCompOrder } = await import('@/app/actions/orders');
+    expect((await actionCompOrder(TENANT_ID, ORDER_ID, 'cadeau maison')).success).toBe(true);
+  });
+});
+
+/**
+ * Autorite d'argent (MONEY_PERMISSIONS), gardee pour les ARDOISES : creer et
+ * solder une ardoise exigent les QUATRE droits ensemble, comme la base.
+ */
+describe('autorite d argent: les quatre droits ensemble (ardoises)', () => {
   type Appel = () => Promise<{ error?: string; success?: boolean }>;
   const actions: Array<[string, Appel, () => unknown]> = [
-    [
-      'rembourser',
-      async () =>
-        (await import('@/app/actions/orders')).actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash'),
-      () => mockRefund,
-    ],
-    [
-      'offrir',
-      async () =>
-        (await import('@/app/actions/orders')).actionCompOrder(
-          TENANT_ID,
-          ORDER_ID,
-          'cadeau maison',
-        ),
-      () => mockComp,
-    ],
     [
       'creer une ardoise',
       async () =>

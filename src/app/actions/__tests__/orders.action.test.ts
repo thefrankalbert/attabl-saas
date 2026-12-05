@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { canAccessFeature } from '@/lib/plans/features';
-import { MONEY_PERMISSIONS } from '@/lib/admin-roles';
+import { DISCOUNT_REQ } from '@/lib/admin-roles';
 import * as Sentry from '@sentry/nextjs';
 
 // --- Mocks -----------------------------------------------------
@@ -68,8 +68,14 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 const TENANT_ID = '22222222-2222-4222-a222-222222222222';
 const ORDER_ID = '33333333-3333-4333-a333-333333333333';
 const KITCHEN_ID = '55555555-5555-4555-a555-555555555555';
-// Membre qui ecrit la table `orders` (orders.take): chemin d'avant.
-const TAKE_LEVELS = { 'orders.take': 'full' };
+// Membre qui ecrit la table `orders` (orders.take): chemin d'avant. Lot 3 :
+// il detient aussi "Annuler" et "Remise" en entier (annuler et offrir sans
+// code) ; les niveaux bornes sont couverts par money-gates.action.test.ts.
+const TAKE_LEVELS = {
+  'orders.take': 'full',
+  'orders.cancel': 'full',
+  'orders.discount': 'full',
+};
 
 const authedFrom = mockAuthedSupabase.from as unknown as (table: string) => {
   select: (cols: string) => unknown;
@@ -207,7 +213,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     const result = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
 
     expect(result.success).toBe(true);
-    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID);
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
     // Queued, not raced: nothing has run when the action returns. Two jobs:
     // the table release (audit caisse 2026-11-15) and the restock.
     expect(mockRestockOrder).not.toHaveBeenCalled();
@@ -251,7 +257,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     await runScheduled();
 
     expect(result.success).toBe(true);
-    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID);
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
     expect(mockRestockOrder).not.toHaveBeenCalled();
   });
 
@@ -262,7 +268,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     const result = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
 
     expect(result.success).toBe(true);
-    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID);
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
     expect(mockRestockOrder).not.toHaveBeenCalled();
   });
 
@@ -323,18 +329,18 @@ describe('actionCompOrder - manager gating + audit', () => {
     );
   });
 
-  it('is gated to MONEY_PERMISSIONS (NOT cashier/chef/waiter) and derives compedBy = adminUserId', async () => {
+  it('is gated to "Remise" (lot 3, at least limited) and needs no code at the full level', async () => {
     const { actionCompOrder } = await import('@/app/actions/orders');
     const result = await actionCompOrder(TENANT_ID, ORDER_ID, 'Geste commercial');
 
     expect(result.success).toBe(true);
     expect(result.paymentStatus).toBe('comp');
-    // Les QUATRE droits d'argent ensemble: ni le caissier ni le serveur ne
-    // les ont tous par defaut. Retirer cette garde fait echouer ce test.
-    expect(mockGetAuthUserForTenant).toHaveBeenCalledWith(TENANT_ID, MONEY_PERMISSIONS);
+    // Lot 3 (F.5) : offrir = une remise de 100 %. La garde est "Remise",
+    // au moins bornee ; l'auteur est derive de la session par la base.
+    expect(mockGetAuthUserForTenant).toHaveBeenCalledWith(TENANT_ID, DISCOUNT_REQ);
     expect(mockCompOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, {
       reason: 'Geste commercial',
-      compedBy: 'admin-9',
+      overrideId: undefined,
     });
     // A real comp transition is audited.
     expect(mockAuditLog).toHaveBeenCalledWith(
@@ -505,7 +511,7 @@ describe("actions de cuisine - fin d'essai", () => {
     const result = await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled');
 
     expect(result).toEqual({ success: true });
-    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID);
+    expect(mockCancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
     await runScheduled();
     expect(mockRestockOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'user-9');
   });

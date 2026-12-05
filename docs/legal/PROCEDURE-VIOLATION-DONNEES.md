@@ -112,6 +112,12 @@ Objet : Information importante sur la sécurité de vos données
 
 Une fois par an, simuler un incident (par exemple "clé `service_role` publiée") : chronométrer les étapes 1 à 5, remplir les modèles, noter l'écart dans ce fichier. Aucun exercice n'a encore été fait.
 
+| Date | Scénario | Temps étapes 1 à 5 | Écarts constatés | Corrections |
+| ---- | -------- | ------------------ | ---------------- | ----------- |
+|      |          |                    |                  |             |
+
+Les contacts des autorités (colonne "Contact" de la section 3) restent à obtenir par le propriétaire : ils ne sont pas déclarés faits ici.
+
 ## 8. Sources (consultées le 4 décembre 2026)
 
 - DLA Piper, Cameroun, notification de violation : https://www.dlapiperdataprotection.com/?c=CM&t=breach-notification

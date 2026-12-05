@@ -16,6 +16,7 @@ import {
   Invoice01Icon,
   MenuRestaurantIcon,
   Megaphone01Icon,
+  MoneySafeIcon,
   Package01Icon,
   PrinterIcon,
   QrCode01Icon,
@@ -129,6 +130,9 @@ export const ANALYSE: ShellNavItem[] = [
   },
   // Lot 2 : "Mes ventes" (`reports.own`), toutes les formules.
   { path: '/my-sales', groupId: 'analyse', icon: Wallet01Icon, labelKey: 'navMySales' },
+  // Lot 3 : la caisse (ouverture, comptage a l'aveugle, cloture) et le code de
+  // validation des responsables.
+  { path: '/cash-register', groupId: 'analyse', icon: MoneySafeIcon, labelKey: 'navCashRegister' },
 ];
 
 /**

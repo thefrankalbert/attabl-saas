@@ -296,6 +296,8 @@
     "cancelOrderDone": "Order cancelled",
     "cancelOrderFailed": "Could not cancel",
     "cancelNeedsMoneyAuthority": "A deposit is in the register. Only the owner or a manager can cancel this order.",
+    "overrideRequired": "This action needs a manager's approval: enter their code.",
+    "deleteNeedsCancelFull": "Your permissions do not allow deleting an order (Cancel in full is required).",
     "statusLabel": "Status",
     "printLabel": "Print",
     "printKitchenTicket": "Kitchen Ticket",
@@ -610,7 +612,7 @@
       "section3Intro": "Each use has a legal basis. Providing your account, venue and order data is necessary to use the service: without it, we cannot provide it. We do not use your data for advertising and we do not sell it.",
       "purposeContract": "Create your account, run the menu, orders and till, bill the subscription: performance of the contract (terms of use).",
       "purposeSecurity": "Protect accounts, detect abuse and fraud, limit login attempts, fix errors and measure performance: ATTABL's legitimate interest in keeping the service safe and working.",
-      "purposeSupport": "Answer your messages and help requests: legitimate interest in replying to you, or performance of the contract if you are a customer.",
+      "purposeSupport": "Answer your messages and help requests: ATTABL's legitimate interest in replying to you.",
       "purposeLegal": "Keep payments, invoices and accounting records: legal obligation.",
       "purposeConsent": "Browser push notifications, camera access in the Atfood app, sign-in with a Google account: your consent, which you can withdraw at any time (see section 6).",
       "purposeRestaurant": "For a restaurant's customers and team, the legal basis is the one chosen by the restaurant, which is responsible for that data. ATTABL only uses this data on its behalf.",
@@ -704,7 +706,7 @@
       "retentionBackups": "Database backups: encrypted, kept {days} days, then deleted. Data deleted from the database disappears from the backups at most {days} days later.",
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
       "section9Title": "9. Atfood mobile app",
-      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account (the name saved on your account). In the published version of the app, Sentry (a project reserved for Atfood, servers in the European Union in Germany) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
+      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, servers in the European Union in Germany) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
     },
     "features": {
@@ -3541,7 +3543,8 @@
     "newOrderShortcut": "Shortcut: G then P",
     "navServiceHall": "Floor and service",
     "planCardTrialDays": "Your trial ends in {count, plural, one {# day} other {# days}}.",
-    "planCardUpgradeCta": "Upgrade to Pro"
+    "planCardUpgradeCta": "Upgrade to Pro",
+    "navCashRegister": "Cash drawer"
   },
   "kitchen": {
     "title": "Kitchen (KDS)",
@@ -3777,7 +3780,10 @@
     "durationHours": "{count, plural, one {# hour} other {# hours}}",
     "durationDays": "{count, plural, one {# day} other {# days}}",
     "invitationExpired": "Invitation expired",
-    "limitBannerCta": "See plans"
+    "limitBannerCta": "See plans",
+    "clearValidationCode": "Clear validation code",
+    "validationCodeCleared": "Code cleared. They can set a new one.",
+    "validationCodeNone": "This person had no code."
   },
   "reports": {
     "advanced": {
@@ -4011,8 +4017,8 @@
       "billing_manage": "ATTABL subscription"
     },
     "limited": {
-      "code": "soon, with a manager's code",
-      "merchantQr": "soon, by merchant QR",
+      "code": "with a manager's code",
+      "merchantQr": "mobile money only",
       "invoices": "invoices only",
       "removed": "removed"
     },
@@ -4026,11 +4032,10 @@
       "settings": "Settings"
     },
     "ownerOnlyHint": "Only the restaurant owner sets rights.",
-    "comingSoon": "coming soon",
     "note": {
-      "orders_cancel": "For now, cancelling an unpaid order follows the Take payment right.",
-      "orders_discount": "Manages promo codes. At the till, applying a code follows the Take payment right.",
-      "orders_refund": "For now, refunding also needs Take payment, Cancel an order and Give a discount."
+      "orders_cancel": "At the limited level, cancelling needs a manager's code.",
+      "orders_discount": "At the limited level, offering an order or applying a coupon at the till needs a manager's code.",
+      "orders_refund": "At the limited level, refunding needs a manager's code."
     }
   },
   "coupons": {
@@ -5650,7 +5655,22 @@
     "more": "more",
     "showing": "{from}-{to} of {total}",
     "loadError": "Error loading audit log",
-    "retry": "Retry"
+    "retry": "Retry",
+    "validatedBy": "Approved by {name}",
+    "action_manager_override_granted": "Code accepted",
+    "action_manager_override_used": "Action approved",
+    "action_manager_code_failed": "Code refused",
+    "action_manager_code_locked": "Code locked",
+    "action_manager_code_set": "Code set",
+    "action_manager_code_cleared": "Code cleared",
+    "action_cash_session_opened": "Cash opened",
+    "action_cash_counted": "Cash counted",
+    "action_cash_recount_requested": "Recount asked",
+    "action_cash_session_closed": "Cash closed",
+    "action_cash_float_changed": "Cash float",
+    "entity_cash_session": "Cash register",
+    "entity_admin_user": "Member",
+    "entity_tenant": "Restaurant"
   },
   "invoices": {
     "title": "Invoice History",
@@ -6213,5 +6233,89 @@
     "byMethodTitle": "Collected by payment method",
     "nothingCollected": "Nothing collected over this period.",
     "paymentsCount": "{count, plural, one {# payment} other {# payments}}"
+  },
+  "managerCode": {
+    "title": "Manager approval",
+    "description": "To {act}, a manager on site types their code. It is valid for this action only, for 2 minutes.",
+    "act_cancel": "cancel this order",
+    "act_discount": "offer or apply this discount",
+    "act_refund": "refund this amount",
+    "approverLabel": "Who approves?",
+    "approverPlaceholder": "Choose the manager",
+    "loadingApprovers": "Loading managers...",
+    "noApprover": "No manager has a code yet. The manager creates it in Cash register.",
+    "codeLabel": "Their code (6 digits)",
+    "codeFormat": "The code has 6 digits.",
+    "chooseApprover": "Choose the manager.",
+    "validate": "Approve",
+    "close": "Close",
+    "offline": "A manager approval needs a connection. Try again when you are back online.",
+    "networkError": "The approval could not be sent. Check the connection.",
+    "refusal_code_faux": "Wrong code.",
+    "refusal_employe_bloque": "Too many tries. Try again in 15 minutes.",
+    "refusal_code_bloque": "This code is locked for 15 minutes after too many errors. Ask another manager.",
+    "refusal_code_absent": "This manager has no code yet."
+  },
+  "cashRegister": {
+    "title": "Cash drawer",
+    "loading": "Loading...",
+    "loadError": "The cash register cannot be shown. Reload the page.",
+    "myCashTitle": "My cash drawer",
+    "myCashDesc": "Open the drawer in the morning, count it at night. You do not see the expected amount: count what is really there.",
+    "myCashDescManager": "Open the drawer in the morning, count it at night. The expected amount and the difference are in the closing panel, after the count.",
+    "defaultFloat": "Opening float: {amount}",
+    "todayFloatLabel": "Today's float (leave empty for the usual float)",
+    "todayFloatPlaceholder": "Amount",
+    "openButton": "Open the drawer",
+    "opened": "Drawer opened.",
+    "openError": "The drawer could not be opened",
+    "openedBy": "Opened by {name} at {time}",
+    "openingFloat": "Starting float: {amount}",
+    "countLabel": "What you count in the drawer",
+    "countPlaceholder": "Counted amount",
+    "countHelp": "One count only. To count again, ask the manager.",
+    "countButton": "Send my count",
+    "countSent": "Count sent. The manager closes the drawer.",
+    "countError": "The count was not sent",
+    "countOffline": "No network: the count waits for the connection.",
+    "countPending": "{count} sale(s) are still waiting for the network. Count once they are sent, or they would land in tomorrow's drawer.",
+    "alreadyCounted": "Count sent. The manager closes the drawer or asks for a recount.",
+    "managerTitle": "Closing (manager)",
+    "managerDesc": "The variance compares the count with the float plus cash taken, minus cash refunds.",
+    "mobileMoneyReminder": "Every day, compare mobile money payments with your merchant account statement. ATTABL records the declared method, not the money arriving.",
+    "expected": "Expected",
+    "counted": "Counted",
+    "variance": "Variance",
+    "notCountedYet": "not yet",
+    "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). They are not in the expected amount.",
+    "recountLabel": "Ask for a recount",
+    "recountPlaceholder": "Why? (e.g. notes miscounted)",
+    "recountButton": "Ask for a recount",
+    "recountRequested": "Recount requested.",
+    "closeAmountLabel": "Not counted yet: type what you count",
+    "closeNoteLabel": "Closing note (optional)",
+    "closeButton": "Close the drawer",
+    "closed": "Drawer closed.",
+    "actionError": "The action did not go through",
+    "defaultFloatLabel": "Usual opening float",
+    "defaultFloatSave": "Save the float",
+    "defaultFloatSaved": "Opening float saved.",
+    "historyTitle": "Recent drawers",
+    "historyEmpty": "No drawer yet.",
+    "historyPeople": "Opened by {opened}, counted by {counted}, closed by {closed}",
+    "status_open": "open",
+    "status_counted": "counted",
+    "status_closed": "closed",
+    "codeTitle": "My approval code",
+    "codeDefined": "Your code is saved. You can change it here.",
+    "codeUndefined": "Choose 6 digits. You type them on a staff member's device to approve a cancellation, an offered order, a refund or a coupon.",
+    "codeNew": "New code",
+    "codeConfirm": "Type the code again",
+    "codeHelp": "Avoid 123456 or 111111: they are refused. Never share it.",
+    "codeMismatch": "The two codes do not match.",
+    "codeSave": "Save my code",
+    "codeChange": "Change my code",
+    "codeSaved": "Code saved.",
+    "codeError": "The code was not saved"
   }
 }

@@ -1,6 +1,15 @@
 'use client';
 
-import { UserX, MoreVertical, Check, X, Activity, Pencil, ShieldCheck } from 'lucide-react';
+import {
+  UserX,
+  MoreVertical,
+  Check,
+  X,
+  Activity,
+  Pencil,
+  ShieldCheck,
+  KeyRound,
+} from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +39,8 @@ interface UsersTableProps {
   onDeleteUser: (userId: string) => Promise<void>;
   onEditUser?: (user: AdminUser) => void;
   onEditPermissions?: (user: AdminUser) => void;
+  /** Lot 3 : le proprietaire efface le code de validation d'un membre. */
+  onClearCode?: (user: AdminUser) => void;
 }
 
 // --- Component ---------------------------------------------
@@ -43,6 +54,7 @@ export default function UsersTable({
   onDeleteUser,
   onEditUser,
   onEditPermissions,
+  onClearCode,
 }: UsersTableProps) {
   const t = useTranslations('users');
   const tc = useTranslations('common');
@@ -163,6 +175,12 @@ export default function UsersTable({
                         <DropdownMenuItem onClick={() => onEditPermissions(user)}>
                           <ShieldCheck className="w-4 h-4 mr-2" />
                           {t('editPermissions')}
+                        </DropdownMenuItem>
+                      )}
+                      {onClearCode && (
+                        <DropdownMenuItem onClick={() => onClearCode(user)}>
+                          <KeyRound className="w-4 h-4 mr-2" />
+                          {t('clearValidationCode')}
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem onClick={() => onToggleStatus(user)}>
