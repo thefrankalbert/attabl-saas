@@ -104,11 +104,7 @@ export function CancelOrderButton({ order, onCancelled }: CancelOrderButtonProps
             disabled={loading}
             className="w-full justify-start h-8 text-xs text-[var(--destructive)]"
           >
-            <HugeiconsIcon
-              icon={CancelCircleIcon}
-              strokeWidth={1.5}
-              className="w-3.5 h-3.5 mr-1.5"
-            />{' '}
+            <HugeiconsIcon size={14} icon={CancelCircleIcon} strokeWidth={1.5} />
             {t('cancelOrderButton')}
           </Button>
         </AlertDialogTrigger>
@@ -129,9 +125,10 @@ export function CancelOrderButton({ order, onCancelled }: CancelOrderButtonProps
             >
               {loading && (
                 <HugeiconsIcon
+                  size={14}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-3.5 h-3.5 mr-1.5 animate-spin"
+                  className="animate-spin motion-reduce:animate-none"
                 />
               )}
               {t('cancelOrderButton')}
