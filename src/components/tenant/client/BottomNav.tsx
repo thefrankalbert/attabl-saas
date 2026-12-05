@@ -106,6 +106,7 @@ export function ClientBottomNav({ slug }: { slug: string }) {
               className="relative flex flex-col items-center justify-center gap-0.5 overflow-hidden transition-opacity [-webkit-tap-highlight-color:transparent] group-data-[platform=ios]/app:active:opacity-60"
               aria-current={active ? 'page' : undefined}
               data-active={active}
+              data-nav-dir="tab"
             >
               <span
                 className={`relative flex items-center justify-center rounded-full group-data-[platform=android]/app:h-8 group-data-[platform=android]/app:w-16 ${

@@ -17,7 +17,8 @@ import { OrderingPausedNotice } from '@/components/tenant/client/OrderingPausedN
 import { StorefrontUnavailable } from '@/components/tenant/StorefrontUnavailable';
 import { AnnouncementBanner } from '@/components/tenant/AnnouncementBanner';
 import { AppShellProvider } from '@/components/tenant/app-shell/AppShellProvider';
-import { PageTransition } from '@/components/tenant/app-shell/PageTransition';
+import { AppMain } from '@/components/tenant/app-shell/AppMain';
+import '@/styles/storefront-transitions.css';
 import { InstallSheet } from '@/components/shared/InstallPrompt';
 import { detectPlatform } from '@/lib/platform';
 import type { Viewport } from 'next';
@@ -157,12 +158,7 @@ export default async function StorefrontLayout({
                   <StorefrontOfflineIndicator />
                   <OrderingPausedNotice />
                   {tenantId && <AnnouncementBanner tenantId={tenantId} />}
-                  <main
-                    id="main-content"
-                    className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
-                  >
-                    <PageTransition>{children}</PageTransition>
-                  </main>
+                  <AppMain>{children}</AppMain>
                   <ClientFloatingCart slug={site} />
                   <ClientBottomNav slug={site} />
                   <InstallSheet tenantName={tenant.name} slug={site} />

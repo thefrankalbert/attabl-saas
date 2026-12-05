@@ -12,6 +12,7 @@ import {
 import { usePathname, useRouter } from 'next/navigation';
 import { createLayerStack } from '@/lib/layer-stack';
 import { layerEntryState, parseLayer } from '@/lib/nav-depth';
+import { isNavDirection, navDirection } from '@/lib/nav-direction';
 import { detectClientPlatform, isStandalone, type Platform } from '@/lib/platform';
 import { AppShellContext, type AppShellValue } from './app-shell-context';
 import { cn } from '@/lib/utils';
@@ -63,6 +64,28 @@ export function AppShellProvider({
     return () => window.removeEventListener('popstate', onPopState);
   }, [stack]);
 
+  // Sens des transitions d'ecran (AppMain): un toucher sur un lien ou un bouton
+  // annonce un ecran pousse, sauf sens explicite (`data-nav-dir`, ex. onglets).
+  // Retour systeme: glissement arriere sur Android et ordinateur ; sur iOS,
+  // Safari anime deja son propre geste retour, donc rien en plus.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target instanceof Element)) return;
+      const el = e.target.closest('a[href],button,[role="button"]');
+      if (!el) return;
+      const explicit = el.closest('[data-nav-dir]')?.getAttribute('data-nav-dir');
+      if (isNavDirection(explicit)) navDirection.mark(explicit, true);
+      else navDirection.mark('forward');
+    };
+    const onPop = () => navDirection.markFromPopstate(platform === 'ios' ? 'none' : 'back');
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('popstate', onPop);
+    };
+  }, [platform]);
+
   const { canGoBack, markReplace } = useNavigationMemory(pathname);
 
   const value = useMemo<AppShellValue>(
@@ -71,6 +94,7 @@ export function AppShellProvider({
       standalone,
       stack,
       closeAndNavigate: (layerId, href) => {
+        navDirection.mark('forward', true);
         if (stack.closeAndNavigate(layerId) === 'replace') {
           markReplace();
           router.replace(href);
@@ -78,6 +102,7 @@ export function AppShellProvider({
         return true;
       },
       goBack: (fallbackHref) => {
+        navDirection.mark('back', true);
         if (canGoBack()) router.back();
         else {
           markReplace();
