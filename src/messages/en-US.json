@@ -3150,6 +3150,7 @@
     "tabSecurity": "Security",
     "tabContact": "Contact",
     "tabReminders": "Reminders",
+    "tabsMenuLabel": "Settings section",
     "reminders": {
       "intro": "A reminder goes out only when something is still left to do, and only to the person who can act. It disappears as soon as it is handled. Anyone can also mute a reminder for themselves, from their bell.",
       "after": "After",

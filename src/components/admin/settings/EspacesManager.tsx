@@ -193,7 +193,9 @@ export function EspacesManager({
             <TableHeader>
               <TableRow>
                 <TableHead className={HEAD_CLS}>{t('colName')}</TableHead>
-                <TableHead className={HEAD_CLS}>{t('colTables')}</TableHead>
+                <TableHead className={cn(HEAD_CLS, 'hidden sm:table-cell')}>
+                  {t('colTables')}
+                </TableHead>
                 <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
                 <TableHead className={HEAD_CLS}>
                   <span className="sr-only">{t('colActions')}</span>
@@ -206,7 +208,7 @@ export function EspacesManager({
                   <TableCell className={`${CELL_CLS} font-medium text-app-text`}>
                     {e.name}
                   </TableCell>
-                  <TableCell className={`${CELL_CLS} tabular-nums`}>
+                  <TableCell className={cn(CELL_CLS, 'hidden tabular-nums sm:table-cell')}>
                     {t('tablesCount', { count: e.tableCount })}
                   </TableCell>
                   <TableCell className={CELL_CLS}>
@@ -224,6 +226,7 @@ export function EspacesManager({
                         type="button"
                         variant="outline"
                         size="sm"
+                        aria-label={t('rename')}
                         onClick={() => {
                           setRenameId(e.id);
                           setRenameName(e.name);
@@ -231,24 +234,31 @@ export function EspacesManager({
                         disabled={isPending}
                       >
                         <HugeiconsIcon icon={PencilEdit01Icon} strokeWidth={1.5} size={16} />
-                        {t('rename')}
+                        <span className="hidden sm:inline">{t('rename')}</span>
                       </Button>
                       {e.is_active ? (
                         activeEspaces.length < 2 ? (
-                          <Button type="button" variant="ghost" size="sm" disabled>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled
+                            aria-label={t('required')}
+                          >
                             <HugeiconsIcon icon={LockIcon} strokeWidth={1.5} size={16} />
-                            {t('required')}
+                            <span className="hidden sm:inline">{t('required')}</span>
                           </Button>
                         ) : (
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
+                            aria-label={t('deactivate')}
                             onClick={() => handleDeactivate(e.id)}
                             disabled={isPending}
                           >
                             <HugeiconsIcon icon={PowerIcon} strokeWidth={1.5} size={16} />
-                            {t('deactivate')}
+                            <span className="hidden sm:inline">{t('deactivate')}</span>
                           </Button>
                         )
                       ) : (
@@ -256,12 +266,13 @@ export function EspacesManager({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label={t('reactivate')}
                           onClick={() => handleReactivate(e.id)}
                           disabled={isPending || atLimit}
                           title={atLimit ? t('reactivateLimit') : undefined}
                         >
                           <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} size={16} />
-                          {t('reactivate')}
+                          <span className="hidden sm:inline">{t('reactivate')}</span>
                         </Button>
                       )}
                     </div>
