@@ -55,7 +55,7 @@ export function IdentitySection({
   const t = useTranslations('onboarding');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 [@media(min-height:820px)]:space-y-6">
       {/* Name */}
       <div>
         <Label
@@ -89,7 +89,7 @@ export function IdentitySection({
                 type="button"
                 variant="ghost"
                 onClick={() => updateData({ establishmentType: type.id })}
-                className={`group h-auto justify-start gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-150 ${
+                className={`group h-auto min-w-0 justify-start gap-2.5 whitespace-normal rounded-lg px-3 py-2 text-left transition-all duration-150 [@media(min-height:820px)]:py-2.5 ${
                   isSelected
                     ? 'bg-app-hover shadow-sm ring-1 ring-accent hover:bg-app-hover'
                     : 'border border-app-border bg-app-elevated hover:border-app-border-hover hover:bg-app-hover'
@@ -105,7 +105,7 @@ export function IdentitySection({
                   />
                 </span>
                 <span
-                  className={`text-sm font-medium ${
+                  className={`min-w-0 break-words text-sm font-medium ${
                     isSelected ? 'text-app-text' : 'text-app-text-secondary'
                   }`}
                 >

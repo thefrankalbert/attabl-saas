@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   tenantRow: { data: null as unknown, error: null as unknown },
   postes: { data: [] as unknown[], error: null as unknown },
   warn: vi.fn(),
+  erreurLecture: null as null | 'admin_users' | 'orders',
   postesActeur: ['owner'] as string[],
 }));
 
@@ -53,11 +54,13 @@ function builder(table: string, cols = '') {
   b.maybeSingle = () => b;
   b.then = (resolve: (v: unknown) => unknown) =>
     resolve(
-      table === 'tenants' && cols.includes('taille_equipe')
-        ? state.tenantRow
-        : table === 'poste_permissions'
-          ? state.postes
-          : { data: [], count: 0, error: null },
+      state.erreurLecture === table && cols === 'id'
+        ? { data: null, error: { message: 'lecture refusee' } }
+        : table === 'tenants' && cols.includes('taille_equipe')
+          ? state.tenantRow
+          : table === 'poste_permissions'
+            ? state.postes
+            : { data: [], count: 0, error: null },
     );
   return b;
 }
@@ -96,6 +99,7 @@ async function props() {
 
 beforeEach(() => {
   state.warn.mockClear();
+  state.erreurLecture = null;
   state.postes = { data: [], error: null };
   state.postesActeur = ['owner'];
   state.tenantRow = {
@@ -163,5 +167,37 @@ describe('Tableau de bord - premiers pas (lot 4 B)', () => {
     const p = await props();
     expect(p.firstStepsTeamPostes).not.toContain('cook');
     expect(p.firstStepsTeamPostes).toContain('waiter');
+  });
+
+  it('lecture des membres en erreur : le bloc disparait et l erreur est journalisee', async () => {
+    state.erreurLecture = 'admin_users';
+    const p = await props();
+    expect(p.firstSteps).toBeUndefined();
+    expect(state.warn).toHaveBeenCalledWith(
+      'Admin dashboard: lecture des membres impossible',
+      expect.objectContaining({ tenantId: 't1', error: 'lecture refusee' }),
+    );
+  });
+
+  it('lecture des commandes payees en erreur : le bloc disparait et l erreur est journalisee', async () => {
+    state.erreurLecture = 'orders';
+    const p = await props();
+    expect(p.firstSteps).toBeUndefined();
+    expect(state.warn).toHaveBeenCalledWith(
+      'Admin dashboard: lecture des commandes payees impossible',
+      expect.objectContaining({ tenantId: 't1', error: 'lecture refusee' }),
+    );
+  });
+
+  it('temoin negatif : sans erreur, ni membres ni commandes ne sont journalises', async () => {
+    await props();
+    expect(state.warn).not.toHaveBeenCalledWith(
+      'Admin dashboard: lecture des membres impossible',
+      expect.anything(),
+    );
+    expect(state.warn).not.toHaveBeenCalledWith(
+      'Admin dashboard: lecture des commandes payees impossible',
+      expect.anything(),
+    );
   });
 });

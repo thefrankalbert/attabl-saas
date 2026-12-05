@@ -17,7 +17,7 @@ export const ONBOARDING_ESTABLISHMENT_TYPES = [
 export type OnboardingEstablishmentType = (typeof ONBOARDING_ESTABLISHMENT_TYPES)[number];
 
 /** Types qui n'ont aucun detail propre (ni option specifique, ni compteur). */
-export const TYPES_SANS_DETAILS = ['street', 'bakery', 'dark_kitchen'] as const;
+const TYPES_SANS_DETAILS = ['street', 'bakery', 'dark_kitchen'] as const;
 
 export function isTypeSansDetails(type: string | null | undefined): boolean {
   return (TYPES_SANS_DETAILS as readonly string[]).includes(type ?? '');
@@ -41,7 +41,7 @@ export const ESTABLISHMENT_TYPE_LABEL_KEY: Record<OnboardingEstablishmentType, s
  * garde pour qu'un etablissement existant enregistre ses reglages sans changer
  * de type.
  */
-export const LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY = {
+const LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY = {
   retail: 'typeRetail',
   boutique: 'typeBoutique',
   pharmacy: 'typePharmacy',

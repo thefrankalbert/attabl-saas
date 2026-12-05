@@ -3766,6 +3766,7 @@
     "roleSales": "Vente",
     "roleProduction": "Fabrication",
     "noUsers": "Aucun utilisateur",
+    "emptyState": "Personne ici pour l'instant. Invitez votre premier membre.",
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet utilisateur ?",
     "userAdded": "Utilisateur ajouté",
     "userUpdated": "Utilisateur mis à jour",

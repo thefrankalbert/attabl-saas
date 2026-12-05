@@ -412,6 +412,18 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
               .eq('tenant_id', tenant.id)
           : Promise.resolve({ data: [], error: null }),
       ]);
+      if (teamRes.error) {
+        logger.warn('Admin dashboard: lecture des membres impossible', {
+          tenantId: tenant.id,
+          error: teamRes.error.message,
+        });
+      }
+      if (paidRes.error) {
+        logger.warn('Admin dashboard: lecture des commandes payees impossible', {
+          tenantId: tenant.id,
+          error: paidRes.error.message,
+        });
+      }
       if (profilRes.error) {
         logger.warn('Admin dashboard: profil du restaurant illisible', {
           tenantId: tenant.id,
