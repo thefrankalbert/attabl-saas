@@ -717,7 +717,7 @@
       "retentionAccounting": "Paiements, factures et événements de paiement : jamais effacés avant la fin de la durée légale de conservation des pièces comptables.",
       "retentionBackups": "Sauvegardes de la base : chiffrées, conservées {days} jours puis effacées. Une donnée supprimée de la base disparaît des sauvegardes au plus tard {days} jours après.",
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
-      "retentionBeta": "Retours envoyés par le formulaire de la beta (prénom, activité, appareil, message) : conservés pendant la durée de la beta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert seulement à vous répondre sur ce retour et il est effacé dès que le retour est traité ou écarté. Vous pouvez demander la suppression de votre retour à tout moment.",
+      "retentionBeta": "Retours envoyés par le formulaire de la beta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la beta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert seulement à vous répondre sur ce retour et il est effacé dès que le retour est traité ou écarté. Vous pouvez demander la suppression de votre retour à tout moment.",
       "section9Title": "9. Application mobile Atfood",
       "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, optionnel, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
@@ -2265,45 +2265,73 @@
         "title": "Retours de la beta",
         "subtitle": "Ce que disent les testeurs",
         "back": "Console plateforme",
-        "countNew": "Nouveaux",
-        "countInProgress": "En cours",
-        "countTotal": "Total",
+        "tabs": {
+          "experiences": "Expériences",
+          "ideas": "Idées"
+        },
+        "newInTab": "{count} nouveaux",
+        "stats": {
+          "average": "Note moyenne",
+          "noAverage": "Aucune note",
+          "experiences": "Retours d'expérience",
+          "blocked": "Avec blocage",
+          "new": "Nouveaux"
+        },
         "searchPlaceholder": "Chercher un prénom, un écran, un mot",
-        "filterKind": "Type de retour",
-        "filterSeverity": "Gravité",
+        "filterNote": "Note",
+        "filterBlocage": "Blocage",
         "filterStatus": "Statut",
+        "filterImportance": "Importance",
         "all": "Tous",
         "allOption": "{label} : {value}",
+        "noteOption": "{note} sur 5",
+        "noteAria": "Note {note} sur 5",
+        "blocageNone": "Aucun",
         "open": "Ouvrir",
         "openFor": "Ouvrir le retour de {name}",
-        "colActions": "Actions",
         "results": "{count} sur {total} retours",
-        "empty": "Aucun retour pour l'instant. Les premiers arriveront dès que les testeurs auront rempli le formulaire.",
+        "emptyExperiences": "Aucun retour d'expérience pour l'instant. Les premiers arriveront quand les testeurs auront terminé leur essai.",
+        "emptyIdeas": "Aucune idée pour l'instant. Les testeurs peuvent en proposer depuis la page des retours.",
         "emptyFiltered": "Aucun retour ne correspond à ces filtres.",
         "loadFailed": "Impossible de charger les retours. Rechargez la page.",
+        "colActions": "Actions",
         "colDate": "Date",
         "colName": "Prénom",
-        "colKind": "Type",
-        "colSeverity": "Gravité",
+        "colNote": "Note",
+        "colFunctions": "Fonctions testées",
+        "colBlocage": "Blocage",
         "colScreen": "Écran",
         "colDevice": "Appareil",
         "colStatus": "Statut",
-        "kinds": {
-          "bug": "Bug",
-          "difficulte": "Difficulté",
-          "idee": "Idée",
-          "question": "Question"
-        },
+        "colTitle": "Idée",
+        "colImportance": "Importance",
+        "noFunctions": "Aucune",
+        "moreFunctions": "+{count}",
         "severities": {
           "bloquant": "Bloquant",
           "genant": "Gênant",
           "mineur": "Mineur"
+        },
+        "importances": {
+          "indispensable": "Indispensable",
+          "utile": "Utile",
+          "bonus": "Un plus"
         },
         "statuses": {
           "nouveau": "Nouveau",
           "en_cours": "En cours",
           "traite": "Traité",
           "ecarte": "Écarté"
+        },
+        "functions": {
+          "menu_qr": "Menu QR",
+          "commandes": "Commandes",
+          "caisse": "Caisse",
+          "cuisine": "Cuisine",
+          "stock": "Stock",
+          "rapports": "Rapports",
+          "equipe": "Équipe",
+          "reglages": "Réglages"
         },
         "devices": {
           "iphone": "iPhone",
@@ -2319,9 +2347,13 @@
           "autre": "Autre"
         },
         "detailTitle": "Retour de {name}",
-        "detailDescription": "Détail du retour",
+        "detailExperience": "Retour d'expérience",
+        "detailIdea": "Idée de fonctionnalité",
         "business": "Activité",
-        "message": "Message",
+        "whatPleased": "Ce qui a plu",
+        "whatStuck": "Ce qui a coincé",
+        "ideaDescription": "Description de l'idée",
+        "noText": "Rien de noté",
         "noScreen": "Non précisé",
         "contact": "Contact WhatsApp",
         "noContact": "N'a pas demandé à être recontacté",
@@ -2332,8 +2364,7 @@
         "notePlaceholder": "Ce qu'on a décidé, ce qu'on a corrigé",
         "save": "Enregistrer",
         "saving": "Enregistrement",
-        "saved": "Retour mis à jour.",
-        "error": "Mise à jour impossible"
+        "saved": "Retour mis à jour."
       },
       "betaFeedbackLink": "Retours de la beta"
     },
@@ -6666,8 +6697,93 @@
   },
   "betaFeedback": {
     "eyebrow": "Beta Attabl",
-    "title": "Votre avis fait avancer Attabl",
-    "subtitle": "Un bug, une difficulté, une idée ? Dites-le ici. Ça prend 2 minutes, et on lit tout.",
+    "title": "Vous avez testé Attabl.",
+    "titleCta": "Racontez-nous.",
+    "subtitle": "Votre essai touche à sa fin ? Dites-nous ce qui a marché, ce qui a coincé, ce qui manque. On lit tout, et ça change vraiment ce qu'on construit.",
+    "tabs": {
+      "experience": "Mon expérience",
+      "idea": "Proposer une fonctionnalité"
+    },
+    "progress": "Étape {current} sur {total}",
+    "back": "Retour",
+    "next": "Continuer",
+    "noteHint": "Touchez le visage qui vous ressemble",
+    "noteAria": "{note} sur 5 : {word}",
+    "notes": {
+      "1": "Décevant",
+      "2": "Moyen",
+      "3": "Correct",
+      "4": "Bien",
+      "5": "Excellent"
+    },
+    "functions": {
+      "menu_qr": "Menu QR",
+      "commandes": "Commandes",
+      "caisse": "Caisse",
+      "cuisine": "Cuisine",
+      "stock": "Stock",
+      "rapports": "Rapports",
+      "equipe": "Équipe",
+      "reglages": "Réglages"
+    },
+    "steps": {
+      "note": {
+        "title": "Comment s'est passé votre essai ?",
+        "hint": "Une note globale, sans réfléchir trop longtemps."
+      },
+      "fonctions": {
+        "title": "Qu'avez-vous testé ?",
+        "hint": "Cochez tout ce que vous avez ouvert. Vous pouvez continuer sans rien cocher."
+      },
+      "plait": {
+        "title": "Qu'est-ce qui vous a plu ?",
+        "hint": "Facultatif. Dites-nous ce qui vous a fait gagner du temps ou ce que vous avez aimé.",
+        "placeholder": "Ce que vous avez aimé, avec vos mots.",
+        "suggestionsLabel": "Pour démarrer, touchez une phrase :",
+        "suggestions": {
+          "simple": "C'est simple à prendre en main.",
+          "qr": "Le menu QR est beau et clair.",
+          "caisse": "La caisse est rapide.",
+          "rapports": "Les rapports sont faciles à lire."
+        }
+      },
+      "coince": {
+        "title": "Qu'est-ce qui a coincé ?",
+        "hint": "Facultatif. Un bouton introuvable, un message confus, un truc qui ne marche pas.",
+        "placeholder": "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé."
+      },
+      "appareil": {
+        "title": "Sur quel appareil avez-vous testé ?",
+        "hint": "Celui que vous avez le plus utilisé."
+      },
+      "vous": {
+        "title": "Et vous, c'est qui ?",
+        "hint": "Pour savoir à qui dire merci, et pouvoir vous répondre."
+      }
+    },
+    "blocage": {
+      "question": "Avez-vous été bloqué ?",
+      "options": {
+        "non": "Non",
+        "mineur": "Un peu gênant",
+        "genant": "Gênant",
+        "bloquant": "Bloquant"
+      },
+      "hints": {
+        "non": "Tout a marché",
+        "mineur": "Un détail",
+        "genant": "Je contourne",
+        "bloquant": "Je ne pouvais plus avancer"
+      },
+      "screen": "Sur quel écran ?",
+      "screenPlaceholder": "Ex. Caisse, Menu client"
+    },
+    "devices": {
+      "iphone": "iPhone",
+      "android": "Android",
+      "ordinateur": "Ordinateur",
+      "tablette": "Tablette"
+    },
     "firstName": "Comment vous appelez-vous ?",
     "firstNamePlaceholder": "Votre prénom",
     "business": "Vous tenez quoi ?",
@@ -6679,45 +6795,30 @@
       "boulangerie": "Boulangerie",
       "autre": "Autre"
     },
-    "device": "Sur quel appareil avez-vous testé ?",
-    "devices": {
-      "iphone": "iPhone",
-      "android": "Android",
-      "ordinateur": "Ordinateur",
-      "tablette": "Tablette"
-    },
-    "kind": "Qu'est-ce qui se passe ?",
-    "kinds": {
-      "bug": "Un bug",
-      "difficulte": "Une difficulté",
-      "idee": "Une idée",
-      "question": "Une question"
-    },
-    "kindHints": {
-      "bug": "Ça ne marche pas",
-      "difficulte": "Je n'y arrive pas",
-      "idee": "Il manque quelque chose",
-      "question": "Je ne comprends pas"
-    },
-    "screen": "Sur quel écran ? (facultatif)",
-    "screenPlaceholder": "Ex. Caisse, Menu client",
-    "description": "Racontez-nous",
-    "descriptionPlaceholder": "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé.",
-    "severity": "À quel point ça vous gêne ?",
-    "severities": {
-      "bloquant": "Bloquant",
-      "genant": "Gênant",
-      "mineur": "Mineur"
-    },
-    "severityHints": {
-      "bloquant": "Je ne peux plus avancer",
-      "genant": "Je contourne",
-      "mineur": "Un détail"
-    },
     "recontact": "On peut vous recontacter sur WhatsApp",
     "whatsapp": "Votre numéro WhatsApp (facultatif)",
     "whatsappPlaceholder": "+226 70 00 00 00",
     "whatsappInfo": "On utilise ce numéro seulement pour vous répondre sur ce retour. Il est effacé une fois le retour traité. <privacy>Confidentialité</privacy>",
+    "idea": {
+      "title": "Une idée pour Attabl ?",
+      "hint": "Ce qui vous manque au quotidien. Plus c'est concret, mieux on comprend.",
+      "titleLabel": "Votre idée en une phrase",
+      "titlePlaceholder": "Ex. Imprimer les tickets de cuisine en deux langues",
+      "descriptionLabel": "Racontez-nous",
+      "descriptionPlaceholder": "Dans quelle situation vous en avez besoin, et comment vous vous débrouillez aujourd'hui.",
+      "importanceLabel": "À quel point ça vous aiderait ?",
+      "importances": {
+        "indispensable": "Indispensable",
+        "utile": "Utile",
+        "bonus": "Un plus"
+      },
+      "importanceHints": {
+        "indispensable": "Sans ça, je bloque",
+        "utile": "Ça me ferait gagner du temps",
+        "bonus": "Agréable à avoir"
+      },
+      "submit": "Envoyer mon idée"
+    },
     "submit": "Envoyer mon retour",
     "submitting": "Envoi en cours",
     "note": "Pas de compte à créer. Votre retour arrive directement à l'équipe.",
@@ -6727,8 +6828,31 @@
       "failed": "Votre retour n'est pas parti. Réessayez dans un instant.",
       "network": "Pas de réseau. Vérifiez votre connexion et réessayez."
     },
-    "thanksTitle": "Merci, c'est reçu.",
-    "thanksText": "On lit tout, vraiment. Chaque retour nous aide à corriger plus vite.",
-    "another": "Envoyer un autre retour"
+    "thanks": {
+      "title": "Merci {name}, c'est reçu.",
+      "text": "Votre avis compte. Il arrive directement à l'équipe, qui le lit en entier.",
+      "recapTitle": "Ce que vous nous avez dit",
+      "recapNote": "Votre note : {note} sur 5 ({word})",
+      "recapFunctions": "Testé : {list}",
+      "recapIdea": "Votre idée : {title}",
+      "nextTitle": "Ce qui se passe maintenant",
+      "next": {
+        "read": {
+          "title": "On lit chaque retour",
+          "text": "Un par un, sans filtre."
+        },
+        "build": {
+          "title": "On corrige et on construit",
+          "text": "Ce que vous racontez décide de ce qu'on fait en premier."
+        },
+        "tell": {
+          "title": "On vous tient au courant",
+          "text": "Les nouveautés arrivent dans le groupe WhatsApp de la beta."
+        }
+      },
+      "proposeIdea": "Proposer une fonctionnalité",
+      "tellExperience": "Raconter mon expérience",
+      "another": "Raconter autre chose"
+    }
   }
 }

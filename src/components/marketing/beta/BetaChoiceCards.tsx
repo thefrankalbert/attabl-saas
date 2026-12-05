@@ -1,49 +1,58 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { IconSvgElement } from '@hugeicons/react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { BetaIconTile } from './BetaIconTile';
 
-export interface ChoiceOption<T extends string> {
+interface ChoiceOption<T extends string> {
   value: T;
   label: string;
   hint?: string;
-  icon?: ReactNode;
+  icon: IconSvgElement;
 }
 
 interface BetaChoiceCardsProps<T extends string> {
   name: string;
-  /** Nom accessible du groupe (le libelle visible n'etiquette pas un radiogroup). */
-  ariaLabel: string;
+  /** Id de l'element qui nomme le groupe (la question posee a l'ecran). */
+  labelledBy: string;
   value: T | undefined;
   onChange: (value: T) => void;
   options: ChoiceOption<T>[];
-  /** Colonnes de la grille, toujours 2 ou 3 : 1 colonne gaspille la hauteur sur mobile. */
-  columns: 2 | 3;
-  disabled?: boolean;
+  /** Classes de la grille (colonnes), a choisir selon le nombre d'options. */
+  className?: string;
+  /** Posees par FormControl (shadcn) : lient le message d'erreur au groupe. */
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
 }
 
 /**
- * Choix en cartes tactiles (RadioGroup shadcn). Le rond du radio est masque :
- * la carte entiere est l'etiquette, la bordure marque la selection.
+ * Choix en cartes tactiles (RadioGroup shadcn) avec tuile d'icone. Le rond du
+ * radio est masque : la carte entiere est l'etiquette, la bordure et la tuile
+ * pleine marquent la selection.
  */
 export function BetaChoiceCards<T extends string>({
   name,
-  ariaLabel,
+  labelledBy,
   value,
   onChange,
   options,
-  columns,
-  disabled,
+  className,
+  id: groupId,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
 }: BetaChoiceCardsProps<T>) {
   return (
     <RadioGroup
-      aria-label={ariaLabel}
+      id={groupId}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
       value={value ?? ''}
       onValueChange={(v) => onChange(v as T)}
-      disabled={disabled}
-      className={cn('gap-2.5', columns === 3 ? 'grid-cols-3' : 'grid-cols-2')}
+      className={cn('gap-2.5', className)}
     >
       {options.map((o) => {
         const id = `${name}-${o.value}`;
@@ -51,16 +60,21 @@ export function BetaChoiceCards<T extends string>({
           <Label
             key={o.value}
             htmlFor={id}
-            className="flex min-h-[44px] min-w-0 cursor-pointer flex-col items-start gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-left text-zinc-950 transition-colors hover:border-zinc-300 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:border-zinc-700 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-900"
+            className="group flex min-h-[56px] min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 text-left text-zinc-950 transition-colors hover:border-zinc-300 hover:bg-zinc-50 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-900"
           >
             <RadioGroupItem id={id} value={o.value} className="sr-only" />
-            {o.icon}
-            <span className="break-words text-sm font-semibold leading-tight">{o.label}</span>
-            {o.hint && (
-              <span className="break-words text-xs font-normal leading-snug text-zinc-500 dark:text-zinc-400">
-                {o.hint}
-              </span>
-            )}
+            <BetaIconTile
+              icon={o.icon}
+              className="group-has-[[data-state=checked]]:border-zinc-900 group-has-[[data-state=checked]]:bg-zinc-900 group-has-[[data-state=checked]]:from-zinc-900 group-has-[[data-state=checked]]:to-zinc-800 group-has-[[data-state=checked]]:text-zinc-50 dark:group-has-[[data-state=checked]]:border-zinc-50 dark:group-has-[[data-state=checked]]:from-zinc-50 dark:group-has-[[data-state=checked]]:to-zinc-200 dark:group-has-[[data-state=checked]]:text-zinc-900"
+            />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="break-words text-sm font-semibold leading-tight">{o.label}</span>
+              {o.hint && (
+                <span className="break-words text-xs font-normal leading-snug text-zinc-500 dark:text-zinc-400">
+                  {o.hint}
+                </span>
+              )}
+            </span>
           </Label>
         );
       })}

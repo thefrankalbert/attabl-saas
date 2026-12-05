@@ -4,7 +4,9 @@ import type {
   BetaFeedbackInput,
   BetaFeedbackUpdateInput,
   Appareil,
+  Fonction,
   Gravite,
+  Importance,
   StatutRetour,
   TypeCommerce,
   TypeRetour,
@@ -16,11 +18,19 @@ export interface BetaFeedbackRow {
   created_at: string;
   prenom: string;
   type_commerce: TypeCommerce;
-  appareil: Appareil;
   type_retour: TypeRetour;
+  // Experience (null pour une idee).
+  note_globale: number | null;
+  fonctions_testees: Fonction[];
+  appareil: Appareil | null;
+  ce_qui_plait: string | null;
+  ce_qui_coince: string | null;
+  gravite: Gravite | null;
   ecran: string | null;
-  description: string;
-  gravite: Gravite;
+  // Idee (null pour une experience).
+  titre: string | null;
+  description: string | null;
+  importance: Importance | null;
   recontact: boolean;
   whatsapp: string | null;
   statut: StatutRetour;
@@ -29,7 +39,23 @@ export interface BetaFeedbackRow {
 }
 
 const COLONNES =
-  'id, created_at, prenom, type_commerce, appareil, type_retour, ecran, description, gravite, recontact, whatsapp, statut, note_interne, traite_le';
+  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact, whatsapp, statut, note_interne, traite_le';
+
+/** Colonnes propres a chaque sorte ; la base refuse celles de l'autre sorte. */
+function colonnesParSorte(input: BetaFeedbackInput) {
+  if (input.typeRetour === 'experience') {
+    return {
+      note_globale: input.noteGlobale,
+      fonctions_testees: input.fonctionsTestees,
+      appareil: input.appareil,
+      ce_qui_plait: input.ceQuiPlait ?? null,
+      ce_qui_coince: input.ceQuiCoince ?? null,
+      gravite: input.gravite ?? null,
+      ecran: input.ecran ?? null,
+    };
+  }
+  return { titre: input.titre, description: input.description, importance: input.importance };
+}
 
 /**
  * Retours de la beta. Table de plateforme (pas de tenant_id).
@@ -47,11 +73,8 @@ export function createBetaFeedbackService(supabase: SupabaseClient) {
       const { error } = await supabase.from('beta_feedback').insert({
         prenom: input.prenom,
         type_commerce: input.typeCommerce,
-        appareil: input.appareil,
         type_retour: input.typeRetour,
-        ecran: input.ecran ?? null,
-        description: input.description,
-        gravite: input.gravite,
+        ...colonnesParSorte(input),
         recontact: input.recontact,
         whatsapp: input.whatsapp ?? null,
       });

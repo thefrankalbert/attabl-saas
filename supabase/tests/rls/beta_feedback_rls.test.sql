@@ -13,7 +13,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(24);
+select plan(31);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -34,16 +34,18 @@ values
 set local request.jwt.claim.role = '';
 
 -- Deux retours poses par le serveur (ici: le proprietaire de la base).
-insert into public.beta_feedback (id, prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
+insert into public.beta_feedback (id, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_coince, gravite, ecran, recontact, whatsapp)
 values
-  ('fb000000-0000-4000-8000-0000000000f1', 'Awa', 'restaurant', 'iphone', 'bug', 'Le bouton Payer ne repond pas.', 'bloquant', true, '+226 70 00 00 00'),
-  ('fb000000-0000-4000-8000-0000000000f2', 'Issa', 'hotel', 'android', 'idee', 'Ajouter une photo pour chaque plat.', 'mineur', false, null);
+  ('fb000000-0000-4000-8000-0000000000f1', 'Awa', 'restaurant', 'experience', 4, '{caisse}', 'iphone', 'Le bouton Payer ne repond pas.', 'bloquant', 'Caisse', true, '+226 70 00 00 00');
+insert into public.beta_feedback (id, prenom, type_commerce, type_retour, titre, description, importance, recontact)
+values
+  ('fb000000-0000-4000-8000-0000000000f2', 'Issa', 'hotel', 'fonctionnalite', 'Photo par plat', 'Ajouter une photo pour chaque plat.', 'bonus', false);
 
 -- 1-2. anon: ni insertion directe par la cle publique, ni lecture.
 set local role anon;
 select throws_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
-    values ('Spam', 'autre', 'iphone', 'bug', 'Tentative d ecriture directe.', 'mineur')$$,
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil)
+    values ('Spam', 'autre', 'experience', 1, 'iphone')$$,
   '42501', null, 'anon: insertion directe refusee');
 select throws_ok('select count(*) from public.beta_feedback', '42501', null, 'anon: lecture refusee');
 reset role;
@@ -52,8 +54,8 @@ reset role;
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a2","role":"authenticated","aal":"aal2"}';
 select throws_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
-    values ('Spam', 'autre', 'iphone', 'bug', 'Tentative d un membre ordinaire.', 'mineur')$$,
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil)
+    values ('Spam', 'autre', 'experience', 1, 'iphone')$$,
   '42501', null, 'membre ordinaire: insertion refusee');
 select is((select count(*) from public.beta_feedback where id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 0, 'membre ordinaire: 0 ligne visible');
 -- Un UPDATE filtre par la RLS ne leve rien: on constate l'effet apres coup, en proprietaire.
@@ -83,8 +85,8 @@ set local role authenticated;
 
 -- 10-11. Le texte du testeur et la date de traitement ne sont pas reecrivables.
 select throws_ok(
-  $$update public.beta_feedback set description = 'Texte reecrit par un administrateur.' where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
-  '42501', null, 'super administrateur aal2: reecriture de description refusee');
+  $$update public.beta_feedback set ce_qui_coince = 'Texte reecrit par un administrateur.' where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
+  '42501', null, 'super administrateur aal2: reecriture du texte du testeur refusee');
 select throws_ok(
   $$update public.beta_feedback set traite_le = now() where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
   '42501', null, 'super administrateur aal2: ecriture directe de traite_le refusee');
@@ -119,23 +121,46 @@ reset role;
 
 -- 18-20. CHECK de la table (en proprietaire: ils valent pour tout le monde, service_role compris).
 select throws_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
-    values ('Awa', 'restaurant', 'iphone', 'bug', 'Numero sans accord de recontact.', 'mineur', false, '+226 70 00 00 00')$$,
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'experience', 4, 'iphone', false, '+226 70 00 00 00')$$,
   '23514', null, 'CHECK: numero WhatsApp sans recontact refuse');
 select throws_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
-    values ('Awa', 'restaurant', 'iphone', 'bug', 'Numero sans indicatif plus.', 'mineur', true, '70 00 00 00')$$,
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'experience', 4, 'iphone', true, '70 00 00 00')$$,
   '23514', null, 'CHECK: numero WhatsApp sans indicatif + refuse');
 select throws_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
-    values (E'Awa\nBa', 'restaurant', 'iphone', 'bug', 'Prenom avec retour a la ligne.', 'mineur')$$,
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil)
+    values (E'Awa\nBa', 'restaurant', 'experience', 4, 'iphone')$$,
   '23514', null, 'CHECK: prenom avec retour a la ligne refuse');
 
--- 21. Temoin positif des CHECK: un retour valide avec numero a indicatif passe.
+-- 21. Temoin positif des CHECK: une experience valide avec numero et retours a la ligne passe.
 select lives_ok(
-  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
-    values ('Awa', 'restaurant', 'iphone', 'bug', E'Deux lignes.\nSeconde ligne.', 'mineur', true, '+226 70 00 00 00')$$,
-  'CHECK: un retour valide avec indicatif et retours a la ligne dans la description passe');
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, ce_qui_plait, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'experience', 5, 'iphone', E'Deux lignes.\nSeconde ligne.', true, '+226 70 00 00 00')$$,
+  'CHECK: une experience valide avec indicatif et retours a la ligne passe');
+
+-- 25-27. Champs par sorte: une experience sans note, une idee sans titre, une idee avec note sont refusees.
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, appareil) values ('A', 'autre', 'experience', 'iphone')$$,
+  '23514', null, 'CHECK: experience sans note refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, description, importance) values ('A', 'autre', 'fonctionnalite', 'Une idee assez longue.', 'utile')$$,
+  '23514', null, 'CHECK: idee sans titre refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, note_globale) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', 3)$$,
+  '23514', null, 'CHECK: idee portant une note refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, fonctions_testees) values ('A', 'autre', 'experience', 3, 'iphone', '{inconnue}')$$,
+  '23514', null, 'CHECK: fonction testee inconnue refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, appareil) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', 'iphone')$$,
+  '23514', null, 'CHECK: idee portant un appareil refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, fonctions_testees) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', '{caisse}')$$,
+  '23514', null, 'CHECK: idee portant des fonctions testees refusee');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, titre) values ('A', 'autre', 'experience', 3, 'iphone', 'Titre')$$,
+  '23514', null, 'CHECK: experience portant un titre refusee');
 
 -- 22-24. Suppression (effacement sur demande d'un testeur): super administrateur aal2 seulement.
 set local role anon;

@@ -56,7 +56,7 @@ export async function actionSubmitBetaFeedback(
 
   logger.info('Beta feedback received', {
     typeRetour: parsed.data.typeRetour,
-    gravite: parsed.data.gravite,
+    note: parsed.data.typeRetour === 'experience' ? parsed.data.noteGlobale : undefined,
   });
   return { success: true };
 }

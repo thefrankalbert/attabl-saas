@@ -11,42 +11,86 @@ function clientFor(builder: Record<string, unknown>) {
 }
 
 describe('createBetaFeedbackService.create', () => {
-  const input = {
+  const experience = {
+    typeRetour: 'experience',
+    noteGlobale: 4,
+    fonctionsTestees: ['menu_qr', 'caisse'],
+    appareil: 'iphone',
+    ceQuiPlait: 'Le menu QR est clair.',
+    ceQuiCoince: undefined,
+    gravite: undefined,
+    ecran: undefined,
     prenom: 'Awa',
     typeCommerce: 'restaurant',
-    appareil: 'iphone',
-    typeRetour: 'idee',
-    ecran: undefined,
-    description: 'Ajouter une photo pour chaque plat.',
-    gravite: 'mineur',
     recontact: false,
     whatsapp: undefined,
   } as const;
 
-  it('insere les colonnes snake_case, null pour les champs absents', async () => {
+  const idee = {
+    typeRetour: 'fonctionnalite',
+    titre: 'Tickets bilingues',
+    description: 'Imprimer chaque ticket en deux langues.',
+    importance: 'utile',
+    prenom: 'Awa',
+    typeCommerce: 'hotel',
+    recontact: true,
+    whatsapp: '+226 70 00 00 00',
+  } as const;
+
+  it('experience : colonnes snake_case d experience, sans titre ni description', async () => {
     const insert = vi.fn().mockResolvedValue({ error: null });
     const { client, from } = clientFor({ insert });
-    await createBetaFeedbackService(client).create({ ...input });
+    await createBetaFeedbackService(client).create({
+      ...experience,
+      fonctionsTestees: ['menu_qr', 'caisse'],
+    });
     expect(from).toHaveBeenCalledWith('beta_feedback');
     expect(insert).toHaveBeenCalledWith({
       prenom: 'Awa',
       type_commerce: 'restaurant',
+      type_retour: 'experience',
+      note_globale: 4,
+      fonctions_testees: ['menu_qr', 'caisse'],
       appareil: 'iphone',
-      type_retour: 'idee',
+      ce_qui_plait: 'Le menu QR est clair.',
+      ce_qui_coince: null,
+      gravite: null,
       ecran: null,
-      description: 'Ajouter une photo pour chaque plat.',
-      gravite: 'mineur',
       recontact: false,
       whatsapp: null,
     });
+    const colonnes = Object.keys(insert.mock.calls[0][0]);
+    expect(colonnes).not.toContain('titre');
+    expect(colonnes).not.toContain('description');
+    expect(colonnes).not.toContain('importance');
+  });
+
+  it('idee : colonnes d idee, sans note, appareil ni fonctions', async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const { client } = clientFor({ insert });
+    await createBetaFeedbackService(client).create({ ...idee });
+    expect(insert).toHaveBeenCalledWith({
+      prenom: 'Awa',
+      type_commerce: 'hotel',
+      type_retour: 'fonctionnalite',
+      titre: 'Tickets bilingues',
+      description: 'Imprimer chaque ticket en deux langues.',
+      importance: 'utile',
+      recontact: true,
+      whatsapp: '+226 70 00 00 00',
+    });
+    const colonnes = Object.keys(insert.mock.calls[0][0]);
+    expect(colonnes).not.toContain('note_globale');
+    expect(colonnes).not.toContain('appareil');
+    expect(colonnes).not.toContain('fonctions_testees');
   });
 
   it('leve INTERNAL quand la base refuse', async () => {
     const insert = vi.fn().mockResolvedValue({ error: { code: '23514', message: 'check' } });
     const { client } = clientFor({ insert });
-    await expect(createBetaFeedbackService(client).create({ ...input })).rejects.toMatchObject({
-      code: 'INTERNAL',
-    });
+    await expect(
+      createBetaFeedbackService(client).create({ ...experience, fonctionsTestees: [] }),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });
 

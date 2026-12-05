@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AuthError } from '@/lib/auth/get-session';
+import type { Fonction } from '@/lib/validations/beta-feedback.schema';
 
 const { check, insert, requireSuperAdmin, loggerError, updateSpy } = vi.hoisted(() => ({
   check: vi.fn(),
@@ -43,15 +44,27 @@ vi.mock('@/lib/auth/require-super-admin', () => ({ requireSuperAdmin }));
 import { actionSubmitBetaFeedback, actionUpdateBetaFeedback } from '../beta-feedback';
 
 const valeurs = {
+  typeRetour: 'experience',
+  noteGlobale: 5,
+  fonctionsTestees: ['menu_qr'] as Fonction[],
+  appareil: 'iphone',
+  ceQuiPlait: 'Le menu client est clair.',
+  gravite: 'mineur',
+  ecran: 'Menu client',
   prenom: 'Awa',
   typeCommerce: 'restaurant',
-  appareil: 'iphone',
-  typeRetour: 'idee',
-  ecran: 'Menu client',
-  description: 'Ajouter une photo pour chaque plat.',
-  gravite: 'mineur',
   recontact: true,
   whatsapp: '+226 70 00 00 00',
+} as const;
+
+const idee = {
+  typeRetour: 'fonctionnalite',
+  titre: 'Photo de chaque plat',
+  description: 'Ajouter une photo pour chaque plat du menu.',
+  importance: 'indispensable',
+  prenom: 'Awa',
+  typeCommerce: 'restaurant',
+  recontact: false,
 } as const;
 
 describe('actionSubmitBetaFeedback', () => {
@@ -95,23 +108,40 @@ describe('actionSubmitBetaFeedback', () => {
   });
 
   it('refuse des donnees invalides', async () => {
-    const r = await actionSubmitBetaFeedback({ ...valeurs, description: 'non' }, '');
+    const r = await actionSubmitBetaFeedback({ ...valeurs, noteGlobale: 6 }, '');
     expect(r).toEqual({ success: false, error: 'invalid' });
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it('insere avec les colonnes snake_case', async () => {
+  it('insere une experience avec les colonnes snake_case', async () => {
     expect(await actionSubmitBetaFeedback({ ...valeurs }, '')).toEqual({ success: true });
     expect(insert).toHaveBeenCalledWith({
       prenom: 'Awa',
       type_commerce: 'restaurant',
+      type_retour: 'experience',
+      note_globale: 5,
+      fonctions_testees: ['menu_qr'],
       appareil: 'iphone',
-      type_retour: 'idee',
-      ecran: 'Menu client',
-      description: 'Ajouter une photo pour chaque plat.',
+      ce_qui_plait: 'Le menu client est clair.',
+      ce_qui_coince: null,
       gravite: 'mineur',
+      ecran: 'Menu client',
       recontact: true,
       whatsapp: '+226 70 00 00 00',
+    });
+  });
+
+  it('insere une idee sans les colonnes d experience', async () => {
+    expect(await actionSubmitBetaFeedback({ ...idee }, '')).toEqual({ success: true });
+    expect(insert).toHaveBeenCalledWith({
+      prenom: 'Awa',
+      type_commerce: 'restaurant',
+      type_retour: 'fonctionnalite',
+      titre: 'Photo de chaque plat',
+      description: 'Ajouter une photo pour chaque plat du menu.',
+      importance: 'indispensable',
+      recontact: false,
+      whatsapp: null,
     });
   });
 

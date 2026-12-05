@@ -2,57 +2,48 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
+import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DeviceProvider } from '@/contexts/DeviceContext';
-import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import type { BetaFeedbackRow } from '@/services/beta-feedback.service';
-import { useBetaFeedbackColumns } from './BetaFeedbackColumns';
-import { KindBadge, SeverityBadge, StatusBadge } from './BetaFeedbackBadges';
+import {
+  NO_EXPERIENCE_FILTER,
+  NO_IDEA_FILTER,
+  computeStats,
+  filterExperiences,
+  filterIdeas,
+  splitRows,
+  type ExperienceFilters,
+  type IdeaFilters,
+} from './beta-feedback-data';
 import { BetaFeedbackDetail } from './BetaFeedbackDetail';
-import { ALL, BetaFeedbackFilters, type Filters } from './BetaFeedbackFilters';
+import { ExperienceFiltersBar, IdeaFiltersBar } from './BetaFeedbackFilters';
+import { BetaFeedbackStats } from './BetaFeedbackStats';
+import { ExperienceTable, IdeaTable } from './BetaFeedbackTables';
 
 interface BetaFeedbackConsoleProps {
   rows: BetaFeedbackRow[];
   loadFailed: boolean;
 }
 
-const NO_FILTER: Filters = { query: '', kind: ALL, severity: ALL, status: ALL };
-
-function Counter({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-xl border border-app-border bg-app-card px-4 py-3">
-      <span className="text-xs text-app-text-muted">{label}</span>
-      <span className="text-xl font-semibold">{value}</span>
-    </div>
-  );
-}
-
-function applyFilters(rows: BetaFeedbackRow[], f: Filters): BetaFeedbackRow[] {
-  const q = f.query.trim().toLowerCase();
-  return rows.filter(
-    (r) =>
-      (f.kind === ALL || r.type_retour === f.kind) &&
-      (f.severity === ALL || r.gravite === f.severity) &&
-      (f.status === ALL || r.statut === f.status) &&
-      (!q ||
-        r.prenom.toLowerCase().includes(q) ||
-        r.description.toLowerCase().includes(q) ||
-        (r.ecran ?? '').toLowerCase().includes(q)),
-  );
-}
-
 export function BetaFeedbackConsole({ rows, loadFailed }: BetaFeedbackConsoleProps) {
   const t = useTranslations('admin.platform.betaFeedback');
-  const locale = useLocale();
-  const [filters, setFilters] = useState<Filters>(NO_FILTER);
+  const [experienceFilters, setExperienceFilters] =
+    useState<ExperienceFilters>(NO_EXPERIENCE_FILTER);
+  const [ideaFilters, setIdeaFilters] = useState<IdeaFilters>(NO_IDEA_FILTER);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const columns = useBetaFeedbackColumns(setSelectedId);
 
-  const filtered = useMemo(() => applyFilters(rows, filters), [rows, filters]);
+  const { experiences, ideas } = useMemo(() => splitRows(rows), [rows]);
+  const stats = useMemo(() => computeStats(rows), [rows]);
+  const shownExperiences = useMemo(
+    () => filterExperiences(experiences, experienceFilters),
+    [experiences, experienceFilters],
+  );
+  const shownIdeas = useMemo(() => filterIdeas(ideas, ideaFilters), [ideas, ideaFilters]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
-
-  const date = new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' });
+  const newExperiences = experiences.filter((r) => r.statut === 'nouveau').length;
+  const newIdeas = ideas.filter((r) => r.statut === 'nouveau').length;
 
   // Meme coquille que PlatformConsole : shell plein ecran hors de tout shell admin,
   // <main#main-content> est le seul conteneur scrollable.
@@ -84,60 +75,49 @@ export function BetaFeedbackConsole({ rows, loadFailed }: BetaFeedbackConsolePro
                 {t('loadFailed')}
               </p>
             )}
-            <div className="grid grid-cols-3 gap-3">
-              <Counter
-                label={t('countNew')}
-                value={rows.filter((r) => r.statut === 'nouveau').length}
-              />
-              <Counter
-                label={t('countInProgress')}
-                value={rows.filter((r) => r.statut === 'en_cours').length}
-              />
-              <Counter label={t('countTotal')} value={rows.length} />
-            </div>
-            <BetaFeedbackFilters filters={filters} onChange={setFilters} />
-            <p className="text-xs text-app-text-muted" aria-live="polite">
-              {t('results', { count: filtered.length, total: rows.length })}
-            </p>
-            <ResponsiveDataTable
-              columns={columns}
-              data={filtered}
-              pageSize={25}
-              storageKey="beta-feedback"
-              emptyMessage={rows.length > 0 ? t('emptyFiltered') : t('empty')}
-              onRowClick={(r) => setSelectedId(r.id)}
-              mobileConfig={{
-                renderCard: (r) => (
-                  <div className="flex flex-col gap-2 rounded-xl border border-app-border bg-app-card p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{r.prenom}</span>
-                      <span className="text-xs text-app-text-muted">
-                        {date.format(new Date(r.created_at))}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <KindBadge value={r.type_retour} />
-                      <SeverityBadge value={r.gravite} />
-                      <StatusBadge value={r.statut} />
-                    </div>
-                    <p className="line-clamp-2 text-sm text-app-text-secondary">{r.description}</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="self-start"
-                      aria-label={t('openFor', { name: r.prenom })}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedId(r.id);
-                      }}
-                    >
-                      {t('open')}
-                    </Button>
-                  </div>
-                ),
-              }}
-            />
+            <BetaFeedbackStats stats={stats} />
+            <Tabs defaultValue="experiences" className="flex flex-col gap-4">
+              <TabsList className="h-auto w-full justify-start sm:w-fit">
+                <TabsTrigger value="experiences" className="min-h-[40px] gap-2 px-4">
+                  {t('tabs.experiences')}
+                  {newExperiences > 0 && (
+                    <Badge variant="info">
+                      <span aria-hidden="true">{newExperiences}</span>
+                      <span className="sr-only">{t('newInTab', { count: newExperiences })}</span>
+                    </Badge>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="ideas" className="min-h-[40px] gap-2 px-4">
+                  {t('tabs.ideas')}
+                  {newIdeas > 0 && (
+                    <Badge variant="info">
+                      <span aria-hidden="true">{newIdeas}</span>
+                      <span className="sr-only">{t('newInTab', { count: newIdeas })}</span>
+                    </Badge>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="experiences" className="mt-0 flex flex-col gap-4">
+                <ExperienceFiltersBar filters={experienceFilters} onChange={setExperienceFilters} />
+                <p className="text-xs text-app-text-muted" aria-live="polite">
+                  {t('results', { count: shownExperiences.length, total: experiences.length })}
+                </p>
+                <ExperienceTable
+                  rows={shownExperiences}
+                  totalCount={experiences.length}
+                  onOpen={setSelectedId}
+                />
+              </TabsContent>
+
+              <TabsContent value="ideas" className="mt-0 flex flex-col gap-4">
+                <IdeaFiltersBar filters={ideaFilters} onChange={setIdeaFilters} />
+                <p className="text-xs text-app-text-muted" aria-live="polite">
+                  {t('results', { count: shownIdeas.length, total: ideas.length })}
+                </p>
+                <IdeaTable rows={shownIdeas} totalCount={ideas.length} onOpen={setSelectedId} />
+              </TabsContent>
+            </Tabs>
           </div>
         </main>
         <BetaFeedbackDetail row={selected} onClose={() => setSelectedId(null)} />

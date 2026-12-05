@@ -1,8 +1,9 @@
 -- Retours des testeurs de la beta (formulaire public /beta/retours). ADDITIVE.
 --
 -- CE QUE CETTE MIGRATION AJOUTE, sans retirer aucun acces :
---   une table `beta_feedback` qui recoit les retours du formulaire public et
---   leur etat de traitement (nouveau, en cours, traite, ecarte) avec une note
+--   une table `beta_feedback` qui recoit les retours du formulaire public
+--   (deux sortes : `experience`, le recit d'un essai, et `fonctionnalite`, une
+--   idee nouvelle) et leur etat de traitement (nouveau, en cours, traite, ecarte) avec une note
 --   interne. Table de plateforme : aucune colonne tenant_id, elle n'appartient
 --   a aucun restaurant.
 --
@@ -36,15 +37,36 @@ CREATE TABLE IF NOT EXISTS public.beta_feedback (
   prenom text NOT NULL CHECK (char_length(btrim(prenom)) BETWEEN 1 AND 60 AND prenom !~ '[[:cntrl:]]'),
   type_commerce text NOT NULL
     CHECK (type_commerce IN ('restaurant', 'hotel', 'bar_cafe', 'boulangerie', 'autre')),
-  appareil text NOT NULL CHECK (appareil IN ('iphone', 'android', 'ordinateur', 'tablette')),
-  type_retour text NOT NULL CHECK (type_retour IN ('bug', 'difficulte', 'idee', 'question')),
-  ecran text CHECK (ecran IS NULL OR (char_length(ecran) <= 120 AND ecran !~ '[[:cntrl:]]')),
-  -- La description garde les retours a la ligne (\n, \r, tabulation), rien d'autre.
-  description text NOT NULL CHECK (
-    char_length(btrim(description)) BETWEEN 10 AND 4000
-    AND description !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F]'
+  -- experience = recit de l'essai ; fonctionnalite = idee nouvelle.
+  type_retour text NOT NULL CHECK (type_retour IN ('experience', 'fonctionnalite')),
+
+  -- Champs de l'experience.
+  note_globale smallint CHECK (note_globale IS NULL OR note_globale BETWEEN 1 AND 5),
+  fonctions_testees text[] NOT NULL DEFAULT '{}' CHECK (
+    fonctions_testees <@ ARRAY['menu_qr', 'commandes', 'caisse', 'cuisine', 'stock', 'rapports', 'equipe', 'reglages']::text[]
   ),
-  gravite text NOT NULL CHECK (gravite IN ('bloquant', 'genant', 'mineur')),
+  appareil text CHECK (appareil IS NULL OR appareil IN ('iphone', 'android', 'ordinateur', 'tablette')),
+  -- Textes longs : retours a la ligne (\n, \r, tabulation) permis, rien d'autre.
+  ce_qui_plait text CHECK (
+    ce_qui_plait IS NULL OR (char_length(ce_qui_plait) <= 2000 AND ce_qui_plait !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]')
+  ),
+  ce_qui_coince text CHECK (
+    ce_qui_coince IS NULL OR (char_length(ce_qui_coince) <= 2000 AND ce_qui_coince !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]')
+  ),
+  -- NULL = aucun blocage rencontre.
+  gravite text CHECK (gravite IS NULL OR gravite IN ('bloquant', 'genant', 'mineur')),
+  ecran text CHECK (ecran IS NULL OR (char_length(ecran) <= 120 AND ecran !~ '[[:cntrl:]]')),
+
+  -- Champs de l'idee.
+  titre text CHECK (titre IS NULL OR (char_length(btrim(titre)) BETWEEN 3 AND 120 AND titre !~ '[[:cntrl:]]')),
+  description text CHECK (
+    description IS NULL OR (
+      char_length(btrim(description)) BETWEEN 10 AND 4000
+      AND description !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'
+    )
+  ),
+  importance text CHECK (importance IS NULL OR importance IN ('indispensable', 'utile', 'bonus')),
+
   recontact boolean NOT NULL DEFAULT false,
   -- Indicatif obligatoire : le lien wa.me de la console en a besoin.
   whatsapp text CHECK (whatsapp IS NULL OR whatsapp ~ '^\+[0-9][0-9 ]{5,19}$'),
@@ -54,7 +76,18 @@ CREATE TABLE IF NOT EXISTS public.beta_feedback (
   traite_le timestamptz,
   traite_par uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   -- Un numero sans accord de recontact n'a rien a faire en base (minimisation).
-  CONSTRAINT beta_feedback_whatsapp_si_recontact CHECK (whatsapp IS NULL OR recontact)
+  CONSTRAINT beta_feedback_whatsapp_si_recontact CHECK (whatsapp IS NULL OR recontact),
+  -- Chaque sorte porte ses champs obligatoires, et seulement les siens.
+  CONSTRAINT beta_feedback_champs_par_sorte CHECK (
+    (type_retour = 'experience'
+      AND note_globale IS NOT NULL AND appareil IS NOT NULL
+      AND titre IS NULL AND description IS NULL AND importance IS NULL)
+    OR
+    (type_retour = 'fonctionnalite'
+      AND titre IS NOT NULL AND description IS NOT NULL AND importance IS NOT NULL
+      AND note_globale IS NULL AND appareil IS NULL AND fonctions_testees = '{}'
+      AND ce_qui_plait IS NULL AND ce_qui_coince IS NULL AND gravite IS NULL AND ecran IS NULL)
+  )
 );
 
 COMMENT ON TABLE public.beta_feedback IS
@@ -64,6 +97,8 @@ CREATE INDEX IF NOT EXISTS idx_beta_feedback_created_at
   ON public.beta_feedback (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_beta_feedback_statut
   ON public.beta_feedback (statut);
+CREATE INDEX IF NOT EXISTS idx_beta_feedback_type_retour
+  ON public.beta_feedback (type_retour);
 CREATE INDEX IF NOT EXISTS idx_beta_feedback_traite_par
   ON public.beta_feedback (traite_par);
 
