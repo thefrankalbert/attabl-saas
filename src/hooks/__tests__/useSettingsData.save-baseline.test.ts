@@ -59,4 +59,26 @@ describe('useSettingsData: baseline after save', () => {
 
     expect(result.current.hasUnsavedChanges).toBe(true);
   });
+
+  it('sends the room count (tableCount) for a hotel only', async () => {
+    updateSettings.mockResolvedValue({ success: true });
+    const hotel = { ...tenant, establishment_type: 'hotel', table_count: 24 } as SettingsTenant;
+    const { result } = renderHook(() => useSettingsData(hotel));
+    act(() => {
+      result.current.form.setValue('tableCount', 30, { shouldDirty: true });
+    });
+    await act(async () => {
+      await result.current.onSubmit(result.current.form.getValues());
+    });
+    expect((updateSettings.mock.calls[0][0] as FormData).get('tableCount')).toBe('30');
+
+    updateSettings.mockClear();
+    const resto = renderHook(() =>
+      useSettingsData({ ...tenant, establishment_type: 'restaurant' } as SettingsTenant),
+    );
+    await act(async () => {
+      await resto.result.current.onSubmit(resto.result.current.form.getValues());
+    });
+    expect((updateSettings.mock.calls[0][0] as FormData).has('tableCount')).toBe(false);
+  });
 });
