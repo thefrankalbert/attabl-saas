@@ -27,11 +27,13 @@ extract_env() { # fichier cle
   sed -n "s/^$2=//p" "$1" | head -1 | tr -d '\r' | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'
 }
 
-# Decode %XX (deux passes: %2541 -> %41 -> A).
+# Decode %XX (deux passes: %2541 -> %41 -> A). Les `\` deja presents sont
+# doubles avant `printf '%b'`: sinon une sequence comme `\c` couperait la chaine
+# (et la ref de production avec).
 decoder_pourcent() {
-  local t="$1" i
-  for i in 1 2; do
-    t="$(printf '%b' "$(printf '%s' "$t" | sed 's/%\([0-9a-fA-F][0-9a-fA-F]\)/\\x\1/g')")"
+  local t="$1" _
+  for _ in 1 2; do
+    t="$(printf '%b' "$(printf '%s' "$t" | sed -e 's/\\/\\\\/g' -e 's/%\([0-9a-fA-F][0-9a-fA-F]\)/\\x\1/g')")"
   done
   printf '%s' "$t"
 }
@@ -54,6 +56,9 @@ garde_anti_production() { # url_base url_publique
   hote="${autorite##*@}"
   case "$hote" in
     ""|:*) refuse "l'URL de la base n'a pas de nom de serveur explicite (l'hote viendrait de PGHOST, ~/.pgpass ou d'un service): refus par principe." ;;
+  esac
+  case "$nurl" in
+    *\\*) refuse "l'URL de la base contient un antislash (\\), y compris encode %5C: refus par principe." ;;
   esac
   case "$nurl" in
     *host=*|*hostaddr=*|*service=*|*servicefile=*)
