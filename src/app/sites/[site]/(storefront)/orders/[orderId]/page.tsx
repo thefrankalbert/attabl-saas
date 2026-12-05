@@ -206,7 +206,9 @@ export default function OrderDetailPage() {
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-white px-4 text-center">
         <p className="text-[var(--color-ink-muted)]">{t('orderNotFound')}</p>
         <Button asChild variant="outline" className="rounded-full">
-          <Link href={`/sites/${tenantSlug}/orders`}>{t('backToMenu')}</Link>
+          <Link href={`/sites/${tenantSlug}/orders`} data-nav-dir="back">
+            {t('backToMenu')}
+          </Link>
         </Button>
       </div>
     );

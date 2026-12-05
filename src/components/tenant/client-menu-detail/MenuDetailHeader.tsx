@@ -70,6 +70,7 @@ export default function MenuDetailHeader({
           variant="ghost"
           size="icon"
           onClick={onBack}
+          data-nav-dir="back"
           className="w-[38px] h-[38px] rounded-full bg-app-elevated flex-shrink-0 relative before:absolute before:-inset-[3px] before:rounded-full before:content-['']"
           aria-label={t('ariaGoBack')}
         >

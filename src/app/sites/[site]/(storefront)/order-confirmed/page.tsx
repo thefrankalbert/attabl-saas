@@ -294,7 +294,7 @@ function OrderConfirmedContent() {
             asChild
             className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
           >
-            <Link href={menuPath}>
+            <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
                 icon={ArrowLeft02Icon}
                 size={16}
@@ -309,7 +309,9 @@ function OrderConfirmedContent() {
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`}>{t('backHome')}</Link>
+            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+              {t('backHome')}
+            </Link>
           </Button>
         </div>
       </div>
@@ -349,6 +351,7 @@ function OrderConfirmedContent() {
         ) : (
           <Link
             href={menuPath}
+            data-nav-dir="back"
             className="text-white px-6 py-3 rounded-xl font-medium"
             style={{ backgroundColor: 'var(--color-ink)' }}
           >
@@ -432,7 +435,9 @@ function OrderConfirmedContent() {
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`}>{t('backHome')}</Link>
+            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+              {t('backHome')}
+            </Link>
           </Button>
         </div>
       </div>
@@ -732,7 +737,7 @@ function OrderConfirmedContent() {
           variant="outline"
           className="h-12 w-full gap-2 rounded-full border-[var(--color-divider)] bg-white text-[14px] font-semibold text-[var(--color-ink)]"
         >
-          <Link href={menuPath}>
+          <Link href={menuPath} data-nav-dir="back">
             <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="h-4 w-4" />
             {t('backToMenu')}
           </Link>

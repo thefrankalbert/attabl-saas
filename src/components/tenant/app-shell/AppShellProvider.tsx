@@ -18,6 +18,11 @@ import { AppShellContext, type AppShellValue } from './app-shell-context';
 import { cn } from '@/lib/utils';
 import { IosSwipeBack } from './IosSwipeBack';
 import { useNavigationMemory } from './useNavigationMemory';
+import {
+  animatedHistoryBack,
+  fadeInAfterSystemBack,
+  isAnimatedBackRunning,
+} from './app-transitions';
 
 const subscribeNever = () => () => {};
 
@@ -43,6 +48,12 @@ export function AppShellProvider({
   const router = useRouter();
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
+  const pathnameRef = useRef(pathname);
+  const pathChangedAtRef = useRef(0);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    pathChangedAtRef.current = performance.now();
+  }, [pathname]);
 
   const platform = useSyncExternalStore(
     subscribeNever,
@@ -77,12 +88,28 @@ export function AppShellProvider({
       if (isNavDirection(explicit)) navDirection.mark(explicit, true);
       else navDirection.mark('forward');
     };
-    const onPop = () => navDirection.markFromPopstate(platform === 'ios' ? 'none' : 'back');
+    const onPop = () => {
+      navDirection.markFromPopstate(platform === 'ios' ? 'none' : 'back');
+      // React ne fait pas de transition sur un popstate: retour systeme Android
+      // ou ordinateur vers un autre ecran = fondu d'entree. iOS: le navigateur
+      // (ou le geste de la coque en mode installe) anime deja.
+      if (
+        platform !== 'ios' &&
+        !isAnimatedBackRunning() &&
+        // L'ecran peut etre deja rendu quand popstate arrive (selon l'ordre des
+        // ecouteurs): changement d'ecran = chemin different OU qui vient de changer.
+        (window.location.pathname !== pathnameRef.current ||
+          performance.now() - pathChangedAtRef.current < 150)
+      ) {
+        requestAnimationFrame(fadeInAfterSystemBack);
+      }
+    };
     document.addEventListener('click', onClick, true);
-    window.addEventListener('popstate', onPop);
+    // Capture: passe avant l'ecouteur de Next, qui rend la page de suite.
+    window.addEventListener('popstate', onPop, true);
     return () => {
       document.removeEventListener('click', onClick, true);
-      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('popstate', onPop, true);
     };
   }, [platform]);
 
@@ -103,7 +130,7 @@ export function AppShellProvider({
       },
       goBack: (fallbackHref) => {
         navDirection.mark('back', true);
-        if (canGoBack()) router.back();
+        if (canGoBack()) animatedHistoryBack(platform, () => router.back());
         else {
           markReplace();
           router.replace(fallbackHref);

@@ -447,7 +447,7 @@ export default function CartPage() {
             asChild
             className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
-            <Link href={menuPath}>
+            <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
                 icon={ArrowLeft02Icon}
                 size={16}
@@ -498,7 +498,7 @@ export default function CartPage() {
             asChild
             className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
-            <Link href={menuPath}>
+            <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
                 icon={ArrowLeft02Icon}
                 size={16}

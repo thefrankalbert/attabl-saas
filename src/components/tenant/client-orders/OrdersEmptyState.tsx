@@ -35,7 +35,7 @@ export function OrdersEmptyState({ tenantSlug, showHistory }: OrdersEmptyStatePr
           asChild
           className="h-12 px-8 rounded-xl bg-app-text text-white text-[15px] font-semibold hover:bg-black"
         >
-          <Link href={`/sites/${tenantSlug}/menu`}>
+          <Link href={`/sites/${tenantSlug}/menu`} data-nav-dir="back">
             <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="w-4 h-4" />
             {t('viewMenu')}
           </Link>
