@@ -19,14 +19,15 @@ lister() {
   local prefix=$1 offset=0 page n
   while :; do
     page=$(curl -sS --fail --retry 3 -H "$AUTH" -H 'Content-Type: application/json' \
-      -d "{\"prefix\":\"$prefix\",\"limit\":1000,\"offset\":$offset}" "$API/list/$BUCKET")
+      -d "$(jq -cn --arg p "$prefix" --argjson o "$offset" '{prefix:$p,limit:1000,offset:$o}')" "$API/list/$BUCKET")
     n=$(jq 'length' <<<"$page")
     jq -r --arg p "$prefix" '.[] | select(.id != null) | $p + .name' <<<"$page"
     while read -r dossier; do
       [ -n "$dossier" ] && lister "$prefix$dossier/"
     done < <(jq -r '.[] | select(.id == null) | .name' <<<"$page")
-    [ "$n" -lt 1000 ] && break
-    offset=$((offset + 1000))
+    # Page vide = fin (ne suppose pas que l'API accepte vraiment limit=1000).
+    [ "$n" -eq 0 ] && break
+    offset=$((offset + n))
   done
 }
 
@@ -46,8 +47,11 @@ if [ "$obtenu" != "$attendu" ]; then
   exit 1
 fi
 
-(cd out/fichiers && find . -type f -print0 | sort -z | xargs -0 -r sha256sum) > out/fichiers.sha256
+# Le manifeste vit DANS l'archive: elle est chiffree, le depot est public, et
+# les chemins (restaurant/fichier) ne doivent pas sortir en clair.
+mkdir out/fichiers/.manifeste
+(cd out/fichiers && find . -type f -not -path './.manifeste/*' -print0 | sort -z | xargs -0 -r sha256sum) > out/fichiers/.manifeste/sha256
+echo "$attendu" > out/fichiers/.manifeste/count
 tar -C out/fichiers -cf out/fichiers.tar .
-echo "$attendu" > out/fichiers.count
 rm -rf out/fichiers out/fichiers.liste
-echo "fichiers: OK ($attendu fichiers du bucket $BUCKET, $(du -h out/fichiers.tar | cut -f1))"
+echo "fichiers: OK (bucket $BUCKET copie)"

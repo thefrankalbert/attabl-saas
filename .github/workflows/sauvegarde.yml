@@ -186,7 +186,7 @@ jobs:
             -in out/fichiers.tar -out out/fichiers.tar.enc -pass env:BACKUP_PASSPHRASE
           rm out/fichiers.tar
           sha256sum out/fichiers.tar.enc > out/fichiers.tar.enc.sha256
-          echo "### Fichiers du $(date -u +%Y-%m-%d) : $(cat out/fichiers.count) fichiers, $(du -h out/fichiers.tar.enc | cut -f1) chiffres" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Fichiers du $(date -u +%Y-%m-%d) : copie chiffree de $(du -h out/fichiers.tar.enc | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
       - name: Restauration de controle
         if: steps.secrets.outputs.pret == 'oui'
         env:
