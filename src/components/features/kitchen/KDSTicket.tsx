@@ -60,6 +60,7 @@ export default function KDSTicket({
     handleAction,
     elapsedStr,
     hasCourses,
+    readySince,
   } = useKDSTicket({ order, onStatusChange, isMock, zoneFilter, barDisplayEnabled });
 
   return (
@@ -79,6 +80,7 @@ export default function KDSTicket({
         serviceLabel={serviceLabel}
         isDelayed={isDelayed}
         badge={badge}
+        readySince={readySince}
       />
 
       {/* --- ORDER NOTES --- */}

@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Check, Lock } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { LockIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useSound } from '@/contexts/SoundContext';
 import { SOUND_LIBRARY } from '@/lib/sounds/sound-library';
 import { useSubscription } from '@/contexts/SubscriptionContext';
@@ -57,8 +58,20 @@ export default function SoundPicker({ onClose }: SoundPickerProps) {
                     {sound.description}
                   </span>
                 </span>
-                {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
-                {isLocked && <Lock className="w-3 h-3 shrink-0 text-app-text-muted" />}
+                {isActive && (
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    strokeWidth={1.5}
+                    className="w-3.5 h-3.5 shrink-0"
+                  />
+                )}
+                {isLocked && (
+                  <HugeiconsIcon
+                    icon={LockIcon}
+                    strokeWidth={1.5}
+                    className="w-3 h-3 shrink-0 text-app-text-muted"
+                  />
+                )}
               </Button>
             );
           })}

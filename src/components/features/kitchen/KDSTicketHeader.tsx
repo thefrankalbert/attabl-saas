@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { TONE, type OrderClock } from '@/components/admin/dashboard/orders-table.constants';
 import type { KitchenOrder } from '@/types/admin.types';
 
 interface KDSTicketHeaderProps {
@@ -12,6 +13,8 @@ interface KDSTicketHeaderProps {
   serviceLabel: string | null;
   isDelayed: boolean;
   badge: { labelKey: string; className: string };
+  /** Pastille "prete depuis" des tickets prets (null sinon). */
+  readySince: OrderClock | null;
 }
 
 export default function KDSTicketHeader({
@@ -22,6 +25,7 @@ export default function KDSTicketHeader({
   serviceLabel,
   isDelayed,
   badge,
+  readySince,
 }: KDSTicketHeaderProps) {
   const t = useTranslations('kitchen');
 
@@ -82,6 +86,15 @@ export default function KDSTicketHeader({
           {isDelayed ? t('footerDelayed').toUpperCase() : t(badge.labelKey)}
         </span>
       </div>
+      {readySince && (
+        <span
+          data-testid="kds-ready-since"
+          className="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium"
+          style={{ backgroundColor: TONE[readySince.tone].bg, color: TONE[readySince.tone].fg }}
+        >
+          {t('readySince', { minutes: readySince.minutes })}
+        </span>
+      )}
     </div>
   );
 }

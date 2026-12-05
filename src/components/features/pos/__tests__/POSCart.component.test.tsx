@@ -176,12 +176,8 @@ describe('POSCart', () => {
       },
     });
 
-    const allButtons = screen.getAllByRole('button');
-    const addBtn = allButtons.find((btn) => btn.querySelector('.lucide-plus'));
-    if (addBtn) {
-      fireEvent.click(addBtn);
-      expect(mockCallbacks.onUpdateQuantity).toHaveBeenCalledWith('item-1', 1);
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'increaseQty' }));
+    expect(mockCallbacks.onUpdateQuantity).toHaveBeenCalledWith('item-1', 1);
   });
 
   it('calls onClearCart when trash button + dialog confirm clicked', () => {
@@ -196,10 +192,7 @@ describe('POSCart', () => {
       },
     });
 
-    const allButtons = screen.getAllByRole('button');
-    const trashBtn = allButtons.find((btn) => btn.querySelector('.lucide-trash-2'));
-    expect(trashBtn).toBeDefined();
-    if (!trashBtn) return;
+    const trashBtn = screen.getByRole('button', { name: 'clearCart' });
 
     // First click opens the AlertDialog without clearing.
     fireEvent.click(trashBtn);
@@ -223,12 +216,8 @@ describe('POSCart', () => {
       },
     });
 
-    const allButtons = screen.getAllByRole('button');
-    const trashBtn = allButtons.find((btn) => btn.querySelector('.lucide-trash-2'));
-    if (trashBtn) {
-      fireEvent.click(trashBtn);
-      expect(mockCallbacks.onClearCart).toHaveBeenCalled();
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'clearCart' }));
+    expect(mockCallbacks.onClearCart).toHaveBeenCalled();
   });
 
   it('displays total amount', () => {
@@ -250,15 +239,7 @@ describe('POSCart', () => {
   it('disables checkout button when cart is empty', () => {
     renderCart();
 
-    const checkoutBtn = screen
-      .getAllByRole('button')
-      .find(
-        (btn) => btn.textContent?.includes('checkout') || btn.querySelector('.lucide-arrow-right'),
-      );
-
-    if (checkoutBtn) {
-      expect(checkoutBtn).toBeDisabled();
-    }
+    expect(screen.getByRole('button', { name: 'validatePayment' })).toBeDisabled();
   });
 
   it('calls onCheckout when checkout button clicked', () => {
@@ -273,13 +254,8 @@ describe('POSCart', () => {
       },
     });
 
-    const allButtons = screen.getAllByRole('button');
-    const checkoutBtn = allButtons.find((btn) => btn.textContent?.includes('checkout'));
-
-    if (checkoutBtn) {
-      fireEvent.click(checkoutBtn);
-      expect(mockCallbacks.onCheckout).toHaveBeenCalled();
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'validatePayment' }));
+    expect(mockCallbacks.onCheckout).toHaveBeenCalled();
   });
 
   it('shows notes badge on items with notes', () => {

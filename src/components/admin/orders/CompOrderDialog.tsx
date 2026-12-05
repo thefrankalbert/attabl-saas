@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Gift, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { GiftIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -75,7 +76,7 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
         onClick={() => setOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <Gift className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon icon={GiftIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
         {t('compOrder')}
       </Button>
 
@@ -103,7 +104,13 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
               {tc('cancel')}
             </Button>
             <Button onClick={handleComp} disabled={loading || !reason.trim()}>
-              {loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
+              {loading ? (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="w-4 h-4 mr-1.5 animate-spin"
+                />
+              ) : null}
               {t('compConfirm')}
             </Button>
           </DialogFooter>

@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import OrderDetails from '@/components/admin/OrderDetails';
 import type { Order, CurrencyCode } from '@/types/admin.types';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
@@ -38,7 +39,7 @@ export default function SingleOrderClient({
           onClick={() => router.back()}
           aria-label={tc('back')}
         >
-          <ChevronLeft className="w-4 h-4" aria-hidden />
+          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} className="w-4 h-4" aria-hidden />
         </Button>
         <h1 className="text-sm font-semibold text-app-text break-words">
           {t('orderDetails')} - {displayLabel}

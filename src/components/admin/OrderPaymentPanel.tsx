@@ -3,7 +3,14 @@
 import { useState, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Loader2, RotateCcw, Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Loading03Icon,
+  PlusSignIcon,
+  RotateLeft01Icon,
+  Wallet01Icon,
+} from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -223,18 +230,19 @@ export default function OrderPaymentPanel({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-app-border p-3 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
-            {t('ledger')}
-          </p>
-          {isComp && (
+      <SectionCard
+        icon={Wallet01Icon}
+        title={t('ledger')}
+        compact
+        contentClassName="space-y-3"
+        action={
+          isComp ? (
             <Badge className="bg-status-info-bg text-status-info border-0 text-[10px]">
               {t('compedBadge')}
             </Badge>
-          )}
-        </div>
-
+          ) : undefined
+        }
+      >
         {/* Totals */}
         <div className="space-y-1 text-xs">
           <div className="flex justify-between text-app-text-muted">
@@ -307,9 +315,17 @@ export default function OrderPaymentPanel({
               className="h-9 flex-1 text-xs"
             >
               {loading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="w-3.5 h-3.5 animate-spin"
+                />
               ) : (
-                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                <HugeiconsIcon
+                  icon={PlusSignIcon}
+                  strokeWidth={1.5}
+                  className="w-3.5 h-3.5 mr-1.5"
+                />
               )}
               {t('recordPayment')}
             </Button>
@@ -342,7 +358,11 @@ export default function OrderPaymentPanel({
               disabled={loading || !refundAmount}
               className="h-9 flex-1 text-xs"
             >
-              <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+              <HugeiconsIcon
+                icon={RotateLeft01Icon}
+                strokeWidth={1.5}
+                className="w-3.5 h-3.5 mr-1.5"
+              />
               {t('refund')}
             </Button>
           </div>
@@ -371,7 +391,7 @@ export default function OrderPaymentPanel({
             }}
           />
         )}
-      </div>
+      </SectionCard>
 
       {/* Put the order on a running house-account tab */}
       {canAttach && (

@@ -3,7 +3,8 @@
 import { useState, useRef } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslations } from 'next-intl';
-import { Loader2, Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { payExistingOrder } from '@/components/admin/payment/pay-existing-order';
@@ -323,9 +324,13 @@ export default function PaymentModal({
                   )}
                 >
                   {isProcessing ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      strokeWidth={1.5}
+                      className="mr-2 h-5 w-5 animate-spin"
+                    />
                   ) : (
-                    <Check className="mr-2 h-5 w-5" />
+                    <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} className="mr-2 h-5 w-5" />
                   )}
                   {t('validatePayment')}
                 </Button>

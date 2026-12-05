@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Plus, Loader2, CheckCircle2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  PlusSignIcon,
+  ReceiptTextIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,6 +43,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/components/ui/use-toast';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MONEY_PERMISSIONS } from '@/lib/admin-roles';
 import { formatCurrencyMinor } from '@/lib/utils/money';
@@ -132,7 +140,7 @@ export default function HouseAccountsClient({
           actions={
             canManage ? (
               <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="w-4 h-4 mr-1.5" />
+                <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
                 {t('new')}
               </Button>
             ) : undefined
@@ -142,30 +150,44 @@ export default function HouseAccountsClient({
 
       <div className="flex-1 min-h-0 overflow-y-auto">
         {isError || accounts.length === 0 ? (
-          <p className="text-sm text-app-text-muted py-8 text-center">{t('empty')}</p>
+          <AdminEmptyState
+            icon={ReceiptTextIcon}
+            title={t('empty')}
+            description={t('emptyDesc')}
+            action={
+              canManage ? (
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                  {t('new')}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <>
             {/* Desktop table */}
-            <div className="hidden md:block">
+            <Card className="hidden overflow-hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('name')}</TableHead>
-                    <TableHead className="text-right">{t('openOrders')}</TableHead>
-                    <TableHead className="text-right">{t('outstanding')}</TableHead>
-                    <TableHead />
-                    {canManage && <TableHead />}
+                    <TableHead className={HEAD_CLS}>{t('name')}</TableHead>
+                    <TableHead className={`${HEAD_CLS} text-right`}>{t('openOrders')}</TableHead>
+                    <TableHead className={`${HEAD_CLS} text-right`}>{t('outstanding')}</TableHead>
+                    <TableHead className={HEAD_CLS} />
+                    {canManage && <TableHead className={HEAD_CLS} />}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {accounts.map((a) => (
                     <TableRow key={a.accountId}>
-                      <TableCell className="font-medium">{a.name}</TableCell>
-                      <TableCell className="text-right tabular-nums">{a.openOrders}</TableCell>
-                      <TableCell className="text-right tabular-nums font-mono">
+                      <TableCell className={`${CELL_CLS} font-medium`}>{a.name}</TableCell>
+                      <TableCell className={`${CELL_CLS} text-right tabular-nums`}>
+                        {a.openOrders}
+                      </TableCell>
+                      <TableCell className={`${CELL_CLS} text-right tabular-nums font-mono`}>
                         {fmt(a.outstanding)}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={CELL_CLS}>
                         <StatusBadge
                           status={a.status}
                           openLabel={t('statusOpen')}
@@ -173,7 +195,7 @@ export default function HouseAccountsClient({
                         />
                       </TableCell>
                       {canManage && (
-                        <TableCell className="text-right">
+                        <TableCell className={`${CELL_CLS} text-right`}>
                           {a.status === 'open' && (
                             <Button
                               variant="outline"
@@ -181,7 +203,11 @@ export default function HouseAccountsClient({
                               onClick={() => setSettleTarget(a)}
                               className="text-xs"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                              <HugeiconsIcon
+                                icon={CheckmarkCircle02Icon}
+                                strokeWidth={1.5}
+                                className="w-3.5 h-3.5 mr-1.5"
+                              />
                               {t('settle')}
                             </Button>
                           )}
@@ -191,7 +217,7 @@ export default function HouseAccountsClient({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Card>
 
             {/* Mobile cards */}
             <div className="md:hidden space-y-2 p-1">
@@ -221,7 +247,11 @@ export default function HouseAccountsClient({
                         onClick={() => setSettleTarget(a)}
                         className="w-full text-xs"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                        <HugeiconsIcon
+                          icon={CheckmarkCircle02Icon}
+                          strokeWidth={1.5}
+                          className="w-3.5 h-3.5 mr-1.5"
+                        />
                         {t('settle')}
                       </Button>
                     )}
@@ -235,7 +265,7 @@ export default function HouseAccountsClient({
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('new')}</DialogTitle>
           </DialogHeader>
@@ -271,7 +301,13 @@ export default function HouseAccountsClient({
               {tc('cancel')}
             </Button>
             <Button onClick={handleCreate} disabled={loading || !name.trim()}>
-              {loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
+              {loading ? (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="w-4 h-4 mr-1.5 animate-spin"
+                />
+              ) : null}
               {tc('save')}
             </Button>
           </DialogFooter>

@@ -1,8 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Printer, Receipt, FileText, CreditCard, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  CreditCardIcon,
+  File02Icon,
+  PrinterIcon,
+  ReceiptTextIcon,
+  TaskDone01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import type { Order, OrderStatus, CurrencyCode } from '@/types/admin.types';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import OrderPaymentPanel from '../OrderPaymentPanel';
@@ -73,12 +83,11 @@ export function OrderActionsPanel({
     <div data-testid="order-actions-panel" className="lg:w-56 shrink-0 space-y-3">
       {/* Status Actions */}
       {(showStatusButtons || showCheckout) && (
-        <div className="rounded-xl border border-app-border p-3 space-y-2">
-          {showStatusButtons && (
-            <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
-              {t('statusLabel')}
-            </p>
-          )}
+        <SectionCard
+          icon={TaskDone01Icon}
+          title={showStatusButtons ? t('statusLabel') : t('statusButtonCheckout')}
+          compact
+        >
           <div className="grid grid-cols-1 gap-1.5">
             {open &&
               stepStatuses.map((status) => (
@@ -106,7 +115,12 @@ export function OrderActionsPanel({
                 disabled={loading}
                 className="bg-status-success hover:bg-status-success/90 text-accent-text h-8 text-xs"
               >
-                <CreditCard className="w-3.5 h-3.5 mr-1.5" /> {t('statusButtonCheckout')}
+                <HugeiconsIcon
+                  icon={CreditCardIcon}
+                  strokeWidth={1.5}
+                  className="w-3.5 h-3.5 mr-1.5"
+                />{' '}
+                {t('statusButtonCheckout')}
               </Button>
             )}
             {/* Sans droit d'argent (serveur, chef): la commande se marque servie,
@@ -121,7 +135,12 @@ export function OrderActionsPanel({
                 disabled={loading}
                 className="justify-start h-8 text-xs"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> {t('statusButtonServed')}
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  strokeWidth={1.5}
+                  className="w-3.5 h-3.5 mr-1.5"
+                />{' '}
+                {t('statusButtonServed')}
               </Button>
             )}
           </div>
@@ -129,22 +148,24 @@ export function OrderActionsPanel({
           {/* Pour tout le personnel (avant cette PR, un second encadre l'affichait
               aussi a qui ne peut pas encaisser): rien ne se perd. */}
           {showStatusButtons && order.status !== 'ready' && (
-            <p className="text-[10px] text-status-warning flex items-start gap-1">
-              <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" />
+            <p className="mt-2 text-[10px] text-status-warning flex items-start gap-1">
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                strokeWidth={1.5}
+                className="w-3 h-3 shrink-0 mt-0.5"
+              />
               {t('warningReadyBeforeCheckout')}
             </p>
           )}
-        </div>
+        </SectionCard>
       )}
 
       {/* Print */}
-      <div className="rounded-xl border border-app-border p-3 space-y-2">
-        <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
-          {t('printLabel')}
-        </p>
+      <SectionCard icon={PrinterIcon} title={t('printLabel')} compact>
         <div className="grid grid-cols-1 gap-1.5">
           <Button variant="secondary" size="sm" onClick={onPrintKitchen} className="h-8 text-xs">
-            <Printer className="w-3.5 h-3.5 mr-1.5" /> {seg.printProductionTicket}
+            <HugeiconsIcon icon={PrinterIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />{' '}
+            {seg.printProductionTicket}
           </Button>
           <Button
             variant="secondary"
@@ -153,7 +174,12 @@ export function OrderActionsPanel({
             disabled={order.status !== 'ready' && order.status !== 'delivered'}
             className="h-8 text-xs"
           >
-            <Receipt className="w-3.5 h-3.5 mr-1.5" /> {t('printClientReceipt')}
+            <HugeiconsIcon
+              icon={ReceiptTextIcon}
+              strokeWidth={1.5}
+              className="w-3.5 h-3.5 mr-1.5"
+            />{' '}
+            {t('printClientReceipt')}
           </Button>
           <Button
             variant="secondary"
@@ -162,10 +188,11 @@ export function OrderActionsPanel({
             disabled={order.status !== 'ready' && order.status !== 'delivered'}
             className="h-8 text-xs"
           >
-            <FileText className="w-3.5 h-3.5 mr-1.5" /> {t('printInvoice')}
+            <HugeiconsIcon icon={File02Icon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />{' '}
+            {t('printInvoice')}
           </Button>
         </div>
-      </div>
+      </SectionCard>
 
       {/* Payment ledger: split/partial tenders + refund (audit H2/H8) */}
       <OrderPaymentPanel

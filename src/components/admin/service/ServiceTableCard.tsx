@@ -1,7 +1,8 @@
 'use client';
 
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
-import { X as CloseIcon } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor } from '@/hooks/usePermissions';
@@ -145,7 +146,7 @@ export function ServiceTableCard({
               }}
               className="h-5 w-5 shrink-0 p-0 grid place-items-center rounded text-app-text-muted opacity-0 transition-opacity hover:bg-status-error/10 hover:text-status-error group-hover:opacity-100 focus-visible:opacity-100"
             >
-              <CloseIcon className="h-3 w-3" />
+              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
             </Button>
           )}
         </div>

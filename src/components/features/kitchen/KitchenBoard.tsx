@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ClipboardList } from 'lucide-react';
+import { ChefHatIcon } from '@hugeicons/core-free-icons';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import KDSTicket from '@/components/features/kitchen/KDSTicket';
@@ -29,12 +30,12 @@ interface KitchenBoardProps {
 function EmptyState() {
   const t = useTranslations('kitchen');
   return (
-    <div className="flex flex-col items-center justify-center py-24 px-6 text-center col-span-full">
-      <div className="w-14 h-14 rounded-xl bg-app-elevated/30 flex items-center justify-center mb-4">
-        <ClipboardList className="w-7 h-7 text-app-text-secondary" />
-      </div>
-      <p className="text-sm font-medium text-app-text-secondary">{t('emptyActive')}</p>
-    </div>
+    <AdminEmptyState
+      icon={ChefHatIcon}
+      title={t('emptyActive')}
+      description={t('emptyActiveDesc')}
+      className="col-span-full border-0 py-16"
+    />
   );
 }
 

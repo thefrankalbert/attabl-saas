@@ -1,7 +1,17 @@
 'use client';
 
-import { Search, LayoutGrid, Map, X as CloseIcon, Move, RotateCcw } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Cancel01Icon,
+  GridViewIcon,
+  MapsIcon,
+  Move01Icon,
+  RotateLeft01Icon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { Input } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ServiceRoomSection } from './ServiceRoomSection';
@@ -166,14 +176,20 @@ export function ServiceFloorPlan({
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-border/50 bg-app-card px-[18px] py-2.5">
         <div className="relative flex shrink-0 items-center">
-          <Search className="absolute left-2.5 h-3.5 w-3.5 text-app-text-muted" />
+          <HugeiconsIcon
+            icon={Search01Icon}
+            strokeWidth={1.5}
+            className="absolute left-2.5 h-3.5 w-3.5 text-app-text-muted"
+          />
           <Input
             data-service-search-input
             value={search}
             onChange={(e) => onSearch(e.target.value)}
             placeholder={labels.searchPlaceholder}
-            className="h-8 w-[220px] border-app-border bg-app-bg pl-8 text-base md:text-xs"
+            className="h-8 w-[220px] border-app-border bg-app-bg pl-8 text-base md:pr-8 md:text-xs"
           />
+          {/* Le raccourci F existe deja (focus sur la recherche, ServiceManager). */}
+          <Kbd className="absolute right-2 hidden md:inline-flex">F</Kbd>
         </div>
 
         <div className="flex flex-1 basis-0 flex-wrap items-center gap-1.5 min-w-[200px]">
@@ -204,7 +220,7 @@ export function ServiceFloorPlan({
                   : 'text-app-text-muted hover:bg-app-hover',
               )}
             >
-              <LayoutGrid className="h-3 w-3" />
+              <HugeiconsIcon icon={GridViewIcon} strokeWidth={1.5} className="h-3 w-3" />
               {labels.gridMode}
             </Button>
             <Button
@@ -218,7 +234,7 @@ export function ServiceFloorPlan({
                   : 'text-app-text-muted hover:bg-app-hover',
               )}
             >
-              <Map className="h-3 w-3" />
+              <HugeiconsIcon icon={MapsIcon} strokeWidth={1.5} className="h-3 w-3" />
               {labels.planMode}
             </Button>
           </div>
@@ -234,7 +250,7 @@ export function ServiceFloorPlan({
                   planEditMode && 'bg-accent text-accent-text hover:bg-accent/90',
                 )}
               >
-                <Move className="h-3 w-3" />
+                <HugeiconsIcon icon={Move01Icon} strokeWidth={1.5} className="h-3 w-3" />
                 {planEditMode ? labels.exitEditLayout : labels.editLayout}
               </Button>
               {planEditMode && (
@@ -246,7 +262,7 @@ export function ServiceFloorPlan({
                   aria-label={labels.resetLayout}
                   className="h-8 w-8 p-0"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} className="h-3 w-3" />
                 </Button>
               )}
             </>
@@ -266,7 +282,7 @@ export function ServiceFloorPlan({
             aria-label={labels.clearFilterAria}
             className="h-6 gap-1 px-2 text-[11px]"
           >
-            <CloseIcon className="h-3 w-3" />
+            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
             {labels.clearFilterAria}
           </Button>
         </div>
@@ -276,19 +292,18 @@ export function ServiceFloorPlan({
       <div className="bg-app-card p-[18px] lg:flex-1 lg:overflow-auto lg:[scrollbar-width:none]">
         {viewMode === 'plan' ? (
           !activeZoneId ? (
-            <div className="rounded border border-dashed border-app-border px-4 py-10 text-center text-[11px] text-app-text-muted">
-              {labels.planSelectZone}
-            </div>
+            <AdminEmptyState
+              compact
+              icon={MapsIcon}
+              title={labels.planSelectZone}
+              className="py-10"
+            />
           ) : (
             (() => {
               const zone = zones.find((z) => z.id === activeZoneId);
               const zoneTables = filtered.filter((t) => t.table.zone_id === activeZoneId);
               if (!zone || zoneTables.length === 0) {
-                return (
-                  <div className="rounded border border-dashed border-app-border px-4 py-6 text-center text-[11px] text-app-text-muted">
-                    {labels.noTablesMatch}
-                  </div>
-                );
+                return <AdminEmptyState compact icon={Search01Icon} title={labels.noTablesMatch} />;
               }
               return (
                 <ServicePlan2D
@@ -311,9 +326,7 @@ export function ServiceFloorPlan({
             })()
           )
         ) : filtered.length === 0 ? (
-          <div className="rounded border border-dashed border-app-border px-4 py-6 text-center text-[11px] text-app-text-muted">
-            {labels.noTablesMatch}
-          </div>
+          <AdminEmptyState compact icon={Search01Icon} title={labels.noTablesMatch} />
         ) : (
           zonesToShow.map((zone, idx) => {
             const zoneTables = filtered.filter((t) => t.table.zone_id === zone.id);

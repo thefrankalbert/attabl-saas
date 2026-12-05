@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowRightLeft, DoorOpen, X as CloseIcon } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDataTransferHorizontalIcon,
+  Cancel01Icon,
+  Clock01Icon,
+  DoorOpenIcon,
+  Location01Icon,
+  ServingFoodIcon,
+  UserGroupIcon,
+  UserIcon,
+} from '@hugeicons/core-free-icons';
 import {
   Select,
   SelectTrigger,
@@ -9,7 +19,9 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor, usePermissions } from '@/hooks/usePermissions';
@@ -149,16 +161,38 @@ export function ServiceTableDetail({
               aria-label={labels.closeAria}
               className="h-7 w-7 grid place-items-center rounded border border-app-border text-app-text-secondary hover:bg-app-hover hover:text-app-text p-0"
             >
-              <CloseIcon className="h-3 w-3" />
+              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
             </Button>
           </div>
           <div id="service-table-detail-title" className="flex items-baseline gap-2.5">
             <span className="font-mono text-[22px] font-medium tracking-tight text-app-text">
               {labels.tableLabel} {table.display_name || table.table_number}
             </span>
-            <span className="font-mono text-xs text-app-text-muted">
+          </div>
+          {/* Proprietes de la table en pastilles: places, zone, serveur, ouverte depuis. */}
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <Badge variant="outline" className="gap-1.5 font-normal">
+              <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={1.5} />
               {table.capacity} {labels.seatsLabel}
-            </span>
+            </Badge>
+            {zone?.name && (
+              <Badge variant="outline" className="gap-1.5 font-normal">
+                <HugeiconsIcon icon={Location01Icon} size={14} strokeWidth={1.5} />
+                {zone.name}
+              </Badge>
+            )}
+            {assignedServer && (
+              <Badge variant="outline" className="min-w-0 max-w-full gap-1.5 font-normal">
+                <HugeiconsIcon icon={UserIcon} size={14} strokeWidth={1.5} />
+                <span className="truncate">{assignedServer.server.full_name ?? '-'}</span>
+              </Badge>
+            )}
+            {assignment && (
+              <Badge variant="outline" className="gap-1.5 font-normal">
+                <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />
+                {labels.arrivalRow} {formatTimeHHMM(assignment.started_at)}
+              </Badge>
+            )}
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {STATUSES.map((s) => (
@@ -217,9 +251,12 @@ export function ServiceTableDetail({
               </div>
             ) : (
               <>
-                <div className="mb-2 rounded border border-dashed border-app-border px-4 py-4 text-center text-[11px] text-app-text-muted">
-                  {labels.noServerAssigned}
-                </div>
+                <AdminEmptyState
+                  icon={UserIcon}
+                  title={labels.noServerAssigned}
+                  compact
+                  className="mb-2"
+                />
                 {canAssign && (
                   <Select onValueChange={(val) => onAssignServer(table.id, val)}>
                     <SelectTrigger aria-label={labels.selectServer} className="h-9 text-xs">
@@ -281,7 +318,11 @@ export function ServiceTableDetail({
                     className="mt-2 w-full gap-2"
                     onClick={() => setReassignOpen(true)}
                   >
-                    <ArrowRightLeft className="h-3.5 w-3.5" />
+                    <HugeiconsIcon
+                      icon={ArrowDataTransferHorizontalIcon}
+                      strokeWidth={1.5}
+                      className="h-3.5 w-3.5"
+                    />
                     {labels.moveTableBtn}
                   </Button>
                 )}
@@ -306,9 +347,7 @@ export function ServiceTableDetail({
                 />
               </>
             ) : (
-              <div className="rounded border border-dashed border-app-border px-4 py-4 text-center text-[11px] text-app-text-muted">
-                {labels.orderEmpty}
-              </div>
+              <AdminEmptyState icon={ServingFoodIcon} title={labels.orderEmpty} compact />
             )}
             {/* Guests left: free the table (refused while money is still due). */}
             {status === 'occupied' && canFreeTable && (
@@ -333,7 +372,7 @@ export function ServiceTableDetail({
                   }
                 }}
               >
-                <DoorOpen className="h-3.5 w-3.5" />
+                <HugeiconsIcon icon={DoorOpenIcon} strokeWidth={1.5} className="h-3.5 w-3.5" />
                 {labels.freeTableBtn}
               </Button>
             )}

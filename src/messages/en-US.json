@@ -311,6 +311,11 @@
     "checkoutWarning": "Warning: Order must be 'Ready' before checkout.",
     "roomNumber": "Rm.{number}",
     "noOrdersTitle": "No orders yet",
+    "filterByStatus": "Filter by status",
+    "clearFilters": "Clear",
+    "clearFiltersAction": "Clear filters",
+    "noOrdersMatchTitle": "No match",
+    "noOrdersMatchDesc": "Try another table or another status.",
     "noOrdersDesc": "Orders will appear here as they come in",
     "soundPicker": "Notification ringtone",
     "selected": "{count, plural, one {# order selected} other {# orders selected}}",
@@ -3570,6 +3575,8 @@
     "navCashRegister": "Cash drawer"
   },
   "kitchen": {
+    "emptyActiveDesc": "New tickets show up here as soon as an order is placed.",
+    "readySince": "{minutes, plural, =0 {Ready just now} other {Ready for # min}}",
     "title": "Kitchen (KDS)",
     "subtitle": "Manage kitchen orders in real time",
     "columnPending": "Pending",
@@ -4642,6 +4649,7 @@
     "settled": "Account settled",
     "statusOpen": "Open",
     "statusSettled": "Settled",
+    "emptyDesc": "A tab keeps a customer's orders until they pay.",
     "empty": "No open accounts",
     "created": "Account created",
     "error": "Something went wrong"

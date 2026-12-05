@@ -1,4 +1,8 @@
-import type { OrderStatus } from '@/types/admin.types';
+import {
+  orderStatusClock,
+  type OrderClock,
+} from '@/components/admin/dashboard/orders-table.constants';
+import type { KitchenOrder, OrderStatus } from '@/types/admin.types';
 
 // --- Urgency -------------------------------------------------
 
@@ -71,6 +75,23 @@ export const COURSE_LABEL_KEY: Record<string, string> = {
   dessert: 'courseDessert',
   drink: 'courseDrink',
 };
+
+// --- Prete depuis ---------------------------------------------
+
+/**
+ * Pastille "prete depuis X min" d'un ticket pret, calculee depuis `ready_at`
+ * (meme horloge et memes teintes que la liste des commandes). `null` hors
+ * statut pret, ou sans `ready_at` (ligne anterieure au declencheur): rien
+ * n'est affiche plutot qu'une duree fausse. Pure: `nowMs` vient du composant.
+ */
+export function readySinceFor(
+  order: Pick<KitchenOrder, 'status' | 'created_at' | 'ready_at'>,
+  nowMs: number,
+): OrderClock | null {
+  if (order.status !== 'ready' || !order.ready_at) return null;
+  const clock = orderStatusClock(order, nowMs);
+  return clock.kind === 'ready' ? clock : null;
+}
 
 // --- Time formatting -----------------------------------------
 

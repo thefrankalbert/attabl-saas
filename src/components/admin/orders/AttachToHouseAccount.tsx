@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { Loader2, Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -129,7 +130,15 @@ export default function AttachToHouseAccount({
           disabled={loading || !selected}
           className="h-9 flex-1 text-xs"
         >
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('attach')}
+          {loading ? (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="w-3.5 h-3.5 animate-spin"
+            />
+          ) : (
+            t('attach')
+          )}
         </Button>
       </div>
 
@@ -139,7 +148,7 @@ export default function AttachToHouseAccount({
         onClick={() => setCreateOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <Plus className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
         {t('new')}
       </Button>
 
@@ -180,7 +189,13 @@ export default function AttachToHouseAccount({
               {tc('cancel')}
             </Button>
             <Button onClick={handleCreate} disabled={loading || !newName.trim()}>
-              {loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
+              {loading ? (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="w-4 h-4 mr-1.5 animate-spin"
+                />
+              ) : null}
               {tc('save')}
             </Button>
           </DialogFooter>

@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowLeft } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 
 interface PaymentHeaderProps {
@@ -29,7 +30,7 @@ export function PaymentHeader({ orderNumber, table, onBack, busy }: PaymentHeade
           disabled={busy}
           className="-ml-2 min-h-[44px] min-w-[44px]"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} className="w-5 h-5" />
         </Button>
         {/* Title of the payment dialog (Radix names the dialog after it). */}
         <DialogPrimitive.Title className="font-bold text-sm sm:text-base">

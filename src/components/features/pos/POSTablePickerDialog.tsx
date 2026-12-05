@@ -1,6 +1,7 @@
 'use client';
 
-import { LayoutGrid, MapPin } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { GridViewIcon, Location01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -64,7 +65,11 @@ export function POSTablePickerDialog({
                           : 'text-app-text-secondary hover:bg-app-hover',
                       )}
                     >
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <HugeiconsIcon
+                        icon={Location01Icon}
+                        strokeWidth={1.5}
+                        className="w-3.5 h-3.5 shrink-0"
+                      />
                       <span className="truncate">{zone.name}</span>
                     </Button>
                   ))}
@@ -137,7 +142,11 @@ export function POSTablePickerDialog({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-12 text-app-text-muted">
-              <LayoutGrid className="w-10 h-10 mb-3 opacity-30" />
+              <HugeiconsIcon
+                icon={GridViewIcon}
+                strokeWidth={1.5}
+                className="w-10 h-10 mb-3 opacity-30"
+              />
               <p className="text-sm font-medium">{t('noZonesConfigured')}</p>
               <p className="text-xs mt-1 text-app-text-muted">{t('noZonesHint')}</p>
             </div>

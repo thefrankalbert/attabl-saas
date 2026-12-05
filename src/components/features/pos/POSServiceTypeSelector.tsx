@@ -2,7 +2,14 @@
 
 import { useMemo } from 'react';
 
-import { UtensilsCrossed, Package, Truck, BellRing, LayoutGrid } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  DeliveryTruck01Icon,
+  GridViewIcon,
+  NotificationBubbleIcon,
+  Package01Icon,
+  SpoonAndForkIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
 import { Input } from '@/components/ui/input';
@@ -49,23 +56,31 @@ export function POSServiceTypeSelector({
         {
           value: 'dine_in' as const,
           label: t('serviceOnSite'),
-          icon: <UtensilsCrossed className="w-3.5 h-3.5" />,
+          icon: <HugeiconsIcon icon={SpoonAndForkIcon} strokeWidth={1.5} className="w-3.5 h-3.5" />,
         },
         {
           value: 'takeaway' as const,
           label: t('serviceTakeaway'),
-          icon: <Package className="w-3.5 h-3.5" />,
+          icon: <HugeiconsIcon icon={Package01Icon} strokeWidth={1.5} className="w-3.5 h-3.5" />,
         },
         {
           value: 'delivery' as const,
           label: t('serviceDelivery'),
-          icon: <Truck className="w-3.5 h-3.5" />,
+          icon: (
+            <HugeiconsIcon icon={DeliveryTruck01Icon} strokeWidth={1.5} className="w-3.5 h-3.5" />
+          ),
           enabled: canAccess('canAccessDelivery'),
         },
         {
           value: 'room_service' as const,
           label: t('serviceRoomService'),
-          icon: <BellRing className="w-3.5 h-3.5" />,
+          icon: (
+            <HugeiconsIcon
+              icon={NotificationBubbleIcon}
+              strokeWidth={1.5}
+              className="w-3.5 h-3.5"
+            />
+          ),
           enabled: hasRooms && canAccess('canAccessRoomService'),
         },
       ].filter((st) => st.enabled !== false),
@@ -104,7 +119,7 @@ export function POSServiceTypeSelector({
           onClick={onOpenTablePicker}
           className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg bg-app-elevated text-app-text-secondary text-sm hover:bg-app-hover hover:text-app-text animate-in fade-in slide-in-from-top-1"
         >
-          <LayoutGrid className="w-3.5 h-3.5" />
+          <HugeiconsIcon icon={GridViewIcon} strokeWidth={1.5} className="w-3.5 h-3.5" />
           <span>{selectedTable || t('selectTable')}</span>
         </Button>
       )}

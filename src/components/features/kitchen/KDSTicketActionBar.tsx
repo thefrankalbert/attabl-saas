@@ -1,6 +1,7 @@
 'use client';
 
-import { Printer } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -57,7 +58,11 @@ export default function KDSTicketActionBar({
         className="w-11 min-h-[44px] border-l border-app-border bg-app-elevated hover:bg-app-hover rounded-none"
         title={tc('aria.print')}
       >
-        <Printer className="w-4 h-4 text-app-text-muted" />
+        <HugeiconsIcon
+          icon={PrinterIcon}
+          strokeWidth={1.5}
+          className="w-4 h-4 text-app-text-muted"
+        />
       </Button>
     </div>
   );
