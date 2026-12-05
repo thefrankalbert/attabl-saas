@@ -175,3 +175,19 @@ describe('tenant.service updateSettings: fuseau et journee de service (lot 2)', 
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });
+
+describe('tenant.service updateSettings - taille de l equipe (lot 4 B)', () => {
+  it('teamSize devient taille_equipe', async () => {
+    const { client, update } = mockSupabase();
+    await createTenantService(client).updateSettings('tenant-1', { ...base, teamSize: '3-7' });
+    const payload = update.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload.taille_equipe).toBe('3-7');
+  });
+
+  it('temoin negatif: absent, la cle est absente', async () => {
+    const { client, update } = mockSupabase();
+    await createTenantService(client).updateSettings('tenant-1', { ...base });
+    const payload = update.mock.calls[0]![0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty('taille_equipe');
+  });
+});

@@ -36,4 +36,9 @@ describe('i18n parity (fr-FR vs en-US)', () => {
     const missingInFr = [...enPaths].filter((p) => !frPaths.has(p));
     expect(missingInFr, `Missing in fr-FR.json:\n  ${missingInFr.join('\n  ')}`).toEqual([]);
   });
+
+  it('users.emptyState (lu par UsersTable) existe dans les deux langues', () => {
+    expect(fr.users.emptyState).toBeTruthy();
+    expect(en.users.emptyState).toBeTruthy();
+  });
 });

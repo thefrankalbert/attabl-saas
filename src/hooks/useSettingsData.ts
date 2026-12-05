@@ -9,6 +9,8 @@ import { actionUpdateTenantSettings } from '@/app/actions/tenant-settings';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { openingHoursSchema } from '@/lib/validations/tenant.schema';
+import { teamSizeSchema } from '@/lib/validations/establishment.schema';
+import type { TeamSize } from '@/lib/establishment-types';
 import {
   establishmentDetailsSchema,
   type EstablishmentDetails,
@@ -31,6 +33,7 @@ function createSettingsSchema(messages: { nameMinLength: string; invalidColor: s
     logo_url: z.string().optional(),
     // Establishment
     establishmentType: z.string().optional(),
+    teamSize: teamSizeSchema.optional(),
     tableCount: z.number().int().min(0).max(500).optional(),
     establishmentDetails: establishmentDetailsSchema.optional(),
     // Billing fields
@@ -77,6 +80,7 @@ export interface SettingsTenant {
   country?: string;
   phone?: string;
   establishment_type?: string;
+  taille_equipe?: TeamSize | null;
   table_count?: number;
   establishment_details?: EstablishmentDetails;
   notification_sound_id?: string;
@@ -143,6 +147,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       phone: tenant.phone || '',
       logo_url: tenant.logo_url || '',
       establishmentType: tenant.establishment_type || 'restaurant',
+      teamSize: tenant.taille_equipe ?? undefined,
       tableCount: tenant.table_count ?? 10,
       establishmentDetails: tenant.establishment_details ?? {},
       currency: tenant.currency || 'XAF',
@@ -222,6 +227,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('logoUrl', data.logo_url ?? '');
       formData.append('notificationSoundId', selectedSoundId);
       formData.append('establishmentType', data.establishmentType || 'restaurant');
+      if (data.teamSize) formData.append('teamSize', data.teamSize);
       // tableCount is not editable from Settings (no control), so it is not sent
       // here - the partial-PATCH action leaves the stored value untouched.
       formData.append('establishmentDetails', JSON.stringify(data.establishmentDetails ?? {}));

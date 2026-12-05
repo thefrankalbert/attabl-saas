@@ -1,3 +1,5 @@
+import type { TeamSize } from '@/lib/establishment-types';
+
 interface TableZoneData {
   name: string;
   prefix: string;
@@ -8,6 +10,7 @@ interface TableZoneData {
 export interface OnboardingStepData {
   tenantName?: string;
   establishmentType?: string;
+  teamSize?: TeamSize;
   address?: string;
   city?: string;
   country?: string;
@@ -31,6 +34,7 @@ export interface MenuItem {
 export interface OnboardingCompleteData {
   tenantName?: string;
   establishmentType?: string;
+  teamSize?: TeamSize;
   address?: string;
   city?: string;
   country?: string;
@@ -68,6 +72,7 @@ export interface OnboardingCompleteData {
 export interface OnboardingDraft {
   // Establishment
   establishmentType?: string;
+  teamSize?: TeamSize;
   address?: string;
   city?: string;
   country?: string;

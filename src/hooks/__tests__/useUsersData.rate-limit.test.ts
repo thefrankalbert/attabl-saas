@@ -74,6 +74,7 @@ describe('useUsersData - limite de debit (429)', () => {
           tenantId: 't-1',
           initialUsers: [],
           confirm: vi.fn(),
+          defaultInvitePostes: ['waiter'],
         }),
       { wrapper },
     ).result;

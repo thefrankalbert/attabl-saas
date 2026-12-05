@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { establishmentDetailsSchema } from './establishment-details.schema';
 import { phoneSchema } from './common.schema';
+import { teamSizeSchema } from './establishment.schema';
 import { expandShortHex } from '@/lib/utils/hex-color';
 
 /**
@@ -67,6 +68,7 @@ export const updateTenantSettingsSchema = z.object({
   logoUrl: z.string().url().optional().or(z.literal('')),
   notificationSoundId: z.string().max(500).optional(),
   establishmentType: z.string().max(50).optional(),
+  teamSize: teamSizeSchema.optional(),
   tableCount: z.number().int().min(0).max(500).optional(),
   // Details propres au type (etoiles, terrasse, wifi...), saisis a l'onboarding
   establishmentDetails: establishmentDetailsSchema.optional(),

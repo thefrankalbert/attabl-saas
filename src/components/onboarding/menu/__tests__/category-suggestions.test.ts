@@ -65,3 +65,17 @@ describe('sameCategoryName', () => {
     expect(sameCategoryName('', 'Plats')).toBe(false);
   });
 });
+
+describe('rubriques des nouveaux types (lot 4 B)', () => {
+  it.each([
+    ['street', ['mains', 'snacks', 'drinks']],
+    ['bakery', ['pastries', 'breakfast', 'hotDrinks', 'drinks']],
+    ['dark_kitchen', ['mains', 'sides', 'desserts', 'drinks', 'combos']],
+  ])('%s propose sa liste', (type, keys) => {
+    expect(suggestedCategoryKeys(type)).toEqual(keys);
+  });
+
+  it('temoin negatif: un type historique hors restauration reste sans suggestion', () => {
+    expect(suggestedCategoryKeys('pharmacy')).toEqual([]);
+  });
+});

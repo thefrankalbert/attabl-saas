@@ -23,18 +23,10 @@ import {
 } from '@/components/ui/select';
 import { LOCALE_LABELS } from '@/i18n/config';
 import type { OnboardingData } from '@/app/onboarding/page';
+import { establishmentTypeLabelKey } from '@/lib/establishment-types';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
 import { CountPicker, Ico, InlineSwitch, Row, type PickerUnit } from '../onboarding-ui';
-
-const TYPE_TITLE_KEYS: Record<string, string> = {
-  restaurant: 'typeRestaurant',
-  hotel: 'typeHotel',
-  bar: 'typeBar',
-  cafe: 'typeCafe',
-  fastfood: 'typeFastfood',
-  other: 'typeOther',
-};
 
 export function DetailsSection({
   data,
@@ -155,7 +147,7 @@ export function DetailsSection({
   );
 }
 
-/** Same fields, bindings and limits as before, per establishment type. */
+/** Same fields, bindings and limits as before, per establishment type. Street, bakery and dark kitchen have no details of their own. */
 function TypeSpecificFields({
   data,
   updateData,
@@ -296,7 +288,7 @@ function TypeSpecificFields({
       <FieldSet className="gap-5">
         <FieldLegend variant="label" className="flex items-center gap-2">
           {t('typeSpecificLabel')}
-          <Badge variant="secondary">{t(TYPE_TITLE_KEYS[type] ?? 'typeOther')}</Badge>
+          <Badge variant="secondary">{t(establishmentTypeLabelKey(type) ?? 'typeOther')}</Badge>
         </FieldLegend>
         {body}
       </FieldSet>

@@ -55,6 +55,7 @@ export async function actionUpdateTenantSettings(formData: FormData) {
         ? str('notificationSoundId')
         : undefined,
       establishmentType: formData.has('establishmentType') ? str('establishmentType') : undefined,
+      teamSize: formData.has('teamSize') ? str('teamSize') : undefined,
       tableCount: formData.has('tableCount') ? Number(str('tableCount')) : undefined,
       // Type-specific details - absent = untouched (a partial save must not wipe them).
       // An unparsable value becomes a non-object so Zod REJECTS it, instead of

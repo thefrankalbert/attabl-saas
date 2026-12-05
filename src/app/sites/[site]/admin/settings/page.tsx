@@ -10,6 +10,7 @@ import { parseSettingsTab } from '@/lib/settings-tabs';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { DEFAULT_PAYMENT_METHODS } from '@/lib/payments/methods';
 import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
+import { teamSizeSchema } from '@/lib/validations/establishment.schema';
 import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { parseReminderSettings } from '@/lib/validations/reminders.schema';
@@ -64,7 +65,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   const { data: detailsRow, error: detailsError } = await supabase
     .from('tenants')
     .select(
-      'establishment_details, service_day_start_hour, qr_orders_require_validation, takeaway_orders_direct_to_kitchen',
+      'establishment_details, taille_equipe, service_day_start_hour, qr_orders_require_validation, takeaway_orders_direct_to_kitchen',
     )
     .eq('id', tenant.id)
     .maybeSingle();
@@ -113,6 +114,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
           country: tenant.country,
           phone: tenant.phone,
           establishment_type: tenant.establishment_type,
+          taille_equipe: teamSizeSchema.safeParse(detailsRow?.taille_equipe).data ?? null,
           table_count: tenant.table_count,
           establishment_details: parseEstablishmentDetails(detailsRow?.establishment_details),
           notification_sound_id: tenant.notification_sound_id,

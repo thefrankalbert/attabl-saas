@@ -24,6 +24,8 @@ export interface UseUsersDataParams {
   initialUsers: AdminUser[];
   /** Required: no-window.confirm fallback to avoid the native prompt. */
   confirm: ConfirmFn;
+  /** Postes coches dans une nouvelle invitation par e-mail (et apres un envoi). */
+  defaultInvitePostes: StaffPoste[];
 }
 
 export interface UseUsersDataReturn {
@@ -65,9 +67,6 @@ export interface UseUsersDataReturn {
   handleDeleteUser: (userId: string) => Promise<void>;
   handleToggleStatus: (user: AdminUser) => Promise<void>;
 }
-
-/** Poste propose par defaut dans le formulaire d'invitation. */
-const DEFAULT_INVITE_POSTES: StaffPoste[] = ['waiter'];
 
 // --- Helpers -----------------------------------------------
 
@@ -122,6 +121,7 @@ export function useUsersData({
   tenantId,
   initialUsers,
   confirm,
+  defaultInvitePostes,
 }: UseUsersDataParams): UseUsersDataReturn {
   const t = useTranslations('users');
   const tc = useTranslations('common');
@@ -133,7 +133,7 @@ export function useUsersData({
 
   // Invitation form state
   const [inviteEmail, setInviteEmail] = useState('');
-  const [invitePostes, setInvitePostes] = useState<StaffPoste[]>(DEFAULT_INVITE_POSTES);
+  const [invitePostes, setInvitePostes] = useState<StaffPoste[]>(defaultInvitePostes);
   const [inviting, setInviting] = useState(false);
   const [planLimitMessage, setPlanLimitMessage] = useState<string | null>(null);
 
@@ -231,7 +231,7 @@ export function useUsersData({
           : { title: t('inviteEmailNotSent'), variant: 'destructive' },
       );
       setInviteEmail('');
-      setInvitePostes(DEFAULT_INVITE_POSTES);
+      setInvitePostes(defaultInvitePostes);
       setIsModalOpen(false);
       void fetchInvitations();
     } catch (e: unknown) {

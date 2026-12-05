@@ -5,6 +5,7 @@ import { zoneSchema } from './table-config.schema';
 import { QR_MESSAGE_MAX_LENGTH } from '@/types/qr-design.types';
 import { coerceTemplateId } from '@/lib/qr/onboarding-qr-config';
 import { establishmentDetailsSchema } from './establishment-details.schema';
+import { establishmentTypeSchema, teamSizeSchema } from './establishment.schema';
 
 /**
  * Zod schemas for onboarding validation.
@@ -50,8 +51,6 @@ export const onboardingSaveSchema = z.object({
     }),
 });
 
-const establishmentTypeSchema = z.enum(['restaurant', 'hotel', 'bar', 'cafe', 'fastfood', 'other']);
-
 /** B27: enregistree en #RRGGBB, seul format que lit la vitrine. */
 const hexColorSchema = z
   .string()
@@ -73,6 +72,7 @@ const logoUrlSchema = z.union([z.literal(''), renderableImageUrlSchema]);
 export const onboardingStep1Schema = z.object({
   tenantName: z.string().max(200).optional(),
   establishmentType: establishmentTypeSchema.optional(),
+  teamSize: teamSizeSchema.optional(),
   address: z.string().max(200).optional(),
   city: z.string().max(100).optional(),
   country: z.string().max(100).optional(),
@@ -159,6 +159,7 @@ export const onboardingCompleteSchema = z.object({
       // manquait ici: choisir "Autre" faisait echouer le lancement en
       // "Validation failed", au tout dernier bouton du parcours.
       establishmentType: establishmentTypeSchema.optional(),
+      teamSize: teamSizeSchema.optional(),
       address: z.string().max(200).optional(),
       city: z.string().max(100).optional(),
       country: z.string().max(100).optional(),

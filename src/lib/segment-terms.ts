@@ -13,6 +13,9 @@ type EstablishmentSegment =
   | 'bar'
   | 'cafe'
   | 'fastfood'
+  | 'street'
+  | 'bakery'
+  | 'dark_kitchen'
   | 'other'
   // Legacy - existing tenants only, not shown in onboarding
   | 'retail'
@@ -28,6 +31,9 @@ const SEGMENT_FAMILY: Record<EstablishmentSegment, SegmentFamily> = {
   bar: 'food',
   cafe: 'food',
   fastfood: 'food',
+  street: 'food',
+  bakery: 'food',
+  dark_kitchen: 'food',
   other: 'food',
   // Legacy mappings preserved for existing tenants
   retail: 'retail',

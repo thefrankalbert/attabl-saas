@@ -157,3 +157,46 @@ describe('getOnboardingState - une seule source pour "fini"', () => {
     return getOnboardingState(userClient(), 't1').then((s) => expect(s.completed).toBe(false));
   });
 });
+
+describe('getOnboardingState: taille de l equipe (lot 4 B)', () => {
+  it('restaurant fini avec taille_equipe 8+: teamSize rendu', async () => {
+    tenantResult.data = tenant({ onboarding_completed: true, taille_equipe: '8+' });
+    expect((await getOnboardingState(userClient(), 't1')).data.teamSize).toBe('8+');
+  });
+
+  it('temoin negatif: null, teamSize absent', async () => {
+    tenantResult.data = tenant({ taille_equipe: null });
+    expect(await getOnboardingState(userClient(), 't1')).toHaveProperty('data');
+    expect((await getOnboardingState(userClient(), 't1')).data).not.toHaveProperty('teamSize');
+  });
+
+  it('valeur illisible: ignoree, sans exception', async () => {
+    tenantResult.data = tenant({ taille_equipe: 'x' });
+    const s = await getOnboardingState(userClient(), 't1');
+    expect(s.data).not.toHaveProperty('teamSize');
+  });
+
+  it('brouillon invalide: teamSize et type hors liste ignores, la valeur en base reste', async () => {
+    tenantResult.data = tenant({ taille_equipe: '8+', establishment_type: 'bar' });
+    progressResult.data = {
+      step: 2,
+      completed: false,
+      draft: { teamSize: '99', establishmentType: 'constructor' },
+    };
+    const s = await getOnboardingState(userClient(), 't1');
+    expect(s.data.teamSize).toBe('8+');
+    expect(s.data.establishmentType).toBe('bar');
+  });
+
+  it('temoin positif: un brouillon valide gagne toujours sur la base', async () => {
+    tenantResult.data = tenant({ taille_equipe: '8+', establishment_type: 'bar' });
+    progressResult.data = {
+      step: 2,
+      completed: false,
+      draft: { teamSize: '3-7', establishmentType: 'cafe' },
+    };
+    const s = await getOnboardingState(userClient(), 't1');
+    expect(s.data.teamSize).toBe('3-7');
+    expect(s.data.establishmentType).toBe('cafe');
+  });
+});

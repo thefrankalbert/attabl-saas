@@ -50,17 +50,22 @@ export function Row({
   label,
   hint,
   htmlFor,
+  labelId,
   children,
 }: {
   label: string;
   hint?: string;
   htmlFor?: string;
+  /** Id du libelle, pour un groupe de boutons qui s'y rattache par aria-labelledby. */
+  labelId?: string;
   children: ReactNode;
 }) {
   return (
     <Field orientation="responsive">
       <FieldContent className="flex-1">
-        <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
+        <FieldLabel id={labelId} htmlFor={htmlFor}>
+          {label}
+        </FieldLabel>
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
       </FieldContent>
       <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">{children}</div>

@@ -96,7 +96,7 @@
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261205150000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261205170000
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -10714,6 +10714,7 @@ CREATE TABLE "public"."tenants" (
     "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
     "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
     "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
+    "taille_equipe" "text",
     CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
     CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
     CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
@@ -10722,6 +10723,7 @@ CREATE TABLE "public"."tenants" (
     CONSTRAINT "tenants_service_charge_rate_check" CHECK ((("service_charge_rate" >= (0)::numeric) AND ("service_charge_rate" <= (100)::numeric))),
     CONSTRAINT "tenants_service_day_start_hour_check" CHECK ((("service_day_start_hour" >= 0) AND ("service_day_start_hour" <= 23))),
     CONSTRAINT "tenants_subscription_status_check" CHECK (("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text", 'cancelled'::"text", 'paused'::"text", 'frozen'::"text"]))),
+    CONSTRAINT "tenants_taille_equipe_check" CHECK ((("taille_equipe" IS NULL) OR ("taille_equipe" = ANY (ARRAY['1-2'::"text", '3-7'::"text", '8+'::"text"])))),
     CONSTRAINT "tenants_tax_rate_check" CHECK ((("tax_rate" >= (0)::numeric) AND ("tax_rate" <= (100)::numeric)))
 );
 
@@ -10782,6 +10784,13 @@ COMMENT ON COLUMN "public"."tenants"."refund_frozen_at" IS 'Date du gel pour rem
 --
 
 COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Audit S2: false = une commande sans table prouvee (a emporter, livraison, chambre) attend la validation d''un serveur.';
+
+
+--
+-- Name: COLUMN "tenants"."taille_equipe"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."taille_equipe" IS 'Taille de l equipe, proprietaire compris, en tranche (1-2, 3-7, 8+). NULL = non renseignee. Sert seulement a proposer des postes de depart dans l ecran Equipe (lot 4 des roles, PR B). Ne donne aucun droit.';
 
 
 --
@@ -20210,6 +20219,13 @@ GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenti
 --
 
 GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct_to_kitchen") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."taille_equipe"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants" TO "authenticated";
 
 
 --

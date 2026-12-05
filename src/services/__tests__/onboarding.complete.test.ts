@@ -923,3 +923,17 @@ describe('nombre de tables enregistre (une seule reponse)', () => {
     expect(effectiveTableCount({ tableCount: 13 })).toBe(13);
   });
 });
+
+describe('lancement: taille de l equipe (lot 4 B)', () => {
+  it('avec teamSize 1-2: taille_equipe est ecrit', async () => {
+    tenantNonLance();
+    await completeOnboarding(fakeSupabase(), 't1', donnees({ teamSize: '1-2' }));
+    expect(majTenant().some((p) => p.taille_equipe === '1-2')).toBe(true);
+  });
+
+  it('temoin negatif: sans teamSize, la cle est absente', async () => {
+    tenantNonLance();
+    await completeOnboarding(fakeSupabase(), 't1', donnees());
+    expect(majTenant().some((p) => 'taille_equipe' in p)).toBe(false);
+  });
+});

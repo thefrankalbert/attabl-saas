@@ -2,6 +2,9 @@
 
 import {
   Coffee02Icon,
+  CookingPotIcon,
+  CroissantIcon,
+  DeliveryTruck01Icon,
   DrinkIcon,
   Hamburger01Icon,
   Hotel01Icon,
@@ -20,18 +23,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { TeamSizePicker } from '@/components/shared/TeamSizePicker';
 import type { OnboardingData } from '@/app/onboarding/page';
+import {
+  ESTABLISHMENT_TYPE_LABEL_KEY,
+  ONBOARDING_ESTABLISHMENT_TYPES,
+  TEAM_SIZE_LABEL_KEY,
+  type OnboardingEstablishmentType,
+} from '@/lib/establishment-types';
 
 import { Ico, Row } from '../onboarding-ui';
 
-export const establishmentTypes: { id: string; icon: IconSvgElement; titleKey: string }[] = [
-  { id: 'restaurant', icon: Restaurant01Icon, titleKey: 'typeRestaurant' },
-  { id: 'hotel', icon: Hotel01Icon, titleKey: 'typeHotel' },
-  { id: 'bar', icon: DrinkIcon, titleKey: 'typeBar' },
-  { id: 'cafe', icon: Coffee02Icon, titleKey: 'typeCafe' },
-  { id: 'fastfood', icon: Hamburger01Icon, titleKey: 'typeFastfood' },
-  { id: 'other', icon: Store01Icon, titleKey: 'typeOther' },
-];
+// Une icone par type : le controle d'exhaustivite casse la compilation si un
+// type de la liste commune n'a pas son icone.
+const ESTABLISHMENT_TYPE_ICON = {
+  restaurant: Restaurant01Icon,
+  hotel: Hotel01Icon,
+  bar: DrinkIcon,
+  cafe: Coffee02Icon,
+  fastfood: Hamburger01Icon,
+  street: DeliveryTruck01Icon,
+  bakery: CroissantIcon,
+  dark_kitchen: CookingPotIcon,
+  other: Store01Icon,
+} as const satisfies Record<OnboardingEstablishmentType, IconSvgElement>;
+
+const establishmentTypes: { id: string; icon: IconSvgElement; titleKey: string }[] =
+  ONBOARDING_ESTABLISHMENT_TYPES.map((id) => ({
+    id,
+    icon: ESTABLISHMENT_TYPE_ICON[id],
+    titleKey: ESTABLISHMENT_TYPE_LABEL_KEY[id],
+  }));
 
 export function IdentitySection({
   data,
@@ -68,14 +90,25 @@ export function IdentitySection({
           <SelectContent align="end">
             {establishmentTypes.map((type) => (
               <SelectItem key={type.id} value={type.id}>
-                <span className="flex items-center gap-2">
-                  <Ico icon={type.icon} className="text-app-text-secondary" />
-                  {t(type.titleKey)}
+                <span className="flex min-w-0 items-center gap-2">
+                  <Ico icon={type.icon} className="shrink-0 text-app-text-secondary" />
+                  <span className="min-w-0 whitespace-normal break-words">{t(type.titleKey)}</span>
                 </span>
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
+      </Row>
+      <FieldSeparator />
+
+      {/* Team size (optional: no suggestion when left unanswered) */}
+      <Row label={t('teamSizeQuestion')} hint={t('teamSizeHint')} labelId="team-size-label">
+        <TeamSizePicker
+          value={data.teamSize}
+          onChange={(size) => updateData({ teamSize: size })}
+          labelledBy="team-size-label"
+          label={(size) => t(TEAM_SIZE_LABEL_KEY[size])}
+        />
       </Row>
     </FieldGroup>
   );

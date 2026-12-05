@@ -3,6 +3,7 @@ import { ServiceError } from './errors';
 import type { CurrencyCode, OpeningHoursMap } from '@/types/admin.types';
 import type { EstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { resolveTenantTimezone } from '@/lib/timezones';
+import type { TeamSize } from '@/lib/establishment-types';
 
 interface TenantSettings {
   name?: string;
@@ -17,6 +18,7 @@ interface TenantSettings {
   notificationSoundId?: string;
   // Establishment
   establishmentType?: string;
+  teamSize?: TeamSize;
   tableCount?: number;
   establishmentDetails?: EstablishmentDetails;
   // Facturation fields
@@ -91,6 +93,7 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         ...(settings.establishmentType !== undefined && {
           establishment_type: settings.establishmentType || null,
         }),
+        ...(settings.teamSize !== undefined && { taille_equipe: settings.teamSize }),
         ...(settings.tableCount !== undefined && { table_count: settings.tableCount }),
         ...(settings.establishmentDetails !== undefined && {
           establishment_details: settings.establishmentDetails,

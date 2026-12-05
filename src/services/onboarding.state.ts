@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ServiceError } from './errors';
 import { ONBOARDING_LAUNCH_DEFAULTS } from '@/lib/onboarding/launch-defaults';
+import { establishmentTypeSchema, teamSizeSchema } from '@/lib/validations/establishment.schema';
 import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import type { OnboardingDraft, OnboardingState } from './onboarding.types';
 
@@ -26,7 +27,7 @@ export async function getOnboardingState(
   const { data: tenant, error: tenantError } = await lookupClient
     .from('tenants')
     .select(
-      'id, slug, name, establishment_type, address, city, country, phone, table_count, logo_url, primary_color, secondary_color, description, currency, default_locale, establishment_details, onboarding_completed, subscription_status, freeze_reason',
+      'id, slug, name, establishment_type, taille_equipe, address, city, country, phone, table_count, logo_url, primary_color, secondary_color, description, currency, default_locale, establishment_details, onboarding_completed, subscription_status, freeze_reason',
     )
     .eq('id', tenantId)
     .maybeSingle();
@@ -59,8 +60,10 @@ export async function getOnboardingState(
   // currency for the launch market, so the launch defaults are used instead.
   // Once finished, the columns ARE the user's choice and are returned as is.
   const details = parseEstablishmentDetails(tenant.establishment_details);
+  const teamSize = teamSizeSchema.safeParse(tenant.taille_equipe);
   const baseData: OnboardingDraft = {
     establishmentType: tenant.establishment_type || 'restaurant',
+    ...(teamSize.success && { teamSize: teamSize.data }),
     address: tenant.address || '',
     city: tenant.city || '',
     country: completed
@@ -82,7 +85,18 @@ export async function getOnboardingState(
   };
 
   // Draft takes priority for every field it contains.
-  const draft = (progress?.draft as OnboardingDraft | null) || {};
+  // The draft is an untyped jsonb: a type or team size outside the lists is
+  // dropped, so the validated column value stays.
+  const {
+    establishmentType: draftType,
+    teamSize: draftTeamSize,
+    ...draftRest
+  } = (progress?.draft as OnboardingDraft | null) || {};
+  const draft: OnboardingDraft = {
+    ...draftRest,
+    ...(establishmentTypeSchema.safeParse(draftType).success && { establishmentType: draftType }),
+    ...(teamSizeSchema.safeParse(draftTeamSize).success && { teamSize: draftTeamSize }),
+  };
   const mergedData: OnboardingDraft = { ...baseData, ...draft };
 
   return {

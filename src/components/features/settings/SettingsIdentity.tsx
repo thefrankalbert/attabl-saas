@@ -16,6 +16,7 @@ import ImageUpload from '@/components/shared/ImageUpload';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { TeamSizePicker } from '@/components/shared/TeamSizePicker';
 import { TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -31,20 +32,8 @@ import { locales, LOCALE_LABELS } from '@/i18n/config';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
+import { SETTINGS_ESTABLISHMENT_TYPES, TEAM_SIZE_LABEL_KEY } from '@/lib/establishment-types';
 import SettingsEstablishmentDetails from './SettingsEstablishmentDetails';
-
-const ESTABLISHMENT_TYPES = [
-  { value: 'restaurant', labelKey: 'typeRestaurant' },
-  { value: 'hotel', labelKey: 'typeHotel' },
-  { value: 'bar', labelKey: 'typeBar' },
-  { value: 'cafe', labelKey: 'typeCafe' },
-  { value: 'fastfood', labelKey: 'typeFastfood' },
-  { value: 'retail', labelKey: 'typeRetail' },
-  { value: 'boutique', labelKey: 'typeBoutique' },
-  { value: 'pharmacy', labelKey: 'typePharmacy' },
-  { value: 'salon', labelKey: 'typeSalon' },
-  { value: 'other', labelKey: 'typeOther' },
-] as const;
 
 // --- Types -------------------------------------------------
 
@@ -77,6 +66,7 @@ export default function SettingsIdentity({
   } = form;
 
   const watchedEstablishmentType = watch('establishmentType');
+  const watchedTeamSize = watch('teamSize');
   const { toast } = useToast();
   const locale = useLocale();
   const router = useRouter();
@@ -153,13 +143,26 @@ export default function SettingsIdentity({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {ESTABLISHMENT_TYPES.map((type) => (
+                {SETTINGS_ESTABLISHMENT_TYPES.map((type) => (
                   <SelectItem key={type.value} value={type.value}>
                     {t(type.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+          </SettingRow>
+          <SettingRow
+            label={<span id="settings-team-size-label">{t('teamSizeLabel')}</span>}
+            description={t('teamSizeHint')}
+          >
+            <div className="w-full sm:w-80">
+              <TeamSizePicker
+                value={watchedTeamSize}
+                onChange={(size) => setValue('teamSize', size, { shouldDirty: true })}
+                labelledBy="settings-team-size-label"
+                label={(size) => t(TEAM_SIZE_LABEL_KEY[size])}
+              />
+            </div>
           </SettingRow>
           <SettingRow label={t('logo')} description={`${t('recommendedFormat')} - ${t('maxSize')}`}>
             <div className="w-full sm:w-56">

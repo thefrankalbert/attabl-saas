@@ -18,6 +18,12 @@ interface PostesPickerProps {
   grantable: readonly StaffPoste[];
   /** `id` du libelle visible du groupe (nom accessible). */
   labelledBy: string;
+  /**
+   * Postes de depart proposes pour cet etablissement (type et taille), dans
+   * l'ordre voulu. Passe seulement par les formulaires d'invitation : le
+   * dialogue de modification ne le recoit pas et garde la grille unique.
+   */
+  suggested?: readonly StaffPoste[];
 }
 
 /**
@@ -25,7 +31,8 @@ interface PostesPickerProps {
  * partie), limitees a ceux que l'acteur peut donner. Un poste deja porte par la
  * personne reste affiche, pour pouvoir le retirer. Plusieurs postes se
  * cumulent: la personne obtient les droits de chacun. L'ordre rendu est l'ordre
- * canonique, quel que soit l'ordre des clics.
+ * canonique, quel que soit l'ordre des clics. Avec `suggested`, les postes de
+ * depart passent en premier dans un sous-groupe nomme, les autres suivent.
  */
 export default function PostesPicker({
   idPrefix,
@@ -33,6 +40,7 @@ export default function PostesPicker({
   onChange,
   grantable,
   labelledBy,
+  suggested,
 }: PostesPickerProps) {
   const t = useTranslations('users');
   const config = buildRoleConfig(t);
@@ -44,35 +52,59 @@ export default function PostesPicker({
     onChange(STAFF_POSTES.filter((p) => next.has(p)));
   };
 
+  const visible = STAFF_POSTES.filter((p) => grantable.includes(p) || value.includes(p));
+  const first = (suggested ?? []).filter((p) => visible.includes(p));
+  const rest = visible.filter((p) => !first.includes(p));
+
+  const renderPoste = (poste: StaffPoste) => {
+    const { label } = config[poste];
+    const id = `${idPrefix}-${poste}`;
+    return (
+      <div key={poste} className="flex items-start gap-3 rounded-lg border border-app-border p-3">
+        <Checkbox
+          id={id}
+          className="mt-0.5"
+          checked={value.includes(poste)}
+          onCheckedChange={(checked) => toggle(poste, checked === true)}
+        />
+        <div className="min-w-0">
+          <Label htmlFor={id} className="cursor-pointer">
+            {label}
+          </Label>
+          <p className="mt-1 text-xs text-app-text-secondary">{t(`posteDesc.${poste}`)}</p>
+        </div>
+      </div>
+    );
+  };
+
+  const gridClass = 'grid grid-cols-1 gap-2 sm:grid-cols-2';
+
+  if (first.length === 0) {
+    return (
+      <div className={gridClass} role="group" aria-labelledby={labelledBy}>
+        {visible.map(renderPoste)}
+      </div>
+    );
+  }
+
+  const suggestedTitleId = `${idPrefix}-suggested-title`;
+  const otherTitleId = `${idPrefix}-other-title`;
   return (
-    <div
-      className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-      role="group"
-      aria-labelledby={labelledBy}
-    >
-      {STAFF_POSTES.filter((p) => grantable.includes(p) || value.includes(p)).map((poste) => {
-        const { label } = config[poste];
-        const id = `${idPrefix}-${poste}`;
-        return (
-          <div
-            key={poste}
-            className="flex items-start gap-3 rounded-lg border border-app-border p-3"
-          >
-            <Checkbox
-              id={id}
-              className="mt-0.5"
-              checked={value.includes(poste)}
-              onCheckedChange={(checked) => toggle(poste, checked === true)}
-            />
-            <div className="min-w-0">
-              <Label htmlFor={id} className="cursor-pointer">
-                {label}
-              </Label>
-              <p className="mt-1 text-xs text-app-text-secondary">{t(`posteDesc.${poste}`)}</p>
-            </div>
-          </div>
-        );
-      })}
+    <div className="space-y-4" role="group" aria-labelledby={labelledBy}>
+      <div className="space-y-2" role="group" aria-labelledby={suggestedTitleId}>
+        <p id={suggestedTitleId} className="text-xs font-medium text-app-text-secondary">
+          {t('suggestedPostesTitle')}
+        </p>
+        <div className={gridClass}>{first.map(renderPoste)}</div>
+      </div>
+      {rest.length > 0 && (
+        <div className="space-y-2" role="group" aria-labelledby={otherTitleId}>
+          <p id={otherTitleId} className="text-xs font-medium text-app-text-secondary">
+            {t('otherPostesTitle')}
+          </p>
+          <div className={gridClass}>{rest.map(renderPoste)}</div>
+        </div>
+      )}
     </div>
   );
 }

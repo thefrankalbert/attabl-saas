@@ -5,13 +5,18 @@ import { fetchRestaurantDayStart, getServiceDayStart, serviceDayOffsetMs } from 
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
-import { meetsRequirement } from '@/lib/permissions';
+import { meetsRequirement, toPermissionMap, type PosteOverrides } from '@/lib/permissions';
+import { canGrantPostes } from '@/lib/auth/poste-authority';
+import { estEquipeSolo, postesDeDepart } from '@/lib/postes-de-depart';
+import { teamSizeSchema } from '@/lib/validations/establishment.schema';
+import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import { canAccessFeature } from '@/lib/plans/features';
 import DashboardClient from '@/components/admin/DashboardClient';
 import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
 import type { Order, DashboardStats } from '@/types/admin.types';
+import type { StaffPoste } from '@/types/permission.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
@@ -363,12 +368,13 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   // (valeur non nulle) que si le membre peut en ouvrir le lien ET agir dessus.
   // Un echec masque simplement le bloc.
   let firstSteps: FirstStepsState | undefined;
+  let teamPostes: StaffPoste[] = [];
   if (canSeeRevenue) {
     const showTeam =
       meetsRequirement(levels, 'team.manage') && canOpenAdminSubPath('/users', levels);
     const showSale = meetsRequirement(levels, 'orders.pay') && canOpenAdminSubPath('/pos', levels);
     try {
-      const [teamRes, paidRes] = await Promise.all([
+      const [teamRes, paidRes, profilRes, posteRes] = await Promise.all([
         // Un autre membre actif que le proprietaire (un seul proprietaire vivant).
         showTeam
           ? supabase
@@ -388,12 +394,69 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
               .eq('payment_status', 'paid')
               .limit(1)
           : Promise.resolve({ data: [], error: null }),
+        // Taille de l'equipe et details : proposent des postes de depart, et
+        // retirent l'etape "equipe" a qui gere seul.
+        showTeam
+          ? supabase
+              .from('tenants')
+              .select('establishment_type, taille_equipe, establishment_details')
+              .eq('id', tenant.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+        // Reglages par poste du restaurant : l'aide ne cite que les postes que
+        // la personne peut donner (meme regle que l'ecran Equipe).
+        showTeam
+          ? supabase
+              .from('poste_permissions')
+              .select('poste, permissions')
+              .eq('tenant_id', tenant.id)
+          : Promise.resolve({ data: [], error: null }),
       ]);
-      if (!teamRes.error && !paidRes.error) {
+      if (teamRes.error) {
+        logger.warn('Admin dashboard: lecture des membres impossible', {
+          tenantId: tenant.id,
+          error: teamRes.error.message,
+        });
+      }
+      if (paidRes.error) {
+        logger.warn('Admin dashboard: lecture des commandes payees impossible', {
+          tenantId: tenant.id,
+          error: paidRes.error.message,
+        });
+      }
+      if (profilRes.error) {
+        logger.warn('Admin dashboard: profil du restaurant illisible', {
+          tenantId: tenant.id,
+          error: profilRes.error.message,
+        });
+      }
+      if (posteRes.error) {
+        logger.warn('Admin dashboard: reglages par poste illisibles', {
+          tenantId: tenant.id,
+          error: posteRes.error.message,
+        });
+      }
+      if (!teamRes.error && !paidRes.error && !profilRes.error && !posteRes.error) {
+        const taille = teamSizeSchema.safeParse(profilRes.data?.taille_equipe).data ?? null;
+        const posteOverrides: PosteOverrides = {};
+        for (const row of posteRes.data ?? []) {
+          const map = toPermissionMap(row.permissions);
+          if (map) posteOverrides[row.poste as StaffPoste] = map;
+        }
+        const typeEtablissement = profilRes.data?.establishment_type ?? tenant.establishment_type;
+        teamPostes = postesDeDepart(
+          typeEtablissement,
+          taille,
+          parseEstablishmentDetails(profilRes.data?.establishment_details),
+        ).filter((poste) => canGrantPostes(levels, [poste], posteOverrides));
         firstSteps = {
           // Marqueur pose par /api/orders a la premiere commande d'un client.
-          qr: Boolean(tenant.activation_events?.first_guest_order),
-          team: showTeam ? (teamRes.data?.length ?? 0) > 0 : null,
+          // Une cuisine sans salle n'a pas de table : pas d'etape QR de table.
+          qr:
+            typeEtablissement === 'dark_kitchen'
+              ? null
+              : Boolean(tenant.activation_events?.first_guest_order),
+          team: showTeam && !estEquipeSolo(taille) ? (teamRes.data?.length ?? 0) > 0 : null,
           sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
         };
       }
@@ -421,6 +484,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         timeZone={resolveTenantTimezone(tenant)}
         establishmentType={tenant.establishment_type ?? 'restaurant'}
         firstSteps={firstSteps}
+        firstStepsTeamPostes={teamPostes}
         // Verrou des syntheses (categories, plats): le plan, lu ici, jamais une erreur de la base.
         reportsAvailable={canAccessFeature(
           'canAccessReports',

@@ -34,12 +34,15 @@ import {
   type DashboardInsightProps,
 } from './dashboard/DashboardInsights';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
+import type { StaffPoste } from '@/types/permission.types';
 
 type DashboardClientProps = Omit<UseDashboardDataParams, 'range'> & {
   establishmentType?: string;
   initialChannelBuckets?: DashboardChannelSeries;
   initialActiveTables?: { used: number; total: number };
   firstSteps?: FirstStepsState;
+  /** Postes de depart de l'etablissement, pour l'aide de l'etape "equipe". */
+  firstStepsTeamPostes?: StaffPoste[];
   /**
    * Le plan ouvre les rapports (decide par la page serveur avec
    * `canAccessFeature('canAccessReports', ...)`). Faux = les syntheses montrent
@@ -64,6 +67,7 @@ export default function DashboardClient(props: DashboardClientProps) {
     initialChannelBuckets = EMPTY_CHANNELS,
     initialActiveTables = { used: 0, total: 0 },
     firstSteps,
+    firstStepsTeamPostes,
     reportsAvailable = false,
   } = props;
 
@@ -303,7 +307,13 @@ export default function DashboardClient(props: DashboardClientProps) {
 
   return (
     <div className="grid gap-4 p-4 md:p-6">
-      {firstSteps && <FirstStepsChecklist state={firstSteps} adminBase={adminBase} />}
+      {firstSteps && (
+        <FirstStepsChecklist
+          state={firstSteps}
+          adminBase={adminBase}
+          teamPostes={firstStepsTeamPostes}
+        />
+      )}
 
       <SectionCards cards={sectionCards} />
 

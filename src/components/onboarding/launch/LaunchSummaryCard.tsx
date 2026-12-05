@@ -8,9 +8,9 @@ import type { IconSvgElement } from '@hugeicons/react';
 import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { Badge } from '@/components/ui/badge';
 import type { OnboardingData } from '@/app/onboarding/page';
+import { establishmentTypeLabelKey } from '@/lib/establishment-types';
 
 import { Ico } from '../onboarding-ui';
-import { establishmentTypes } from '../establishment/IdentitySection';
 
 interface LaunchSummaryCardProps {
   data: OnboardingData;
@@ -21,7 +21,6 @@ interface LaunchSummaryCardProps {
 
 export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchSummaryCardProps) {
   const t = useTranslations('onboarding');
-  const typeKey = establishmentTypes.find((e) => e.id === data.establishmentType)?.titleKey;
 
   return (
     <div className="mb-6 overflow-hidden rounded-lg border border-app-border">
@@ -48,8 +47,9 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
           <h2 className="truncate text-lg font-semibold tracking-tight text-app-text">
             {data.tenantName}
           </h2>
-          <p className="truncate text-sm text-app-text-secondary">
-            {typeKey ? t(typeKey) : data.establishmentType} &bull; {data.city || t('cityNotSet')}
+          <p className="text-sm break-words text-app-text-secondary">
+            {t(establishmentTypeLabelKey(data.establishmentType) ?? 'typeOther')} &bull;{' '}
+            {data.city || t('cityNotSet')}
           </p>
         </div>
       </div>

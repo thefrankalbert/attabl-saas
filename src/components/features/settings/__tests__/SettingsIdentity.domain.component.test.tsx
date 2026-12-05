@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
+import type { TeamSize } from '@/lib/establishment-types';
 import { Tabs } from '@/components/ui/tabs';
 import SettingsIdentity from '../SettingsIdentity';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
@@ -21,12 +22,22 @@ vi.mock('@/components/shared/ImageUpload', () => ({ default: () => null }));
 
 const t = (k: string) => k;
 
-function Harness({ customDomain }: { customDomain?: string | null }) {
+function Harness({
+  customDomain,
+  teamSize,
+}: {
+  customDomain?: string | null;
+  teamSize?: TeamSize;
+}) {
   const form = useForm<SettingsFormValues>({
-    defaultValues: { name: 'Chez Awa' } as SettingsFormValues,
+    defaultValues: { name: 'Chez Awa', teamSize } as SettingsFormValues,
   });
   return (
     <Tabs value="identity">
+      <output data-testid="team-size">{form.watch('teamSize') ?? ''}</output>
+      <output data-testid="team-size-dirty">
+        {String(form.formState.dirtyFields.teamSize === true)}
+      </output>
       <SettingsIdentity
         form={form}
         tenant={{ slug: 'chezawa', custom_domain: customDomain ?? null }}
@@ -55,5 +66,36 @@ describe('SettingsIdentity - custom domain is a request (C-083)', () => {
   it('asks nothing when the domain typed is already the active one', () => {
     render(<Harness customDomain="menu.chezawa.com" />);
     expect(screen.queryByRole('link', { name: /domainRequest/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('SettingsIdentity : types et taille de l equipe (lot 4 B)', () => {
+  it('les trois nouveaux types sont proposes, et les types historiques aussi', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'establishmentType' }));
+    for (const key of [
+      'typeStreet',
+      'typeBakery',
+      'typeDarkKitchen',
+      'typeRetail',
+      'typeBoutique',
+      'typePharmacy',
+      'typeSalon',
+    ]) {
+      expect(screen.getByRole('option', { name: key })).toBeInTheDocument();
+    }
+  });
+
+  it('un clic sur "8 ou plus" enregistre 8+ dans le formulaire, marque comme modifie', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('radio', { name: 'teamSize8plus' }));
+    expect(screen.getByTestId('team-size')).toHaveTextContent('8+');
+    expect(screen.getByTestId('team-size-dirty')).toHaveTextContent('true');
+  });
+
+  it('temoin negatif : recliquer la tranche choisie ne la decoche pas', () => {
+    render(<Harness teamSize="3-7" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'teamSize37' }));
+    expect(screen.getByTestId('team-size')).toHaveTextContent('3-7');
   });
 });

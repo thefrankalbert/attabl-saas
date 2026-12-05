@@ -85,6 +85,8 @@ select is(
     'primary_color', 'qr_orders_require_validation', 'screen_lock_mode', 'secondary_color', 'service_charge_rate',
     -- lot 2 des roles : debut de la journee de service et fuseau, meme regime que `country`
     'service_day_start_hour', 'supported_currencies', 'table_count',
+    -- lot 4 des roles, PR B : taille de l'equipe (suggestion de postes), meme regime que `establishment_type`
+    'taille_equipe',
     -- audit securite 2026-12-04 (S2) : commandes a emporter envoyees directement en cuisine
     'takeaway_orders_direct_to_kitchen', 'tax_rate', 'timezone',
     'updated_at'

@@ -39,6 +39,8 @@ export async function saveOnboardingStep(
       tenantUpdate.name = valid.tenantName;
     }
     tenantUpdate.establishment_type = valid.establishmentType;
+    // Facultative : une reponse deja donnee n'est jamais effacee par une etape sans elle.
+    if (valid.teamSize !== undefined) tenantUpdate.taille_equipe = valid.teamSize;
     tenantUpdate.address = valid.address;
     tenantUpdate.city = valid.city;
     tenantUpdate.country = valid.country;

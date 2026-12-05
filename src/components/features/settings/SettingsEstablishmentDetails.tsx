@@ -8,6 +8,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { EstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
+import { isTypeSansDetails } from '@/lib/establishment-types';
 
 /**
  * The type-specific details asked during the onboarding (stars, restaurant,
@@ -23,6 +24,10 @@ export default function SettingsEstablishmentDetails({
   const t = useTranslations('onboarding');
   const type = form.watch('establishmentType') || 'restaurant';
   const details: EstablishmentDetails = form.watch('establishmentDetails') ?? {};
+
+  // Vente de rue, boulangerie, cuisine sans salle : aucun detail propre. Le rendu
+  // vide est voulu (et teste), pas un oubli.
+  if (isTypeSansDetails(type)) return null;
 
   const update = (patch: Partial<EstablishmentDetails>) => {
     form.setValue(
