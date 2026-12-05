@@ -22,6 +22,10 @@ const ENTRYPOINT_EXCEPTIONS: Record<string, string> = {
   // Statut, activation et verification du code de la page /auth/mfa. La
   // desactivation exige deja un code valide (voir mfa.service.ts).
   'app/actions/mfa.ts': 'actions de la page /auth/mfa (atteindre aal2)',
+  // Lot 4 : lit seulement l'adresse de la session ouverte pour afficher
+  // "Connecte en tant que X" sur la page d'invitation. Aucune operation;
+  // l'acceptation (accept-link) exige la regle.
+  'app/api/invitations/validate/route.ts': 'affichage de l adresse de la session, aucune operation',
 };
 
 /**

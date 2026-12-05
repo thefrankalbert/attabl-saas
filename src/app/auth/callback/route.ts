@@ -15,6 +15,11 @@ import {
 import { traiterConnexionReussie } from '@/lib/auth/alerte-nouvelle-connexion';
 import { hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
 import {
+  INVITE_INTENT_COOKIE,
+  inviteIntentCookieOptions,
+  readInviteIntent,
+} from '@/lib/auth/invite-intent';
+import {
   RECOVERY_MARKER_COOKIE,
   RECOVERY_MARKER_TTL_SECONDS,
   signRecoveryMarker,
@@ -40,6 +45,16 @@ function redirectToResetPassword(origin: string, userId: string | undefined): Ne
       logger.error('Recovery marker not set', { error: String(err) });
     }
   }
+  return response;
+}
+
+/**
+ * Efface le cookie d'invitation par lien (lot 4, conception A.3 point 6) : tout
+ * passage par le callback qui ne mene pas a l'ecran de confirmation le retire,
+ * pour qu'il ne detourne jamais une connexion ou une inscription ulterieure.
+ */
+function clearInviteIntent(response: NextResponse): NextResponse {
+  response.cookies.set(INVITE_INTENT_COOKIE, '', { ...inviteIntentCookieOptions(), maxAge: 0 });
   return response;
 }
 
@@ -85,7 +100,9 @@ export async function GET(request: Request) {
         hasCode: !!code,
       });
       // B66: le message brut de GoTrue reste au journal, jamais dans l'URL.
-      return NextResponse.redirect(`${requestUrl.origin}/login?error=oauth_failed`);
+      return clearInviteIntent(
+        NextResponse.redirect(`${requestUrl.origin}/login?error=oauth_failed`),
+      );
     }
 
     // No recovery branch here on purpose: every reset link the app sends uses
@@ -111,8 +128,8 @@ export async function GET(request: Request) {
           errorMessage: adminRowsError.message,
           errorCode: adminRowsError.code,
         });
-        return NextResponse.redirect(
-          `${requestUrl.origin}/login?error=oauth_failed&reason=db_error`,
+        return clearInviteIntent(
+          NextResponse.redirect(`${requestUrl.origin}/login?error=oauth_failed&reason=db_error`),
         );
       }
 
@@ -180,7 +197,20 @@ export async function GET(request: Request) {
         if (cookieAppareil) {
           response.cookies.set(APPAREIL_CONNU_COOKIE, cookieAppareil, optionsCookieAppareil());
         }
-        return response;
+        // Lot 4: un compte qui a deja des lignes n'est JAMAIS rattache par le
+        // callback (constat H3). Il suit son chemin normal (double
+        // authentification, suivi, alerte), puis rouvre le lien et clique.
+        return clearInviteIntent(response);
+      }
+
+      // Lot 4 (conception A.3 point 3): compte NEUF (aucune ligne de membre)
+      // venu d'un lien d'invitation, cookie signe valide -> ecran de
+      // confirmation, au lieu de lui creer un restaurant. Rien n'est accepte
+      // ici: l'employe clique "Rejoindre" sur un ecran qui montre le
+      // restaurant, ses postes et son compte. Adresse fixe, aucune redirection
+      // libre.
+      if (readInviteIntent(request)) {
+        return NextResponse.redirect(`${requestUrl.origin}/auth/accept-invite?suite=google`);
       }
 
       // User has no tenant - create one directly in-process.
@@ -205,7 +235,7 @@ export async function GET(request: Request) {
           plan: signupPlan,
         });
 
-        return NextResponse.redirect(`${requestUrl.origin}/onboarding`);
+        return clearInviteIntent(NextResponse.redirect(`${requestUrl.origin}/onboarding`));
       } catch (signupError) {
         const message =
           signupError instanceof ServiceError ? signupError.message : 'Erreur creation compte';
@@ -220,11 +250,13 @@ export async function GET(request: Request) {
         }
         // B17: /signup n'affiche aucun bandeau d'erreur venu de l'URL (ni une
         // phrase libre): l'echec restait muet. /login affiche `oauth_failed`.
-        return NextResponse.redirect(`${requestUrl.origin}/login?error=oauth_failed`);
+        return clearInviteIntent(
+          NextResponse.redirect(`${requestUrl.origin}/login?error=oauth_failed`),
+        );
       }
     }
   }
 
   // Default redirect to login
-  return NextResponse.redirect(`${requestUrl.origin}/login`);
+  return clearInviteIntent(NextResponse.redirect(`${requestUrl.origin}/login`));
 }

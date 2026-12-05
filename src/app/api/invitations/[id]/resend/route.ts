@@ -11,6 +11,8 @@ import {
 } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
 import { createInvitationService } from '@/services/invitation.service';
+import { createInvitationLinkService } from '@/services/invitation-link.service';
+import { buildInviteUrl, buildInviteWhatsAppUrl } from '@/lib/invite-whatsapp';
 import { sendInvitationEmail } from '@/services/email.service';
 import { parseRouteUuid } from '@/lib/validations/common.schema';
 import { canManageInvitation } from '@/lib/auth/invitation-authority';
@@ -58,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const adminClient = createAdminClient();
     const { data: existingInvitation } = await adminClient
       .from('invitations')
-      .select('tenant_id, postes, permission_overrides')
+      .select('tenant_id, canal, prenom_prevu, postes, permission_overrides')
       .eq('id', id)
       .single();
 
@@ -83,34 +85,62 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!daily.success) {
       const te = await getTranslations('errors');
       return NextResponse.json(
-        { error: te('invitationDailyLimit') },
+        // `code` : le bouton "Nouveau lien" affiche alors le message du plafond
+        // quotidien et non "trop d'essais" (audit PR #550 M2). Sans effet pour le
+        // renvoi par e-mail, qui ne lit pas ce champ.
+        { error: te('invitationDailyLimit'), code: 'DAILY_LIMIT' },
         { status: 429, headers: { 'Retry-After': retryAfterSeconds(daily.reset) } },
       );
     }
 
-    const service = createInvitationService(adminClient);
-    const invitation = await service.resendInvitation(id);
-
-    // Fetch tenant info for the email
+    // Fetch tenant info for the email or the WhatsApp text
     const { data: tenant } = await adminClient
       .from('tenants')
       .select('name, logo_url, slug')
-      .eq('id', invitation.tenant_id)
+      .eq('id', existingInvitation.tenant_id)
       .single();
 
-    const inviteUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com'}/auth/accept-invite?token=${invitation.token}`;
+    // Lot 4: un lien WhatsApp ne part pas par courriel. "Nouveau lien" fabrique
+    // un nouveau jeton (l'ancien meurt) et le rend UNE fois a l'ecran.
+    if (existingInvitation.canal === 'lien') {
+      const linkService = createInvitationLinkService(adminClient);
+      const { invitation, token } = await linkService.regenerateLinkToken(
+        id,
+        existingInvitation.tenant_id,
+      );
+      const url = buildInviteUrl(token);
+      return NextResponse.json({
+        success: true,
+        invitation,
+        url,
+        whatsappUrl: buildInviteWhatsAppUrl(
+          url,
+          tenant?.name || 'Restaurant',
+          invitation.prenom_prevu,
+        ),
+      });
+    }
+
+    const service = createInvitationService(adminClient);
+    const { invitation, token } = await service.resendInvitation(id);
+
+    // Lot 4: jeton rendu une fois par le service, dans le fragment `#t=`.
+    const inviteUrl = buildInviteUrl(token);
 
     // Le resultat de l'envoi etait ignore: "Invitation renvoyee" s'affichait
     // meme quand le courriel n'etait pas parti (audit 2026-11-10, C-031). On
     // le rapporte comme la creation d'invitation (`emailSent`).
     let emailSent = false;
     try {
-      emailSent = await sendInvitationEmail(invitation.email, {
-        restaurantName: tenant?.name || 'Restaurant',
-        restaurantLogoUrl: tenant?.logo_url || undefined,
-        postes: invitation.postes,
-        inviteUrl,
-      });
+      // Canal e-mail: l'adresse est toujours la (contrainte invitations_canal_email).
+      emailSent = invitation.email
+        ? await sendInvitationEmail(invitation.email, {
+            restaurantName: tenant?.name || 'Restaurant',
+            restaurantLogoUrl: tenant?.logo_url || undefined,
+            postes: invitation.postes,
+            inviteUrl,
+          })
+        : false;
     } catch (emailError) {
       logger.error('Invitation resend email threw', { invitationId: id, error: emailError });
     }
@@ -118,10 +148,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       logger.error('Invitation resend email failed', { invitationId: id });
     }
 
-    // Strip sensitive token field before returning
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { token: _token, ...sanitizedInvitation } = invitation;
-    return NextResponse.json({ success: true, invitation: sanitizedInvitation, emailSent });
+    // Le jeton n'est jamais dans la reponse (seul le courriel le porte).
+    return NextResponse.json({ success: true, invitation, emailSent });
   } catch (error) {
     if (error instanceof ServiceError) {
       if (error.details) {

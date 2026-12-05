@@ -75,7 +75,7 @@ describe('champs de mot de passe', () => {
 
   it.each([
     ['src/app/reset-password/page.tsx', 2, 'new-password'],
-    ['src/app/auth/accept-invite/page.tsx', 2, 'new-password'],
+    ['src/components/auth/invite/EmailInviteForm.tsx', 2, 'new-password'],
     ['src/components/admin/ScreenLock.tsx', 1, 'current-password'],
   ])('%s declare autoComplete', (f, n, valeur) => {
     const src = lire(f);

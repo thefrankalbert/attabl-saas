@@ -108,3 +108,30 @@ describe('UsersTable - actions limitees par les droits', () => {
     expect(within(waiterRow).queryByText(messages.users.roleCashier)).toBeNull();
   });
 });
+
+/**
+ * Audit PR #550 (regressions F4 et F6) : le numero de contact est un vrai lien
+ * (`Button asChild`, pas un `<a>` natif) seulement s'il porte un indicatif ; sans
+ * indicatif il s'affiche en texte, sans lien `wa.me` qui n'aboutirait pas.
+ */
+describe('UsersTable - numero de contact', () => {
+  afterEach(cleanup);
+
+  const withPhone = (phone: string): AdminUser[] => [
+    { ...member('u-owner', ['owner'], 'Patron') },
+    { ...member('u-waiter', ['waiter'], 'Moussa'), phone } as AdminUser,
+  ];
+
+  it('numero avec indicatif : lien WhatsApp vers les chiffres seuls', () => {
+    renderTable('u-owner', true, withPhone('+22670123456'));
+    const link = screen.getByRole('link', { name: /22670123456|WhatsApp/i });
+    expect(link).toHaveAttribute('href', 'https://wa.me/22670123456');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('temoin negatif : numero sans indicatif, affiche en texte, AUCUN lien', () => {
+    renderTable('u-owner', true, withPhone('70123456'));
+    expect(screen.getByText('70123456')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+});

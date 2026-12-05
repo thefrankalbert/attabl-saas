@@ -262,6 +262,18 @@ describe('check, et rien d autre', () => {
    * reussie (`resetUsedTokens` fait un SCAN complet, verifie dans la
    * bibliotheque).
    */
+  it('chaque limiteur exporte n expose QUE check (aucune lecture sans consommation, quel que soit son nom)', async () => {
+    const exportsLimiteurs = await loadWithRedis();
+    const limiteurs = Object.entries(exportsLimiteurs).filter(
+      ([, valeur]) =>
+        typeof valeur === 'object' && valeur !== null && 'check' in (valeur as object),
+    );
+    expect(limiteurs.length).toBeGreaterThan(20);
+    for (const [nom, limiteur] of limiteurs) {
+      expect(Object.keys(limiteur as object), nom).toEqual(['check']);
+    }
+  });
+
   it('n expose plus de lecture sans consommation, ni de remise a zero', async () => {
     const { loginPaireLimiter } = await loadWithRedis();
 
