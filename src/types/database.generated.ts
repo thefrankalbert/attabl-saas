@@ -2947,6 +2947,7 @@ export type Database = {
           suspended_at: string | null;
           suspended_by: string | null;
           table_count: number | null;
+          taille_equipe: string | null;
           takeaway_orders_direct_to_kitchen: boolean;
           tax_rate: number | null;
           timezone: string;
@@ -3013,6 +3014,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          taille_equipe?: string | null;
           takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
@@ -3079,6 +3081,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          taille_equipe?: string | null;
           takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
