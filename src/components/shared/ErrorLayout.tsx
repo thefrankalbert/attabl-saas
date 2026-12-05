@@ -1,137 +1,173 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { Restaurant01Icon } from '@hugeicons/core-free-icons';
+import { Card } from '@/components/ui/card';
 import {
-  Coffee01Icon,
-  CroissantIcon,
-  DrinkIcon,
-  IceCream01Icon,
-  Pizza01Icon,
-  SoupIcon,
-} from '@hugeicons/core-free-icons';
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { cn } from '@/lib/utils';
 
-type Variant = 'admin' | 'tenant';
+/**
+ * Ecran d'erreur (404, 500, indisponible) dans la charte de chaque perimetre:
+ * - `public`: site vitrine (Geist, encre, titre serif), page autonome plein ecran.
+ * - `admin`: rendu DANS le shell admin (tokens app-*, carte). La tuile IconTile
+ *   est passee par la page en `media`: l'importer ici ferait entrer un composant
+ *   admin dans la zone CSS publique (zones-css.test.ts).
+ * - `storefront`: espace client du restaurant (blanc, bouton a la couleur du
+ *   restaurant via --brand-cta, repli encre hors du layout de la vitrine).
+ */
+type Variant = 'public' | 'admin' | 'storefront';
 
 interface ErrorLayoutProps {
-  variant?: Variant;
-  code?: string;
-  brand?: ReactNode;
+  variant: Variant;
+  /** Surtitre de la variante publique (ex: "Erreur 404"). */
+  eyebrow?: string;
+  /** Icone de la variante storefront. */
+  icon?: IconSvgElement;
+  /** Visuel de la variante admin (une IconTile). */
+  media?: ReactNode;
   title: string;
   description: string;
-  actions: ReactNode;
-  debug?: ReactNode;
+  actions?: ReactNode;
+  /** Contenu sous les actions (liens utiles, message de developpement). */
+  footer?: ReactNode;
+  className?: string;
 }
 
-const GRID_CELLS: Array<{ icon: IconSvgElement | null; filled: boolean }> = [
-  { icon: Pizza01Icon, filled: true },
-  { icon: null, filled: false },
-  { icon: null, filled: false },
-  { icon: Coffee01Icon, filled: true },
-  { icon: null, filled: false },
-  { icon: SoupIcon, filled: true },
-  { icon: DrinkIcon, filled: true },
-  { icon: null, filled: false },
-  { icon: CroissantIcon, filled: true },
-  { icon: null, filled: false },
-  { icon: IceCream01Icon, filled: true },
-  { icon: null, filled: false },
-];
+function BrandMark() {
+  return (
+    <span className="inline-flex items-center gap-2 text-encre dark:text-white">
+      <span className="inline-flex size-[30px] items-center justify-center rounded-[8px] bg-encre text-white dark:bg-white dark:text-encre">
+        <HugeiconsIcon icon={Restaurant01Icon} size={17} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+      <span className="text-[20px] font-semibold tracking-[-0.03em]">Attabl</span>
+    </span>
+  );
+}
 
 export function ErrorLayout({
-  variant = 'admin',
-  code,
-  brand,
+  variant,
+  eyebrow,
+  icon,
+  media,
   title,
   description,
   actions,
-  debug,
+  footer,
+  className,
 }: ErrorLayoutProps) {
-  const isTenant = variant === 'tenant';
+  if (variant === 'public') {
+    return (
+      <div
+        className={cn(
+          'flex min-h-dvh flex-col overflow-x-clip bg-white font-[family-name:var(--font-geist-sans)] text-encre dark:bg-nuit dark:text-white',
+          className,
+        )}
+      >
+        <header className="flex h-16 shrink-0 items-center px-5 lg:px-8">
+          <Link href="/" aria-label="Attabl">
+            <BrandMark />
+          </Link>
+        </header>
+        <main className="flex min-w-0 flex-1 items-center justify-center px-5 pb-16 pt-6">
+          <Empty className="max-w-2xl gap-8 p-0 md:p-0">
+            <EmptyHeader className="max-w-2xl gap-0">
+              {eyebrow ? (
+                <p className="surtitre text-encre/60 dark:text-white/60">{eyebrow}</p>
+              ) : null}
+              <EmptyTitle
+                role="heading"
+                aria-level={1}
+                className="mt-4 text-balance font-titre text-[40px] font-normal leading-[1.03] tracking-[-0.015em] sm:text-[56px]"
+              >
+                {title}
+              </EmptyTitle>
+              <EmptyDescription className="mt-5 max-w-[52ch] text-[17px] leading-[1.55] text-encre/70 sm:text-[19px] dark:text-white/70">
+                {description}
+              </EmptyDescription>
+            </EmptyHeader>
+            {actions ? (
+              <EmptyContent className="max-w-none flex-col gap-3 sm:flex-row sm:justify-center">
+                {actions}
+              </EmptyContent>
+            ) : null}
+            {footer}
+          </Empty>
+        </main>
+      </div>
+    );
+  }
+
+  if (variant === 'admin') {
+    return (
+      <div className={cn('flex h-full min-w-0 items-center justify-center p-4 sm:p-6', className)}>
+        <Card className="w-full max-w-md">
+          <Empty className="gap-6 p-6 md:p-8">
+            <EmptyHeader>
+              {media ? <EmptyMedia>{media}</EmptyMedia> : null}
+              <EmptyTitle role="heading" aria-level={1} className="text-app-text">
+                {title}
+              </EmptyTitle>
+              <EmptyDescription className="text-app-text-secondary">{description}</EmptyDescription>
+            </EmptyHeader>
+            {actions ? (
+              <EmptyContent className="flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+                {actions}
+              </EmptyContent>
+            ) : null}
+            {footer}
+          </Empty>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div
       className={cn(
-        'h-full w-full flex items-center justify-center p-6 sm:p-10',
-        isTenant ? 'bg-white' : 'bg-white dark:bg-neutral-950',
+        'tenant-client flex h-full min-w-0 flex-col items-center justify-center bg-white px-6 py-10',
+        className,
       )}
     >
-      <div className="w-full max-w-6xl grid gap-10 lg:gap-16 lg:grid-cols-2 items-center">
-        <div className="order-2 lg:order-1 max-w-lg mx-auto lg:mx-0 text-center lg:text-left">
-          {brand && (
-            <div className="mb-8 flex items-center justify-center lg:justify-start">{brand}</div>
-          )}
-          {code && (
-            <p
-              className={cn(
-                'text-7xl sm:text-8xl font-black tracking-tight leading-none',
-                isTenant
-                  ? 'text-[var(--color-ink)]'
-                  : 'font-[family-name:var(--font-sora)] text-neutral-900 dark:text-white',
-              )}
-            >
-              {code}
-            </p>
-          )}
-          <h1
-            className={cn(
-              'mt-4 text-2xl sm:text-3xl font-bold tracking-tight',
-              isTenant
-                ? 'text-[var(--color-ink)]'
-                : 'font-[family-name:var(--font-sora)] text-neutral-900 dark:text-white',
-            )}
+      <Empty className="w-full max-w-sm gap-8 p-0 md:p-0">
+        <EmptyHeader className="gap-3">
+          {icon ? (
+            <EmptyMedia className="mb-3 size-20 rounded-full bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
+              <HugeiconsIcon icon={icon} size={34} strokeWidth={1.5} />
+            </EmptyMedia>
+          ) : null}
+          <EmptyTitle
+            role="heading"
+            aria-level={1}
+            className="text-[22px] font-semibold tracking-[-0.4px] text-[var(--color-ink)]"
           >
             {title}
-          </h1>
-          <p
-            className={cn(
-              'mt-3 text-sm sm:text-base leading-relaxed',
-              isTenant ? 'text-[var(--color-ink-muted)]' : 'text-neutral-600 dark:text-neutral-400',
-            )}
-          >
+          </EmptyTitle>
+          <EmptyDescription className="text-[15px] leading-relaxed text-[var(--color-ink-muted)]">
             {description}
-          </p>
-          {debug && <div className="mt-5">{debug}</div>}
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
-            {actions}
-          </div>
-        </div>
-
-        <div className="order-1 lg:order-2 flex items-center justify-center">
-          <div className="grid grid-cols-4 gap-4 sm:gap-6 w-full max-w-md">
-            {GRID_CELLS.map((cell, i) => {
-              const Icon = cell.icon;
-              return (
-                <div
-                  key={i}
-                  className={cn(
-                    'aspect-square rounded-full flex items-center justify-center',
-                    cell.filled
-                      ? isTenant
-                        ? 'bg-[var(--color-brand-light)]'
-                        : 'bg-neutral-100 dark:bg-white/10'
-                      : isTenant
-                        ? 'bg-[var(--color-surface-alt)] border border-[var(--color-divider)]'
-                        : 'bg-neutral-100 border border-neutral-200 dark:bg-white/5 dark:border-white/10',
-                  )}
-                >
-                  {Icon && (
-                    <HugeiconsIcon
-                      icon={Icon}
-                      strokeWidth={1.5}
-                      className={cn(
-                        'h-6 w-6 sm:h-8 sm:w-8',
-                        isTenant
-                          ? 'text-[var(--color-ink)]'
-                          : 'text-neutral-600 dark:text-neutral-400',
-                      )}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+          </EmptyDescription>
+        </EmptyHeader>
+        {actions ? <EmptyContent className="max-w-none gap-2.5">{actions}</EmptyContent> : null}
+        {footer}
+      </Empty>
     </div>
   );
 }
+
+/** Classes des boutons de la variante publique (memes que les CTA de la vitrine). */
+export const PUBLIC_CTA_PRIMARY =
+  'h-11 rounded-full bg-encre px-6 text-[15px] font-medium text-white hover:bg-black dark:bg-white dark:text-encre dark:hover:bg-white/90';
+export const PUBLIC_CTA_SECONDARY =
+  'h-11 rounded-full border border-trait bg-transparent px-6 text-[15px] font-medium text-encre hover:bg-gris dark:border-white/15 dark:text-white dark:hover:bg-white/10';
+
+/** Classes des boutons de la variante storefront (couleur du restaurant). */
+export const STOREFRONT_CTA_PRIMARY =
+  'h-[54px] w-full rounded-full bg-[var(--brand-cta,var(--color-ink))] text-[15.5px] font-semibold text-[var(--brand-cta-fg,#fff)] hover:bg-[var(--brand-cta,var(--color-ink))] hover:opacity-90';
+export const STOREFRONT_CTA_SECONDARY =
+  'h-12 w-full rounded-full bg-transparent text-[15px] font-medium text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-alt)] hover:text-[var(--color-ink)]';

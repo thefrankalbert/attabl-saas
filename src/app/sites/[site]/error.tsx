@@ -1,15 +1,18 @@
 'use client';
 
 import { useEffect } from 'react';
-import * as Sentry from '@sentry/nextjs';
-import { logger } from '@/lib/logger';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowLeft02Icon, RefreshIcon, Restaurant02Icon } from '@hugeicons/core-free-icons';
-import { Button } from '@/components/ui/button';
-import { ErrorLayout } from '@/components/shared/ErrorLayout';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
+import { logger } from '@/lib/logger';
+import { Button } from '@/components/ui/button';
+import {
+  ErrorLayout,
+  STOREFRONT_CTA_PRIMARY,
+  STOREFRONT_CTA_SECONDARY,
+} from '@/components/shared/ErrorLayout';
 
 export default function TenantError({
   error,
@@ -29,57 +32,26 @@ export default function TenantError({
 
   return (
     <ErrorLayout
-      variant="tenant"
-      code="500"
-      brand={
-        <div className="flex items-center gap-3">
-          <div className="rounded-[var(--radius-card)] p-2.5 bg-[var(--color-brand)]">
-            <HugeiconsIcon
-              icon={Restaurant02Icon}
-              size={24}
-              strokeWidth={1.5}
-              className="h-6 w-6 text-white"
-            />
-          </div>
-          <span className="text-2xl font-bold text-[var(--color-ink)]">ATTABL</span>
-        </div>
-      }
-      title={t('errorTitle')}
-      description={t('errorHint')}
-      debug={
-        process.env.NODE_ENV === 'development' ? (
-          <div className="p-3 rounded-[var(--radius-card)] text-left border border-[var(--color-divider)] bg-red-50">
-            <p className="text-xs font-mono break-all text-[var(--color-status-error)]">
-              {error.message}
-            </p>
-          </div>
-        ) : null
-      }
+      variant="storefront"
+      icon={Alert02Icon}
+      title={t('errorPages.errorTitle')}
+      description={t('errorPages.errorBody')}
       actions={
         <>
-          <Button
-            onClick={reset}
-            className="gap-2 h-11 rounded-[var(--radius-card)] bg-[var(--color-ink)] text-white hover:bg-[var(--color-ink-2)] font-semibold px-6"
-          >
-            <HugeiconsIcon icon={RefreshIcon} size={16} strokeWidth={1.5} className="w-4 h-4" />
+          <Button onClick={reset} className={STOREFRONT_CTA_PRIMARY}>
             {t('retry')}
           </Button>
-          <Button
-            asChild
-            variant="ghost"
-            className="gap-2 h-11 rounded-[var(--radius-card)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
-          >
-            <Link href={site ? `/sites/${site}/menu` : '/'}>
-              <HugeiconsIcon
-                icon={ArrowLeft02Icon}
-                size={16}
-                strokeWidth={1.5}
-                className="w-4 h-4"
-              />
-              {t('backToMenu')}
-            </Link>
+          <Button asChild className={STOREFRONT_CTA_SECONDARY}>
+            <Link href={site ? `/sites/${site}/menu` : '/'}>{t('backToMenu')}</Link>
           </Button>
         </>
+      }
+      footer={
+        process.env.NODE_ENV === 'development' ? (
+          <p className="max-w-full break-all font-mono text-xs text-[var(--color-status-error)]">
+            {error.message}
+          </p>
+        ) : null
       }
     />
   );
