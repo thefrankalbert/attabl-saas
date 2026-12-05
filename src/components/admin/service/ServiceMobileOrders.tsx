@@ -1,7 +1,9 @@
 'use client';
 
-import { CheckCircle2, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CheckmarkCircle02Icon, Restaurant01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { formatTimeHHMM, getElapsedMinutes } from './service-status';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 import type { Order } from '@/types/admin.types';
@@ -24,7 +26,12 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
   return (
     <section className="shrink-0 border-b border-app-border/50 bg-app-card px-4 py-3 lg:hidden">
       <header className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[1.2px] text-app-text-muted">
-        <Utensils className="h-3 w-3 text-status-warning" />
+        <HugeiconsIcon
+          size={12}
+          icon={Restaurant01Icon}
+          strokeWidth={1.5}
+          className="text-status-warning"
+        />
         <span>{labels.title}</span>
         <span className="ml-auto font-mono font-medium text-app-text-secondary">
           {readyOrders.length}
@@ -32,9 +39,7 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
       </header>
 
       {readyOrders.length === 0 ? (
-        <div className="rounded border border-dashed border-app-border px-3 py-4 text-center text-[11px] text-app-text-muted">
-          {labels.empty}
-        </div>
+        <AdminEmptyState compact icon={Restaurant01Icon} title={labels.empty} />
       ) : (
         <div className="flex flex-col gap-1.5">
           {readyOrders.map((order) => {
@@ -68,7 +73,7 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
                   onClick={() => onMarkDelivered(order.id)}
                   className="h-8 shrink-0 gap-1 bg-status-success-solid px-2.5 text-[11px] font-semibold text-white hover:bg-status-success-solid/90"
                 >
-                  <CheckCircle2 className="h-3 w-3" />
+                  <HugeiconsIcon size={12} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
                   {labels.markDelivered}
                 </Button>
               </div>

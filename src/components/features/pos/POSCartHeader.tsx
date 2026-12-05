@@ -1,6 +1,7 @@
 'use client';
 
-import { Receipt, Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon, ReceiptTextIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,12 @@ export function POSCartHeader({ orderNumber, onClear }: POSCartHeaderProps) {
   return (
     <div className="px-4 py-3 border-b border-app-border flex items-center justify-between">
       <div className="flex items-center gap-2.5">
-        <Receipt className="w-4 h-4 text-app-text-muted" />
+        <HugeiconsIcon
+          size={16}
+          icon={ReceiptTextIcon}
+          strokeWidth={1.5}
+          className="text-app-text-muted"
+        />
         <span className="font-bold text-sm text-app-text tracking-tight">{t('cart')}</span>
         <span
           className="text-xs font-mono bg-app-elevated text-app-text-muted px-1.5 py-0.5 rounded"
@@ -33,7 +39,7 @@ export function POSCartHeader({ orderNumber, onClear }: POSCartHeaderProps) {
         title={t('clearCart')}
         className="min-h-[44px] min-w-[44px] text-app-text-muted hover:text-status-error"
       >
-        <Trash2 className="w-3.5 h-3.5" />
+        <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
       </Button>
     </div>
   );

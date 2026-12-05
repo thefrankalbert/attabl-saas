@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Undo2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, Undo02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -65,7 +66,7 @@ export default function CancelCompDialog({
         onClick={() => setOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <Undo2 className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon size={14} icon={Undo02Icon} strokeWidth={1.5} />
         {t('cancelComp')}
       </Button>
 
@@ -92,7 +93,14 @@ export default function CancelCompDialog({
               {tc('cancel')}
             </Button>
             <Button onClick={handleCancel} disabled={loading || reason.trim().length < 3}>
-              {loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : null}
+              {loading ? (
+                <HugeiconsIcon
+                  size={16}
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="animate-spin"
+                />
+              ) : null}
               {t('cancelCompConfirm')}
             </Button>
           </DialogFooter>

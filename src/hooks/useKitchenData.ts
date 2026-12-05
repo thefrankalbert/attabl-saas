@@ -170,7 +170,19 @@ export function useKitchenData({
 
   // --- Status mutation ------------------------------------
   const handleStatusChange = async (orderId: string, newStatus: OrderStatus) => {
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+    // Passage a pret: on pose l'heure locale de `ready_at` pour que la pastille
+    // "Prete depuis" apparaisse sans attendre le rafraichissement.
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: newStatus,
+              ...(newStatus === 'ready' ? { ready_at: new Date().toISOString() } : {}),
+            }
+          : o,
+      ),
+    );
 
     try {
       // Outbox-backed: during an outage the flip is durably queued and replayed

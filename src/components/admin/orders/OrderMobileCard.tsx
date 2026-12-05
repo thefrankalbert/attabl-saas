@@ -3,7 +3,8 @@
 import { useTranslations, useFormatter } from 'next-intl';
 import { memberDisplayName } from '@/lib/member-display-name';
 import { Button } from '@/components/ui/button';
-import { ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types/admin.types';
 import type { OrderStatus } from '@/lib/design-tokens';
@@ -131,7 +132,7 @@ export default function OrderMobileCard({
             }}
             className="text-xs gap-1 min-h-[44px]"
           >
-            {config.nextLabel} <ChevronRight className="w-4 h-4" />
+            {config.nextLabel} <HugeiconsIcon size={16} icon={ArrowRight01Icon} strokeWidth={1.5} />
           </Button>
         </div>
       )}

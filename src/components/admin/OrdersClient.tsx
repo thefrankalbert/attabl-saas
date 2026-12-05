@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useTranslations, useFormatter } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
@@ -11,7 +11,8 @@ import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
-import { ShoppingBag } from 'lucide-react';
+import { Invoice01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { useSound } from '@/contexts/SoundContext';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import OrderDetails from '@/components/admin/OrderDetails';
@@ -36,6 +37,14 @@ import OrderMobileCard from '@/components/admin/orders/OrderMobileCard';
 import AwaitingValidationPanel from '@/components/admin/orders/AwaitingValidationPanel';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 import { ORDERS_VIEW } from '@/lib/admin-roles';
+import {
+  matchesStatuses,
+  mergeSearchParams,
+  parseStatusParam,
+  sanitizeStoredStatuses,
+  serializeStatusParam,
+  type OrderFilterStatus,
+} from '@/lib/orders/status-filter';
 
 interface OrdersClientProps {
   tenantId: string;
@@ -59,6 +68,7 @@ export default function OrdersClient({
 }: OrdersClientProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const useServerPagination = !!serverListPagination;
   const t = useTranslations('orders');
   const tc = useTranslations('common');
@@ -76,7 +86,27 @@ export default function OrdersClient({
   );
 
   // filteredOrders is derived via useMemo below
-  const [statusFilter, setStatusFilter] = useSessionState<string>('orders:statusFilter', 'all');
+  // Cle v2: l'ancienne cle ('orders:statusFilter') gardait une chaine, la
+  // nouvelle un tableau de statuts; la valeur relue est toujours revalidee.
+  const [storedStatuses, setStoredStatuses] = useSessionState<unknown>(
+    'orders:statusFilter:v2',
+    [],
+  );
+  const statuses = useMemo(() => sanitizeStoredStatuses(storedStatuses), [storedStatuses]);
+  // L'adresse GAGNE sur la memoire de session: `useSessionState` relit
+  // sessionStorage apres le montage, cet effet (declare apres lui) passe donc
+  // en dernier. Il se relance quand `?status=` change (lien de navigation sur
+  // la page deja ouverte); un parametre absent ou invalide ne change rien.
+  // Si `?status=` disparait apres avoir porte un filtre (retour arriere du
+  // navigateur), on revient a "Toutes".
+  const statusParam = searchParams.get('status');
+  const urlHadFilter = useRef(false);
+  useEffect(() => {
+    const fromUrl = parseStatusParam(statusParam);
+    if (fromUrl) setStoredStatuses(fromUrl);
+    else if (urlHadFilter.current) setStoredStatuses([]);
+    urlHadFilter.current = fromUrl !== null;
+  }, [statusParam, setStoredStatuses]);
   const [search, setSearch] = useSessionState('orders:search', '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
 
@@ -102,17 +132,32 @@ export default function OrdersClient({
   const handleOrdersPageChange = useCallback(
     (pageIndex: number) => {
       if (useServerPagination) {
-        const params = new URLSearchParams();
-        if (pageIndex > 0) {
-          params.set('page', String(pageIndex + 1));
-        }
-        const qs = params.toString();
+        // Part des parametres courants: changer de page garde ?status=.
+        const qs = mergeSearchParams(searchParams, {
+          page: pageIndex > 0 ? String(pageIndex + 1) : undefined,
+        });
         router.push(qs ? `${pathname}?${qs}` : pathname);
         return;
       }
       setClientPage(pageIndex);
     },
-    [useServerPagination, router, pathname],
+    [useServerPagination, router, pathname, searchParams],
+  );
+
+  // Le filtre est applique en memoire sur la page chargee: l'adresse est mise a
+  // jour par l'historique du navigateur, sans navigation (pas de requete
+  // serveur, la page reste). Premier argument `null` obligatoire: Next ignore
+  // un etat qui porte deja sa marque interne et ne synchronise alors pas
+  // useSearchParams.
+  const handleStatusesChange = useCallback(
+    (next: OrderFilterStatus[]) => {
+      setStoredStatuses(next);
+      const qs = mergeSearchParams(window.location.search, {
+        status: serializeStatusParam(next),
+      });
+      window.history.replaceState(null, '', qs ? `${pathname}?${qs}` : pathname);
+    },
+    [setStoredStatuses, pathname],
   );
 
   const { play: playNotification } = useSound();
@@ -171,13 +216,9 @@ export default function OrdersClient({
   const filteredOrders = useMemo(() => {
     let result = orders;
 
-    // Status filter
-    if (statusFilter !== 'all') {
-      if (statusFilter === 'active') {
-        result = result.filter((o) => ['pending', 'preparing', 'ready'].includes(o.status));
-      } else {
-        result = result.filter((o) => o.status === statusFilter);
-      }
+    // Status filter (puces combinables, vide = toutes)
+    if (statuses.length > 0) {
+      result = result.filter((o) => matchesStatuses(o.status, statuses));
     }
 
     // Search filter (debounced)
@@ -189,7 +230,7 @@ export default function OrdersClient({
     }
 
     return result;
-  }, [orders, statusFilter, debouncedSearch]);
+  }, [orders, statuses, debouncedSearch]);
 
   // La fenetre de detail montre la commande TELLE QUE LA LISTE LA CONNAIT
   // (requete `orders`, rafraichie par le temps reel et par onUpdate), pas la
@@ -244,8 +285,8 @@ export default function OrdersClient({
         <OrdersToolbar
           search={search}
           setSearch={setSearch}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
+          statuses={statuses}
+          onStatusesChange={handleStatusesChange}
         />
 
         {cashierSince && (
@@ -281,26 +322,39 @@ export default function OrdersClient({
         {/* tabIndex: la zone defile seule; au clavier elle doit pouvoir prendre le
             focus pour defiler (axe: scrollable-region-focusable). */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           tabIndex={0}
           role="region"
           aria-label={t('title')}
         >
           {orders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <ShoppingBag className="w-10 h-10 text-app-text-muted mb-3" />
-              <p className="text-sm font-medium text-app-text-secondary mb-1">
-                {t('noOrdersTitle') || 'No orders yet'}
-              </p>
-              <p className="text-xs text-app-text-muted">
-                {t('noOrdersDesc') || 'Orders will appear here as they come in'}
-              </p>
-            </div>
+            <AdminEmptyState
+              icon={Invoice01Icon}
+              title={t('noOrdersTitle')}
+              description={t('noOrdersDesc')}
+            />
+          ) : filteredOrders.length === 0 ? (
+            <AdminEmptyState
+              icon={Search01Icon}
+              title={t('noOrdersMatchTitle')}
+              description={t('noOrdersMatchDesc')}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    handleStatusesChange([]);
+                  }}
+                >
+                  {t('clearFiltersAction')}
+                </Button>
+              }
+            />
           ) : (
             <ResponsiveDataTable
               columns={columns}
               data={filteredOrders}
-              emptyMessage={t('noOrdersMatch')}
               onRowClick={(order) => setSelectedOrder(order)}
               storageKey="orders"
               columnVisibility={columnVisibility}
