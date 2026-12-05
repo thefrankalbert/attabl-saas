@@ -23,6 +23,7 @@ export function useAuthForm(mode: AuthMode) {
   const urlEmail = searchParams.get('email') || '';
   const isConfirmed = searchParams.get('confirmed') === 'true';
   const isAccountDeleted = searchParams.get('deleted') === 'true';
+  const fromApp = searchParams.get('source') === 'app';
 
   // Compte supprime depuis l'application: rien de local ne doit survivre sur
   // cet appareil (caches de lecture). L'action a redirige ici cote serveur,
@@ -246,6 +247,7 @@ export function useAuthForm(mode: AuthMode) {
   return {
     isConfirmed,
     isAccountDeleted,
+    fromApp,
     urlError,
     loading,
     oauthLoading,

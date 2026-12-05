@@ -137,16 +137,84 @@ jobs:
           TARGET_URL: postgresql://supabase_admin:restauration-jetable@localhost:5432/postgres
         run: bash scripts/sauvegarde/restaurer-et-verifier.sh
 
+  # Audit P12: pg_dump ne couvre pas le Storage. Le bucket menu-items (photos
+  # des plats) est copie, chiffre, garde 35 jours comme la base, puis relu :
+  # dechiffre, extrait dans un dossier neuf, chaque empreinte et le nombre de
+  # fichiers doivent revenir. Secrets requis: NEXT_PUBLIC_SUPABASE_URL et
+  # SUPABASE_SERVICE_ROLE_KEY (deja presents), BACKUP_PASSPHRASE.
+  # Restauration a la main: gh run download <run-id> -n sauvegarde-fichiers,
+  # openssl enc -d (meme commande que la base), tar -xf fichiers.tar, puis
+  # renvoyer chaque fichier au meme chemin dans le bucket (dashboard ou API).
+  fichiers:
+    name: Sauvegarde et restauration des fichiers
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verifier les secrets
+        id: secrets
+        env:
+          EVENT: ${{ github.event_name }}
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$BACKUP_PASSPHRASE" ]; then
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "pret=non" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = pull_request ]; then
+            echo "::warning::secrets absents, sauvegarde des fichiers non testee sur cette PR"
+            exit 0
+          fi
+          echo "::error::secrets de sauvegarde des fichiers absents"
+          exit 1
+      - name: Copier le bucket
+        if: steps.secrets.outputs.pret == 'oui'
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: bash scripts/sauvegarde/sauvegarder-fichiers.sh
+      - name: Chiffrer
+        if: steps.secrets.outputs.pret == 'oui'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in out/fichiers.tar -out out/fichiers.tar.enc -pass env:BACKUP_PASSPHRASE
+          rm out/fichiers.tar
+          sha256sum out/fichiers.tar.enc > out/fichiers.tar.enc.sha256
+          echo "### Fichiers du $(date -u +%Y-%m-%d) : $(cat out/fichiers.count) fichiers, $(du -h out/fichiers.tar.enc | cut -f1) chiffres" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restauration de controle
+        if: steps.secrets.outputs.pret == 'oui'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          sha256sum -c out/fichiers.tar.enc.sha256
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in out/fichiers.tar.enc -out out/fichiers.tar -pass env:BACKUP_PASSPHRASE
+          bash scripts/sauvegarde/verifier-fichiers.sh
+          rm out/fichiers.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.secrets.outputs.pret == 'oui'
+        with:
+          name: sauvegarde-fichiers
+          path: out/
+          retention-days: 35
+          if-no-files-found: error
+
   # Audit P9: un echec de nuit ne doit pas passer inapercu. Hors PR, toute
   # sauvegarde ou restauration en echec (ou sautee faute de secrets) ouvre
   # l'issue d'alerte. L'absence pure de passage est couverte par
   # veille-sauvegarde.yml.
   alerte:
     name: Alerte si echec
-    needs: [sauvegarde, restauration]
+    needs: [sauvegarde, restauration, fichiers]
     if: >-
       always() && github.event_name != 'pull_request' &&
-      (needs.sauvegarde.result != 'success' || needs.restauration.result != 'success')
+      (needs.sauvegarde.result != 'success' || needs.restauration.result != 'success' || needs.fichiers.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -157,7 +225,7 @@ jobs:
       - name: Ouvrir ou completer l'issue d'alerte
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULTATS: 'sauvegarde=${{ needs.sauvegarde.result }}, restauration=${{ needs.restauration.result }}'
+          RESULTATS: 'sauvegarde=${{ needs.sauvegarde.result }}, restauration=${{ needs.restauration.result }}, fichiers=${{ needs.fichiers.result }}'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           bash scripts/sauvegarde/signaler.sh "La sauvegarde nocturne a echoue ($RESULTATS). Execution : $RUN_URL"
