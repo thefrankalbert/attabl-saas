@@ -371,13 +371,8 @@ describe('order_notes append-only + RLS isolation (real Postgres)', () => {
       const userId = signUp.data.user?.id;
       if (!signUp.data.session) await member.auth.signInWithPassword({ email, password });
       if (!userId) return;
-      await db.from('admin_users').insert({
-        tenant_id: tenantId,
-        user_id: userId,
-        email,
-        postes: ['manager'],
-        is_active: true,
-      });
+      const membre = { tenant_id: tenantId, user_id: userId, email, is_active: true };
+      await db.from('admin_users').insert({ ...membre, postes: ['manager'] });
 
       // Insert + select succeed within the tenant.
       const ins = await member

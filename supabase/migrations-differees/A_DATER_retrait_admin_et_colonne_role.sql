@@ -7,6 +7,10 @@
 -- Le test pgTAP roles_lot4_mig5.test.sql l'applique dans sa propre transaction
 -- (annulee a la fin) : pas de BEGIN/COMMIT ici.
 -- Appliquer avec : psql "$URL" -X -v ON_ERROR_STOP=1 --single-transaction -f <fichier>
+-- par une connexion DIRECTE (db.<ref>.supabase.co:5432) ou le pooler en mode
+-- SESSION (port 5432). JAMAIS le pooler en mode transaction (port 6543) sans
+-- --single-transaction : chaque instruction y part sur une connexion
+-- differente (audit F2). La garde ci-dessous le verifie.
 -- ===========================================================================
 --
 -- MIG5 (regeneree le 2026-12-05 depuis les corps STOCKES de supabase/schema.sql,
@@ -34,6 +38,20 @@
 --     (H1) ; le drapeau n'est pose que sur les lignes VIVANTES (H2) ; plus de
 --     dependance a L3-B (constat F4 de l'audit du lot 4 : L3-B ne touche que
 --     refuser_argent_sans_orders_pay, sans rapport avec `role`).
+--   - v3 (audits de la PR #570, 2026-12-05) :
+--       * etape 1 : MIG5 ne POSE plus jamais le drapeau. Une ligne
+--         `role = 'super_admin'` vivante sans drapeau fait REFUSER la migration,
+--         avec la liste des lignes : un humain tranche (audit securite M2,
+--         une ligne revoquee puis reactivee par une equipe redeviendrait sinon
+--         super administrateur) ;
+--       * garde de transaction : refus par EXCEPTION (arret net sous
+--         ON_ERROR_STOP, quel que soit le chemin reseau) et controle final que
+--         tout le fichier a tourne dans la MEME transaction (audit F2) ;
+--       * `search_path` des fonctions reposees : `public, pg_temp` (audit F4) ;
+--       * regeneree apres la fusion de main (#569) : prevent_super_admin_elevation
+--         repart du corps B116 (deja filtre is_active / deleted_at, search_path
+--         vide, audit F4), et le plafond de sieges B75 (famille_siege,
+--         admin_users_plafond_sieges) ne lit plus `role` ; 11 corps gardes.
 --
 -- PREALABLES, tous requis (verifies par existence, jamais par le suivi) :
 --   1. MIG4 appliquee (garde 0.a).
@@ -49,20 +67,36 @@
 -- la sauvegarde.
 
 -- ---------------------------------------------------------------------------
--- Garde de transaction (relecture M2) et delai de verrou (M3). Hors bloc de
--- transaction (psql sans --single-transaction, autocommit), SET LOCAL est sans
--- effet : la garde passe alors la SESSION en lecture seule, et chaque
--- instruction suivante echoue, avec ou sans ON_ERROR_STOP. Rien n'est applique.
+-- Garde de transaction (relecture M2, audit F2) et delai de verrou (M3).
+-- Hors bloc de transaction (psql sans --single-transaction, autocommit),
+-- SET LOCAL est sans effet. La garde leve alors une EXCEPTION : sous
+-- ON_ERROR_STOP (obligatoire), psql s'arrete sur la premiere instruction, par
+-- connexion directe comme par n'importe quel pooler. Sans ON_ERROR_STOP, elle
+-- passe en plus la SESSION en lecture seule (efficace en connexion directe).
+-- L'identifiant de la transaction est note ici et compare a la fin du fichier
+-- (section 8) : toute instruction partie dans une autre transaction fait
+-- annuler l'ensemble.
 -- ---------------------------------------------------------------------------
 SET LOCAL attabl.mig5_en_transaction = 'on';
+-- Deux blocs : une EXCEPTION annulerait aussi le passage en lecture seule
+-- fait dans le meme bloc. Le premier pose la lecture seule (et reussit), le
+-- second leve l'exception.
 DO $transaction$
 BEGIN
   IF coalesce(current_setting('attabl.mig5_en_transaction', true), '') <> 'on' THEN
     PERFORM pg_catalog.set_config('default_transaction_read_only', 'on', false);
-    RAISE WARNING 'REFUS : fichier a appliquer en UNE transaction (psql --single-transaction). Session passee en lecture seule, rien ne sera applique.';
+    RAISE WARNING 'REFUS : hors transaction, session passee en lecture seule, rien ne sera applique.';
   END IF;
 END
 $transaction$;
+DO $transaction_refus$
+BEGIN
+  IF coalesce(current_setting('attabl.mig5_en_transaction', true), '') <> 'on' THEN
+    RAISE EXCEPTION 'REFUS : fichier a appliquer en UNE transaction (psql -v ON_ERROR_STOP=1 --single-transaction, connexion directe ou pooler en mode session). Rien n''est applique.';
+  END IF;
+  PERFORM pg_catalog.set_config('attabl.mig5_xact', pg_catalog.txid_current()::text, true);
+END
+$transaction_refus$;
 -- Une requete longue sur admin_users ne doit pas faire s'empiler toutes les
 -- autres derriere MIG5 : on abandonne apres 5 s (relancer plus tard).
 SET LOCAL lock_timeout = '5s';
@@ -84,11 +118,13 @@ BEGIN
                     AND conname = 'invitations_jeton_present' AND convalidated) THEN
     RAISE EXCEPTION 'MIG5 refusee : contrainte invitations_jeton_present absente ou non validee';
   END IF;
-  -- 0.d Corps en place = corps lus le 2026-12-05.
+  -- 0.d Corps en place = corps lus le 2026-12-05 (B75 et B116 compris).
   SELECT string_agg(a.signature, ', ') INTO v_ecart
   FROM (VALUES
     ('public.is_super_admin()', '0a98446df06b5618b2008d6e84d012f7'),
-    ('public.prevent_super_admin_elevation()', '9ce1c117f1e7d19f51b0cc2a25addf79'),
+    ('public.prevent_super_admin_elevation()', '47d93cdf1696d288471aaca98d9167b3'),
+    ('private.famille_siege(text[], text)', '2c313847955b721ad2dd806f8dda2b91'),
+    ('private.admin_users_plafond_sieges()', '08933f2cef3c914f835f17085703224c'),
     ('public.delete_my_account()', '61cd2983099172a28938e07062a90056'),
     ('public.delete_admin_user_atomic(uuid, uuid)', '79ab4b87ae47d0e9e19c2304307cd710'),
     ('public.anonymize_closed_tenants(timestamp with time zone)', 'c4e0c6bf0d51bd0caca5d12a5666e000'),
@@ -110,7 +146,7 @@ BEGIN
           '(request\.jwt\.claim\.role|auth\.role\(\)|''role''|account_deletion_log \(user_id, role,)', '', 'gi') ~* '\mrole\M'
     AND p.oid::regprocedure::text NOT IN (
       'private.sync_postes_admin_users()', 'private.sync_postes_invitations()',
-      'is_super_admin()', 'prevent_super_admin_elevation()', 'delete_my_account()',
+      'private.admin_users_plafond_sieges()', 'is_super_admin()', 'prevent_super_admin_elevation()', 'delete_my_account()',
       'delete_admin_user_atomic(uuid,uuid)', 'anonymize_closed_tenants(timestamp with time zone)',
       'closed_tenant_auth_users(timestamp with time zone)', 'request_account_deletion()',
       'provision_signup_tenant(text,text,text,uuid,text,text,text)',
@@ -150,17 +186,31 @@ $garde$;
 -- ---------------------------------------------------------------------------
 -- 1. Donnees : le drapeau de plateforme ; controle de la projection
 -- ---------------------------------------------------------------------------
--- prevent_super_admin_elevation n'accepte un changement de is_super_admin que
--- d'un appel de service : reglage local a la transaction, declencheur actif.
--- Lignes VIVANTES seulement (H2) : une ligne de plateforme revoquee
+-- v3 (audit securite PR #570 M2) : MIG5 ne pose JAMAIS le drapeau. Une ligne
+-- `role = 'super_admin'` VIVANTE sans drapeau peut etre une ligne revoquee
+-- puis reactivee par l'equipe du restaurant qui l'heberge : la promouvoir
+-- rendrait la plateforme a un operateur revoque. On REFUSE avec la liste des
+-- lignes ; un humain tranche (drapeau pose par scripts/manage-super-admin.js,
+-- ou ligne revoquee de nouveau), puis on relance. Mesure de production du
+-- 2026-12-05 : 0 ligne dans ce cas. Une ligne de plateforme revoquee
 -- (is_active = false ou deleted_at pose) garde son drapeau a false ; la
--- contrainte de la section 5 l'autorise sans poste.
--- (Idempotent : deja fait par C0 si la mesure de production l'a demande.)
-SELECT pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
-UPDATE public.admin_users SET is_super_admin = true
- WHERE role = 'super_admin' AND is_super_admin IS DISTINCT FROM true
-   AND is_active IS TRUE AND deleted_at IS NULL;
-SELECT pg_catalog.set_config('request.jwt.claim.role', '', true);
+-- contrainte de la section 5 l'autorise sans poste (H1).
+DO $plateforme$
+DECLARE
+  v_lignes text;
+BEGIN
+  SELECT string_agg(format('%s (%s, actif=%s, supprime=%s, drapeau=%s)', a.id, a.email,
+                           a.is_active, a.deleted_at IS NOT NULL, coalesce(a.is_super_admin::text, 'null')),
+                    '; ' ORDER BY a.id)
+    INTO v_lignes
+    FROM public.admin_users AS a
+   WHERE a.role = 'super_admin' AND a.is_super_admin IS NOT TRUE
+     AND a.is_active IS TRUE AND a.deleted_at IS NULL;
+  IF v_lignes IS NOT NULL THEN
+    RAISE EXCEPTION 'MIG5 refusee : ligne(s) super_admin vivante(s) sans drapeau, MIG5 ne les promeut pas : %. Decider pour chacune (drapeau par scripts/manage-super-admin.js ou nouvelle revocation), puis relancer.', v_lignes;
+  END IF;
+END
+$plateforme$;
 
 DO $controle$
 DECLARE
@@ -212,7 +262,7 @@ $controle$;
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION "public"."is_super_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
   SELECT coalesce((SELECT auth.jwt() ->> 'aal'), 'aal1') = 'aal2'
     AND EXISTS (
@@ -224,89 +274,168 @@ CREATE OR REPLACE FUNCTION "public"."is_super_admin"() RETURNS boolean
     );
 $$;
 
-CREATE OR REPLACE FUNCTION "public"."prevent_super_admin_elevation"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-  DECLARE
-    caller_is_super_admin boolean := false;
-    service_role_call boolean := false;
+-- prevent_super_admin_elevation : corps de B116 (20261205190100), seules les
+-- clauses `role` partent (le drapeau seul porte la qualite de plateforme).
+CREATE OR REPLACE FUNCTION public.prevent_super_admin_elevation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  caller_is_super_admin boolean := false;
+  service_role_call boolean := false;
+BEGIN
   BEGIN
-    BEGIN
-      service_role_call := coalesce(
-        current_setting('request.jwt.claim.role', true) = 'service_role',
-        false
-      );
-    EXCEPTION WHEN OTHERS THEN
-      service_role_call := false;
-    END;
-
-    IF service_role_call THEN
-      RETURN NEW;
-    END IF;
-
-    -- INSERT path
-    IF TG_OP = 'INSERT' THEN
-      IF NEW.is_super_admin = true THEN
-        SELECT coalesce(
-          (SELECT au.is_super_admin
-             FROM admin_users au
-             WHERE au.user_id = auth.uid()
-             LIMIT 1),
-          false
-        ) INTO caller_is_super_admin;
-
-        IF NOT caller_is_super_admin THEN
-          RAISE EXCEPTION
-            'Only super_admin users can create a super_admin row'
-            USING ERRCODE = '42501';
-        END IF;
-      END IF;
-      RETURN NEW;
-    END IF;
-
-    -- UPDATE path
-    IF OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin THEN
-      RETURN NEW;
-    END IF;
-
-    IF NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can grant super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    IF OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can revoke super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    RETURN NEW;
+    service_role_call := coalesce(
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role',
+      false
+    ) OR coalesce(
+      current_setting('request.jwt.claim.role', true) = 'service_role',
+      false
+    );
+  EXCEPTION WHEN OTHERS THEN
+    service_role_call := false;
   END;
-  $$;
+
+  IF service_role_call THEN
+    RETURN NEW;
+  END IF;
+
+  -- Sorties rapides : rien ne touche au drapeau.
+  IF TG_OP = 'INSERT' THEN
+    IF (NEW.is_super_admin = true) IS NOT TRUE THEN
+      RETURN NEW;
+    END IF;
+  ELSIF OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin THEN
+    RETURN NEW;
+  END IF;
+
+  -- Appelant super_admin : une ligne ACTIVE et VIVANTE suffit (toutes ses
+  -- lignes sont considerees, pas une au hasard).
+  caller_is_super_admin := EXISTS (
+    SELECT 1
+      FROM public.admin_users AS au
+     WHERE au.user_id = auth.uid()
+       AND au.is_super_admin = true
+       AND au.is_active IS TRUE
+       AND au.deleted_at IS NULL
+  );
+
+  -- INSERT : semer une ligne super_admin exige un appelant super_admin actif.
+  IF TG_OP = 'INSERT' THEN
+    IF NOT caller_is_super_admin THEN
+      RAISE EXCEPTION
+        'Only super_admin users can create a super_admin row'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Octroi.
+  IF NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can grant super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Retrait.
+  IF OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can revoke super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prevent_super_admin_elevation() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prevent_super_admin_elevation() TO service_role;
+
+COMMENT ON FUNCTION public.prevent_super_admin_elevation() IS
+  'Blocks callers that are not an ACTIVE, non deleted super_admin from seeding, granting or revoking super_admin (is_super_admin) on admin_users. service_role (request.jwt.claims role, or legacy request.jwt.claim.role) bypasses. B116, 20261205190100 ; MIG5 sans role.';
+
+-- Plafond de sieges (B75, 20261205190000) : la famille de siege ne lit plus
+-- `role`. Nouvelle signature (drapeau a la place de `role`), puis l'ancienne
+-- est supprimee ; le declencheur zz_admin_users_plafond_sieges garde sa
+-- fonction (CREATE OR REPLACE conserve l'OID).
+-- Famille de siege sans `role` : miroir de isAdminSeat (proprietaire) et de
+-- canAddStaff (tout autre membre, hors drapeau de plateforme) du code de la
+-- PR C. L'ancien `admin` (postes {manager}) compte au personnel (decision G.a).
+CREATE FUNCTION private.famille_siege(p_postes text[], p_is_super_admin boolean)
+RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
+  SELECT CASE
+    WHEN 'owner' = ANY (coalesce(p_postes, '{}'::text[])) THEN 'admin'
+    WHEN p_is_super_admin IS TRUE THEN NULL
+    ELSE 'staff'
+  END;
+$$;
+REVOKE ALL ON FUNCTION private.famille_siege(text[], boolean) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION private.admin_users_plafond_sieges()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
+DECLARE
+  v_famille  text := private.famille_siege(NEW.postes, NEW.is_super_admin);
+  v_plan     text;
+  v_max      int;
+  v_count    int;
+  v_jeton    text;
+BEGIN
+  IF NEW.tenant_id IS NULL OR v_famille IS NULL
+     OR NEW.is_active IS NOT TRUE OR NEW.deleted_at IS NOT NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.is_active IS TRUE AND OLD.deleted_at IS NULL
+     AND OLD.tenant_id IS NOT DISTINCT FROM NEW.tenant_id
+     AND private.famille_siege(OLD.postes, OLD.is_super_admin) IS NOT DISTINCT FROM v_famille THEN
+    RETURN NULL;  -- aucune nouvelle prise de siege
+  END IF;
+
+  -- Session sans jeton (psql en role postgres) : hors perimetre, voir l'en-tete.
+  v_jeton := coalesce(nullif(current_setting('request.jwt.claims', true), ''),
+                      nullif(current_setting('request.jwt.claim.role', true), ''));
+  IF v_jeton IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('admin_seat_cap:' || NEW.tenant_id::text));
+
+  v_plan := public.tenant_effective_plan(NEW.tenant_id);
+  v_max := CASE
+    WHEN v_famille = 'admin' AND v_plan = 'starter' THEN 1
+    WHEN v_famille = 'admin' AND v_plan = 'pro'     THEN 2
+    WHEN v_famille = 'staff' AND v_plan = 'starter' THEN 5
+    WHEN v_famille = 'staff' AND v_plan = 'pro'     THEN 15
+    ELSE NULL  -- business, enterprise : illimite
+  END;
+  IF v_max IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_count
+    FROM public.admin_users AS a
+   WHERE a.tenant_id = NEW.tenant_id
+     AND a.is_active IS TRUE
+     AND a.deleted_at IS NULL
+     AND private.famille_siege(a.postes, a.is_super_admin) = v_famille;
+
+  IF v_count > v_max THEN
+    RAISE EXCEPTION 'Seat limit reached (%) for plan %', v_famille, v_plan
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NULL;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.admin_users_plafond_sieges() FROM PUBLIC, anon, authenticated;
+DROP FUNCTION private.famille_siege(text[], text);
 
 CREATE OR REPLACE FUNCTION "public"."delete_my_account"() RETURNS "text"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -379,7 +508,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION "public"."delete_admin_user_atomic"("p_admin_user_id" "uuid", "p_user_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id UUID;
@@ -627,7 +756,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION "public"."provision_signup_tenant"("p_slug" "text", "p_name" "text", "p_plan" "text", "p_user_id" "uuid", "p_email" "text", "p_full_name" "text", "p_phone" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id uuid;
@@ -678,7 +807,7 @@ $$;
 
 CREATE OR REPLACE FUNCTION "public"."provision_group_restaurant"("p_group_id" "uuid", "p_user_id" "uuid", "p_email" "text", "p_name" "text", "p_slug" "text", "p_type" "text", "p_plan" "text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id uuid;
@@ -813,3 +942,17 @@ BEGIN
   END IF;
 END
 $balayage$;
+
+-- ---------------------------------------------------------------------------
+-- 8. Une seule transaction du debut a la fin (audit F2). Si une instruction
+--    est partie sur une autre connexion (pooler en mode transaction), le
+--    reglage note par la garde n'est plus la ou l'identifiant differe :
+--    l'ensemble de la transaction courante est annule.
+-- ---------------------------------------------------------------------------
+DO $meme_transaction$
+BEGIN
+  IF coalesce(current_setting('attabl.mig5_xact', true), '') <> pg_catalog.txid_current()::text THEN
+    RAISE EXCEPTION 'MIG5 annulee : le fichier n''a pas tourne dans une seule transaction (pooler en mode transaction ?). Relancer par connexion directe avec --single-transaction.';
+  END IF;
+END
+$meme_transaction$;

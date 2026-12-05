@@ -1,14 +1,21 @@
 -- Pre-vol de production de MIG5 (relecture M4). LECTURE SEULE : la transaction
 -- est en READ ONLY et se termine par ROLLBACK. A passer DES MAINTENANT, puis
 -- le jour J juste avant d'appliquer. Chaque ligne rend `nom | valeur | attendu`.
+-- Toute ligne doit valoir son attendu, SAUF les lignes dont l'attendu est
+-- `information` (a lire, pas a comparer). APRES MIG5, n'executer que les
+-- sections 1 a 4 (les suivantes lisent `role`, absente : la transaction
+-- echouerait). v3 (audits PR #570) : 11 corps gardes (B75, B116), refus au
+-- lieu de C0 (section 5), compte du personnel de l'ancien admin (section 6).
 --   psql "$DATABASE_URL" -X -A -F ' | ' -f supabase/migrations-differees/preflight-mig5.sql
 BEGIN TRANSACTION READ ONLY;
 
--- 1. Empreintes des 9 corps gardes par MIG5 (garde 0.d).
+-- 1. Empreintes des 11 corps gardes par MIG5 (garde 0.d).
 SELECT 'md5 ' || a.s AS nom, md5(p.prosrc) AS valeur, a.e AS attendu
   FROM (VALUES
     ('public.is_super_admin()', '0a98446df06b5618b2008d6e84d012f7'),
-    ('public.prevent_super_admin_elevation()', '9ce1c117f1e7d19f51b0cc2a25addf79'),
+    ('public.prevent_super_admin_elevation()', '47d93cdf1696d288471aaca98d9167b3'),
+    ('private.famille_siege(text[], text)', '2c313847955b721ad2dd806f8dda2b91'),
+    ('private.admin_users_plafond_sieges()', '08933f2cef3c914f835f17085703224c'),
     ('public.delete_my_account()', '61cd2983099172a28938e07062a90056'),
     ('public.delete_admin_user_atomic(uuid, uuid)', '79ab4b87ae47d0e9e19c2304307cd710'),
     ('public.anonymize_closed_tenants(timestamp with time zone)', 'c4e0c6bf0d51bd0caca5d12a5666e000'),
@@ -21,8 +28,8 @@ SELECT 'md5 ' || a.s AS nom, md5(p.prosrc) AS valeur, a.e AS attendu
   ) AS a(s, e)
   LEFT JOIN pg_catalog.pg_proc AS p ON p.oid = to_regprocedure(a.s);
 
--- 2. Fonctions qui lisent `role` / `token` (gardes 0.e) : attendu 11 et 1.
-SELECT 'fonctions lisant role' AS nom, count(*)::text AS valeur, '11' AS attendu
+-- 2. Fonctions qui lisent `role` / `token` (gardes 0.e) : attendu 12 et 1.
+SELECT 'fonctions lisant role' AS nom, count(*)::text AS valeur, '12' AS attendu
   FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
  WHERE n.nspname IN ('public', 'private')
    AND regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'),
@@ -49,8 +56,10 @@ SELECT 'invitations_jeton_present validee', coalesce(bool_or(convalidated)::text
   FROM pg_catalog.pg_constraint
  WHERE conrelid = 'public.invitations'::regclass AND conname = 'invitations_jeton_present';
 
--- 5. Lignes de plateforme (H2).
-SELECT 'super_admin vivant sans drapeau (C0 si > 0)', count(*)::text, '0'
+-- 5. Lignes de plateforme (H2). v3 : une ligne vivante sans drapeau fait
+--    REFUSER MIG5 (plus de promotion, audit securite M2) : enqueter sur chacune
+--    (ligne revoquee puis reactivee ?) et decider par scripts/manage-super-admin.js.
+SELECT 'super_admin vivant sans drapeau (MIG5 refuse si > 0)', count(*)::text, '0'
   FROM public.admin_users
  WHERE role = 'super_admin' AND is_super_admin IS NOT TRUE AND is_active IS TRUE AND deleted_at IS NULL;
 SELECT 'super_admin revoque (drapeau faux, garde faux)', count(*)::text, 'information'
@@ -68,6 +77,18 @@ SELECT 'admin ' || id::text, postes::text || ' actif=' || coalesce(is_active::te
          || ' reglage=' || coalesce(permission_overrides::text, 'null'),
        '{manager}'
   FROM public.admin_users WHERE role = 'admin';
+-- Personnel du restaurant de chaque ancien admin face a la limite de sa formule
+-- (decision G.a : l'ancien admin compte au personnel des le service de C).
+-- Au-dessus : aucun membre coupe, mais toute nouvelle embauche est refusee.
+SELECT 'personnel / limite ' || t.slug,
+       (SELECT count(*) FROM public.admin_users m
+         WHERE m.tenant_id = t.id AND m.is_active IS TRUE AND m.deleted_at IS NULL
+           AND NOT ('owner' = ANY (m.postes)) AND m.is_super_admin IS NOT TRUE)::text
+         || ' / ' || CASE public.tenant_effective_plan(t.id)
+                       WHEN 'starter' THEN '5' WHEN 'pro' THEN '15' ELSE 'illimite' END,
+       'information (personnel <= limite, sinon prevenir le restaurant)'
+  FROM public.tenants t
+ WHERE EXISTS (SELECT 1 FROM public.admin_users a WHERE a.tenant_id = t.id AND a.role = 'admin');
 SELECT 'invitations admin sans manager', count(*)::text, '0'
   FROM public.invitations WHERE role = 'admin' AND NOT ('manager' = ANY (postes));
 

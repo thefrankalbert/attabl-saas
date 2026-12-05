@@ -56,12 +56,13 @@ describe('checkTargetAccountScope', () => {
     });
   });
 
-  it('refuse un compte plateforme porte par le drapeau', async () => {
-    const { client } = clientReturning([{ tenant_id: 'tenant-a', is_super_admin: true }]);
+  it('temoin: une ligne qui porte encore role super_admin SANS drapeau n est plus un compte plateforme', async () => {
+    // Avant la PR C, `role = 'super_admin'` suffisait. Le drapeau seul compte.
+    const ancienne = { tenant_id: 'tenant-a', role: 'super_admin', is_super_admin: null } as Row;
+    const { client } = clientReturning([ancienne]);
 
     await expect(checkTargetAccountScope(client, 'user-1', 'tenant-a')).resolves.toEqual({
-      allowed: false,
-      reason: 'platform_account',
+      allowed: true,
     });
   });
 
@@ -93,7 +94,6 @@ describe('checkTargetAccountScope', () => {
       { tenant_id: 'tenant-a', is_super_admin: false, deleted_at: null },
       {
         tenant_id: 'tenant-b',
-
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -115,7 +115,6 @@ describe('checkTargetAccountScope', () => {
       { tenant_id: 'tenant-a', is_super_admin: false, deleted_at: null },
       {
         tenant_id: 'tenant-b',
-
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -134,7 +133,6 @@ describe('checkTargetAccountScope', () => {
     const { client } = clientReturning([
       {
         tenant_id: 'tenant-a',
-
         is_super_admin: true,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -150,7 +148,6 @@ describe('checkTargetAccountScope', () => {
     const { client } = clientReturning([
       {
         tenant_id: 'tenant-a',
-
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },

@@ -98,8 +98,10 @@ select throws_ok(
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', '{owner}', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (nouveau format) est refuse');
 select throws_ok(
-  $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
-    values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', array['owner'], true)$$,
+  -- Ancien format GARDE jusqu'au jour J (MIG5 retire `role`) : le chemin
+  -- `role` seul reste vivant tant que MIG5 n'est pas appliquee (audit PR #570).
+  $$insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+    values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', 'owner', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (ancien format, role seul) est refuse');
 select lives_ok(
   $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active)

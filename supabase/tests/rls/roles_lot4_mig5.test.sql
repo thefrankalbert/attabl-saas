@@ -6,8 +6,11 @@
 --
 -- TEMOINS NEGATIFS DES GARDES (relecture M8). Chaque cas altere la base dans un
 -- SAVEPOINT, inclut MIG5, puis revient au SAVEPOINT. La garde leve une erreur,
--- la transaction est en echec jusqu'au ROLLBACK TO SAVEPOINT, et l'assertion qui
--- suit prouve que la colonne `role` est toujours la. Cela suppose que psql tourne
+-- la transaction est en echec jusqu'au ROLLBACK TO SAVEPOINT : le `\gset` qui
+-- suit l'inclusion echoue et la variable garde la valeur `refuse`. Si MIG5
+-- passait, le `\gset` reussirait (`applique`) et l'assertion echouerait (v3 :
+-- l'ancienne assertion `has_column` apres le ROLLBACK TO SAVEPOINT etait vraie
+-- dans les deux cas). Cela suppose que psql tourne
 -- SANS ON_ERROR_STOP (c'est le cas de scripts/run-pgtap.sh et de la CI) ; avec
 -- ON_ERROR_STOP le fichier s'arreterait avant la fin de son plan et l'executant
 -- le signalerait CASSE : l'echec reste visible, jamais un faux vert.
@@ -17,7 +20,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(41);
 
 -- ---------------------------------------------------------------------------
 -- Jeu d'essai (ancien format possible : `role` existe encore)
@@ -80,29 +83,62 @@ values ('d5000000-0000-4000-8000-000000000303', 'd5000000-0000-4000-8000-0000000
 -- ---------------------------------------------------------------------------
 -- 3-5. Temoins negatifs des gardes (SAVEPOINT)
 -- ---------------------------------------------------------------------------
+\set etat_garde_corps refuse
 savepoint garde_corps;
 create or replace function public.delete_admin_user_atomic(p_admin_user_id uuid, p_user_id uuid)
 returns boolean language sql as $f$ select false $f$;
 \ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+select 'applique' as etat_garde_corps \gset
 rollback to savepoint garde_corps;
-select has_column('public', 'admin_users', 'role',
+select is(:'etat_garde_corps'::text, 'refuse'::text,
   'garde 0.d : un corps garde modifie annule MIG5 (role toujours la)');
 
+\set etat_garde_lecteur refuse
 savepoint garde_lecteur;
 create function public.temoin_lit_role() returns text language sql
   as $f$ select role from public.admin_users limit 1 $f$;
 \ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+select 'applique' as etat_garde_lecteur \gset
 rollback to savepoint garde_lecteur;
-select has_column('public', 'admin_users', 'role',
+select is(:'etat_garde_lecteur'::text, 'refuse'::text,
   'garde 0.e : une fonction inattendue qui lit role annule MIG5');
 
+\set etat_garde_jeton refuse
 savepoint garde_jeton;
 create function public.temoin_lit_jeton() returns text language sql
   as $f$ select token from public.invitations limit 1 $f$;
 \ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+select 'applique' as etat_garde_jeton \gset
 rollback to savepoint garde_jeton;
-select has_column('public', 'invitations', 'token',
+select is(:'etat_garde_jeton'::text, 'refuse'::text,
   'garde 0.e : une fonction inattendue qui lit token annule MIG5');
+
+-- v3 (audit securite PR #570 M2) : MIG5 ne promeut plus. La ligne 204
+-- (role seul, VIVANTE, sans drapeau) fait refuser MIG5.
+\set etat_garde_promotion refuse
+savepoint garde_promotion;
+\ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+select 'applique' as etat_garde_promotion \gset
+rollback to savepoint garde_promotion;
+select is(:'etat_garde_promotion'::text, 'refuse'::text,
+  'etape 1 v3 : une ligne super_admin vivante sans drapeau fait REFUSER MIG5 (aucune promotion)');
+
+-- Decision humaine simulee : l'operateur 204 recoit le drapeau (manage-super-admin).
+select set_config('request.jwt.claim.role', 'service_role', true);
+update public.admin_users set is_super_admin = true where id = 'd5000000-0000-4000-8000-000000000204';
+select set_config('request.jwt.claim.role', '', true);
+
+-- Scenario M2 : la ligne REVOQUEE 205 reactivee par l'equipe hote avant MIG5.
+\set etat_garde_reactivee refuse
+savepoint garde_reactivee;
+select set_config('request.jwt.claim.role', 'service_role', true);
+update public.admin_users set is_active = true where id = 'd5000000-0000-4000-8000-000000000205';
+select set_config('request.jwt.claim.role', '', true);
+\ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+select 'applique' as etat_garde_reactivee \gset
+rollback to savepoint garde_reactivee;
+select is(:'etat_garde_reactivee'::text, 'refuse'::text,
+  'M2 : une ligne revoquee reactivee fait REFUSER MIG5 (le drapeau ne lui est pas rendu)');
 
 -- ---------------------------------------------------------------------------
 -- MIG5
@@ -132,7 +168,7 @@ select is((select postes from public.admin_users where id = 'd5000000-0000-4000-
 
 -- 13-14. Drapeau de plateforme (H2)
 select is((select is_super_admin from public.admin_users where id = 'd5000000-0000-4000-8000-000000000204'),
-  true, 'ligne de plateforme vivante (role seul) : drapeau pose');
+  true, 'ligne de plateforme vivante : drapeau pose par decision humaine, garde par MIG5');
 select is((select is_super_admin from public.admin_users where id = 'd5000000-0000-4000-8000-000000000205'),
   false, 'ligne de plateforme REVOQUEE : drapeau NON ressuscite');
 
@@ -193,6 +229,41 @@ select is((select count(*)::int from public.account_deletion_log
   'delete_my_account ecrit toujours sa trace account_deletion_log');
 select set_config('request.jwt.claims', '', true);
 
+-- M2 apres MIG5 : la ligne revoquee ne peut plus etre reactivee sans poste ni
+-- drapeau, et son compte n'a aucun droit de plateforme.
+select set_config('request.jwt.claim.role', 'service_role', true);
+select throws_ok($$update public.admin_users set is_active = true
+                    where id = 'd5000000-0000-4000-8000-000000000205'$$,
+  '23514', null, 'M2 : reactiver une ligne revoquee (sans poste ni drapeau) est refuse');
+select set_config('request.jwt.claim.role', '', true);
+select set_config('request.jwt.claims',
+  '{"sub":"d5000000-0000-4000-8000-000000000105","role":"authenticated","aal":"aal2"}', true);
+select is(public.is_super_admin(), false, 'M2 : l operateur revoque n est pas super administrateur (aal2)');
+select set_config('request.jwt.claims', '', true);
+
+-- F4 : chaque fonction reposee fixe un search_path vide ou termine par pg_temp.
+select is((select count(*)::int from pg_catalog.pg_proc
+            where oid in (to_regprocedure('public.is_super_admin()'),
+                          to_regprocedure('public.prevent_super_admin_elevation()'),
+                          to_regprocedure('public.delete_my_account()'),
+                          to_regprocedure('public.delete_admin_user_atomic(uuid,uuid)'),
+                          to_regprocedure('public.anonymize_closed_tenants(timestamp with time zone)'),
+                          to_regprocedure('public.closed_tenant_auth_users(timestamp with time zone)'),
+                          to_regprocedure('public.request_account_deletion()'),
+                          to_regprocedure('public.provision_signup_tenant(text,text,text,uuid,text,text,text)'),
+                          to_regprocedure('public.provision_group_restaurant(uuid,uuid,text,text,text,text,text)'))
+              and not (proconfig && array['search_path=""', 'search_path=public, pg_temp'])),
+  0, 'F4 : search_path vide ou public, pg_temp sur les 9 fonctions reposees');
+
+-- Plafond de sieges B75 sans `role` : l'ancien admin ({manager}) compte au
+-- personnel (decision G.a, comme le code de la PR C), le proprietaire au siege
+-- d'administrateur, une ligne de plateforme a aucun des deux.
+select is(array[private.famille_siege('{manager}', false), private.famille_siege('{owner}', true),
+                private.famille_siege('{}', true)],
+  array['staff', 'admin', null], 'famille_siege sans role : gerant personnel, proprietaire admin, plateforme hors compte');
+select hasnt_function('private', 'famille_siege', array['text[]', 'text'],
+  'l ancienne famille_siege(postes, role) est supprimee');
+
 -- 30. Inscription
 select public.provision_signup_tenant('mig5-c', 'MIG5 C', 'starter',
          'd5000000-0000-4000-8000-000000000109', 'gerant@mig5.test', 'Gerant', null) ->> 'tenantId' as tenant_c \gset
@@ -205,6 +276,32 @@ select set_config('request.jwt.claims',
 select throws_ok($$update public.admin_users set is_super_admin = true
                     where id = 'd5000000-0000-4000-8000-000000000201'$$,
   '42501', null, 'un proprietaire ne se donne pas le drapeau de plateforme');
+
+-- F4 : un appelant dont la seule ligne drapeau est INACTIVE n'eleve personne.
+select set_config('request.jwt.claim.role', 'service_role', true);
+update public.admin_users set is_active = false where id = 'd5000000-0000-4000-8000-000000000204';
+select set_config('request.jwt.claim.role', '', true);
+select set_config('request.jwt.claims',
+  '{"sub":"d5000000-0000-4000-8000-000000000104","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$update public.admin_users set is_super_admin = true
+                    where id = 'd5000000-0000-4000-8000-000000000209'$$,
+  '42501', null, 'F4 : drapeau sur une ligne inactive : l appelant ne peut pas elever');
+select set_config('request.jwt.claim.role', 'service_role', true);
+update public.admin_users set is_active = true where id = 'd5000000-0000-4000-8000-000000000204';
+select set_config('request.jwt.claim.role', '', true);
+select set_config('request.jwt.claims',
+  '{"sub":"d5000000-0000-4000-8000-000000000104","role":"authenticated","aal":"aal2"}', true);
+select lives_ok($$update public.admin_users set is_super_admin = true
+                    where id = 'd5000000-0000-4000-8000-000000000209'$$,
+  'temoin F4 : la meme elevation par une ligne drapeau ACTIVE passe');
+
+-- Regressions M2 (decision du proprietaire) : un operateur REVOQUE est un
+-- compte ordinaire, il n'est plus protege contre la suppression de son compte.
+select set_config('request.jwt.claims',
+  '{"sub":"d5000000-0000-4000-8000-000000000105","role":"authenticated","aal":"aal1"}', true);
+select is(public.delete_my_account(), 'deleted',
+  'operateur revoque (drapeau faux) : compte ordinaire, suppression acceptee');
+select set_config('request.jwt.claims', '', true);
 
 select * from finish();
 rollback;
