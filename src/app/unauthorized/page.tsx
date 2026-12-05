@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { ShieldX } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { SecurityBlockIcon } from '@hugeicons/core-free-icons';
 import { createClient } from '@/lib/supabase/server';
 import { AuthFrame } from '@/components/auth/AuthFrame';
 import DeleteAccountSection from '@/components/features/settings/DeleteAccountSection';
@@ -22,7 +23,13 @@ export default async function UnauthorizedPage() {
       <AuthFrame scene="unauthorized">
         <div className="text-center">
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--err-bg)]">
-            <ShieldX className="h-8 w-8 text-[var(--err-fg)]" />
+            <HugeiconsIcon
+              icon={SecurityBlockIcon}
+              size={32}
+              strokeWidth={1.5}
+              className="h-8 w-8 text-[var(--err-fg)]"
+              aria-hidden="true"
+            />
           </div>
           <h1 className="auth-serif auth-title mb-3">{t('title')}</h1>
           <p className="mb-8 text-[15px] leading-relaxed text-[var(--secondary)]">{t('body')}</p>

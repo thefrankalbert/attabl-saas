@@ -1,23 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  Rocket,
-  Receipt,
-  Package,
-  Wallet,
-  Users,
-  WifiOff,
-  Search,
-  MessageCircle,
-  Mail,
-  MapPin,
-  Clock,
-  Check,
-} from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Clock01Icon,
+  Invoice01Icon,
+  Location01Icon,
+  Mail01Icon,
+  Package01Icon,
+  Rocket01Icon,
+  Search01Icon,
+  Tick02Icon,
+  UserGroupIcon,
+  WhatsappIcon,
+  WifiOff01Icon,
+  Wallet01Icon,
+} from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { BlurFade } from '@/components/ui/blur-fade';
 import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import {
   Accordion,
@@ -25,6 +25,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import {
+  CTA_LINK,
+  CTA_PRIMARY,
+  MarketingIconTile,
+  MUTED,
+  PAGE_CONTAINER,
+  PageIntro,
+  SectionHeading,
+} from '@/components/marketing/page/MarketingPage';
+import { cn } from '@/lib/utils';
 
 export const revalidate = 3600; // ISR
 
@@ -39,14 +49,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Chaque carte mene a la reponse la plus proche sur cette page. "Stock" mene
 // au guide stock et recettes (g4).
-const CATEGORIES = [
-  { key: 'start', Icon: Rocket, href: '#guides' },
-  { key: 'pos', Icon: Receipt, href: '#faq-q3' },
-  { key: 'stock', Icon: Package, href: '#guide-g4' },
-  { key: 'billing', Icon: Wallet, href: '#faq-q4' },
-  { key: 'team', Icon: Users, href: '#faq-q5' },
-  { key: 'network', Icon: WifiOff, href: '#faq-q2' },
-] as const;
+const CATEGORIES: ReadonlyArray<{ key: string; Icon: IconSvgElement; href: string }> = [
+  { key: 'start', Icon: Rocket01Icon, href: '#guides' },
+  { key: 'pos', Icon: Invoice01Icon, href: '#faq-q3' },
+  { key: 'stock', Icon: Package01Icon, href: '#guide-g4' },
+  { key: 'billing', Icon: Wallet01Icon, href: '#faq-q4' },
+  { key: 'team', Icon: UserGroupIcon, href: '#faq-q5' },
+  { key: 'network', Icon: WifiOff01Icon, href: '#faq-q2' },
+];
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] as const;
 const GUIDES = ['g1', 'g2', 'g3', 'g4'] as const;
@@ -74,96 +84,85 @@ export default async function SupportPage() {
         // Escape "<" so no string could ever break out of the script tag.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }}
       />
-      {/* Hero + search */}
-      <section className="bg-white dark:bg-zinc-950">
-        <div className="mx-auto max-w-[760px] px-5 pb-12 pt-20 text-center sm:px-7 sm:pt-[88px]">
-          <BlurFade offset={18} blur="0px" duration={0.7}>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-              {t('eyebrow')}
-            </p>
-            <h1 className="mx-auto mt-3.5 max-w-[620px] text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-zinc-950 lg:text-[52px] dark:text-zinc-50">
-              {t('title')}
-            </h1>
-            <p className="mx-auto mt-4 max-w-[540px] text-[19px] leading-[1.5] text-zinc-600 dark:text-zinc-400">
-              {t('subtitle')}
-            </p>
-            <form action="/recherche" className="mx-auto mt-7 flex max-w-[520px] gap-2">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-zinc-400" />
-                <Input
-                  type="search"
-                  name="q"
-                  placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchLabel')}
-                  className="h-12 rounded-xl border-zinc-200 bg-white pl-11 text-base md:text-sm dark:border-zinc-800 dark:bg-zinc-950"
-                />
-              </div>
-              <Button
-                type="submit"
-                className="h-12 rounded-xl bg-zinc-950 px-5 text-[15px] font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-              >
-                {t('searchButton')}
-              </Button>
-            </form>
-          </BlurFade>
-        </div>
-      </section>
-
-      {/* Categories */}
-      <section className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-7 sm:py-20">
-          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {CATEGORIES.map(({ key, Icon, href }) => (
-              <BlurFade key={key} inView offset={20} blur="0px" duration={0.7}>
-                <a
-                  href={href}
-                  className="block h-full rounded-2xl border border-zinc-200 bg-zinc-50 p-[26px] transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:border-zinc-700"
-                >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950">
-                    <Icon className="h-5 w-5 text-zinc-900 dark:text-zinc-100" strokeWidth={2} />
-                  </span>
-                  <div className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
-                    {t(`categories.${key}.title`)}
-                  </div>
-                  <p className="mt-2 text-sm leading-[1.55] text-zinc-600 dark:text-zinc-400">
-                    {t(`categories.${key}.body`)}
-                  </p>
-                </a>
-              </BlurFade>
-            ))}
+      <PageIntro eyebrow={t('eyebrow')} title={t('title')} lead={t('subtitle')}>
+        <form action="/recherche" className="flex max-w-[560px] gap-2">
+          <div className="relative min-w-0 flex-1">
+            <HugeiconsIcon
+              icon={Search01Icon}
+              size={18}
+              strokeWidth={1.5}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-encre/60 dark:text-white/60"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              name="q"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchLabel')}
+              className="h-11 rounded-full border-trait bg-transparent pl-11 text-base focus-visible:ring-0 md:text-sm"
+            />
           </div>
-        </div>
+          <Button
+            type="submit"
+            className={cn(CTA_PRIMARY, 'hover:bg-black dark:hover:bg-white/90')}
+          >
+            {t('searchButton')}
+          </Button>
+        </form>
+      </PageIntro>
+
+      <section className={cn(PAGE_CONTAINER, 'py-12 lg:py-20')}>
+        <ul className="divide-y divide-trait border-y border-trait">
+          {CATEGORIES.map(({ key, Icon, href }) => (
+            <li key={key}>
+              <a
+                href={href}
+                className="grid min-h-11 gap-x-10 gap-y-1 py-6 text-encre transition-colors hover:bg-gris md:grid-cols-[minmax(0,1fr)_1.6fr] dark:text-white"
+              >
+                <span className="flex items-center gap-4">
+                  <MarketingIconTile icon={Icon} />
+                  <span className="font-titre text-[22px] leading-[1.15]">
+                    {t(`categories.${key}.title`)}
+                  </span>
+                </span>
+                <span className={cn('block text-[15px] leading-[1.55]', MUTED)}>
+                  {t(`categories.${key}.body`)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* FAQ */}
-      <section className="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/30">
-        <div className="mx-auto max-w-[720px] px-5 py-16 sm:px-7 sm:py-20">
-          <BlurFade inView offset={20} blur="0px" duration={0.7} className="mb-9 text-center">
-            <h2 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
-              {t('faq.title')}
-            </h2>
-            <p className="mt-3 text-base leading-[1.5] text-zinc-500 dark:text-zinc-400">
-              {t('faq.subtitle')}{' '}
-              <Link
-                href="/contact"
-                className="font-medium text-orange-700 hover:underline dark:text-orange-400"
-              >
-                {t('faq.cta')}
-              </Link>
-            </p>
-          </BlurFade>
-          <Accordion type="single" collapsible className="flex flex-col gap-2.5">
+      <section className="bg-gris">
+        <div
+          className={cn(
+            PAGE_CONTAINER,
+            'grid gap-10 py-16 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:py-24',
+          )}
+        >
+          <div>
+            <SectionHeading title={t('faq.title')} lead={t('faq.subtitle')} />
+            <Link href="/contact" className={cn(CTA_LINK, 'mt-4')}>
+              {t('faq.cta')}
+            </Link>
+          </div>
+          <Accordion
+            type="single"
+            collapsible
+            className="divide-y divide-trait border-y border-trait"
+          >
             {FAQ_KEYS.map((k, i) => (
               <AccordionItem
                 key={k}
                 value={`item-${i}`}
                 id={`faq-${k}`}
-                className="scroll-mt-24 overflow-hidden rounded-[14px] border border-zinc-200 bg-white px-6 dark:border-zinc-800 dark:bg-zinc-950"
+                className="scroll-mt-24 border-b-0"
               >
-                <AccordionTrigger className="py-5 text-left text-[17px] font-medium tracking-[-0.01em] text-zinc-950 hover:no-underline dark:text-zinc-50">
+                <AccordionTrigger className="min-h-11 py-5 text-left text-[18px] font-medium text-encre hover:no-underline dark:text-white">
                   {t(`faq.items.${k}.q`)}
                 </AccordionTrigger>
-                <AccordionContent className="pb-5 text-[15.5px] leading-[1.55] text-zinc-600 dark:text-zinc-400">
+                <AccordionContent className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
                   {t(`faq.items.${k}.a`)}
                 </AccordionContent>
               </AccordionItem>
@@ -172,120 +171,98 @@ export default async function SupportPage() {
         </div>
       </section>
 
-      {/* Guides */}
-      <section
-        id="guides"
-        className="scroll-mt-24 border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
-      >
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-7 sm:py-20">
-          <BlurFade inView offset={20} blur="0px" duration={0.7} className="mb-11 max-w-[560px]">
-            <h2 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
-              {t('guides.title')}
-            </h2>
-            <p className="mt-3 text-base leading-[1.5] text-zinc-500 dark:text-zinc-400">
-              {t('guides.subtitle')}
-            </p>
-          </BlurFade>
-          <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
-            {GUIDES.map((g, i) => (
-              <BlurFade
-                key={g}
-                inView
-                offset={20}
-                blur="0px"
-                duration={0.7}
-                className="rounded-2xl border border-zinc-200 bg-zinc-50 p-[26px] dark:border-zinc-800 dark:bg-zinc-900/40"
-              >
-                <span id={`guide-${g}`} className="block scroll-mt-24" />
-                <div className="flex items-center gap-2.5">
+      <section id="guides" className={cn(PAGE_CONTAINER, 'scroll-mt-24 py-16 lg:py-24')}>
+        <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+          <SectionHeading title={t('guides.title')} lead={t('guides.subtitle')} />
+          <div>
+            <ol className="divide-y divide-trait border-y border-trait">
+              {GUIDES.map((g, i) => (
+                <li key={g} className="grid grid-cols-[2.5rem_1fr] gap-4 py-6">
+                  <span id={`guide-${g}`} className="sr-only scroll-mt-24" />
                   <span
                     aria-hidden="true"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-orange-500 text-sm font-semibold text-white"
+                    className="font-titre text-[32px] leading-none text-encre/40 dark:text-white/40"
                   >
                     {i + 1}
                   </span>
-                  <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
-                    <span className="sr-only">{t('guides.stepLabel', { n: i + 1 })} </span>
-                    {t(`guides.items.${g}.time`)}
-                  </span>
-                </div>
-                <div className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
-                  {t(`guides.items.${g}.title`)}
-                </div>
-                <p className="mt-2 text-sm leading-[1.55] text-zinc-600 dark:text-zinc-400">
-                  {t(`guides.items.${g}.body`)}
-                </p>
-              </BlurFade>
-            ))}
-          </div>
-          <div className="mt-9 flex flex-wrap gap-x-7 gap-y-2.5">
-            {PERKS.map((p) => (
-              <span
-                key={p}
-                className="inline-flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-300"
-              >
-                <Check
-                  className="h-[18px] w-[18px] text-orange-600 dark:text-orange-400"
-                  strokeWidth={2.5}
-                />
-                {t(`guides.perks.${p}`)}
-              </span>
-            ))}
+                  <div className="min-w-0">
+                    <p className="surtitre text-encre/60 dark:text-white/60">
+                      <span className="sr-only">{t('guides.stepLabel', { n: i + 1 })} </span>
+                      {t(`guides.items.${g}.time`)}
+                    </p>
+                    <h3 className="mt-1 text-[18px] font-medium text-encre dark:text-white">
+                      {t(`guides.items.${g}.title`)}
+                    </h3>
+                    <p className={cn('mt-1.5 text-[15px] leading-[1.6]', MUTED)}>
+                      {t(`guides.items.${g}.body`)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <ul className="mt-6 flex flex-wrap gap-x-7 gap-y-2">
+              {PERKS.map((p) => (
+                <li
+                  key={p}
+                  className="inline-flex items-center gap-2 text-[15px] text-encre dark:text-white"
+                >
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="text-service"
+                    aria-hidden="true"
+                  />
+                  {t(`guides.perks.${p}`)}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      {/* Contact channels */}
-      <section
-        id="contact"
-        className="scroll-mt-24 border-t border-zinc-200 bg-zinc-50 px-5 py-16 sm:px-7 sm:py-20 dark:border-zinc-800 dark:bg-zinc-900/30"
-      >
-        <div className="mx-auto max-w-[1120px]">
-          <BlurFade inView offset={20} blur="0px" duration={0.7} className="mb-9 max-w-[560px]">
-            <h2 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
-              {t('contact.title')}
-            </h2>
-            <p className="mt-3 flex items-center gap-2 text-base leading-[1.5] text-zinc-500 dark:text-zinc-400">
-              <Clock className="h-[18px] w-[18px]" strokeWidth={2} />
-              {t('contact.hours')}
-            </p>
-          </BlurFade>
-          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-3">
+      <section id="contact" className="scroll-mt-24 border-t border-trait bg-gris">
+        <div className={cn(PAGE_CONTAINER, 'py-16 lg:py-24')}>
+          <SectionHeading
+            title={t('contact.title')}
+            lead={
+              <span className="inline-flex items-center gap-2">
+                <HugeiconsIcon icon={Clock01Icon} size={18} strokeWidth={1.5} aria-hidden="true" />
+                {t('contact.hours')}
+              </span>
+            }
+          />
+          <div className="mt-10 grid divide-y divide-trait border-y border-trait md:grid-cols-[1.4fr_1fr_1fr] md:divide-x md:divide-y-0">
             <a
               href={WHATSAPP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="group rounded-2xl border border-zinc-200 bg-white p-[26px] transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+              className="block py-7 text-encre md:px-8 md:first:pl-0 dark:text-white"
             >
-              <MessageCircle
-                className="h-6 w-6 text-orange-600 dark:text-orange-400"
-                strokeWidth={2}
-              />
-              <div className="mt-3.5 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+              <HugeiconsIcon icon={WhatsappIcon} size={22} strokeWidth={1.5} aria-hidden="true" />
+              <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.whatsapp.title')}
-              </div>
-              <p className="mt-1.5 text-sm leading-[1.5] text-zinc-600 dark:text-zinc-400">
+              </p>
+              <p className={cn('mt-1.5 text-[15px] leading-[1.5]', MUTED)}>
                 {t('contact.whatsapp.body')}
               </p>
             </a>
             <a
               href="mailto:support@attabl.com"
-              className="group rounded-2xl border border-zinc-200 bg-white p-[26px] transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+              className="block py-7 text-encre md:px-8 dark:text-white"
             >
-              <Mail className="h-6 w-6 text-orange-600 dark:text-orange-400" strokeWidth={2} />
-              <div className="mt-3.5 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+              <HugeiconsIcon icon={Mail01Icon} size={22} strokeWidth={1.5} aria-hidden="true" />
+              <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.email.title')}
-              </div>
-              <p className="mt-1.5 text-sm leading-[1.5] text-zinc-600 dark:text-zinc-400">
-                support@attabl.com
               </p>
+              <p className={cn('mt-1.5 text-[15px] leading-[1.5]', MUTED)}>support@attabl.com</p>
             </a>
-            <div className="rounded-2xl border border-zinc-200 bg-white p-[26px] dark:border-zinc-800 dark:bg-zinc-950">
-              <MapPin className="h-6 w-6 text-orange-600 dark:text-orange-400" strokeWidth={2} />
-              <div className="mt-3.5 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+            <div className="py-7 text-encre md:px-8 dark:text-white">
+              <HugeiconsIcon icon={Location01Icon} size={22} strokeWidth={1.5} aria-hidden="true" />
+              <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.cities.title')}
-              </div>
-              <p className="mt-1.5 text-sm leading-[1.5] text-zinc-600 dark:text-zinc-400">
+              </p>
+              <p className={cn('mt-1.5 text-[15px] leading-[1.5]', MUTED)}>
                 {t('contact.cities.body')}
               </p>
             </div>

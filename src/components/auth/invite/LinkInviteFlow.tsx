@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CheckmarkCircle02Icon, Loading03Icon, Mail01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -106,14 +107,32 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
     return (
       <div className="w-full text-center">
         {view === 'emailSent' ? (
-          <Mail className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]" />
+          <HugeiconsIcon
+            icon={Mail01Icon}
+            size={48}
+            strokeWidth={1.5}
+            className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]"
+            aria-hidden="true"
+          />
         ) : (
-          <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]" />
+          <HugeiconsIcon
+            icon={CheckmarkCircle02Icon}
+            size={48}
+            strokeWidth={1.5}
+            className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]"
+            aria-hidden="true"
+          />
         )}
         <h1 className="auth-serif auth-title mb-2">{done.title}</h1>
         <p className="text-sm text-[var(--secondary)]">{done.body}</p>
         {view === 'joined' ? (
-          <Loader2 className="mx-auto mt-4 h-5 w-5 animate-spin text-[var(--muted)]" />
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            size={20}
+            strokeWidth={1.5}
+            className="mx-auto mt-4 h-5 w-5 animate-spin text-[var(--muted)]"
+            aria-hidden="true"
+          />
         ) : (
           <p className="mt-6 text-sm">
             <Link href="/login" className="auth-link">
@@ -183,7 +202,15 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
             disabled={flow.busy !== null}
             onClick={handleJoin}
           >
-            {flow.busy === 'join' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {flow.busy === 'join' && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="mr-2 h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+            )}
             {tl('joinCta', { restaurant, postes })}
           </Button>
           {fromGoogle && (
@@ -217,7 +244,15 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
           </div>
           {phoneField}
           <Button type="submit" className="auth-btn-primary" disabled={flow.busy !== null}>
-            {flow.busy === 'email' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {flow.busy === 'email' && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="mr-2 h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+            )}
             {tl('emailSubmit')}
           </Button>
           <Button
@@ -237,7 +272,15 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
             disabled={flow.busy !== null || !token}
             onClick={() => token && flow.continueWithGoogle(token)}
           >
-            {flow.busy === 'google' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {flow.busy === 'google' && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="mr-2 h-4 w-4 animate-spin"
+                aria-hidden="true"
+              />
+            )}
             {tl('googleCta')}
           </Button>
           <Button

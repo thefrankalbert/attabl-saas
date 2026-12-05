@@ -2,7 +2,9 @@
 
 import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Minus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { MinusSignIcon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { PAGE_CONTAINER, SectionHeading } from '@/components/marketing/page/MarketingPage';
 import {
   Table,
   TableHeader,
@@ -17,22 +19,46 @@ import { featureCategories, type ComparisonValue } from '../pricing-data';
 function FeatureCell({
   value,
   unlimitedLabel,
+  includedLabel,
+  notIncludedLabel,
   supportLabels,
 }: {
   value: ComparisonValue;
   unlimitedLabel: string;
+  includedLabel: string;
+  notIncludedLabel: string;
   supportLabels: { whatsappPro: string; whatsappBusiness: string; whatsappEnterprise: string };
 }) {
   if (value === true)
-    return <Check className="mx-auto h-4 w-4 text-green-600 dark:text-green-500" strokeWidth={2} />;
+    return (
+      <>
+        <HugeiconsIcon
+          icon={Tick02Icon}
+          size={18}
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className="mx-auto text-service"
+        />
+        <span className="sr-only">{includedLabel}</span>
+      </>
+    );
   if (value === false)
-    return <Minus className="mx-auto h-4 w-4 text-zinc-300 dark:text-zinc-600" />;
+    return (
+      <>
+        <HugeiconsIcon
+          icon={MinusSignIcon}
+          size={18}
+          strokeWidth={1.5}
+          aria-hidden="true"
+          className="mx-auto text-encre/60 dark:text-white/60"
+        />
+        <span className="sr-only">{notIncludedLabel}</span>
+      </>
+    );
   if ('kind' in value) {
     if (value.kind === 'unlimited') {
       return (
-        <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
-          {unlimitedLabel}
-        </span>
+        <span className="text-[13px] font-medium text-encre dark:text-white">{unlimitedLabel}</span>
       );
     }
     const v = value.value;
@@ -44,13 +70,13 @@ function FeatureCell({
           : v === 'whatsappEnterprise'
             ? supportLabels.whatsappEnterprise
             : v;
-    return <span className="text-xs font-medium text-zinc-700 dark:text-zinc-200">{resolved}</span>;
+    return <span className="text-[13px] font-medium text-encre dark:text-white">{resolved}</span>;
   }
   return null;
 }
 
 const PLAN_NAMES = ['Starter', 'Pro', 'Business', 'Enterprise'];
-const PRO_HL = 'bg-zinc-100 dark:bg-zinc-800/60';
+const PRO_HL = 'bg-gris';
 
 export function FeatureComparison() {
   const t = useTranslations('marketing.pricing');
@@ -61,6 +87,8 @@ export function FeatureComparison() {
     whatsappEnterprise: t('comparison.categories.support.features.whatsappEnterprise'),
   };
   const unlimitedLabel = t('comparison.unlimited');
+  const includedLabel = t('comparison.included');
+  const notIncludedLabel = t('comparison.notIncluded');
   const values = (f: (typeof featureCategories)[number]['features'][number]) => [
     f.starter,
     f.pro,
@@ -69,36 +97,31 @@ export function FeatureComparison() {
   ];
 
   return (
-    <section className="bg-white dark:bg-zinc-950">
-      <div className="mx-auto max-w-[1080px] px-5 pt-[96px] sm:px-7">
-        <h2 className="text-center text-[32px] font-semibold tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
-          {t('compareTitle')}
-        </h2>
-        <p className="mx-auto mb-10 mt-2 max-w-[440px] text-center text-base text-zinc-500 dark:text-zinc-400">
-          {t('compareSubtitle')}
-        </p>
+    <section className="mt-16 text-encre lg:mt-24 dark:text-white">
+      <div className={PAGE_CONTAINER}>
+        <SectionHeading title={t('compareTitle')} lead={t('compareSubtitle')} />
 
         <div
           tabIndex={0}
           role="region"
           aria-label={t('comparison.regionLabel')}
-          className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-800"
+          className="mt-10 overflow-x-auto border-y border-trait"
         >
-          {/* min-w-min: c'est ce conteneur, focalisable, qui defile, et non
-              l'enveloppe interne du composant Table (qu'on ne peut pas rendre
-              focalisable). */}
-          <div className="min-w-min">
+          {/* min-w-[640px]: largeur plancher du tableau. C'est ce conteneur,
+              focalisable, qui defile, et non l'enveloppe interne du composant
+              Table (qu'on ne peut pas rendre focalisable). */}
+          <div className="min-w-[640px]">
             <Table>
               <TableHeader>
-                <TableRow className="border-b border-zinc-200 bg-zinc-50 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40 dark:hover:bg-zinc-900/40">
-                  <TableHead className="w-[40%] px-5 py-4 text-left text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
+                <TableRow className="border-b border-trait hover:bg-transparent">
+                  <TableHead className="w-[40%] px-4 py-4 text-left text-[13px] font-medium text-encre dark:text-white">
                     {t('comparison.featureColumn')}
                   </TableHead>
                   {PLAN_NAMES.map((name) => (
                     <TableHead
                       key={name}
                       className={cn(
-                        'w-[15%] px-2 py-4 text-center text-[13px] font-semibold text-zinc-900 dark:text-zinc-100',
+                        'w-[15%] px-2 py-4 text-center font-titre text-[18px] font-normal text-encre dark:text-white',
                         name === 'Pro' && PRO_HL,
                       )}
                     >
@@ -113,7 +136,7 @@ export function FeatureComparison() {
                     <TableRow className="border-0 hover:bg-transparent">
                       <TableCell
                         colSpan={5}
-                        className="px-5 pb-3 pt-8 text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
+                        className="surtitre px-4 pb-3 pt-8 text-encre/60 dark:text-white/60"
                       >
                         {t(`comparison.categories.${cat.key}.title`)}
                       </TableCell>
@@ -121,9 +144,9 @@ export function FeatureComparison() {
                     {cat.features.map((f) => (
                       <TableRow
                         key={f.labelKey}
-                        className="border-b border-zinc-100 hover:bg-transparent dark:border-zinc-800/60"
+                        className="border-b border-trait hover:bg-transparent"
                       >
-                        <TableCell className="px-5 py-3 text-sm text-zinc-700 dark:text-zinc-300">
+                        <TableCell className="px-4 py-3 text-[15px] text-encre/80 dark:text-white/80">
                           {t(`comparison.categories.${cat.key}.features.${f.labelKey}`)}
                         </TableCell>
                         {values(f).map((v, i) => (
@@ -134,6 +157,8 @@ export function FeatureComparison() {
                             <FeatureCell
                               value={v}
                               unlimitedLabel={unlimitedLabel}
+                              includedLabel={includedLabel}
+                              notIncludedLabel={notIncludedLabel}
                               supportLabels={supportLabels}
                             />
                           </TableCell>
