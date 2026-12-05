@@ -24,7 +24,7 @@ import type { OnboardingData } from '@/app/onboarding/page';
 
 import { Ico, Row } from '../onboarding-ui';
 
-const establishmentTypes: { id: string; icon: IconSvgElement; titleKey: string }[] = [
+export const establishmentTypes: { id: string; icon: IconSvgElement; titleKey: string }[] = [
   { id: 'restaurant', icon: Restaurant01Icon, titleKey: 'typeRestaurant' },
   { id: 'hotel', icon: Hotel01Icon, titleKey: 'typeHotel' },
   { id: 'bar', icon: DrinkIcon, titleKey: 'typeBar' },

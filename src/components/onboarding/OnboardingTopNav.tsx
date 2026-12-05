@@ -87,7 +87,7 @@ export function OnboardingTopNav({
       {/* Current step */}
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-app-text-secondary">
-          <span className="hidden font-semibold text-app-text sm:inline">
+          <span className="hidden font-semibold text-app-text xl:inline">
             {tenantName || 'ATTABL'} -{' '}
           </span>
           {t('stepOf', { current: shownIndex + 1, total })}

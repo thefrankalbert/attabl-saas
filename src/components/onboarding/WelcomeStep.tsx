@@ -40,7 +40,7 @@ export function WelcomeStep({
 
   return (
     // The page root is overflow-hidden: this column is the one that scrolls on a short screen.
-    <div className="flex h-full min-h-0 items-start justify-center overflow-y-auto px-5 py-6 [@media(min-height:820px)]:py-12">
+    <main className="flex h-full min-h-0 items-start justify-center overflow-y-auto px-5 py-6 [@media(min-height:820px)]:py-12">
       <Card className="w-full max-w-md animate-in fade-in slide-in-from-bottom-2 duration-500">
         <CardContent className="grid gap-6 p-6 sm:p-8">
           {/* Brand pill. Neutral accent: owner decision 2026-11-28 (rule 09). */}
@@ -93,6 +93,6 @@ export function WelcomeStep({
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

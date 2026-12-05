@@ -85,7 +85,7 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
     <>
       <StepTitle
         title={
-          showSummary ? t(tablesBlocked ? 'launchTitleBlocked' : 'launchTitle') : t('qrCodeTitle')
+          showSummary ? t(tablesBlocked ? 'launchTitleBlocked' : 'launchTitle') : t('qrStepTitle')
         }
         subtitle={t(tablesBlocked ? 'launchSubtitleBlocked' : 'launchSubtitle')}
       />
