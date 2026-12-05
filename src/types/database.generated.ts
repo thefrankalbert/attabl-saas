@@ -407,6 +407,60 @@ export type Database = {
           },
         ];
       };
+      beta_feedback: {
+        Row: {
+          appareil: string;
+          created_at: string;
+          description: string;
+          ecran: string | null;
+          gravite: string;
+          id: string;
+          note_interne: string | null;
+          prenom: string;
+          recontact: boolean;
+          statut: string;
+          traite_le: string | null;
+          traite_par: string | null;
+          type_commerce: string;
+          type_retour: string;
+          whatsapp: string | null;
+        };
+        Insert: {
+          appareil: string;
+          created_at?: string;
+          description: string;
+          ecran?: string | null;
+          gravite: string;
+          id?: string;
+          note_interne?: string | null;
+          prenom: string;
+          recontact?: boolean;
+          statut?: string;
+          traite_le?: string | null;
+          traite_par?: string | null;
+          type_commerce: string;
+          type_retour: string;
+          whatsapp?: string | null;
+        };
+        Update: {
+          appareil?: string;
+          created_at?: string;
+          description?: string;
+          ecran?: string | null;
+          gravite?: string;
+          id?: string;
+          note_interne?: string | null;
+          prenom?: string;
+          recontact?: boolean;
+          statut?: string;
+          traite_le?: string | null;
+          traite_par?: string | null;
+          type_commerce?: string;
+          type_retour?: string;
+          whatsapp?: string | null;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           created_at: string;

@@ -1,0 +1,159 @@
+-- Retours des testeurs de la beta (20261205200000_retours_beta_additif).
+--
+-- Table de plateforme fermee a l'insertion pour anon et authenticated (le
+-- serveur ecrit avec service_role apres limite de debit, pot de miel et zod).
+-- Lecture et traitement: super administrateur en aal2 seulement. Temoins
+-- positifs (super administrateur aal2 lit et modifie) ET negatifs (anon, membre
+-- ordinaire, aal1, reecriture du texte, numero sans accord ou sans indicatif).
+-- Declencheur: la date de traitement n'est posee qu'au PASSAGE vers traite ou
+-- ecarte, le numero WhatsApp est efface a ce moment-la.
+--
+-- Execution: psql "$LOCAL_DB" -f supabase/tests/rls/beta_feedback_rls.test.sql
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+
+select plan(24);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
+values
+  ('fb000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'beta-sa@test.local', 'x', now(), now()),
+  ('fb000000-0000-4000-8000-0000000000a2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'beta-proprio@test.local', 'x', now(), now());
+
+insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
+values
+  ('fb000000-0000-4000-8000-0000000000c1', 'beta-plateforme', 'Plateforme beta', true, 'business', 'active'),
+  ('fb000000-0000-4000-8000-0000000000c2', 'beta-restaurant', 'Restaurant beta', true, 'business', 'active');
+
+-- Un proprietaire par restaurant (index admin_users_un_proprietaire).
+set local request.jwt.claim.role = 'service_role';
+insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+values
+  ('fb000000-0000-4000-8000-0000000000c1', 'fb000000-0000-4000-8000-0000000000a1', 'beta-sa@test.local', 'owner', true, true),
+  ('fb000000-0000-4000-8000-0000000000c2', 'fb000000-0000-4000-8000-0000000000a2', 'beta-proprio@test.local', 'owner', true, false);
+set local request.jwt.claim.role = '';
+
+-- Deux retours poses par le serveur (ici: le proprietaire de la base).
+insert into public.beta_feedback (id, prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
+values
+  ('fb000000-0000-4000-8000-0000000000f1', 'Awa', 'restaurant', 'iphone', 'bug', 'Le bouton Payer ne repond pas.', 'bloquant', true, '+226 70 00 00 00'),
+  ('fb000000-0000-4000-8000-0000000000f2', 'Issa', 'hotel', 'android', 'idee', 'Ajouter une photo pour chaque plat.', 'mineur', false, null);
+
+-- 1-2. anon: ni insertion directe par la cle publique, ni lecture.
+set local role anon;
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
+    values ('Spam', 'autre', 'iphone', 'bug', 'Tentative d ecriture directe.', 'mineur')$$,
+  '42501', null, 'anon: insertion directe refusee');
+select throws_ok('select count(*) from public.beta_feedback', '42501', null, 'anon: lecture refusee');
+reset role;
+
+-- 3-5. Membre ordinaire (proprietaire d'un restaurant, pas super administrateur), aal2.
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a2","role":"authenticated","aal":"aal2"}';
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
+    values ('Spam', 'autre', 'iphone', 'bug', 'Tentative d un membre ordinaire.', 'mineur')$$,
+  '42501', null, 'membre ordinaire: insertion refusee');
+select is((select count(*) from public.beta_feedback where id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 0, 'membre ordinaire: 0 ligne visible');
+-- Un UPDATE filtre par la RLS ne leve rien: on constate l'effet apres coup, en proprietaire.
+update public.beta_feedback set statut = 'traite';
+reset role;
+select is((select count(*) from public.beta_feedback where statut = 'traite' and id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 0,
+  'membre ordinaire: 0 ligne modifiee');
+set local role authenticated;
+
+-- 6-7. Super administrateur en aal1 (mot de passe seul): aucun droit.
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal1"}';
+select is((select count(*) from public.beta_feedback where id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 0, 'super administrateur aal1: 0 ligne visible');
+update public.beta_feedback set statut = 'traite';
+reset role;
+select is((select count(*) from public.beta_feedback where statut = 'traite' and id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 0,
+  'super administrateur aal1: 0 ligne modifiee');
+set local role authenticated;
+
+-- 8-9. Super administrateur en aal2: temoins positifs.
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+select is((select count(*) from public.beta_feedback where id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 2, 'super administrateur aal2: voit les 2 retours (temoin positif)');
+update public.beta_feedback set statut = 'en_cours' where id = 'fb000000-0000-4000-8000-0000000000f1';
+reset role;
+select is((select statut from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'), 'en_cours',
+  'super administrateur aal2: met a jour le statut (temoin positif)');
+set local role authenticated;
+
+-- 10-11. Le texte du testeur et la date de traitement ne sont pas reecrivables.
+select throws_ok(
+  $$update public.beta_feedback set description = 'Texte reecrit par un administrateur.' where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
+  '42501', null, 'super administrateur aal2: reecriture de description refusee');
+select throws_ok(
+  $$update public.beta_feedback set traite_le = now() where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
+  '42501', null, 'super administrateur aal2: ecriture directe de traite_le refusee');
+
+-- 12-14. Passage en traite: date et auteur poses, numero efface.
+update public.beta_feedback set statut = 'traite', note_interne = 'Corrige' where id = 'fb000000-0000-4000-8000-0000000000f1';
+select isnt((select traite_le from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'), null,
+  'passage en traite: traite_le pose par le declencheur');
+select is((select traite_par from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'),
+  'fb000000-0000-4000-8000-0000000000a1'::uuid, 'passage en traite: traite_par = le super administrateur');
+select is((select whatsapp from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'), null,
+  'passage en traite: numero WhatsApp efface');
+
+-- 15. Ajout de note sur un retour deja traite: la date d'origine reste.
+-- now() est fige dans une transaction: on repose une date ancienne (en
+-- proprietaire, sans toucher statut donc sans declencheur) pour que le temoin
+-- distingue "conservee" de "reecrite a now()".
+reset role;
+update public.beta_feedback set traite_le = '2020-01-01 00:00:00+00' where id = 'fb000000-0000-4000-8000-0000000000f1';
+set local role authenticated;
+update public.beta_feedback set statut = 'traite', note_interne = 'Note ajoutee apres coup' where id = 'fb000000-0000-4000-8000-0000000000f1';
+select is((select traite_le from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'),
+  '2020-01-01 00:00:00+00'::timestamptz, 'ajout de note sur un retour traite: traite_le inchange');
+
+-- 16-17. Retour vers en_cours: date et auteur remis a NULL.
+update public.beta_feedback set statut = 'en_cours' where id = 'fb000000-0000-4000-8000-0000000000f1';
+select is((select traite_le from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'), null,
+  'retour en en_cours: traite_le remis a NULL');
+select is((select traite_par from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f1'), null,
+  'retour en en_cours: traite_par remis a NULL');
+reset role;
+
+-- 18-20. CHECK de la table (en proprietaire: ils valent pour tout le monde, service_role compris).
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'iphone', 'bug', 'Numero sans accord de recontact.', 'mineur', false, '+226 70 00 00 00')$$,
+  '23514', null, 'CHECK: numero WhatsApp sans recontact refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'iphone', 'bug', 'Numero sans indicatif plus.', 'mineur', true, '70 00 00 00')$$,
+  '23514', null, 'CHECK: numero WhatsApp sans indicatif + refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite)
+    values (E'Awa\nBa', 'restaurant', 'iphone', 'bug', 'Prenom avec retour a la ligne.', 'mineur')$$,
+  '23514', null, 'CHECK: prenom avec retour a la ligne refuse');
+
+-- 21. Temoin positif des CHECK: un retour valide avec numero a indicatif passe.
+select lives_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, appareil, type_retour, description, gravite, recontact, whatsapp)
+    values ('Awa', 'restaurant', 'iphone', 'bug', E'Deux lignes.\nSeconde ligne.', 'mineur', true, '+226 70 00 00 00')$$,
+  'CHECK: un retour valide avec indicatif et retours a la ligne dans la description passe');
+
+-- 22-24. Suppression (effacement sur demande d'un testeur): super administrateur aal2 seulement.
+set local role anon;
+select throws_ok($$delete from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2'$$,
+  '42501', null, 'anon: suppression refusee');
+reset role;
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a2","role":"authenticated","aal":"aal2"}';
+delete from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2';
+reset role;
+select is((select count(*) from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2')::int, 1,
+  'membre ordinaire: suppression sans effet');
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+delete from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2';
+reset role;
+select is((select count(*) from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2')::int, 0,
+  'super administrateur aal2: suppression effective (temoin positif)');
+
+select * from finish();
+rollback;

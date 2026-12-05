@@ -429,6 +429,17 @@ export const onboardingCompleteLimiter = createLimiter(
 export const contactLimiter = createLimiter('contact', Ratelimit.slidingWindow(3, '1 h'), true);
 
 /**
+ * Retours de la beta (/beta/retours): 10 par heure et par IP, fail-closed.
+ * Plus large que le contact: un testeur signale souvent plusieurs points
+ * d'affilee, et plusieurs testeurs partagent parfois le wifi d'un restaurant.
+ */
+export const betaFeedbackLimiter = createLimiter(
+  'beta-feedback',
+  Ratelimit.slidingWindow(10, '1 h'),
+  true,
+);
+
+/**
  * Import de menu Excel: 30 par heure.
  *
  * POURQUOI 5 ETAIT TROP BAS: importer un menu est ITERATIF. On se trompe de
