@@ -12,6 +12,7 @@ import { useSound } from '@/contexts/SoundContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { Order, DashboardStats, CurrencyCode } from '@/types/admin.types';
 import type { DashboardRange } from '@/hooks/queries/useDashboardStats';
+import { throttleLeadingTrailing } from '@/lib/dashboard/throttle';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 
 // --- Types -------------------------------------------------
@@ -41,6 +42,9 @@ export interface UseDashboardDataReturn {
 }
 
 // --- Hook --------------------------------------------------
+
+/** Delai minimal entre deux rafraichissements des syntheses du tableau de bord. */
+const INSIGHTS_REFRESH_MS = 15_000;
 
 export function useDashboardData({
   tenantId,
@@ -118,7 +122,16 @@ export function useDashboardData({
     // Debounced refetch: schedule a single invalidation that fires once the event
     // burst settles. Repeated events within the window reset the timer, so N events
     // collapse into 1 refetch instead of N x 8 queries.
+    // Syntheses (categories, plats): deux fonctions de rapport, plus lourdes que le
+    // paquet de statistiques. Pas d'anti-rebond qui repart a zero: au plus UNE
+    // invalidation toutes les 15 s (la premiere tout de suite, une derniere en fin
+    // de fenetre), meme pendant une rafale continue de commandes.
+    const insightsRefresh = throttleLeadingTrailing(() => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard-insights', tenantId] });
+    }, INSIGHTS_REFRESH_MS);
+
     const scheduleRefetch = (): void => {
+      insightsRefresh.call();
       if (refetchTimerRef.current !== null) {
         clearTimeout(refetchTimerRef.current);
       }
@@ -179,12 +192,14 @@ export function useDashboardData({
     // outage. Without this the dashboard silently stops updating after a blip.
     const onOnline = () => {
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats', tenantId] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-insights', tenantId] });
       setReconnectTick((t) => t + 1);
     };
     window.addEventListener('online', onOnline);
 
     return () => {
       window.removeEventListener('online', onOnline);
+      insightsRefresh.cancel();
       if (refetchTimerRef.current !== null) {
         clearTimeout(refetchTimerRef.current);
         refetchTimerRef.current = null;

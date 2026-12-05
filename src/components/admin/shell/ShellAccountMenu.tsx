@@ -3,8 +3,18 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CreditCard, Settings, ChevronsUpDown, CircleUser, LifeBuoy, LogOut } from 'lucide-react';
+import {
+  CreditCardIcon,
+  HelpCircleIcon,
+  Logout01Icon,
+  SlidersHorizontalIcon,
+  UnfoldMoreIcon,
+  UserCircleIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -159,9 +169,11 @@ export function ShellAccountMenu({
               collapsed ? 'justify-center px-0' : 'justify-start px-2',
             )}
           >
-            <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-[0.625rem] bg-[var(--secondary)] text-xs font-semibold text-[var(--secondary-foreground)]">
-              {initials}
-            </span>
+            <Avatar className="size-8 rounded-[0.625rem]">
+              <AvatarFallback className="rounded-[0.625rem] bg-secondary text-xs font-semibold text-secondary-foreground">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
             {!collapsed && (
               <>
                 {/* Troncature voulue (infobulle sur le bouton): reconnue par le
@@ -177,7 +189,12 @@ export function ShellAccountMenu({
                     {t('planLabel', { plan: planName })}
                   </span>
                 </span>
-                <ChevronsUpDown className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
+                <HugeiconsIcon
+                  icon={UnfoldMoreIcon}
+                  size={14}
+                  strokeWidth={1.5}
+                  className="shrink-0 text-[var(--muted-foreground)]"
+                />
               </>
             )}
           </Button>
@@ -201,12 +218,12 @@ export function ShellAccountMenu({
           {onOpenSettings ? (
             <>
               <DropdownMenuItem onClick={() => onOpenSettings('compte')}>
-                <CircleUser className="size-4" />
+                <HugeiconsIcon icon={UserCircleIcon} size={16} strokeWidth={1.5} />
                 {t('accountMenu')}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onOpenSettings('etablissement')}>
-                <Settings className="size-4" />
-                {t('navSettings')}
+                <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
+                {t('navSettingsShort')}
               </DropdownMenuItem>
             </>
           ) : (
@@ -214,14 +231,14 @@ export function ShellAccountMenu({
               <>
                 <DropdownMenuItem asChild>
                   <Link href={`${basePath}/settings`} prefetch={false}>
-                    <CircleUser className="size-4" />
+                    <HugeiconsIcon icon={UserCircleIcon} size={16} strokeWidth={1.5} />
                     {t('accountMenu')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href={`${basePath}/settings`} prefetch={false}>
-                    <Settings className="size-4" />
-                    {t('navSettings')}
+                    <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
+                    {t('navSettingsShort')}
                   </Link>
                 </DropdownMenuItem>
               </>
@@ -230,17 +247,20 @@ export function ShellAccountMenu({
           {canOpen('/subscription') && (
             <DropdownMenuItem asChild>
               <Link href={`${basePath}/subscription`} prefetch={false}>
-                <CreditCard className="size-4" />
+                <HugeiconsIcon icon={CreditCardIcon} size={16} strokeWidth={1.5} />
                 <span className="flex-1">{t('navSubscription')}</span>
-                <span className="rounded bg-[var(--secondary)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--secondary-foreground)]">
+                <Badge
+                  variant="secondary"
+                  className="font-mono text-[10px] uppercase tracking-wider"
+                >
                   {planRaw}
-                </span>
+                </Badge>
               </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
             <Link href={`${basePath}/support`} prefetch={false}>
-              <LifeBuoy className="size-4" />
+              <HugeiconsIcon icon={HelpCircleIcon} size={16} strokeWidth={1.5} />
               {t('navSupport')}
             </Link>
           </DropdownMenuItem>
@@ -264,7 +284,7 @@ export function ShellAccountMenu({
               variant="ghost"
               className="h-auto w-full justify-start gap-2 px-2.5 py-2 font-normal text-[var(--destructive)] hover:bg-[var(--accent)] hover:text-[var(--destructive)]"
             >
-              <LogOut className="size-4" />
+              <HugeiconsIcon icon={Logout01Icon} size={16} strokeWidth={1.5} />
               {t('logout')}
             </Button>
           </DropdownMenuItem>

@@ -2,7 +2,13 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Clock, MoreVertical, Eye, CreditCard } from 'lucide-react';
+import {
+  Clock01Icon,
+  CreditCardIcon,
+  MoreVerticalIcon,
+  ViewIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,7 +48,6 @@ export function OrdersTableRow({
   const t = useTranslations('admin');
   const tc = useTranslations('common');
   const v = useOrderRowView(o, locale, nowMs);
-  const StatusIcon = v.meta.icon;
   return (
     <TableRow key={o.id}>
       <TableCell className={CELL_CLS}>
@@ -76,7 +81,7 @@ export function OrdersTableRow({
             className="inline-flex items-center gap-1 rounded-full px-[7px] py-px text-[11px]"
             style={{ background: v.tone.bg, color: v.tone.fg }}
           >
-            <Clock className="size-[11px]" />
+            <HugeiconsIcon icon={Clock01Icon} size={11} strokeWidth={1.5} />
             {v.rel}
           </span>
         </span>
@@ -94,8 +99,11 @@ export function OrdersTableRow({
       )}
       <TableCell className={CELL_CLS}>
         <span className="inline-flex items-center gap-1.5 rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
-          <StatusIcon
-            className={cn('size-[13px]', v.meta.className, v.meta.spin && 'animate-spin')}
+          <HugeiconsIcon
+            icon={v.meta.icon}
+            size={13}
+            strokeWidth={1.5}
+            className={cn(v.meta.className, v.meta.spin && 'animate-spin')}
           />
           {v.statusLabel}
         </span>
@@ -104,7 +112,12 @@ export function OrdersTableRow({
         <TableCell className={cn(CELL_CLS, PAYMENT_COL_CLS)}>
           {v.pay ? (
             <span className="inline-flex items-center gap-[5px] rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
-              <CreditCard className={cn('size-[13px]', v.pay.color)} />
+              <HugeiconsIcon
+                icon={CreditCardIcon}
+                size={13}
+                strokeWidth={1.5}
+                className={v.pay.color}
+              />
               {v.payLabel}
             </span>
           ) : (
@@ -125,13 +138,13 @@ export function OrdersTableRow({
               className="size-7"
               aria-label={t('rowMenuLabel')}
             >
-              <MoreVertical className="size-[15px]" />
+              <HugeiconsIcon icon={MoreVerticalIcon} size={15} strokeWidth={1.5} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>
               <Link href={`${adminBase}/orders/${o.id}`}>
-                <Eye className="size-4" />
+                <HugeiconsIcon icon={ViewIcon} size={16} strokeWidth={1.5} />
                 {t('rowView')}
               </Link>
             </DropdownMenuItem>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ArrowUpCircle, RefreshCw } from 'lucide-react';
+import { CircleArrowUp01Icon, RefreshIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { useUpdateAvailable } from '@/hooks/useUpdateAvailable';
 
@@ -42,7 +43,7 @@ export function UpdateAvailableBanner({
         aria-label={t('message')}
         className="relative mx-auto mt-1 flex size-9 items-center justify-center rounded-lg border border-status-info/25 bg-status-info/10 text-status-info hover:bg-status-info/15 hover:text-status-info"
       >
-        <ArrowUpCircle className="size-4" />
+        <HugeiconsIcon icon={CircleArrowUp01Icon} size={16} strokeWidth={1.5} />
         <span className="absolute -right-0.5 -top-0.5 flex size-2" aria-hidden="true">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-status-info opacity-60" />
           <span className="relative inline-flex size-2 rounded-full bg-status-info" />
@@ -61,7 +62,7 @@ export function UpdateAvailableBanner({
       className="group mt-1 flex h-auto w-full items-center justify-start gap-2.5 rounded-lg border border-status-info/25 bg-status-info/10 px-2 py-2 text-left hover:bg-status-info/15"
     >
       <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-status-info/15 text-status-info">
-        <ArrowUpCircle className="size-4" />
+        <HugeiconsIcon icon={CircleArrowUp01Icon} size={16} strokeWidth={1.5} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-[var(--sidebar-foreground)]">
@@ -71,7 +72,12 @@ export function UpdateAvailableBanner({
           {t('refreshHint')}
         </span>
       </span>
-      <RefreshCw className="size-3.5 shrink-0 text-status-info transition-transform duration-300 group-hover:rotate-180" />
+      <HugeiconsIcon
+        icon={RefreshIcon}
+        size={14}
+        strokeWidth={1.5}
+        className="shrink-0 text-status-info transition-transform duration-300 group-hover:rotate-180"
+      />
     </Button>
   );
 }

@@ -177,25 +177,25 @@ describe('ShellAccountMenu - liens selon les permissions', () => {
   it('montre abonnement et reglages au proprietaire', () => {
     renderMenu('owner');
     expect(screen.getByText('navSubscription')).toBeInTheDocument();
-    expect(screen.getByText('navSettings')).toBeInTheDocument();
+    expect(screen.getByText('navSettingsShort')).toBeInTheDocument();
   });
 
   it('montre abonnement et reglages au gerant (settings.edit, billing borne)', () => {
     renderMenu('manager');
     expect(screen.getByText('navSubscription')).toBeInTheDocument();
-    expect(screen.getByText('navSettings')).toBeInTheDocument();
+    expect(screen.getByText('navSettingsShort')).toBeInTheDocument();
   });
 
   it('les cache a un serveur', () => {
     renderMenu('waiter');
     expect(screen.queryByText('navSubscription')).toBeNull();
-    expect(screen.queryByText('navSettings')).toBeNull();
+    expect(screen.queryByText('navSettingsShort')).toBeNull();
     expect(screen.getByText('navSupport')).toBeInTheDocument();
   });
 
   it('gerant sans settings.edit: plus de reglages, l abonnement reste', () => {
     renderMenu('manager', { 'settings.edit': false });
-    expect(screen.queryByText('navSettings')).toBeNull();
+    expect(screen.queryByText('navSettingsShort')).toBeNull();
     expect(screen.getByText('navSubscription')).toBeInTheDocument();
   });
 });

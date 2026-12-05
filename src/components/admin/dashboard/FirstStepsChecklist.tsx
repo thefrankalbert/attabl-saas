@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Check, MessageCircle } from 'lucide-react';
+import { Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
 import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import { cn } from '@/lib/utils';
 
@@ -34,14 +37,25 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
   ].flatMap((s) => (s.done === null ? [] : [{ ...s, done: s.done }]));
   if (steps.every((s) => s.done)) return null;
 
+  const doneCount = steps.filter((s) => s.done).length;
+  const percent = Math.round((doneCount / steps.length) * 100);
+
   return (
-    <section
-      aria-labelledby="first-steps-title"
-      className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5"
-    >
-      <h2 id="first-steps-title" className="text-sm font-semibold text-[var(--foreground)]">
-        {t('title')}
-      </h2>
+    <Card role="region" aria-labelledby="first-steps-title" className="p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id="first-steps-title" className="text-sm font-semibold text-[var(--foreground)]">
+          {t('title')}
+        </h2>
+        <p className="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">
+          {t('progress', { done: doneCount, total: steps.length, percent })}
+        </p>
+      </div>
+      <Progress
+        value={percent}
+        aria-valuenow={percent}
+        aria-label={t('progressLabel', { done: doneCount, total: steps.length })}
+        className="mt-3 h-1.5"
+      />
       <ul className="mt-3 grid gap-2 md:grid-cols-3">
         {steps.map((step) => (
           <li key={step.key}>
@@ -60,7 +74,7 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
                   )}
                   aria-hidden
                 >
-                  {step.done && <Check className="size-3" strokeWidth={3} />}
+                  {step.done && <HugeiconsIcon icon={Tick02Icon} size={12} strokeWidth={1.5} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
@@ -88,10 +102,10 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
         className="mt-3 h-auto min-h-9 w-full max-w-full justify-start whitespace-normal py-2 text-left sm:w-auto"
       >
         <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
-          <MessageCircle className="size-4" aria-hidden />
+          <HugeiconsIcon icon={WhatsappIcon} size={16} strokeWidth={1.5} aria-hidden />
           {t('help')}
         </a>
       </Button>
-    </section>
+    </Card>
   );
 }

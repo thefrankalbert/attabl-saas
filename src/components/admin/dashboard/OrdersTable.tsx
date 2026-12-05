@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronUp, ChevronDown, ReceiptText } from 'lucide-react';
+import { ArrowDown01Icon, ArrowUp01Icon, ReceiptTextIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { csvCell } from '@/lib/utils/csv';
 import { Button } from '@/components/ui/button';
@@ -118,9 +119,14 @@ export function OrdersTable({
       {label}
       {sortKey === key &&
         (sortDir === 'asc' ? (
-          <ChevronUp className="size-3.5 opacity-70" />
+          <HugeiconsIcon icon={ArrowUp01Icon} size={14} strokeWidth={1.5} className="opacity-70" />
         ) : (
-          <ChevronDown className="size-3.5 opacity-70" />
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={14}
+            strokeWidth={1.5}
+            className="opacity-70"
+          />
         ))}
     </Button>
   );
@@ -257,7 +263,12 @@ export function OrdersTable({
         {rows.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 py-16 text-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-[var(--muted)]">
-              <ReceiptText className="size-6 text-[var(--muted-foreground)]" strokeWidth={1.75} />
+              <HugeiconsIcon
+                icon={ReceiptTextIcon}
+                size={24}
+                strokeWidth={1.5}
+                className="text-[var(--muted-foreground)]"
+              />
             </span>
             <div className="space-y-1">
               <p className="text-sm font-medium text-[var(--foreground)]">

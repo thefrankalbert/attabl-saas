@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { CircleArrowUp01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { getTrialDaysRemaining } from '@/lib/plans/features';
 
 interface SidebarPlanCardProps {
   basePath: string;
@@ -9,7 +16,8 @@ interface SidebarPlanCardProps {
   planName: string;
   /** Current plan in upper case (STARTER / PRO / BUSINESS / ENTERPRISE / TRIAL). */
   planRaw: string;
-  collapsed: boolean;
+  /** Fin d'essai (ISO): donne le compte a rebours quand le plan est "trial". */
+  trialEndsAt?: string | null;
 }
 
 /**
@@ -29,32 +37,49 @@ export function getUpsellTarget(planRaw: string): 'pro' | 'choose' | null {
 }
 
 /**
- * Sobre upgrade card in the sidebar footer, text only (no icon), shown to
- * plans below Pro. Hidden when the sidebar is collapsed: an icon-only button
- * would be the decoration the owner asked to remove. Admin palette (neutral +
- * blue accent), never the brand lime.
+ * Upgrade card in the sidebar footer, shown to plans below Pro (Card, Badge and
+ * Button from shadcn). Hidden in icon mode (no room) and on short viewports, as
+ * in the validated preview. Admin palette (neutral + blue accent), never the
+ * brand lime.
  */
-export function SidebarPlanCard({ basePath, planName, planRaw, collapsed }: SidebarPlanCardProps) {
+export function SidebarPlanCard({
+  basePath,
+  planName,
+  planRaw,
+  trialEndsAt,
+}: SidebarPlanCardProps) {
   const t = useTranslations('sidebar');
+  // Horloge nulle cote serveur et pendant l'hydratation: le serveur ne lit jamais
+  // `Date.now()` ici, donc aucune difference de texte entre serveur et navigateur.
+  const nowMs = useMinuteClock();
 
   const target = getUpsellTarget(planRaw);
-  if (collapsed || !target) return null;
+  if (!target) return null;
+
+  const isTrial = target === 'choose';
+  const daysLeft = nowMs === null ? 0 : getTrialDaysRemaining(trialEndsAt, nowMs);
 
   return (
-    <div className="mb-2 rounded-lg border border-[var(--sidebar-border)] px-3 py-2.5">
-      <p className="text-[11px] text-[var(--muted-foreground)]">
-        {t('planCardTitle')} : {planName}
-      </p>
-      <p className="mt-1 text-xs leading-snug text-[var(--sidebar-foreground)]">
-        {target === 'choose' ? t('planCardTrial') : t('planCardUpsellPro')}
-      </p>
-      <Link
-        href={`${basePath}/subscription`}
-        prefetch={false}
-        className="mt-2 inline-block text-xs font-semibold text-status-info hover:underline"
-      >
-        {target === 'choose' ? t('planCardTrialCta') : t('planCardCta', { plan: 'Pro' })}
-      </Link>
-    </div>
+    <Card className="gap-0 group-data-[collapsible=icon]:hidden [@media(max-height:820px)]:hidden">
+      <CardContent className="grid gap-1 p-4">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          {isTrial ? t('planCardTitle') : t('planLabel', { plan: planName })}
+          {isTrial && <Badge variant="info">{planName}</Badge>}
+        </div>
+        <p className="mb-2 text-xs text-muted-foreground">
+          {isTrial
+            ? daysLeft > 0
+              ? t('planCardTrialDays', { count: daysLeft })
+              : t('planCardTrial')
+            : t('planCardUpsellPro')}
+        </p>
+        <Button asChild size="sm">
+          <Link href={`${basePath}/subscription`} prefetch={false}>
+            <HugeiconsIcon icon={CircleArrowUp01Icon} size={16} strokeWidth={1.5} />
+            {isTrial ? t('planCardTrialCta') : t('planCardUpgradeCta')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

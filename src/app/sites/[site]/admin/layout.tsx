@@ -253,7 +253,10 @@ export default async function AdminLayout({
                     )
                       ? 'trial'
                       : (tenant.subscription_plan ?? undefined),
+                    subscription_status: displayedStatus ?? undefined,
+                    trial_ends_at: tenant.trial_ends_at ?? null,
                     establishment_type: tenant.establishment_type ?? undefined,
+                    city: tenant.city ?? undefined,
                   }}
                   userName={adminUser?.name || user.email || ''}
                   userEmail={user.email ?? undefined}
@@ -261,13 +264,15 @@ export default async function AdminLayout({
                   notifications={
                     <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
                   }
-                  breadcrumbs={<AdminBreadcrumbs />}
+                  breadcrumbs={
+                    <AdminBreadcrumbs establishmentType={tenant.establishment_type ?? undefined} />
+                  }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
                 >
                   <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
                   <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />
-                  <CommandPalette />
+                  <CommandPalette establishmentType={tenant.establishment_type ?? undefined} />
                   <ShortcutsProvider basePath={`/sites/${tenantSlug}/admin`}>
                     <AdminIdleWrapper
                       idleTimeoutMinutes={tenant.idle_timeout_minutes ?? null}
