@@ -11,7 +11,8 @@ import type {
   ServiceType,
 } from './enums.types';
 
-type PaymentMethod = 'cash' | 'card' | 'wave' | 'orange_money' | 'mtn_momo' | 'free_money';
+type PaymentMethod =
+  'cash' | 'card' | 'wave' | 'orange_money' | 'moov_money' | 'mtn_momo' | 'free_money';
 
 export interface OrderItem {
   id: string;

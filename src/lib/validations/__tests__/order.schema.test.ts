@@ -209,6 +209,32 @@ describe('createPOSOrderSchema idempotency key', () => {
   });
 });
 
+describe('createPOSOrderSchema payment reference (ordre 2026-12-05)', () => {
+  const base = {
+    status: 'pending' as const,
+    items: [{ menu_item_id: '550e8400-e29b-41d4-a716-446655440000', quantity: 1 }],
+  };
+
+  it('accepte Moov Money avec sa reference', () => {
+    const result = createPOSOrderSchema.safeParse({
+      ...base,
+      payment_method: 'moov_money',
+      payment_reference: 'MOOV-2412',
+    });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.payment_reference).toBe('MOOV-2412');
+  });
+
+  it('temoin negatif: une reference demesuree est refusee', () => {
+    const result = createPOSOrderSchema.safeParse({
+      ...base,
+      payment_method: 'wave',
+      payment_reference: 'A'.repeat(201),
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
 describe('order schema - destination required per service type (H5)', () => {
   const item = {
     id: '550e8400-e29b-41d4-a716-446655440000',

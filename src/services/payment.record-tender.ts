@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
 import { MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
+import {
+  PAYMENT_REFERENCE_INVALID_MESSAGE,
+  PAYMENT_REFERENCE_REQUIRED_MESSAGE,
+} from '@/lib/validations/payment-reference.schema';
 
 /** Answer of the `record_tender` database function. */
 export interface RecordTenderResult {
@@ -23,10 +27,43 @@ interface RecordTenderCall {
   requirePending?: boolean;
   /** Tip ADDED at the till, integer minor units, booked under the same lock. */
   tipAdded?: number;
+  /**
+   * Transaction reference typed from the phone (mobile money) or the card
+   * terminal. Required by the database for every method except cash, ignored
+   * for cash (migration 20261205173000).
+   */
+  reference?: string | null;
 }
 
 /**
- * Calls `record_tender` (migration 20261204130100): ledger row, payment status,
+ * Refusal of the transaction reference by `record_tender` (directly or through
+ * `encaisser_commande`), as a definitive answer the cashier can act on. A
+ * duplicate is a CONFLICT, never a transient error: the offline outbox must not
+ * replay it forever.
+ */
+export function paymentReferenceServiceError(
+  hint: string | undefined,
+  cause: unknown,
+): ServiceError | null {
+  if (hint === 'reference_manquante') {
+    return new ServiceError(PAYMENT_REFERENCE_REQUIRED_MESSAGE, 'VALIDATION', cause);
+  }
+  if (hint === 'reference_invalide') {
+    return new ServiceError(PAYMENT_REFERENCE_INVALID_MESSAGE, 'VALIDATION', cause);
+  }
+  if (hint === 'reference_deja_utilisee') {
+    return new ServiceError(
+      'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone ou le terminal.',
+      'CONFLICT',
+      cause,
+    );
+  }
+  return null;
+}
+
+/**
+ * Calls `record_tender` (migrations 20261204130100 and 20261205173000): ledger
+ * row with its transaction reference, payment status,
  * paid_at, payment method and table release in ONE transaction, under the order
  * lock. The only tender path of the app (fiche commande, caisse, ardoises).
  *
@@ -52,6 +89,7 @@ export async function callRecordTender(
     p_created_by: call.createdBy ?? null,
     p_require_pending: call.requirePending === true,
     p_tip_ajout: call.tipAdded ?? 0,
+    p_reference: call.reference ?? null,
   });
 
   if (error) {
@@ -79,6 +117,8 @@ export async function callRecordTender(
     if (hint === 'moyen_non_autorise') {
       throw new ServiceError(MERCHANT_ONLY_MESSAGE, 'UNAUTHORIZED', error);
     }
+    const referenceError = paymentReferenceServiceError(hint, error);
+    if (referenceError) throw referenceError;
     if (hint === 'payments_moyen_inconnu') {
       throw new ServiceError('Moyen de paiement non accepte', 'VALIDATION', error);
     }

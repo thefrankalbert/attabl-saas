@@ -944,7 +944,27 @@ describe('OrderService', () => {
         p_tip_ajout: 0,
         p_client_request_id: null,
         p_created_by: null,
+        p_reference: null,
       });
+    });
+
+    it('transmet la reference de la transaction (ordre 2026-12-05)', async () => {
+      const m = makeSupabase();
+      await createOrderService(m.client).markPaid('o1', 't1', {
+        method: 'wave',
+        reference: 'MP-2412',
+      });
+      expect(payCall(m)).toMatchObject({ p_method: 'wave', p_reference: 'MP-2412' });
+    });
+
+    it('reference deja servie: refus definitif (CONFLICT), jamais rejoue par la file', async () => {
+      const m = makeSupabase({
+        data: null,
+        error: { code: '23505', hint: 'reference_deja_utilisee', message: 'doublon' },
+      });
+      await expect(
+        createOrderService(m.client).markPaid('o1', 't1', { method: 'wave', reference: 'MP-1' }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
     });
 
     it('transmet la cle du geste et l auteur (un rejeu retombe sur le versement d origine)', async () => {

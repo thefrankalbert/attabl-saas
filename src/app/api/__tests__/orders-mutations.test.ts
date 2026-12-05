@@ -345,7 +345,35 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     expect(res.status).toBe(200);
     // 't1' vient du lookup tenant serveur, JAMAIS du corps de la requete.
     // La cle du geste devient la cle du versement (record_tender).
-    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'cash', 500, rid);
+    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'cash', 500, rid, undefined);
+  });
+
+  it('pay en Wave: la reference de la transaction voyage jusqu a l action', async () => {
+    mockActionMarkPaid.mockResolvedValue({ success: true, paid: true });
+    const { POST } = await import('@/app/api/orders/mutations/route');
+    const res = await POST(
+      post({
+        type: 'pay',
+        client_request_id: rid,
+        orderId: oid,
+        method: 'wave',
+        reference: 'MP-2412',
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'wave', undefined, rid, 'MP-2412');
+  });
+
+  it('pay: un refus de reference par l action est definitif (422), jamais rejoue', async () => {
+    mockActionMarkPaid.mockResolvedValue({
+      error: 'Entrez le numero de reference recu sur le telephone ou le terminal.',
+      code: 'VALIDATION',
+    });
+    const { POST } = await import('@/app/api/orders/mutations/route');
+    const res = await POST(
+      post({ type: 'pay', client_request_id: rid, orderId: oid, method: 'wave' }),
+    );
+    expect(res.status).toBe(422);
   });
 
   it('pay: un rejeu de la meme cle ne cree PAS une deuxieme ligne de paiement', async () => {

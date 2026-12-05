@@ -423,10 +423,78 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_created_by: 'server-1',
       p_require_pending: true,
       p_tip_ajout: 0,
+      p_reference: null,
     });
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),
     );
+  });
+
+  // Ordre 2026-12-05 : hors especes, la reference de la transaction est
+  // obligatoire. Sans elle (vente en file hors ligne d'avant le deploiement),
+  // la vente n'est pas perdue : commande creee NON payee, raison renvoyee,
+  // aucun encaissement tente.
+  it('carte sans reference: vente gardee non payee, raison claire, aucun encaissement', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'card' }));
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body.paid).toBe(false);
+    expect(body.paymentError).toBe(
+      'Entrez le numero de reference recu sur le telephone ou le terminal.',
+    );
+    expect(mockCreateOrderWithItems).toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalledWith('record_tender', expect.anything());
+  });
+
+  it('reference sans moyen de paiement: refusee, aucune commande creee', async () => {
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(
+      createMockRequest({ ...validPosBody(), payment_reference: 'MP-2412' }),
+    );
+    expect(response.status).toBe(400);
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('Moov Money avec reference: la reference nettoyee part a record_tender', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'moov_money',
+        payment_reference: '  MOOV.2412/05  ',
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'moov_money', p_reference: 'MOOV.2412/05' }),
+    );
+  });
+
+  it('reference deja servie: la vente part en cuisine non payee et la caisse dit pourquoi', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    mockRpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: '23505', hint: 'reference_deja_utilisee', message: 'doublon' },
+    });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'wave',
+        payment_reference: 'MP-1234',
+      }),
+    );
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body.paid).toBe(false);
+    expect(body.paymentError).toMatch(/deja servi/);
   });
 
   /**
@@ -537,7 +605,11 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       asPostes(['waiter']);
       const { POST } = await import('@/app/api/orders/pos/route');
       const response = await POST(
-        createMockRequest({ ...validPosBody(), payment_method: 'orange_money' }),
+        createMockRequest({
+          ...validPosBody(),
+          payment_method: 'orange_money',
+          payment_reference: 'OM-2412',
+        }),
       );
       expect(response.status).toBe(200);
       expect(mockRpc).toHaveBeenCalledWith('record_tender', expect.anything());

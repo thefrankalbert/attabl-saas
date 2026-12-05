@@ -16,6 +16,8 @@ interface CreateOrderInput {
   room_number?: string;
   delivery_address?: string;
   payment_method?: string;
+  /** Transaction reference from the phone or the card terminal (not for cash). */
+  payment_reference?: string;
   tip_amount?: number;
   notes?: string;
   coupon_code?: string;
@@ -46,6 +48,8 @@ interface POSOrderResponse {
   queued?: boolean;
   /** Present when a payment was sent: whether the server really booked it. */
   paid?: boolean;
+  /** Definitive reason the payment was refused (e.g. reference already used). */
+  paymentError?: string;
 }
 
 /**
@@ -73,6 +77,7 @@ export function useCreateOrder(tenantId: string) {
         room_number: input.room_number,
         delivery_address: input.delivery_address,
         payment_method: input.payment_method,
+        payment_reference: input.payment_reference,
         tip_amount: input.tip_amount,
         notes: input.notes,
         coupon_code: input.coupon_code,

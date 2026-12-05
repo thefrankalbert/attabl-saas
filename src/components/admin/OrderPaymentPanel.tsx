@@ -16,7 +16,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { formatCurrencyMinor, toMinorUnits, fromMinorUnits } from '@/lib/utils/money';
-import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
+import {
+  ALL_PAYMENT_METHOD_IDS,
+  isValidPaymentReference,
+  normalizePaymentReference,
+  requiresPaymentReference,
+  type PaymentMethodId,
+} from '@/lib/payments/methods';
+import { PaymentReferenceInput } from '@/components/admin/payment/PaymentReferenceInput';
 import {
   PaymentMethodPicker,
   effectivePaymentMethod,
@@ -96,7 +103,13 @@ export default function OrderPaymentPanel({
   // Moyen d'encaissement / de remboursement: especes ou carte (terminal).
   const methodChoices = usePaymentMethodChoices();
   const [tenderMethodChoice, setTenderMethodChoice] = useState<PaymentMethodId | null>(null);
+  // null = aucun moyen choisi : le caissier choisit le portefeuille lui-meme.
   const tenderMethod = effectivePaymentMethod(tenderMethodChoice, methodChoices);
+  // Ordre 2026-12-05 : reference de la transaction, obligatoire hors especes.
+  const [tenderReference, setTenderReference] = useState('');
+  const tenderNeedsReference = tenderMethod !== null && requiresPaymentReference(tenderMethod);
+  const tenderReady =
+    tenderMethod !== null && (!tenderNeedsReference || isValidPaymentReference(tenderReference));
   // null = pas encore choisi: on propose le moyen du dernier encaissement.
   const [refundMethodChoice, setRefundMethodChoice] = useState<PaymentMethodId | null>(null);
   // Cles d'idempotence, une par geste d'encaissement en cours. Declarees avec
@@ -143,7 +156,7 @@ export default function OrderPaymentPanel({
   const lastTenderMethod = summary.tenders.findLast(
     (tender) => tender.status === 'completed',
   )?.method;
-  const refundMethod: PaymentMethodId = effectivePaymentMethod(
+  const refundMethod: PaymentMethodId | null = effectivePaymentMethod(
     refundMethodChoice ?? methodChoices.find((id) => id === lastTenderMethod) ?? null,
     methodChoices,
   );
@@ -167,6 +180,7 @@ export default function OrderPaymentPanel({
     // The cashier types a MAJOR-unit amount (e.g. 12.50); the ledger stores minor.
     const amount = parseFloat(tenderAmount);
     if (!Number.isFinite(amount) || amount <= 0) return;
+    if (tenderMethod === null || !tenderReady) return;
     // F5: la cle est frappee UNE FOIS par geste et conservee tant que le geste
     // n'a pas abouti. Un double-tap ou une tablette relancee rejoue donc la MEME
     // cle, et l'index unique en base refuse le second mouvement de caisse. Sans
@@ -179,6 +193,7 @@ export default function OrderPaymentPanel({
       toMinorUnits(amount, currency),
       tenderMethod,
       tenderKeyRef.current,
+      tenderNeedsReference ? normalizePaymentReference(tenderReference) : undefined,
     );
     setLoading(false);
     if (res.error) {
@@ -189,6 +204,7 @@ export default function OrderPaymentPanel({
     tenderKeyRef.current = null;
     toast({ title: t('tenderRecorded') });
     setTenderAmount('');
+    setTenderReference('');
     await load();
     onUpdate();
   };
@@ -197,6 +213,7 @@ export default function OrderPaymentPanel({
     // Major-unit input -> minor-unit ledger row.
     const amount = parseFloat(refundAmount);
     if (!Number.isFinite(amount) || amount <= 0) return;
+    if (refundMethod === null) return;
     const minor = toMinorUnits(amount, currency);
     // Lot 3 : niveau borne, la validation d'un responsable d'abord (pour CE
     // montant au plus, sur CETTE commande, 2 minutes).
@@ -272,7 +289,14 @@ export default function OrderPaymentPanel({
             <ul className="divide-y divide-app-border">
               {summary.tenders.map((tender) => (
                 <li key={tender.id} className="flex items-center justify-between py-1 text-xs">
-                  <span className="text-app-text-muted">{methodLabel(tender.method)}</span>
+                  <span className="text-app-text-muted">
+                    {methodLabel(tender.method)}
+                    {tender.reference && (
+                      <span className="ml-1.5 font-mono text-[10px] text-app-text-secondary">
+                        {t('tenderReference', { reference: tender.reference })}
+                      </span>
+                    )}
+                  </span>
                   <span
                     className={
                       tender.status === 'refunded'
@@ -294,10 +318,25 @@ export default function OrderPaymentPanel({
           <div className="flex flex-wrap gap-1.5">
             <PaymentMethodPicker
               value={tenderMethod}
-              onChange={setTenderMethodChoice}
+              onChange={(m) => {
+                // A Wave reference must never leave with the card: retype it.
+                setTenderMethodChoice(m);
+                setTenderReference('');
+              }}
               choices={methodChoices}
               disabled={loading}
             />
+            {tenderMethod === null && (
+              <p className="w-full text-xs text-app-text-secondary">{t('chooseMethod')}</p>
+            )}
+            {tenderNeedsReference && (
+              <PaymentReferenceInput
+                value={tenderReference}
+                onChange={setTenderReference}
+                disabled={loading}
+                compact
+              />
+            )}
             <Input
               type="number"
               inputMode="numeric"
@@ -311,7 +350,7 @@ export default function OrderPaymentPanel({
             <Button
               size="sm"
               onClick={handleRecord}
-              disabled={loading || !tenderAmount}
+              disabled={loading || !tenderAmount || !tenderReady}
               className="h-9 flex-1 text-xs"
             >
               {loading ? (
@@ -352,7 +391,7 @@ export default function OrderPaymentPanel({
               variant="outline"
               size="sm"
               onClick={handleRefund}
-              disabled={loading || !refundAmount}
+              disabled={loading || !refundAmount || refundMethod === null}
               className="h-9 flex-1 text-xs"
             >
               <HugeiconsIcon size={14} icon={RotateLeft01Icon} strokeWidth={1.5} />

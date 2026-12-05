@@ -30,27 +30,32 @@ export function usePaymentMethodChoices(): PaymentMethodId[] {
   return choices.length > 0 ? choices : ['cash'];
 }
 
-/** Garde le moyen choisi tant qu'il est propose, sinon retombe sur le defaut. */
+/**
+ * Garde le moyen choisi tant qu'il est propose, sinon retombe sur le defaut.
+ * Ordre 2026-12-05 : aucun moyen autre que les especes n'est pre-selectionne
+ * en silence. Sans especes proposees, le caissier choisit lui-meme le
+ * portefeuille (null = rien de choisi, l'encaissement reste bloque).
+ */
 export function effectivePaymentMethod(
   chosen: PaymentMethodId | null,
   choices: readonly PaymentMethodId[],
-): PaymentMethodId {
-  return chosen && choices.includes(chosen) ? chosen : defaultPaymentMethod(choices);
-}
-
-/** Choix initial: especes quand elles sont proposees, sinon le premier moyen. */
-function defaultPaymentMethod(choices: readonly PaymentMethodId[]): PaymentMethodId {
-  return choices.includes('cash') ? 'cash' : (choices[0] ?? 'cash');
+): PaymentMethodId | null {
+  if (chosen && choices.includes(chosen)) return chosen;
+  return choices.includes('cash') ? 'cash' : null;
 }
 
 interface PaymentMethodPickerProps {
-  value: PaymentMethodId;
+  value: PaymentMethodId | null;
   onChange: (method: PaymentMethodId) => void;
   choices: readonly PaymentMethodId[];
   disabled?: boolean;
 }
 
-/** Selecteur du moyen de paiement. Masque quand un seul moyen est propose. */
+/**
+ * Selecteur du moyen de paiement. Masque seulement quand les especes sont le
+ * seul moyen propose : un portefeuille unique reste visible, le caissier le
+ * choisit (jamais de mobile money pre-selectionne en silence).
+ */
 export function PaymentMethodPicker({
   value,
   onChange,
@@ -59,7 +64,7 @@ export function PaymentMethodPicker({
 }: PaymentMethodPickerProps) {
   const t = useTranslations('payment');
   const tm = useTranslations('admin.settings.paymentMethod');
-  if (choices.length < 2) return null;
+  if (choices.length === 0 || (choices.length === 1 && choices[0] === 'cash')) return null;
 
   const label = (id: PaymentMethodId) =>
     id === 'card' ? t('cardTerminal') : id === 'cash' ? t('cash') : tm(`${id}.label`);
@@ -68,7 +73,7 @@ export function PaymentMethodPicker({
     <ToggleGroup
       type="single"
       variant="outline"
-      value={value}
+      value={value ?? ''}
       onValueChange={(next) => {
         // Radix renvoie '' quand on reclique le choix actif: on garde le choix.
         const picked = choices.find((id) => id === next);

@@ -2719,6 +2719,10 @@
           "label": "Orange Money",
           "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the till."
         },
+        "moov_money": {
+          "label": "Moov Money",
+          "desc": "The customer pays with Moov Money, the money goes to your merchant account. You record the method and the reference at the till."
+        },
         "mtn_momo": {
           "label": "MTN MoMo",
           "desc": "The customer pays with MTN Money, the money goes to your merchant account. You record the method at the till."
@@ -4698,7 +4702,13 @@
     "cancelCompError": "Could not cancel",
     "compError": "Could not comp the order",
     "paymentQueued": "Payment waiting for network",
-    "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back."
+    "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back.",
+    "referenceLabel": "Transaction reference number",
+    "referenceHelp": "Enter the reference number shown on the phone or the card terminal.",
+    "referencePlaceholder": "e.g. MP241205.1730.A12345",
+    "referenceInvalid": "4 to 64 characters: letters, digits and - _ / .",
+    "chooseMethod": "Choose the payment method: cash, card or the wallet used.",
+    "tenderReference": "Ref. {reference}"
   },
   "orderNote": {
     "title": "Manager notes",

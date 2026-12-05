@@ -216,7 +216,7 @@ select is(
 set local request.jwt.claims = '{"sub":"e4444444-4444-4444-4444-444444444444"}';
 select is(
   public.encaisser_commande('ec000000-0000-4000-8000-000000000008',
-    'ea000000-0000-4000-8000-00000000000a', 'card') ->> 'paid',
+    'ea000000-0000-4000-8000-00000000000a', 'card', p_reference => 'TPE-EC-0008') ->> 'paid',
   'true', 'gerant: encaisse');
 set local request.jwt.claims = '{"sub":"e5555555-5555-5555-5555-555555555555"}';
 select is(
@@ -239,7 +239,7 @@ select is((select count(*)::int from public.payments
   3, 'proprietaire, gerant et serveur delegue: une ligne au registre chacun');
 
 select is(has_function_privilege('anon',
-  'public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid)', 'EXECUTE'),
+  'public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid, text)', 'EXECUTE'),
   false, 'anon ne peut pas encaisser');
 
 select * from finish();

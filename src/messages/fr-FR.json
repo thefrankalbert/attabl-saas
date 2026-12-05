@@ -2719,6 +2719,10 @@
           "label": "Orange Money",
           "desc": "Le client paie avec Orange Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
         },
+        "moov_money": {
+          "label": "Moov Money",
+          "desc": "Le client paie avec Moov Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la reference en caisse."
+        },
         "mtn_momo": {
           "label": "MTN MoMo",
           "desc": "Le client paie avec MTN Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
@@ -4698,7 +4702,13 @@
     "cancelCompError": "Annulation impossible",
     "compError": "Impossible d'offrir la commande",
     "paymentQueued": "Encaissement en attente de réseau",
-    "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau."
+    "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau.",
+    "referenceLabel": "Numero de reference de la transaction",
+    "referenceHelp": "Entrez le numero de reference recu sur le telephone ou le terminal.",
+    "referencePlaceholder": "Ex. MP241205.1730.A12345",
+    "referenceInvalid": "4 a 64 caracteres : lettres, chiffres et - _ / .",
+    "chooseMethod": "Choisissez le moyen de paiement : especes, carte ou le portefeuille utilise.",
+    "tenderReference": "Ref. {reference}"
   },
   "orderNote": {
     "title": "Notes du gérant",

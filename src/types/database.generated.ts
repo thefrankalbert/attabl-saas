@@ -1911,6 +1911,7 @@ export type Database = {
           id: string;
           method: string;
           order_id: string;
+          reference: string | null;
           status: string;
           tenant_id: string;
         };
@@ -1923,6 +1924,7 @@ export type Database = {
           id?: string;
           method: string;
           order_id: string;
+          reference?: string | null;
           status?: string;
           tenant_id: string;
         };
@@ -1935,6 +1937,7 @@ export type Database = {
           id?: string;
           method?: string;
           order_id?: string;
+          reference?: string | null;
           status?: string;
           tenant_id?: string;
         };
@@ -3660,6 +3663,7 @@ export type Database = {
           p_created_by?: string;
           p_method: string;
           p_order_id: string;
+          p_reference?: string;
           p_tenant_id: string;
           p_tip_ajout?: number;
         };
@@ -4142,6 +4146,7 @@ export type Database = {
           p_created_by?: string;
           p_method?: string;
           p_order_id: string;
+          p_reference?: string;
           p_require_pending?: boolean;
           p_tenant_id: string;
           p_tip_ajout?: number;

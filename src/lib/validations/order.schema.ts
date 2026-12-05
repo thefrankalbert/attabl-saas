@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
+import { paymentReferenceField } from './payment-reference.schema';
 
 /**
  * Plafond du pourboire, en unites de la devise du restaurant. Sans plafond, un
@@ -170,6 +171,11 @@ export const createPOSOrderSchema = z
     // string passed validation, created the order, then failed the paid update
     // in silence while the cashier was told the sale was recorded.
     payment_method: z.enum(ALL_PAYMENT_METHOD_IDS as [string, ...string[]]).optional(),
+    // Ordre 2026-12-05 : numero de reference de la transaction (telephone ou
+    // terminal). La regle "obligatoire hors especes, jamais sans moyen" est
+    // appliquee par la route APRES les droits du poste et AVANT la creation de
+    // la commande : sinon la vente partait en cuisine non payee.
+    payment_reference: paymentReferenceField,
     tip_amount: z.number().min(0).max(MAX_TIP_AMOUNT).optional(),
     notes: z.string().max(500).optional(),
     coupon_code: z.string().max(50).optional(),

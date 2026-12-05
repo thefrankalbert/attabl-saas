@@ -41,6 +41,10 @@ function renderModal(methods: readonly string[] | null = null) {
 }
 
 const sentMethod = () => (submitOrder.mock.calls[0][0] as { body: { method: string } }).body.method;
+const sentReference = () =>
+  (submitOrder.mock.calls[0][0] as { body: { reference?: string } }).body.reference;
+const referenceField = () =>
+  screen.getByRole('textbox', { name: 'Numero de reference de la transaction' });
 
 describe('PaymentModal - moyen de paiement', () => {
   beforeEach(() => {
@@ -49,14 +53,78 @@ describe('PaymentModal - moyen de paiement', () => {
   });
   afterEach(cleanup);
 
-  it('envoie "card" quand le caissier choisit Carte (terminal), sans saisie de montant', async () => {
+  it('envoie "card" et la reference du terminal, sans saisie de montant', async () => {
     renderModal();
     fireEvent.click(await screen.findByRole('radio', { name: 'Carte (terminal)' }));
     const validate = screen.getByRole('button', { name: /Valider/ });
+    // Ordre 2026-12-05 : pas d'encaissement carte sans la reference du terminal.
+    expect(validate).toBeDisabled();
+    fireEvent.change(referenceField(), { target: { value: '  TPE-0001  ' } });
     expect(validate).toBeEnabled();
     fireEvent.click(validate);
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
     expect(sentMethod()).toBe('card');
+    expect(sentReference()).toBe('TPE-0001');
+  });
+
+  it('changer de moyen vide la reference : une reference Wave ne part pas avec la carte', async () => {
+    renderModal();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Wave' }));
+    fireEvent.change(referenceField(), { target: { value: 'WAVE-2412' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Carte (terminal)' }));
+    expect(referenceField()).toHaveValue('');
+    expect(screen.getByRole('button', { name: /Valider/ })).toBeDisabled();
+  });
+
+  it('Moov Money: reference au mauvais format signalee, encaissement bloque', async () => {
+    renderModal();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Moov Money' }));
+    const validate = screen.getByRole('button', { name: /Valider/ });
+    expect(
+      screen.getByText('Entrez le numero de reference recu sur le telephone ou le terminal.'),
+    ).toBeInTheDocument();
+    fireEvent.change(referenceField(), { target: { value: 'AB' } });
+    expect(
+      screen.getByText('4 a 64 caracteres : lettres, chiffres et - _ / .'),
+    ).toBeInTheDocument();
+    expect(referenceField()).toHaveAttribute('aria-invalid', 'true');
+    expect(validate).toBeDisabled();
+    fireEvent.change(referenceField(), { target: { value: 'MOOV.2412/05' } });
+    expect(validate).toBeEnabled();
+    fireEvent.click(validate);
+    await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
+    expect(sentMethod()).toBe('moov_money');
+    expect(sentReference()).toBe('MOOV.2412/05');
+  });
+
+  it('especes: aucun champ de reference, aucune reference envoyee', async () => {
+    renderModal();
+    await screen.findByRole('button', { name: /Valider/ });
+    expect(
+      screen.queryByRole('textbox', { name: 'Numero de reference de la transaction' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Montant exact/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Valider/ }));
+    await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
+    expect(sentReference()).toBeUndefined();
+  });
+
+  it('mobile money seul: aucun portefeuille pre-selectionne, le caissier choisit', async () => {
+    renderModal(['wave', 'orange_money']);
+    const validate = await screen.findByRole('button', { name: /Valider/ });
+    expect(screen.getByRole('radio', { name: 'Wave' })).toHaveAttribute('data-state', 'off');
+    expect(screen.getByRole('radio', { name: 'Orange Money' })).toHaveAttribute(
+      'data-state',
+      'off',
+    );
+    expect(screen.getByText(/Choisissez le moyen de paiement/)).toBeInTheDocument();
+    expect(validate).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Orange Money' }));
+    fireEvent.change(referenceField(), { target: { value: 'MP241205.1730' } });
+    fireEvent.click(validate);
+    await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
+    expect(sentMethod()).toBe('orange_money');
+    expect(sentReference()).toBe('MP241205.1730');
   });
 
   // Temoin negatif: sans toucher au selecteur, le moyen reste especes, et la
@@ -87,10 +155,13 @@ describe('PaymentModal - moyen de paiement', () => {
     expect(sentMethod()).toBe('cash');
   });
 
-  it('restaurant en carte seule: carte par defaut, pave numerique masque', async () => {
+  it('restaurant en carte seule: rien de pre-selectionne, pave numerique masque', async () => {
     renderModal(['card']);
     const validate = await screen.findByRole('button', { name: /Valider/ });
     expect(screen.queryByRole('button', { name: /Montant exact/ })).toBeNull();
+    expect(validate).toBeDisabled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Carte (terminal)' }));
+    fireEvent.change(referenceField(), { target: { value: 'TPE-77' } });
     expect(validate).toBeEnabled();
     fireEvent.click(validate);
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));

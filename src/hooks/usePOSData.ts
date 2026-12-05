@@ -245,7 +245,7 @@ export function usePOSData(
   // after `await`, i.e. even if the till was left meanwhile.
   const handleOrder = async (options?: {
     onPaymentModalClose?: () => void;
-    paymentData?: { paymentMethod: string; tipAmount: number };
+    paymentData?: { paymentMethod: string; tipAmount: number; paymentReference?: string };
     /** Called once the server has recorded the order (not when only queued offline). */
     onCreated?: () => void;
   }): Promise<void> => {
@@ -264,7 +264,7 @@ export function usePOSData(
 
   const submitOrder = async (options?: {
     onPaymentModalClose?: () => void;
-    paymentData?: { paymentMethod: string; tipAmount: number };
+    paymentData?: { paymentMethod: string; tipAmount: number; paymentReference?: string };
     onCreated?: () => void;
   }): Promise<void> => {
     // Kept until success: a retry after a failure - or after leaving and coming
@@ -289,6 +289,7 @@ export function usePOSData(
         delivery_address:
           serviceType === 'delivery' && deliveryAddress ? deliveryAddress : undefined,
         payment_method: options?.paymentData?.paymentMethod,
+        payment_reference: options?.paymentData?.paymentReference,
         tip_amount: options?.paymentData?.tipAmount,
         notes: orderNotes || undefined,
         coupon_code: appliedCoupon?.code,
@@ -318,7 +319,10 @@ export function usePOSData(
         // must know before handing back change (audit caisse 2026-11-15).
         toast({
           title: t('paymentNotRecorded'),
-          description: t('paymentNotRecordedDesc'),
+          // The server says why (reference already used, missing...): show it.
+          description: order.paymentError
+            ? `${order.paymentError} ${t('paymentNotRecordedDesc')}`
+            : t('paymentNotRecordedDesc'),
           variant: 'destructive',
         });
         options?.onCreated?.();

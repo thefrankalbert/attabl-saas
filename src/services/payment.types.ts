@@ -29,6 +29,8 @@ export interface PaymentTender {
   amount: number;
   method: string;
   status: 'completed' | 'refunded';
+  /** Transaction reference from the phone or the terminal; null for cash and old rows. */
+  reference: string | null;
   createdBy: string | null;
   createdAt: string;
 }
@@ -51,6 +53,11 @@ export interface PaymentSummary {
 export interface TenderInput {
   amount: number;
   method: string;
+  /**
+   * Numero de reference de la transaction (telephone ou terminal), obligatoire
+   * hors especes (ordre 2026-12-05). La base le verifie (`record_tender`).
+   */
+  reference?: string | null;
   createdBy?: string | null;
   /**
    * Cle d'idempotence frappee par le client au moment du geste (F5).

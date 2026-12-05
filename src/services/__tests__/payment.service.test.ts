@@ -21,6 +21,7 @@ type LedgerRow = {
   amount: number;
   method: string;
   status: 'completed' | 'refunded';
+  reference?: string | null;
   created_by: string | null;
   created_at: string;
 };
@@ -435,6 +436,31 @@ describe('createPaymentService', () => {
     expect(summary.net).toBe(0);
     expect(summary.due).toBe(10000);
   });
+
+  it('getSummary rend la reference de chaque versement (null pour les especes)', async () => {
+    const mock = createMockSupabase(baseOrder(), [
+      {
+        id: 'pay-w',
+        amount: 4000,
+        method: 'wave',
+        status: 'completed',
+        reference: 'MP-2412',
+        created_by: null,
+        created_at: '2026-12-05T10:00:00Z',
+      },
+      {
+        id: 'pay-c',
+        amount: 1000,
+        method: 'cash',
+        status: 'completed',
+        created_by: null,
+        created_at: '2026-12-05T10:01:00Z',
+      },
+    ]);
+    const service = createPaymentService(asSupabase(mock));
+    const summary = await service.getSummary(ORDER_ID, TENANT);
+    expect(summary.tenders.map((t) => t.reference)).toEqual(['MP-2412', null]);
+  });
 });
 
 /**
@@ -604,6 +630,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       p_created_by: 'admin-1',
       p_require_pending: false,
       p_tip_ajout: 0,
+      p_reference: null,
     });
     // Lectures seulement: aucun insert ni update applicatif.
     for (const result of mock.from.mock.results) {
@@ -614,6 +641,20 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       expect(api.insert?.mock.calls.length ?? 0).toBe(0);
       expect(api.update?.mock.calls.length ?? 0).toBe(0);
     }
+  });
+
+  it('transmet la reference de la transaction a record_tender (ordre 2026-12-05)', async () => {
+    const mock = createMockSupabase(baseOrder());
+    const service = createPaymentService(asSupabase(mock));
+    await service.recordTender(ORDER_ID, TENANT, {
+      amount: 4000,
+      method: 'moov_money',
+      reference: 'MOOV-2412',
+    });
+    expect(mock.rpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'moov_money', p_reference: 'MOOV-2412' }),
+    );
   });
 
   it('un rejeu de la meme cle n ajoute aucun mouvement', async () => {
@@ -636,6 +677,9 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
     [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
     [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
     [{ code: '23505', hint: 'cle_autre_commande' }, 'CONFLICT', 'autre commande'],
+    [{ code: '22023', hint: 'reference_manquante' }, 'VALIDATION', 'numero de reference'],
+    [{ code: '22023', hint: 'reference_invalide' }, 'VALIDATION', '4 a 64 caracteres'],
+    [{ code: '23505', hint: 'reference_deja_utilisee' }, 'CONFLICT', 'deja servi'],
     [{ code: '42501' }, 'UNAUTHORIZED', 'droit'],
     [{ code: 'P0002' }, 'NOT_FOUND', 'introuvable'],
     [{ code: '08006' }, 'INTERNAL', 'Erreur'],

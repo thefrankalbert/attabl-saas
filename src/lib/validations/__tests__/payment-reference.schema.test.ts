@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import {
+  PAYMENT_REFERENCE_INVALID_MESSAGE,
+  PAYMENT_REFERENCE_REQUIRED_MESSAGE,
+  PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE,
+  paymentReferenceField,
+  paymentReferenceFor,
+  paymentReferenceIssue,
+} from '../payment-reference.schema';
+
+describe('reference de la transaction : regle moyen / reference (ordre 2026-12-05)', () => {
+  it.each(['card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money'])(
+    '%s sans reference : refuse avec un message clair',
+    (method) => {
+      expect(paymentReferenceIssue(method, undefined)).toBe(PAYMENT_REFERENCE_REQUIRED_MESSAGE);
+      expect(paymentReferenceIssue(method, '   ')).toBe(PAYMENT_REFERENCE_REQUIRED_MESSAGE);
+    },
+  );
+
+  it('format invalide : refuse', () => {
+    expect(paymentReferenceIssue('wave', 'AB')).toBe(PAYMENT_REFERENCE_INVALID_MESSAGE);
+    expect(paymentReferenceIssue('card', 'TPE 0001')).toBe(PAYMENT_REFERENCE_INVALID_MESSAGE);
+  });
+
+  it('temoin positif : reference valide, espaces autour toleres', () => {
+    expect(paymentReferenceIssue('moov_money', '  MOOV.2412/05  ')).toBeNull();
+  });
+
+  it('especes : la reference est ignoree, jamais une erreur', () => {
+    expect(paymentReferenceIssue('cash', undefined)).toBeNull();
+    expect(paymentReferenceIssue('cash', 'n importe quoi !')).toBeNull();
+  });
+
+  it('jamais de reference sans moyen', () => {
+    expect(paymentReferenceIssue(undefined, 'MP-2412')).toBe(
+      PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE,
+    );
+    expect(paymentReferenceIssue(undefined, undefined)).toBeNull();
+  });
+
+  it('reference transmise a la base : nettoyee, ou null pour les especes', () => {
+    expect(paymentReferenceFor('wave', '  MP-1  ')).toBe('MP-1');
+    expect(paymentReferenceFor('cash', 'MP-1')).toBeNull();
+    expect(paymentReferenceFor('card', '')).toBeNull();
+  });
+
+  it('champ brut : optionnel, borne a 200 caracteres', () => {
+    expect(paymentReferenceField.safeParse(undefined).success).toBe(true);
+    expect(paymentReferenceField.safeParse('A'.repeat(200)).success).toBe(true);
+    expect(paymentReferenceField.safeParse('A'.repeat(201)).success).toBe(false);
+  });
+});

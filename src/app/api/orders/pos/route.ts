@@ -12,7 +12,11 @@ import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service';
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
-import { applyPosPayment, type PosPaymentOutcome } from './apply-pos-payment';
+import { applyPosPayment, type PosPaymentResult } from './apply-pos-payment';
+import {
+  paymentReferenceFor,
+  paymentReferenceIssue,
+} from '@/lib/validations/payment-reference.schema';
 import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
 import { canAccessFeature, getPlanLimits } from '@/lib/plans/features';
@@ -29,9 +33,9 @@ import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
  */
 function orderResponse(
   body: { orderId: string; orderNumber: string; total: number; deduplicated?: boolean },
-  payment: PosPaymentOutcome | undefined,
+  payment: PosPaymentResult | undefined,
 ) {
-  if (payment === 'failed') {
+  if (payment?.outcome === 'failed') {
     return NextResponse.json(
       { error: "Le paiement n'a pas pu etre enregistre, nouvel essai automatique", ...body },
       { status: 503 },
@@ -40,7 +44,10 @@ function orderResponse(
   return NextResponse.json({
     success: true,
     ...body,
-    ...(payment !== undefined ? { paid: payment === 'paid' } : {}),
+    ...(payment !== undefined ? { paid: payment.outcome === 'paid' } : {}),
+    // Refus definitif (reference deja servie, commande annulee...) : la caisse
+    // dit pourquoi la vente est partie en cuisine sans etre payee.
+    ...(payment?.reason ? { paymentError: payment.reason } : {}),
   });
 }
 
@@ -96,6 +103,7 @@ export async function POST(request: Request) {
       room_number,
       delivery_address,
       payment_method,
+      payment_reference,
       tip_amount,
       notes,
       coupon_code,
@@ -129,6 +137,34 @@ export async function POST(request: Request) {
       discountAutorisation: discount_autorisation,
     });
     if (gateRefusal) return gateRefusal;
+
+    // Ordre 2026-12-05 : hors especes, la reference de la transaction (telephone
+    // ou terminal) est obligatoire. Verifiee apres les droits du poste. Une
+    // reference sans moyen est refusee. Un moyen sans reference valide (vente
+    // mise en file hors ligne avant ce deploiement, ancien client) ne fait PAS
+    // perdre la vente : la commande est creee (ou retrouvee au rejeu) et part
+    // en cuisine NON payee, avec la raison ; la caisse l'encaisse ensuite
+    // depuis "A encaisser", reference saisie.
+    const referenceIssue = paymentReferenceIssue(payment_method, payment_reference);
+    if (referenceIssue && !payment_method) {
+      return NextResponse.json(
+        { error: 'Donnees de commande invalides', details: [referenceIssue] },
+        { status: 400 },
+      );
+    }
+    const payOrder = async (orderId: string): Promise<PosPaymentResult | undefined> => {
+      if (!payment_method) return undefined;
+      if (referenceIssue) return { outcome: 'not_payable', reason: referenceIssue };
+      return applyPosPayment(
+        adminSupabase,
+        orderId,
+        tenant_id,
+        payment_method,
+        adminUser.id,
+        client_request_id ?? null,
+        paymentReferenceFor(payment_method, payment_reference),
+      );
+    };
 
     // COUPURE DU RESTAURANT - avant tout effet de bord, rejeu compris.
     //
@@ -179,16 +215,7 @@ export async function POST(request: Request) {
     if (client_request_id) {
       const existing = await orderService.findOrderByClientRequestId(tenant_id, client_request_id);
       if (existing) {
-        const payment = payment_method
-          ? await applyPosPayment(
-              adminSupabase,
-              existing.orderId,
-              tenant_id,
-              payment_method,
-              adminUser.id,
-              client_request_id ?? null,
-            )
-          : undefined;
+        const payment = await payOrder(existing.orderId);
         return orderResponse(
           {
             orderId: existing.orderId,
@@ -480,16 +507,7 @@ export async function POST(request: Request) {
           });
         }
       }
-      const dedupPayment = payment_method
-        ? await applyPosPayment(
-            adminSupabase,
-            result.orderId,
-            tenant_id,
-            payment_method,
-            adminUser.id,
-            client_request_id ?? null,
-          )
-        : undefined;
+      const dedupPayment = await payOrder(result.orderId);
       return orderResponse(
         {
           orderId: result.orderId,
@@ -504,16 +522,7 @@ export async function POST(request: Request) {
     // 10. Record the payment, if any (idempotent). The order itself stays
     // 'pending': it goes to the kitchen whether paid or not. `paid` tells the
     // till whether the money is really booked.
-    const payment = payment_method
-      ? await applyPosPayment(
-          adminSupabase,
-          result.orderId,
-          tenant_id,
-          payment_method,
-          adminUser.id,
-          client_request_id ?? null,
-        )
-      : undefined;
+    const payment = await payOrder(result.orderId);
 
     // 10b. Record an auditable coupon redemption (audit H11), best-effort.
     const redeemedCouponId = couponResult?.couponId;

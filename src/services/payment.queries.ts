@@ -36,7 +36,7 @@ export async function fetchTenders(
 ): Promise<PaymentTender[]> {
   const { data, error } = await supabase
     .from('payments')
-    .select('id, amount, method, status, created_by, created_at')
+    .select('id, amount, method, status, reference, created_by, created_at')
     .eq('tenant_id', tenantId)
     .eq('order_id', orderId)
     .order('created_at', { ascending: true });
@@ -51,6 +51,7 @@ export async function fetchTenders(
       amount: number | string;
       method: string;
       status: string;
+      reference: string | null;
       created_by: string | null;
       created_at: string;
     };
@@ -59,6 +60,7 @@ export async function fetchTenders(
       amount: Number(r.amount || 0),
       method: r.method,
       status: r.status === 'refunded' ? 'refunded' : 'completed',
+      reference: r.reference ?? null,
       createdBy: r.created_by,
       createdAt: r.created_at,
     };
