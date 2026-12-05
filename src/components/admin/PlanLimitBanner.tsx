@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -17,14 +18,14 @@ export function PlanLimitBanner({
   href: string;
 }) {
   return (
-    <div
+    <Alert
       role="status"
-      className="flex flex-col gap-3 rounded-lg border border-status-info/30 bg-status-info-bg p-4 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 border-status-info/30 bg-status-info-bg sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="text-sm text-app-text">{message}</p>
-      <Button asChild size="sm" className="min-h-[44px] shrink-0">
+      <AlertDescription className="text-sm text-app-text">{message}</AlertDescription>
+      <Button asChild size="sm" className="shrink-0">
         <Link href={href}>{ctaLabel}</Link>
       </Button>
-    </div>
+    </Alert>
   );
 }

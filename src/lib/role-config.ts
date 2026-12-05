@@ -1,73 +1,32 @@
-import {
-  Briefcase,
-  ChefHat,
-  Coffee,
-  ConciergeBell,
-  CookingPot,
-  CreditCard,
-  Crown,
-  Factory,
-  Store,
-  Users,
-  Wine,
-} from 'lucide-react';
 import type { Poste } from '@/types/permission.types';
 
 export type RoleConfigEntry = {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  color: string;
-  bg: string;
 };
 
 /**
- * Libelle, icone et couleur des 11 postes.
+ * Libelle des 11 postes.
  * Pass `t` from `useTranslations('users')`.
  */
 export function buildRoleConfig(t: (key: string) => string): Record<Poste, RoleConfigEntry> {
   return {
-    owner: { label: t('roleOwner'), icon: Crown, color: 'text-amber-700', bg: 'bg-amber-100' },
-    manager: {
-      label: t('roleManager'),
-      icon: Briefcase,
-      color: 'text-purple-600',
-      bg: 'bg-purple-50',
-    },
-    chef: { label: t('roleChef'), icon: ChefHat, color: 'text-orange-600', bg: 'bg-orange-50' },
-    cashier: {
-      label: t('roleCashier'),
-      icon: CreditCard,
-      color: 'text-gray-600',
-      bg: 'bg-gray-100',
-    },
-    bartender: { label: t('roleBartender'), icon: Wine, color: 'text-pink-600', bg: 'bg-pink-50' },
-    reception: {
-      label: t('roleReception'),
-      icon: ConciergeBell,
-      color: 'text-indigo-600',
-      bg: 'bg-indigo-50',
-    },
-    waiter: { label: t('roleWaiter'), icon: Coffee, color: 'text-cyan-600', bg: 'bg-cyan-50' },
-    cook: { label: t('roleCook'), icon: CookingPot, color: 'text-orange-600', bg: 'bg-orange-50' },
-    crew: { label: t('roleCrew'), icon: Users, color: 'text-sky-600', bg: 'bg-sky-50' },
-    sales: { label: t('roleSales'), icon: Store, color: 'text-gray-600', bg: 'bg-gray-100' },
-    production: {
-      label: t('roleProduction'),
-      icon: Factory,
-      color: 'text-orange-600',
-      bg: 'bg-orange-50',
-    },
+    owner: { label: t('roleOwner') },
+    manager: { label: t('roleManager') },
+    chef: { label: t('roleChef') },
+    cashier: { label: t('roleCashier') },
+    bartender: { label: t('roleBartender') },
+    reception: { label: t('roleReception') },
+    waiter: { label: t('roleWaiter') },
+    cook: { label: t('roleCook') },
+    crew: { label: t('roleCrew') },
+    sales: { label: t('roleSales') },
+    production: { label: t('roleProduction') },
   };
 }
 
 /** Repli pour un poste inconnu ou un membre sans poste. */
 function buildDefaultRoleConfig(t: (key: string) => string): RoleConfigEntry {
-  return {
-    label: t('roleDefaultLabel'),
-    icon: Users,
-    color: 'text-neutral-600',
-    bg: 'bg-neutral-50',
-  };
+  return { label: t('roleDefaultLabel') };
 }
 
 /** Config d'un poste, avec repli. */

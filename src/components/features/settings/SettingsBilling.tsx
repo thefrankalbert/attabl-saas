@@ -1,7 +1,10 @@
 'use client';
 
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
+import { Coins01Icon, Invoice01Icon, ServingFoodIcon } from '@hugeicons/core-free-icons';
 import {
   Select,
   SelectContent,
@@ -67,255 +70,186 @@ export default function SettingsBilling({
     setValue('supportedCurrencies', next, { shouldDirty: true });
   };
 
+  // La monnaie de base est toujours cochee, meme si la liste enregistree est plus ancienne.
+  const shownCurrencies: string[] = ALL_CURRENCIES.map(({ code }) => code).filter(
+    (code) => code === watchCurrency || (watchSupportedCurrencies as string[]).includes(code),
+  );
+  const watchEnableCoupons = watch('enableCoupons');
+  const watchBarDisplay = watch('barDisplayEnabled');
+  const setFlag = (
+    field: 'enableTax' | 'enableServiceCharge' | 'enableCoupons' | 'barDisplayEnabled',
+    on: boolean,
+  ) => setValue(field, on, { shouldDirty: true });
+
+  /** Taux en pourcentage: champ court avec son signe %. */
+  const rateField = (
+    id: 'taxRate' | 'serviceChargeRate',
+    labelKey: string,
+    error: string | undefined,
+  ) => (
+    <SettingRow
+      label={t(labelKey)}
+      htmlFor={id}
+      hint={error ? <p className="mt-0.5 text-xs text-status-error">{error}</p> : undefined}
+    >
+      <div className="relative w-28">
+        <Input
+          id={id}
+          type="number"
+          min={0}
+          max={100}
+          step={0.1}
+          {...register(id, { valueAsNumber: true })}
+          className="pr-8"
+        />
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-app-text-muted">
+          %
+        </span>
+      </div>
+    </SettingRow>
+  );
+
   return (
     <TabsContent value="billing" className="mt-0">
-      <div className="space-y-6">
-        {/* Currency Selector */}
-        <div className="space-y-2">
-          <Label htmlFor="currency">{t('currency')}</Label>
-          <Select
-            value={watchCurrency}
-            disabled={currencyLocked}
-            onValueChange={(val) => {
-              const next = val as CurrencyCode;
-              setValue('currency', next, { shouldDirty: true });
-              // Keep the base currency in the supported set (the convive switcher
-              // and default display currency rely on it being present).
-              const current = (watchSupportedCurrencies as CurrencyCode[]) ?? [];
-              if (!current.includes(next)) {
-                setValue('supportedCurrencies', [...current, next], { shouldDirty: true });
-              }
-            }}
+      <div className="space-y-4">
+        <SettingsGroup icon={Coins01Icon} title={t('currenciesGroupTitle')}>
+          <SettingRow
+            label={t('currency')}
+            htmlFor="currency"
+            description={currencyLocked ? t('currencyLocked') : t('currencyUsedForPriceDisplay')}
           >
-            <SelectTrigger id="currency" className="h-10 min-h-[44px] w-full sm:max-w-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
+            <Select
+              value={watchCurrency}
+              disabled={currencyLocked}
+              onValueChange={(val) => {
+                const next = val as CurrencyCode;
+                setValue('currency', next, { shouldDirty: true });
+                // Keep the base currency in the supported set (the convive switcher
+                // and default display currency rely on it being present).
+                const current = (watchSupportedCurrencies as CurrencyCode[]) ?? [];
+                if (!current.includes(next)) {
+                  setValue('supportedCurrencies', [...current, next], { shouldDirty: true });
+                }
+              }}
+            >
+              <SelectTrigger id="currency" className="w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ALL_CURRENCIES.map(({ code, labelKey }) => (
+                  <SelectItem key={code} value={code}>
+                    {t(labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow label={t('supportedCurrencies')} description={t('supportedCurrenciesDesc')}>
+            {/* La monnaie de base reste toujours acceptee (voir le Select ci-dessus), meme si une
+                liste enregistree est plus ancienne que la base actuelle: elle s'affiche cochee. */}
+            <ToggleGroup
+              type="multiple"
+              variant="outline"
+              size="sm"
+              aria-label={t('supportedCurrencies')}
+              value={shownCurrencies}
+              onValueChange={(next) => {
+                const changed = [...next, ...shownCurrencies].find(
+                  (code) => next.includes(code) !== shownCurrencies.includes(code),
+                );
+                if (changed) handleSupportedCurrencyToggle(changed as CurrencyCode);
+              }}
+              className="flex-wrap justify-start gap-1.5"
+            >
               {ALL_CURRENCIES.map(({ code, labelKey }) => (
-                <SelectItem key={code} value={code}>
-                  {t(labelKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-app-text-secondary">
-            {currencyLocked ? t('currencyLocked') : t('currencyUsedForPriceDisplay')}
-          </p>
-        </div>
-
-        {/* Supported Currencies */}
-        <div className="space-y-2">
-          <Label>{t('supportedCurrencies')}</Label>
-          <p className="text-xs text-app-text-secondary">{t('supportedCurrenciesDesc')}</p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            {ALL_CURRENCIES.map(({ code, labelKey }) => {
-              const isBase = code === watchCurrency;
-              // The base currency is always accepted (see the Select handler above),
-              // even when a stored list predates the current base: show it checked.
-              const isChecked = isBase || (watchSupportedCurrencies as string[]).includes(code);
-              return (
-                <Label
+                <ToggleGroupItem
                   key={code}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm cursor-pointer transition-colors ${
-                    isChecked
-                      ? 'border-status-success bg-status-success-bg text-status-success'
-                      : 'border-app-border bg-app-elevated text-app-text-secondary'
-                  } ${isBase ? 'opacity-80 cursor-default' : ''}`}
+                  value={code}
+                  aria-label={t(labelKey)}
+                  disabled={code === watchCurrency}
+                  className="px-3 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
                 >
-                  {/* eslint-disable-next-line react/forbid-elements -- sr-only trigger backing a custom-styled Label toggle; shadcn Checkbox would break visual design */}
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    disabled={isBase}
-                    aria-label={t(labelKey)}
-                    onChange={() => handleSupportedCurrencyToggle(code)}
-                    className="sr-only"
-                  />
-                  <span
-                    className={`flex h-4 w-4 items-center justify-center rounded border ${
-                      isChecked ? 'bg-status-success border-status-success' : 'border-app-border'
-                    }`}
-                  >
-                    {isChecked && (
-                      <svg
-                        className="h-3 w-3 text-accent-text"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={3}
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </span>
-                  {t(labelKey)}
-                  {isBase && (
-                    <span className="text-xs text-app-text-muted">
+                  {code}
+                  {code === watchCurrency && (
+                    <span className="ml-1 text-xs font-normal text-app-text-muted">
                       ({t('baseCurrencyAlwaysIncluded')})
                     </span>
                   )}
-                </Label>
-              );
-            })}
-          </div>
-        </div>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </SettingRow>
+        </SettingsGroup>
 
-        {/* Tax Toggle + Rate */}
-        <div className="space-y-3 p-4 rounded-lg border border-app-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="enableTax" className="text-sm font-medium text-app-text">
-                {t('enableVat')}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">{t('applyTaxOnOrders')}</p>
-            </div>
-            <Label className="relative inline-flex items-center cursor-pointer">
-              {/* eslint-disable-next-line react/forbid-elements -- sr-only peer backing a custom-styled toggle switch; shadcn Switch is not wired to react-hook-form register() here */}
-              <input
-                type="checkbox"
-                id="enableTax"
-                {...register('enableTax')}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-app-elevated peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-accent/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-accent-text after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-accent-text after:border-app-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent"></div>
-            </Label>
-          </div>
+        <SettingsGroup icon={Invoice01Icon} title={t('taxesAndFeesTitle')}>
+          <SettingRow
+            label={t('enableVat')}
+            description={t('applyTaxOnOrders')}
+            htmlFor="enableTax"
+          >
+            <Switch
+              id="enableTax"
+              checked={watchEnableTax === true}
+              onCheckedChange={(on) => setFlag('enableTax', on)}
+            />
+          </SettingRow>
+          {watchEnableTax && rateField('taxRate', 'vatRate', errors.taxRate?.message)}
+          <SettingRow
+            label={t('enableServiceFee')}
+            description={t('addServiceFeeToOrders')}
+            htmlFor="enableServiceCharge"
+          >
+            <Switch
+              id="enableServiceCharge"
+              checked={watchEnableServiceCharge === true}
+              onCheckedChange={(on) => setFlag('enableServiceCharge', on)}
+            />
+          </SettingRow>
+          {watchEnableServiceCharge &&
+            rateField('serviceChargeRate', 'serviceFeeRate', errors.serviceChargeRate?.message)}
+        </SettingsGroup>
 
-          {watchEnableTax && (
-            <div className="flex flex-wrap items-center gap-3 pt-2 animate-in fade-in slide-in-from-top-2">
-              <Label
-                htmlFor="taxRate"
-                className="text-sm text-app-text-secondary whitespace-nowrap"
-              >
-                {t('vatRate')}
-              </Label>
-              <div className="relative w-32">
-                <Input
-                  id="taxRate"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  {...register('taxRate', { valueAsNumber: true })}
-                  className="pr-8 min-h-[44px]"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-app-text-muted">
-                  %
-                </span>
-              </div>
-              {errors.taxRate && (
-                <p className="text-xs text-status-error">{errors.taxRate.message}</p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Service Charge Toggle + Rate */}
-        <div className="space-y-3 p-4 rounded-lg border border-app-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="enableServiceCharge" className="text-sm font-medium text-app-text">
-                {t('enableServiceFee')}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">{t('addServiceFeeToOrders')}</p>
-            </div>
-            <Label className="relative inline-flex items-center cursor-pointer">
-              {/* eslint-disable-next-line react/forbid-elements -- sr-only peer backing a custom-styled toggle switch; shadcn Switch is not wired to react-hook-form register() here */}
-              <input
-                type="checkbox"
-                id="enableServiceCharge"
-                {...register('enableServiceCharge')}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-app-elevated peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-accent/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-accent-text after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-accent-text after:border-app-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-accent"></div>
-            </Label>
-          </div>
-
-          {watchEnableServiceCharge && (
-            <div className="flex flex-wrap items-center gap-3 pt-2 animate-in fade-in slide-in-from-top-2">
-              <Label
-                htmlFor="serviceChargeRate"
-                className="text-sm text-app-text-secondary whitespace-nowrap"
-              >
-                {t('serviceFeeRate')}
-              </Label>
-              <div className="relative w-32">
-                <Input
-                  id="serviceChargeRate"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  {...register('serviceChargeRate', { valueAsNumber: true })}
-                  className="pr-8 min-h-[44px]"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-app-text-muted">
-                  %
-                </span>
-              </div>
-              {errors.serviceChargeRate && (
-                <p className="text-xs text-status-error">{errors.serviceChargeRate.message}</p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Coupons Toggle */}
-        <div className="space-y-3 p-4 rounded-lg border border-app-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="enableCoupons" className="text-sm font-medium text-app-text">
-                {t('enableCoupons')}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">{t('enableCouponsDesc')}</p>
-            </div>
-            <Label className="relative inline-flex items-center cursor-pointer">
-              {/* eslint-disable-next-line react/forbid-elements -- sr-only peer backing a custom-styled toggle switch; shadcn Switch is not wired to react-hook-form register() here */}
-              <input
-                type="checkbox"
-                id="enableCoupons"
-                {...register('enableCoupons')}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-app-elevated rounded-full peer peer-checked:bg-accent transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-app-card after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
-            </Label>
-          </div>
-        </div>
-
-        {/* Bar Display / Preparation Zones Toggle */}
-        <div className="space-y-3 p-4 rounded-lg border border-app-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="barDisplayEnabled" className="text-sm font-medium text-app-text">
-                {t('enableBarDisplay')}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">{t('enableBarDisplayDesc')}</p>
-            </div>
-            <Label className="relative inline-flex items-center cursor-pointer">
-              {/* eslint-disable-next-line react/forbid-elements -- sr-only peer backing a custom-styled toggle switch; shadcn Switch is not wired to react-hook-form register() here */}
-              <input
-                type="checkbox"
-                id="barDisplayEnabled"
-                {...register('barDisplayEnabled')}
-                className="sr-only peer"
-              />
-              <div className="w-11 h-6 bg-app-elevated rounded-full peer peer-checked:bg-accent transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-app-card after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
-            </Label>
-          </div>
-        </div>
-
-        {/* Journee de service (lot 2 des roles, decision 7) */}
-        <div className="space-y-3 p-4 rounded-lg border border-app-border">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <Label htmlFor="serviceDayStartHour" className="text-sm font-medium text-app-text">
-                {t('serviceDayStart')}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">{t('serviceDayStartDesc')}</p>
-              {!canSetServiceDay && (
-                <p className="text-xs text-app-text-muted mt-0.5">{t('serviceDayNeedsMoney')}</p>
-              )}
-            </div>
+        <SettingsGroup icon={ServingFoodIcon} title={t('serviceOptionsTitle')}>
+          <SettingRow
+            label={t('enableCoupons')}
+            description={t('enableCouponsDesc')}
+            htmlFor="enableCoupons"
+          >
+            <Switch
+              id="enableCoupons"
+              checked={watchEnableCoupons === true}
+              onCheckedChange={(on) => setFlag('enableCoupons', on)}
+            />
+          </SettingRow>
+          <SettingRow
+            label={t('enableBarDisplay')}
+            description={t('enableBarDisplayDesc')}
+            htmlFor="barDisplayEnabled"
+          >
+            <Switch
+              id="barDisplayEnabled"
+              checked={watchBarDisplay === true}
+              onCheckedChange={(on) => setFlag('barDisplayEnabled', on)}
+            />
+          </SettingRow>
+          {/* Journee de service (lot 2 des roles, decision 7) */}
+          <SettingRow
+            label={t('serviceDayStart')}
+            htmlFor="serviceDayStartHour"
+            description={t('serviceDayStartDesc')}
+            hint={
+              <>
+                {!canSetServiceDay && (
+                  <p className="mt-0.5 text-xs text-app-text-muted">{t('serviceDayNeedsMoney')}</p>
+                )}
+                {errors.serviceDayStartHour && (
+                  <p className="mt-0.5 text-xs text-status-error">
+                    {errors.serviceDayStartHour.message}
+                  </p>
+                )}
+              </>
+            }
+          >
             <Select
               disabled={!canSetServiceDay}
               value={String(watch('serviceDayStartHour') ?? 6)}
@@ -323,7 +257,7 @@ export default function SettingsBilling({
                 setValue('serviceDayStartHour', Number(v), { shouldDirty: true })
               }
             >
-              <SelectTrigger id="serviceDayStartHour" className="min-h-[44px] w-full sm:w-32">
+              <SelectTrigger id="serviceDayStartHour" className="w-full sm:w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -334,11 +268,8 @@ export default function SettingsBilling({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          {errors.serviceDayStartHour && (
-            <p className="text-xs text-status-error">{errors.serviceDayStartHour.message}</p>
-          )}
-        </div>
+          </SettingRow>
+        </SettingsGroup>
 
         <PaymentMethodsSettings initialMethods={initialPaymentMethods} />
         <ExportDataSettings />

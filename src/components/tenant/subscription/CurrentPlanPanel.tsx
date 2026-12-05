@@ -1,25 +1,28 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Card, CardContent } from '@/components/ui/card';
 import { PLAN_NAMES } from '@/lib/plans/features';
 import type { SubscriptionPlan, BillingInterval } from '@/types/billing';
 import { planBilledTotal, SELF_SERVICE_PLANS, type SelfServicePlan } from './pricing-format';
 
-function statusBadgeClasses(status: string): string {
+function statusBadgeVariant(status: string): BadgeProps['variant'] {
   switch (status) {
     case 'active':
-      return 'bg-status-success-bg text-status-success';
+      return 'success';
     case 'trial':
+      return 'info';
     case 'past_due':
-      return 'bg-status-warning-bg text-status-warning';
+      return 'warning';
     case 'cancelled':
     case 'frozen':
-      return 'bg-status-error-bg text-status-error';
+      return 'destructive';
     default:
-      return 'bg-app-elevated text-app-text-muted';
+      return 'muted';
   }
 }
 
@@ -97,54 +100,57 @@ export function CurrentPlanPanel({
   })();
 
   return (
-    <section className="rounded-2xl border border-app-border bg-app-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-app-text-muted">{t('subscription.yourPlan')}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2.5">
-            <h2 className="text-2xl font-semibold tracking-tight text-app-text">
-              {PLAN_NAMES[plan] || plan}
-            </h2>
-            <span
-              className={cn(
-                'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                statusBadgeClasses(status),
-              )}
-            >
-              {statusLabel}
-            </span>
+    <Card>
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-app-text-muted">{t('subscription.yourPlan')}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg font-semibold tracking-tight text-app-text">
+                {PLAN_NAMES[plan] || plan}
+              </h2>
+              <Badge variant={statusBadgeVariant(status)}>{statusLabel}</Badge>
+            </div>
+            {line && <p className="mt-2 text-sm text-app-text-secondary">{line}</p>}
+            {trialDaysLeft !== null && (
+              <p className="mt-1 text-sm font-medium text-status-warning">
+                {t('subscription.trialDaysLeft', { count: trialDaysLeft })}
+              </p>
+            )}
+            {status === 'trial' && (
+              <p className="mt-1 text-sm text-app-text-secondary">
+                {t('subscription.trialCardNotice')}
+              </p>
+            )}
           </div>
-          {line && <p className="mt-2 text-sm text-app-text-secondary">{line}</p>}
-          {trialDaysLeft !== null && (
-            <p className="mt-1 text-sm font-medium text-status-warning">
-              {t('subscription.trialDaysLeft', { count: trialDaysLeft })}
-            </p>
-          )}
-          {status === 'trial' && (
-            <p className="mt-1 text-sm text-app-text-secondary">
-              {t('subscription.trialCardNotice')}
-            </p>
+
+          {hasSubscription && canOpenPortal && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onManageBilling}
+              disabled={isBillingLoading}
+              className="shrink-0"
+            >
+              {isBillingLoading && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              {t('subscription.manageBilling')}
+            </Button>
           )}
         </div>
 
-        {hasSubscription && canOpenPortal && (
-          <Button
-            variant="outline"
-            onClick={onManageBilling}
-            disabled={isBillingLoading}
-            className="h-10 shrink-0 rounded-lg px-4 text-sm font-semibold"
-          >
-            {isBillingLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t('subscription.manageBilling')}
-          </Button>
+        {hasSubscription && (
+          <p className="mt-4 border-t border-app-border pt-3 text-xs leading-relaxed text-app-text-muted">
+            {t('subscription.prorataNote')}
+          </p>
         )}
-      </div>
-
-      {hasSubscription && (
-        <p className="mt-5 border-t border-app-border pt-4 text-xs leading-relaxed text-app-text-muted">
-          {t('subscription.prorataNote')}
-        </p>
-      )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

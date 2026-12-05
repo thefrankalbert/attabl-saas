@@ -4,6 +4,7 @@ import { BottomNavProvider } from '@/components/admin/bottom-nav-context';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { DeviceProvider, useDeviceContext } from '@/contexts/DeviceContext';
+import { SegmentFamilyProvider } from '@/contexts/SegmentFamilyContext';
 import { ShellHeader } from './shell/ShellHeader';
 import { AdminBottomNav } from './AdminBottomNav';
 import { InstallPrompt } from '@/components/shared/InstallPrompt';
@@ -345,21 +346,23 @@ export function AdminLayoutClient({
 }: AdminLayoutClientProps) {
   return (
     <DeviceProvider>
-      <AdminLayoutInner
-        isDevMode={isDevMode}
-        basePath={basePath}
-        tenant={tenant}
-        userName={userName}
-        userEmail={userEmail}
-        userTenants={userTenants}
-        notifications={notifications}
-        breadcrumbs={breadcrumbs}
-        statusBar={statusBar}
-        navPermissions={navPermissions}
-        appVersion={appVersion}
-      >
-        {children}
-      </AdminLayoutInner>
+      <SegmentFamilyProvider establishmentType={tenant.establishment_type}>
+        <AdminLayoutInner
+          isDevMode={isDevMode}
+          basePath={basePath}
+          tenant={tenant}
+          userName={userName}
+          userEmail={userEmail}
+          userTenants={userTenants}
+          notifications={notifications}
+          breadcrumbs={breadcrumbs}
+          statusBar={statusBar}
+          navPermissions={navPermissions}
+          appVersion={appVersion}
+        >
+          {children}
+        </AdminLayoutInner>
+      </SegmentFamilyProvider>
     </DeviceProvider>
   );
 }

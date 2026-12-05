@@ -1,11 +1,21 @@
 'use client';
 
-import { Mail, Loader2, RefreshCw, Clock, X, MessageCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Cancel01Icon,
+  Clock01Icon,
+  Loading03Icon,
+  Mail01Icon,
+  RefreshIcon,
+  WhatsappIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { getPostesConfig } from '@/lib/role-config';
-import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { canManageInvitationRights, type TeamActor } from '@/lib/auth/poste-authority';
 import { getEffectiveLevels, type PosteOverrides } from '@/lib/permissions';
 import type { Invitation } from '@/types/invitation.types';
@@ -46,17 +56,22 @@ export default function PendingInvitations({
   };
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold tracking-tight">{t('pendingInvitationsTitle')}</h2>
-
+    <SectionCard icon={Mail01Icon} title={t('pendingInvitationsTitle')} headingLevel="h2">
       {loadingInvitations ? (
-        <ListRowsSkeleton rows={3} />
-      ) : pendingOnly.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-app-border p-8 text-center text-app-text-secondary">
-          {t('noPendingInvitations')}
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
         </div>
+      ) : pendingOnly.length === 0 ? (
+        <AdminEmptyState
+          compact
+          icon={Mail01Icon}
+          title={t('noPendingInvitations')}
+          description={t('noPendingInvitationsDesc')}
+        />
       ) : (
-        <div className="grid gap-3">
+        <div className="divide-y divide-app-border">
           {pendingOnly.map((invitation) => {
             const badges = getPostesConfig(invitation.postes, t);
             // Meme regle que les deux routes (`canManageInvitation`): pas de
@@ -80,87 +95,82 @@ export default function PendingInvitations({
             return (
               <div
                 key={invitation.id}
-                className="rounded-xl border border-dashed border-app-border p-4"
+                data-testid="invitation-row"
+                className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
               >
                 {/* Telephone: les boutons passent SOUS le texte. Sur une seule
                     ligne a 375 px, "Annuler" sortait de la carte (coupe a "A"). */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 items-start gap-3">
-                    {isLink ? (
-                      <MessageCircle className="w-5 h-5 text-app-text-muted mt-0.5 shrink-0" />
-                    ) : (
-                      <Mail className="w-5 h-5 text-app-text-muted mt-0.5 shrink-0" />
-                    )}
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate font-medium text-app-text">
-                        {isLink
-                          ? invitation.prenom_prevu || t('linkPendingLabel')
-                          : invitation.email}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-app-text-secondary">
-                        {badges.map((badge) => (
-                          <div
-                            key={badge.label}
-                            className={cn(
-                              'px-2 py-0.5 rounded-full font-medium flex items-center gap-1',
-                              badge.bg,
-                              badge.color,
-                            )}
-                          >
-                            <badge.icon className="w-3 h-3" />
-                            {badge.label}
-                          </div>
-                        ))}
-                        <span>{t('sentAgo', { time: timeAgo(invitation.created_at, t) })}</span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {expiryLabel(invitation.expires_at)}
-                        </span>
-                      </div>
-                    </div>
+                <div className="min-w-0 space-y-1">
+                  <p className="flex items-center gap-2 truncate text-[13px] font-medium text-app-text">
+                    <HugeiconsIcon
+                      icon={isLink ? WhatsappIcon : Mail01Icon}
+                      strokeWidth={1.5}
+                      size={16}
+                      className="shrink-0 text-app-text-muted"
+                    />
+                    <span className="truncate">
+                      {isLink ? invitation.prenom_prevu || t('linkPendingLabel') : invitation.email}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-app-text-muted">
+                    {badges.map((badge) => (
+                      <Badge key={badge.label} variant="outline">
+                        {badge.label}
+                      </Badge>
+                    ))}
+                    <span>{t('sentAgo', { time: timeAgo(invitation.created_at, t) })}</span>
+                    <span className="flex items-center gap-1">
+                      <HugeiconsIcon icon={Clock01Icon} strokeWidth={1.5} size={12} />
+                      {expiryLabel(invitation.expires_at)}
+                    </span>
                   </div>
-                  {canManage && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs"
-                        onClick={() =>
-                          isLink
-                            ? link.handleRegenerate(invitation.id, invitation.prenom_prevu)
-                            : onResend(invitation.id)
-                        }
-                        disabled={busy}
-                      >
-                        {busy ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        )}
-                        {isLink ? t('linkNew') : t('resend')}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 gap-1.5 text-xs text-status-error hover:text-status-error hover:bg-status-error-bg"
-                        onClick={() => onCancel(invitation.id)}
-                        disabled={cancellingId === invitation.id}
-                      >
-                        {cancellingId === invitation.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <X className="w-3.5 h-3.5" />
-                        )}
-                        {t('cancel')}
-                      </Button>
-                    </div>
-                  )}
                 </div>
+                {canManage && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        isLink
+                          ? link.handleRegenerate(invitation.id, invitation.prenom_prevu)
+                          : onResend(invitation.id)
+                      }
+                      disabled={busy}
+                    >
+                      <HugeiconsIcon
+                        icon={busy ? Loading03Icon : RefreshIcon}
+                        strokeWidth={1.5}
+                        size={16}
+                        className={busy ? 'animate-spin motion-reduce:animate-none' : undefined}
+                      />
+                      {isLink ? t('linkNew') : t('resend')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-status-error hover:bg-status-error-bg hover:text-status-error"
+                      onClick={() => onCancel(invitation.id)}
+                      disabled={cancellingId === invitation.id}
+                    >
+                      <HugeiconsIcon
+                        icon={cancellingId === invitation.id ? Loading03Icon : Cancel01Icon}
+                        strokeWidth={1.5}
+                        size={16}
+                        className={
+                          cancellingId === invitation.id
+                            ? 'animate-spin motion-reduce:animate-none'
+                            : undefined
+                        }
+                      />
+                      {t('cancel')}
+                    </Button>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

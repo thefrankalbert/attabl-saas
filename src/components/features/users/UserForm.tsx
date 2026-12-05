@@ -1,6 +1,7 @@
 'use client';
 
-import { Mail, Loader2, Send } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, Mail01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,7 +80,12 @@ export default function UserForm({
             <div className="space-y-2">
               <Label htmlFor="invite-email">{t('memberEmail')}</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-app-text-muted" />
+                <HugeiconsIcon
+                  icon={Mail01Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="absolute left-3 top-3 text-app-text-muted"
+                />
                 <Input
                   id="invite-email"
                   className="pl-9"
@@ -105,18 +111,23 @@ export default function UserForm({
             </div>
 
             <div className="pt-4 flex justify-end gap-2">
-              <Button variant="ghost" onClick={onClose}>
+              <Button variant="ghost" size="sm" onClick={onClose}>
                 {t('cancel')}
               </Button>
               <Button
-                variant="default"
+                size="sm"
                 onClick={onSendInvitation}
                 disabled={inviting || invitePostes.length === 0}
               >
                 {inviting ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={16}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                 ) : (
-                  <Send className="w-4 h-4 mr-2" />
+                  <HugeiconsIcon icon={SentIcon} strokeWidth={1.5} size={16} />
                 )}
                 {t('sendInvitation')}
               </Button>

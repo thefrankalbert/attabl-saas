@@ -137,6 +137,14 @@ describe('Editeur de permissions: l ecran suit le serveur', () => {
     }
   });
 
+  it('la colonne du proprietaire est verrouillee: cases cochees et inatteignables au clavier (temoin: un poste reste actif)', () => {
+    render(<PermissionsClient initialOverrides={{}} />);
+    const owner = screen.getByLabelText('perm.orders_take - roleOwner');
+    expect(owner).toBeDisabled();
+    expect(owner).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByLabelText('perm.orders_take - roleWaiter')).toBeEnabled();
+  });
+
   it('les 10 postes reglables sont affiches, plus le proprietaire verrouille', () => {
     render(<PermissionsClient initialOverrides={{}} />);
     for (const poste of STAFF_POSTES) {

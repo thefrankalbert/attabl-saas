@@ -1,8 +1,11 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { Check, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { PLAN_NAMES } from '@/lib/plans/features';
 import type { BillingInterval } from '@/types/billing';
@@ -56,30 +59,21 @@ export function PlanCard({
       : null;
 
   return (
-    <article
-      className={cn(
-        'flex flex-col rounded-2xl border bg-app-card p-6',
-        isRecommended ? 'border-app-text' : 'border-app-border',
-      )}
-    >
+    <Card className={cn('flex flex-col p-5', isRecommended && 'border-app-text')}>
       <div className="flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-app-text">{PLAN_NAMES[plan]}</h3>
         {isCurrent ? (
-          <span className="rounded-full bg-app-elevated px-2.5 py-0.5 text-xs font-medium text-app-text-secondary">
-            {t('subscription.yourCurrentPlan')}
-          </span>
+          <Badge variant="secondary">{t('subscription.yourCurrentPlan')}</Badge>
         ) : isRecommended ? (
-          <span className="rounded-full bg-app-text px-2.5 py-0.5 text-xs font-medium text-app-bg">
-            {t('subscription.popularPlan')}
-          </span>
+          <Badge variant="info">{t('subscription.popularPlan')}</Badge>
         ) : null}
       </div>
       <p className="mt-1.5 min-h-10 text-sm text-app-text-secondary">
         {t(`subscription.${plan}Tagline` as Parameters<typeof t>[0])}
       </p>
 
-      <div className="mt-6 flex items-baseline gap-1.5">
-        <span className="text-4xl font-semibold tracking-tight tabular-nums text-app-text">
+      <div className="mt-5 flex items-baseline gap-1.5">
+        <span className="text-3xl font-semibold tracking-tight tabular-nums text-app-text">
           {price}
         </span>
         <span className="text-sm text-app-text-muted">{t('subscription.perMonth')}</span>
@@ -90,10 +84,15 @@ export function PlanCard({
         onClick={() => !locked && onChoose()}
         disabled={disabled || locked}
         variant={isRecommended && !locked ? 'default' : 'outline'}
-        className="mt-6 h-11 w-full rounded-xl text-sm font-semibold"
+        className="mt-5 w-full"
       >
         {isLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            strokeWidth={1.5}
+            size={16}
+            className="animate-spin motion-reduce:animate-none"
+          />
         ) : locked ? (
           t('subscription.yourCurrentPlan')
         ) : (
@@ -101,7 +100,7 @@ export function PlanCard({
         )}
       </Button>
 
-      <div className="mt-6 border-t border-app-border pt-5">
+      <div className="mt-5 border-t border-app-border pt-4">
         <p className="text-xs font-medium text-app-text-muted">
           {includesPlan
             ? t('subscription.everythingIn', { plan: PLAN_NAMES[includesPlan] })
@@ -110,7 +109,12 @@ export function PlanCard({
         <ul className="mt-3 space-y-2.5">
           {features.map((key) => (
             <li key={key} className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-app-text-muted" />
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="mt-0.5 shrink-0 text-app-text-muted"
+              />
               <span className="text-sm text-app-text-secondary">
                 {t(`subscription.${key}` as Parameters<typeof t>[0])}
               </span>
@@ -118,6 +122,6 @@ export function PlanCard({
           ))}
         </ul>
       </div>
-    </article>
+    </Card>
   );
 }

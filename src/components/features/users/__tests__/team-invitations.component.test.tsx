@@ -69,7 +69,9 @@ describe('PendingInvitations - boutons par ligne', () => {
       />,
     );
   const buttonsOf = (id: string) => {
-    const row = screen.getByText(`${id}@resto.test`).closest('.rounded-xl') as HTMLElement;
+    const row = screen
+      .getByText(`${id}@resto.test`)
+      .closest('[data-testid="invitation-row"]') as HTMLElement;
     return within(row).queryAllByRole('button');
   };
 

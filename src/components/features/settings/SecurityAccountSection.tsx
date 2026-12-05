@@ -17,7 +17,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { prepareLogoutInBrowser } from '@/lib/offline/browser-logout-cleanup';
 import { logger } from '@/lib/logger';
-import { SecurityRow, SecuritySection } from './SecuritySection';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
 
 /**
  * "Connexion": changer son mot de passe (lien par e-mail, la meme route que
@@ -92,28 +93,27 @@ export default function SecurityAccountSection() {
   };
 
   return (
-    <SecuritySection title={t('securityAccessTitle')} description={t('securityAccessDesc')}>
-      <SecurityRow title={t('passwordRowTitle')} description={t('passwordRowDesc')}>
+    <SettingsGroup
+      icon={SecurityCheckIcon}
+      title={t('securityAccessTitle')}
+      description={t('securityAccessDesc')}
+    >
+      <SettingRow label={t('passwordRowTitle')} description={t('passwordRowDesc')}>
         <Button
           type="button"
           variant="outline"
-          className="min-h-[44px]"
+          size="sm"
           onClick={sendPasswordLink}
           disabled={sendingLink}
         >
           {t('passwordSendLink')}
         </Button>
-      </SecurityRow>
-      <SecurityRow title={t('devicesRowTitle')} description={t('devicesRowDesc')}>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-[44px]"
-          onClick={() => setConfirmOpen(true)}
-        >
+      </SettingRow>
+      <SettingRow label={t('devicesRowTitle')} description={t('devicesRowDesc')}>
+        <Button type="button" variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
           {t('signOutEverywhere')}
         </Button>
-      </SecurityRow>
+      </SettingRow>
 
       <AlertDialog open={confirmOpen} onOpenChange={(open) => !signingOut && setConfirmOpen(open)}>
         <AlertDialogContent>
@@ -135,6 +135,6 @@ export default function SecurityAccountSection() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SecuritySection>
+    </SettingsGroup>
   );
 }
