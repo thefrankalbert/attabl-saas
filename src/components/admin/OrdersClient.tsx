@@ -322,7 +322,7 @@ export default function OrdersClient({
         {/* tabIndex: la zone defile seule; au clavier elle doit pouvoir prendre le
             focus pour defiler (axe: scrollable-region-focusable). */}
         <div
-          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           tabIndex={0}
           role="region"
           aria-label={t('title')}
