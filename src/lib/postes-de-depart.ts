@@ -1,6 +1,6 @@
 import type { StaffPoste } from '@/types/permission.types';
 import type { EstablishmentDetails } from '@/lib/validations/establishment-details.schema';
-import type { TeamSize } from '@/lib/establishment-types';
+import type { OnboardingEstablishmentType, TeamSize } from '@/lib/establishment-types';
 
 type Row = Readonly<Record<'3-7' | '8+', readonly StaffPoste[]>>;
 
@@ -14,7 +14,7 @@ const SALLE: Row = {
  * L'ordre est celui du recrutement : le premier poste donnable est coche par
  * defaut dans une nouvelle invitation. Ne donne aucun droit.
  */
-const TABLE: Readonly<Record<string, Row>> = {
+const TABLE = {
   restaurant: SALLE,
   other: SALLE,
   street: { '3-7': ['waiter', 'cook'], '8+': ['waiter', 'cook', 'cashier', 'manager'] },
@@ -30,7 +30,7 @@ const TABLE: Readonly<Record<string, Row>> = {
     '8+': ['reception', 'waiter', 'cook', 'cashier', 'bartender', 'chef', 'manager'],
   },
   dark_kitchen: { '3-7': ['cook'], '8+': ['cook', 'chef', 'manager'] },
-};
+} as const satisfies Record<OnboardingEstablishmentType, Row>;
 
 const HOTEL_SANS_RESTAURANT: readonly StaffPoste[] = ['reception', 'manager'];
 
@@ -40,9 +40,10 @@ export function postesDeDepart(
   details: EstablishmentDetails,
 ): StaffPoste[] {
   if (!taille || taille === '1-2') return [];
-  const row = TABLE[type ?? ''];
-  if (!row) return [];
-  const postes = row[taille];
+  // Le type vient d'une chaine libre (Reglages, base) : "constructor" ou
+  // "__proto__" ne doivent jamais retomber sur le prototype de l'objet.
+  if (!Object.hasOwn(TABLE, type ?? '')) return [];
+  const postes: readonly StaffPoste[] = TABLE[type as OnboardingEstablishmentType][taille];
   if (type === 'hotel' && details.hasRestaurant === false) {
     return postes.filter((p) => HOTEL_SANS_RESTAURANT.includes(p));
   }

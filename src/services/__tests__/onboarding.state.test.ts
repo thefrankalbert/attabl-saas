@@ -175,4 +175,28 @@ describe('getOnboardingState: taille de l equipe (lot 4 B)', () => {
     const s = await getOnboardingState(userClient(), 't1');
     expect(s.data).not.toHaveProperty('teamSize');
   });
+
+  it('brouillon invalide: teamSize et type hors liste ignores, la valeur en base reste', async () => {
+    tenantResult.data = tenant({ taille_equipe: '8+', establishment_type: 'bar' });
+    progressResult.data = {
+      step: 2,
+      completed: false,
+      draft: { teamSize: '99', establishmentType: 'constructor' },
+    };
+    const s = await getOnboardingState(userClient(), 't1');
+    expect(s.data.teamSize).toBe('8+');
+    expect(s.data.establishmentType).toBe('bar');
+  });
+
+  it('temoin positif: un brouillon valide gagne toujours sur la base', async () => {
+    tenantResult.data = tenant({ taille_equipe: '8+', establishment_type: 'bar' });
+    progressResult.data = {
+      step: 2,
+      completed: false,
+      draft: { teamSize: '3-7', establishmentType: 'cafe' },
+    };
+    const s = await getOnboardingState(userClient(), 't1');
+    expect(s.data.teamSize).toBe('3-7');
+    expect(s.data.establishmentType).toBe('cafe');
+  });
 });

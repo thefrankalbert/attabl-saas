@@ -18,7 +18,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 
-select plan(13);
+select plan(16);
 
 -- Structure
 select has_column('public', 'tenants', 'taille_equipe', 'la colonne existe');
@@ -40,20 +40,27 @@ select throws_ok($$update public.tenants set taille_equipe = '10'
 select is((select taille_equipe from public.tenants where id = 'c2000000-0000-4000-8000-00000000000a'),
           '3-7', 'le proprietaire relit sa valeur');
 
--- Serveur de A : lit, mais l'ecriture ne touche aucune ligne (pas de settings.edit)
+-- Serveur de A : lit la valeur (temoin positif), l'ecriture ne touche aucune ligne
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000111","role":"authenticated"}';
-select lives_ok($$select taille_equipe from public.tenants
-                   where id = 'c2000000-0000-4000-8000-00000000000a'$$,
-                'un serveur de A lit la taille');
+select is((select taille_equipe from public.tenants where id = 'c2000000-0000-4000-8000-00000000000a'),
+          '3-7', 'le serveur de A lit la taille');
 update public.tenants set taille_equipe = '8+' where id = 'c2000000-0000-4000-8000-00000000000a';
+reset role;
+select is((select taille_equipe from public.tenants where id = 'c2000000-0000-4000-8000-00000000000a'),
+          '3-7', 'le serveur de A n a pas change la valeur (pas de settings.edit)');
 
--- Proprietaire de B : ecrit son restaurant, ne touche pas A
+-- Proprietaire de B : lit et ecrit son restaurant (temoins), ne voit ni ne touche A
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000121","role":"authenticated"}';
+select is((select count(*)::int from public.tenants where id = 'c2000000-0000-4000-8000-00000000000b'),
+          1, 'temoin : le proprietaire de B voit B');
+select is((select count(*)::int from public.tenants where id = 'c2000000-0000-4000-8000-00000000000a'),
+          0, 'le proprietaire de B ne voit pas A');
 update public.tenants set taille_equipe = '1-2' where id = 'c2000000-0000-4000-8000-00000000000a';
 update public.tenants set taille_equipe = '1-2' where id = 'c2000000-0000-4000-8000-00000000000b';
 reset role;
 select is((select taille_equipe from public.tenants where id = 'c2000000-0000-4000-8000-00000000000a'),
-          '3-7', 'ni le serveur de A ni le proprietaire de B n ont change la valeur de A');
+          '3-7', 'le proprietaire de B n a pas change la valeur de A');
 select is((select taille_equipe from public.tenants where id = 'c2000000-0000-4000-8000-00000000000b'),
           '1-2', 'temoin : le proprietaire de B ecrit bien son propre restaurant');
 

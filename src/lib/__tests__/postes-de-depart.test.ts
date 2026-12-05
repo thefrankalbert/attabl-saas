@@ -47,6 +47,15 @@ describe('postesDeDepart', () => {
     expect(postesDeDepart(null, '3-7', {})).toEqual([]);
   });
 
+  it('temoin negatif : une cle du prototype n est pas un type (constructor, __proto__, toString)', () => {
+    for (const type of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+      expect(postesDeDepart(type, '3-7', {})).toEqual([]);
+      expect(postesDeDepart(type, '8+', {})).toEqual([]);
+    }
+    // temoin positif : un vrai type, dans la meme boucle, rend bien des postes
+    expect(postesDeDepart('restaurant', '3-7', {})).toEqual(['waiter', 'cook']);
+  });
+
   it('le proprietaire n est jamais propose', () => {
     for (const type of ONBOARDING_ESTABLISHMENT_TYPES) {
       for (const taille of ['1-2', '3-7', '8+'] as const) {

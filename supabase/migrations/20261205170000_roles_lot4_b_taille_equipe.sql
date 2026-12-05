@@ -16,7 +16,9 @@
 -- supabase/tests/rls/tenants_column_grants.test.sql liste la colonne.
 --
 -- ORDRE. Appliquer AVANT le code de la PR B : le nouveau code lit la colonne
--- (ecran Equipe, Reglages, tableau de bord) et recevrait 42501 sans elle.
+-- (ecran Equipe, Reglages, tableau de bord) et recevrait 42703 (colonne
+-- inconnue) sans elle. 42501 ne viendrait que d'une colonne presente sans le
+-- droit de lecture.
 -- L'ancien code ne la lit pas : la migration seule ne change rien a l'ecran.
 --
 -- Rejouable : colonne en IF NOT EXISTS, contrainte sous garde pg_constraint.

@@ -36,6 +36,38 @@ export const ESTABLISHMENT_TYPE_LABEL_KEY: Record<OnboardingEstablishmentType, s
   other: 'typeOther',
 };
 
+/**
+ * Types historiques : ils ne s'offrent plus a l'onboarding, mais Reglages les
+ * garde pour qu'un etablissement existant enregistre ses reglages sans changer
+ * de type.
+ */
+export const LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY = {
+  retail: 'typeRetail',
+  boutique: 'typeBoutique',
+  pharmacy: 'typePharmacy',
+  salon: 'typeSalon',
+} as const;
+
+/** Liste du selecteur de Reglages : les types d'onboarding, les historiques, puis "autre". */
+export const SETTINGS_ESTABLISHMENT_TYPES: ReadonlyArray<{ value: string; labelKey: string }> = [
+  ...ONBOARDING_ESTABLISHMENT_TYPES.filter((type) => type !== 'other').map((value) => ({
+    value,
+    labelKey: ESTABLISHMENT_TYPE_LABEL_KEY[value],
+  })),
+  ...Object.entries(LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY).map(([value, labelKey]) => ({
+    value,
+    labelKey,
+  })),
+  { value: 'other', labelKey: ESTABLISHMENT_TYPE_LABEL_KEY.other },
+];
+
+/** Libelle d'un type lu d'une source libre (brouillon, base) : jamais une cle du prototype. */
+export function establishmentTypeLabelKey(type: string | null | undefined): string | undefined {
+  return Object.hasOwn(ESTABLISHMENT_TYPE_LABEL_KEY, type ?? '')
+    ? ESTABLISHMENT_TYPE_LABEL_KEY[type as OnboardingEstablishmentType]
+    : undefined;
+}
+
 /** Taille de l'equipe, proprietaire compris. Meme liste que la contrainte en base. */
 export const TEAM_SIZES = ['1-2', '3-7', '8+'] as const;
 export type TeamSize = (typeof TEAM_SIZES)[number];

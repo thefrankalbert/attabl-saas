@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { TeamSizePicker } from '@/components/shared/TeamSizePicker';
 import {
   Check,
   Coffee,
@@ -18,19 +18,32 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { OnboardingData } from '@/app/onboarding/page';
-import { TEAM_SIZES, TEAM_SIZE_LABEL_KEY, type TeamSize } from '@/lib/establishment-types';
+import {
+  ESTABLISHMENT_TYPE_LABEL_KEY,
+  ONBOARDING_ESTABLISHMENT_TYPES,
+  TEAM_SIZE_LABEL_KEY,
+  type OnboardingEstablishmentType,
+} from '@/lib/establishment-types';
 
-const establishmentTypes = [
-  { id: 'restaurant', icon: UtensilsCrossed, titleKey: 'typeRestaurant' },
-  { id: 'hotel', icon: Hotel, titleKey: 'typeHotel' },
-  { id: 'bar', icon: Wine, titleKey: 'typeBar' },
-  { id: 'cafe', icon: Coffee, titleKey: 'typeCafe' },
-  { id: 'fastfood', icon: Flame, titleKey: 'typeFastfood' },
-  { id: 'street', icon: Truck, titleKey: 'typeStreet' },
-  { id: 'bakery', icon: Croissant, titleKey: 'typeBakery' },
-  { id: 'dark_kitchen', icon: CookingPot, titleKey: 'typeDarkKitchen' },
-  { id: 'other', icon: Building2, titleKey: 'typeOther' },
-] as const;
+// Une icone par type : le controle d'exhaustivite casse la compilation si un
+// type de la liste commune n'a pas son icone.
+const ESTABLISHMENT_TYPE_ICON = {
+  restaurant: UtensilsCrossed,
+  hotel: Hotel,
+  bar: Wine,
+  cafe: Coffee,
+  fastfood: Flame,
+  street: Truck,
+  bakery: Croissant,
+  dark_kitchen: CookingPot,
+  other: Building2,
+} as const satisfies Record<OnboardingEstablishmentType, unknown>;
+
+const establishmentTypes = ONBOARDING_ESTABLISHMENT_TYPES.map((id) => ({
+  id,
+  icon: ESTABLISHMENT_TYPE_ICON[id],
+  titleKey: ESTABLISHMENT_TYPE_LABEL_KEY[id],
+}));
 
 export function IdentitySection({
   data,
@@ -113,22 +126,12 @@ export function IdentitySection({
         >
           {t('teamSizeQuestion')}
         </Label>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          value={data.teamSize ?? ''}
-          onValueChange={(value) => {
-            if (value) updateData({ teamSize: value as TeamSize });
-          }}
-          aria-labelledby="team-size-label"
-          className="w-full gap-2"
-        >
-          {TEAM_SIZES.map((size) => (
-            <ToggleGroupItem key={size} value={size} className="min-h-[44px] flex-1">
-              {t(TEAM_SIZE_LABEL_KEY[size])}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <TeamSizePicker
+          value={data.teamSize}
+          onChange={(size) => updateData({ teamSize: size })}
+          labelledBy="team-size-label"
+          label={(size) => t(TEAM_SIZE_LABEL_KEY[size])}
+        />
         <p className="mt-2 text-xs text-app-text-muted">{t('teamSizeHint')}</p>
       </div>
     </div>

@@ -3,8 +3,8 @@
 -- PROCEDURE : appliquer ce fichier en entier juste AVANT de remettre l'ancien
 -- code (celui d'avant la PR B), pendant que le nouveau code est encore servi,
 -- puis revenir au code immediatement. Le nouveau code lit `taille_equipe` :
--- il tombe en 42703 sur les pages Equipe, Reglages et tableau de bord pendant
--- la minute du retour, ce qui est acceptable pour un retour d'urgence et
+-- il tombe en 42703 sur les pages Equipe, Reglages et tableau de bord, et sur
+-- la reprise d'un onboarding en cours, pendant la minute du retour, ce qui est acceptable pour un retour d'urgence et
 -- preferable a des onboardings bloques.
 --
 -- Perte assumee : les tailles repondues. Elles ne servent qu'aux suggestions

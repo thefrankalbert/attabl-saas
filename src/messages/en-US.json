@@ -3705,11 +3705,11 @@
   "users": {
     "suggestedPostesTitle": "For your place",
     "otherPostesTitle": "Other roles",
-    "teamStarterTitle": "Your usual team",
+    "teamStarterTitle": "A typical team for you",
     "teamStarterBody": "For a place like yours: {postes}. One WhatsApp link per person.",
     "teamStarterInviteAria": "Invite someone as {poste}",
     "teamSoloTitle": "You run it on your own",
-    "teamSoloBody": "You have every right. Invite someone when the team grows.",
+    "teamSoloBody": "All permissions are yours. Invite someone when the team grows.",
     "title": "Users",
     "addUser": "Add user",
     "editUser": "Edit user",
