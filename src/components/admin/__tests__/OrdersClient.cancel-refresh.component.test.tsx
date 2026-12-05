@@ -71,8 +71,9 @@ vi.mock('@/hooks/useSessionState', async () => {
   return { useSessionState: <T,>(_k: string, v: T) => useState<T>(v) };
 });
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
   usePathname: () => '/sites/r/admin/orders',
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/SoundContext', () => ({ useSound: () => ({ play: vi.fn() }) }));

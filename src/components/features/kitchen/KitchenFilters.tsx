@@ -1,7 +1,16 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Maximize, Minimize, ChefHat, Wine, Search, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft02Icon,
+  Cancel01Icon,
+  ChefHatIcon,
+  DrinkIcon,
+  MaximizeScreenIcon,
+  MinimizeScreenIcon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
 import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -77,12 +86,17 @@ export default function KitchenFilters({
             onClick={goBack}
             title={t('backToDashboard')}
           >
-            <ArrowLeft className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={ArrowLeft02Icon} strokeWidth={1.5} />
           </Button>
         )}
         {searchOpen ? (
           <div className="flex items-center gap-1 bg-app-elevated rounded-lg px-2 py-1">
-            <Search className="w-4 h-4 text-app-text-muted shrink-0" />
+            <HugeiconsIcon
+              size={16}
+              icon={Search01Icon}
+              strokeWidth={1.5}
+              className="text-app-text-muted shrink-0"
+            />
             <Input
               ref={searchInputRef}
               type="text"
@@ -102,7 +116,7 @@ export default function KitchenFilters({
               }}
               className="h-8 w-8"
             >
-              <X className="w-3.5 h-3.5" />
+              <HugeiconsIcon size={14} icon={Cancel01Icon} strokeWidth={1.5} />
             </Button>
           </div>
         ) : (
@@ -115,7 +129,7 @@ export default function KitchenFilters({
             }}
             aria-label={t('searchLabel')}
           >
-            <Search className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Search01Icon} strokeWidth={1.5} />
           </Button>
         )}
       </div>
@@ -126,8 +140,8 @@ export default function KitchenFilters({
           {(
             [
               { key: 'all' as const, label: t('zoneAll'), icon: null },
-              { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHat },
-              { key: 'bar' as const, label: t('zoneBar'), icon: Wine },
+              { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHatIcon },
+              { key: 'bar' as const, label: t('zoneBar'), icon: DrinkIcon },
             ] as const
           ).map(({ key, label, icon: Icon }) => (
             <Button
@@ -142,7 +156,7 @@ export default function KitchenFilters({
                   : 'text-app-text-muted hover:text-app-text',
               )}
             >
-              {Icon && <Icon className="w-3 h-3" />}
+              {Icon && <HugeiconsIcon icon={Icon} size={12} strokeWidth={1.5} />}
               {label}
             </Button>
           ))}
@@ -199,7 +213,11 @@ export default function KitchenFilters({
           aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
           onClick={toggleFullscreen}
         >
-          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+          {isFullscreen ? (
+            <HugeiconsIcon size={16} icon={MinimizeScreenIcon} strokeWidth={1.5} />
+          ) : (
+            <HugeiconsIcon size={16} icon={MaximizeScreenIcon} strokeWidth={1.5} />
+          )}
         </Button>
       </div>
     </header>

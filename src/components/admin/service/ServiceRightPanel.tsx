@@ -3,8 +3,16 @@
 import { useMemo, useState } from 'react';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 import type { DragEvent } from 'react';
-import { CheckCircle2, GripVertical, Utensils } from 'lucide-react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  CheckmarkCircle02Icon,
+  DragDropVerticalIcon,
+  Restaurant01Icon,
+  UserGroupIcon,
+  UserIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor } from '@/hooks/usePermissions';
 import { formatInitials, formatTimeHHMM, getElapsedMinutes } from './service-status';
@@ -86,7 +94,7 @@ export function ServiceRightPanel({
           <>
             <SubHead label={labels.inService} count={groups.inService.length} />
             {groups.inService.length === 0 ? (
-              <EmptyState>{labels.inServiceEmpty}</EmptyState>
+              <EmptyState icon={UserGroupIcon}>{labels.inServiceEmpty}</EmptyState>
             ) : (
               groups.inService.map((vm) => (
                 <ServerCard
@@ -103,7 +111,7 @@ export function ServiceRightPanel({
 
             <SubHead label={labels.available} count={groups.available.length} />
             {groups.available.length === 0 ? (
-              <EmptyState>{labels.availableStateEmpty}</EmptyState>
+              <EmptyState icon={UserIcon}>{labels.availableStateEmpty}</EmptyState>
             ) : (
               groups.available.map((vm) => (
                 <ServerCard
@@ -145,7 +153,7 @@ export function ServiceRightPanel({
           <>
             <SubHead label={labels.ordersTitle} count={readyOrders.length} />
             {readyOrders.length === 0 ? (
-              <EmptyState>{labels.ordersEmpty}</EmptyState>
+              <EmptyState icon={Restaurant01Icon}>{labels.ordersEmpty}</EmptyState>
             ) : (
               readyOrders.map((order) => (
                 <OrderCard
@@ -214,12 +222,8 @@ function SubHead({ label, count }: { label: string; count: number }) {
   );
 }
 
-function EmptyState({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="my-1.5 rounded border border-dashed border-app-border px-4 py-6 text-center text-[11px] text-app-text-muted">
-      {children}
-    </div>
-  );
+function EmptyState({ icon, children }: { icon: IconSvgElement; children: string }) {
+  return <AdminEmptyState compact icon={icon} title={children} className="my-1.5" />;
 }
 
 function ServerCard({
@@ -315,7 +319,15 @@ function ServerCard({
           </div>
         )}
       </div>
-      {canAssign && <GripVertical className="h-3 w-3 shrink-0 text-app-text-muted" aria-hidden />}
+      {canAssign && (
+        <HugeiconsIcon
+          size={12}
+          icon={DragDropVerticalIcon}
+          strokeWidth={1.5}
+          className="shrink-0 text-app-text-muted"
+          aria-hidden
+        />
+      )}
     </div>
   );
 }
@@ -343,7 +355,12 @@ function OrderCard({
     <div className="mb-1.5 rounded border border-app-border bg-app-elevated p-2.5">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-app-text">
-          <Utensils className="h-3 w-3 text-status-warning" />
+          <HugeiconsIcon
+            size={12}
+            icon={Restaurant01Icon}
+            strokeWidth={1.5}
+            className="text-status-warning"
+          />
           <span className="font-mono">
             {/* No table (dine-in sent without one): a bare "T." told the waiter
                 nothing, the order number at least identifies the ticket. */}
@@ -381,7 +398,7 @@ function OrderCard({
           onClick={() => onMarkDelivered(order.id)}
           className="h-7 gap-1 bg-status-success-solid px-2.5 text-[11px] font-semibold text-white hover:bg-status-success-solid/90"
         >
-          <CheckCircle2 className="h-3 w-3" />
+          <HugeiconsIcon size={12} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
           {labels.markDelivered}
         </Button>
       </div>

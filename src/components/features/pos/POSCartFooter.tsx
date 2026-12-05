@@ -1,6 +1,15 @@
 'use client';
 
-import { ArrowRight, Check, Send, StickyNote, Tag, X, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowRight02Icon,
+  Cancel01Icon,
+  Loading03Icon,
+  SentIcon,
+  StickyNote01Icon,
+  Tag01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 
@@ -84,7 +93,7 @@ export function POSCartFooter({
               : 'text-app-text-muted hover:text-app-text-secondary',
           )}
         >
-          <StickyNote className="w-3 h-3" />
+          <HugeiconsIcon size={12} icon={StickyNote01Icon} strokeWidth={1.5} />
           <span>{t('orderNote')}</span>
           {orderNotes && <span className="w-1.5 h-1.5 rounded-full bg-[var(--warning)] shrink-0" />}
         </Button>
@@ -95,7 +104,12 @@ export function POSCartFooter({
             {appliedCoupon ? (
               <div className="flex items-center gap-1 animate-in fade-in">
                 <div className="flex items-center gap-1 text-[var(--success)] border border-[var(--border)] rounded-md px-2 py-1 text-[10px] font-medium min-w-0">
-                  <Tag className="w-2.5 h-2.5 shrink-0" />
+                  <HugeiconsIcon
+                    size={10}
+                    icon={Tag01Icon}
+                    strokeWidth={1.5}
+                    className="shrink-0"
+                  />
                   <span className="truncate">{appliedCoupon.code}</span>
                   <span className="text-[var(--success)] shrink-0">
                     -
@@ -111,7 +125,7 @@ export function POSCartFooter({
                   onClick={onRemoveCoupon}
                   className="min-h-[44px] min-w-[44px] text-app-text-muted hover:text-status-error shrink-0"
                 >
-                  <X className="w-3 h-3" />
+                  <HugeiconsIcon size={12} icon={Cancel01Icon} strokeWidth={1.5} />
                 </Button>
               </div>
             ) : (
@@ -136,9 +150,14 @@ export function POSCartFooter({
                   onClick={() => onValidateCoupon(couponCode)}
                 >
                   {couponLoading ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <HugeiconsIcon
+                      size={12}
+                      icon={Loading03Icon}
+                      strokeWidth={1.5}
+                      className="animate-spin"
+                    />
                   ) : (
-                    <Tag className="w-3 h-3" />
+                    <HugeiconsIcon size={12} icon={Tag01Icon} strokeWidth={1.5} />
                   )}
                 </Button>
               </div>
@@ -237,7 +256,7 @@ export function POSCartFooter({
           aria-label={t('sendToKitchen', { place: seg.production.toLowerCase() })}
           title={t('sendToKitchen', { place: seg.production.toLowerCase() })}
         >
-          <Send className="w-4 h-4" />
+          <HugeiconsIcon size={16} icon={SentIcon} strokeWidth={1.5} />
           <span className="hidden @sm:inline text-xs">{t('printShort')}</span>
         </Button>
         {onCheckout && (
@@ -247,9 +266,19 @@ export function POSCartFooter({
             disabled={cart.length === 0 || busy}
             onClick={onCheckout}
           >
-            <Check className="w-4 h-4 shrink-0 hidden @sm:inline" />
+            <HugeiconsIcon
+              size={16}
+              icon={Tick02Icon}
+              strokeWidth={1.5}
+              className="shrink-0 hidden @sm:inline"
+            />
             <span className="truncate">{t('validatePayment')}</span>
-            <ArrowRight className="ml-1 w-4 h-4 shrink-0 opacity-80 hidden @sm:inline" />
+            <HugeiconsIcon
+              size={16}
+              icon={ArrowRight02Icon}
+              strokeWidth={1.5}
+              className="ml-1 shrink-0 opacity-80 hidden @sm:inline"
+            />
           </Button>
         )}
       </div>

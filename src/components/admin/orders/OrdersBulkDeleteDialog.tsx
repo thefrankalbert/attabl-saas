@@ -10,7 +10,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
 
 interface OrdersBulkDeleteDialogProps {
   open: boolean;
@@ -52,7 +53,7 @@ export default function OrdersBulkDeleteDialog({
             disabled={isDeleting}
             className="gap-1.5"
           >
-            <Trash2 className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
             {isDeleting ? tc('loading') : tc('delete')}
           </Button>
         </DialogFooter>

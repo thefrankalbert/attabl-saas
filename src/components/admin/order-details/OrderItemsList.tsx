@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Invoice01Icon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import type { Order } from '@/types/admin.types';
 import type { useOrderDetails } from './useOrderDetails';
 
@@ -28,19 +30,20 @@ export function OrderItemsList({
   const ta = useTranslations('admin');
 
   return (
-    <div
+    <SectionCard
       data-testid="order-items-card"
-      className="rounded-xl border border-app-border overflow-hidden flex flex-col"
-    >
-      <div className="px-3 py-2 bg-app-bg border-b border-app-border flex items-center justify-between shrink-0">
-        <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
-          {t('orderDetails')}
-        </p>
-        <p className="text-[10px] text-app-text-muted">
+      icon={Invoice01Icon}
+      title={t('orderDetails')}
+      compact
+      className="overflow-hidden"
+      contentClassName="p-0 pt-3"
+      action={
+        <span className="text-xs font-normal text-app-text-muted">
           {itemCount} {tc('items')}
-        </p>
-      </div>
-      <div className="divide-y divide-app-border">
+        </span>
+      }
+    >
+      <div className="divide-y divide-app-border border-t border-app-border">
         {(order.items || []).map((item, i) => (
           <div key={i} className="flex justify-between items-start px-3 py-2">
             <div className="flex gap-2 min-w-0 flex-1">
@@ -124,6 +127,6 @@ export function OrderItemsList({
           </div>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }

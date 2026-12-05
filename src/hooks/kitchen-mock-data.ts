@@ -106,6 +106,7 @@ export const MOCK_ORDERS: KitchenOrder[] = [
     service_type: 'room_service',
     room_number: '304',
     created_at: new Date(Date.now() - 22 * 60 * 1000).toISOString(),
+    ready_at: new Date(Date.now() - 4 * 60 * 1000).toISOString(),
     items: [
       {
         id: 'm7',

@@ -6,31 +6,43 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Kbd } from '@/components/ui/kbd';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
-import { Search, Volume2, VolumeX, NotebookTabs } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ReceiptTextIcon,
+  Search01Icon,
+  VolumeHighIcon,
+  VolumeOffIcon,
+} from '@hugeicons/core-free-icons';
 import { useSound } from '@/contexts/SoundContext';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
+import {
+  ACTIVE_STATUSES,
+  ORDER_FILTER_STATUSES,
+  isActiveSelection,
+  type OrderFilterStatus,
+} from '@/lib/orders/status-filter';
 import SoundPicker from './SoundPicker';
-
-const STATUS_FILTERS = ['all', 'active', 'pending', 'preparing', 'ready', 'delivered'] as const;
 
 interface OrdersToolbarProps {
   search: string;
   setSearch: Dispatch<SetStateAction<string>>;
-  statusFilter: string;
-  setStatusFilter: Dispatch<SetStateAction<string>>;
+  /** Statuts coches (vide = toutes les commandes). */
+  statuses: OrderFilterStatus[];
+  onStatusesChange: (next: OrderFilterStatus[]) => void;
 }
 
-/** Search input + status tabs + sound settings button (with long-press picker). */
+/** Search input + status chips (combinables) + sound settings button (with long-press picker). */
 export default function OrdersToolbar({
   search,
   setSearch,
-  statusFilter,
-  setStatusFilter,
+  statuses,
+  onStatusesChange,
 }: OrdersToolbarProps) {
   const t = useTranslations('orders');
   const tc = useTranslations('common');
@@ -42,6 +54,13 @@ export default function OrdersToolbar({
   // Les ardoises sont de l'argent: lien cache a qui n'encaisse pas.
   const { levels: permissions } = usePermissions();
   const showHouseAccounts = canOpenAdminSubPath('/orders/house-accounts', permissions);
+
+  const STATUS_LABEL: Record<OrderFilterStatus, string> = {
+    pending: t('tabPending'),
+    preparing: seg.inProduction,
+    ready: t('tabReady'),
+    delivered: t('tabCompleted'),
+  };
 
   const [showSoundPicker, setShowSoundPicker] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,47 +93,84 @@ export default function OrdersToolbar({
 
   return (
     <div className="shrink-0">
-      {/* Search + Tabs + actions. Only the tabs scroll (internally); the row
-          itself never scrolls, so the Ardoises + sound buttons stay visible.
-          From md to lg the tabs take their own full-width line (order-last):
-          squeezed between search and buttons they were cut mid-word. */}
+      {/* Une seule rangee d'outils: recherche, puces de statut combinables,
+          "Toutes" et "En cours" (raccourci des trois premiers). Les puces defilent
+          seules (jamais la rangee), pour que Ardoises et le son restent visibles. */}
       <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3">
-        <div className="relative w-full md:w-auto md:min-w-48 shrink-0">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-app-text-muted" />
+        <div className="relative w-full md:w-auto md:min-w-48 md:max-w-xs shrink-0">
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="absolute left-2.5 top-2.5 text-app-text-muted"
+          />
           <Input
             data-search-input
             placeholder={t('searchTable')}
-            className="pl-9"
+            className="pl-9 md:pr-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          {/* Le raccourci F existe deja (focus sur la recherche, OrdersClient). */}
+          <Kbd className="absolute right-2 top-2.5 hidden md:inline-flex">F</Kbd>
         </div>
 
-        <Tabs
-          value={statusFilter}
-          onValueChange={setStatusFilter}
-          className="w-full min-w-0 md:order-last lg:order-none lg:w-auto lg:flex-1"
-        >
-          <TabsList className="w-full justify-start overflow-x-auto scrollbar-hide">
-            <TabsTrigger value="all">{t('tabAll')}</TabsTrigger>
-            <TabsTrigger value="active">{t('tabInProgress')}</TabsTrigger>
-            <TabsTrigger value="pending">{t('tabPending')}</TabsTrigger>
-            <TabsTrigger value="preparing">{seg.inProduction}</TabsTrigger>
-            <TabsTrigger value="ready">{t('tabReady')}</TabsTrigger>
-            <TabsTrigger value="delivered">{t('tabCompleted')}</TabsTrigger>
-          </TabsList>
-          {/* La liste filtree est rendue plus bas. Chaque onglet Radix pointe
-              (aria-controls) vers son panneau: sans eux, la reference etait
-              invalide (axe: aria-valid-attr-value). Panneaux vides, masques. */}
-          {STATUS_FILTERS.map((value) => (
-            <TabsContent key={value} value={value} forceMount className="hidden" />
-          ))}
-        </Tabs>
+        <div className="flex w-full min-w-0 items-center gap-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={statuses.length === 0}
+            onClick={() => onStatusesChange([])}
+            className={cn(
+              'shrink-0 border-app-border text-[13px]',
+              statuses.length === 0 && 'bg-app-elevated text-app-text',
+            )}
+          >
+            {t('tabAll')}
+          </Button>
+          <div className="min-w-0 overflow-x-auto scrollbar-hide">
+            <ToggleGroup
+              type="multiple"
+              variant="outline"
+              size="sm"
+              value={statuses}
+              onValueChange={(next) =>
+                onStatusesChange(ORDER_FILTER_STATUSES.filter((s) => next.includes(s)))
+              }
+              aria-label={t('filterByStatus')}
+              className="w-max"
+            >
+              {ORDER_FILTER_STATUSES.map((value) => (
+                <ToggleGroupItem
+                  key={value}
+                  value={value}
+                  className="flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+                >
+                  {STATUS_LABEL[value]}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={isActiveSelection(statuses)}
+            onClick={() =>
+              onStatusesChange(isActiveSelection(statuses) ? [] : [...ACTIVE_STATUSES])
+            }
+            className={cn(
+              'shrink-0 border-app-border text-[13px]',
+              isActiveSelection(statuses) && 'bg-app-elevated text-app-text',
+            )}
+          >
+            {t('tabInProgress')}
+          </Button>
+        </div>
 
         {showHouseAccounts && (
           <Button asChild variant="outline" size="sm" className="shrink-0">
             <Link href={houseAccountsHref}>
-              <NotebookTabs className="h-4 w-4 mr-1.5" />
+              <HugeiconsIcon icon={ReceiptTextIcon} size={16} strokeWidth={1.5} />
               {th('title')}
             </Link>
           </Button>
@@ -134,7 +190,11 @@ export default function OrdersToolbar({
             )}
             title={soundEnabled ? tc('soundEnabled') : tc('soundDisabled')}
           >
-            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {soundEnabled ? (
+              <HugeiconsIcon icon={VolumeHighIcon} size={16} strokeWidth={1.5} />
+            ) : (
+              <HugeiconsIcon icon={VolumeOffIcon} size={16} strokeWidth={1.5} />
+            )}
           </Button>
 
           {/* Sound picker popover - opens on long press */}

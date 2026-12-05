@@ -2,7 +2,8 @@
 
 import type { RefObject } from 'react';
 import { useTranslations } from 'next-intl';
-import { Search } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Category } from '@/types/admin.types';
@@ -33,7 +34,12 @@ export function POSProductFilters({
   return (
     <div className="p-3 sm:p-4 border-b border-app-border space-y-3 sm:space-y-4">
       <div className="relative max-w-xs">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-app-text-muted" />
+        <HugeiconsIcon
+          size={16}
+          icon={Search01Icon}
+          strokeWidth={1.5}
+          className="absolute left-3 top-2.5 text-app-text-muted"
+        />
         <Input
           data-search-input
           placeholder={t('searchProduct')}

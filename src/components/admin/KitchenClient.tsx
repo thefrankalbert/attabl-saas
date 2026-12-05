@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { VolumeX, WifiOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { VolumeOffIcon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useKitchenData } from '@/hooks/useKitchenData';
 import { KDS_SOUND_UNLOCKED_KEY, useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
@@ -233,7 +234,12 @@ export default function KitchenClient({
         className={`${containerClass} bg-app-bg text-app-text flex flex-col items-center justify-center gap-4 px-6 text-center`}
         style={safeAreaStyle}
       >
-        <WifiOff className="h-10 w-10 text-[var(--destructive)]" />
+        <HugeiconsIcon
+          size={40}
+          icon={WifiDisconnected01Icon}
+          strokeWidth={1.5}
+          className="text-[var(--destructive)]"
+        />
         <div role="alert" className="space-y-1">
           <p className="text-base font-semibold text-app-text">{t('loadFailedTitle')}</p>
           <p className="text-sm text-app-text-secondary">{t('loadFailedDesc')}</p>
@@ -274,7 +280,13 @@ export default function KitchenClient({
             onClick={handleUnlock}
             className="h-auto min-h-[48px] w-full whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
           >
-            <VolumeX className="size-5 shrink-0" aria-hidden />
+            <HugeiconsIcon
+              size={20}
+              icon={VolumeOffIcon}
+              strokeWidth={1.5}
+              className="shrink-0"
+              aria-hidden
+            />
             {t('soundOff')}
           </Button>
         </div>

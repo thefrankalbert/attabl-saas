@@ -111,6 +111,8 @@ export type KitchenOrder = Pick<
   | 'table_number'
   | 'status'
   | 'created_at'
+  // Pose par un declencheur au passage a "pret": sert a la pastille "prete depuis".
+  | 'ready_at'
   | 'venue_id'
   | 'table_id'
   | 'notes'
