@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Plus, Utensils, ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Add01Icon, ArrowRight01Icon, Restaurant01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import type { CurrencyCode } from '@/types/admin.types';
@@ -63,7 +64,12 @@ export function UpsellSection({
           className="-my-3.5 flex shrink-0 items-center gap-0.5 py-3.5 text-[13px] font-medium text-[var(--color-accent)]"
         >
           {labels.seeAll}
-          <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            strokeWidth={2}
+            className="h-3.5 w-3.5"
+          />
         </Link>
       </div>
 
@@ -99,7 +105,12 @@ export function UpsellSection({
                         />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center">
-                          <Utensils className="h-7 w-7 text-[var(--color-ink-soft)]" />
+                          <HugeiconsIcon
+                            icon={Restaurant01Icon}
+                            size={28}
+                            strokeWidth={1.5}
+                            className="h-7 w-7 text-[var(--color-ink-soft)]"
+                          />
                         </div>
                       )}
                       <Button
@@ -108,9 +119,11 @@ export function UpsellSection({
                         className={`absolute bottom-2 right-2 z-10 h-[34px] w-[34px] rounded-full bg-white p-0 hover:bg-white active:scale-90 ${UPSELL_PLUS_SHADOW} ${TOUCH_EXTEND_5}`}
                         aria-label={labels.ariaAdd(item.name)}
                       >
-                        <Plus
-                          className="h-[18px] w-[18px] text-[var(--color-ink)]"
+                        <HugeiconsIcon
+                          icon={Add01Icon}
+                          size={18}
                           strokeWidth={2.6}
+                          className="h-[18px] w-[18px] text-[var(--color-ink)]"
                         />
                       </Button>
                     </div>

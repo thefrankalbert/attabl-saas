@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -79,7 +80,14 @@ export function SettingsRow({
         </span>
       </span>
       <span className="shrink-0">
-        {trailing ?? <ChevronRight className="h-[18px] w-[18px] text-[var(--color-ink-soft)]" />}
+        {trailing ?? (
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            strokeWidth={1.5}
+            className="h-[18px] w-[18px] text-[var(--color-ink-soft)]"
+          />
+        )}
       </span>
     </>
   );

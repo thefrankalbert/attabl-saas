@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { TenantBrandProvider } from '@/components/theme/TenantBrandProvider';
@@ -68,6 +68,13 @@ async function renderLayout(primaryColor: string | null) {
       ?.primaryColor,
   };
 }
+
+// L'arbre de la mise en page est lourd a importer (icones, coque): sous une
+// suite complete chargee, cet import seul depassait le delai du premier test.
+// Il est fait une fois ici, avec son propre delai; les tests reutilisent le module.
+beforeAll(async () => {
+  await import('../layout');
+}, 120_000);
 
 describe('StorefrontLayout - tenant CTA color', () => {
   it('scopes the Ruby tenant color to the CTA tokens', async () => {

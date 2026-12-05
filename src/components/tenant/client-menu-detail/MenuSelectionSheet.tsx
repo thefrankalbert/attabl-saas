@@ -1,11 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { Venue, Menu } from '@/types/admin.types';
+import { useLayer } from '@/components/tenant/app-shell/app-shell-context';
 
 interface MenuSelectionSheetProps {
   isOpen: boolean;
@@ -35,6 +37,7 @@ export default function MenuSelectionSheet({
   onCloseSheet,
 }: MenuSelectionSheetProps) {
   const t = useTranslations('tenant');
+  useLayer(isOpen, onCloseSheet);
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
@@ -64,7 +67,14 @@ export default function MenuSelectionSheet({
                   )}
                 >
                   <span className="truncate">{menu.name}</span>
-                  {activeMenuSlug === menu.slug && <Check className="w-4 h-4 flex-shrink-0" />}
+                  {activeMenuSlug === menu.slug && (
+                    <HugeiconsIcon
+                      icon={Tick02Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="w-4 h-4 flex-shrink-0"
+                    />
+                  )}
                 </Button>
               ))}
             </div>
@@ -88,7 +98,14 @@ export default function MenuSelectionSheet({
                 )}
               >
                 {t('allFilter')}
-                {!activeVenueId && <Check className="w-4 h-4" />}
+                {!activeVenueId && (
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="w-4 h-4"
+                  />
+                )}
               </Button>
               {venues.map((venue) => (
                 <Button
@@ -106,7 +123,14 @@ export default function MenuSelectionSheet({
                   )}
                 >
                   <span className="truncate">{venue.name}</span>
-                  {activeVenueId === venue.id && <Check className="w-4 h-4 flex-shrink-0" />}
+                  {activeVenueId === venue.id && (
+                    <HugeiconsIcon
+                      icon={Tick02Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="w-4 h-4 flex-shrink-0"
+                    />
+                  )}
                 </Button>
               ))}
             </div>

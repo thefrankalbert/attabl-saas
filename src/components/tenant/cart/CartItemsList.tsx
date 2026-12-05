@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Minus, Plus, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Add01Icon, MinusSignIcon, Restaurant01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { MAX_ITEM_QTY } from '@/lib/utils/cart-display';
@@ -124,7 +125,12 @@ export function CartItemsList({
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <Utensils className="h-5 w-5 text-[var(--color-ink-soft)]" />
+                    <HugeiconsIcon
+                      icon={Restaurant01Icon}
+                      size={20}
+                      strokeWidth={1.5}
+                      className="h-5 w-5 text-[var(--color-ink-soft)]"
+                    />
                   </div>
                 )}
               </div>
@@ -157,7 +163,12 @@ export function CartItemsList({
                   aria-label={item.quantity <= 1 ? labels.remove : labels.decrease}
                   className={`h-[26px] w-[26px] rounded-full bg-white p-0 shadow-[0_1px_2px_0_rgba(26,26,26,0.04)] hover:bg-white relative ${TOUCH_EXTEND_9}`}
                 >
-                  <Minus className="h-3 w-3 text-[var(--color-ink)]" strokeWidth={2.4} />
+                  <HugeiconsIcon
+                    icon={MinusSignIcon}
+                    size={12}
+                    strokeWidth={2.4}
+                    className="h-3 w-3 text-[var(--color-ink)]"
+                  />
                 </Button>
                 <span className="min-w-[24px] text-center text-[13px] font-semibold tabular-nums text-[var(--color-ink)]">
                   {item.quantity}
@@ -172,7 +183,12 @@ export function CartItemsList({
                   aria-label={labels.increase}
                   className={`h-[26px] w-[26px] rounded-full bg-[var(--color-ink)] p-0 hover:bg-[var(--color-ink)] disabled:opacity-40 relative ${TOUCH_EXTEND_9}`}
                 >
-                  <Plus className="h-3 w-3 text-white" strokeWidth={2.4} />
+                  <HugeiconsIcon
+                    icon={Add01Icon}
+                    size={12}
+                    strokeWidth={2.4}
+                    className="h-3 w-3 text-white"
+                  />
                 </Button>
               </div>
             </motion.div>

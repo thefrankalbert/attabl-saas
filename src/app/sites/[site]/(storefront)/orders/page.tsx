@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import ClientOrders from '@/components/tenant/ClientOrders';
 import OrdersTabs from '@/components/tenant/OrdersTabs';
 import { getTranslations } from 'next-intl/server';
+import { LargeTitle } from '@/components/tenant/app-shell/LargeTitle';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata({
@@ -41,20 +42,18 @@ export default async function OrdersPage({
 
   return (
     <div className="h-full bg-white text-[var(--color-ink)]">
-      {/* Sticky header: title + pill tabs */}
+      {/* Grand titre: defile avec le contenu. Seuls les onglets pilules restent colles. */}
+      <div className="max-w-lg mx-auto px-4 pt-4">
+        <LargeTitle>{t('ordersTitle')}</LargeTitle>
+      </div>
       <div className="sticky top-0 z-40 bg-white">
-        <div className="max-w-lg mx-auto px-4 pt-4 pb-3">
-          <h1 className="text-[19px] font-semibold tracking-[-0.6px] text-[var(--color-ink)]">
-            {t('ordersTitle')}
-          </h1>
-          <div className="mt-3">
-            <OrdersTabs
-              tenantSlug={tenantSlug}
-              showHistory={showHistory}
-              activeLabel={t('ordersActive')}
-              historyLabel={t('ordersHistory')}
-            />
-          </div>
+        <div className="max-w-lg mx-auto px-4 pt-3 pb-3">
+          <OrdersTabs
+            tenantSlug={tenantSlug}
+            showHistory={showHistory}
+            activeLabel={t('ordersActive')}
+            historyLabel={t('ordersHistory')}
+          />
         </div>
       </div>
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronRight, HandCoins, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, Cancel01Icon, HandCoinsIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -51,9 +52,14 @@ export function TipSection({
           aria-expanded={false}
           className="w-full justify-start gap-2 py-3 text-[14px] font-semibold text-[#1A1A1A] hover:text-black"
         >
-          <HandCoins className="h-4 w-4" />
+          <HugeiconsIcon icon={HandCoinsIcon} size={16} strokeWidth={1.5} className="h-4 w-4" />
           <span>{labels.tip}</span>
-          <ChevronRight className="ml-auto h-4 w-4 text-[#B0B0B0]" />
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="ml-auto h-4 w-4 text-[#B0B0B0]"
+          />
         </Button>
       </section>
     );
@@ -76,7 +82,7 @@ export function TipSection({
           className="h-8 w-8 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
           aria-label={labels.close}
         >
-          <X className="h-4 w-4" />
+          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} className="h-4 w-4" />
         </Button>
       </div>
       <div className="flex flex-wrap gap-1.5">
