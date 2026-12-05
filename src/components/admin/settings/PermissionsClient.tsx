@@ -227,7 +227,11 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
                                       : t('modified')}
                                   </Badge>
                                 )}
-                                {limitedHint && <Badge variant="outline">{limitedHint}</Badge>}
+                                {limitedHint && (
+                                  <span className="max-w-24 whitespace-normal text-center text-[11px] leading-tight text-app-text-muted">
+                                    {limitedHint}
+                                  </span>
+                                )}
                               </div>
                             </TableCell>
                           );

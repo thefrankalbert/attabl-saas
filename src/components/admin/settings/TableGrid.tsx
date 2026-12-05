@@ -104,7 +104,9 @@ export function TableGrid({
             <TableRoot>
               <TableHeader>
                 <TableRow>
-                  <TableHead className={HEAD_CLS}>{t('colNumber')}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, 'hidden sm:table-cell')}>
+                    {t('colNumber')}
+                  </TableHead>
                   <TableHead className={HEAD_CLS}>{t('colName')}</TableHead>
                   <TableHead className={HEAD_CLS}>{t('colCapacity')}</TableHead>
                   <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
@@ -116,7 +118,7 @@ export function TableGrid({
               <TableBody>
                 {tables.map((table) => (
                   <TableRow key={table.id} className={cn(!table.is_active && 'opacity-60')}>
-                    <TableCell className={CELL_CLS}>
+                    <TableCell className={cn(CELL_CLS, 'hidden sm:table-cell')}>
                       <Badge variant="outline" className="font-mono">
                         {table.table_number}
                       </Badge>
@@ -203,7 +205,10 @@ export function TableGrid({
                             name: table.display_name || table.table_number,
                           })}
                         />
-                        <Badge variant={table.is_active ? 'success' : 'muted'}>
+                        <Badge
+                          variant={table.is_active ? 'success' : 'muted'}
+                          className="hidden sm:inline-flex"
+                        >
                           {table.is_active ? t('active') : t('inactive')}
                         </Badge>
                       </div>
