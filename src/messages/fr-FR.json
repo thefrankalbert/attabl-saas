@@ -497,7 +497,9 @@
             }
           }
         },
-        "regionLabel": "Tableau comparatif des plans, à faire défiler"
+        "regionLabel": "Tableau comparatif des plans, à faire défiler",
+        "included": "Inclus",
+        "notIncluded": "Non inclus"
       },
       "faq": {
         "title": "Questions fréquentes",

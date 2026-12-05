@@ -497,7 +497,9 @@
             }
           }
         },
-        "regionLabel": "Plan comparison table, scrollable"
+        "regionLabel": "Plan comparison table, scrollable",
+        "included": "Included",
+        "notIncluded": "Not included"
       },
       "faq": {
         "title": "Frequently asked questions",

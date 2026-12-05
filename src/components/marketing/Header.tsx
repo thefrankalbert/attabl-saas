@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Menu, Search, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  Menu01Icon,
+  Restaurant01Icon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -48,7 +54,13 @@ function Brand() {
         data-brand-mark
         className="inline-flex size-[30px] items-center justify-center rounded-[8px] bg-encre text-white dark:bg-white dark:text-encre"
       >
-        <Utensils className="size-[17px]" strokeWidth={2} aria-hidden="true" />
+        <HugeiconsIcon
+          icon={Restaurant01Icon}
+          size={17}
+          strokeWidth={1.5}
+          className="size-[17px]"
+          aria-hidden="true"
+        />
       </span>
       <span className="text-[20px] font-semibold tracking-[-0.03em]">Attabl</span>
     </span>
@@ -165,12 +177,15 @@ export default function Header() {
       className={cn(NAV_LINK, 'h-auto bg-transparent dark:hover:bg-gris [&_svg]:size-[11px]')}
     >
       {label}
-      <ChevronDown
+      <HugeiconsIcon
+        icon={ArrowDown01Icon}
+        size={11}
+        strokeWidth={1.5}
         className={cn(
           'size-[11px] transition-transform duration-200 motion-reduce:transition-none',
           open === key && 'rotate-180',
         )}
-        strokeWidth={2.5}
+        aria-hidden="true"
       />
     </Button>
   );
@@ -284,7 +299,13 @@ export default function Header() {
               onClick={() => toggle('search')}
               className="size-10 rounded-full text-encre hover:bg-gris dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]"
             >
-              <Search className="size-[18px]" />
+              <HugeiconsIcon
+                icon={Search01Icon}
+                size={18}
+                strokeWidth={1.5}
+                className="size-[18px]"
+                aria-hidden="true"
+              />
             </Button>
             <div
               id={searchId}
@@ -293,7 +314,13 @@ export default function Header() {
             >
               <form action="/recherche" className="mx-auto max-w-[1376px] px-8 py-11">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-0 top-2.5 size-[30px] text-encre/40 dark:text-white/40" />
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={30}
+                    strokeWidth={1.5}
+                    className="pointer-events-none absolute left-0 top-2.5 size-[30px] text-encre/40 dark:text-white/40"
+                    aria-hidden="true"
+                  />
                   <Input
                     type="search"
                     name="q"
@@ -323,7 +350,13 @@ export default function Header() {
                 aria-label={t('openMenu')}
                 className="size-10 rounded-full border border-trait bg-transparent text-encre hover:bg-gris lg:hidden dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]"
               >
-                <Menu className="size-[18px]" />
+                <HugeiconsIcon
+                  icon={Menu01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="size-[18px]"
+                  aria-hidden="true"
+                />
               </Button>
             </SheetTrigger>
             <SheetContent

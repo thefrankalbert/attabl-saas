@@ -1,7 +1,13 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { Loader2, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  ViewIcon,
+  ViewOffIcon,
+} from '@hugeicons/core-free-icons';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -121,10 +127,22 @@ function AcceptInviteForm() {
     return (
       <div className="w-full">
         <div className="text-center">
-          <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]" />
+          <HugeiconsIcon
+            icon={CheckmarkCircle02Icon}
+            size={48}
+            strokeWidth={1.5}
+            className="mx-auto mb-4 h-12 w-12 text-[var(--ok-fg)]"
+            aria-hidden="true"
+          />
           <h1 className="auth-serif auth-title mb-2">{t('successTitle')}</h1>
           <p className="text-sm text-[var(--secondary)]">{t('successRedirect')}</p>
-          <Loader2 className="mx-auto mt-4 h-5 w-5 animate-spin text-[var(--muted)]" />
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            size={20}
+            strokeWidth={1.5}
+            className="mx-auto mt-4 h-5 w-5 animate-spin text-[var(--muted)]"
+            aria-hidden="true"
+          />
         </div>
       </div>
     );
@@ -234,7 +252,13 @@ function AcceptInviteForm() {
           >
             {joining ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {t('joining')}
               </>
             ) : (
@@ -291,7 +315,23 @@ function AcceptInviteForm() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-[var(--muted)] hover:bg-transparent hover:text-[var(--fg)]"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <HugeiconsIcon
+                    icon={ViewOffIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <HugeiconsIcon
+                    icon={ViewIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                )}
               </Button>
             </div>
             <div id="password-rules">
@@ -324,7 +364,23 @@ function AcceptInviteForm() {
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-[var(--muted)] hover:bg-transparent hover:text-[var(--fg)]"
               >
-                {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showConfirmPassword ? (
+                  <HugeiconsIcon
+                    icon={ViewOffIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <HugeiconsIcon
+                    icon={ViewIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                )}
               </Button>
             </div>
           </div>
@@ -341,7 +397,13 @@ function AcceptInviteForm() {
           <Button type="submit" className="auth-btn-primary" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-2 h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {t('submitting')}
               </>
             ) : (

@@ -4,7 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Pause, Play } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AUTH_SCENES, useAuthSceneOverride, type AuthScene } from './auth-scenes';
@@ -159,9 +160,21 @@ export function AuthPhotoPanel({ scene: sceneProp }: { scene: AuthScene }) {
           className="absolute right-4 top-4 h-10 w-10 rounded-full bg-black/45 text-white opacity-85 hover:bg-black/60 hover:text-white focus-visible:ring-2 focus-visible:ring-white lg:bottom-4 lg:top-auto"
         >
           {paused ? (
-            <Play className="h-3.5 w-3.5 fill-current" />
+            <HugeiconsIcon
+              icon={PlayIcon}
+              size={14}
+              strokeWidth={1.5}
+              className="h-3.5 w-3.5 fill-current"
+              aria-hidden="true"
+            />
           ) : (
-            <Pause className="h-3.5 w-3.5 fill-current" />
+            <HugeiconsIcon
+              icon={PauseIcon}
+              size={14}
+              strokeWidth={1.5}
+              className="h-3.5 w-3.5 fill-current"
+              aria-hidden="true"
+            />
           )}
         </Button>
       )}

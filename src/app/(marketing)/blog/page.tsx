@@ -6,6 +6,12 @@ import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import {
+  CTA_PRIMARY,
+  MUTED,
+  PAGE_CONTAINER,
+  PageIntro,
+} from '@/components/marketing/page/MarketingPage';
 import { ARTICLES, ARTICLE_DATE_FORMAT, type ArticleMeta } from './articles';
 
 const ALL = '__all__';
@@ -15,21 +21,16 @@ function Meta({ article }: { article: ArticleMeta }) {
   const t = useTranslations('marketing.blog');
   const format = useFormatter();
   return (
-    <span className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
-      <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-      {t(`categories.${article.category}`)}
-      <span className="text-zinc-300 dark:text-zinc-600">-</span>
-      <span className="font-medium normal-case tracking-normal text-zinc-500 dark:text-zinc-400">
-        {format.dateTime(new Date(article.date), ARTICLE_DATE_FORMAT)} -{' '}
-        {t('readTime', { minutes: article.minutes })}
-      </span>
-    </span>
+    <p className="surtitre text-encre/60 dark:text-white/60">
+      {t(`categories.${article.category}`)} /{' '}
+      {format.dateTime(new Date(article.date), ARTICLE_DATE_FORMAT)} /{' '}
+      {t('readTime', { minutes: article.minutes })}
+    </p>
   );
 }
 
 export default function BlogPage() {
   const t = useTranslations('marketing.blog');
-  const format = useFormatter();
   const [cat, setCat] = useState(ALL);
   const list = cat === ALL ? ARTICLES : ARTICLES.filter((a) => a.category === cat);
   const featured = list[0];
@@ -37,128 +38,102 @@ export default function BlogPage() {
 
   return (
     <>
-      {/* Header */}
-      <section className="bg-white dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] px-5 pb-8 pt-20 sm:px-7 sm:pt-[80px]">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-            {t('eyebrow')}
-          </p>
-          <h1 className="mt-3 text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-zinc-950 lg:text-[52px] dark:text-zinc-50">
-            {t('title')}
-          </h1>
-          <p className="mt-4 max-w-[560px] text-[19px] leading-[1.5] text-zinc-600 dark:text-zinc-400">
-            {t('subtitle')}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-2">
-            {[ALL, ...CATEGORIES].map((c) => (
-              <Button
-                key={c}
-                type="button"
-                variant="ghost"
-                onClick={() => setCat(c)}
-                aria-pressed={cat === c}
-                className={cn(
-                  'h-auto rounded-full border px-[15px] py-2 text-[13px] font-medium transition-colors',
-                  cat === c
-                    ? 'border-zinc-900 bg-zinc-900 text-zinc-50 hover:bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900',
-                )}
-              >
-                {c === ALL ? t('all') : t(`categories.${c}`)}
-              </Button>
-            ))}
-          </div>
+      <PageIntro eyebrow={t('eyebrow')} title={t('title')} lead={t('subtitle')}>
+        <div className="flex flex-wrap gap-2">
+          {[ALL, ...CATEGORIES].map((c) => (
+            <Button
+              key={c}
+              type="button"
+              variant="ghost"
+              onClick={() => setCat(c)}
+              aria-pressed={cat === c}
+              className={cn(
+                'h-11 rounded-full border px-5 text-[14px] font-medium transition-colors',
+                cat === c
+                  ? 'border-encre bg-encre text-white hover:bg-encre hover:text-white dark:border-white dark:bg-white dark:text-encre dark:hover:bg-white dark:hover:text-encre'
+                  : 'border-trait bg-transparent text-encre/70 hover:bg-gris dark:text-white/70',
+              )}
+            >
+              {c === ALL ? t('all') : t(`categories.${c}`)}
+            </Button>
+          ))}
         </div>
-      </section>
+      </PageIntro>
 
-      {/* Featured */}
       {featured && (
-        <section className="bg-white dark:bg-zinc-950">
-          <div className="mx-auto max-w-[1120px] px-5 sm:px-7">
+        <section className="border-b border-trait">
+          <div className={cn(PAGE_CONTAINER, 'py-12 lg:py-16')}>
             <Link
               href={`/blog/${featured.slug}`}
-              className="group grid grid-cols-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white lg:grid-cols-[1.1fr_1fr] dark:border-zinc-800 dark:bg-zinc-950"
+              className="group grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16"
             >
-              <div className="flex flex-col justify-center p-8 sm:p-11">
+              <div className="min-w-0">
                 <Meta article={featured} />
-                <h2 className="mt-4 text-[28px] font-semibold leading-[1.12] tracking-[-0.03em] text-zinc-950 transition-colors group-hover:text-zinc-600 sm:text-[32px] dark:text-zinc-50 dark:group-hover:text-zinc-300">
+                <h2 className="mt-4 text-balance font-titre text-[34px] leading-[1.05] tracking-[-0.015em] text-encre underline-offset-8 group-hover:underline sm:text-[48px] dark:text-white">
                   {t(`articles.${featured.key}.title`)}
                 </h2>
-                <p className="mt-3.5 text-base leading-[1.55] text-zinc-600 dark:text-zinc-400">
+                <p className={cn('mt-4 max-w-[52ch] text-[17px] leading-[1.6]', MUTED)}>
                   {t(`articles.${featured.key}.excerpt`)}
                 </p>
-                <div className="mt-6 flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-[13px] font-semibold text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
-                    AT
-                  </span>
-                  <div className="text-[13px] leading-[1.3]">
-                    <div className="font-semibold text-zinc-900 dark:text-zinc-100">
-                      {t('author')}
-                    </div>
-                    <div className="text-zinc-500 dark:text-zinc-400">
-                      {format.dateTime(new Date(featured.date), ARTICLE_DATE_FORMAT)} -{' '}
-                      {t('readTime', { minutes: featured.minutes })}
-                    </div>
-                  </div>
-                </div>
+                <p className="mt-5 text-[14px] text-encre/60 dark:text-white/60">{t('author')}</p>
               </div>
-              <div className="relative min-h-[220px] overflow-hidden bg-gradient-to-br from-zinc-900 to-zinc-700 lg:min-h-[340px]">
-                <div className="absolute inset-6 overflow-hidden rounded-[14px] border border-white/15 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)]">
-                  <Image
-                    src="/marketing/screen-inventaire.png"
-                    alt=""
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 500px"
-                    className="object-cover object-left-top"
-                  />
-                </div>
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-trait bg-nuit">
+                <Image
+                  src="/marketing/screen-inventaire.png"
+                  alt=""
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 700px"
+                  className="object-cover object-left-top"
+                />
               </div>
             </Link>
           </div>
         </section>
       )}
 
-      {/* Grid */}
       {rest.length > 0 && (
-        <section className="bg-white dark:bg-zinc-950">
-          <div className="mx-auto max-w-[1120px] px-5 py-10 sm:px-7">
-            <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-2 lg:grid-cols-3">
-              {rest.map((a) => (
+        <section className={cn(PAGE_CONTAINER, 'py-12 lg:py-16')}>
+          <ul className="divide-y divide-trait border-y border-trait">
+            {rest.map((a) => (
+              <li key={a.slug}>
                 <Link
-                  key={a.slug}
                   href={`/blog/${a.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+                  className="group grid gap-3 py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-16"
                 >
-                  <div className="aspect-[16/9] bg-gradient-to-br from-zinc-900 to-zinc-700" />
-                  <div className="flex flex-1 flex-col p-6">
+                  <div className="min-w-0">
                     <Meta article={a} />
-                    <h3 className="mt-3 text-lg font-semibold leading-[1.2] tracking-[-0.02em] text-zinc-950 transition-colors group-hover:text-zinc-600 dark:text-zinc-50 dark:group-hover:text-zinc-300">
+                    <h3 className="mt-3 text-balance font-titre text-[26px] leading-[1.1] tracking-[-0.01em] text-encre underline-offset-4 group-hover:underline sm:text-[30px] dark:text-white">
                       {t(`articles.${a.key}.title`)}
                     </h3>
-                    <p className="mt-2 text-sm leading-[1.55] text-zinc-600 dark:text-zinc-400">
-                      {t(`articles.${a.key}.excerpt`)}
-                    </p>
                   </div>
+                  <p className={cn('max-w-[60ch] text-[16px] leading-[1.6] lg:pt-6', MUTED)}>
+                    {t(`articles.${a.key}.excerpt`)}
+                  </p>
                 </Link>
-              ))}
-            </div>
-          </div>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      {/* CTA */}
-      <section className="bg-white px-5 pb-[110px] pt-2 sm:px-7 dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] rounded-3xl border border-zinc-200 bg-zinc-50 px-6 py-14 text-center sm:px-10 dark:border-zinc-800 dark:bg-zinc-900/40">
-          <h2 className="text-[26px] font-semibold tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
+      <section className="bg-gris">
+        <div
+          className={cn(
+            PAGE_CONTAINER,
+            'grid gap-6 py-16 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:py-20',
+          )}
+        >
+          <h2 className="text-balance font-titre text-[32px] leading-[1.05] tracking-[-0.015em] text-encre sm:text-[44px] dark:text-white">
             {t('cta.title')}
           </h2>
-          <p className="mt-2.5 text-sm text-zinc-500 dark:text-zinc-400">{t('cta.subtitle')}</p>
-          <Link
-            href="/signup"
-            className="mt-5 inline-flex items-center rounded-lg bg-zinc-900 px-[22px] py-2.5 text-sm font-semibold text-zinc-50 transition-colors hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-          >
-            {t('cta.button')}
-          </Link>
+          <div>
+            <p className={cn('max-w-[52ch] text-[17px] leading-[1.6]', MUTED)}>
+              {t('cta.subtitle')}
+            </p>
+            <Link href="/signup" className={cn(CTA_PRIMARY, 'mt-6')}>
+              {t('cta.button')}
+            </Link>
+          </div>
         </div>
       </section>
     </>
