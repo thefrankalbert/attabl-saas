@@ -106,7 +106,7 @@ export function createSignupService(supabase: SupabaseClient) {
         email: input.email,
         full_name: input.fullName,
         phone: input.phone || null,
-        role: 'owner',
+        postes: ['owner'],
         is_active: true,
       });
 
