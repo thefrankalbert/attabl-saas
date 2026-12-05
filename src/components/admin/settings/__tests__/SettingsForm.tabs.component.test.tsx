@@ -42,6 +42,10 @@ vi.mock('@/components/features/settings/SettingsSecurity', () => ({ default: () 
 vi.mock('@/components/features/settings/SettingsContact', () => ({ default: () => null }));
 vi.mock('@/components/features/settings/SettingsOpeningHours', () => ({ default: () => null }));
 
+Element.prototype.scrollIntoView = vi.fn();
+Element.prototype.hasPointerCapture = vi.fn(() => false);
+Element.prototype.releasePointerCapture = vi.fn();
+
 function renderForm() {
   render(
     <PermissionsProvider postes={['owner']} levels={getEffectiveLevels({ postes: ['owner'] })}>
@@ -74,5 +78,19 @@ describe('Parametres: changement d onglet sans aller-retour serveur', () => {
 
     expect(screen.getByRole('tab', { name: 'tabHours' })).toHaveAttribute('data-state', 'active');
     window.history.replaceState(null, '', '/');
+  });
+
+  it('mobile : le Select change l onglet comme la rangee d onglets', () => {
+    window.history.replaceState(null, '', '/');
+    const pushState = vi.spyOn(window.history, 'pushState');
+    renderForm();
+
+    const trigger = screen.getByRole('combobox', { name: 'tabsMenuLabel' });
+    expect(trigger).toHaveTextContent('tabIdentity');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('option', { name: 'tabSecurity' }));
+
+    expect(pushState).toHaveBeenCalledWith(null, '', '/sites/demo/admin/settings?tab=security');
+    pushState.mockRestore();
   });
 });
