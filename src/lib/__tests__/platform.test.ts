@@ -48,6 +48,7 @@ describe('isIosSafari', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
     expect(isIosSafari(webview)).toBe(false);
     expect(isIosSafari(`${webview} WhatsApp/24.2.0 Safari/604.1`)).toBe(false);
+    expect(isIosSafari(`${webview} GSA/320.0.0 Mobile/15E148 Safari/604.1`)).toBe(false);
     expect(isIosSafari(`${IPHONE} Instagram 330.0.0`)).toBe(false);
     expect(isIosSafari(`${IPHONE} [FBAN/FBIOS;FBAV/450.0]`)).toBe(false);
     expect(isIosSafari(`${IPHONE} Messenger`)).toBe(false);

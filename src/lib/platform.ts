@@ -38,7 +38,7 @@ export function isStandalone(): boolean {
 
 /** Navigateurs integres aux applications de messagerie et de reseaux sociaux. */
 const IN_APP_BROWSER =
-  /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Messenger|TikTok|musical_ly|Bytedance|Line\/|Snapchat|MicroMessenger/;
+  /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Messenger|TikTok|musical_ly|Bytedance|Line\/|Snapchat|MicroMessenger|GSA\//;
 /** Navigateurs iOS autres que Safari (Chrome, Firefox, Edge, Opera, Brave). */
 const IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo/;
 

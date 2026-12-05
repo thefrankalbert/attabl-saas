@@ -41,6 +41,7 @@ import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
 import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
+import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
 
 const NOTES_MAX_LENGTH = 200;
 
@@ -95,6 +96,7 @@ export default function CartPage() {
   const serverMessage = (message?: string | null) =>
     message && locale.startsWith('fr') ? message : t('orderError');
   const router = useRouter();
+  const { goBack } = useAppShell();
   const language = locale.startsWith('en') ? 'en' : 'fr';
   const menuPath = `/sites/${tenantSlug}/menu`;
 
@@ -418,7 +420,7 @@ export default function CartPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => router.back()}
+            onClick={() => goBack(menuPath)}
             className="p-2 -ml-2 min-h-[44px] min-w-[44px] text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
             aria-label={t('ariaGoBack')}
           >
@@ -469,7 +471,7 @@ export default function CartPage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => router.back()}
+            onClick={() => goBack(menuPath)}
             className="p-2 -ml-2 min-h-[44px] min-w-[44px] text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
             aria-label={t('ariaGoBack')}
           >

@@ -23,7 +23,7 @@ export function useNavigationMemory(pathname: string | null) {
   const positions = useRef(new Map<string, number>());
 
   /** Marque l'entree courante de sa profondeur si Next vient de la creer. */
-  const reconcile = useCallback(() => {
+  const reconcile = useCallback((traversal = false) => {
     const state = window.history.state;
     const key = currentKey();
     const pending = replaceRef.current;
@@ -34,6 +34,7 @@ export function useNavigationMemory(pathname: string | null) {
       previous: trackRef.current,
       key,
       replaced: pending && pending.length === window.history.length ? pending.depth : null,
+      traversal,
     });
     if (entry === null) window.history.replaceState(withDepth(state, depth), '');
     trackRef.current = { key, depth };
@@ -43,13 +44,14 @@ export function useNavigationMemory(pathname: string | null) {
   useEffect(() => {
     const onPop = () => {
       replaceRef.current = null;
+      reconcile(true);
       const key = currentKey();
       // Fermeture d'une couche: meme URL, rien a restaurer.
       if (key !== scrollKeyRef.current) poppedToRef.current = key;
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [reconcile]);
 
   useEffect(() => {
     const main = document.getElementById('main-content');
@@ -101,6 +103,6 @@ export function useNavigationMemory(pathname: string | null) {
     };
   }, []);
 
-  const canGoBack = useCallback(() => reconcile() > 0, [reconcile]);
+  const canGoBack = useCallback(() => reconcile(false) > 0, [reconcile]);
   return { canGoBack, markReplace };
 }

@@ -59,11 +59,16 @@ interface ResolveInput {
   key: string;
   /** Profondeur de l'entree remplacee si la coque vient d'appeler `router.replace`. */
   replaced: number | null;
+  /** Entree atteinte par l'historique (popstate), pas creee par Next. */
+  traversal?: boolean;
 }
 
 /** Profondeur a ranger dans une entree d'historique creee par Next (push ou replace). */
-export function resolveDepth({ entry, previous, key, replaced }: ResolveInput): number {
+export function resolveDepth({ entry, previous, key, replaced, traversal }: ResolveInput): number {
   if (entry !== null) return entry;
+  // Entree rouverte par l'historique sans profondeur (reecrite par router.refresh):
+  // 0 est le repli prudent, goBack remplace alors vers l'ecran parent.
+  if (traversal) return 0;
   if (previous === null) return 0;
   if (replaced !== null) return replaced;
   if (previous.key === key) return previous.depth;

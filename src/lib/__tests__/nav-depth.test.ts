@@ -55,6 +55,21 @@ describe('resolveDepth', () => {
     expect(resolveDepth({ entry: 4, previous: at('/a', 1), key: '/b', replaced: null })).toBe(4);
   });
 
+  it('traversee vers une entree sans profondeur (apres router.refresh): 0, jamais precedent + 1', () => {
+    expect(
+      resolveDepth({
+        entry: null,
+        previous: { key: '/cart', depth: 1 },
+        key: '/menu',
+        replaced: null,
+        traversal: true,
+      }),
+    ).toBe(0);
+    expect(
+      resolveDepth({ entry: 2, previous: null, key: '/menu', replaced: null, traversal: true }),
+    ).toBe(2);
+  });
+
   it('nouvel ecran empile: +1', () => {
     expect(
       resolveDepth({ entry: null, previous: at('/menu', 0), key: '/cart', replaced: null }),
