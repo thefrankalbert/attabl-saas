@@ -35,8 +35,6 @@ function member(id: string, userId: string, tenantId: string, poste: string, ext
     user_id: userId,
     tenant_id: tenantId,
     postes: [poste],
-    // Colonne de transition: ne sert plus qu'a reconnaitre une ligne de plateforme.
-    role: null,
     email: `${userId}@example.com`,
     full_name: `Nom ${userId}`,
     phone: '+22670000000',
@@ -398,11 +396,6 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
     await expectServiceError(del(s), 'UNAUTHORIZED');
     expect(s.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at).toBeNull();
     expect(s.deleteUser).not.toHaveBeenCalled();
-
-    seed.admin_users[3] = { ...seed.admin_users[3], is_super_admin: false, role: 'super_admin' };
-    const s2 = setup(seed);
-    await expectServiceError(del(s2), 'UNAUTHORIZED');
-    expect(s2.deleteUser).not.toHaveBeenCalled();
   });
 
   it('is idempotent: a retry after a failed auth deletion finishes the job', async () => {

@@ -28,20 +28,13 @@ const MANAGER_SEAT = 'staff' as ManagerSeat;
 
 /**
  * Le membre occupe-t-il un siege d'administrateur ? Proprietaire toujours ;
- * gerant si `managerSeat` vaut `admin` ; et toute ligne dont `role` vaut encore
- * `admin` (transition : l'ancien administrateur garde son siege jusqu'au
- * retrait de la colonne, fin du lot 4).
+ * gerant si `managerSeat` vaut `admin`.
  */
 export function isAdminSeat(
   postes: readonly string[],
-  legacyRole?: string | null,
   managerSeat: ManagerSeat = MANAGER_SEAT,
 ): boolean {
-  return (
-    postes.includes('owner') ||
-    legacyRole === 'admin' ||
-    (managerSeat === 'admin' && postes.includes('manager'))
-  );
+  return postes.includes('owner') || (managerSeat === 'admin' && postes.includes('manager'));
 }
 
 /**
@@ -105,9 +98,7 @@ export function createPlanEnforcementService(
 ): PlanEnforcementService {
   // Filtre PostgREST des sieges d'administrateur, miroir de `isAdminSeat`.
   const adminSeatFilter =
-    managerSeat === 'admin'
-      ? 'postes.cs.{owner},postes.cs.{manager},role.eq.admin'
-      : 'postes.cs.{owner},role.eq.admin';
+    managerSeat === 'admin' ? 'postes.cs.{owner},postes.cs.{manager}' : 'postes.cs.{owner}';
 
   return {
     /**
@@ -165,8 +156,7 @@ export function createPlanEnforcementService(
         .eq('is_active', true)
         .is('deleted_at', null)
         .not('postes', 'cs', '{owner}')
-        .neq('role', 'admin')
-        .neq('role', 'super_admin');
+        .not('is_super_admin', 'is', true);
       const staffQuery =
         managerSeat === 'admin' ? staffCount.not('postes', 'cs', '{manager}') : staffCount;
       const { count, error } = await staffQuery;
