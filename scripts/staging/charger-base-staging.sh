@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+#
+# Charge la base de TEST des previews Vercel (projet Supabase separe de la prod).
+#
+# Ce que fait ce script, dans l'ordre, sur une base VIDE:
+#   1. charge supabase/schema.sql (l'instantane de la production);
+#   2. applique, dans l'ordre, chaque migration de supabase/migrations dont le
+#      numero est STRICTEMENT superieur au marqueur SCHEMA_SNAPSHOT_MIGRATION
+#      lu en tete de schema.sql, chacune dans sa transaction
+#      (psql -X -q -1 -v ON_ERROR_STOP=1);
+#   3. enregistre les migrations dans supabase_migrations.schema_migrations
+#      (celles de l'instantane comprises, pour que `supabase migration list`
+#      ne les voie pas "en attente").
+#
+# Il lit STAGING_DATABASE_URL dans `.env.staging` (fichier local, jamais
+# versionne). Le fichier n'est PAS source: on extrait la seule ligne utile, comme
+# scripts/appliquer-migrations-ciblees.sh. L'URL n'est JAMAIS affichee.
+#
+# GARDE-FOUS (dans cet ordre, avant toute connexion a une base):
+#   - refus si l'URL contient la reference du projet de PRODUCTION;
+#   - refus si l'URL est identique a une URL de .env.local;
+#   - refus si la base n'est pas vide (public.tenants existe), sauf --reprendre;
+#   - refus si la base n'a pas auth.users (ce n'est pas un projet Supabase).
+# Sur un projet Supabase neuf, auth.users, realtime.messages et storage.objects
+# existent deja: les annexes de schema.sql (declencheurs auth.users, politique
+# realtime, politiques de stockage) s'appliquent donc telles quelles.
+#
+# Usage:
+#   bash scripts/staging/charger-base-staging.sh --montrer              (n'applique rien)
+#   bash scripts/staging/charger-base-staging.sh --confirmer
+#   bash scripts/staging/charger-base-staging.sh --confirmer --reprendre (apres un echec
+#        en cours de migrations: saute le schema et les migrations deja enregistrees)
+#
+# Sortie grep-friendly: ^staging: (CHARGE|ECHEC|REFUSE|MONTRE).*
+set -uo pipefail
+cd "$(dirname "$0")/../.." || exit 1
+
+# Garde-fou anti-production et lecture de .env.staging: partages avec le seed.
+# shellcheck source=scripts/staging/lib-garde.sh
+source "$(dirname "$0")/lib-garde.sh"
+
+USAGE="Usage: bash scripts/staging/charger-base-staging.sh --montrer|--confirmer [--reprendre]"
+MODE=""
+REPRENDRE=0
+for arg in "$@"; do
+  case "$arg" in
+    --montrer) MODE="montrer" ;;
+    --confirmer) MODE="appliquer" ;;
+    --reprendre) REPRENDRE=1 ;;
+    *) echo "$USAGE" >&2; exit 2 ;;
+  esac
+done
+[ -n "$MODE" ] || { echo "$USAGE" >&2; exit 2; }
+
+refuse() { echo "staging: REFUSE - $1"; exit 2; }
+
+[ -f .env.staging ] || refuse ".env.staging introuvable (copier .env.staging.example, remplir STAGING_DATABASE_URL)"
+URL="$(extract_env .env.staging STAGING_DATABASE_URL)"
+[ -n "$URL" ] || refuse "STAGING_DATABASE_URL absente ou vide dans .env.staging"
+case "$URL" in
+  postgres://*|postgresql://*) ;;
+  *) refuse "STAGING_DATABASE_URL n'est pas une URL postgresql://" ;;
+esac
+
+# --- Garde-fou anti-production (AVANT toute connexion) -----------------------
+garde_anti_production "$URL" "$(extract_env .env.staging NEXT_PUBLIC_SUPABASE_URL)"
+
+command -v psql >/dev/null 2>&1 || refuse "psql introuvable"
+
+# Masque fail-closed: si l'hote extrait n'est pas un nom plausible, on n'affiche
+# rien plutot que de risquer d'imprimer l'URL complete (mot de passe compris).
+HOTE="$(printf '%s' "$URL" | sed -E 's#.*@([^:/?]+).*#\1#')"
+MOTDEPASSE="$(printf '%s' "$URL" | sed -nE 's#^[a-z]+://[^:]+:([^@]*)@.*#\1#p')"
+case "$HOTE" in
+  *@*|*:*|*/*|"$URL"|"") HOTE_AFFICHE="(hote masque)"; HOTE="" ;;
+  *) HOTE_AFFICHE="$HOTE" ;;
+esac
+
+# Retire de n'importe quel texte l'URL, le mot de passe et l'hote.
+nettoyer() {
+  local t
+  t="$(cat)"
+  t="${t//"$URL"/(url)}"
+  if [ -n "$MOTDEPASSE" ]; then t="${t//"$MOTDEPASSE"/(secret)}"; fi
+  if [ -n "$HOTE" ]; then t="${t//"$HOTE"/(hote)}"; fi
+  printf '%s\n' "$t"
+}
+
+LOGDIR="$(mktemp -d)"
+trap 'rm -rf "$LOGDIR"' EXIT
+sql() { psql "$URL" -X -A -t -q -c "$1" 2>"$LOGDIR/sql.err"; }
+
+if ! sql "select 1;" >/dev/null; then
+  echo "staging: ECHEC - connexion impossible. Message (hote et secret masques):"
+  tail -3 "$LOGDIR/sql.err" | nettoyer | sed 's/^/  /'
+  exit 3
+fi
+
+AUTH="$(sql "select to_regclass('auth.users') is not null;")"
+[ "$AUTH" = "t" ] || refuse "auth.users absent: ce n'est pas un projet Supabase."
+TENANTS="$(sql "select to_regclass('public.tenants') is not null;")"
+if [ "$TENANTS" = "t" ] && [ "$REPRENDRE" -eq 0 ]; then
+  refuse "la base n'est pas vide (public.tenants existe). Vider le projet de test, ou --reprendre pour continuer un chargement interrompu."
+fi
+if [ "$TENANTS" != "t" ] && [ "$REPRENDRE" -eq 1 ]; then
+  refuse "--reprendre exige une base deja chargee (public.tenants absent)."
+fi
+
+[ -s supabase/schema.sql ] || refuse "supabase/schema.sql introuvable"
+SNAPSHOT="$(sed -n 's/^-- SCHEMA_SNAPSHOT_MIGRATION=\([0-9]*\).*/\1/p' supabase/schema.sql | head -1)"
+[ -n "$SNAPSHOT" ] || refuse "marqueur SCHEMA_SNAPSHOT_MIGRATION absent de supabase/schema.sql"
+
+# Migrations: celles de l'instantane (a enregistrer seulement) et les suivantes (a appliquer).
+COUVERTES=()
+A_APPLIQUER=()
+for f in supabase/migrations/*.sql; do
+  [ -e "$f" ] || continue
+  base="$(basename "$f")"
+  case "$base" in
+    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_*.sql) ;;
+    *) continue ;;
+  esac
+  v="${base%%_*}"
+  # Comparaison ARITHMETIQUE (10# evite la lecture en octal), comme scripts/run-pgtap.sh.
+  if [ "$((10#$v))" -gt "$((10#$SNAPSHOT))" ]; then A_APPLIQUER+=("$f"); else COUVERTES+=("$f"); fi
+done
+
+if [ "$REPRENDRE" -eq 1 ]; then
+  DEJA="$(sql "select version from supabase_migrations.schema_migrations;" || true)"
+  RESTE=()
+  for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do
+    v="$(basename "$f" | cut -d_ -f1)"
+    printf '%s\n' "$DEJA" | grep -qx "$v" || RESTE+=("$f")
+  done
+  A_APPLIQUER=(${RESTE[@]+"${RESTE[@]}"})
+fi
+
+echo "Base: $HOTE_AFFICHE"
+echo "Instantane jusqu'a $SNAPSHOT; migrations a appliquer ensuite: ${#A_APPLIQUER[@]}"
+if [ "$MODE" = "montrer" ]; then
+  for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do echo "  - $(basename "$f")"; done
+  if [ "$REPRENDRE" -eq 1 ]; then QUOI="schema saute, "; else QUOI="schema + "; fi
+  echo "staging: MONTRE - rien applique (${QUOI}${#A_APPLIQUER[@]} migration(s) seraient appliquees)"
+  exit 0
+fi
+
+enregistrer() { # fichier
+  local base v nom
+  base="$(basename "$1")"; v="${base%%_*}"; nom="${base#*_}"; nom="${nom%.sql}"
+  sql "insert into supabase_migrations.schema_migrations (version, name) values ('$v', '${nom//\'/}') on conflict (version) do nothing;" >/dev/null
+}
+
+if ! sql "create schema if not exists supabase_migrations;
+create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);" >/dev/null; then
+  echo "staging: ECHEC - impossible de preparer supabase_migrations:"
+  tail -3 "$LOGDIR/sql.err" | nettoyer | sed 's/^/  /'
+  exit 4
+fi
+
+if [ "$REPRENDRE" -eq 0 ]; then
+  echo "[1/2] chargement de supabase/schema.sql"
+  # Pas d'ON_ERROR_STOP: `CREATE SCHEMA "public"` echoue toujours (le schema existe
+  # deja), c'est la seule erreur attendue. On compte les autres.
+  psql "$URL" -X -q -f supabase/schema.sql >/dev/null 2>"$LOGDIR/schema.err"
+  INATTENDUES="$(grep 'ERROR' "$LOGDIR/schema.err" | grep -v 'schema "public" already exists' || true)"
+  if [ -n "$INATTENDUES" ]; then
+    N="$(printf '%s\n' "$INATTENDUES" | wc -l | tr -d ' ')"
+    echo "staging: ECHEC - $N erreur(s) inattendue(s) au chargement du schema (premieres, hote masque):"
+    printf '%s\n' "$INATTENDUES" | head -8 | nettoyer | sed 's/^/  /'
+    echo "  La base est partiellement chargee: la vider (voir docs/staging-previews.md) avant de relancer."
+    exit 4
+  fi
+  for f in ${COUVERTES[@]+"${COUVERTES[@]}"}; do enregistrer "$f"; done
+else
+  echo "[1/2] schema deja charge (--reprendre)"
+fi
+
+echo "[2/2] migrations posterieures a l'instantane"
+APPLIQUEES=0
+for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do
+  if ! psql "$URL" -X -q -1 -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>"$LOGDIR/migration.err"; then
+    echo "staging: ECHEC - migration $(basename "$f") (annulee, la base est inchangee pour celle-ci). Message (hote masque):"
+    tail -5 "$LOGDIR/migration.err" | nettoyer | sed 's/^/  /'
+    echo "  Corriger puis relancer avec --reprendre."
+    exit 4
+  fi
+  enregistrer "$f"
+  APPLIQUEES=$((APPLIQUEES + 1))
+done
+
+# Espaces de fichiers: absents d'un projet neuf, indispensables aux envois de photos.
+if ! psql "$URL" -X -q -1 -v ON_ERROR_STOP=1 -f scripts/staging/buckets-staging.sql >/dev/null 2>"$LOGDIR/buckets.err"; then
+  echo "staging: ECHEC - creation des espaces de fichiers. Message (hote masque):"
+  tail -5 "$LOGDIR/buckets.err" | nettoyer | sed 's/^/  /'
+  exit 4
+fi
+
+echo "staging: CHARGE - schema + $APPLIQUEES migration(s) apres l'instantane $SNAPSHOT sur $HOTE_AFFICHE"
