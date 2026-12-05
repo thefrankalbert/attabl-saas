@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import Image from 'next/image';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ShoppingBag01Icon } from '@hugeicons/core-free-icons';

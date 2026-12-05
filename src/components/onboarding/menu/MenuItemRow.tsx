@@ -5,7 +5,20 @@ import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Camera, X, Loader2 } from 'lucide-react';
+import {
+  Camera01Icon,
+  Cancel01Icon,
+  Delete02Icon,
+  Loading03Icon,
+} from '@hugeicons/core-free-icons';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group';
+import { getCurrencySymbol } from '@/lib/utils/currency';
+import { Ico } from '../onboarding-ui';
 import type { CategoryItem } from './menu-data';
 
 interface MenuItemRowProps {
@@ -36,7 +49,7 @@ export function MenuItemRow({
   const tc = useTranslations('common');
 
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-app-border bg-app-elevated p-2 shadow-sm transition-colors hover:bg-app-hover">
+    <div className="flex flex-wrap items-center gap-2 border-b border-app-border px-3 py-2 last:border-b-0 sm:flex-nowrap">
       {/* Photo upload */}
       <div className="relative shrink-0">
         {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
@@ -53,19 +66,19 @@ export function MenuItemRow({
           }}
         />
         {uploadingItemId === item.id ? (
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-app-border">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-app-text-muted" />
+          <div className="flex size-11 items-center justify-center rounded-lg border border-app-border">
+            <Ico icon={Loading03Icon} className="animate-spin text-app-text-secondary" />
           </div>
         ) : item.imageUrl ? (
-          <div className="relative h-9 w-9">
+          <div className="relative size-11">
             <Image
               src={item.imageUrl}
               alt=""
-              width={36}
-              height={36}
+              width={44}
+              height={44}
               // Apercu local (blob:, data:) ou hote de developpement http: pas d'optimiseur.
               unoptimized={!item.imageUrl.startsWith('https://')}
-              className="h-9 w-9 rounded-lg object-cover"
+              className="size-11 rounded-lg object-cover"
             />
             <Button
               type="button"
@@ -73,48 +86,54 @@ export function MenuItemRow({
               size="icon"
               aria-label={tc('aria.removeImage')}
               onClick={() => updateArticle(categoryId, item.id, 'imageUrl', '')}
-              className="absolute -right-1 -top-1 h-4 w-4 min-h-0 min-w-0 rounded-full p-0"
+              className="absolute -right-1 -top-1 h-5 w-5 min-h-0 min-w-0 rounded-full p-0 after:absolute after:-inset-3 after:content-['']"
             >
-              <X className="h-2.5 w-2.5 text-white" />
+              <Ico icon={Cancel01Icon} size={12} className="text-white" />
             </Button>
           </div>
         ) : (
           <Label
             htmlFor={`photo-${item.id}`}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-dashed border-app-border transition-colors hover:border-accent/40 hover:bg-app-hover"
+            title={t('articlePhoto')}
+            className="flex size-11 cursor-pointer items-center justify-center rounded-lg border border-dashed border-app-border transition-colors hover:bg-app-hover"
           >
-            <Camera className="h-3.5 w-3.5 text-app-text-muted" />
+            <Ico icon={Camera01Icon} className="text-app-text-secondary" />
           </Label>
         )}
       </div>
       <Input
         placeholder={t('articleNamePlaceholder')}
+        aria-label={t('articleNamePlaceholder')}
         maxLength={200}
         value={item.name}
         onChange={(e) => updateArticle(categoryId, item.id, 'name', e.target.value)}
-        className="h-10 flex-1 rounded-lg border-app-border bg-app-elevated px-3.5 text-base md:text-sm shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
+        className="h-9 min-w-0 flex-[1_1_calc(100%-3.25rem)] border-transparent sm:flex-1 bg-transparent shadow-none focus-visible:border-app-border"
       />
-      <div className="flex items-center gap-1.5">
-        <Input
+      <InputGroup className="ms-[3.25rem] min-w-0 flex-1 sm:ms-0 sm:w-36 sm:flex-none sm:shrink-0">
+        <InputGroupInput
           type="number"
           min="0"
           step="0.01"
+          inputMode="decimal"
+          className="max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
           placeholder={t('articlePrice')}
+          aria-label={t('articlePrice')}
           value={item.price}
           onChange={(e) => updateArticle(categoryId, item.id, 'price', e.target.value)}
-          className="h-10 w-28 rounded-lg border-app-border bg-app-elevated px-3.5 text-base md:text-sm shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
         />
-        <span className="text-xs font-medium text-app-text-muted">{currency || 'EUR'}</span>
-      </div>
+        <InputGroupAddon align="inline-end">
+          <InputGroupText>{getCurrencySymbol(currency || 'EUR')}</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>
       <Button
         type="button"
         variant="ghost"
         size="icon"
         onClick={() => deleteArticle(categoryId, item.id)}
-        className="h-7 w-7 shrink-0 rounded-lg p-1.5 text-app-text-muted transition-colors hover:bg-status-error-bg hover:text-status-error"
+        className="min-h-11 min-w-11 shrink-0 text-app-text-secondary hover:bg-status-error-bg hover:text-status-error"
         aria-label={t('deleteArticle')}
       >
-        <X className="h-3.5 w-3.5" />
+        <Ico icon={Delete02Icon} />
       </Button>
     </div>
   );

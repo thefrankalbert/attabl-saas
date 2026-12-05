@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import type { ReactNode } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Add01Icon, StarIcon } from '@hugeicons/core-free-icons';

@@ -1,6 +1,9 @@
 'use client';
 
+import { Delete02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -10,9 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Plus, X } from 'lucide-react';
 import type { ZoneIssue } from '@/lib/validations/onboarding.schema';
+
+import { CountPicker, Ico } from '../onboarding-ui';
 import { capacityOptions, MAX_TABLES_PER_ZONE, type ZoneData } from './types';
 
 interface CompleteZonesProps {
@@ -34,177 +37,124 @@ export function CompleteZones({
   const issueOf = (index: number, field: ZoneIssue['field']) =>
     issues.find((i) => i.index === index && i.field === field);
   const t = useTranslations('onboarding');
+  const total = zones.reduce((sum, z) => sum + z.tableCount, 0);
 
   return (
-    <div>
-      <p className="mb-2 block text-xs font-medium text-app-text-secondary">{t('zonesLabel')}</p>
-      <div className="space-y-4">
-        {zones.map((zone, index) => (
-          <div
-            key={index}
-            className="overflow-hidden rounded-xl border border-app-border bg-app-elevated shadow-sm"
-          >
-            {/* Zone header */}
-            <div className="flex items-center justify-between border-b border-app-border px-4 py-3">
-              {/* Contraste AA (text-app-text-muted donnait 2,29:1). */}
-              <span className="text-xs font-semibold uppercase tracking-wider text-app-text-secondary">
-                {t('zoneNumber', { number: index + 1 })}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => removeZone(index)}
-                disabled={zones.length === 1}
-                className={`h-7 w-7 rounded-lg p-1.5 transition-colors ${
-                  zones.length === 1
-                    ? 'cursor-not-allowed text-app-text-muted'
-                    : 'text-app-text-muted hover:bg-status-error-bg hover:text-status-error'
-                }`}
-                aria-label={t('deleteZone')}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
+    <div className="overflow-hidden rounded-lg border border-app-border">
+      {zones.map((zone, index) => (
+        <div key={index} className="border-b border-app-border p-3 last:border-b-0">
+          {/* Zone header */}
+          <div className="mb-2 flex items-center justify-between">
+            {/* Contraste AA (text-app-text-muted donnait 2,29:1). */}
+            <span className="text-xs font-semibold uppercase tracking-wider text-app-text-secondary">
+              {t('zoneNumber', { number: index + 1 })}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => removeZone(index)}
+              disabled={zones.length === 1}
+              className="min-h-11 min-w-11 text-app-text-secondary hover:bg-status-error-bg hover:text-status-error"
+              aria-label={t('deleteZone')}
+            >
+              <Ico icon={Delete02Icon} />
+            </Button>
+          </div>
 
-            {/* Zone fields */}
-            <div className="p-4">
-              {/* Une colonne sur telephone: l'exemple du nom n'est plus coupe a 375 px. */}
-              <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <Label
-                    htmlFor={`zone-name-${index}`}
-                    className="mb-2 block text-xs font-medium text-app-text-secondary"
-                  >
-                    {t('zoneName')}
-                  </Label>
-                  <Input
-                    id={`zone-name-${index}`}
-                    type="text"
-                    placeholder={t('zoneNamePlaceholder')}
-                    value={zone.name}
-                    onChange={(e) => updateZone(index, 'name', e.target.value)}
-                    aria-invalid={issueOf(index, 'name') ? true : undefined}
-                    aria-describedby={
-                      issueOf(index, 'name') ? `zone-${index}-name-issue` : undefined
-                    }
-                    className="h-10 rounded-lg border-app-border bg-app-elevated px-3.5 text-base md:text-sm shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
-                  />
-                  {issueOf(index, 'name') && (
-                    <p id={`zone-${index}-name-issue`} className="mt-1 text-xs text-status-error">
-                      {t(`zoneFieldIssue.${issueOf(index, 'name')?.code}`)}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label
-                    htmlFor={`zone-prefix-${index}`}
-                    className="mb-2 block text-xs font-medium text-app-text-secondary"
-                  >
-                    {t('zonePrefix')}
-                  </Label>
-                  <Input
-                    id={`zone-prefix-${index}`}
-                    type="text"
-                    placeholder="TER"
-                    maxLength={5}
-                    value={zone.prefix}
-                    onChange={(e) => updateZone(index, 'prefix', e.target.value)}
-                    aria-invalid={issueOf(index, 'prefix') ? true : undefined}
-                    aria-describedby={
-                      issueOf(index, 'prefix') ? `zone-${index}-prefix-issue` : undefined
-                    }
-                    className="h-10 rounded-lg border-app-border bg-app-elevated px-3.5 font-mono text-base md:text-sm uppercase shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
-                  />
-                  {issueOf(index, 'prefix') && (
-                    <p id={`zone-${index}-prefix-issue`} className="mt-1 text-xs text-status-error">
-                      {t(`zoneFieldIssue.${issueOf(index, 'prefix')?.code}`)}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label
-                    htmlFor={`zone-table-count-${index}`}
-                    className="mb-2 block text-xs font-medium text-app-text-secondary"
-                  >
-                    {t('zoneTableCount')}
-                  </Label>
-                  <Input
-                    id={`zone-table-count-${index}`}
-                    type="number"
-                    min="1"
-                    max={MAX_TABLES_PER_ZONE}
-                    value={zone.tableCount}
-                    onChange={(e) => updateZone(index, 'tableCount', e.target.value)}
-                    className="h-10 rounded-lg border-app-border bg-app-elevated px-3.5 text-base md:text-sm shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
-                  />
-                </div>
-                <div>
-                  <Label
-                    htmlFor={`zone-capacity-${index}`}
-                    className="mb-2 block text-xs font-medium text-app-text-secondary"
-                  >
-                    {t('zoneCapacity')}
-                  </Label>
-                  <Select
-                    value={String(zone.defaultCapacity ?? 2)}
-                    onValueChange={(val) => updateZone(index, 'defaultCapacity', val)}
-                  >
-                    <SelectTrigger
-                      id={`zone-capacity-${index}`}
-                      className="h-10 rounded-lg border-app-border bg-app-elevated px-3.5 text-sm shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {capacityOptions.map((cap) => (
-                        <SelectItem key={cap} value={String(cap)}>
-                          {cap} {t('capacityPlaces')}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Inline preview for this zone */}
-              {zone.name && zone.prefix && zone.tableCount > 0 && (
-                <div className="mt-4 border-t border-app-border pt-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {Array.from({ length: Math.min(zone.tableCount, 8) }, (_, i) => (
-                      <span
-                        key={i}
-                        className="rounded-lg border border-app-border bg-app-card px-2 py-0.5 font-mono text-xs text-app-text-secondary"
-                      >
-                        {zone.prefix}-{i + 1}
-                      </span>
-                    ))}
-                    {zone.tableCount > 8 && (
-                      <span className="inline-flex items-center px-2 py-0.5 text-xs text-app-text-secondary">
-                        ...+{zone.tableCount - 8}
-                      </span>
-                    )}
-                  </div>
-                </div>
+          {/* Zone fields. Une colonne sur telephone: l'exemple du nom n'est plus coupe a 375 px. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`zone-name-${index}`}>{t('zoneName')}</Label>
+              <Input
+                id={`zone-name-${index}`}
+                type="text"
+                placeholder={t('zoneNamePlaceholder')}
+                value={zone.name}
+                onChange={(e) => updateZone(index, 'name', e.target.value)}
+                aria-invalid={issueOf(index, 'name') ? true : undefined}
+                aria-describedby={issueOf(index, 'name') ? `zone-${index}-name-issue` : undefined}
+              />
+              {issueOf(index, 'name') && (
+                <p id={`zone-${index}-name-issue`} className="text-xs text-status-error">
+                  {t(`zoneFieldIssue.${issueOf(index, 'name')?.code}`)}
+                </p>
               )}
             </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`zone-prefix-${index}`}>{t('zonePrefix')}</Label>
+              <Input
+                id={`zone-prefix-${index}`}
+                type="text"
+                placeholder="TER"
+                maxLength={5}
+                value={zone.prefix}
+                onChange={(e) => updateZone(index, 'prefix', e.target.value)}
+                aria-invalid={issueOf(index, 'prefix') ? true : undefined}
+                aria-describedby={
+                  issueOf(index, 'prefix') ? `zone-${index}-prefix-issue` : undefined
+                }
+                className="font-mono uppercase"
+              />
+              {issueOf(index, 'prefix') && (
+                <p id={`zone-${index}-prefix-issue`} className="text-xs text-status-error">
+                  {t(`zoneFieldIssue.${issueOf(index, 'prefix')?.code}`)}
+                </p>
+              )}
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`zone-table-count-${index}`}>{t('zoneTableCount')}</Label>
+              <CountPicker
+                id={`zone-table-count-${index}`}
+                value={zone.tableCount}
+                min={1}
+                max={MAX_TABLES_PER_ZONE}
+                unitKey="table"
+                onChange={(v) => updateZone(index, 'tableCount', v)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`zone-capacity-${index}`}>{t('zoneCapacity')}</Label>
+              <Select
+                value={String(zone.defaultCapacity ?? 2)}
+                onValueChange={(val) => updateZone(index, 'defaultCapacity', val)}
+              >
+                <SelectTrigger id={`zone-capacity-${index}`} className="min-h-11 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {capacityOptions.map((cap) => (
+                    <SelectItem key={cap} value={String(cap)}>
+                      {t('seatsPerTable', { count: cap })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-        ))}
 
-        {zones.length < 20 && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addZone}
-            className="flex h-auto w-full items-center gap-2 rounded-lg border border-dashed border-app-border px-4 py-3 text-sm font-medium text-app-text-secondary transition-colors hover:border-app-border-hover hover:text-app-text"
-          >
-            <Plus className="h-4 w-4" />
-            {t('addZone')}
-          </Button>
-        )}
+          {/* Inline preview for this zone */}
+          {zone.name && zone.prefix && zone.tableCount > 0 && (
+            <p className="mt-3 text-xs tabular-nums text-app-text-secondary">
+              {t('tableRange', { prefix: zone.prefix, count: zone.tableCount })}
+            </p>
+          )}
+        </div>
+      ))}
+      <div className="flex items-center justify-between gap-3 bg-app-elevated/50 px-3 py-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={addZone}
+          disabled={zones.length >= 20}
+        >
+          <Ico icon={PlusSignIcon} />
+          {t('addZone')}
+        </Button>
+        <span className="text-xs tabular-nums text-app-text-secondary">
+          {t('tablesTotal', { count: total })}
+        </span>
       </div>
     </div>
   );

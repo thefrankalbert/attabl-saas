@@ -1,9 +1,15 @@
 'use client';
 
-import { ArrowRight, ArrowLeft, Loader2, Rocket } from 'lucide-react';
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  Loading03Icon,
+  Rocket01Icon,
+} from '@hugeicons/core-free-icons';
 
 import { Button } from '@/components/ui/button';
 
+import { Ico } from './onboarding-ui';
 import type { ScreenKey } from './onboarding-steps';
 
 interface OnboardingBottomNavProps {
@@ -30,60 +36,51 @@ export function OnboardingBottomNav({
   completeOnboarding,
 }: OnboardingBottomNavProps) {
   return (
-    /* --- Fixed bottom navigation bar --- */
-    <div className="shrink-0 border-t border-app-border bg-app-card px-4 sm:px-6 lg:px-8 py-3">
-      <div className="flex items-center justify-between">
-        {/* Back button */}
-        {canGoBack ? (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={goPrev}
-            aria-label={t('back')}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm text-app-text-secondary hover:text-app-text hover:bg-app-hover transition-colors h-auto"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">{t('back')}</span>
-          </Button>
-        ) : (
-          <span />
-        )}
+    <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-app-border bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8 lg:rounded-b-xl">
+      {/* Back button */}
+      {canGoBack ? (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={goPrev}
+          aria-label={t('back')}
+          className="min-h-11"
+        >
+          <Ico icon={ArrowLeft01Icon} />
+          <span className="hidden sm:inline">{t('back')}</span>
+        </Button>
+      ) : (
+        <span />
+      )}
 
-        {/* Continue / Launch button */}
-        {isLastScreen ? (
-          <Button
-            variant="default"
-            onClick={completeOnboarding}
-            disabled={saving}
-            className="h-11 rounded-xl gap-2 text-sm font-bold px-6"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <>
-                {t('launchCTA')}
-                <Rocket className="h-4 w-4" />
-              </>
-            )}
-          </Button>
-        ) : (
-          <Button
-            variant="default"
-            onClick={goNext}
-            disabled={saving || (screenKey === 'establishment' && !tenantName.trim())}
-            className="h-11 rounded-xl gap-2 text-sm font-bold px-6"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <>
-                {t('next')}
-                <ArrowRight className="h-4 w-4" />
-              </>
-            )}
-          </Button>
-        )}
-      </div>
-    </div>
+      {/* Continue / Launch button */}
+      {isLastScreen ? (
+        <Button onClick={completeOnboarding} disabled={saving} className="min-h-11">
+          {saving ? (
+            <Ico icon={Loading03Icon} className="animate-spin" />
+          ) : (
+            <>
+              {t('launchCTA')}
+              <Ico icon={Rocket01Icon} />
+            </>
+          )}
+        </Button>
+      ) : (
+        <Button
+          onClick={goNext}
+          disabled={saving || (screenKey === 'establishment' && !tenantName.trim())}
+          className="min-h-11"
+        >
+          {saving ? (
+            <Ico icon={Loading03Icon} className="animate-spin" />
+          ) : (
+            <>
+              {t('next')}
+              <Ico icon={ArrowRight01Icon} />
+            </>
+          )}
+        </Button>
+      )}
+    </footer>
   );
 }

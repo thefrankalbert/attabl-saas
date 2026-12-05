@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import dynamic from 'next/dynamic';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
