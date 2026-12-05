@@ -44,10 +44,13 @@ const reponses: Record<string, unknown[]> = {};
 /** Filtres observes, pour verifier le scope des requetes. */
 let filtres: Array<{ table: string; col: string; val: unknown }> = [];
 const getUser = vi.fn();
+/** Niveau aal de la session (audit PR #570 F3 : passe-droit de plateforme en aal2 seulement). */
+let aal: 'aal1' | 'aal2' = 'aal2';
+const getClaims = vi.fn(async () => ({ data: { claims: { aal } }, error: null }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { getUser },
+    auth: { getUser, getClaims },
     from(table: string) {
       const builder = {
         select: () => builder,
@@ -93,6 +96,7 @@ beforeEach(() => {
   readTenantSlug.mockReturnValue({ slug: 'resto', trusted: true });
   getTenant.mockResolvedValue({ id: 'tenant-1' });
   getUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+  aal = 'aal2';
 });
 
 describe('requireAdminPermission', () => {
@@ -189,6 +193,15 @@ describe('requireAdminPermission', () => {
 
     expect(ctx.postes).toEqual(['owner']);
     expect(ctx.levels).toEqual(getEffectiveLevels({ postes: ['owner'] }));
+  });
+
+  it('temoin F3 : le meme super admin non membre en session aal1 est refuse', async () => {
+    aal = 'aal1';
+    reponses.admin_users = [{ data: null }, { data: { id: 'sa-1' } }];
+
+    await expect(requireAdminPermission('resto', 'reports.money')).rejects.toBeInstanceOf(
+      RedirectUnauthorized,
+    );
   });
 
   it('ignore un membre suspendu et retombe sur la verification super admin', async () => {

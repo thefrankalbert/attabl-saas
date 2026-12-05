@@ -78,13 +78,15 @@ export default async function UsersPage({
 
   // Exclude soft-deleted memberships and platform super-admin rows: the owner
   // manages only their own active staff, never a god-mode operator account that
-  // happens to be anchored to this tenant.
+  // happens to be anchored to this tenant. A row without any poste is a
+  // platform row too, live or REVOKED (flag false): never listed (audit PR #570 M2).
   const { data: users, count } = await supabase
     .from('admin_users')
     .select('*', { count: 'exact' })
     .eq('tenant_id', tenant.id)
     .is('deleted_at', null)
     .not('is_super_admin', 'is', true)
+    .neq('postes', '{}')
     .order('created_at', { ascending: false })
     .range(from, to);
 

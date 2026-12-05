@@ -91,6 +91,11 @@ interface TargetRow {
  * reglages du restaurant, reglage par personne). `canActOnMember` compare ces
  * droits a ceux de l'acteur. ECHEC FERME: si les reglages du restaurant ne se
  * lisent pas, l'action est refusee (`null`).
+ *
+ * Une ligne SANS poste n'est jamais un membre d'equipe : c'est une ligne de
+ * plateforme, vivante ou revoquee. Refusee (`null`) pour les quatre actions
+ * (modifier, supprimer, mot de passe, e-mail), avant comme apres MIG5 : sinon
+ * une equipe pourrait reactiver un operateur revoque (audit PR #570 M2).
  */
 async function loadTeamTarget(
   adminClient: ReturnType<typeof createAdminClient>,
@@ -102,6 +107,7 @@ async function loadTeamTarget(
     postes: toPostes(row.postes),
     permission_overrides: toPermissionMap(row.permission_overrides),
   };
+  if (member.postes.length === 0) return null;
   const { overrides, failed } = await loadPosteOverrides(adminClient, tenantId, member.postes);
   if (failed) return null;
   return { id, postes: member.postes, levels: getEffectiveLevels(member, overrides) };
@@ -347,7 +353,8 @@ export async function actionUpdateAdminUser(
 
   // Only send keys that were provided. permission_overrides: un objet pose le
   // reglage, null l'efface (le membre retombe sur ses postes), undefined n'y
-  // touche pas. `role` n'est jamais ecrit: la base le projette depuis `postes`.
+  // touche pas. `role` n'est jamais ecrit (projete depuis `postes` jusqu'a MIG5,
+  // qui retire la colonne).
   const updatePayload: UpdateAdminUserInput = {
     postes: parsed.data.postes,
     full_name: parsed.data.full_name,

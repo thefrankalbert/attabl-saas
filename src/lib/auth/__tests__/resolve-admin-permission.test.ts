@@ -10,9 +10,18 @@ type Reply = { data: unknown; error: unknown };
  * 2e appel = recherche super admin). `poste_permissions`: select().eq().in()
  * rend un TABLEAU de lignes.
  */
-function client(admin: Reply[], poste: Reply = { data: [], error: null }): SupabaseClient {
+function client(
+  admin: Reply[],
+  poste: Reply = { data: [], error: null },
+  aal: 'aal1' | 'aal2' | null = 'aal2',
+): SupabaseClient {
   const queue = [...admin];
   return {
+    // Niveau de la session (revendication `aal` verifiee par getClaims).
+    auth: {
+      getClaims: async () =>
+        aal ? { data: { claims: { aal } }, error: null } : { data: null, error: { message: 'x' } },
+    },
     from: (table: string) => {
       if (table === 'poste_permissions') {
         const c: Record<string, unknown> = {};
@@ -133,6 +142,53 @@ describe('resolveAdminPermission - super administrateur', () => {
       'team.manage',
     );
     expect(r).toMatchObject({ allowed: true, postes: ['owner'], adminUserId: 'au-super' });
+  });
+
+  // Audit PR #570 F3 : comme is_super_admin() de la base, aal2 obligatoire.
+  it.each([
+    ['aal1', 'aal1' as const],
+    ['niveau illisible', null],
+  ])('ligne de membre drapeau, session %s: droits de ses postes seulement', async (_n, aal) => {
+    const r = await resolveAdminPermission(
+      client([member({ postes: ['waiter'], is_super_admin: true })], undefined, aal),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, postes: ['waiter'] });
+  });
+
+  it('non membre super admin vivant en session aal1: refuse', async () => {
+    const r = await resolveAdminPermission(
+      client(
+        [
+          { data: null, error: null },
+          { data: { id: 'au-super' }, error: null },
+        ],
+        undefined,
+        'aal1',
+      ),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, postes: null, adminUserId: null });
+  });
+
+  it('client de service sans session: le niveau vient de options.authClient', async () => {
+    const service = client(
+      [
+        { data: null, error: null },
+        { data: { id: 'au-super' }, error: null },
+      ],
+      undefined,
+      null,
+    );
+    const session = client([], undefined, 'aal2');
+    const r = await resolveAdminPermission(service, 'u1', 't1', 'team.manage', {
+      authClient: session,
+    });
+    expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
   });
 
   it('non membre et pas super admin: refuse, sans poste', async () => {

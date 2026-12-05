@@ -398,6 +398,23 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
     expect(s.deleteUser).not.toHaveBeenCalled();
   });
 
+  it('a REVOKED operator (flag removed) is an ordinary account: deleted', async () => {
+    // Temoin inverse du cas precedent (audit PR #570, regressions M2) : ligne de
+    // plateforme revoquee, drapeau faux, `role` encore 'super_admin' avant MIG5.
+    seed.admin_users.push(
+      member('m-8', STAFF, 't-b', 'manager', {
+        postes: [],
+        role: 'super_admin',
+        is_super_admin: false,
+        is_active: false,
+        deleted_at: '2026-11-11T00:00:00.000Z',
+      }),
+    );
+    const s = setup(seed);
+    await del(s);
+    expect(s.deleteUser).toHaveBeenCalledWith(STAFF, true);
+  });
+
   it('is idempotent: a retry after a failed auth deletion finishes the job', async () => {
     const first = setup(seed, { authError: true });
     await expectServiceError(del(first), 'INTERNAL');

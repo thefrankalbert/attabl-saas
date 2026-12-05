@@ -247,6 +247,25 @@ describe('un gerant n agit pas sur un autre gerant', () => {
   });
 });
 
+describe('une ligne sans poste (plateforme, vivante ou revoquee) n est jamais une cible', () => {
+  // Audit PR #570 M2 : sans ce refus, un proprietaire reactivait une ligne de
+  // plateforme revoquee (`canActOnMember` passe : la cible n'a aucun droit).
+  const reactiver: (typeof gestes)[number] = [
+    'reactiver',
+    (id) => actionUpdateAdminUser(TENANT, id, { is_active: true }),
+  ];
+  it.each([...gestes, reactiver])(
+    'proprietaire: refuse de %s une ligne sans poste',
+    async (_nom, geste) => {
+      actor(['owner'], 'owner-row');
+      target([]);
+      const res = await geste(TARGET_ROW_ID);
+      expect(res.error).toBe('permissionDenied');
+      nothingWritten();
+    },
+  );
+});
+
 describe('temoin: les memes gestes sur un serveur passent', () => {
   it.each(gestes)('gerant: peut %s un serveur', async (_nom, geste) => {
     actor(['manager'], 'manager-row');

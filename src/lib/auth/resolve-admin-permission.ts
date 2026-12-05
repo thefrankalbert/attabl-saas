@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { currentAssuranceLevel } from '@/lib/auth/mfa-assurance';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import {
   getEffectiveLevels,
@@ -41,8 +42,10 @@ import type { Poste } from '@/types/permission.types';
  *   1. membre VIVANT du tenant (`is_active`, pas de `deleted_at`) -> ses postes
  *      et son reglage par personne (`permission_overrides`) ;
  *   2. sinon super-admin plateforme VIVANT -> acces de proprietaire partout.
- *      Il est reconnu par le drapeau `is_super_admin`, comme la fonction
- *      `is_super_admin()` de la base ;
+ *      Il est reconnu par le drapeau `is_super_admin` ET une session aal2,
+ *      comme la fonction `is_super_admin()` de la base (audit PR #570 F3 :
+ *      sans facteur, aucun droit de plateforme). Sans aal2, une ligne de
+ *      plateforme qui porte aussi des postes garde les droits de ses postes ;
  *   3. sinon refuse.
  *
  * Puis la resolution de `permissionLevel` : proprietaire, reglage par personne,
@@ -118,12 +121,31 @@ export async function resolveLiveMember(
   };
 }
 
+/**
+ * Session renforcee (aal2, revendication verifiee) du client qui porte la
+ * session de l'utilisateur. `null` ou aal1 : pas de droit de plateforme.
+ */
+async function platformSessionIsStrong(authClient: Pick<SupabaseClient, 'auth'>): Promise<boolean> {
+  return (await currentAssuranceLevel(authClient)) === 'aal2';
+}
+
+export interface ResolveAdminPermissionOptions {
+  /**
+   * Client qui porte la SESSION de l'utilisateur, pour lire son niveau aal.
+   * A passer quand `supabase` est le client de service (sans session) : sans
+   * lui, le passe-droit de plateforme est refuse (echec ferme).
+   */
+  authClient?: Pick<SupabaseClient, 'auth'>;
+}
+
 export async function resolveAdminPermission(
   supabase: SupabaseClient,
   userId: string,
   tenantId: string,
   requirement: PermissionRequirement,
+  options: ResolveAdminPermissionOptions = {},
 ): Promise<AdminPermissionResolution> {
+  const authClient = options.authClient ?? supabase;
   const member = await resolveLiveMember(supabase, userId, tenantId);
 
   if (!member) {
@@ -138,12 +160,12 @@ export async function resolveAdminPermission(
       .limit(1)
       .maybeSingle();
 
-    return superAdmin
+    return superAdmin && (await platformSessionIsStrong(authClient))
       ? { allowed: true, postes: OWNER_POSTES, levels: OWNER_LEVELS, adminUserId: superAdmin.id }
       : { allowed: false, postes: null, levels: NO_LEVELS, adminUserId: null };
   }
 
-  if (member.isPlatformRow) {
+  if (member.isPlatformRow && (await platformSessionIsStrong(authClient))) {
     return {
       allowed: true,
       postes: OWNER_POSTES,
