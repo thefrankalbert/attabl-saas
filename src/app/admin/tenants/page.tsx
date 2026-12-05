@@ -41,14 +41,12 @@ export default async function TenantsPage() {
   // helper ne couvre pas.
   const { data: adminUsers } = await supabase
     .from('admin_users')
-    .select('is_super_admin, role, postes, full_name, tenant_id, tenants(slug, created_at)')
+    .select('is_super_admin, postes, full_name, tenant_id, tenants(slug, created_at)')
     .eq('user_id', user.id)
     .eq('is_active', true)
     .is('deleted_at', null);
 
-  const isSuperAdmin = (adminUsers || []).some(
-    (au) => au.is_super_admin === true || au.role === 'super_admin',
-  );
+  const isSuperAdmin = (adminUsers || []).some((au) => au.is_super_admin === true);
 
   const isOwner = (adminUsers || []).some((au) => toPostes(au.postes).includes('owner'));
 

@@ -43,7 +43,7 @@ function exigerUneLigne(res) {
 
 async function lireLigne(pg, email, slug) {
   const res = await pg.query(
-    `SELECT au.id, au.user_id, au.email, au.role, au.postes, au.is_super_admin,
+    `SELECT au.id, au.user_id, au.email, au.postes, au.is_super_admin,
             au.is_active, au.deleted_at, t.slug AS tenant_slug
        FROM admin_users au JOIN tenants t ON t.id = au.tenant_id
       WHERE au.email = $1 AND t.slug = $2`,
@@ -57,8 +57,8 @@ async function lireLigne(pg, email, slug) {
   return res.rows[0];
 }
 
-/** Ligne de plateforme pure : aucun poste de restaurant. */
-const estLignePlateforme = (ligne) => ligne.role === 'super_admin';
+/** Ligne de plateforme pure : aucun poste de restaurant (vivante ou revoquee). */
+const estLignePlateforme = (ligne) => (ligne.postes || []).length === 0;
 
 /**
  * Revocation. Ligne de plateforme : le drapeau tombe et la ligne est

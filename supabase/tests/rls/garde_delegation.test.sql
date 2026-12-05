@@ -40,21 +40,21 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('d5555555-5555-5555-5555-555555555555', 'tenant-delegation', 'Tenant Delegation', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   -- Chef a qui le proprietaire a accorde inventory.edit, par surcharge de ROLE.
   (gen_random_uuid(), 'd5555555-5555-5555-5555-555555555555',
-   'd1111111-1111-1111-1111-111111111111', 'chef-delegue@test.local', 'chef', true, null),
+   'd1111111-1111-1111-1111-111111111111', 'chef-delegue@test.local', array['chef'], true, null),
   -- Chef sans aucune delegation: temoin de non-elargissement.
   (gen_random_uuid(), 'd5555555-5555-5555-5555-555555555555',
-   'd2222222-2222-2222-2222-222222222222', 'chef-simple@test.local', 'chef', true, null),
+   'd2222222-2222-2222-2222-222222222222', 'chef-simple@test.local', array['chef'], true, null),
   -- Serveur a qui le proprietaire a accorde menu.edit INDIVIDUELLEMENT.
   (gen_random_uuid(), 'd5555555-5555-5555-5555-555555555555',
-   'd3333333-3333-3333-3333-333333333333', 'serveur-simple@test.local', 'waiter', true,
+   'd3333333-3333-3333-3333-333333333333', 'serveur-simple@test.local', array['waiter'], true,
    '{"menu.edit": true, "menu.price": true}'::jsonb),
   -- Gerant a qui le proprietaire a RETIRE inventory.edit.
   (gen_random_uuid(), 'd5555555-5555-5555-5555-555555555555',
-   'd4444444-4444-4444-4444-444444444444', 'gerant-prive@test.local', 'manager', true, null);
+   'd4444444-4444-4444-4444-444444444444', 'gerant-prive@test.local', array['manager'], true, null);
 
 -- Reglages de POSTE pour ce tenant, tels que /api/permissions les ecrit.
 -- NOTE: la surcharge porte sur le ROLE, donc elle s applique aux DEUX chefs.

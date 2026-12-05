@@ -41,8 +41,8 @@ import type { Poste } from '@/types/permission.types';
  *   1. membre VIVANT du tenant (`is_active`, pas de `deleted_at`) -> ses postes
  *      et son reglage par personne (`permission_overrides`) ;
  *   2. sinon super-admin plateforme VIVANT -> acces de proprietaire partout.
- *      Il est reconnu par `is_super_admin` OU par `role = 'super_admin'`, comme
- *      la fonction `is_super_admin()` de la base ;
+ *      Il est reconnu par le drapeau `is_super_admin`, comme la fonction
+ *      `is_super_admin()` de la base ;
  *   3. sinon refuse.
  *
  * Puis la resolution de `permissionLevel` : proprietaire, reglage par personne,
@@ -76,7 +76,7 @@ export interface LiveMember {
   postes: Poste[];
   isOwner: boolean;
   levels: PermissionLevels;
-  /** Ligne de plateforme (`is_super_admin` ou `role = 'super_admin'`). */
+  /** Ligne de plateforme (drapeau `is_super_admin`). */
   isPlatformRow: boolean;
 }
 
@@ -95,7 +95,7 @@ export async function resolveLiveMember(
   // ou supprime en douceur (deleted_at) doit etre refuse.
   const { data: adminData } = await supabase
     .from('admin_users')
-    .select('id, postes, permission_overrides, is_super_admin, role')
+    .select('id, postes, permission_overrides, is_super_admin')
     .eq('user_id', userId)
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
@@ -114,8 +114,7 @@ export async function resolveLiveMember(
     postes,
     isOwner: postes.includes('owner'),
     levels,
-    // Transition: `role` ne sert plus qu'a reconnaitre la ligne de plateforme.
-    isPlatformRow: adminData.is_super_admin === true || adminData.role === 'super_admin',
+    isPlatformRow: adminData.is_super_admin === true,
   };
 }
 
@@ -133,7 +132,7 @@ export async function resolveAdminPermission(
       .from('admin_users')
       .select('id')
       .eq('user_id', userId)
-      .or('is_super_admin.eq.true,role.eq.super_admin')
+      .eq('is_super_admin', true)
       .eq('is_active', true)
       .is('deleted_at', null)
       .limit(1)

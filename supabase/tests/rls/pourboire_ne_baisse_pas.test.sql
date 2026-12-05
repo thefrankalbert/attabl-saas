@@ -24,11 +24,11 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('c7a00000-0000-4000-8000-00000000000a', 'pourboire-a', 'Pourboire A', true, 'pro', 'active');
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('c7a00000-0000-4000-8000-00000000000a', 'c7111111-1111-4111-8111-111111111111',
-        'caissier-pourboire@test.local', 'cashier', true),
+        'caissier-pourboire@test.local', array['cashier'], true),
        ('c7a00000-0000-4000-8000-00000000000a', 'c7222222-2222-4222-8222-222222222222',
-        'gerant-pourboire@test.local', 'manager', true);
+        'gerant-pourboire@test.local', array['manager'], true);
 
 -- Toutes: total 1000, pourboire du client 500 (du 1500), a encaisser.
 insert into public.orders (id, tenant_id, service_type, order_number, subtotal, total, tip_amount,

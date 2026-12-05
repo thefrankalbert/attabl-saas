@@ -28,11 +28,11 @@ interface ValidateResponse {
 }
 
 /**
- * Jeton de la page (lot 4, constat M1) : d'abord le FRAGMENT `#t=` (jamais
- * envoye a un serveur), efface aussitot de la barre d'adresse ; sinon `?token=`
- * des e-mails partis avant le lot 4 (lecture retiree en PR C).
+ * Jeton de la page (lot 4, constat M1) : le FRAGMENT `#t=` (jamais envoye a un
+ * serveur), efface aussitot de la barre d'adresse. Le repli `?token=` des
+ * e-mails d'avant le lot 4 est retire (PR C) : ces liens ont expire.
  */
-function takeTokenFromLocation(searchParams: URLSearchParams): string | null {
+function takeTokenFromLocation(): string | null {
   const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('t');
   if (fromHash) {
     window.history.replaceState(
@@ -42,7 +42,7 @@ function takeTokenFromLocation(searchParams: URLSearchParams): string | null {
     );
     return fromHash;
   }
-  return searchParams.get('token');
+  return null;
 }
 
 // --- Aiguillage : invitation par e-mail ou par lien WhatsApp ---
@@ -61,7 +61,7 @@ function AcceptInviteRouter() {
   // refreshing the page can never exhaust the acceptance retry budget.
   useEffect(() => {
     let cancelled = false;
-    if (tokenRef.current === undefined) tokenRef.current = takeTokenFromLocation(searchParams);
+    if (tokenRef.current === undefined) tokenRef.current = takeTokenFromLocation();
     const token = tokenRef.current;
     // Retour de Google : pas de jeton, l'invitation est relue par le cookie signe.
     const fromGoogle = searchParams.get('suite') === 'google';

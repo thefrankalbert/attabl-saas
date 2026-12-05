@@ -25,12 +25,12 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('33333333-3333-3333-3333-333333333333', 'tenant-test-db03', 'Tenant Test DB-03', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), '33333333-3333-3333-3333-333333333333',
-   '11111111-1111-1111-1111-111111111111', 'actif@test.local', 'owner', true),
+   '11111111-1111-1111-1111-111111111111', 'actif@test.local', array['owner'], true),
   (gen_random_uuid(), '33333333-3333-3333-3333-333333333333',
-   '22222222-2222-2222-2222-222222222222', 'desactive@test.local', 'waiter', false);
+   '22222222-2222-2222-2222-222222222222', 'desactive@test.local', array['waiter'], false);
 
 -- ------------------------------------------------ membre ACTIF (non-regression)
 set local role authenticated;

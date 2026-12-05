@@ -146,7 +146,7 @@ beforeAll(async () => {
     if (userId) {
       const { data: admin } = await db
         .from('admin_users')
-        .insert({ tenant_id: tenantId, user_id: userId, email, role: 'owner', is_active: true })
+        .insert({ tenant_id: tenantId, user_id: userId, email, postes: ['owner'], is_active: true })
         .select('id')
         .single();
       adminId = admin?.id ?? null;
@@ -371,9 +371,13 @@ describe('order_notes append-only + RLS isolation (real Postgres)', () => {
       const userId = signUp.data.user?.id;
       if (!signUp.data.session) await member.auth.signInWithPassword({ email, password });
       if (!userId) return;
-      await db
-        .from('admin_users')
-        .insert({ tenant_id: tenantId, user_id: userId, email, role: 'manager', is_active: true });
+      await db.from('admin_users').insert({
+        tenant_id: tenantId,
+        user_id: userId,
+        email,
+        postes: ['manager'],
+        is_active: true,
+      });
 
       // Insert + select succeed within the tenant.
       const ins = await member

@@ -37,7 +37,6 @@ const mockSendEmailChangeEmail = vi.fn();
 
 type MembershipRow = {
   tenant_id: string | null;
-  role: string | null;
   is_super_admin: boolean | null;
   /** Retire par la plateforme (super-admin): la ligne n'ouvre plus aucun acces. */
   deleted_at?: string | null;
@@ -48,8 +47,6 @@ type TargetRow = {
   email: string;
   postes: string[];
   permission_overrides?: Record<string, boolean> | null;
-  /** Ancien role (transition): seul `admin` compte encore, pour le siege. */
-  role?: string | null;
   full_name?: string | null;
   /**
    * Retire par la plateforme. Le mock de lecture ci-dessous se comporte comme
@@ -297,8 +294,8 @@ describe('prise de controle de compte via les actions admin', () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'equipier@resto-a.test', postes: ['manager'] };
       membershipRows = [
-        { tenant_id: TENANT_A, role: 'manager', is_super_admin: false },
-        { tenant_id: TENANT_B, role: 'owner', is_super_admin: false },
+        { tenant_id: TENANT_A, is_super_admin: false },
+        { tenant_id: TENANT_B, is_super_admin: false },
       ];
 
       const res = await actionResetUserPassword(TENANT_A, 'target-admin-row');
@@ -333,7 +330,7 @@ describe('prise de controle de compte via les actions admin', () => {
       actorIsOwnerOfTenantA();
       // Miroir reecrit par l'attaquant vers une adresse qu'il controle.
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'pirate@attaquant.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
       getUserById.mockResolvedValue({
         data: { user: { id: VICTIM_AUTH_ID, email: 'titulaire@resto-a.test' } },
         error: null,
@@ -367,7 +364,7 @@ describe('prise de controle de compte via les actions admin', () => {
         Object.assign(new Error('non authentifie'), { status: 401 }),
       );
       targetRow = { user_id: 'local-auth-id', email: 'equipier@resto-a.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
 
       const res = await actionResetUserPassword(TENANT_A, 'target-admin-row');
 
@@ -380,7 +377,7 @@ describe('prise de controle de compte via les actions admin', () => {
     it('borne le debit par IP avant toute authentification', async () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: 'local-auth-id', email: 'equipier@resto-a.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
       resetLinkIpLimiterCheck.mockResolvedValue({ success: false });
 
       const res = await actionResetUserPassword(TENANT_A, 'target-admin-row');
@@ -401,10 +398,9 @@ describe('prise de controle de compte via les actions admin', () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'equipier@resto-a.test', postes: ['manager'] };
       membershipRows = [
-        { tenant_id: TENANT_A, role: 'manager', is_super_admin: false, deleted_at: null },
+        { tenant_id: TENANT_A, is_super_admin: false, deleted_at: null },
         {
           tenant_id: TENANT_B,
-          role: 'owner',
           is_super_admin: false,
           deleted_at: '2026-11-04T10:00:00.000Z',
         },
@@ -431,7 +427,6 @@ describe('prise de controle de compte via les actions admin', () => {
       membershipRows = [
         {
           tenant_id: TENANT_A,
-          role: 'manager',
           is_super_admin: true,
           deleted_at: '2026-11-04T10:00:00.000Z',
         },
@@ -450,7 +445,7 @@ describe('prise de controle de compte via les actions admin', () => {
     it('borne le debit sur le compte cible et refuse au-dela du quota', async () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: 'local-auth-id', email: 'equipier@resto-a.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
       getUserById.mockResolvedValue({
         data: { user: { id: 'local-auth-id', email: 'equipier@resto-a.test' } },
         error: null,
@@ -477,7 +472,7 @@ describe('prise de controle de compte via les actions admin', () => {
     it('refuse quand le compte cible est un compte plateforme (super_admin)', async () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'platform@attabl.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: true }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: true }];
 
       const res = await actionResetUserPassword(TENANT_A, 'target-admin-row');
 
@@ -500,7 +495,7 @@ describe('prise de controle de compte via les actions admin', () => {
     it("ne fixe jamais le mot de passe d'autrui: envoie un lien de reinitialisation au titulaire", async () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: 'local-auth-id', email: 'equipier@resto-a.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
       getUserById.mockResolvedValue({
         data: { user: { id: 'local-auth-id', email: 'equipier@resto-a.test' } },
         error: null,
@@ -530,8 +525,8 @@ describe('prise de controle de compte via les actions admin', () => {
         postes: ['manager'],
       };
       membershipRows = [
-        { tenant_id: TENANT_A, role: 'manager', is_super_admin: false },
-        { tenant_id: TENANT_B, role: 'owner', is_super_admin: false },
+        { tenant_id: TENANT_A, is_super_admin: false },
+        { tenant_id: TENANT_B, is_super_admin: false },
       ];
 
       const res = await actionUpdateUserEmail(
@@ -548,7 +543,7 @@ describe('prise de controle de compte via les actions admin', () => {
     it("refuse de changer l'email d'un compte plateforme (super_admin)", async () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'platform@attabl.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'super_admin', is_super_admin: null }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: true }];
 
       const res = await actionUpdateUserEmail(
         TENANT_A,
@@ -576,10 +571,9 @@ describe('prise de controle de compte via les actions admin', () => {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: VICTIM_AUTH_ID, email: 'equipier@resto-a.test', postes: ['manager'] };
       membershipRows = [
-        { tenant_id: TENANT_A, role: 'manager', is_super_admin: false, deleted_at: null },
+        { tenant_id: TENANT_A, is_super_admin: false, deleted_at: null },
         {
           tenant_id: TENANT_B,
-          role: 'owner',
           is_super_admin: false,
           deleted_at: '2026-11-04T10:00:00.000Z',
         },
@@ -610,7 +604,6 @@ describe('prise de controle de compte via les actions admin', () => {
       membershipRows = [
         {
           tenant_id: TENANT_A,
-          role: 'manager',
           is_super_admin: false,
           deleted_at: '2026-11-04T10:00:00.000Z',
         },
@@ -632,7 +625,7 @@ describe('prise de controle de compte via les actions admin', () => {
     function liveTarget() {
       actorIsOwnerOfTenantA();
       targetRow = { user_id: 'local-auth-id', email: 'equipier@resto-a.test', postes: ['manager'] };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
     }
 
     it('A-09: envoie un lien signe a l adresse ACTUELLE, sans rien ecrire sur l identite ni le miroir', async () => {
@@ -734,7 +727,7 @@ describe('prise de controle de compte via les actions admin', () => {
         full_name: 'Operateur',
         postes: ['manager'],
       };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: true }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: true }];
 
       const res = await actionDeleteAdminUser(TENANT_A, 'target-admin-row');
 
@@ -766,7 +759,7 @@ describe('prise de controle de compte via les actions admin', () => {
         full_name: 'Equipier',
         postes: ['manager'],
       };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
 
       const res = await actionDeleteAdminUser(TENANT_A, 'target-admin-row');
 
@@ -786,8 +779,8 @@ describe('prise de controle de compte via les actions admin', () => {
         postes: ['manager'],
       };
       membershipRows = [
-        { tenant_id: TENANT_A, role: 'manager', is_super_admin: false },
-        { tenant_id: TENANT_B, role: 'manager', is_super_admin: false },
+        { tenant_id: TENANT_A, is_super_admin: false },
+        { tenant_id: TENANT_B, is_super_admin: false },
       ];
 
       const res = await actionDeleteAdminUser(TENANT_A, 'target-admin-row');
@@ -871,31 +864,6 @@ describe('prise de controle de compte via les actions admin', () => {
       const res = await actionUpdateAdminUser(TENANT_A, 'target-admin-row', { is_active: true });
 
       expect(res.error).toBe('Limite atteinte');
-      expect(adminUsersUpdate).not.toHaveBeenCalled();
-    });
-
-    // `manager` occupe un siege du personnel (MANAGER_SEAT = 'staff'). Seul
-    // l'ancien administrateur (colonne `role = 'admin'`, transition) tient un
-    // siege d'administrateur: changer ses postes le fait passer au quota du
-    // personnel, que l'action doit verifier avant d'ecrire.
-    it('refuse de changer les postes d un ancien administrateur quand la place du personnel est prise', async () => {
-      actorIsOwnerOfTenantA();
-      targetRow = {
-        user_id: 'local-auth-id',
-        email: 'ancien-admin@resto-a.test',
-        postes: ['manager'],
-        role: 'admin',
-        deleted_at: null,
-        is_active: true,
-      };
-      const { ServiceError } = await import('@/services/errors');
-      canAddStaff.mockRejectedValue(new ServiceError('Limite du personnel', 'VALIDATION'));
-
-      const res = await actionUpdateAdminUser(TENANT_A, 'target-admin-row', {
-        postes: ['cashier'],
-      });
-
-      expect(res.error).toBe('Limite du personnel');
       expect(adminUsersUpdate).not.toHaveBeenCalled();
     });
 
@@ -994,7 +962,7 @@ describe('prise de controle de compte via les actions admin', () => {
         deleted_at: null,
         is_active: true,
       };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
     }
 
     // A-03 (audit du 2026-11-12): la creation directe d'un compte confirme, avec
@@ -1069,7 +1037,7 @@ describe('prise de controle de compte via les actions admin', () => {
         deleted_at: null,
         is_active: true,
       };
-      membershipRows = [{ tenant_id: TENANT_A, role: 'manager', is_super_admin: false }];
+      membershipRows = [{ tenant_id: TENANT_A, is_super_admin: false }];
       const res = await actionUpdateAdminUser(TENANT_A, 'target-admin-row', {
         postes: ['cashier'],
       });

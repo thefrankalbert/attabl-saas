@@ -27,13 +27,13 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('c8a00000-0000-4000-8000-00000000000a', 'creation-a', 'Creation A', true, 'pro', 'active');
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('c8a00000-0000-4000-8000-00000000000a', 'c8111111-1111-4111-8111-111111111111',
-        'caissier-creation@test.local', 'cashier', true),
+        'caissier-creation@test.local', array['cashier'], true),
        ('c8a00000-0000-4000-8000-00000000000a', 'c8222222-2222-4222-8222-222222222222',
-        'gerant-creation@test.local', 'manager', true),
+        'gerant-creation@test.local', array['manager'], true),
        ('c8a00000-0000-4000-8000-00000000000a', 'c8333333-3333-4333-8333-333333333333',
-        'proprio-creation@test.local', 'owner', true);
+        'proprio-creation@test.local', array['owner'], true);
 
 insert into public.categories (id, tenant_id, name)
 values ('c8e00000-0000-4000-8000-000000000001', 'c8a00000-0000-4000-8000-00000000000a', 'Plats');

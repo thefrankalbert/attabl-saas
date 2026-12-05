@@ -7,7 +7,6 @@ vi.mock('@/lib/logger', () => ({
 
 type Row = {
   tenant_id: string | null;
-  role: string | null;
   is_super_admin: boolean | null;
   deleted_at?: string | null;
 };
@@ -27,8 +26,8 @@ function clientReturning(rows: Row[] | null, error?: { message: string }) {
 describe('checkTargetAccountScope', () => {
   it('autorise quand toutes les appartenances vivent dans le tenant', async () => {
     const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: false },
-      { tenant_id: 'tenant-a', role: 'waiter', is_super_admin: null },
+      { tenant_id: 'tenant-a', is_super_admin: false },
+      { tenant_id: 'tenant-a', is_super_admin: null },
     ]);
 
     await expect(checkTargetAccountScope(client, 'user-1', 'tenant-a')).resolves.toEqual({
@@ -38,8 +37,8 @@ describe('checkTargetAccountScope', () => {
 
   it('refuse quand une appartenance vit dans un autre tenant', async () => {
     const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: false },
-      { tenant_id: 'tenant-b', role: 'owner', is_super_admin: false },
+      { tenant_id: 'tenant-a', is_super_admin: false },
+      { tenant_id: 'tenant-b', is_super_admin: false },
     ]);
 
     await expect(checkTargetAccountScope(client, 'user-1', 'tenant-a')).resolves.toEqual({
@@ -49,9 +48,7 @@ describe('checkTargetAccountScope', () => {
   });
 
   it('refuse un compte plateforme marque is_super_admin', async () => {
-    const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: true },
-    ]);
+    const { client } = clientReturning([{ tenant_id: 'tenant-a', is_super_admin: true }]);
 
     await expect(checkTargetAccountScope(client, 'user-1', 'tenant-a')).resolves.toEqual({
       allowed: false,
@@ -59,10 +56,8 @@ describe('checkTargetAccountScope', () => {
     });
   });
 
-  it("refuse un compte plateforme porte par le role 'super_admin'", async () => {
-    const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'super_admin', is_super_admin: null },
-    ]);
+  it('refuse un compte plateforme porte par le drapeau', async () => {
+    const { client } = clientReturning([{ tenant_id: 'tenant-a', is_super_admin: true }]);
 
     await expect(checkTargetAccountScope(client, 'user-1', 'tenant-a')).resolves.toEqual({
       allowed: false,
@@ -95,10 +90,10 @@ describe('checkTargetAccountScope', () => {
   // l'envoi d'un lien de reinitialisation le justifiait.
   it('par defaut, une appartenance etrangere retiree par la plateforme compte toujours', async () => {
     const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: false, deleted_at: null },
+      { tenant_id: 'tenant-a', is_super_admin: false, deleted_at: null },
       {
         tenant_id: 'tenant-b',
-        role: 'owner',
+
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -117,10 +112,10 @@ describe('checkTargetAccountScope', () => {
   // reinitialisation (cf. le cas precedent).
   it('ignore une appartenance etrangere retiree par la plateforme quand l appelant le demande', async () => {
     const { client } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: false, deleted_at: null },
+      { tenant_id: 'tenant-a', is_super_admin: false, deleted_at: null },
       {
         tenant_id: 'tenant-b',
-        role: 'owner',
+
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -139,7 +134,7 @@ describe('checkTargetAccountScope', () => {
     const { client } = clientReturning([
       {
         tenant_id: 'tenant-a',
-        role: 'manager',
+
         is_super_admin: true,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -155,7 +150,7 @@ describe('checkTargetAccountScope', () => {
     const { client } = clientReturning([
       {
         tenant_id: 'tenant-a',
-        role: 'manager',
+
         is_super_admin: false,
         deleted_at: '2026-11-04T10:00:00.000Z',
       },
@@ -173,12 +168,12 @@ describe('checkTargetAccountScope', () => {
 
   it('interroge admin_users par user_id, sans filtre tenant (c est le but du garde)', async () => {
     const { client, select, eq } = clientReturning([
-      { tenant_id: 'tenant-a', role: 'manager', is_super_admin: false },
+      { tenant_id: 'tenant-a', is_super_admin: false },
     ]);
 
     await checkTargetAccountScope(client, 'user-1', 'tenant-a');
 
-    expect(select).toHaveBeenCalledWith('tenant_id, role, is_super_admin, deleted_at');
+    expect(select).toHaveBeenCalledWith('tenant_id, is_super_admin, deleted_at');
     expect(eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(eq).toHaveBeenCalledTimes(1);
   });

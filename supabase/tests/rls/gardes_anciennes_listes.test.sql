@@ -49,7 +49,7 @@ insert into public.admin_users (id, tenant_id, user_id, email, postes, permissio
 
 insert into public.audit_log (tenant_id, action, entity_type)
 values ('ab000000-0000-4000-8000-000000000001', 'create', 'menu_item');
-insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
 values ('ab000000-0000-4000-8000-000000000001', 'invite-liste@test.local', '{waiter}',
         'ab000000-0000-4000-8000-000000000201', 'jeton-liste', now() + interval '1 day');
 

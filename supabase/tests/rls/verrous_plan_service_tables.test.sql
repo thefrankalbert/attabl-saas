@@ -26,9 +26,9 @@ insert into venues (id, tenant_id, slug, name, is_active) values
   ('b2000000-0000-4000-8000-000000000012', 'b2000000-0000-4000-8000-000000000002', 'vp', 'VP', false),
   ('b2000000-0000-4000-8000-000000000013', 'b2000000-0000-4000-8000-000000000003', 'vn', 'VN', false);
 
-insert into admin_users (id, tenant_id, user_id, email, role, is_active) values
-  ('b2000000-0000-4000-8000-000000000021', 'b2000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-0000000000a1', 'serveur-s@test.local', 'waiter', true),
-  ('b2000000-0000-4000-8000-000000000022', 'b2000000-0000-4000-8000-000000000002', 'b2000000-0000-4000-8000-0000000000a2', 'serveur-p@test.local', 'waiter', true);
+insert into admin_users (id, tenant_id, user_id, email, postes, is_active) values
+  ('b2000000-0000-4000-8000-000000000021', 'b2000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-0000000000a1', 'serveur-s@test.local', array['waiter'], true),
+  ('b2000000-0000-4000-8000-000000000022', 'b2000000-0000-4000-8000-000000000002', 'b2000000-0000-4000-8000-0000000000a2', 'serveur-p@test.local', array['waiter'], true);
 
 -- 1-3. Onboarding en cours: les tables de depart sont creees, quel que soit le plan.
 select lives_ok($$

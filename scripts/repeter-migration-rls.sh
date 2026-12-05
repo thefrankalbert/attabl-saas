@@ -86,9 +86,9 @@ insert into public.tenants (id, slug, name, is_active, currency, subscription_st
 insert into auth.users (id,email) values
  ('eeee1111-0000-0000-0000-00000000000a','membre@exemple.test'),
  ('eeee2222-0000-0000-0000-00000000000b','attaquant@exemple.test');
-insert into public.admin_users (id,user_id,tenant_id,email,role,is_active) values
- ('dddd1111-0000-0000-0000-00000000000a','eeee1111-0000-0000-0000-00000000000a','cccc1111-0000-0000-0000-00000000000a','membre@exemple.test','owner',true),
- ('dddd2222-0000-0000-0000-00000000000b','eeee2222-0000-0000-0000-00000000000b','cccc2222-0000-0000-0000-00000000000b','attaquant@exemple.test','owner',true);
+insert into public.admin_users (id,user_id,tenant_id,email,postes,is_active) values
+ ('dddd1111-0000-0000-0000-00000000000a','eeee1111-0000-0000-0000-00000000000a','cccc1111-0000-0000-0000-00000000000a','membre@exemple.test',array['owner'],true),
+ ('dddd2222-0000-0000-0000-00000000000b','eeee2222-0000-0000-0000-00000000000b','cccc2222-0000-0000-0000-00000000000b','attaquant@exemple.test',array['owner'],true);
 " >/dev/null
 
 

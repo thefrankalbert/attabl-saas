@@ -21,13 +21,13 @@ values ('c2000000-0000-4000-8000-00000000000a', 'lc-a', 'LC A', true, 'pro', 'ac
        ('c2000000-0000-4000-8000-00000000000b', 'lc-b', 'LC B', true, 'pro', 'active', 'XOF'),
        ('c2000000-0000-4000-8000-00000000000c', 'lc-c', 'LC C', true, 'pro', 'active', 'XOF');
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values ('c3000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-00000000000a',
-        'c1000000-0000-4000-8000-000000000001', 'caissier-lc@test.local', 'cashier', true),
+        'c1000000-0000-4000-8000-000000000001', 'caissier-lc@test.local', array['cashier'], true),
        ('c3000000-0000-4000-8000-000000000002', 'c2000000-0000-4000-8000-00000000000a',
-        'c1000000-0000-4000-8000-000000000002', 'chef-lc@test.local', 'chef', true),
+        'c1000000-0000-4000-8000-000000000002', 'chef-lc@test.local', array['chef'], true),
        ('c3000000-0000-4000-8000-000000000003', 'c2000000-0000-4000-8000-00000000000a',
-        'c1000000-0000-4000-8000-000000000003', 'proprio-lc@test.local', 'owner', true);
+        'c1000000-0000-4000-8000-000000000003', 'proprio-lc@test.local', array['owner'], true);
 
 insert into public.table_sessions (id, tenant_id, table_number)
 values ('c5000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-00000000000a', 'T1');

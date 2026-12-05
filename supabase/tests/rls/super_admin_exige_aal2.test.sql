@@ -28,11 +28,11 @@ values
   ('f7000000-0000-4000-8000-00000000000b', 'aal2-autre', 'Autre restaurant', true, 'business', 'active');
 
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  ('f7000000-0000-4000-8000-00000000000a', 'f7000000-0000-4000-8000-0000000000b1', 'sa-sans-facteur@test.local', 'owner', true, true),
-  ('f7000000-0000-4000-8000-00000000000c', 'f7000000-0000-4000-8000-0000000000b2', 'sa-avec-facteur@test.local', 'owner', true, true),
-  ('f7000000-0000-4000-8000-00000000000b', 'f7000000-0000-4000-8000-0000000000b3', 'autre-proprio@test.local', 'owner', true, false);
+  ('f7000000-0000-4000-8000-00000000000a', 'f7000000-0000-4000-8000-0000000000b1', 'sa-sans-facteur@test.local', array['owner'], true, true),
+  ('f7000000-0000-4000-8000-00000000000c', 'f7000000-0000-4000-8000-0000000000b2', 'sa-avec-facteur@test.local', array['owner'], true, true),
+  ('f7000000-0000-4000-8000-00000000000b', 'f7000000-0000-4000-8000-0000000000b3', 'autre-proprio@test.local', array['owner'], true, false);
 set local request.jwt.claim.role = '';
 
 -- Facteur verifie pour le second super administrateur seulement.

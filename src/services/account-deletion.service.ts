@@ -77,8 +77,6 @@ interface TenantRow {
 interface MembershipRow {
   id: string;
   tenant_id: string;
-  /** Transition: ne sert qu'a reconnaitre la ligne de plateforme. */
-  role: string;
   postes: unknown;
   is_active: boolean;
   is_super_admin: boolean | null;
@@ -112,8 +110,8 @@ function estIntrouvableChezStripe(err: unknown): boolean {
  * suppression de la ligne, n'est jamais efface. (`tenant_id` est NOT NULL avec
  * cle etrangere: la jointure de `lireAppartenances` ne perd aucune ligne.)
  */
-function isPlatformAccount(rows: { is_super_admin: boolean | null; role: string }[]): boolean {
-  return rows.some((r) => r.is_super_admin === true || r.role === 'super_admin');
+function isPlatformAccount(rows: { is_super_admin: boolean | null }[]): boolean {
+  return rows.some((r) => r.is_super_admin === true);
 }
 
 /** Codes rendus au client (action web et route mobile): aucun detail interne. */
@@ -149,7 +147,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
     const { data, error } = await admin
       .from('admin_users')
       .select(
-        'id, tenant_id, role, postes, is_active, is_super_admin, deleted_at, deleted_by, tenants!inner(deleted_at)',
+        'id, tenant_id, postes, is_active, is_super_admin, deleted_at, deleted_by, tenants!inner(deleted_at)',
       )
       .eq('user_id', userId);
     if (error) throw new ServiceError('Lecture du compte impossible', 'INTERNAL', error);

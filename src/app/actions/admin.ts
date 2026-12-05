@@ -317,7 +317,7 @@ export async function actionUpdateAdminUser(
   // service_role, qui ignore le RLS. Les deux couches sont necessaires.
   const { data: targetUser } = await adminClient
     .from('admin_users')
-    .select('postes, permission_overrides, role, is_active, user_id')
+    .select('postes, permission_overrides, is_active, user_id')
     .eq('id', userId)
     .eq('tenant_id', tenantId)
     .is('deleted_at', null)
@@ -331,9 +331,7 @@ export async function actionUpdateAdminUser(
   // Un siege est pris quand le membre redevient actif, ou passe du quota du
   // personnel a celui des administrateurs (ou l'inverse) en restant actif.
   // Sans cela, desactiver puis reactiver contournait la limite de la formule.
-  // `role` n'est lu ici que pour le siege de l'ancien administrateur
-  // (transition, voir `isAdminSeat`); il le perd des que ses postes changent.
-  const currentAdminSeat = isAdminSeat(target.postes, targetUser.role);
+  const currentAdminSeat = isAdminSeat(target.postes);
   const nextAdminSeat = parsed.data.postes ? isAdminSeat(parsed.data.postes) : currentAdminSeat;
   const nextActive = parsed.data.is_active ?? targetUser.is_active !== false;
   const takesNewSeat =

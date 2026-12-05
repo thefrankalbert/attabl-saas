@@ -44,13 +44,13 @@ values ('de000000-0000-4000-8000-00000000000a', 'dd000000-0000-4000-8000-0000000
 insert into public.tables (zone_id, tenant_id, table_number, display_name)
 values ('de000000-0000-4000-8000-00000000000a', 'da000000-0000-4000-8000-00000000000a', 'T9', 'T9');
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('da000000-0000-4000-8000-00000000000a', 'd1111111-1111-4111-8111-111111111111',
-        'caissier-b150@test.local', 'cashier', true),
+        'caissier-b150@test.local', array['cashier'], true),
        ('da000000-0000-4000-8000-00000000000a', 'd2222222-2222-4222-8222-222222222222',
-        'gerant-b150@test.local', 'manager', true),
+        'gerant-b150@test.local', array['manager'], true),
        ('da000000-0000-4000-8000-00000000000a', 'd3333333-3333-4333-8333-333333333333',
-        'serveur-b150@test.local', 'waiter', true);
+        'serveur-b150@test.local', array['waiter'], true);
 
 -- dc..01 a dc..14: 1000 de du chacune sauf mention.
 insert into public.orders (id, tenant_id, service_type, order_number, subtotal, total, tip_amount,

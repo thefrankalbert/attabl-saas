@@ -520,7 +520,7 @@ async function createUsers() {
       email: staff.email,
       full_name: staff.fullName,
       phone: staff.phone,
-      // `role` n'est pas ecrit : la base le projette depuis `postes`.
+      // seuls les `postes` sont ecrits (la colonne `role` est retiree).
       postes: [staff.poste],
       is_active: true,
       is_super_admin: staff.isSuperAdmin,
