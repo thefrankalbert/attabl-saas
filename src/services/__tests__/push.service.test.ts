@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { createPushService } from '../push.service';
+import { logger } from '@/lib/logger';
 
 const envoyer = vi.hoisted(() => vi.fn());
 const poserCles = vi.hoisted(() => vi.fn());
@@ -31,17 +32,22 @@ vi.mock('@/lib/logger', () => ({
 
 interface Appel {
   table: string;
-  type: 'select' | 'delete';
+  type: 'select' | 'delete' | 'update';
+  valeurs?: Record<string, unknown>;
+  tris?: [string, boolean][];
   filtresEq: [string, string][];
   filtresIs?: [string, null][];
   filtreIn?: [string, string[]];
   limite?: number;
+  plage?: [number, number];
   optionsDelete?: unknown;
 }
 
 let appels: Appel[];
 let reponseMembres: { data: unknown; error: unknown };
-let reponseAbonnements: { data: unknown; error: unknown };
+type Reponse = { data: unknown; error: unknown };
+/** Une reponse fixe, ou une reponse calculee par page (`range`). */
+let reponseAbonnements: Reponse | ((appel: Appel) => Reponse);
 let reponseDelete: { count: number | null; error: unknown };
 
 function fausseBase(): SupabaseClient {
@@ -50,7 +56,12 @@ function fausseBase(): SupabaseClient {
       select: () => {
         const appel: Appel = { table, type: 'select', filtresEq: [], filtresIs: [] };
         appels.push(appel);
-        const reponse = table === 'admin_users' ? () => reponseMembres : () => reponseAbonnements;
+        const reponse = () => {
+          if (table === 'admin_users') return reponseMembres;
+          return typeof reponseAbonnements === 'function'
+            ? reponseAbonnements(appel)
+            : reponseAbonnements;
+        };
         const chaine = {
           eq: (colonne: string, valeur: string) => {
             appel.filtresEq.push([colonne, valeur]);
@@ -64,11 +75,34 @@ function fausseBase(): SupabaseClient {
             appel.filtreIn = [colonne, valeurs];
             return chaine;
           },
+          order: (colonne: string, options?: { ascending?: boolean }) => {
+            (appel.tris ??= []).push([colonne, options?.ascending ?? true]);
+            return chaine;
+          },
           limit: (n: number) => {
             appel.limite = n;
             return chaine;
           },
+          range: (de: number, a: number) => {
+            appel.plage = [de, a];
+            return chaine;
+          },
           then: (resoudre: (v: unknown) => unknown) => Promise.resolve(reponse()).then(resoudre),
+        };
+        return chaine;
+      },
+      update: (valeurs: Record<string, unknown>) => {
+        const appel: Appel = { table, type: 'update', filtresEq: [], valeurs };
+        appels.push(appel);
+        const chaine = {
+          eq: (colonne: string, valeur: string) => {
+            appel.filtresEq.push([colonne, valeur]);
+            return chaine;
+          },
+          in: async (colonne: string, valeurs: string[]) => {
+            appel.filtreIn = [colonne, valeurs];
+            return { error: null };
+          },
         };
         return chaine;
       },
@@ -213,9 +247,71 @@ describe('createPushService', () => {
     expect(envoyer).not.toHaveBeenCalled();
   });
 
-  it('plafonne le nombre d appareils contactes par envoi', async () => {
+  // B80, contre-audit C1: une lecture plafonnee a 100 tronquait l'envoi au-dela
+  // d'environ 20 membres. Une seule lecture, bornee a 500, sans pagination (un
+  // envoi simultane decalerait les pages).
+  const lecturesAbonnements = () =>
+    appels.filter((a) => a.type === 'select' && a.table === 'push_subscriptions');
+  const appareils = (total: number) => ({
+    data: Array.from({ length: total }, (_, i) => abonnement(`n${i}`)),
+    error: null,
+  });
+
+  it('une seule lecture, bornee a 500, sans pagination', async () => {
     await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
-    expect(lecture('push_subscriptions').limite).toBe(100);
+    expect(lecturesAbonnements()).toHaveLength(1);
+    expect(lecturesAbonnements()[0].limite).toBe(500);
+    expect(lecturesAbonnements()[0].plage).toBeUndefined();
+  });
+
+  it('contacte 230 appareils (au-dela de l ancienne borne de 100)', async () => {
+    reponseAbonnements = appareils(230);
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+    expect(envoyer).toHaveBeenCalledTimes(230);
+    expect(r.envoyees).toBe(230);
+    expect(logger.warn).not.toHaveBeenCalledWith(
+      expect.stringContaining('Borne'),
+      expect.anything(),
+    );
+  });
+
+  it('journalise quand la borne de securite (500) est atteinte', async () => {
+    reponseAbonnements = appareils(500);
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+    expect(lecturesAbonnements()).toHaveLength(1);
+    expect(r.envoyees).toBe(500);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Borne d appareils push par envoi atteinte'),
+      { tenantId: TENANT, borne: 500 },
+    );
+  });
+
+  // B80: sans tri, deux pages pourraient se recouvrir ou s'ignorer.
+  it('lit les appareils dans un ordre deterministe: plus recents d abord, puis id', async () => {
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+    expect(lecture('push_subscriptions').tris).toEqual([
+      ['last_used_at', false],
+      ['id', true],
+    ]);
+  });
+
+  // B80: la purge des abonnements inactifs lit last_used_at; un appareil joint
+  // doit donc etre rafraichi, et lui seul, dans CE restaurant.
+  it('rafraichit last_used_at des seuls appareils joints, dans ce restaurant', async () => {
+    envoyer.mockRejectedValueOnce(new RefusDuService(500));
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    const maj = appels.find((a) => a.type === 'update')!;
+    expect(maj.table).toBe('push_subscriptions');
+    expect(typeof maj.valeurs?.last_used_at).toBe('string');
+    expect(maj.filtresEq).toEqual([['tenant_id', TENANT]]);
+    expect(maj.filtreIn).toEqual(['id', ['deux']]);
+  });
+
+  it('aucun appareil joint: aucun rafraichissement de last_used_at', async () => {
+    envoyer.mockRejectedValue(new RefusDuService(500));
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+    expect(appels.find((a) => a.type === 'update')).toBeUndefined();
   });
 
   // ==========================================================================

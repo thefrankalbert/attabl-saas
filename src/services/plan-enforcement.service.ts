@@ -38,6 +38,26 @@ export function isAdminSeat(
 }
 
 /**
+ * Refus du declencheur de places de la base (`zz_admin_users_plafond_sieges`,
+ * migration 20261205190000) : le perdant d'une course entre deux ajouts, ou un
+ * chemin qui ne comptait pas les places. 23514 seul ne suffit pas (toute
+ * contrainte CHECK le rend) : le texte du declencheur le confirme.
+ */
+export function isSeatLimitError(
+  error: { code?: string | null; message?: string | null } | null | undefined,
+): boolean {
+  return error?.code === '23514' && (error.message ?? '').startsWith('Seat limit reached');
+}
+
+/** Pour la personne invitee : elle ne peut rien changer a la formule. */
+export const SEAT_LIMIT_INVITEE_MESSAGE =
+  "Ce restaurant n'a plus de place libre dans sa formule. Demandez a votre responsable d'en liberer une, puis reessayez.";
+
+/** Pour la console de la plateforme. */
+export const SEAT_LIMIT_PLATFORM_MESSAGE =
+  "Ce restaurant n'a plus de place libre dans sa formule. Passez-le a la formule superieure ou desactivez un membre, puis recommencez.";
+
+/**
  * Order-feature plan gate. Rejects an order that uses a feature the tenant's plan
  * does not include (see src/app/(marketing)/pricing/pricing-data.ts). Called by
  * every order entry point (public storefront route, POS route, POS action) right

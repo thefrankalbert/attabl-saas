@@ -1,5 +1,55 @@
 'use client';
 
-// Meme ecran d'erreur que le reste du site du restaurant, mais ici le menu et la
-// navigation du convive restent visibles autour (le boundary est plus proche).
-export { default } from '@/app/sites/[site]/error';
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
+import { useTranslations } from 'next-intl';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
+import { logger } from '@/lib/logger';
+import { Button } from '@/components/ui/button';
+import {
+  ErrorLayout,
+  STOREFRONT_CTA_PRIMARY,
+  STOREFRONT_CTA_SECONDARY,
+} from '@/components/shared/ErrorLayout';
+
+// Erreur juste apres une commande: le client croit souvent qu'elle n'est pas
+// partie et recommande (doublon en cuisine). On l'envoie d'abord vers ses
+// commandes, "Reessayer" passe au second plan. Le menu et la navigation du
+// convive restent visibles autour (le boundary est sous le layout vitrine).
+export default function OrderConfirmedError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const params = useParams();
+  const site = params?.site as string | undefined;
+  const t = useTranslations('tenant');
+
+  useEffect(() => {
+    Sentry.captureException(error);
+    logger.error('Order confirmation page error', error);
+  }, [error]);
+
+  return (
+    <ErrorLayout
+      variant="storefront"
+      icon={Alert02Icon}
+      title={t('errorPages.orderErrorTitle')}
+      description={t('errorPages.orderErrorBody')}
+      actions={
+        <>
+          <Button asChild className={STOREFRONT_CTA_PRIMARY}>
+            <Link href={site ? `/sites/${site}/orders` : '/'}>{t('errorPages.myOrders')}</Link>
+          </Button>
+          <Button onClick={reset} className={STOREFRONT_CTA_SECONDARY}>
+            {t('retry')}
+          </Button>
+        </>
+      }
+    />
+  );
+}

@@ -26,11 +26,13 @@ const calls: Call[] = [];
  * les filtres `eq` (contre-audit 2: retirer `user_id` doit faire tomber un test).
  */
 let rows: Array<Record<string, unknown>> = [];
+/** Ce que renvoie une lecture de liste (await direct de la chaine). */
+let liste: Array<Record<string, unknown>> | null = null;
 
 function chain(): Record<string, unknown> {
   const c: Record<string, unknown> = {};
   const filters: Array<[string, unknown]> = [];
-  for (const op of ['select', 'eq', 'delete']) {
+  for (const op of ['select', 'eq', 'delete', 'order', 'in']) {
     c[op] = (...args: unknown[]) => {
       calls.push({ op, args });
       if (op === 'eq') filters.push([args[0] as string, args[1]]);
@@ -45,7 +47,7 @@ function chain(): Record<string, unknown> {
     data: rows.find((r) => filters.every(([k, v]) => r[k] === v)) ?? null,
     error: null,
   });
-  c.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null });
+  c.then = (resolve: (v: unknown) => unknown) => resolve({ data: liste, error: null });
   return c;
 }
 
@@ -78,6 +80,7 @@ describe('/api/push-subscriptions - un abonnement par restaurant', () => {
   beforeEach(() => {
     calls.length = 0;
     rows = [];
+    liste = null;
   });
 
   it('POST: upsert sur (tenant_id, user_id, endpoint), le restaurant de la session', async () => {
@@ -86,6 +89,18 @@ describe('/api/push-subscriptions - un abonnement par restaurant', () => {
     const upsert = calls.find((c) => c.op === 'upsert');
     expect(upsert?.args[0]).toMatchObject({ tenant_id: 'tenant-B', user_id: 'user-1' });
     expect(upsert?.args[1]).toEqual({ onConflict: 'tenant_id,user_id,endpoint' });
+  });
+
+  // B80: le plafond de 5 appareils par personne et le refus de deplacer un
+  // appareil sont tenus par la base (migration 20261205190200). La route ne
+  // supprime rien et reecrit tenant_id/user_id a l'identique dans l'upsert.
+  it('POST: aucune eviction cote route, le declencheur de la base fait foi', async () => {
+    // Cinq appareils deja enregistres: une eviction cote route se verrait ici.
+    liste = Array.from({ length: 5 }, (_, i) => ({ id: `d-${i}`, endpoint: `${ENDPOINT}-${i}` }));
+    const res = await POST(req('POST', { endpoint: ENDPOINT, p256dh: 'k', auth: 'a' }));
+    expect(res.status).toBe(200);
+    expect(calls.find((c) => c.op === 'delete')).toBeUndefined();
+    expect(calls.filter((c) => c.op === 'upsert')).toHaveLength(1);
   });
 
   it('DELETE: ne supprime que la ligne du restaurant courant', async () => {

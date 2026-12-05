@@ -18,7 +18,11 @@ import {
   getClientIpFromHeaders,
 } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
-import { createPlanEnforcementService, isAdminSeat } from '@/services/plan-enforcement.service';
+import {
+  createPlanEnforcementService,
+  isAdminSeat,
+  isSeatLimitError,
+} from '@/services/plan-enforcement.service';
 import { createAuditService } from '@/services/audit.service';
 import { createMemberSessionService } from '@/services/member-session.service';
 import { ServiceError } from '@/services/errors';
@@ -359,6 +363,9 @@ export async function actionUpdateAdminUser(
     .eq('id', userId)
     .eq('tenant_id', tenantId); // Safety check
 
+  // B75: la derniere place a ete prise entre le controle et l'ecriture (la
+  // base tranche sous verrou, migration 20261205190000).
+  if (isSeatLimitError(error)) return { error: t('seatLimitReached') };
   if (error) {
     logger.error('actionUpdateAdminUser: mise a jour refusee', {
       tenantId,

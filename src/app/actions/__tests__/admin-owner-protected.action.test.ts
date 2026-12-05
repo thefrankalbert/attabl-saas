@@ -34,6 +34,8 @@ const mockSendEmailChange = vi.fn();
 
 type Target = { user_id: string; email: string; postes: string[]; is_active?: boolean };
 let targetRow: Target | null = null;
+/** Erreur rendue par l'UPDATE de admin_users (B75: refus du declencheur de places). */
+let updateError: { code: string; message: string } | null = null;
 
 function buildAdminClient() {
   return {
@@ -68,7 +70,7 @@ function buildAdminClient() {
           },
           update: (payload: unknown) => {
             adminUsersUpdate(payload);
-            return { eq: () => ({ eq: () => Promise.resolve({ error: null }) }) };
+            return { eq: () => ({ eq: () => Promise.resolve({ error: updateError }) }) };
           },
         };
       }
@@ -184,6 +186,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   adminClient = buildAdminClient();
   targetRow = null;
+  updateError = null;
   updateUserById.mockResolvedValue({ error: null });
   generateLink.mockResolvedValue({
     data: { properties: { hashed_token: 'hashed-token' } },
@@ -327,5 +330,29 @@ describe('attribution: owner et reglage par personne', () => {
     const res = await actionUpdateAdminUser(TENANT, TARGET_ROW_ID, { postes: ['manager'] });
     expect(res.error).toBe('permissionDenied');
     expect(adminUsersUpdate).not.toHaveBeenCalled();
+  });
+});
+
+// B75: la base refuse la derniere place (course perdue): message clair, pas
+// l'erreur serveur generique.
+describe('actionUpdateAdminUser - formule pleine en base (B75)', () => {
+  it('reactivation refusee par le declencheur de places: seatLimitReached', async () => {
+    actor(['owner'], 'owner-row');
+    target(['waiter']);
+    targetRow!.is_active = false;
+    updateError = { code: '23514', message: 'Seat limit reached (staff) for plan starter' };
+
+    const res = await actionUpdateAdminUser(TENANT, TARGET_ROW_ID, { is_active: true });
+    expect(res).toEqual({ error: 'seatLimitReached' });
+  });
+
+  it('temoin: une autre erreur d ecriture reste l erreur serveur generique', async () => {
+    actor(['owner'], 'owner-row');
+    target(['waiter']);
+    targetRow!.is_active = false;
+    updateError = { code: '23514', message: 'new row violates check constraint' };
+
+    const res = await actionUpdateAdminUser(TENANT, TARGET_ROW_ID, { is_active: true });
+    expect(res).toEqual({ error: 'serverError' });
   });
 });

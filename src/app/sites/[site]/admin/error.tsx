@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect } from 'react';
-import * as Sentry from '@sentry/nextjs';
-import { logger } from '@/lib/logger';
-import { RefreshCw, LayoutDashboard } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ErrorLayout } from '@/components/shared/ErrorLayout';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, RefreshIcon } from '@hugeicons/core-free-icons';
+import { logger } from '@/lib/logger';
+import { Button } from '@/components/ui/button';
+import { ErrorLayout } from '@/components/shared/ErrorLayout';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 
 export default function AdminError({
   error,
@@ -29,40 +31,26 @@ export default function AdminError({
   return (
     <ErrorLayout
       variant="admin"
-      code="500"
-      brand={
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-accent p-2.5">
-            <LayoutDashboard className="h-6 w-6 text-accent-text" />
-          </div>
-          <span className="text-2xl font-bold text-app-text">ATTABL</span>
-        </div>
-      }
-      title={t('errorTitle')}
-      description={t('errorHint')}
-      debug={
-        process.env.NODE_ENV === 'development' ? (
-          <div className="p-3 bg-status-error-bg rounded-xl text-left border border-app-border">
-            <p className="text-xs font-mono text-status-error break-all">{error.message}</p>
-          </div>
-        ) : null
-      }
+      media={<IconTile icon={Alert02Icon} />}
+      title={t('errorPages.adminErrorTitle')}
+      description={t('errorPages.adminErrorBody')}
       actions={
         <>
-          <Button
-            onClick={reset}
-            className="gap-2 h-11 rounded-xl bg-accent text-accent-text hover:bg-accent-hover"
-          >
-            <RefreshCw className="w-4 h-4" />
+          <Button asChild variant="outline">
+            <Link href={site ? `/sites/${site}/admin` : '/'}>{t('backToDashboard')}</Link>
+          </Button>
+          <Button onClick={reset}>
+            <HugeiconsIcon icon={RefreshIcon} size={16} strokeWidth={1.5} />
             {t('retry')}
           </Button>
-          <Button asChild variant="outline" className="gap-2 h-11 rounded-xl">
-            <Link href={site ? `/sites/${site}/admin` : '/'}>
-              <LayoutDashboard className="w-4 h-4" />
-              {t('backToDashboard')}
-            </Link>
-          </Button>
         </>
+      }
+      footer={
+        process.env.NODE_ENV === 'development' ? (
+          <p className="max-w-full break-all font-mono text-xs text-status-error">
+            {error.message}
+          </p>
+        ) : null
       }
     />
   );

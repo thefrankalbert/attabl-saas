@@ -3,6 +3,7 @@ import {
   assertOrderFeaturesAllowed,
   createPlanEnforcementService,
   isAdminSeat,
+  isSeatLimitError,
 } from '../plan-enforcement.service';
 import { getPlanLimits } from '@/lib/plans/features';
 import { ServiceError } from '../errors';
@@ -358,5 +359,21 @@ describe('isAdminSeat', () => {
   it('un serveur n occupe aucun siege, dans les deux reglages', () => {
     expect(isAdminSeat(['waiter'], 'staff')).toBe(false);
     expect(isAdminSeat(['waiter'], 'admin')).toBe(false);
+  });
+});
+
+// B75: refus du declencheur de places (migration 20261205190000).
+describe('isSeatLimitError', () => {
+  it('reconnait le refus du declencheur de places', () => {
+    expect(
+      isSeatLimitError({ code: '23514', message: 'Seat limit reached (staff) for plan starter' }),
+    ).toBe(true);
+  });
+  it('temoin: une autre contrainte CHECK (meme code 23514) n est pas un refus de place', () => {
+    expect(isSeatLimitError({ code: '23514', message: 'new row violates check constraint' })).toBe(
+      false,
+    );
+    expect(isSeatLimitError({ code: '23505', message: 'Seat limit reached' })).toBe(false);
+    expect(isSeatLimitError(null)).toBe(false);
   });
 });
