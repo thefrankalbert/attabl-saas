@@ -332,6 +332,7 @@ export default function PaymentModal({
 
                 {needsReference && (
                   <PaymentReferenceInput
+                    method={method}
                     value={reference}
                     onChange={setReference}
                     disabled={isProcessing}

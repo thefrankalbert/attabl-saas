@@ -19,7 +19,9 @@ describe('reference de la transaction : regle moyen / reference (ordre 2026-12-0
 
   it('format invalide : refuse', () => {
     expect(paymentReferenceIssue('wave', 'AB')).toBe(PAYMENT_REFERENCE_INVALID_MESSAGE);
-    expect(paymentReferenceIssue('card', 'TPE 0001')).toBe(PAYMENT_REFERENCE_INVALID_MESSAGE);
+    expect(paymentReferenceIssue('card', 'TPE0001!')).toBe(PAYMENT_REFERENCE_INVALID_MESSAGE);
+    // espaces internes retires : valide
+    expect(paymentReferenceIssue('card', 'tpe 0001')).toBeNull();
   });
 
   it('temoin positif : reference valide, espaces autour toleres', () => {

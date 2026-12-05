@@ -331,6 +331,7 @@ export default function OrderPaymentPanel({
             )}
             {tenderNeedsReference && (
               <PaymentReferenceInput
+                method={tenderMethod}
                 value={tenderReference}
                 onChange={setTenderReference}
                 disabled={loading}

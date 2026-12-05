@@ -82,9 +82,29 @@ export function requiresPaymentReference(method: string): boolean {
   return method !== 'cash';
 }
 
-/** Reference telle qu'elle sera enregistree (espaces autour retires). */
+/** Reference telle qu'elle sera enregistree : sans espaces, en majuscules. */
 export function normalizePaymentReference(raw: string | null | undefined): string {
-  return (raw ?? '').trim();
+  return (raw ?? '').replace(/\s+/g, '').toUpperCase();
+}
+
+/**
+ * Format releve sur les recus reels (ordre 2026-12-05-1935 et 1940). Controle
+ * SOUPLE : il avertit, il ne bloque jamais (carte prepayee pas encore connue).
+ * - Orange Money : "Trans id" MPaammjj.hhmm.nnnnnnnn (CI au lieu de MP si recu) ;
+ * - Moov Money : "Ref" de 10 caracteres commencant par DC ;
+ * - Wave : ID de la Transaction, T_ suivi de 16 caracteres.
+ */
+const PAYMENT_REFERENCE_HINTS: Partial<Record<PaymentMethodId, RegExp>> = {
+  orange_money: /^(MP|CI)\d{6}\.\d{4}\.\d{8}$/,
+  moov_money: /^DC[A-Z0-9]{8}$/,
+  wave: /^T_[A-Z0-9]{16}$/,
+};
+
+/** Vrai si une reference saisie, non vide, s'ecarte du format connu du moyen. */
+export function paymentReferenceLooksOff(method: string, raw: string | null | undefined): boolean {
+  const value = normalizePaymentReference(raw);
+  const pattern = PAYMENT_REFERENCE_HINTS[method as PaymentMethodId];
+  return value !== '' && pattern !== undefined && !pattern.test(value);
 }
 
 /** Vrai si la reference saisie a le format accepte par la base. */

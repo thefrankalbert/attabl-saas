@@ -4705,7 +4705,8 @@
     "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau.",
     "referenceLabel": "Numero de reference de la transaction",
     "referenceHelp": "Entrez le numero de reference recu sur le telephone ou le terminal.",
-    "referencePlaceholder": "Ex. MP241205.1730.A12345",
+    "referencePlaceholder": "Ex. MP261205.1730.12345678",
+    "referenceOff": "Ce numero ne ressemble pas au format habituel de ce moyen. Verifiez-le avant de valider : {example}.",
     "referenceInvalid": "4 a 64 caracteres : lettres, chiffres et - _ / .",
     "chooseMethod": "Choisissez le moyen de paiement : especes, carte ou le portefeuille utilise.",
     "tenderReference": "Ref. {reference}"

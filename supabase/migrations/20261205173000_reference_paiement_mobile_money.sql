@@ -17,17 +17,21 @@
 --   2. `payments.reference` (texte, nullable : les lignes existantes restent
 --      sans reference). Format verifie par une contrainte : 4 a 64 caracteres,
 --      lettres, chiffres et - _ / . (la valeur est stockee sans espaces
---      autour). Index de recherche des doublons.
+--      autour). Index UNIQUE (restaurant, moyen, reference sans casse) :
+--      un doublon est refuse a vie, insertion directe comprise.
 --   3. `record_tender` recoit `p_reference` :
 --        - OBLIGATOIRE pour carte, Wave, Orange Money, Moov Money, MTN et Free ;
 --        - IGNOREE pour les especes (jamais stockee) ;
---        - DOUBLON refuse : meme restaurant, meme moyen, meme reference (sans
---          tenir compte de la casse) sur un versement encore encaisse (le net
---          de ce moyen sur sa commande reste positif, donc non rembourse).
---          Exception documentee : une meme reference est acceptee sur une AUTRE
---          commande de la MEME session de table (un client qui regle toute la
---          table par un seul transfert, la caisse encaissant commande par
---          commande). Sur la meme commande, une reference ne sert qu'une fois.
+--        - DOUBLON refuse A JAMAIS (decision du proprietaire, ordre
+--          2026-12-05-1925-decision-reference-unique : un numero de reference
+--          ne revient jamais) : meme restaurant, meme moyen, meme reference
+--          (sans tenir compte de la casse), sur tout l'historique et sans
+--          exception. Un versement rembourse garde sa reference (le
+--          remboursement est une ligne `refunded` separee, la ligne d'origine
+--          reste en base) ; une autre commande de la meme session de table ne
+--          peut pas la reprendre non plus. La comparaison reste par moyen
+--          (chaque portefeuille a son propre format de reference) et par
+--          restaurant (jamais entre restaurants).
 --      Ordre des controles inchange : appartenance, droit et auteur (borne
 --      compte marchand compris), entrees (moyen, puis reference), verrou de la
 --      commande, rejeu par `client_request_id` (un rejeu ne bute jamais sur sa
@@ -79,7 +83,11 @@ ALTER TABLE public.payments
   CHECK (method = 'cash' OR status = 'refunded' OR reference IS NOT NULL)
   NOT VALID;
 
-CREATE INDEX IF NOT EXISTS idx_payments_tenant_method_reference
+-- Unicite PERMANENTE (ordre 2026-12-05-1925) sur tout chemin d'ecriture,
+-- insertion directe comprise : une reference ne sert qu'une fois par
+-- restaurant et par moyen, a vie. Les remboursements (`record_refund`)
+-- n'ecrivent pas de reference, donc ne heurtent jamais cet index.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_tenant_method_reference
   ON public.payments (tenant_id, method, lower(reference))
   WHERE reference IS NOT NULL;
 
@@ -333,7 +341,6 @@ DECLARE
   v_cle_commande uuid;
   v_etat jsonb;
   v_reference text;
-  v_session uuid;
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
@@ -406,7 +413,7 @@ BEGIN
     RAISE EXCEPTION 'Pourboire negatif' USING ERRCODE = '22023';
   END IF;
 
-  SELECT o.status, o.payment_status, o.total, o.tip_amount, o.display_currency, o.session_id
+  SELECT o.status, o.payment_status, o.total, o.tip_amount, o.display_currency
     INTO v_o
     FROM public.orders o
    WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
@@ -414,7 +421,6 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'P0002';
   END IF;
-  v_session := v_o.session_id;
 
   IF p_client_request_id IS NOT NULL THEN
     SELECT p.id, p.order_id INTO v_payment_id, v_cle_commande
@@ -484,30 +490,22 @@ BEGIN
       USING ERRCODE = '22023', HINT = 'payments_bound_balance';
   END IF;
 
-  -- Doublon de reference. Le verrou consultatif (restaurant, moyen, reference)
-  -- serialise deux caisses qui saisissent la meme reference sur deux commandes
-  -- differentes : chacune ne verrouille que SA commande. Un versement compte
-  -- tant que le net de son moyen sur sa commande reste positif (rembourse =
-  -- reference liberee). Exception : une autre commande de la meme session de
-  -- table (un seul transfert pour toute la table).
+  -- Doublon de reference, refuse a jamais (ordre 2026-12-05-1925). Le verrou
+  -- consultatif (restaurant, moyen, reference) serialise deux caisses qui
+  -- saisissent la meme reference sur deux commandes differentes : chacune ne
+  -- verrouille que SA commande. Toute ligne deja porteuse de la reference
+  -- bloque, quel que soit son statut (`completed` ou `refunded`) : un
+  -- remboursement ne libere rien. Le rejeu par `client_request_id` est traite
+  -- plus haut et ne passe jamais ici.
   IF v_reference IS NOT NULL THEN
     PERFORM pg_advisory_xact_lock(
       hashtextextended(p_tenant_id::text || ':' || p_method || ':' || lower(v_reference), 0));
     IF EXISTS (
       SELECT 1
         FROM public.payments p
-        JOIN public.orders o ON o.id = p.order_id AND o.tenant_id = p.tenant_id
        WHERE p.tenant_id = p_tenant_id
          AND p.method = p_method
-         AND p.status = 'completed'
          AND lower(p.reference) = lower(v_reference)
-         AND (p.order_id = p_order_id
-              OR v_session IS NULL
-              OR o.session_id IS DISTINCT FROM v_session)
-         AND (SELECT coalesce(sum(CASE WHEN q.status = 'refunded' THEN -q.amount ELSE q.amount END), 0)
-                FROM public.payments q
-               WHERE q.order_id = p.order_id AND q.tenant_id = p.tenant_id
-                 AND q.method = p.method) > 0
     ) THEN
       RAISE EXCEPTION 'Ce numero de reference a deja servi pour un autre encaissement'
         USING ERRCODE = '23505', HINT = 'reference_deja_utilisee';

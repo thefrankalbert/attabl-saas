@@ -2,12 +2,14 @@
 -- fait HORS d'ATTABL ; la caisse choisit le portefeuille et recopie le numero
 -- de reference genere par le telephone ou le terminal (migration
 -- 20261205173000_reference_paiement_mobile_money.sql).
+-- Ordre 2026-12-05-1925 : une reference ne revient jamais (unicite permanente,
+-- par restaurant et par moyen, remboursement ou session de table n'y changent rien).
 -- Chaque regle a un temoin positif ET un temoin negatif.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(40);
+select plan(42);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -153,16 +155,17 @@ select is((public.record_tender('f4000000-0000-4000-8000-0000000000b1', 'f200000
              1000, 'wave', p_reference => 'MP-2412.05/A1_x') ->> 'inserted')::boolean, true,
   'temoin : meme reference dans un AUTRE restaurant : acceptee');
 
--- Exception : une seule transaction pour toute la table (meme session).
+-- Plus d'exception de session de table : la reference reste unique.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000020', 'f2000000-0000-4000-8000-00000000000a',
              null, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
   'table T7, commande 1 : encaissee');
-select is((public.record_tender('f4000000-0000-4000-8000-000000000021', 'f2000000-0000-4000-8000-00000000000a',
-             null, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
-  'table T7, commande 2, meme transfert : acceptee (meme session de table)');
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000021', 'f2000000-0000-4000-8000-00000000000a', null, 'wave', p_reference => 'TABLE-T7-01') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'table T7, commande 2, meme reference : refusee (meme session de table)');
 select throws_ok(
   $$ select public.record_tender('f4000000-0000-4000-8000-000000000006', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'TABLE-T7-01') $$,
-  '23505', null, 'temoin negatif : la reference de la table T7 sur une commande hors session : refusee');
+  '23505', null, 'la reference de la table T7 sur une commande hors session : refusee');
 
 -- Rejeu : la meme cle ne bute jamais sur sa propre reference.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000007', 'f2000000-0000-4000-8000-00000000000a',
@@ -172,15 +175,20 @@ select is((public.record_tender('f4000000-0000-4000-8000-000000000007', 'f200000
              1000, 'card', 'f6000000-0000-4000-8000-000000000007', p_reference => 'TPE-000777') ->> 'inserted')::boolean, false,
   'rejeu de la meme cle : aucun mouvement, aucune erreur de doublon');
 
--- Rembourse = reference liberee (saisie sur la mauvaise commande, puis corrigee).
+-- Un remboursement ne libere pas la reference.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000008', 'f2000000-0000-4000-8000-00000000000a',
              null, 'wave', p_reference => 'ERREUR-0008') ->> 'inserted')::boolean, true,
   'encaissement saisi sur la mauvaise commande');
 select ok(public.record_refund('f4000000-0000-4000-8000-000000000008', 'f2000000-0000-4000-8000-00000000000a',
             2000, 'wave') is not null, 'il est rembourse en entier');
-select is((public.record_tender('f4000000-0000-4000-8000-000000000009', 'f2000000-0000-4000-8000-00000000000a',
-             null, 'wave', p_reference => 'ERREUR-0008') ->> 'inserted')::boolean, true,
-  'la reference remboursee sert sur la bonne commande');
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000009', 'f2000000-0000-4000-8000-00000000000a', null, 'wave', p_reference => 'ERREUR-0008') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'doublon apres remboursement, autre commande : refuse');
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000008', 'f2000000-0000-4000-8000-00000000000a', null, 'wave', p_reference => 'erreur-0008') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'doublon apres remboursement, meme commande (casse differente) : refuse');
 
 -- encaisser_commande (bouton Payer de la caisse) transmet la reference.
 select throws_ok(
@@ -201,6 +209,10 @@ select lives_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000011', 500, 'wave', 'completed', 'DIRECT-0011') $$,
   'temoin positif : insertion directe Wave avec reference acceptee');
+select throws_ok(
+  $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
+     values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000012', 500, 'wave', 'completed', 'direct-0011') $$,
+  '23505', null, 'insertion directe d''une reference deja saisie (casse differente) : refusee par l''index unique');
 select lives_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000012', 500, 'cash', 'completed') $$,
