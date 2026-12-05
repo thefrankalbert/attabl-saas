@@ -86,8 +86,13 @@ export function playPageTransition(
   };
 }
 
-/** Au-dela, on libere l'ecran meme si la page precedente n'est pas revenue. */
-const BACK_TIMEOUT_MS = 1500;
+/**
+ * Au-dela, on libere l'ecran meme si la page precedente n'est pas revenue.
+ * Chromium rend le retour en ~20 ms ; Safari retarde le popstate pendant la
+ * transition et ne le traite qu'une fois l'ecran libere (mesure au simulateur):
+ * une attente courte borne le gel de l'ecran.
+ */
+const BACK_TIMEOUT_MS = 350;
 
 let animatedBackRunning = false;
 
