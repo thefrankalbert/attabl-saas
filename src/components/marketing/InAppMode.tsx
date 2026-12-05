@@ -9,14 +9,14 @@ import { useInApp } from '@/lib/in-app';
  * pour tout script inline, donc le masquage s'applique a l'hydratation, pas au
  * premier rendu.
  */
-const HIDE_RULES = ['/pricing', '/signup']
-  .flatMap((p) => [
-    `html[data-in-app] a[href^="${p}"]`,
-    `html[data-in-app] li:has(> a[href^="${p}"])`,
-  ])
-  .join(',');
+const PATHS = ['/pricing', '/signup'];
+// Deux regles separees: un navigateur sans :has ignore la seconde, la premiere reste valide.
+const HIDE_LINKS = PATHS.map((p) => `html[data-in-app] a[href^="${p}"]`).join(',');
+const HIDE_ITEMS = PATHS.map((p) => `html[data-in-app] li:has(> a[href^="${p}"])`).join(',');
 
 export function InAppMode() {
   useInApp();
-  return <style>{`${HIDE_RULES}{display:none!important}`}</style>;
+  return (
+    <style>{`${HIDE_LINKS}{display:none!important}${HIDE_ITEMS}{display:none!important}`}</style>
+  );
 }
