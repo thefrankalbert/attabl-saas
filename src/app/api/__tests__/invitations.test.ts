@@ -853,6 +853,8 @@ describe('POST /api/invitations/[id]/resend', () => {
 
     expect(res.status).toBe(429);
     expect(json.error).toContain('Trop de requ');
+    // Temoin negatif : le limiteur de debit ne porte PAS le code du plafond quotidien.
+    expect((json as { code?: string }).code).toBeUndefined();
   });
 
   it('P-10: un renvoi consomme le meme plafond quotidien et est refuse au-dela', async () => {
@@ -864,6 +866,8 @@ describe('POST /api/invitations/[id]/resend', () => {
     const res = await RESEND_POST(buildResendRequest(), buildParams());
 
     expect(res.status).toBe(429);
+    // Audit PR #550 M2 : le code permet au bouton "Nouveau lien" d'afficher le bon message.
+    expect(((await res.json()) as { code?: string }).code).toBe('DAILY_LIMIT');
     expect(invitationTenantDailyLimiter.check).toHaveBeenCalledWith('tenant-1');
     expect(vi.mocked(createInvitationService)).not.toHaveBeenCalled();
   });

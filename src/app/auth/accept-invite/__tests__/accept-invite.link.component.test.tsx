@@ -49,7 +49,7 @@ function route(sessionEmail: string | null) {
 }
 
 function renderPage() {
-  render(
+  return render(
     <NextIntlClientProvider locale="fr-FR" messages={fr}>
       <AcceptInvitePage />
     </NextIntlClientProvider>,
@@ -145,6 +145,23 @@ describe('page d invitation : lien WhatsApp', () => {
     expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ token: TOKEN });
   });
 
+  it('F3 : la redirection differee apres adhesion est annulee au demontage', async () => {
+    const setSpy = vi.spyOn(globalThis, 'setTimeout');
+    const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
+    route('awa@gmail.com');
+    const { unmount } = renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Rejoindre Le Jardin comme Serveur' }),
+    );
+    await waitFor(() => expect(setSpy.mock.calls.some(([, ms]) => ms === 1500)).toBe(true));
+    const index = setSpy.mock.calls.findIndex(([, ms]) => ms === 1500);
+    const timerId = setSpy.mock.results[index].value;
+    unmount();
+    expect(clearSpy).toHaveBeenCalledWith(timerId);
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+  });
+
   it('retour de Google (?suite=google) : validation par le cookie, sans jeton', async () => {
     window.history.replaceState(null, '', '/auth/accept-invite?suite=google');
     h.search = 'suite=google';
@@ -154,6 +171,61 @@ describe('page d invitation : lien WhatsApp', () => {
     const [, init] = calls('/api/invitations/validate')[0];
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({});
     expect(calls('/api/invitations/accept-link')).toHaveLength(0);
+  });
+});
+
+describe('retour de Google quand l invitation n existe plus (audit PR #550 M1)', () => {
+  function validateStatus(status: number) {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/invitations/validate') {
+        return new Response(JSON.stringify({ valid: false }), { status });
+      }
+      return new Response('{"success":true}', { status: 200 });
+    });
+  }
+
+  it.each([404, 410])(
+    'validation %i apres Google : cookie efface et compte neuf supprime (DELETE), message clair',
+    async (status) => {
+      window.history.replaceState(null, '', '/auth/accept-invite?suite=google');
+      h.search = 'suite=google';
+      validateStatus(status);
+      renderPage();
+      await screen.findByText(/Ce lien n'est plus valable/);
+      const deletes = calls('/api/invitations/accept-link');
+      expect(deletes).toHaveLength(1);
+      expect((deletes[0][1] as RequestInit).method).toBe('DELETE');
+    },
+  );
+
+  it('temoin negatif : un lien invalide SANS retour de Google n appelle aucun DELETE', async () => {
+    validateStatus(404);
+    renderPage();
+    await screen.findByText(/Lien d'invitation invalide/);
+    expect(calls('/api/invitations/accept-link')).toHaveLength(0);
+  });
+
+  it('temoin negatif : retour de Google sans cookie (400) ne ferme pas la session', async () => {
+    window.history.replaceState(null, '', '/auth/accept-invite?suite=google');
+    h.search = 'suite=google';
+    validateStatus(400);
+    renderPage();
+    await screen.findByText(/Lien d'invitation invalide/);
+    expect(calls('/api/invitations/accept-link')).toHaveLength(0);
+  });
+});
+
+describe('Google : retour sur l origine de la page (audit PR #550 F4)', () => {
+  it('redirectTo suit window.location.origin, pas NEXT_PUBLIC_APP_URL', async () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://autre-hote.example');
+    route(null);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer avec Google' }));
+    await waitFor(() => expect(h.signInWithOAuth).toHaveBeenCalled());
+    const options = h.signInWithOAuth.mock.calls[0][0].options;
+    expect(options.redirectTo).toBe(`${window.location.origin}/auth/callback`);
+    expect(options.redirectTo).not.toContain('autre-hote');
+    vi.unstubAllEnvs();
   });
 });
 

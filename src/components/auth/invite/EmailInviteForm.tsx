@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,14 @@ import { PasswordRulesList, usePasswordIssueText } from '@/components/auth/Passw
  */
 export function EmailInviteForm({ token }: { token: string }) {
   const t = useTranslations('auth.invite');
+  // La redirection differee est annulee si l'ecran est demonte avant (audit PR #550 F3).
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    },
+    [],
+  );
   const tForm = useTranslations('auth.form');
   const passwordIssueText = usePasswordIssueText();
 
@@ -69,7 +77,7 @@ export function EmailInviteForm({ token }: { token: string }) {
       }
 
       setSuccess(true);
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         // Rechargement complet VOULU: l'invitation vient de creer une
         // appartenance, et seul un chargement serveur neuf lit la session et
         // les droits a jour. `router.push` garderait le cache client d'avant.
@@ -116,7 +124,7 @@ export function EmailInviteForm({ token }: { token: string }) {
       }
 
       setSuccess(true);
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         // Rechargement complet VOULU: l'invitation vient de creer une
         // appartenance, et seul un chargement serveur neuf lit la session et
         // les droits a jour. `router.push` garderait le cache client d'avant.

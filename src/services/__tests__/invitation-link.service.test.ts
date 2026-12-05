@@ -82,7 +82,7 @@ const linkInvitation = (over: Partial<Invitation> = {}): Invitation => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockInviterAllows.mockResolvedValue(true);
+  mockInviterAllows.mockResolvedValue('allowed');
   mockNotify.mockResolvedValue(undefined);
   mockAssertNotMember.mockResolvedValue(undefined);
 });
@@ -140,6 +140,8 @@ describe('regenerateLinkToken ("Nouveau lien")', () => {
     );
     const update = fake.calls[0];
     expect((update.payload as Record<string, unknown>).token_hash).toBe(sha(token));
+    // F2 : le jeton en clair d'un ancien envoi est efface.
+    expect((update.payload as Record<string, unknown>).token).toBeNull();
     expect(update.filters).toEqual(
       expect.arrayContaining([
         ['eq', 'tenant_id', 't-1'],
@@ -180,6 +182,8 @@ describe('convertLinkToEmail (conception A.4, constat M4)', () => {
       telephone_contact: '+22670123456',
     });
     if (result.outcome === 'converted') expect(payload.token_hash).toBe(sha(result.token));
+    // F2 : aucun jeton en clair n'est laisse dans la colonne `token`.
+    expect(payload.token).toBeNull();
     expect(update.filters).toEqual(
       expect.arrayContaining([
         ['eq', 'token_hash', 'ancienne'],
@@ -257,13 +261,27 @@ describe('acceptLinkInvitation', () => {
   });
 
   it('invitant qui n a plus le droit : refus AVANT la base, invitation annulee', async () => {
-    mockInviterAllows.mockResolvedValue(false);
+    mockInviterAllows.mockResolvedValue('denied');
     const fake = fakeClient(() => ({ error: null }));
     await expect(
       createInvitationLinkService(fake.client).acceptLinkInvitation(linkInvitation(), accept),
     ).rejects.toMatchObject({ code: 'CONFLICT', details: { reason: 'INVITER_NOT_ALLOWED' } });
     expect(fake.rpc).not.toHaveBeenCalled();
     expect(fake.calls[0].payload).toEqual({ status: 'cancelled' });
+  });
+
+  it('lecture de l invitant en panne (M2) : refus reessayable, invitation NON annulee, base non appelee', async () => {
+    mockInviterAllows.mockResolvedValue('unknown');
+    const fake = fakeClient(() => ({ error: null }));
+    await expect(
+      createInvitationLinkService(fake.client).acceptLinkInvitation(linkInvitation(), accept),
+    ).rejects.toMatchObject({
+      code: 'INTERNAL',
+      details: { reason: 'INVITER_CHECK_UNAVAILABLE' },
+    });
+    expect(fake.rpc).not.toHaveBeenCalled();
+    // Temoin negatif : aucune ecriture, donc aucune annulation.
+    expect(fake.calls).toHaveLength(0);
   });
 
   it.each([

@@ -66,8 +66,9 @@ export async function POST(request: Request) {
     // Cle : le jeton, sinon l'invitation du cookie, toujours avec l'IP. Jamais
     // une chaine vide partagee par tous (contre-audit v2, N3).
     const ip = getClientIp(request);
+    // Jamais le jeton brut comme cle Redis : son empreinte (audit PR #550 M3).
     const { success: allowed } = await invitationAcceptLimiter.check(
-      `${token ?? `invitation:${intent?.invitationId}`}:${ip}`,
+      `${token ? hashInvitationToken(token) : `invitation:${intent?.invitationId}`}:${ip}`,
     );
     if (!allowed) {
       return NextResponse.json(
@@ -136,6 +137,11 @@ export async function POST(request: Request) {
 
     const locked = await tenantLockResponse(invitation.tenant_id);
     if (locked) return locked;
+    // LIMITE ASSUMEE (audit PR #550, securite F6) : la limite du plan est lue ici,
+    // hors de la transaction d'adhesion, comme pour le canal e-mail avant la PR.
+    // Plusieurs employes qui cliquent a la meme seconde sur un dernier siege
+    // libre peuvent donc le depasser : ecart de facturation, pas d'acces indu
+    // (chaque entree reste une invitation valide d'un gerant habilite).
     await assertTenantAcceptsMember(adminClient, invitation.tenant_id, invitation.postes);
 
     const fullName =
@@ -229,11 +235,14 @@ export async function DELETE(request: Request) {
     const {
       data: { user },
     } = await sessionClient.auth.getUser();
+    // Un compte a facteur verifie n'est jamais supprime hors aal2 (un compte
+    // neuf n'en a pas: la condition ne gene que le cas anormal). Le niveau se
+    // lit AVANT la fermeture de la session : apres `signOut` il ne vaudrait
+    // plus rien (audit PR #550 F7).
+    const mfaOk = user ? await isMfaSatisfied(sessionClient, user) : false;
     // Fermer la session d'abord (elle a besoin du compte), puis supprimer.
     if (user) await sessionClient.auth.signOut();
-    // Un compte a facteur verifie n'est jamais supprime hors aal2 (un compte
-    // neuf n'en a pas: la condition ne gene que le cas anormal).
-    if (user && intent && (await isMfaSatisfied(sessionClient, user))) {
+    if (user && intent && mfaOk) {
       await createInvitationLinkService(createAdminClient()).deleteFreshOrphanAccount(
         user.id,
         user.created_at,

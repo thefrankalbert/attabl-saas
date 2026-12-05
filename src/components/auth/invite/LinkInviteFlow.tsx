@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Loader2, Mail } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -42,6 +42,14 @@ const ERROR_ALERT_CLASS =
  */
 export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps) {
   const t = useTranslations('auth.invite');
+  // La redirection differee est annulee si l'ecran est demonte avant (audit PR #550 F3).
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    },
+    [],
+  );
   const tl = useTranslations('auth.invite.link');
   const tUsers = useTranslations('users');
   const flow = useLinkInvite();
@@ -67,7 +75,7 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
     }
     if (result.kind === 'joined') {
       setView('joined');
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         // Rechargement complet VOULU: la nouvelle appartenance ne se lit qu'au
         // prochain chargement serveur (meme regle que l'invitation par e-mail).
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement complet voulu apres acceptation d'une invitation (2026-12-05)

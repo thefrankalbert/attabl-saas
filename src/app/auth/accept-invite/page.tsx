@@ -14,6 +14,8 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'invalid' }
   | { kind: 'expired' }
+  // Retour de Google dont l'invitation n'existe plus (audit PR #550 M1).
+  | { kind: 'googleGone' }
   | { kind: 'email'; token: string }
   | { kind: 'link'; token: string | null; info: LinkInviteInfo; fromGoogle: boolean };
 
@@ -51,6 +53,8 @@ function AcceptInviteRouter() {
   // Lu UNE fois: le fragment est efface des sa lecture, un second passage de
   // l'effet (mode strict) ne le retrouverait plus.
   const tokenRef = useRef<string | null | undefined>(undefined);
+  // Le nettoyage apres un retour de Google sans invitation ne part qu'UNE fois.
+  const googleCleanupDone = useRef(false);
 
   // Validate token on mount via the read-only endpoint. It never creates an
   // account and uses a separate fail-open, token-keyed limiter, so loading or
@@ -74,6 +78,21 @@ function AcceptInviteRouter() {
           body: JSON.stringify(token ? { token } : {}),
         });
         if (cancelled) return;
+        if (fromGoogle && !token && (res.status === 404 || res.status === 410)) {
+          // Retour de Google, mais l'invitation a expire, ete annulee, remplacee
+          // ou consommee pendant la connexion : sans issue, chaque connexion
+          // Google repasserait ici pendant 15 minutes. On efface le cookie, on
+          // ferme la session et on supprime le compte neuf (sous les conditions
+          // du serveur), puis on l'explique (audit PR #550 M1).
+          if (!googleCleanupDone.current) {
+            googleCleanupDone.current = true;
+            await fetch('/api/invitations/accept-link', { method: 'DELETE' }).catch(
+              () => undefined,
+            );
+          }
+          if (!cancelled) setPhase({ kind: 'googleGone' });
+          return;
+        }
         if (res.status === 410) {
           setPhase({ kind: 'expired' });
           return;
@@ -120,7 +139,7 @@ function AcceptInviteRouter() {
     return <CenteredSkeleton />;
   }
 
-  if (phase.kind === 'invalid' || phase.kind === 'expired') {
+  if (phase.kind === 'invalid' || phase.kind === 'expired' || phase.kind === 'googleGone') {
     return (
       <div className="w-full">
         <h1 className="sr-only">{t('srTitle')}</h1>
@@ -130,7 +149,11 @@ function AcceptInviteRouter() {
             className="rounded-lg border-[var(--err-border)] bg-[var(--err-bg)] text-[var(--err-fg)]"
           >
             <AlertDescription className="text-sm">
-              {phase.kind === 'expired' ? t('expiredLink') : t('invalidLink')}
+              {phase.kind === 'googleGone'
+                ? t('googleLinkGone')
+                : phase.kind === 'expired'
+                  ? t('expiredLink')
+                  : t('invalidLink')}
             </AlertDescription>
           </Alert>
           <p className="mt-6 text-center text-sm text-[var(--secondary)]">

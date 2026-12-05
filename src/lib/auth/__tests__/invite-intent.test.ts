@@ -56,4 +56,19 @@ describe('cookie d invitation par lien', () => {
     expect(readInviteIntent(request)?.invitationId).toBe('inv-9');
     expect(readInviteIntent(new Request('https://attabl.com/x'))).toBeNull();
   });
+
+  it('F5 : un cookie mal forme vaut "pas de cookie", sans exception', () => {
+    const malforme = new Request('https://attabl.com/x', {
+      headers: { cookie: `${INVITE_INTENT_COOKIE}=%E0%A4%A` },
+    });
+    expect(() => readInviteIntent(malforme)).not.toThrow();
+    expect(readInviteIntent(malforme)).toBeNull();
+    // Temoin positif : le meme lecteur lit toujours un cookie valide.
+    const valide = new Request('https://attabl.com/x', {
+      headers: {
+        cookie: `${INVITE_INTENT_COOKIE}=${encodeURIComponent(signInviteIntent('i', 'h'))}`,
+      },
+    });
+    expect(readInviteIntent(valide)?.invitationId).toBe('i');
+  });
 });

@@ -5,6 +5,7 @@ import { createInvitationService, MEMBER_REMOVED } from './invitation.service';
 import {
   getExpiresAt,
   INVITATION_COLUMNS,
+  INVITER_CHECK_UNAVAILABLE_MESSAGE,
   INVITER_NOT_ALLOWED_MESSAGE,
   membershipError,
 } from './invitation-shared';
@@ -25,7 +26,13 @@ import type { PermissionMap, StaffPoste } from '@/types/permission.types';
  * gerant, puis "Nouveau lien" en fabrique un autre (l'ancien meurt).
  */
 
-/** Plafond de liens en attente par restaurant (conception A.6). */
+/**
+ * Plafond de liens en attente par restaurant (conception A.6). LIMITE ASSUMEE
+ * (audit PR #550, regressions F5) : on compte puis on insere, sans verrou, donc
+ * deux creations simultanees peuvent depasser 20 d'un ou deux liens. Ce n'est
+ * pas une barriere de securite (le vrai garde-fou est le limiteur de creation
+ * et la limite du plan a l'adhesion) : un lien de plus n'ouvre aucun acces.
+ */
 export const MAX_PENDING_LINKS = 20;
 
 const LINK_LIMIT_MESSAGE =
@@ -155,7 +162,14 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       const token = generateInvitationToken();
       const { data, error } = await supabase
         .from('invitations')
-        .update({ token_hash: hashInvitationToken(token), expires_at: getExpiresAt() })
+        .update({
+          token_hash: hashInvitationToken(token),
+          // Le jeton en clair d'un ancien envoi ne survit pas au renouvellement :
+          // une instance encore sur l'ancien code n'accepterait sinon plus
+          // l'ancien lien avec une echeance prolongee (audit PR #550 F2).
+          token: null,
+          expires_at: getExpiresAt(),
+        })
         .eq('id', invitationId)
         .eq('tenant_id', tenantId)
         .eq('canal', 'lien')
@@ -209,6 +223,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
           email: input.email,
           telephone_contact: input.phone ?? null,
           token_hash: hashInvitationToken(token),
+          token: null,
           expires_at: getExpiresAt(),
         })
         .eq('id', invitation.id)
@@ -245,7 +260,15 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       invitation: Invitation,
       input: AcceptLinkInput,
     ): Promise<{ tenantSlug: string; tenantId: string; memberName: string }> {
-      if (!(await inviterStillAllows(supabase, invitation))) {
+      const verdict = await inviterStillAllows(supabase, invitation);
+      if (verdict === 'unknown') {
+        // Panne de lecture : refus reessayable, l'invitation et le compte
+        // neuf (parcours Google) restent intacts (audit PR #550 M2).
+        throw new ServiceError(INVITER_CHECK_UNAVAILABLE_MESSAGE, 'INTERNAL', {
+          reason: 'INVITER_CHECK_UNAVAILABLE',
+        });
+      }
+      if (verdict === 'denied') {
         await cancel(invitation);
         const refusal = ACCEPT_REFUSALS.INVITER_NOT_ALLOWED;
         throw new ServiceError(refusal.message, refusal.code, { reason: 'INVITER_NOT_ALLOWED' });

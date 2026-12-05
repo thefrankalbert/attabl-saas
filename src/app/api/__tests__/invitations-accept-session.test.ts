@@ -77,6 +77,8 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { POST } from '../invitations/accept/route';
+import { invitationAcceptLimiter } from '@/lib/rate-limit';
+import { hashInvitationToken } from '@/lib/invitation-token';
 
 const TOKEN = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
@@ -104,6 +106,18 @@ describe('POST /api/invitations/accept - session du titulaire', () => {
     rpc.mockResolvedValue({ error: null });
     auditLog.mockResolvedValue(undefined);
     createAuditService.mockReturnValue({ log: auditLog });
+  });
+
+  it('M3 : le limiteur recoit l empreinte du jeton, jamais le jeton brut', async () => {
+    getUser.mockResolvedValue({
+      data: { user: { id: 'auth-equipier', email: 'equipier@resto.test' } },
+      error: null,
+    });
+    await POST(buildRequest({ token: TOKEN }));
+    expect(invitationAcceptLimiter.check).toHaveBeenCalledWith(
+      `${hashInvitationToken(TOKEN)}:203.0.113.7`,
+    );
+    expect(invitationAcceptLimiter.check).not.toHaveBeenCalledWith(expect.stringContaining(TOKEN));
   });
 
   it("transmet au service l'adresse de la session verifiee cote serveur", async () => {

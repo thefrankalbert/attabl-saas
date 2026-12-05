@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('@/lib/rate-limit', () => ({
   invitationValidateLimiter: { check: vi.fn() },
+  invitationPublicIpLimiter: { check: vi.fn() },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn().mockReturnValue({}) }));
@@ -9,7 +10,7 @@ vi.mock('@/services/invitation.service', () => ({ createInvitationService: vi.fn
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
 import { POST, DELETE } from '../invitations/intent/route';
-import { invitationValidateLimiter } from '@/lib/rate-limit';
+import { invitationPublicIpLimiter, invitationValidateLimiter } from '@/lib/rate-limit';
 import { createInvitationService } from '@/services/invitation.service';
 import { ServiceError } from '@/services/errors';
 import { INVITE_INTENT_COOKIE, verifyInviteIntent } from '@/lib/auth/invite-intent';
@@ -40,6 +41,12 @@ beforeEach(() => {
     success: true,
     limit: 30,
     remaining: 29,
+    reset: Date.now() + 60_000,
+  });
+  vi.mocked(invitationPublicIpLimiter.check).mockResolvedValue({
+    success: true,
+    limit: 120,
+    remaining: 119,
     reset: Date.now() + 60_000,
   });
 });
@@ -114,6 +121,29 @@ describe('POST /api/invitations/intent (correction H3)', () => {
     });
     const res = await POST(request({ token: TOKEN }));
     expect(res.status).toBe(429);
+    expect(createInvitationService).not.toHaveBeenCalled();
+  });
+
+  it('M3 : la cle du limiteur est l empreinte du jeton, jamais le jeton brut', async () => {
+    mockInvitation(async () => ({ id: 'inv-lien', canal: 'lien' }));
+    await POST(request({ token: TOKEN }));
+    // Temoin positif : l'empreinte est bien la cle.
+    expect(invitationValidateLimiter.check).toHaveBeenCalledWith(hashInvitationToken(TOKEN));
+    // Temoin negatif : le jeton brut n'a servi de cle a aucun limiteur.
+    expect(invitationValidateLimiter.check).not.toHaveBeenCalledWith(TOKEN);
+    expect(invitationPublicIpLimiter.check).not.toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('M3 : borne par adresse IP, 429 meme quand le compteur du jeton est vierge', async () => {
+    vi.mocked(invitationPublicIpLimiter.check).mockResolvedValue({
+      success: false,
+      limit: 120,
+      remaining: 0,
+      reset: Date.now() + 60_000,
+    });
+    const res = await POST(request({ token: TOKEN }));
+    expect(res.status).toBe(429);
+    expect(invitationPublicIpLimiter.check).toHaveBeenCalledWith('127.0.0.1');
     expect(createInvitationService).not.toHaveBeenCalled();
   });
 });

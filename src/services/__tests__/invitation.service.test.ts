@@ -469,7 +469,8 @@ describe('InvitationService', () => {
 
       expect(result.invitation.id).toBe('inv-001');
       expect(result.token).toBe('mock-token-abc123def456');
-      expect(payload.token).toBeUndefined();
+      // F2 : le jeton en clair d'un ancien envoi est EFFACE (null), jamais reecrit.
+      expect(payload.token).toBeNull();
       expect(payload.token_hash).toBe(
         createHash('sha256').update('mock-token-abc123def456').digest('hex'),
       );

@@ -69,7 +69,6 @@ export const acceptInvitationSchema = z.object({
   token: tokenSchema,
   full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caracteres').max(100).optional(),
   password: passwordSchema.optional(),
-  phone: contactPhoneSchema,
 });
 
 // Verification au montage de la page (lecture seule, aucun compte cree). Sans

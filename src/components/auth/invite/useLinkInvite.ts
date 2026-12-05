@@ -52,7 +52,9 @@ export function useLinkInvite() {
       const { error: oauthError } = await createClient().auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/auth/callback`,
+          // Meme origine que la page : le cookie d'invitation est lie a l'hote, le
+          // retour de Google doit donc revenir sur CET hote (audit PR #550 F4).
+          redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
       if (oauthError) throw oauthError;

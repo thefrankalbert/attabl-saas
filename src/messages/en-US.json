@@ -2091,6 +2091,7 @@
       "srTitle": "Invitation",
       "invalidLink": "Invalid invitation link. Check the link in your email.",
       "expiredLink": "This invitation link has expired. Ask the administrator to send you a new invitation.",
+      "googleLinkGone": "This link is no longer valid: it expired, was cancelled or was replaced while you were signing in. Your Google account was not attached to the restaurant. Ask the person who sent it for a new link.",
       "backToLogin": "Back to sign in",
       "successTitle": "Invitation accepted!",
       "successRedirect": "Redirecting to the dashboard...",

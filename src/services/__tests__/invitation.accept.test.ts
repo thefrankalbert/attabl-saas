@@ -23,7 +23,7 @@ import { inviterStillAllows } from '../invitation-rights';
 
 // Lot 4: le controle de l'invitant a l'acceptation a ses propres tests
 // (invitation-rights.test.ts). Ici l'invitant a toujours le droit.
-vi.mock('../invitation-rights', () => ({ inviterStillAllows: vi.fn(async () => true) }));
+vi.mock('../invitation-rights', () => ({ inviterStillAllows: vi.fn(async () => 'allowed') }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -70,7 +70,7 @@ interface Options {
   /** Membre deja rattache a cet email (null = compte a creer). */
   membreExistant?: { user_id: string; email: string } | null;
   /** Erreur renvoyee par la creation du compte d'authentification. */
-  erreurCreationCompte?: { message: string } | null;
+  erreurCreationCompte?: { message: string; code?: string } | null;
   /** Erreur renvoyee par la procedure d'adhesion en base. */
   erreurRpc?: { message: string } | null;
   /** Valeur rendue par la procedure d'adhesion. */
@@ -309,6 +309,37 @@ describe('acceptInvitation - refus', () => {
     await expect(promesse).rejects.toMatchObject({ code: 'INTERNAL' });
     await expect(promesse).rejects.not.toThrow(/mot de passe trop faible/);
     expect(journal.rpc).toHaveLength(0);
+  });
+});
+
+describe('acceptInvitation - adresse deja enregistree sans ligne de membre (audit PR #550 F1)', () => {
+  it('createUser refuse email_exists : message clair, rien de brut, aucune adhesion', async () => {
+    const { service, journal } = creerSimulation({
+      membreExistant: null,
+      erreurCreationCompte: {
+        message: 'A user with this email address has already been registered',
+        code: 'email_exists',
+      },
+    });
+    const promesse = service.acceptInvitation({
+      token: 'jeton-valide',
+      fullName: 'Awa',
+      password: 'Maquis-2026!Awa',
+    });
+    await expect(promesse).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    await expect(promesse).rejects.toThrow(/connectez-vous avec l'adresse/);
+    await expect(promesse).rejects.not.toThrow(/already been registered/);
+    expect(journal.rpc).toHaveLength(0);
+  });
+
+  it('temoin negatif : une autre erreur de GoTrue reste generique', async () => {
+    const { service } = creerSimulation({
+      membreExistant: null,
+      erreurCreationCompte: { message: 'weak', code: 'weak_password' },
+    });
+    await expect(
+      service.acceptInvitation({ token: 'jeton-valide', fullName: 'Awa', password: 'court' }),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });
 
@@ -628,7 +659,7 @@ describe('acceptInvitation - lot 4 (invitant, compte orphelin, numero)', () => {
   const nouveauCompte = { token: 'jeton', fullName: 'Awa Traore', password: 'Maquis-2026!Awa' };
 
   it('invitant qui n a plus le droit : refus, createUser JAMAIS appele, invitation annulee', async () => {
-    vi.mocked(inviterStillAllows).mockResolvedValueOnce(false);
+    vi.mocked(inviterStillAllows).mockResolvedValueOnce('denied');
     const { service, journal } = creerSimulation({ membreExistant: null });
     await expect(service.acceptInvitation(nouveauCompte)).rejects.toMatchObject({
       code: 'CONFLICT',
@@ -637,6 +668,18 @@ describe('acceptInvitation - lot 4 (invitant, compte orphelin, numero)', () => {
     expect(journal.creationCompte).toHaveLength(0);
     expect(journal.rpc).toHaveLength(0);
     expect(journal.misAJour).toContainEqual({ status: 'cancelled' });
+  });
+
+  it('lecture de l invitant en panne (M2) : reessayable, createUser JAMAIS appele, invitation NON annulee', async () => {
+    vi.mocked(inviterStillAllows).mockResolvedValueOnce('unknown');
+    const { service, journal } = creerSimulation({ membreExistant: null });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toMatchObject({
+      code: 'INTERNAL',
+      details: { reason: 'INVITER_CHECK_UNAVAILABLE' },
+    });
+    expect(journal.creationCompte).toHaveLength(0);
+    expect(journal.rpc).toHaveLength(0);
+    expect(journal.misAJour).not.toContainEqual({ status: 'cancelled' });
   });
 
   it('adhesion refusee par la base APRES createUser (jsonb, N1) : le compte cree est supprime', async () => {
@@ -701,11 +744,5 @@ describe('acceptInvitation - lot 4 (invitant, compte orphelin, numero)', () => {
       code: 'NOT_FOUND',
     });
     expect(journal.creationCompte).toHaveLength(0);
-  });
-
-  it('numero de contact saisi : enregistre sur l invitation avant l adhesion', async () => {
-    const { service, journal } = creerSimulation({ membreExistant: null });
-    await service.acceptInvitation({ ...nouveauCompte, phone: '+22670123456' });
-    expect(journal.misAJour).toContainEqual({ telephone_contact: '+22670123456' });
   });
 });

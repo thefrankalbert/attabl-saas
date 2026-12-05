@@ -3,10 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { ServiceError } from '@/services/errors';
-import { invitationValidateLimiter } from '@/lib/rate-limit';
+import {
+  getClientIp,
+  invitationPublicIpLimiter,
+  invitationValidateLimiter,
+} from '@/lib/rate-limit';
 import { createInvitationService } from '@/services/invitation.service';
 import { validateInvitationSchema } from '@/lib/validations/invitation.schema';
 import { readInviteIntent } from '@/lib/auth/invite-intent';
+import { hashInvitationToken } from '@/lib/invitation-token';
 
 /**
  * POST /api/invitations/validate  { token? }
@@ -46,9 +51,12 @@ export async function POST(request: Request) {
     // to CGNAT / shared-wifi collisions. Sans jeton, la cle est l'invitation du
     // cookie, jamais une chaine vide partagee par tous (contre-audit v2, N3).
     // Fail-open: a Redis blip must not block a legitimate invitee.
-    const limiterKey = token ?? `invitation:${intent?.invitationId}`;
+    // Le jeton brut n'est jamais une cle Redis : son empreinte, plus une borne
+    // par adresse IP (audit PR #550 M3).
+    const limiterKey = token ? hashInvitationToken(token) : `invitation:${intent?.invitationId}`;
+    const ipBudget = await invitationPublicIpLimiter.check(getClientIp(request));
     const { success: allowed } = await invitationValidateLimiter.check(limiterKey);
-    if (!allowed) {
+    if (!ipBudget.success || !allowed) {
       return NextResponse.json(
         { valid: false, error: 'Trop de requetes. Reessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },

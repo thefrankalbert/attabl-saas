@@ -2091,6 +2091,7 @@
       "srTitle": "Invitation",
       "invalidLink": "Lien d'invitation invalide. Vérifiez le lien dans votre e-mail.",
       "expiredLink": "Ce lien d'invitation a expiré. Demandez à l'administrateur de vous renvoyer une invitation.",
+      "googleLinkGone": "Ce lien n'est plus valable : il a expiré, il a été annulé ou il a été remplacé pendant votre connexion. Votre compte Google n'a pas été rattaché au restaurant. Demandez un nouveau lien à la personne qui vous l'a envoyé.",
       "backToLogin": "Retour à la connexion",
       "successTitle": "Invitation acceptée !",
       "successRedirect": "Redirection vers le tableau de bord...",

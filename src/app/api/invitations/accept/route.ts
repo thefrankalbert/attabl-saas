@@ -10,6 +10,7 @@ import { createInvitationService } from '@/services/invitation.service';
 import { createAuditService } from '@/services/audit.service';
 import { acceptInvitationSchema } from '@/lib/validations/invitation.schema';
 import { assertTenantAcceptsMember } from '@/lib/auth/invitation-acceptance-guard';
+import { hashInvitationToken } from '@/lib/invitation-token';
 
 export async function POST(request: Request) {
   try {
@@ -42,7 +43,10 @@ export async function POST(request: Request) {
         ? (body as { token: string }).token
         : '';
     const ip = getClientIp(request);
-    const { success: allowed } = await invitationAcceptLimiter.check(`${tokenForKey}:${ip}`);
+    // Cle = empreinte du jeton, jamais le jeton brut chez Upstash (audit PR #550 M3).
+    const { success: allowed } = await invitationAcceptLimiter.check(
+      `${tokenForKey ? hashInvitationToken(tokenForKey) : ''}:${ip}`,
+    );
     if (!allowed) {
       return NextResponse.json(
         { error: 'Trop de requetes. Reessayez plus tard.' },
@@ -96,7 +100,6 @@ export async function POST(request: Request) {
       token: parsed.data.token,
       fullName: parsed.data.full_name,
       password: parsed.data.password,
-      phone: parsed.data.phone,
       authenticatedEmail: sessionUser?.email ?? undefined,
       // R1': l'identite enrolee vient de la session, pas de admin_users.email.
       authenticatedUserId: sessionUser?.id ?? undefined,

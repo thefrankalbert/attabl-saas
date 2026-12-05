@@ -114,6 +114,37 @@ function createLimiter(
         return { success: true, limit: 0, remaining: 0, reset: 0 };
       }
     },
+
+    /**
+     * Lit le budget restant SANS le consommer. Sert a refuser tot une action
+     * dont le cout n'est du qu'en cas de succes (audit PR #550 F3) : le budget
+     * est ensuite consomme par `check` apres la reussite. Memes regles de panne
+     * que `check`.
+     */
+    async peek(identifier: string): Promise<RateLimitResult> {
+      if (!rl) {
+        if (process.env.NODE_ENV === 'production') {
+          return { success: false, limit: 0, remaining: 0, reset: 0 };
+        }
+        return { success: true, limit: 0, remaining: 0, reset: 0 };
+      }
+      try {
+        const result = await rl.getRemaining(identifier);
+        return {
+          success: result.remaining > 0,
+          limit: result.limit,
+          remaining: result.remaining,
+          reset: result.reset,
+        };
+      } catch (err) {
+        if (failClosed) {
+          logger.error('Rate limiter peek failed, BLOCKING request (fail-closed)', err, { prefix });
+          return { success: false, limit: 0, remaining: 0, reset: 0 };
+        }
+        logger.error('Rate limiter peek failed, allowing request through', err, { prefix });
+        return { success: true, limit: 0, remaining: 0, reset: 0 };
+      }
+    },
   };
 }
 
@@ -571,6 +602,21 @@ export const invitationTenantDailyLimiter = createLimiter(
 export const invitationValidateLimiter = createLimiter(
   'invitation-validate',
   Ratelimit.slidingWindow(30, '10 m'),
+);
+
+/**
+ * Routes publiques d'invitation (intent, validate, link/email), borne PAR ADRESSE
+ * IP en plus du compteur par invitation (audit PR #550 M3). Le compteur par
+ * invitation ne borne pas le VOLUME : chaque jeton aleatoire ouvre un budget
+ * neuf, cree une cle Redis et declenche une lecture en base. 120 requetes par
+ * 10 minutes et par adresse (largement au-dessus d'un usage normal, meme derriere
+ * un NAT), fail-OPEN : aucun effet de bord, une panne de Redis ne doit pas
+ * bloquer un employe legitime. Ajoute avec la correction de l'audit (fichier
+ * protege, necessite justifiee : aucun limiteur existant ne porte ce role).
+ */
+export const invitationPublicIpLimiter = createLimiter(
+  'invitation-public-ip',
+  Ratelimit.slidingWindow(120, '10 m'),
 );
 
 /**

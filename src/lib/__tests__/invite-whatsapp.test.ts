@@ -27,12 +27,12 @@ describe('buildInviteWhatsAppUrl', () => {
 
   it('texte avec prenom, ASCII seulement', () => {
     const text = buildInviteWhatsAppText(url, 'Jardin', 'Awa');
-    expect(text).toBe(`Bonjour Awa, rejoignez l'equipe du Jardin sur ATTABL : ${url}`);
+    expect(text).toBe(`Bonjour Awa, rejoignez l'equipe de Jardin sur ATTABL : ${url}`);
     expect(/^[\x20-\x7e]*$/.test(text)).toBe(true);
   });
   it('texte sans prenom', () => {
     expect(buildInviteWhatsAppText(url, 'Jardin', null)).toBe(
-      `Bonjour, rejoignez l'equipe du Jardin sur ATTABL : ${url}`,
+      `Bonjour, rejoignez l'equipe de Jardin sur ATTABL : ${url}`,
     );
     expect(buildInviteWhatsAppText(url, 'Jardin', '   ')).toMatch(/^Bonjour, /);
   });
@@ -55,5 +55,10 @@ describe('buildContactWhatsAppUrl', () => {
     expect(buildContactWhatsAppUrl(null)).toBeNull();
     expect(buildContactWhatsAppUrl('1234')).toBeNull();
     expect(buildContactWhatsAppUrl('')).toBeNull();
+  });
+  it('F6 : un numero sans indicatif ne fait pas un lien wa.me qui n aboutit pas', () => {
+    expect(buildContactWhatsAppUrl('70123456')).toBeNull();
+    // Temoin positif : le meme numero avec indicatif donne un lien.
+    expect(buildContactWhatsAppUrl('+22670123456')).toBe('https://wa.me/22670123456');
   });
 });

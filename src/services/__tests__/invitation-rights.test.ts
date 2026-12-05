@@ -66,7 +66,7 @@ const invitation = (postes: StaffPoste[], overrides: Record<string, boolean> | n
 describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () => {
   it('gerant intact : il fait entrer un serveur', async () => {
     expect(await inviterStillAllows(client({ postes: ['manager'] }), invitation(['waiter']))).toBe(
-      true,
+      'allowed',
     );
   });
 
@@ -76,14 +76,14 @@ describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () 
         client({ postes: ['manager'], deleted_at: '2026-12-01' }),
         invitation(['waiter']),
       ),
-    ).toBe(false);
+    ).toBe('denied');
     expect(
       await inviterStillAllows(
         client({ postes: ['manager'], is_active: false }),
         invitation(['waiter']),
       ),
-    ).toBe(false);
-    expect(await inviterStillAllows(client(null), invitation(['waiter']))).toBe(false);
+    ).toBe('denied');
+    expect(await inviterStillAllows(client(null), invitation(['waiter']))).toBe('denied');
   });
 
   it('gerant prive de team.manage : refus', async () => {
@@ -92,7 +92,7 @@ describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () 
         client({ postes: ['manager'], permission_overrides: { 'team.manage': false } }),
         invitation(['waiter']),
       ),
-    ).toBe(false);
+    ).toBe('denied');
   });
 
   it('le poste de l invitant a perdu un droit que l invitation donne : refus', async () => {
@@ -103,28 +103,28 @@ describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () 
         ]),
         invitation(['cashier']),
       ),
-    ).toBe(false);
+    ).toBe('denied');
   });
 
   it('reglage par personne de l invitation au-dessus du gerant : refus ; proprietaire : oui', async () => {
     const plus = invitation(['manager'], { 'billing.manage': true });
-    expect(await inviterStillAllows(client({ postes: ['manager'] }), plus)).toBe(false);
-    expect(await inviterStillAllows(client({ postes: ['owner'] }), plus)).toBe(true);
+    expect(await inviterStillAllows(client({ postes: ['manager'] }), plus)).toBe('denied');
+    expect(await inviterStillAllows(client({ postes: ['owner'] }), plus)).toBe('allowed');
   });
 
-  it('echec ferme : lecture de l invitant ou des reglages en panne', async () => {
+  it('lecture de l invitant ou des reglages en panne : unknown (reessayable), jamais denied', async () => {
     expect(
       await inviterStillAllows(
         client({ postes: ['owner'] }, [], { inviterError: true }),
         invitation(['waiter']),
       ),
-    ).toBe(false);
+    ).toBe('unknown');
     expect(
       await inviterStillAllows(
         client({ postes: ['manager'] }, [], { settingsError: true }),
         invitation(['waiter']),
       ),
-    ).toBe(false);
+    ).toBe('unknown');
   });
 
   it('parite avec canGrantPostes (meme regle qu a la creation) pour chaque poste donne par un gerant', async () => {
@@ -133,7 +133,7 @@ describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () 
       const attendu =
         managerLevels['team.manage'] === 'full' && canGrantPostes(managerLevels, [poste]);
       expect(await inviterStillAllows(client({ postes: ['manager'] }), invitation([poste]))).toBe(
-        attendu,
+        attendu ? 'allowed' : 'denied',
       );
     }
   });

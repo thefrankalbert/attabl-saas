@@ -30,7 +30,7 @@ export function buildInviteWhatsAppText(
   firstName?: string | null,
 ): string {
   const hello = firstName?.trim() ? `Bonjour ${firstName.trim()}, ` : 'Bonjour, ';
-  return `${hello}rejoignez l'equipe du ${restaurantName} sur ATTABL : ${inviteUrl}`;
+  return `${hello}rejoignez l'equipe de ${restaurantName} sur ATTABL : ${inviteUrl}`;
 }
 
 export function buildInviteWhatsAppUrl(
@@ -45,11 +45,14 @@ export function buildInviteWhatsAppUrl(
 
 /**
  * Lien pour ecrire a un membre qui a donne son numero. `wa.me` attend les
- * chiffres seuls, indicatif compris. Null quand il ne reste pas assez de
- * chiffres pour un numero.
+ * chiffres seuls, indicatif compris : un numero SANS indicatif (sans le "+")
+ * ferait un lien qui n'aboutit pas, donc null (audit PR #550 F6). Null aussi
+ * quand il ne reste pas assez de chiffres pour un numero.
  */
 export function buildContactWhatsAppUrl(phone: string | null | undefined): string | null {
-  const digits = (phone ?? '').replace(/\D/g, '');
+  const raw = (phone ?? '').trim();
+  if (!raw.startsWith('+')) return null;
+  const digits = raw.replace(/\D/g, '');
   if (digits.length < 8 || digits.length > 15) return null;
   return `https://wa.me/${digits}`;
 }

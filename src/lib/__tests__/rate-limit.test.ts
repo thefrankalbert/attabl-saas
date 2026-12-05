@@ -288,6 +288,43 @@ describe('check, et rien d autre', () => {
   });
 });
 
+// --- peek : lecture du budget SANS consommation (audit PR #550, F3) ---------
+/**
+ * `peek` n'est PAS une reintroduction de `consulter` : il ne sert qu'a refuser
+ * tot une action dont le cout n'est du qu'en cas de succes (plafond quotidien
+ * de courriels d'un restaurant), jamais a proteger une authentification.
+ */
+describe('peek', () => {
+  beforeEach(() => {
+    upstash.shouldThrow = false;
+    upstash.success = true;
+    upstash.remaining = 9;
+    upstash.appels = [];
+  });
+
+  it('lit le budget sans le consommer (aucun appel a limit)', async () => {
+    const { invitationTenantDailyLimiter } = await loadWithRedis();
+    const etat = await invitationTenantDailyLimiter.peek('tenant-1');
+    expect(etat.success).toBe(true);
+    expect(upstash.appels).toEqual(['getRemaining']);
+  });
+
+  it('budget epuise : success false (temoin du cas ou il en reste)', async () => {
+    const { invitationTenantDailyLimiter } = await loadWithRedis();
+    upstash.remaining = 0;
+    expect((await invitationTenantDailyLimiter.peek('tenant-1')).success).toBe(false);
+    upstash.remaining = 1;
+    expect((await invitationTenantDailyLimiter.peek('tenant-1')).success).toBe(true);
+  });
+
+  it('memes regles de panne que check : le plafond de courriels refuse, la borne par IP laisse passer', async () => {
+    const { invitationTenantDailyLimiter, invitationPublicIpLimiter } = await loadWithRedis();
+    upstash.shouldThrow = true;
+    expect((await invitationTenantDailyLimiter.peek('tenant-1')).success).toBe(false);
+    expect((await invitationPublicIpLimiter.peek('1.2.3.4')).success).toBe(true);
+  });
+});
+
 // --- La cle de compteur d'un compte ----------------------------------------
 describe('cleCompte', () => {
   it('ne contient pas l email: un compteur n est pas un annuaire', async () => {

@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/lib/rate-limit', () => ({
   invitationValidateLimiter: { check: vi.fn() },
+  invitationPublicIpLimiter: { check: vi.fn() },
+  getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -30,7 +32,8 @@ vi.mock('@/lib/logger', () => ({
 // ---------------------------------------------------------------------------
 
 import { POST } from '../invitations/validate/route';
-import { invitationValidateLimiter } from '@/lib/rate-limit';
+import { invitationPublicIpLimiter, invitationValidateLimiter } from '@/lib/rate-limit';
+import { hashInvitationToken } from '@/lib/invitation-token';
 import { createInvitationService } from '@/services/invitation.service';
 import { ServiceError } from '@/services/errors';
 import { INVITE_INTENT_COOKIE, signInviteIntent } from '@/lib/auth/invite-intent';
@@ -46,6 +49,12 @@ function buildRequest(token: string | null): Request {
 }
 
 function allowRateLimit(allowed: boolean) {
+  vi.mocked(invitationPublicIpLimiter.check).mockResolvedValue({
+    success: true,
+    limit: 120,
+    remaining: 119,
+    reset: Date.now() + 600_000,
+  });
   vi.mocked(invitationValidateLimiter.check).mockResolvedValue({
     success: allowed,
     limit: 30,
@@ -168,10 +177,25 @@ describe('POST /api/invitations/validate', () => {
     expect(createInvitationService).not.toHaveBeenCalled();
   });
 
-  it('keys the limiter by token, not IP', async () => {
+  it('M3: keys the limiter by the token HASH, never the raw token', async () => {
     mockValidateToken(() => Promise.resolve({ id: 'inv-1' }));
     await POST(buildRequest(VALID_TOKEN));
-    expect(invitationValidateLimiter.check).toHaveBeenCalledWith(VALID_TOKEN);
+    expect(invitationValidateLimiter.check).toHaveBeenCalledWith(hashInvitationToken(VALID_TOKEN));
+    expect(invitationValidateLimiter.check).not.toHaveBeenCalledWith(VALID_TOKEN);
+  });
+
+  it('M3: a per-IP budget also applies (429 even when the per-token counter is fresh)', async () => {
+    allowRateLimit(true);
+    vi.mocked(invitationPublicIpLimiter.check).mockResolvedValue({
+      success: false,
+      limit: 120,
+      remaining: 0,
+      reset: Date.now() + 600_000,
+    });
+    const res = await POST(buildRequest(VALID_TOKEN));
+    expect(res.status).toBe(429);
+    expect(invitationPublicIpLimiter.check).toHaveBeenCalledWith('127.0.0.1');
+    expect(createInvitationService).not.toHaveBeenCalled();
   });
 
   it('returns 400 when the body is not JSON, and never reads the token from the URL', async () => {

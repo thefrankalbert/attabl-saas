@@ -1,8 +1,13 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { ServiceError } from '@/services/errors';
-import { invitationTenantDailyLimiter, invitationValidateLimiter } from '@/lib/rate-limit';
+import {
+  getClientIp,
+  invitationPublicIpLimiter,
+  invitationTenantDailyLimiter,
+  invitationValidateLimiter,
+} from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
 import { requireJson } from '@/lib/require-json';
 import { createInvitationService } from '@/services/invitation.service';
@@ -47,8 +52,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { success: allowed } = await invitationValidateLimiter.check(parsed.data.token);
-    if (!allowed) {
+    // Cle = empreinte du jeton (jamais le jeton brut chez Upstash) + borne par IP.
+    const oldTokenHash = hashInvitationToken(parsed.data.token);
+    const ipBudget = await invitationPublicIpLimiter.check(getClientIp(request));
+    const { success: allowed } = await invitationValidateLimiter.check(oldTokenHash);
+    if (!ipBudget.success || !allowed) {
       return NextResponse.json(
         { error: 'Trop de requetes. Reessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
@@ -56,7 +64,6 @@ export async function POST(request: Request) {
     }
 
     const adminClient = createAdminClient();
-    const oldTokenHash = hashInvitationToken(parsed.data.token);
     const invitation = await createInvitationService(adminClient).validateTokenHash(oldTokenHash);
     if (invitation.canal !== 'lien') {
       throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
@@ -67,8 +74,11 @@ export async function POST(request: Request) {
     if (locked) return locked;
 
     // Un e-mail part: plafond quotidien du restaurant, partage avec les
-    // invitations. Le refus ne dit rien de l'adresse saisie.
-    const daily = await invitationTenantDailyLimiter.check(invitation.tenant_id);
+    // invitations. On le LIT ici sans le consommer : le refus ne dit rien de
+    // l'adresse saisie, et 30 requetes simultanees sur un meme lien ne vident
+    // plus le budget du restaurant (audit PR #550 F3). Il est consomme apres une
+    // conversion reussie, la seule qui envoie un courriel.
+    const daily = await invitationTenantDailyLimiter.peek(invitation.tenant_id);
     if (!daily.success) {
       const te = await getTranslations('errors');
       return NextResponse.json(
@@ -85,33 +95,48 @@ export async function POST(request: Request) {
     });
 
     if (result.outcome === 'converted') {
-      const { data: tenant } = await adminClient
-        .from('tenants')
-        .select('name, logo_url')
-        .eq('id', invitation.tenant_id)
-        .single();
-      try {
-        const sent = await sendInvitationEmail(parsed.data.email, {
-          restaurantName: tenant?.name || 'Restaurant',
-          restaurantLogoUrl: tenant?.logo_url || undefined,
-          postes: result.invitation.postes,
-          inviteUrl: buildInviteUrl(result.token),
-        });
-        if (!sent) {
-          logger.error('Lien converti: courriel non envoye', { invitationId: invitation.id });
+      const converted = result;
+      // Le courriel part APRES la reponse : une conversion reussie ne dure pas
+      // plus longtemps qu'un refus, donc le porteur du lien ne peut pas deviner
+      // par le temps si l'adresse saisie est deja membre (audit PR #550 F3).
+      after(async () => {
+        // Une unite du plafond quotidien est consommee par conversion reussie.
+        await invitationTenantDailyLimiter.check(invitation.tenant_id);
+        try {
+          const { data: tenant } = await adminClient
+            .from('tenants')
+            .select('name, logo_url')
+            .eq('id', invitation.tenant_id)
+            .single();
+          const sent = await sendInvitationEmail(parsed.data.email, {
+            restaurantName: tenant?.name || 'Restaurant',
+            restaurantLogoUrl: tenant?.logo_url || undefined,
+            postes: converted.invitation.postes,
+            inviteUrl: buildInviteUrl(converted.token),
+          });
+          if (!sent) {
+            logger.error('Lien converti: courriel non envoye', { invitationId: invitation.id });
+          }
+        } catch (emailError) {
+          logger.error('Lien converti: envoi du courriel en echec', {
+            invitationId: invitation.id,
+            error: emailError,
+          });
         }
-      } catch (emailError) {
-        logger.error('Lien converti: envoi du courriel en echec', {
-          invitationId: invitation.id,
-          error: emailError,
-        });
-      }
-      await createAuditService(adminClient, { tenantId: invitation.tenant_id }).log({
-        action: 'update',
-        entityType: 'user',
-        entityId: invitation.id,
-        newData: { canal: 'email', postes: result.invitation.postes },
-        metadata: { event: 'invitation_link_to_email', invitation_id: invitation.id },
+        try {
+          await createAuditService(adminClient, { tenantId: invitation.tenant_id }).log({
+            action: 'update',
+            entityType: 'user',
+            entityId: invitation.id,
+            newData: { canal: 'email', postes: converted.invitation.postes },
+            metadata: { event: 'invitation_link_to_email', invitation_id: invitation.id },
+          });
+        } catch (auditError) {
+          logger.error('Lien converti: journal non ecrit', {
+            invitationId: invitation.id,
+            error: auditError,
+          });
+        }
       });
     }
 

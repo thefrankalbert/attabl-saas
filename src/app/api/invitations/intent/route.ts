@@ -2,7 +2,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { ServiceError } from '@/services/errors';
-import { getClientIp, invitationValidateLimiter } from '@/lib/rate-limit';
+import {
+  getClientIp,
+  invitationPublicIpLimiter,
+  invitationValidateLimiter,
+} from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
 import { requireJson } from '@/lib/require-json';
 import { createInvitationService } from '@/services/invitation.service';
@@ -41,15 +45,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Donnees invalides' }, { status: 400 });
     }
 
-    const { success: allowed } = await invitationValidateLimiter.check(parsed.data.token);
-    if (!allowed) {
+    // Cle = EMPREINTE du jeton, jamais le jeton brut (il ne doit pas etre ecrit
+    // chez Upstash), plus une borne par adresse IP (audit PR #550 M3).
+    const tokenHash = hashInvitationToken(parsed.data.token);
+    const ipBudget = await invitationPublicIpLimiter.check(getClientIp(request));
+    const { success: allowed } = await invitationValidateLimiter.check(tokenHash);
+    if (!ipBudget.success || !allowed) {
       return NextResponse.json(
         { error: 'Trop de requetes. Reessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
 
-    const tokenHash = hashInvitationToken(parsed.data.token);
     const invitation =
       await createInvitationService(createAdminClient()).validateTokenHash(tokenHash);
     if (invitation.canal !== 'lien') {

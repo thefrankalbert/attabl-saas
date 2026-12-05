@@ -109,16 +109,25 @@ export default function UsersTable({
                     {user.email}
                   </p>
                   {user.phone && whatsappUrl && (
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={t('contactOnWhatsApp', { phone: user.phone })}
-                      className="inline-flex min-h-[28px] items-center gap-1 text-xs text-app-text-secondary underline-offset-2 hover:text-app-text hover:underline"
+                    <Button
+                      asChild
+                      variant="link"
+                      className="h-auto min-h-[28px] justify-start gap-1 p-0 text-xs font-normal text-app-text-secondary underline-offset-2 hover:text-app-text hover:underline"
                     >
-                      <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-                      {user.phone}
-                    </a>
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t('contactOnWhatsApp', { phone: user.phone })}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                        {user.phone}
+                      </a>
+                    </Button>
+                  )}
+                  {/* Numero sans indicatif : pas de lien wa.me qui n'aboutirait pas. */}
+                  {user.phone && !whatsappUrl && (
+                    <p className="truncate text-xs text-app-text-secondary">{user.phone}</p>
                   )}
                   {/* Phone: the postes sit under the email. Beside it, the badge
                       squeezed the name and email down to a single letter. */}

@@ -80,7 +80,13 @@ export function readInviteIntent(request: Request, now: number = Date.now()): In
   for (const part of header.split(';')) {
     const [name, ...rest] = part.trim().split('=');
     if (name === INVITE_INTENT_COOKIE) {
-      return verifyInviteIntent(decodeURIComponent(rest.join('=')), now);
+      // Un cookie mal forme (`%E0%A4%A`) ne doit jamais faire echouer la requete
+      // (audit PR #550 F5) : il vaut "pas de cookie".
+      try {
+        return verifyInviteIntent(decodeURIComponent(rest.join('=')), now);
+      } catch {
+        return null;
+      }
     }
   }
   return null;

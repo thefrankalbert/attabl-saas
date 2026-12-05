@@ -85,7 +85,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!daily.success) {
       const te = await getTranslations('errors');
       return NextResponse.json(
-        { error: te('invitationDailyLimit') },
+        // `code` : le bouton "Nouveau lien" affiche alors le message du plafond
+        // quotidien et non "trop d'essais" (audit PR #550 M2). Sans effet pour le
+        // renvoi par e-mail, qui ne lit pas ce champ.
+        { error: te('invitationDailyLimit'), code: 'DAILY_LIMIT' },
         { status: 429, headers: { 'Retry-After': retryAfterSeconds(daily.reset) } },
       );
     }

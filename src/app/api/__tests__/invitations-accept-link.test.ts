@@ -159,6 +159,9 @@ describe('POST /api/invitations/accept-link', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true, tenantSlug: 'jardin' });
     expect(h.validateTokenHash).toHaveBeenCalledWith(hashInvitationToken(TOKEN), undefined);
+    // M3 : le limiteur ne recoit que l'empreinte du jeton, jamais le jeton brut.
+    expect(h.limiter).toHaveBeenCalledWith(`${hashInvitationToken(TOKEN)}:10.0.0.1`);
+    expect(h.limiter).not.toHaveBeenCalledWith(expect.stringContaining(TOKEN));
     expect(h.acceptLinkInvitation).toHaveBeenCalledWith(expect.objectContaining({ id: 'inv-1' }), {
       tokenHash: hashInvitationToken(TOKEN),
       userId: 'u-awa',
@@ -198,6 +201,19 @@ describe('POST /api/invitations/accept-link', () => {
     expect(h.deleteFresh).toHaveBeenCalledWith('u-awa', USER.created_at, iat);
   });
 
+  it('M2 : panne de lecture de l invitant (INTERNAL) : le compte Google neuf N EST PAS supprime, reessayable', async () => {
+    const iat = Date.now();
+    h.acceptLinkInvitation.mockRejectedValue(
+      new ServiceError('Reessayez dans un instant', 'INTERNAL', {
+        reason: 'INVITER_CHECK_UNAVAILABLE',
+      }),
+    );
+    const res = await POST(req({}, signInviteIntent('inv-1', 'e', iat)));
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { code?: string }).code).toBe('INVITER_CHECK_UNAVAILABLE');
+    expect(h.deleteFresh).not.toHaveBeenCalled();
+  });
+
   it('temoin : refus par le jeton du fragment (compte deja la) : aucune suppression', async () => {
     h.acceptLinkInvitation.mockRejectedValue(new ServiceError('deja', 'CONFLICT'));
     await POST(req({ token: TOKEN }));
@@ -232,6 +248,42 @@ describe('DELETE /api/invitations/accept-link ("Annuler")', () => {
     expect(h.signOut).toHaveBeenCalled();
     expect(h.deleteFresh).toHaveBeenCalledWith('u-awa', USER.created_at, iat);
     expect(res.headers.get('set-cookie')).toMatch(/Max-Age=0/);
+  });
+
+  it('F7 : le niveau de double authentification est lu AVANT la fermeture de la session', async () => {
+    const order: string[] = [];
+    h.isMfaSatisfied.mockImplementation(async () => {
+      order.push('mfa');
+      return true;
+    });
+    h.signOut.mockImplementation(async () => {
+      order.push('signOut');
+    });
+    await DELETE(
+      new Request('https://attabl.com/api/invitations/accept-link', {
+        method: 'DELETE',
+        headers: {
+          origin: 'https://attabl.com',
+          cookie: `${INVITE_INTENT_COOKIE}=${signInviteIntent('inv-1', 'e', Date.now())}`,
+        },
+      }),
+    );
+    expect(order).toEqual(['mfa', 'signOut']);
+  });
+
+  it('F7 temoin negatif : un compte dont le niveau n est pas satisfait n est jamais supprime', async () => {
+    h.isMfaSatisfied.mockResolvedValue(false);
+    await DELETE(
+      new Request('https://attabl.com/api/invitations/accept-link', {
+        method: 'DELETE',
+        headers: {
+          origin: 'https://attabl.com',
+          cookie: `${INVITE_INTENT_COOKIE}=${signInviteIntent('inv-1', 'e', Date.now())}`,
+        },
+      }),
+    );
+    expect(h.signOut).toHaveBeenCalled();
+    expect(h.deleteFresh).not.toHaveBeenCalled();
   });
 
   it('sans cookie : simple deconnexion, aucun compte supprime', async () => {

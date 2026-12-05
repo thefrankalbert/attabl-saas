@@ -17,16 +17,23 @@ import type { Invitation } from '@/types/invitation.types';
  *
  * C'est la copie applicative du controle fait EN BASE dans la transaction
  * d'adhesion (`private.invitation_dans_les_droits_de_l_invitant`) : elle sert a
- * refuser AVANT toute creation de compte. ECHEC FERME sur toute lecture en
- * panne.
+ * refuser AVANT toute creation de compte.
+ *
+ * TROIS issues, pas deux (audit PR #550 M2) : `denied` (l'invitant n'a plus le
+ * droit : refus metier, l'invitation est annulee), `unknown` (une lecture est
+ * en panne : refus technique REESSAYABLE, l'invitation et le compte restent
+ * intacts) et `allowed`. Une panne passagere ne detruit rien ; la base reste de
+ * toute facon l'arbitre dans la transaction d'adhesion.
  */
+export type InviterVerdict = 'allowed' | 'denied' | 'unknown';
+
 export async function inviterStillAllows(
   supabase: SupabaseClient,
   invitation: Pick<
     Invitation,
     'id' | 'tenant_id' | 'invited_by' | 'postes' | 'permission_overrides'
   >,
-): Promise<boolean> {
+): Promise<InviterVerdict> {
   const { data, error } = await supabase
     .from('admin_users')
     .select('id, postes, permission_overrides, is_active, deleted_at')
@@ -34,11 +41,11 @@ export async function inviterStillAllows(
     .eq('tenant_id', invitation.tenant_id)
     .maybeSingle();
   if (error) {
-    logger.error('Invitation: lecture de l invitant impossible (echec ferme)', {
+    logger.error('Invitation: lecture de l invitant impossible (refus reessayable)', {
       invitationId: invitation.id,
       error: error.message,
     });
-    return false;
+    return 'unknown';
   }
   const row = data as {
     postes: unknown;
@@ -46,7 +53,7 @@ export async function inviterStillAllows(
     is_active: boolean | null;
     deleted_at: string | null;
   } | null;
-  if (!row || row.is_active !== true || row.deleted_at != null) return false;
+  if (!row || row.is_active !== true || row.deleted_at != null) return 'denied';
 
   const inviter = {
     postes: toPostes(row.postes),
@@ -60,10 +67,12 @@ export async function inviterStillAllows(
     ...inviter.postes,
     ...invited.postes,
   ]);
-  if (failed) return false;
+  if (failed) return 'unknown';
 
   return canManageInvitationRights(
     { isOwner: isOwner(inviter), levels: getEffectiveLevels(inviter, overrides) },
     getEffectiveLevels(invited, overrides),
-  );
+  )
+    ? 'allowed'
+    : 'denied';
 }
