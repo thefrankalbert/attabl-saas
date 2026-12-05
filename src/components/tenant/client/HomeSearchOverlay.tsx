@@ -1,11 +1,13 @@
 'use client';
 
-import type { Dispatch, SetStateAction } from 'react';
-import { Search, X, Clock } from 'lucide-react';
+import { useRef, type Dispatch, type SetStateAction } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon, Clock01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import type { MenuItem } from '@/types/admin.types';
 import { MenuItemCard } from '@/components/tenant/client/MenuItemCard';
 import type { ClientMenuItem } from '@/components/tenant/client/MenuItemCard';
@@ -50,6 +52,8 @@ export function HomeSearchOverlay({
 }: Props) {
   const t = useTranslations('homeHeader');
   const tt = useTranslations('tenant');
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, true);
   // Bloc "rien a montrer": echec de la recherche, terme trop court, ou vraie
   // absence de resultat. Trois messages differents dans le meme emplacement.
   const emptyTitle = searchError
@@ -60,12 +64,21 @@ export function HomeSearchOverlay({
   const emptyHint = searchError ? t('searchRetryHint') : searchTooShort ? '' : t('searchNoneHint');
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-white">
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('searchPlaceholder')}
+      className="fixed inset-0 z-50 flex flex-col bg-white outline-none"
+    >
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--color-divider)] px-3.5 py-3">
         <div className="flex h-10 flex-1 items-center gap-2.5 rounded-[var(--radius-search)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-3">
-          <Search
-            className="h-[17px] w-[17px] shrink-0 text-[var(--color-ink-muted)]"
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={17}
             strokeWidth={2}
+            className="h-[17px] w-[17px] shrink-0 text-[var(--color-ink-muted)]"
           />
           <Input
             autoFocus
@@ -84,7 +97,12 @@ export function HomeSearchOverlay({
               aria-label={t('searchClear')}
               className="h-[18px] w-[18px] shrink-0 rounded-full bg-[var(--color-ink)] p-0 hover:bg-[var(--color-ink)]"
             >
-              <X className="h-[11px] w-[11px] text-white" strokeWidth={2.6} />
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                size={11}
+                strokeWidth={2.6}
+                className="h-[11px] w-[11px] text-white"
+              />
             </Button>
           )}
         </div>
@@ -115,7 +133,12 @@ export function HomeSearchOverlay({
                       onClick={() => setSearchQuery(r)}
                       className="h-auto gap-1.5 rounded-[var(--radius-pill)] border-[var(--color-divider)] bg-white px-[13px] py-2 text-[13px] font-medium tracking-[-0.1px] text-[var(--color-ink-2)]"
                     >
-                      <Clock className="h-[13px] w-[13px] text-[var(--color-ink-soft)]" />
+                      <HugeiconsIcon
+                        icon={Clock01Icon}
+                        size={13}
+                        strokeWidth={1.5}
+                        className="h-[13px] w-[13px] text-[var(--color-ink-soft)]"
+                      />
                       {r}
                     </Button>
                   ))}
@@ -200,7 +223,12 @@ export function HomeSearchOverlay({
         ) : (
           <div className="pt-[60px] text-center">
             <div className="mx-auto mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-[var(--radius-modal)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)]">
-              <Search className="h-7 w-7 text-[var(--color-ink-soft)]" strokeWidth={1.6} />
+              <HugeiconsIcon
+                icon={Search01Icon}
+                size={28}
+                strokeWidth={1.6}
+                className="h-7 w-7 text-[var(--color-ink-soft)]"
+              />
             </div>
             <div className="text-[16px] font-semibold tracking-[-0.3px] text-[var(--color-ink)]">
               {emptyTitle}

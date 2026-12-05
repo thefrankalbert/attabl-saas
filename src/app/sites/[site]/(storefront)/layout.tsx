@@ -16,9 +16,23 @@ import { StorefrontOfflineIndicator } from '@/components/tenant/client/Storefron
 import { OrderingPausedNotice } from '@/components/tenant/client/OrderingPausedNotice';
 import { StorefrontUnavailable } from '@/components/tenant/StorefrontUnavailable';
 import { AnnouncementBanner } from '@/components/tenant/AnnouncementBanner';
+import { AppShellProvider } from '@/components/tenant/app-shell/AppShellProvider';
+import { AppMain } from '@/components/tenant/app-shell/AppMain';
+import '@/styles/storefront-transitions.css';
+import { InstallSheet } from '@/components/shared/InstallPrompt';
+import { detectPlatform } from '@/lib/platform';
+import type { Viewport } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
+
+// Vitrine toujours claire (decision produit, voir globals.css): la barre systeme
+// Android et la barre d'etat iOS restent blanches meme quand le telephone est en
+// mode sombre. Remplace le jaune de marque du viewport racine, sur la vitrine seule.
+export const viewport: Viewport = {
+  themeColor: '#ffffff',
+  colorScheme: 'light',
+};
 
 /**
  * Storefront (convive) shell.
@@ -80,11 +94,16 @@ export default async function StorefrontLayout({
   const tenantId = tenant?.id || null;
   // Per-request CSP nonce (set on the request headers by the proxy) so
   // next-themes' inline anti-flash script is not blocked by the enforced CSP.
-  const nonce = (await headers()).get('x-csp-nonce') ?? undefined;
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get('x-csp-nonce') ?? undefined;
+  // Plateforme lue ici pour que la barre d'onglets et les barres d'ecran soient
+  // rendues du bon style des le premier octet (iPadOS est corrige au montage).
+  const initialPlatform = detectPlatform(requestHeaders.get('user-agent') ?? '');
 
   // Tenant custom font is not configurable from the dashboard (no write path),
-  // so the client interface always uses the default curated font.
-  const tenantFontFamily = `var(${DEFAULT_FONT.cssVariable}), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif`;
+  // so the client interface always uses Geist (the font of the SaaS), with the
+  // curated default font as fallback.
+  const tenantFontFamily = `var(--font-geist-sans), var(${DEFAULT_FONT.cssVariable}), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif`;
 
   // Multi-currency (letting customers view prices in EUR/USD/...) is Pro+
   // (canAccessMultiCurrency, see pricing-data.ts). On plans without it, the
@@ -128,8 +147,9 @@ export default async function StorefrontLayout({
                 tenantCurrency={defaultCurrency}
                 supportedCurrencies={supportedCurrencies}
               >
-                <div
-                  className="tenant-client flex h-dvh flex-col overflow-hidden bg-white antialiased"
+                <AppShellProvider
+                  initialPlatform={initialPlatform}
+                  className="tenant-client flex h-dvh touch-manipulation flex-col overflow-hidden bg-white antialiased [--app-tabbar-h:64px] [@media(pointer:coarse)]:[--app-tabbar-h:49px] data-[platform=android]:[--app-tabbar-h:80px] data-[platform=ios]:[--app-tabbar-h:49px] [@media(display-mode:standalone)]:[-webkit-touch-callout:none]"
                   style={{
                     fontFamily: tenantFontFamily,
                     ...storefrontBrandStyle(tenant?.primary_color),
@@ -138,15 +158,11 @@ export default async function StorefrontLayout({
                   <StorefrontOfflineIndicator />
                   <OrderingPausedNotice />
                   {tenantId && <AnnouncementBanner tenantId={tenantId} />}
-                  <main
-                    id="main-content"
-                    className="relative flex-1 overflow-y-auto overscroll-contain"
-                  >
-                    {children}
-                  </main>
+                  <AppMain>{children}</AppMain>
                   <ClientFloatingCart slug={site} />
                   <ClientBottomNav slug={site} />
-                </div>
+                  <InstallSheet tenantName={tenant.name} slug={site} />
+                </AppShellProvider>
               </CurrencyProvider>
             </CartProvider>
           </TenantBrandProvider>

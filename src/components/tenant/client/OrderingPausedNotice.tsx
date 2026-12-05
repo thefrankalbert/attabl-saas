@@ -1,6 +1,7 @@
 'use client';
 
-import { CirclePause } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PauseCircleIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useTenant } from '@/contexts/TenantContext';
 
@@ -18,7 +19,13 @@ export function OrderingPausedNotice() {
       role="status"
       className="flex shrink-0 items-center justify-center gap-2 bg-[var(--color-ink)] px-4 py-2 text-center text-[12.5px] font-medium leading-snug text-white"
     >
-      <CirclePause className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+      <HugeiconsIcon
+        icon={PauseCircleIcon}
+        size={16}
+        strokeWidth={2}
+        className="h-4 w-4 shrink-0"
+        aria-hidden
+      />
       <span className="min-w-0">{t('orderingPausedNotice')}</span>
     </div>
   );

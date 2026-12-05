@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Loader2, Receipt } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, Invoice01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { PriceStacked } from '@/components/tenant/PriceStacked';
 
@@ -67,15 +68,30 @@ export function OrderDetailAmounts({
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)]">
               {downloadingReceipt ? (
-                <Loader2 className="h-[18px] w-[18px] animate-spin text-[var(--color-ink-muted)]" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px] animate-spin text-[var(--color-ink-muted)]"
+                />
               ) : (
-                <Receipt className="h-[18px] w-[18px] text-[var(--color-ink-2)]" />
+                <HugeiconsIcon
+                  icon={Invoice01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px] text-[var(--color-ink-2)]"
+                />
               )}
             </span>
             <span className="flex-1 text-left text-[13.5px] font-semibold text-[var(--color-ink)]">
               {t('downloadReceipt')}
             </span>
-            <ChevronRight className="h-[18px] w-[18px] shrink-0 text-[var(--color-ink-soft)]" />
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={18}
+              strokeWidth={1.5}
+              className="h-[18px] w-[18px] shrink-0 text-[var(--color-ink-soft)]"
+            />
           </Button>
         </>
       )}

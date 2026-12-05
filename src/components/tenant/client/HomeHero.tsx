@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Timer, ArrowRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight02Icon, Timer01Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Photo } from '@/components/tenant/client/Photo';
 import { formatAmount } from '@/lib/utils/currency';
@@ -55,7 +56,12 @@ export function HomeHero({
               {t('platDuJour')}
             </Badge>
             <span className="flex items-center gap-[5px] rounded-[var(--radius-tag)] bg-white/15 px-2.5 py-1 font-mono text-[10.5px] font-medium tracking-[0.2px] text-white backdrop-blur-[10px]">
-              <Timer className="h-[11px] w-[11px]" />
+              <HugeiconsIcon
+                icon={Timer01Icon}
+                size={11}
+                strokeWidth={1.5}
+                className="h-[11px] w-[11px]"
+              />
               {t('dispoHeure')}
             </span>
           </div>
@@ -76,7 +82,12 @@ export function HomeHero({
               {!orderingPaused && (
                 <span className="inline-flex h-[38px] items-center gap-2 rounded-full bg-[var(--brand-cta)] px-4 text-[12.5px] font-semibold leading-none tracking-[-0.2px] text-[var(--brand-cta-fg)]">
                   {t('commander')}
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  <HugeiconsIcon
+                    icon={ArrowRight02Icon}
+                    size={14}
+                    strokeWidth={2.2}
+                    className="h-3.5 w-3.5"
+                  />
                 </span>
               )}
             </div>

@@ -17,7 +17,13 @@ import { planReorder } from '@/lib/utils/reorder-lines';
 import { logger } from '@/lib/logger';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowLeft, CheckCircle2, Plus, Utensils, XCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Add01Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  Restaurant01Icon,
+} from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -29,7 +35,7 @@ import {
   type OrderDetailData,
   type TrackedDetailRow,
 } from '@/components/tenant/order-detail/order-detail-data';
-import { TOUCH_EXTEND_3 } from '@/components/tenant/touch-zone';
+import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { OrderDetailAmounts } from '@/components/tenant/order-detail/OrderDetailAmounts';
 
 export default function OrderDetailPage() {
@@ -200,7 +206,9 @@ export default function OrderDetailPage() {
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-white px-4 text-center">
         <p className="text-[var(--color-ink-muted)]">{t('orderNotFound')}</p>
         <Button asChild variant="outline" className="rounded-full">
-          <Link href={`/sites/${tenantSlug}/orders`}>{t('backToMenu')}</Link>
+          <Link href={`/sites/${tenantSlug}/orders`} data-nav-dir="back">
+            {t('backToMenu')}
+          </Link>
         </Button>
       </div>
     );
@@ -214,25 +222,11 @@ export default function OrderDetailPage() {
       style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* TopBar */}
-      <div className="sticky top-0 z-40 border-b border-[var(--color-divider)] bg-white">
-        <div className="mx-auto flex max-w-lg items-center gap-2.5 px-[14px] py-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.push(`/sites/${tenantSlug}/orders?history=true`)}
-            aria-label={t('ariaGoBack')}
-            className={`h-[38px] w-[38px] shrink-0 rounded-full bg-[var(--color-surface-alt)] text-[var(--color-ink)] relative ${TOUCH_EXTEND_3}`}
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate font-mono text-[16px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
-              {order.order_number}
-            </h1>
-            <div className="text-[11.5px] text-[var(--color-ink-muted)]">{dateStr}</div>
-          </div>
-        </div>
-      </div>
+      <AppNavBar
+        title={<span className="font-mono">{order.order_number}</span>}
+        subtitle={dateStr}
+        fallbackHref={`/sites/${tenantSlug}/orders?history=true`}
+      />
 
       <div className="mx-auto max-w-lg space-y-3 px-3 pt-3.5">
         {/* Status card */}
@@ -241,11 +235,26 @@ export default function OrderDetailPage() {
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-search)] ${isCancelled ? 'bg-[var(--color-promo)]/10' : 'bg-[var(--color-brand-light)]'}`}
           >
             {isCancelled ? (
-              <XCircle className="h-5 w-5 text-[var(--color-promo)]" />
+              <HugeiconsIcon
+                icon={CancelCircleIcon}
+                size={20}
+                strokeWidth={1.5}
+                className="h-5 w-5 text-[var(--color-promo)]"
+              />
             ) : isServed ? (
-              <CheckCircle2 className="h-5 w-5 text-[var(--color-brand-dark)]" />
+              <HugeiconsIcon
+                icon={CheckmarkCircle02Icon}
+                size={20}
+                strokeWidth={1.5}
+                className="h-5 w-5 text-[var(--color-brand-dark)]"
+              />
             ) : (
-              <Utensils className="h-5 w-5 text-[var(--color-brand-dark)]" />
+              <HugeiconsIcon
+                icon={Restaurant01Icon}
+                size={20}
+                strokeWidth={1.5}
+                className="h-5 w-5 text-[var(--color-brand-dark)]"
+              />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -289,7 +298,12 @@ export default function OrderDetailPage() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Utensils className="h-4 w-4 text-[var(--color-ink-soft)]" />
+                      <HugeiconsIcon
+                        icon={Restaurant01Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                        className="h-4 w-4 text-[var(--color-ink-soft)]"
+                      />
                     </div>
                   )}
                 </div>
@@ -339,14 +353,19 @@ export default function OrderDetailPage() {
       {!orderingPaused && (
         <div
           className="fixed inset-x-0 z-[60] border-t border-[var(--color-divider)] bg-white/95 px-3.5 pt-3 pb-4 backdrop-blur"
-          style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}
+          style={{ bottom: 'calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px))' }}
         >
           <div className="mx-auto max-w-lg">
             <Button
               onClick={handleReorder}
               className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
             >
-              <Plus className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+              <HugeiconsIcon
+                icon={Add01Icon}
+                size={16}
+                strokeWidth={2.2}
+                className="h-4 w-4 shrink-0"
+              />
               <span className="min-w-0 truncate">{t('reorderShort')}</span>
               {!order.amountsHidden && (
                 <span className="shrink-0">- {formatDisplayPrice(subtotal)}</span>

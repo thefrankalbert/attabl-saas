@@ -1,0 +1,27 @@
+/*
+ * Transitions d'ecran de l'espace client (voir AppMain.tsx).
+ * Le navigateur anime par defaut chaque transition par un fondu enchaine; ici
+ * il est coupe pour le conteneur des pages: seules les animations lancees par
+ * AppMain (glissement iOS, axe Material, fondu d'onglet) jouent. Une mise a
+ * jour sans geste (chargement, rafraichissement) reste donc instantanee.
+ */
+::view-transition-group(app-page) {
+  animation: none;
+  overflow: hidden;
+}
+
+::view-transition-old(app-page),
+::view-transition-new(app-page) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Retour iOS: l'ecran qui s'en va reste au-dessus de celui qui revient. */
+html[data-app-vt='back']::view-transition-old(app-page) {
+  z-index: 1;
+}
+
+/* Les touchers pendant l'animation atteignent la page, pas la capture. */
+::view-transition {
+  pointer-events: none;
+}

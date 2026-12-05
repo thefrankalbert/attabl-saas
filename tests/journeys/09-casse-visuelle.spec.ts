@@ -464,7 +464,9 @@ test.describe('09 - Aucun ecran casse', () => {
           },
         );
         await page.goto(`/sites/${SLUG}/cart`, { waitUntil: 'domcontentloaded' });
-        const cta = page.getByRole('button', { name: /Confirmer/ }).first();
+        // Libelle court "Commander" (decision du proprietaire du 2026-12-05,
+        // l'ancien "Confirmer ma commande" passait sur deux lignes).
+        const cta = page.getByRole('button', { name: /Commander/ }).first();
         await cta.waitFor({ timeout: 60_000 });
         await attendreChargement(page);
         await verifierCasse(page, `panier a ${width}px`);

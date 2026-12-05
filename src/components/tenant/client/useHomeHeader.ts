@@ -8,6 +8,7 @@ import type { MenuItem } from '@/types/admin.types';
 import type { ClientMenuItem } from '@/components/tenant/client/MenuItemCard';
 import { sanitizeTypography } from '@/lib/utils/sanitize-typography';
 import { saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
+import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
 import { matchesSearch, normalizeSearch } from '@/lib/utils/normalize-search';
 import { MENU_SEARCH_MIN_LENGTH } from '@/lib/validations/menu-search.schema';
 
@@ -56,6 +57,11 @@ export function useHomeHeader({
     setIsSearchOpen(false);
     setSearchQuery('');
   }, []);
+  // Retour systeme: ferme la recherche / le scanner au lieu de quitter l'accueil.
+  useLayer(isSearchOpen, closeSearch);
+  const closeScanner = useCallback(() => setIsQROpen(false), []);
+  const scannerLayerId = useLayer(isQROpen, closeScanner);
+  const { closeAndNavigate } = useAppShell();
 
   // Interroge le serveur apres une courte pause de frappe. La requete
   // precedente est annulee: une reponse lente ne remplace jamais une recente.
@@ -192,11 +198,12 @@ export function useHomeHeader({
     }
     setIsQROpen(false);
     const target = result.menuSlug
-      ? `/sites/${site}/menu?menu=${result.menuSlug}${result.tableNumber ? `&table=${result.tableNumber}` : ''}`
+      ? `/sites/${site}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
       : result.tableNumber
-        ? `/sites/${site}/menu?table=${result.tableNumber}`
+        ? `/sites/${site}/menu?table=${encodeURIComponent(result.tableNumber)}`
         : `/sites/${site}/menu`;
-    router.push(target);
+    // Le scanner remplace son entree d'historique par la carte: retour = accueil, une fois.
+    if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
   }
 
   return {
