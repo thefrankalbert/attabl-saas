@@ -3,10 +3,15 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Save, Store, LayoutGrid, Users } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  FloppyDiskIcon,
+  GridViewIcon,
+  Loading03Icon,
+  Store01Icon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useSettingsData } from '@/hooks/useSettingsData';
 import type { SettingsTenant } from '@/hooks/useSettingsData';
@@ -35,9 +40,6 @@ interface SettingsFormProps {
   initialTab: SettingsTab;
   initialReminderSettings: ReminderSettings;
 }
-
-const MANAGEMENT_BTN_CLS =
-  'h-auto min-h-[44px] flex-col gap-1 px-2 py-2 text-xs whitespace-normal text-center sm:flex-row sm:gap-0 sm:px-4 sm:text-sm';
 
 const TAB_CONFIG: { key: SettingsTab; labelKey: string }[] = [
   { key: 'identity', labelKey: 'tabIdentity' },
@@ -125,40 +127,30 @@ export function SettingsForm({
         onSubmit={form.handleSubmit(onSubmit, onValidationError)}
         className="flex flex-col h-full min-h-0"
       >
-        {/* Phone: the three links share one row so this pinned block stays short and
-            leaves the screen to the form; from sm they are regular buttons. */}
-        <Card className="shrink-0 p-3 sm:p-5 mb-3 sm:mb-6">
-          <p className="text-sm font-semibold text-app-text mb-2 sm:mb-3">
-            {t('management.title')}
-          </p>
-          <div
-            className={cn(
-              'grid gap-2 sm:flex sm:flex-row sm:flex-wrap',
-              canEditPermissions ? 'grid-cols-3' : 'grid-cols-2',
-            )}
-          >
-            <Button asChild variant="outline" className={MANAGEMENT_BTN_CLS}>
-              <Link href={`${pathname}/espaces`}>
-                <Store className="h-4 w-4 shrink-0 sm:mr-2" />
-                {t('management.espaces')}
+        {/* Acces aux trois pages de gestion: une rangee compacte qui passe a la ligne quand la largeur manque. */}
+        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 sm:mb-4">
+          <p className="mr-1 text-sm font-medium text-app-text">{t('management.title')}</p>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${pathname}/espaces`}>
+              <HugeiconsIcon icon={Store01Icon} strokeWidth={1.5} size={16} />
+              {t('management.espaces')}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href={`${pathname}/tables`}>
+              <HugeiconsIcon icon={GridViewIcon} strokeWidth={1.5} size={16} />
+              {t('management.tables')}
+            </Link>
+          </Button>
+          {canEditPermissions && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={`${pathname}/permissions`}>
+                <HugeiconsIcon icon={UserGroupIcon} strokeWidth={1.5} size={16} />
+                {t('management.permissions')}
               </Link>
             </Button>
-            <Button asChild variant="outline" className={MANAGEMENT_BTN_CLS}>
-              <Link href={`${pathname}/tables`}>
-                <LayoutGrid className="h-4 w-4 shrink-0 sm:mr-2" />
-                {t('management.tables')}
-              </Link>
-            </Button>
-            {canEditPermissions && (
-              <Button asChild variant="outline" className={MANAGEMENT_BTN_CLS}>
-                <Link href={`${pathname}/permissions`}>
-                  <Users className="h-4 w-4 shrink-0 sm:mr-2" />
-                  {t('management.permissions')}
-                </Link>
-              </Button>
-            )}
-          </div>
-        </Card>
+          )}
+        </div>
 
         <Tabs
           value={activeTab}
@@ -217,6 +209,7 @@ export function SettingsForm({
                 currentSoundId={selectedSoundId}
                 onSoundChange={setSelectedSoundId}
                 tenantId={tenant.id}
+                tenantSlug={tenant.slug}
               />
               <PushOptIn tenantId={tenant.id} />
             </TabsContent>
@@ -238,20 +231,20 @@ export function SettingsForm({
         {/* Actions - visible only when there are unsaved changes */}
         {(hasUnsavedChanges || saving) && (
           <div className="shrink-0 flex justify-end gap-4 border-t border-app-border pt-4 mt-4">
-            <Button
-              type="submit"
-              variant="default"
-              disabled={saving}
-              className="min-w-[120px] sm:min-w-[150px] min-h-[44px]"
-            >
+            <Button type="submit" size="sm" disabled={saving}>
               {saving ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={16}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                   {tc('saving')}
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={1.5} size={16} />
                   {tc('saveChanges')}
                 </>
               )}

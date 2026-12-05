@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { toast } from 'sonner';
-import { Download, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { usePermissions } from '@/hooks/usePermissions';
 
 type ExportKind = 'menu' | 'orders';
@@ -46,10 +48,8 @@ export function ExportDataSettings() {
   };
 
   return (
-    <section className="rounded-xl border border-app-border bg-app-card p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-app-text mb-1">{t('exportTitle')}</h2>
-      <p className="text-xs text-app-text-secondary mb-5">{t('exportDesc')}</p>
-      <div className="flex flex-col gap-3 sm:flex-row">
+    <SettingsGroup icon={Download01Icon} title={t('exportTitle')} description={t('exportDesc')}>
+      <div className="flex flex-col gap-2 pt-3 sm:flex-row">
         {(['menu', 'orders'] as const).map((kind) => (
           <Button
             key={kind}
@@ -58,17 +58,21 @@ export function ExportDataSettings() {
             size="sm"
             disabled={current !== null}
             onClick={() => void run(kind)}
-            className="min-h-[44px] justify-center gap-2"
           >
             {current === kind ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
             ) : (
-              <Download className="w-4 h-4" />
+              <HugeiconsIcon icon={Download01Icon} strokeWidth={1.5} size={16} />
             )}
             {t(kind === 'menu' ? 'exportMenu' : 'exportOrders')}
           </Button>
         ))}
       </div>
-    </section>
+    </SettingsGroup>
   );
 }

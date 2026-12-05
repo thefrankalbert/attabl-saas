@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { BillingInterval } from '@/types/billing';
 import { BILLING_INTERVALS, intervalSavingsPct } from './pricing-format';
 
@@ -25,39 +25,30 @@ export function BillingIntervalToggle({ value, onChange }: BillingIntervalToggle
   };
 
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-lg border border-app-border bg-app-elevated p-1">
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      value={value}
+      // Radix renvoie '' au reclic sur le choix actif: l'echeance reste toujours choisie.
+      onValueChange={(next) => next && onChange(next as BillingInterval)}
+      aria-label={t('subscription.billingIntervalLabel')}
+    >
       {BILLING_INTERVALS.map((interval) => {
-        const isActive = value === interval;
         const savings = intervalSavingsPct(interval);
         return (
-          <Button
+          <ToggleGroupItem
             key={interval}
-            variant="ghost"
-            onClick={() => onChange(interval)}
-            aria-pressed={isActive}
-            className={cn(
-              'h-8 gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors',
-              isActive
-                ? 'bg-app-card text-app-text shadow-sm ring-1 ring-app-border hover:bg-app-card'
-                : 'text-app-text-muted hover:bg-transparent hover:text-app-text',
-            )}
+            value={interval}
+            className="gap-1.5 px-3 text-xs data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
           >
             {label[interval]}
             {savings > 0 && (
-              <span
-                className={cn(
-                  'rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums',
-                  isActive
-                    ? 'bg-status-success-bg text-status-success'
-                    : 'bg-app-hover text-app-text-muted',
-                )}
-              >
-                -{savings}%
-              </span>
+              <Badge variant="success">{t('subscription.savingsBadge', { pct: savings })}</Badge>
             )}
-          </Button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }

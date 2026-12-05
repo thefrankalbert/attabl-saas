@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTranslations } from 'next-intl/server';
 import { getTenant } from '@/lib/cache';
-import { ShieldCheck } from 'lucide-react';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { redirectToLogin } from '@/lib/auth/redirect-to-main';
 import { PermissionsClient } from '@/components/admin/settings/PermissionsClient';
 import { toPermissionMap, type PosteOverrides } from '@/lib/permissions';
@@ -51,13 +52,11 @@ export default async function PermissionsPage({ params }: { params: Promise<{ si
   if (!adminUser) {
     const t = await getTranslations('permissions');
     return (
-      <div className="flex flex-col items-center justify-center h-96 text-center">
-        <div className="w-16 h-16 border border-[var(--border)] rounded-2xl flex items-center justify-center mb-4">
-          <ShieldCheck className="w-8 h-8 text-[var(--destructive)]" />
-        </div>
-        <h2 className="text-lg font-medium text-app-text">{t('accessDenied')}</h2>
-        <p className="text-sm text-app-text-secondary mt-2">{t('ownerOnlyHint')}</p>
-      </div>
+      <AdminEmptyState
+        icon={SecurityCheckIcon}
+        title={t('accessDenied')}
+        description={t('ownerOnlyHint')}
+      />
     );
   }
 

@@ -1,14 +1,19 @@
 'use client';
 
 import { type FormEvent } from 'react';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import AdminModal from '@/components/admin/AdminModal';
 import type { Table, Zone } from './tables.types';
 import { nextTableStartNumber } from './tables.utils';
+
+/** Choix courts de places par table, a cote du champ libre. */
+const CAPACITY_SHORTCUTS = [2, 4, 6, 8];
 
 interface AddTablesDialogProps {
   isOpen: boolean;
@@ -46,7 +51,7 @@ export function AddTablesDialog({
             <span className="font-medium text-app-text">{selectedZone.name}</span>
           </p>
         )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-2">
             <Label htmlFor="table-count" className="text-sm text-app-text">
               {t('tableCountLabel')}
@@ -58,7 +63,7 @@ export function AddTablesDialog({
               onChange={(e) =>
                 onTableCountChange(e.target.value === '' ? '' : Number(e.target.value))
               }
-              className="rounded-lg focus:ring-accent/30"
+              className="w-28"
               min={1}
               max={50}
               required
@@ -75,12 +80,33 @@ export function AddTablesDialog({
               onChange={(e) =>
                 onTableCapacityChange(e.target.value === '' ? '' : Number(e.target.value))
               }
-              className="rounded-lg focus:ring-accent/30"
+              className="w-28"
               min={1}
               max={50}
               required
             />
           </div>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            aria-label={t('tableCapacityLabel')}
+            value={CAPACITY_SHORTCUTS.includes(Number(tableCapacity)) ? String(tableCapacity) : ''}
+            onValueChange={(next) => {
+              if (next) onTableCapacityChange(Number(next));
+            }}
+            className="gap-1.5"
+          >
+            {CAPACITY_SHORTCUTS.map((n) => (
+              <ToggleGroupItem
+                key={n}
+                value={String(n)}
+                className="min-w-9 px-2 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+              >
+                {n}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </div>
         {selectedZone && (
           <div className="bg-app-bg rounded-lg border border-app-border p-3 text-xs text-app-text-secondary">
@@ -98,16 +124,19 @@ export function AddTablesDialog({
           </div>
         )}
         <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button
-            type="submit"
-            className="bg-accent text-accent-text hover:bg-accent-hover"
-            disabled={saving}
-          >
-            {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            {t('addTablesSubmit', { count: tableCount })}
+          <Button type="submit" size="sm" disabled={saving}>
+            {saving && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            )}
+            {t('addTablesSubmit', { count: Number(tableCount) || 0 })}
           </Button>
         </div>
       </form>

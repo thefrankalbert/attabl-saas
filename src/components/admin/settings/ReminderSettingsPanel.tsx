@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Save } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { FloppyDiskIcon, Loading03Icon, Notification01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -60,12 +61,12 @@ export function ReminderSettingsPanel({ initial, hasOpeningHours }: ReminderSett
     choices: number[],
     onChange: (v: number) => void,
   ) => (
-    <div className="flex items-center gap-2">
-      <Label htmlFor={id} className="text-sm text-app-text-secondary">
+    <>
+      <Label htmlFor={id} className="text-xs text-app-text-muted">
         {t('after')}
       </Label>
       <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-        <SelectTrigger id={id} className="w-28 min-h-[44px]">
+        <SelectTrigger id={id} className="w-28">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -76,60 +77,66 @@ export function ReminderSettingsPanel({ initial, hasOpeningHours }: ReminderSett
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </>
   );
 
   return (
-    <TabsContent value="reminders" className="mt-0 space-y-4">
-      <p className="text-sm text-app-text-secondary">{t('intro')}</p>
-
-      {REMINDER_RULES.map((rule) => (
-        <Card key={rule} className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <Label htmlFor={`rule-${rule}`} className="text-sm font-semibold text-app-text">
-                {t(`rules.${rule}.title`)}
-              </Label>
-              <p className="text-sm text-app-text-secondary">{t(`rules.${rule}.desc`)}</p>
-              <p className="text-xs text-app-text-muted">{t(`rules.${rule}.who`)}</p>
-            </div>
+    <TabsContent value="reminders" className="mt-0">
+      <SettingsGroup
+        icon={Notification01Icon}
+        title={t('title')}
+        description={t('intro')}
+        action={
+          <Button type="button" size="sm" onClick={save} disabled={!dirty || pending}>
+            {pending ? (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            ) : (
+              <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={1.5} size={16} />
+            )}
+            {pending ? tc('saving') : tc('saveChanges')}
+          </Button>
+        }
+      >
+        {REMINDER_RULES.map((rule) => (
+          <SettingRow
+            key={rule}
+            label={t(`rules.${rule}.title`)}
+            htmlFor={`rule-${rule}`}
+            description={
+              <>
+                {t(`rules.${rule}.desc`)}
+                <span className="mt-0.5 block">{t(`rules.${rule}.who`)}</span>
+              </>
+            }
+            hint={
+              rule === 'pre_service_stock' && settings.rules[rule] && !hasOpeningHours ? (
+                <p className="mt-0.5 text-xs text-status-warning">{t('needsHours')}</p>
+              ) : undefined
+            }
+          >
+            {rule === 'order_ready_not_served' &&
+              settings.rules[rule] &&
+              minutesSelect('ready-min', settings.ready_not_served_min, READY_CHOICES, (v) =>
+                setSettings((s) => ({ ...s, ready_not_served_min: v })),
+              )}
+            {rule === 'order_not_started' &&
+              settings.rules[rule] &&
+              minutesSelect('started-min', settings.not_started_min, NOT_STARTED_CHOICES, (v) =>
+                setSettings((s) => ({ ...s, not_started_min: v })),
+              )}
             <Switch
               id={`rule-${rule}`}
               checked={settings.rules[rule]}
               onCheckedChange={(on) => setRule(rule, on)}
             />
-          </div>
-          {rule === 'order_ready_not_served' &&
-            settings.rules[rule] &&
-            minutesSelect('ready-min', settings.ready_not_served_min, READY_CHOICES, (v) =>
-              setSettings((s) => ({ ...s, ready_not_served_min: v })),
-            )}
-          {rule === 'order_not_started' &&
-            settings.rules[rule] &&
-            minutesSelect('started-min', settings.not_started_min, NOT_STARTED_CHOICES, (v) =>
-              setSettings((s) => ({ ...s, not_started_min: v })),
-            )}
-          {rule === 'pre_service_stock' && settings.rules[rule] && !hasOpeningHours && (
-            <p className="text-xs text-status-warning">{t('needsHours')}</p>
-          )}
-        </Card>
-      ))}
-
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          onClick={save}
-          disabled={!dirty || pending}
-          className="min-h-[44px] min-w-[150px]"
-        >
-          {pending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="mr-2 h-4 w-4" />
-          )}
-          {pending ? tc('saving') : tc('saveChanges')}
-        </Button>
-      </div>
+          </SettingRow>
+        ))}
+      </SettingsGroup>
     </TabsContent>
   );
 }

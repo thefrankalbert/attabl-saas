@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useTenant } from '@/contexts/TenantContext';
+import { useSegmentEstablishmentType } from '@/contexts/SegmentFamilyContext';
 import { getSegmentTermKeys, type SegmentTermKey } from '@/lib/segment-terms';
 
 /**
@@ -15,7 +16,9 @@ import { getSegmentTermKeys, type SegmentTermKey } from '@/lib/segment-terms';
 export function useSegmentTerms(): Record<SegmentTermKey, string> {
   const { tenant } = useTenant();
   const t = useTranslations('segment');
-  const establishmentType = tenant?.establishment_type;
+  const adminEstablishmentType = useSegmentEstablishmentType();
+  // La vitrine (TenantProvider) reste prioritaire, l'admin passe par SegmentFamilyProvider.
+  const establishmentType = tenant?.establishment_type ?? adminEstablishmentType;
 
   return useMemo(() => {
     const keys = getSegmentTermKeys(establishmentType);

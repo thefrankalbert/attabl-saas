@@ -9,6 +9,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
+import { useSupportTermParams } from './use-support-term-params';
 
 /** Un guide par tache courante, et la page de l'application ou la faire. */
 const GUIDES = [
@@ -24,25 +25,26 @@ const GUIDES = [
 
 export function SupportGuides({ basePath }: { basePath: string }) {
   const t = useTranslations('adminSupport');
+  const terms = useSupportTermParams();
 
   return (
-    <Accordion type="single" collapsible className="px-4 sm:px-5">
+    <Accordion type="single" collapsible>
       {GUIDES.map(({ id, path }) => {
-        const steps = Object.values(t.raw(`guides.${id}.steps`) as Record<string, string>);
+        const stepKeys = Object.keys(t.raw(`guides.${id}.steps`) as Record<string, string>);
         return (
           <AccordionItem key={id} value={id}>
             <AccordionTrigger className="text-left text-sm font-medium text-app-text hover:no-underline">
-              {t(`guides.${id}.title`)}
+              {t(`guides.${id}.title`, terms)}
             </AccordionTrigger>
             <AccordionContent>
               <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-app-text-secondary marker:text-app-text-muted">
-                {steps.map((step) => (
-                  <li key={step}>{step}</li>
+                {stepKeys.map((stepKey) => (
+                  <li key={stepKey}>{t(`guides.${id}.steps.${stepKey}`, terms)}</li>
                 ))}
               </ol>
-              <Button asChild variant="outline" className="mt-4 h-11 rounded-xl px-4">
+              <Button asChild variant="outline" size="sm" className="mt-4">
                 <Link href={`${basePath}${path}`} prefetch={false}>
-                  {t('openPage', { page: t(`guides.${id}.page`) })}
+                  {t('openPage', { ...terms, page: t(`guides.${id}.page`, terms) })}
                 </Link>
               </Button>
             </AccordionContent>

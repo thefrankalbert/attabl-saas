@@ -1,12 +1,24 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Check, Volume2, Upload, Crown, Loader2, Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Crown02Icon,
+  Delete02Icon,
+  Loading03Icon,
+  PauseIcon,
+  PlayIcon,
+  Upload01Icon,
+  VolumeHighIcon,
+} from '@hugeicons/core-free-icons';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { useToast } from '@/components/ui/use-toast';
 import { useSubscription } from '@/contexts/SubscriptionContext';
-import { PremiumBadge } from '@/components/shared/UpgradeBanner';
 import {
   SOUND_LIBRARY,
   DEFAULT_SOUND_ID,
@@ -27,12 +39,15 @@ interface SoundSettingsProps {
   onSoundChange: (soundId: string) => void;
   /** Tenant ID for custom sound uploads */
   tenantId?: string;
+  /** Slug du restaurant, pour le lien vers la page abonnement */
+  tenantSlug?: string;
 }
 
 export function SoundSettings({
   currentSoundId = DEFAULT_SOUND_ID,
   onSoundChange,
   tenantId,
+  tenantSlug,
 }: SoundSettingsProps) {
   const t = useTranslations('settings');
   const tc = useTranslations('common');
@@ -228,130 +243,98 @@ export function SoundSettings({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Volume2 className="w-5 h-5 text-app-text-secondary" />
-          <h3 className="font-semibold text-app-text">{t('notificationSoundsTitle')}</h3>
-        </div>
-        {!isPremium && (
-          <span className="text-xs text-app-text-secondary">{t('soundsAvailableCount')}</span>
-        )}
-      </div>
-
-      {/* Sound List - 2-column grid on desktop */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <SettingsGroup
+      icon={VolumeHighIcon}
+      title={t('notificationSoundsTitle')}
+      action={
+        !isPremium ? (
+          <span className="text-xs text-app-text-muted">{t('soundsAvailableCount')}</span>
+        ) : undefined
+      }
+    >
+      <RadioGroup
+        value={selectedId}
+        onValueChange={(id) => {
+          const sound = displaySounds.find((s) => s.id === id);
+          if (sound) handleSelect(sound);
+        }}
+        className="gap-0 divide-y divide-app-border"
+      >
         {displaySounds.map((sound) => {
-          const isSelected = selectedId === sound.id;
           const isPlaying = playingId === sound.id;
           const isLocked = sound.isPremium && !isPremium;
           const isCustom = isCustomSound(sound.id);
 
           return (
-            <Button
+            <SettingRow
               key={sound.id}
-              type="button"
-              variant="outline"
-              onClick={() => !isLocked && handleSelect(sound)}
-              disabled={isLocked}
-              className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-left group h-auto whitespace-normal ${
-                isSelected
-                  ? 'border-[var(--warning)]/40 bg-[var(--warning)]/10 ring-1 ring-[var(--warning)]/20'
-                  : isLocked
-                    ? 'border-app-border bg-app-bg/50 opacity-60 cursor-not-allowed'
-                    : isCustom
-                      ? 'border-[var(--border)] bg-app-card hover:border-app-border-hover cursor-pointer'
-                      : 'border-app-border bg-app-card hover:border-app-border-hover cursor-pointer'
-              }`}
-            >
-              {/* Play button */}
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!isLocked) handlePreview(sound);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.stopPropagation();
-                    if (!isLocked) handlePreview(sound);
-                  }
-                }}
-                className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 transition-colors ${
-                  isPlaying
-                    ? 'bg-[var(--warning)] text-white'
-                    : isLocked
-                      ? 'bg-app-elevated text-app-text-muted'
-                      : 'bg-app-elevated text-app-text-secondary hover:bg-app-elevated'
-                }`}
-              >
-                {isPlaying ? (
-                  <Pause className="w-3.5 h-3.5" />
-                ) : (
-                  <Play className="w-3.5 h-3.5 ml-0.5" />
-                )}
-              </div>
-
-              {/* Sound info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`text-xs font-medium ${isLocked ? 'text-app-text-muted' : 'text-app-text'}`}
-                  >
-                    {sound.name}
-                  </span>
-                  {sound.isPremium && !isPremium && <PremiumBadge />}
-                  {isCustom && (
-                    <span className="text-[10px] normal-case border border-[var(--border)] text-[var(--muted-foreground)] px-1.5 py-0.5 rounded-[0.625rem] flex-shrink-0">
-                      {t('customBadge')}
-                    </span>
-                  )}
-                  {!isCustom && (
-                    <span className="text-[10px] text-app-text-muted flex-shrink-0">
+              htmlFor={`sound-${sound.id}`}
+              label={
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className={isLocked ? 'text-app-text-muted' : undefined}>{sound.name}</span>
+                  {isCustom ? (
+                    <Badge variant="outline">{t('customBadge')}</Badge>
+                  ) : (
+                    <span className="text-xs font-normal text-app-text-muted">
                       {sound.duration}s
                     </span>
                   )}
-                </div>
-                <p className="text-[11px] text-app-text-secondary truncate">{sound.description}</p>
-              </div>
-
-              {/* Delete custom sound */}
+                </span>
+              }
+              description={sound.description}
+            >
+              {isLocked && (
+                <Button asChild variant="outline" size="sm">
+                  <Link
+                    href={tenantSlug ? `/sites/${tenantSlug}/admin/subscription` : 'subscription'}
+                  >
+                    <HugeiconsIcon icon={Crown02Icon} strokeWidth={1.5} size={14} />
+                    {t('proOffer')}
+                  </Link>
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-9"
+                disabled={isLocked}
+                aria-label={
+                  isPlaying
+                    ? t('stopSound', { name: sound.name })
+                    : t('listenSound', { name: sound.name })
+                }
+                onClick={() => handlePreview(sound)}
+              >
+                <HugeiconsIcon
+                  icon={isPlaying ? PauseIcon : PlayIcon}
+                  strokeWidth={1.5}
+                  size={16}
+                />
+              </Button>
               {isCustom && (
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteCustomSound();
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.stopPropagation();
-                      handleDeleteCustomSound();
-                    }
-                  }}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-9"
+                  aria-label={tc('delete')}
                   title={tc('delete')}
-                  className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 text-app-text-muted hover:text-[var(--destructive)] hover:bg-[var(--accent)] transition-colors"
+                  onClick={handleDeleteCustomSound}
                 >
-                  <Trash2 className="w-3 h-3" />
-                </div>
+                  <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.5} size={16} />
+                </Button>
               )}
-
-              {/* Selected indicator */}
-              {isSelected && (
-                <div className="w-5 h-5 rounded-full bg-[var(--primary)] flex items-center justify-center flex-shrink-0">
-                  <Check className="w-3 h-3 text-[var(--primary-foreground)]" />
-                </div>
-              )}
-            </Button>
+              {/* Un son de l'offre Pro est grise: l'offre a cote renvoie vers l'abonnement. */}
+              <RadioGroupItem id={`sound-${sound.id}`} value={sound.id} disabled={isLocked} />
+            </SettingRow>
           );
         })}
-      </div>
+      </RadioGroup>
 
       {/* Custom upload */}
       {canUpload ? (
-        <div className="pt-2">
+        <div className="space-y-1.5 pt-3">
           {/* Hidden file input */}
           {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
           <input
@@ -364,32 +347,37 @@ export function SoundSettings({
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={uploadingSound}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full h-11 border-dashed border-app-border-hover text-app-text-secondary hover:border-text-muted hover:text-app-text"
           >
             {uploadingSound ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                />
                 {t('uploadingSound')}
               </>
             ) : (
               <>
-                <Upload className="w-4 h-4 mr-2" />
+                <HugeiconsIcon icon={Upload01Icon} strokeWidth={1.5} size={16} />
                 {t('importCustomSound')}
               </>
             )}
           </Button>
-          <p className="text-xs text-app-text-muted mt-1.5 text-center">
+          <p className="text-xs text-app-text-muted">
             MP3, WAV, OGG - {t('maxFileSize', { size: t('soundMaxSize') })}
           </p>
         </div>
       ) : (
-        <div className="flex items-center gap-2 p-3 rounded-lg border border-[var(--border)] text-[var(--warning)] text-sm">
-          <Crown className="w-4 h-4 flex-shrink-0" />
+        <div className="mt-3 flex items-center gap-2 rounded-lg border border-app-border p-3 text-sm text-status-warning">
+          <HugeiconsIcon icon={Crown02Icon} strokeWidth={1.5} size={16} className="shrink-0" />
           <span>{t('customSoundPremiumOnly')}</span>
         </div>
       )}
-    </div>
+    </SettingsGroup>
   );
 }

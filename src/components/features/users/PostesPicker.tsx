@@ -51,12 +51,12 @@ export default function PostesPicker({
       aria-labelledby={labelledBy}
     >
       {STAFF_POSTES.filter((p) => grantable.includes(p) || value.includes(p)).map((poste) => {
-        const { icon: Icon, label } = config[poste];
+        const { label } = config[poste];
         const id = `${idPrefix}-${poste}`;
         return (
           <div
             key={poste}
-            className="flex min-h-[44px] items-start gap-3 rounded-lg border border-app-border p-3"
+            className="flex items-start gap-3 rounded-lg border border-app-border p-3"
           >
             <Checkbox
               id={id}
@@ -65,9 +65,8 @@ export default function PostesPicker({
               onCheckedChange={(checked) => toggle(poste, checked === true)}
             />
             <div className="min-w-0">
-              <Label htmlFor={id} className="flex cursor-pointer items-center gap-2">
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
+              <Label htmlFor={id} className="cursor-pointer">
+                {label}
               </Label>
               <p className="mt-1 text-xs text-app-text-secondary">{t(`posteDesc.${poste}`)}</p>
             </div>

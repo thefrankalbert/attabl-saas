@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { UserPlus, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -235,12 +236,9 @@ export default function UsersClient({
             title={t('title')}
             actions={
               data.canManageUsers ? (
-                <Button
-                  variant="default"
-                  onClick={() => data.setIsModalOpen(true)}
-                  className="gap-2 shrink-0"
-                >
-                  <UserPlus className="w-4 h-4" /> {t('newMember')}
+                <Button size="sm" onClick={() => data.setIsModalOpen(true)} className="shrink-0">
+                  <HugeiconsIcon icon={UserAdd01Icon} strokeWidth={1.5} size={16} />
+                  {t('newMember')}
                 </Button>
               ) : undefined
             }
@@ -327,7 +325,6 @@ export default function UsersClient({
                 autoComplete="off"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="min-h-[44px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -338,7 +335,6 @@ export default function UsersClient({
                 autoComplete="off"
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
-                className="min-h-[44px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -358,23 +354,38 @@ export default function UsersClient({
                 variant="outline"
                 disabled={sendingResetLink}
                 onClick={handleSendResetLink}
-                className="w-full min-h-[44px] gap-2"
+                size="sm"
               >
-                {sendingResetLink && <Loader2 className="w-4 h-4 animate-spin" />}
+                {sendingResetLink && (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={16}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
                 {t('sendResetLink')}
               </Button>
               <p className="text-xs text-app-text-secondary">{t('resetLinkHint')}</p>
             </div>
             <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
-              <Button variant="ghost" onClick={() => setEditingUser(null)}>
+              <Button variant="ghost" size="sm" onClick={() => setEditingUser(null)}>
                 {tc('cancel')}
               </Button>
               <Button
                 variant="default"
+                size="sm"
                 disabled={editSaving || editPostes.length === 0}
                 onClick={handleEditSave}
               >
-                {editSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {editSaving && (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={16}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
                 {tc('saveChanges')}
               </Button>
             </div>

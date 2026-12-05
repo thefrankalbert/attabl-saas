@@ -4,12 +4,33 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Plus, Pencil, Power, RotateCcw, Lock, ChevronLeft } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft01Icon,
+  LockIcon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  PowerIcon,
+  RotateLeft01Icon,
+  Store01Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -126,30 +147,18 @@ export function EspacesManager({
   }
 
   return (
-    <div className="h-full flex flex-col gap-4 sm:gap-6">
-      <Link
-        href={backUrl}
-        className="inline-flex items-center gap-1 text-sm text-app-text-secondary hover:text-app-text min-h-[44px]"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        {t('backToSettings')}
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-app-text">{t('title')}</h2>
-          <p className="mt-1 text-sm text-app-text-secondary">{t('subtitle')}</p>
-        </div>
-        {atLimit ? (
-          <Button disabled className="min-h-[44px]">
-            <Plus className="mr-2" />
-            {t('add')}
-          </Button>
-        ) : (
-          <Button className="min-h-[44px]" onClick={() => setAddOpen(true)} disabled={isPending}>
-            <Plus className="mr-2" />
-            {t('add')}
-          </Button>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 text-app-text-secondary">
+          <Link href={backUrl}>
+            <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} size={16} />
+            {t('backToSettings')}
+          </Link>
+        </Button>
+        <Button size="sm" onClick={() => setAddOpen(true)} disabled={atLimit || isPending}>
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+          {t('add')}
+        </Button>
       </div>
 
       {atLimit && (
@@ -161,87 +170,107 @@ export function EspacesManager({
       )}
 
       {espaces.length === 0 ? (
-        <Card className="p-6 flex flex-col items-center gap-3 text-center">
-          <p className="text-sm text-app-text-secondary">{t('empty')}</p>
-        </Card>
+        <AdminEmptyState
+          icon={Store01Icon}
+          title={t('empty')}
+          description={t('emptyHint')}
+          action={
+            <Button size="sm" onClick={() => setAddOpen(true)} disabled={atLimit || isPending}>
+              <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+              {t('add')}
+            </Button>
+          }
+        />
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 content-start">
-          {espaces.map((e) => (
-            <Card key={e.id} className="p-4 flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-medium text-app-text truncate">{e.name}</p>
-                  <p className="text-xs text-app-text-secondary">
+        <SectionCard
+          icon={Store01Icon}
+          title={t('title')}
+          contentClassName="px-0 pb-2"
+          headingLevel="h2"
+        >
+          <p className="-mt-2 mb-2 px-6 text-xs text-app-text-muted">{t('subtitle')}</p>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={HEAD_CLS}>{t('colName')}</TableHead>
+                <TableHead className={HEAD_CLS}>{t('colTables')}</TableHead>
+                <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
+                <TableHead className={HEAD_CLS}>
+                  <span className="sr-only">{t('colActions')}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {espaces.map((e) => (
+                <TableRow key={e.id} className={cn(!e.is_active && 'opacity-60')}>
+                  <TableCell className={`${CELL_CLS} font-medium text-app-text`}>
+                    {e.name}
+                  </TableCell>
+                  <TableCell className={`${CELL_CLS} tabular-nums`}>
                     {t('tablesCount', { count: e.tableCount })}
-                    {!e.is_active ? ` - ${t('inactive')}` : ''}
-                  </p>
-                </div>
-                {e.is_active && e.id === principalId && (
-                  <span className="shrink-0 rounded-full bg-status-info-bg px-2 py-0.5 text-xs text-status-info">
-                    {t('principal')}
-                  </span>
-                )}
-              </div>
-              {/* flex-wrap: in a narrow card (3 columns at 1024 px) the second button
-                  overflowed the card and slid under its neighbour. */}
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="min-h-[44px]"
-                  onClick={() => {
-                    setRenameId(e.id);
-                    setRenameName(e.name);
-                  }}
-                  disabled={isPending}
-                >
-                  <Pencil className="mr-2" />
-                  {t('rename')}
-                </Button>
-                {e.is_active ? (
-                  activeEspaces.length < 2 ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-[44px]"
-                      disabled
-                    >
-                      <Lock className="mr-2" />
-                      {t('required')}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-[44px]"
-                      onClick={() => handleDeactivate(e.id)}
-                      disabled={isPending}
-                    >
-                      <Power className="mr-2" />
-                      {t('deactivate')}
-                    </Button>
-                  )
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="min-h-[44px]"
-                    onClick={() => handleReactivate(e.id)}
-                    disabled={isPending || atLimit}
-                    title={atLimit ? t('reactivateLimit') : undefined}
-                  >
-                    <RotateCcw className="mr-2" />
-                    {t('reactivate')}
-                  </Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
+                  </TableCell>
+                  <TableCell className={CELL_CLS}>
+                    {!e.is_active ? (
+                      <Badge variant="muted">{t('inactive')}</Badge>
+                    ) : e.id === principalId ? (
+                      <Badge variant="info">{t('principal')}</Badge>
+                    ) : (
+                      <Badge variant="success">{t('active')}</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className={CELL_CLS}>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setRenameId(e.id);
+                          setRenameName(e.name);
+                        }}
+                        disabled={isPending}
+                      >
+                        <HugeiconsIcon icon={PencilEdit01Icon} strokeWidth={1.5} size={16} />
+                        {t('rename')}
+                      </Button>
+                      {e.is_active ? (
+                        activeEspaces.length < 2 ? (
+                          <Button type="button" variant="ghost" size="sm" disabled>
+                            <HugeiconsIcon icon={LockIcon} strokeWidth={1.5} size={16} />
+                            {t('required')}
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeactivate(e.id)}
+                            disabled={isPending}
+                          >
+                            <HugeiconsIcon icon={PowerIcon} strokeWidth={1.5} size={16} />
+                            {t('deactivate')}
+                          </Button>
+                        )
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleReactivate(e.id)}
+                          disabled={isPending || atLimit}
+                          title={atLimit ? t('reactivateLimit') : undefined}
+                        >
+                          <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} size={16} />
+                          {t('reactivate')}
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </SectionCard>
       )}
 
       {/* Dialog Ajouter */}
@@ -265,7 +294,7 @@ export function EspacesManager({
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px]"
+              size="sm"
               onClick={() => setAddOpen(false)}
               disabled={isPending}
             >
@@ -273,7 +302,7 @@ export function EspacesManager({
             </Button>
             <Button
               type="button"
-              className="min-h-[44px]"
+              size="sm"
               onClick={handleAdd}
               disabled={isPending || addName.trim().length === 0}
             >
@@ -303,7 +332,7 @@ export function EspacesManager({
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px]"
+              size="sm"
               onClick={() => setRenameId(null)}
               disabled={isPending}
             >
@@ -311,7 +340,7 @@ export function EspacesManager({
             </Button>
             <Button
               type="button"
-              className="min-h-[44px]"
+              size="sm"
               onClick={handleRename}
               disabled={isPending || renameName.trim().length === 0}
             >

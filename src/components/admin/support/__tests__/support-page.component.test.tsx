@@ -71,7 +71,7 @@ describe('SupportGuides', () => {
 describe('SupportFAQ', () => {
   it('affiche les questions traduites', () => {
     render(<SupportFAQ />, { wrapper });
-    expect(screen.getByText("Comment changer le prix d'un plat ?")).toBeInTheDocument();
+    expect(screen.getByText('Comment changer un prix ?')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(5);
   });
 });

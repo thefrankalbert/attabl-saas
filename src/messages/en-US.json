@@ -2592,7 +2592,7 @@
       "enterpriseDesc": "Multiple venues, high volume, custom needs. We build the plan with you.",
       "enterpriseCta": "Let's talk",
       "billedYearly": "Billed {total} F/year",
-      "feature1Space": "1 restaurant space",
+      "feature1Space": "1 space",
       "featureUnlimitedMenu": "Unlimited digital menu",
       "featureEmailSupport": "Email support",
       "featureHdPhotos": "HD photos",
@@ -2608,7 +2608,7 @@
       "paymentError": "An error occurred while initializing the payment.",
       "featureBasicPOS": "Basic POS",
       "featureFullPOS": "Full POS",
-      "featureKDS": "Kitchen display (KDS)",
+      "featureKDS": "Preparation display (KDS)",
       "featureInventory": "Inventory management",
       "feature10Spaces": "10 spaces included",
       "featureRoomService": "Room service",
@@ -2621,7 +2621,7 @@
       "renewalLine": "Renews on {date}.",
       "prorataNote": "If you switch plans mid-month, you only pay the difference for the days left. Nothing is charged twice.",
       "starterTagline": "To launch your digital menu and take your first orders.",
-      "proTagline": "For restaurants that take payments and run the kitchen and stock.",
+      "proTagline": "For those who take payments and run preparation and stock.",
       "businessTagline": "For hotels, groups and high-volume venues.",
       "includes": "What's included",
       "everythingIn": "Everything in {plan}, plus:",
@@ -2636,7 +2636,9 @@
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders (CSV)",
       "exportMenu": "Download my menu (CSV)",
-      "exportFailed": "The download failed. Try again in a few minutes."
+      "exportFailed": "The download failed. Try again in a few minutes.",
+      "billingIntervalLabel": "Monthly or yearly billing",
+      "savingsBadge": "-{pct}%"
     },
     "topbar": {
       "mySpaces": "My spaces",
@@ -3058,7 +3060,7 @@
     "orderButtonPreview": "Order (1,200 FCFA)",
     "currencyTaxesAndFees": "Currency, taxes and service fees",
     "currencyUsedForPriceDisplay": "Currency used for price display",
-    "currencyLocked": "The currency can no longer change: your restaurant already has orders, counted in this currency. Contact support if it is wrong.",
+    "currencyLocked": "The currency can no longer change: your establishment already has orders, counted in this currency. Contact support if it is wrong.",
     "supportedCurrencies": "Supported currencies",
     "supportedCurrenciesDesc": "Select which currencies customers can use to view prices",
     "baseCurrencyAlwaysIncluded": "base",
@@ -3160,7 +3162,8 @@
           "desc": "On Monday at 9 am, your busiest time slot and the dishes that stopped selling, based on your last 4 weeks. It needs at least 4 weeks of activity and 80 orders, otherwise nothing is sent.",
           "who": "Sent to: the owner."
         }
-      }
+      },
+      "title": "Automatic reminders"
     },
     "tabHours": "Hours",
     "management": {
@@ -3183,7 +3186,7 @@
     "daySat": "Saturday",
     "daySun": "Sunday",
     "qrCodesTitle": "QR Codes",
-    "qrCodesDescription": "Customize and download your QR codes for tables and menus.",
+    "qrCodesDescription": "Customize and download the QR codes for your tables.",
     "domain": "Domain",
     "customDomain": "Custom Domain",
     "customDomainDesc": "Use your own domain name for your business",
@@ -3194,7 +3197,7 @@
     "domainRequest": "Request this domain",
     "domainRequestHint": "Once the CNAME is in place, send us the request. We check the domain is yours, then we activate it.",
     "domainRequestSubject": "Custom domain request",
-    "domainRequestBody": "Hello, I would like to use this domain for my restaurant:",
+    "domainRequestBody": "Hello, I would like to use this domain for my establishment:",
     "domainInstructions": "Add a CNAME record pointing to cname.vercel-dns.com",
     "save": "Save",
     "remove": "Remove",
@@ -3206,7 +3209,7 @@
     "dnsConfig": "DNS Configuration",
     "currentUrl": "Current URL:",
     "dangerZone": "Sensitive actions",
-    "dangerZoneDescription": "These actions are irreversible. Restricted to the restaurant owner.",
+    "dangerZoneDescription": "These actions are irreversible. Restricted to the owner of the establishment.",
     "reset_statistics_title": "Reset Statistics",
     "reset_statistics_description": "Deletes delivered/cancelled orders. In-progress orders are kept.",
     "reset_statistics_warning": "This will delete all delivered and cancelled orders. In-progress orders will not be affected. This action is irreversible.",
@@ -3224,15 +3227,15 @@
     "resetInProgress": "Deleting...",
     "resetError": "An error occurred during the reset.",
     "enableBarDisplay": "Separate preparation zones",
-    "enableBarDisplayDesc": "Enable zone filtering (Kitchen / Bar / All) in the KDS. When disabled, all orders appear on a single screen.",
+    "enableBarDisplayDesc": "Enable zone filtering (preparation / bar / all) in the production screen (KDS). When disabled, all orders appear on a single screen.",
     "securityLockTitle": "Screen lock",
     "securityLockDesc": "Protects the register and your numbers when the tablet is left unattended.",
     "qrValidationTitle": "QR code orders",
-    "qrValidationDesc": "When on, a QR order reaches the kitchen only after a waiter taps Validate.",
-    "qrValidationToggle": "A waiter validates each QR order",
-    "qrValidationToggleDesc": "The order waits in \"To validate\" on the orders list. The kitchen gets it as soon as a waiter validates it.",
-    "takeawayDirectToggle": "Send takeaway orders straight to the kitchen",
-    "takeawayDirectToggleDesc": "When off, an order without a table (takeaway, delivery, room) waits for a waiter to validate it. Turn it on only if you sell takeaway and want those orders in the kitchen right away.",
+    "qrValidationDesc": "When on, a QR order reaches preparation only after a team member validates it.",
+    "qrValidationToggle": "A team member validates each QR order",
+    "qrValidationToggleDesc": "The order waits in \"To validate\" on the orders list. Preparation gets it as soon as a team member validates it.",
+    "takeawayDirectToggle": "Send takeaway orders straight to preparation",
+    "takeawayDirectToggleDesc": "When off, an order without a table (takeaway, delivery, room) waits for a team member to validate it. Turn it on only if you sell takeaway and want those orders in preparation right away.",
     "lockAfterLabel": "Lock after",
     "lockMinutes": "{count, plural, one {# minute} other {# minutes}}",
     "unlockLabel": "To unlock",
@@ -3260,10 +3263,20 @@
     "signOutTooMany": "Too many attempts. Try again in a minute.",
     "serviceDayStart": "The service day starts at",
     "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same cash day. Default: 06:00.",
-    "serviceDayNeedsMoney": "This setting also requires the Money reports permission."
+    "serviceDayNeedsMoney": "This setting also requires the Money reports permission.",
+    "taxesAndFeesTitle": "Taxes and fees",
+    "serviceOptionsTitle": "Service and till",
+    "identityGroupTitle": "Your venue",
+    "webAddressTitle": "Web address",
+    "brandColorsTitle": "Colors",
+    "openQrCodes": "Open QR codes",
+    "currenciesGroupTitle": "Currencies",
+    "listenSound": "Listen to {name}",
+    "stopSound": "Stop {name}",
+    "proOffer": "Pro plan"
   },
   "espaces": {
-    "title": "Dining spaces",
+    "title": "Spaces",
     "subtitle": "A space is a place you serve from, with its own menu: dining room, terrace, bar, poolside...",
     "add": "Add a space",
     "create": "Create space",
@@ -3291,7 +3304,13 @@
     "reactivateLimit": "Plan limit reached",
     "empty": "No spaces yet.",
     "limitBanner": "Your plan includes {max, plural, one {# active space} other {# active spaces}}, and you have {count}. The ones you have keep working normally. To add one, upgrade your plan.",
-    "limitBannerCta": "See plans"
+    "limitBannerCta": "See plans",
+    "colName": "Space",
+    "colTables": "Tables",
+    "colStatus": "Status",
+    "active": "Active",
+    "emptyHint": "Add your first space to start placing tables in it.",
+    "colActions": "Actions"
   },
   "commandPalette": {
     "placeholder": "Search for a page or action...",
@@ -3312,7 +3331,7 @@
     "contactBodyPhone": "Message us on WhatsApp at {phone}. We usually reply within 24 hours, Monday to Friday.",
     "contactBodyEmail": "Write to support@attabl.com. We usually reply within 24 hours, Monday to Friday.",
     "whatsappCta": "Write on WhatsApp",
-    "whatsappMessage": "Hello ATTABL, I need help with my restaurant {restaurant}.",
+    "whatsappMessage": "Hello ATTABL, I need help with {restaurant}.",
     "copyNumber": "Copy the number",
     "numberCopied": "Number copied",
     "copyFailed": "Could not copy. The number is {phone}.",
@@ -3325,23 +3344,23 @@
     "guides": {
       "menu": {
         "title": "Create your menu",
-        "page": "Menus & Cards",
+        "page": "{catalogsLabel}",
         "steps": {
-          "s1": "In the left menu, open \"Menus & Cards\", then \"New menu\".",
+          "s1": "In the left menu, open \"{catalogsLabel}\", then \"New menu\".",
           "s2": "Name the menu (for example \"Lunch menu\") and save.",
-          "s3": "Add your categories: Starters, Mains, Drinks. Use \"New category\".",
-          "s4": "Open \"Dishes\" and create each dish with its price and photo.",
+          "s3": "Add categories to organize your {items}. Use \"New category\".",
+          "s4": "Open \"{itemsLabel}\" and create each {item} with its price and photo.",
           "s5": "Already have your menu in Excel? Use \"Import Excel\" and start from the template."
         }
       },
       "orders": {
         "title": "Receive and prepare orders",
-        "page": "Kitchen (KDS)",
+        "page": "{productionKdsLabel}",
         "steps": {
-          "s1": "Every order shows up in \"Orders\" and on the \"Kitchen (KDS)\" screen, in real time.",
-          "s2": "In the kitchen, tap \"Start cooking\" on the ticket when you start the dish.",
-          "s3": "When it is ready, tap \"Finish cooking\": the floor sees it right away.",
-          "s4": "Need paper? From the order, print the kitchen ticket or the customer receipt."
+          "s1": "Every order shows up in \"Orders\" and on the \"{productionKdsLabel}\" screen, in real time.",
+          "s2": "On the \"{productionKdsLabel}\" screen, tap \"Start cooking\" on the ticket when you start preparing.",
+          "s3": "When it is ready, tap \"Finish cooking\": the team sees it right away.",
+          "s4": "Need paper? From the order, print the preparation ticket or the customer receipt."
         }
       },
       "pos": {
@@ -3349,7 +3368,7 @@
         "page": "POS",
         "steps": {
           "s1": "Open \"POS\" in the left menu.",
-          "s2": "Tap the dishes ordered: they go into the cart.",
+          "s2": "Tap what the customer ordered: it goes into the cart.",
           "s3": "Tap \"Take payment\", choose how the customer pays, then confirm.",
           "s4": "No network? The payment is kept on the device and sent as soon as the connection is back."
         }
@@ -3370,7 +3389,7 @@
         "steps": {
           "s1": "Open \"Inventory\", then \"Add ingredient\" for each ingredient.",
           "s2": "In \"Suppliers\", add the ones who deliver to you.",
-          "s3": "In \"Recipes\", list what goes into each dish. Stock then goes down with every sale.",
+          "s3": "In \"{recipesLabel}\", list what goes into each {item}. Stock then goes down with every sale.",
           "s4": "Do a physical count from time to time to fix any gaps."
         }
       },
@@ -3380,7 +3399,7 @@
         "steps": {
           "s1": "At the bottom of the left menu, tap your name, then \"Settings\".",
           "s2": "\"Staff\" tab, then \"Manage team\".",
-          "s3": "Tap \"New Member\", enter their email and pick their role (waiter, cashier, kitchen...).",
+          "s3": "Tap \"New Member\", enter their email and pick their position (for example cashier or {worker}).",
           "s4": "They get an email invitation. A member's \"...\" menu lets you adjust what they can do."
         }
       },
@@ -3390,7 +3409,7 @@
         "steps": {
           "s1": "Open \"Reports\" in the left menu.",
           "s2": "Pick the period at the top of the screen: today, this week, this month.",
-          "s3": "You see revenue, number of orders and your best-selling dishes.",
+          "s3": "You see revenue, number of orders and your best sellers.",
           "s4": "Need to share it? \"CSV\" or \"PDF\" buttons at the top of the page."
         }
       },
@@ -3407,8 +3426,8 @@
     },
     "faq": {
       "f1": {
-        "q": "How do I change a dish's price?",
-        "a": "Open \"Dishes\", tap the dish, change the price and save. Your guests' menu updates right away."
+        "q": "How do I change a price?",
+        "a": "Open \"{itemsLabel}\", tap the item, change the price and save. Your guests' menu updates right away."
       },
       "f2": {
         "q": "I have several venues. How do I switch?",
@@ -3773,14 +3792,14 @@
     "postesHint": "Tick one or more positions. The person gets the rights of each.",
     "posteRequired": "Choose at least one position.",
     "posteDesc": {
-      "manager": "Runs the restaurant day to day. Sees invoices, does not pay the subscription.",
-      "chef": "Owns the menu, prices, stock and the kitchen.",
+      "manager": "Runs the establishment day to day. Sees invoices, does not pay the subscription.",
+      "chef": "Owns the menu, prices, stock and preparation.",
       "cashier": "Takes orders and takes payment.",
       "bartender": "Works the bar, prepares drinks and takes payment.",
       "reception": "Welcomes guests, takes orders and takes payment.",
-      "waiter": "Takes orders on the floor. Does not take payment.",
-      "cook": "Follows orders in the kitchen and sees stock.",
-      "crew": "Covers the floor, the till and the kitchen.",
+      "waiter": "Takes orders on site. Does not take payment.",
+      "cook": "Follows orders in preparation and sees stock.",
+      "crew": "Covers service, the till and preparation.",
       "sales": "Sells at the counter and takes payment.",
       "production": "Makes what is ordered and sees stock."
     },
@@ -3843,7 +3862,13 @@
     "linkRateLimited": "Too many tries in a short time. Try again in a few minutes.",
     "linkPendingLabel": "WhatsApp link",
     "linkNew": "New link",
-    "contactOnWhatsApp": "Message {phone} on WhatsApp"
+    "contactOnWhatsApp": "Message {phone} on WhatsApp",
+    "emptyState": "No team members yet",
+    "emptyStateDesc": "Invite your first teammate: they get an email to set up their access.",
+    "colMember": "Member",
+    "colPostes": "Positions",
+    "colLastLogin": "Last sign-in",
+    "noPendingInvitationsDesc": "Invited people appear here until they accept."
   },
   "reports": {
     "advanced": {
@@ -4059,7 +4084,7 @@
       "menu_edit": "Edit the menu",
       "menu_price": "Change prices",
       "orders_take": "Take an order",
-      "kitchen_track": "Follow in the kitchen or at the bar",
+      "kitchen_track": "Follow in preparation or at the bar",
       "orders_cancel": "Cancel an order",
       "orders_discount": "Give a discount",
       "orders_refund": "Refund",
@@ -4074,7 +4099,7 @@
       "suppliers_manage": "Suppliers and purchase orders",
       "team_view": "View the team",
       "team_manage": "Hire and remove",
-      "settings_edit": "Restaurant settings",
+      "settings_edit": "Establishment settings",
       "audit_view": "Audit log",
       "billing_manage": "ATTABL subscription"
     },
@@ -4093,7 +4118,7 @@
       "team": "Team",
       "settings": "Settings"
     },
-    "ownerOnlyHint": "Only the restaurant owner sets rights.",
+    "ownerOnlyHint": "Only the establishment owner sets rights.",
     "note": {
       "orders_cancel": "At the limited level, cancelling needs a manager's code.",
       "orders_discount": "At the limited level, offering an order or applying a coupon at the till needs a manager's code.",
@@ -5419,7 +5444,7 @@
   "tables": {
     "title": "Table Configuration",
     "zonesHeader": "Zones",
-    "zoneCount": "{count} zone(s)",
+    "zoneCount": "{count, plural, one {# zone} other {# zones}}",
     "addZone": "Add a zone",
     "addTables": "Add tables",
     "noZoneTitle": "No zones",
@@ -5432,7 +5457,7 @@
     "active": "Active",
     "inactive": "Inactive",
     "zoneNameLabel": "Zone name",
-    "zoneNamePlaceholder": "E.g.: Main room",
+    "zoneNamePlaceholder": "E.g.: Terrace",
     "zonePrefixLabel": "Table prefix",
     "zonePrefixPlaceholder": "E.g.: MAN",
     "zonePrefixHelp": "The prefix will be used to name tables (e.g.: MAN-1, MAN-2)",
@@ -5444,7 +5469,7 @@
     "tableNamingPreview": "Tables will be named",
     "tableNamingTo": "to",
     "addTablesZoneLabel": "Zone:",
-    "addTablesSubmit": "Add {count} table(s)",
+    "addTablesSubmit": "{count, plural, one {Add # table} other {Add # tables}}",
     "modalAddZoneTitle": "Add a zone",
     "modalAddTablesTitle": "Add tables",
     "errorLoadZones": "Error loading zones",
@@ -5464,7 +5489,13 @@
     "errorUpdateTableName": "Error updating",
     "confirmDeleteTable": "Delete table \"{name}\"?",
     "errorDeleteTable": "Error deleting",
-    "successDeleteTable": "Table deleted"
+    "successDeleteTable": "Table deleted",
+    "colNumber": "Number",
+    "colName": "Display name",
+    "colStatus": "Status",
+    "colCapacity": "Seats",
+    "renameTable": "Rename {name}",
+    "activeSwitchLabel": "Active table: {name}"
   },
   "onboarding": {
     "qrExportError": "QR export failed. Try again.",

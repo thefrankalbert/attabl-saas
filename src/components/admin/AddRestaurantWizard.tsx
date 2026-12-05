@@ -11,8 +11,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2, ArrowLeft, ArrowRight, Check, Building2, Sparkles } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft02Icon,
+  ArrowRight02Icon,
+  Building03Icon,
+  Loading03Icon,
+  SparklesIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { createRestaurantSchema, ESTABLISHMENT_TYPES } from '@/lib/validations/restaurant.schema';
@@ -131,9 +142,7 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
         {/* Header */}
         <div className="border-b border-app-border px-6 pt-6 pb-4">
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-accent p-2">
-              <Building2 className="h-5 w-5 text-accent-text" />
-            </div>
+            <IconTile icon={Building03Icon} />
             <div>
               <DialogTitle className="text-lg font-bold text-app-text">
                 {t('addRestaurant.title')}
@@ -145,16 +154,11 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
           </div>
 
           {/* Progress bar */}
-          <div className="mt-4 flex gap-2">
-            {[1, 2].map((s) => (
-              <div
-                key={s}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  s <= step ? 'bg-accent' : 'bg-app-elevated'
-                }`}
-              />
-            ))}
-          </div>
+          <Progress
+            value={step * 50}
+            aria-label={t('addRestaurant.stepOf', { step, total: 2 })}
+            className="mt-4 h-1 bg-app-elevated"
+          />
         </div>
 
         {/* Body */}
@@ -232,7 +236,12 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
             <div className="space-y-4">
               <div className="rounded-xl bg-app-bg p-4">
                 <div className="mb-4 flex items-center gap-3">
-                  <Sparkles className="h-5 w-5 text-accent" />
+                  <HugeiconsIcon
+                    icon={SparklesIcon}
+                    strokeWidth={1.5}
+                    size={20}
+                    className="text-accent"
+                  />
                   <p className="text-sm font-bold text-app-text">{t('addRestaurant.summary')}</p>
                 </div>
 
@@ -269,9 +278,9 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
               </div>
 
               {error && (
-                <div className="rounded-lg border border-[var(--border)] p-3">
-                  <p className="text-sm text-[var(--destructive)]">{error}</p>
-                </div>
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
               )}
             </div>
           )}
@@ -295,7 +304,7 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
               t('addRestaurant.cancel')
             ) : (
               <>
-                <ArrowLeft className="h-4 w-4" />
+                <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} size={16} />
                 {t('addRestaurant.back')}
               </>
             )}
@@ -308,7 +317,7 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
               className="gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-text hover:bg-accent-hover disabled:opacity-50"
             >
               {t('addRestaurant.next')}
-              <ArrowRight className="h-4 w-4" />
+              <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={1.5} size={16} />
             </Button>
           ) : (
             <Button
@@ -318,12 +327,17 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={16}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                   {t('addRestaurant.creating')}
                 </>
               ) : (
                 <>
-                  <Check className="h-4 w-4" />
+                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} size={16} />
                   {t('addRestaurant.create')}
                 </>
               )}

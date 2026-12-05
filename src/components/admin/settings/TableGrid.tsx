@@ -1,11 +1,32 @@
 'use client';
 
-import { Plus, Trash2, Check, X, Grid3x3, MapPin } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Cancel01Icon,
+  Delete02Icon,
+  GridTableIcon,
+  Location01Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table as TableRoot,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import {
   Select,
   SelectContent,
@@ -54,184 +75,183 @@ export function TableGrid({
   const tc = useTranslations('common');
 
   return (
-    <div className="flex-1 min-w-0">
+    <div className="min-w-0 flex-1">
       {selectedZone ? (
-        <div className="space-y-4">
-          {/* Zone header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Grid3x3 className="w-5 h-5 text-app-text-muted" />
-              <h2 className="text-lg font-semibold text-app-text">{selectedZone.name}</h2>
-              <span className="text-xs text-app-text-muted bg-app-elevated px-2 py-0.5 rounded-full font-mono">
+        <SectionCard
+          icon={GridTableIcon}
+          title={selectedZone.name}
+          headingLevel="h2"
+          action={
+            <>
+              <Badge variant="outline" className="font-mono">
                 {selectedZone.prefix}
-              </span>
-            </div>
-            <Button
-              size="sm"
-              className="gap-2 bg-accent text-accent-text hover:bg-accent-hover"
-              onClick={onAddTables}
-            >
-              <Plus className="w-4 h-4" />
-              {t('addTables')}
-            </Button>
-          </div>
-
-          {/* Tables grid */}
+              </Badge>
+              <Button size="sm" onClick={onAddTables}>
+                <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+                {t('addTables')}
+              </Button>
+            </>
+          }
+          contentClassName="px-0 pb-2"
+        >
           {tablesLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div className="space-y-2 px-6">
               {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-32 bg-app-card rounded-lg border border-app-border animate-pulse"
-                />
+                <Skeleton key={i} className="h-10 w-full" />
               ))}
             </div>
           ) : tables.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-              {tables.map((table) => (
-                <div
-                  key={table.id}
-                  className={cn(
-                    'bg-app-card rounded-lg border border-app-border p-3 transition-colors relative group',
-                    !table.is_active && 'opacity-60',
-                  )}
-                >
-                  {/* Status indicator + Delete button */}
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          'w-2 h-2 rounded-full',
-                          table.is_active ? 'bg-[var(--success)]' : 'bg-[var(--warning)]',
-                        )}
-                      />
-                      <span className="text-xs font-mono text-app-text-muted">
+            <TableRoot>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className={HEAD_CLS}>{t('colNumber')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('colName')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('colCapacity')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
+                  <TableHead className={HEAD_CLS}>
+                    <span className="sr-only">{tc('actions')}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tables.map((table) => (
+                  <TableRow key={table.id} className={cn(!table.is_active && 'opacity-60')}>
+                    <TableCell className={CELL_CLS}>
+                      <Badge variant="outline" className="font-mono">
                         {table.table_number}
-                      </span>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tc('delete')}
-                      onClick={() => onDeleteTable(table)}
-                      title={tc('delete')}
-                      className="h-7 w-7 text-app-text-muted transition-opacity hover:text-[var(--destructive)] opacity-100 lg:pointer-fine:opacity-0 lg:pointer-fine:group-hover:opacity-100 focus-visible:opacity-100"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-
-                  {/* Display name (editable) */}
-                  {editingTableId === table.id ? (
-                    <div className="flex items-center gap-1 mb-2">
-                      <Input
-                        value={editingDisplayName}
-                        onChange={(e) => onEditingDisplayNameChange(e.target.value)}
-                        className="h-7 text-base md:text-sm rounded-lg focus:ring-accent/30"
-                        onKeyDown={(e) => {
-                          if (isEnterToSubmit(e)) onSaveTableName(table.id);
-                          if (e.key === 'Escape') onCancelEditTable();
-                        }}
-                        autoFocus
-                      />
+                      </Badge>
+                    </TableCell>
+                    <TableCell className={CELL_CLS}>
+                      {editingTableId === table.id ? (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            value={editingDisplayName}
+                            onChange={(e) => onEditingDisplayNameChange(e.target.value)}
+                            className="h-8 w-40"
+                            aria-label={t('colName')}
+                            onKeyDown={(e) => {
+                              if (isEnterToSubmit(e)) onSaveTableName(table.id);
+                              if (e.key === 'Escape') onCancelEditTable();
+                            }}
+                            autoFocus
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tc('confirm')}
+                            onClick={() => onSaveTableName(table.id)}
+                            className="size-8 text-status-success"
+                          >
+                            <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} size={16} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tc('cancel')}
+                            onClick={() => onCancelEditTable()}
+                            className="size-8 text-app-text-muted"
+                          >
+                            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} size={16} />
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="h-auto px-0 py-0 text-[13px] font-medium text-app-text hover:bg-transparent hover:text-app-text-secondary"
+                          aria-label={t('renameTable', {
+                            name: table.display_name || table.table_number,
+                          })}
+                          onClick={() => onStartEditTable(table)}
+                        >
+                          {table.display_name}
+                          <HugeiconsIcon
+                            icon={PencilEdit01Icon}
+                            strokeWidth={1.5}
+                            size={12}
+                            className="text-app-text-muted"
+                          />
+                        </Button>
+                      )}
+                    </TableCell>
+                    <TableCell className={CELL_CLS}>
+                      <Select
+                        value={String(table.capacity)}
+                        onValueChange={(val) => onUpdateCapacity(table, parseInt(val, 10))}
+                      >
+                        <SelectTrigger
+                          aria-label={`${t('capacity')} ${table.display_name || table.table_number}`}
+                          className="h-8 w-16 px-2 text-xs"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20].map((n) => (
+                            <SelectItem key={n} value={String(n)}>
+                              {n}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell className={CELL_CLS}>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={table.is_active}
+                          onCheckedChange={() => onToggleActive(table)}
+                          aria-label={t('activeSwitchLabel', {
+                            name: table.display_name || table.table_number,
+                          })}
+                        />
+                        <Badge variant={table.is_active ? 'success' : 'muted'}>
+                          {table.is_active ? t('active') : t('inactive')}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell className={`${CELL_CLS} text-right`}>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={tc('confirm')}
-                        onClick={() => onSaveTableName(table.id)}
-                        className="h-7 w-7 text-[var(--success)] hover:opacity-80"
+                        aria-label={tc('delete')}
+                        onClick={() => onDeleteTable(table)}
+                        title={tc('delete')}
+                        className="size-8 text-app-text-muted hover:text-status-error"
                       >
-                        <Check className="w-3.5 h-3.5" />
+                        <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.5} size={16} />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={tc('cancel')}
-                        onClick={() => onCancelEditTable()}
-                        className="h-7 w-7 text-app-text-muted hover:text-app-text-secondary"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="text-sm font-semibold text-app-text mb-2 hover:text-app-text-secondary text-left h-auto px-0 py-0"
-                      onClick={() => onStartEditTable(table)}
-                    >
-                      {table.display_name}
-                    </Button>
-                  )}
-
-                  {/* Capacity */}
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-3">
-                    <span className="text-xs text-app-text-secondary whitespace-nowrap">
-                      {t('capacity')}
-                    </span>
-                    <Select
-                      value={String(table.capacity)}
-                      onValueChange={(val) => onUpdateCapacity(table, parseInt(val, 10))}
-                    >
-                      <SelectTrigger
-                        aria-label={`${t('capacity')} ${table.display_name || table.table_number}`}
-                        className="text-xs h-7 w-16 px-1.5 py-0.5"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20].map((n) => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Active toggle */}
-                  <Label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox
-                      checked={table.is_active}
-                      onCheckedChange={() => onToggleActive(table)}
-                    />
-                    <span className="text-xs text-app-text-secondary">
-                      {table.is_active ? t('active') : t('inactive')}
-                    </span>
-                  </Label>
-                </div>
-              ))}
-            </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </TableRoot>
           ) : (
-            <div className="bg-app-card rounded-xl border border-app-border p-16 text-center">
-              <div className="w-16 h-16 bg-app-elevated rounded-xl flex items-center justify-center mx-auto mb-4">
-                <Grid3x3 className="w-8 h-8 text-app-text-muted" />
-              </div>
-              <h3 className="text-lg font-bold text-app-text">{t('noTableTitle')}</h3>
-              <p className="text-sm text-app-text-secondary mt-2">{t('noTableDesc')}</p>
-              <Button
-                className="mt-6 bg-accent text-accent-text hover:bg-accent-hover"
-                onClick={onAddTables}
-              >
-                {t('addTablesAction')}
-              </Button>
+            <div className="px-6">
+              <AdminEmptyState
+                icon={GridTableIcon}
+                title={t('noTableTitle')}
+                description={t('noTableDesc')}
+                action={
+                  <Button size="sm" onClick={onAddTables}>
+                    <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+                    {t('addTablesAction')}
+                  </Button>
+                }
+              />
             </div>
           )}
-        </div>
+        </SectionCard>
       ) : (
-        <div className="bg-app-card rounded-xl border border-app-border p-16 text-center">
-          <div className="w-16 h-16 bg-app-elevated rounded-xl flex items-center justify-center mx-auto mb-4">
-            <MapPin className="w-8 h-8 text-app-text-muted" />
-          </div>
-          <h3 className="text-lg font-bold text-app-text">{t('noZoneTitle')}</h3>
-          <p className="text-sm text-app-text-secondary mt-2">{t('noZoneDesc')}</p>
-          <Button
-            className="mt-6 bg-accent text-accent-text hover:bg-accent-hover"
-            onClick={onCreateZone}
-          >
-            {t('createZone')}
-          </Button>
-        </div>
+        <AdminEmptyState
+          icon={Location01Icon}
+          title={t('noZoneTitle')}
+          description={t('noZoneDesc')}
+          action={
+            <Button size="sm" onClick={onCreateZone}>
+              <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+              {t('createZone')}
+            </Button>
+          }
+        />
       )}
     </div>
   );

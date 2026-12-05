@@ -1,10 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, CheckCircle2, Clock, Globe, Mail } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Building03Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  GlobalIcon,
+  Link01Icon,
+  Loading03Icon,
+  Mail01Icon,
+} from '@hugeicons/core-free-icons';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import ImageUpload from '@/components/shared/ImageUpload';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { TabsContent } from '@/components/ui/tabs';
@@ -114,52 +123,46 @@ export default function SettingsIdentity({
 
   return (
     <TabsContent value="identity" className="mt-0">
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">{seg.identityLabel}</Label>
-              <Input id="name" {...register('name')} className="min-h-[44px]" />
-              {errors.name && <p className="text-xs text-status-error">{errors.name.message}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">{t('shortDescription')}</Label>
-              <Textarea
-                id="description"
-                {...register('description')}
-                placeholder={seg.descPlaceholder}
-                className="resize-none h-24 min-h-[44px]"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="settings-establishment-type">
-                {t('establishmentType') ?? "Type d'établissement"}
-              </Label>
-              <Select
-                value={watchedEstablishmentType || 'restaurant'}
-                onValueChange={(val) => setValue('establishmentType', val, { shouldDirty: true })}
-              >
-                <SelectTrigger id="settings-establishment-type" className="min-h-[44px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ESTABLISHMENT_TYPES.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {t(type.labelKey)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <SettingsEstablishmentDetails form={form} />
-          </div>
-
-          <div className="space-y-4">
-            <Label>{t('logo')}</Label>
-            <div className="max-w-sm">
+      <div className="space-y-4">
+        <SettingsGroup icon={Building03Icon} title={t('identityGroupTitle')}>
+          <SettingRow
+            label={seg.identityLabel}
+            htmlFor="name"
+            hint={
+              errors.name ? (
+                <p className="mt-0.5 text-xs text-status-error">{errors.name.message}</p>
+              ) : undefined
+            }
+          >
+            <Input id="name" {...register('name')} className="w-full sm:w-72" />
+          </SettingRow>
+          <SettingRow label={t('shortDescription')} htmlFor="description">
+            <Textarea
+              id="description"
+              {...register('description')}
+              placeholder={seg.descPlaceholder}
+              className="h-20 w-full resize-none sm:w-72"
+            />
+          </SettingRow>
+          <SettingRow label={t('establishmentType')} htmlFor="settings-establishment-type">
+            <Select
+              value={watchedEstablishmentType || 'restaurant'}
+              onValueChange={(val) => setValue('establishmentType', val, { shouldDirty: true })}
+            >
+              <SelectTrigger id="settings-establishment-type" className="w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ESTABLISHMENT_TYPES.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>
+                    {t(type.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+          <SettingRow label={t('logo')} description={`${t('recommendedFormat')} - ${t('maxSize')}`}>
+            <div className="w-full sm:w-56">
               <ImageUpload
                 value={logoPreview || ''}
                 onChange={(url) => onLogoChange?.(url)}
@@ -170,51 +173,73 @@ export default function SettingsIdentity({
                 maxWidth={512}
               />
             </div>
-            <p className="text-xs text-app-text-muted">
-              {t('recommendedFormat')} - {t('maxSize')}
-            </p>
+          </SettingRow>
+          <div className="pt-3 last:pb-1">
+            <SettingsEstablishmentDetails form={form} />
           </div>
-        </div>
+        </SettingsGroup>
 
-        <hr className="border-app-border" />
-
-        {/* Slug (read-only display) */}
-        <div className="space-y-2">
-          <Label htmlFor="slug">{t('slug') ?? 'Slug'}</Label>
-          <div className="flex flex-col md:flex-row md:items-center gap-2">
+        <SettingsGroup icon={Link01Icon} title={t('webAddressTitle')}>
+          {/* Slug (read-only display) */}
+          <SettingRow
+            label={t('slug')}
+            htmlFor="slug"
+            description={
+              <>
+                {t('slugDescription')}{' '}
+                <a
+                  href="mailto:support@attabl.com"
+                  className="inline-flex items-center gap-1 text-accent hover:underline"
+                >
+                  <HugeiconsIcon icon={Mail01Icon} strokeWidth={1.5} size={12} />
+                  support@attabl.com
+                </a>
+              </>
+            }
+          >
             <span className="text-sm text-app-text-muted">https://</span>
             <Input
               id="slug"
               value={tenant.slug}
               disabled
-              className="max-w-xs font-mono text-app-text-secondary min-h-[44px]"
+              className="min-w-0 flex-1 font-mono text-app-text-secondary sm:w-40 sm:flex-none"
             />
             <span className="text-sm text-app-text-muted">.attabl.com</span>
-          </div>
-          <p className="text-xs text-app-text-secondary">
-            {t('slugDescription') ?? 'Your unique subdomain. Contact support to change it.'}{' '}
-            <a
-              href="mailto:support@attabl.com"
-              className="text-accent hover:underline inline-flex items-center gap-1"
-            >
-              <Mail className="w-3 h-3" />
-              support@attabl.com
-            </a>
-          </p>
-        </div>
+          </SettingRow>
 
-        <hr className="border-app-border" />
-
-        {/* Domain section (moved from separate tab) */}
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="settings-custom-domain" className="text-sm font-semibold text-app-text">
-              {t('customDomain')}
-            </Label>
-            <p className="text-xs text-app-text-secondary mt-0.5">{t('customDomainDesc')}</p>
-          </div>
-
-          <div className="flex gap-2">
+          {/* Domaine personnalise (ancien onglet a part) */}
+          <SettingRow
+            label={t('customDomain')}
+            htmlFor="settings-custom-domain"
+            description={t('customDomainDesc')}
+            hint={
+              domain.trim() ? (
+                <div className="mt-1 flex items-center gap-1.5 text-xs">
+                  {verified ? (
+                    <>
+                      <HugeiconsIcon
+                        icon={CheckmarkCircle02Icon}
+                        strokeWidth={1.5}
+                        size={16}
+                        className="text-status-success"
+                      />
+                      <span className="text-status-success">{t('domainVerified')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <HugeiconsIcon
+                        icon={Clock01Icon}
+                        strokeWidth={1.5}
+                        size={16}
+                        className="text-status-warning"
+                      />
+                      <span className="text-status-warning">{t('domainPending')}</span>
+                    </>
+                  )}
+                </div>
+              ) : undefined
+            }
+          >
             <Input
               id="settings-custom-domain"
               value={domain}
@@ -223,76 +248,60 @@ export default function SettingsIdentity({
                 setVerified(false);
               }}
               placeholder={seg.domainPlaceholder}
-              className="flex-1 min-h-[44px]"
+              className="min-w-0 flex-1 sm:w-56 sm:flex-none"
             />
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={handleVerifyDomain}
               disabled={verifying || !domain.trim()}
-              className="min-h-[44px]"
             >
-              {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : t('verifyDomain')}
-            </Button>
-          </div>
-
-          {domain.trim() && (
-            <div className="flex items-center gap-2 text-xs">
-              {verified ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
-                  <span className="text-[var(--success)]">{t('domainVerified')}</span>
-                </>
+              {verifying ? (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                />
               ) : (
-                <>
-                  <Clock className="w-4 h-4 text-[var(--warning)]" />
-                  <span className="text-[var(--warning)]">{t('domainPending')}</span>
-                </>
+                t('verifyDomain')
               )}
-            </div>
-          )}
+            </Button>
+          </SettingRow>
 
-          <div className="rounded-lg border border-app-border p-3 text-xs text-app-text-secondary">
-            <p className="font-medium text-app-text mb-1">{t('dnsConfig')}</p>
-            <p>{t('domainInstructions')}</p>
-            <code className="block mt-2 bg-app-elevated p-2 rounded text-xs font-mono">
-              CNAME &rarr; cname.vercel-dns.com
-            </code>
+          <div className="space-y-3 pt-3 last:pb-1">
+            <div className="rounded-lg border border-app-border p-3 text-xs text-app-text-secondary">
+              <p className="mb-1 font-medium text-app-text">{t('dnsConfig')}</p>
+              <p>{t('domainInstructions')}</p>
+              <code className="mt-2 block rounded bg-app-elevated p-2 font-mono text-xs">
+                CNAME &rarr; cname.vercel-dns.com
+              </code>
+            </div>
+
+            {domain.trim() && domain.trim() !== tenant.custom_domain && (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-xs text-app-text-secondary">{t('domainRequestHint')}</p>
+                <Button asChild size="sm">
+                  <a href={domainRequestHref}>
+                    <HugeiconsIcon icon={Mail01Icon} strokeWidth={1.5} size={16} />
+                    {t('domainRequest')}
+                  </a>
+                </Button>
+              </div>
+            )}
+
+            <p className="text-xs text-app-text-muted">
+              {t('currentUrl')}{' '}
+              <code className="rounded bg-app-elevated px-1">{tenant.slug}.attabl.com</code>
+            </p>
           </div>
+        </SettingsGroup>
 
-          {domain.trim() && domain.trim() !== tenant.custom_domain && (
-            <div className="space-y-2">
-              <p className="text-xs text-app-text-secondary">{t('domainRequestHint')}</p>
-              <Button asChild variant="default" className="min-h-[44px]">
-                <a href={domainRequestHref}>
-                  <Mail className="w-4 h-4 mr-2" />
-                  {t('domainRequest')}
-                </a>
-              </Button>
-            </div>
-          )}
-
-          <p className="text-xs text-app-text-muted">
-            {t('currentUrl')}{' '}
-            <code className="bg-app-elevated px-1 rounded">{tenant.slug}.attabl.com</code>
-          </p>
-        </div>
-
-        <hr className="border-app-border" />
-
-        {/* Language section (moved from separate tab) */}
-        <div className="space-y-2">
-          <Label htmlFor="settings-language" className="text-sm font-semibold text-app-text">
-            {t('languageSection')}
-          </Label>
-          <p className="text-xs text-app-text-secondary">{t('languageDescription')}</p>
-          <div className="relative flex items-center max-w-xs">
-            <Globe className="absolute left-2.5 h-3.5 w-3.5 text-app-text-muted pointer-events-none z-10" />
+        <SettingsGroup icon={GlobalIcon} title={t('languageSection')}>
+          <SettingRow label={t('languageDescription')} htmlFor="settings-language">
             <Select value={locale} onValueChange={handleLocaleChange}>
-              <SelectTrigger
-                id="settings-language"
-                className="w-full h-10 min-h-[44px] pl-8 pr-3 text-sm"
-              >
+              <SelectTrigger id="settings-language" className="w-full sm:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -306,8 +315,8 @@ export default function SettingsIdentity({
                 })}
               </SelectContent>
             </Select>
-          </div>
-        </div>
+          </SettingRow>
+        </SettingsGroup>
       </div>
     </TabsContent>
   );

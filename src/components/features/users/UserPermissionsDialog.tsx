@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Loader2, RotateCcw } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, RotateLeft01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import AdminModal from '@/components/admin/AdminModal';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 import { actionUpdateAdminUser } from '@/app/actions/admin';
 import {
@@ -196,15 +197,15 @@ export default function UserPermissionsDialog({
         </p>
 
         {isOwner ? (
-          <div className="rounded-xl border border-app-border p-6 text-sm text-app-text-secondary">
+          <div className="rounded-lg border border-app-border p-4 text-sm text-app-text-secondary">
             {t('ownerAllAccess')}
           </div>
         ) : (
-          <div className="border border-app-border rounded-xl divide-y divide-app-border max-h-[55vh] overflow-y-auto">
+          <div className="border border-app-border rounded-lg divide-y divide-app-border max-h-[55vh] overflow-y-auto">
             {PERMISSION_CATEGORIES.map((category) => (
               <React.Fragment key={category.key}>
                 <div className="px-4 py-2 bg-app-card">
-                  <span className="text-xs font-medium text-app-text-secondary uppercase tracking-wide">
+                  <span className="text-xs font-medium text-app-text-secondary">
                     {categoryLabel(category.key)}
                   </span>
                 </div>
@@ -225,19 +226,15 @@ export default function UserPermissionsDialog({
                           {permissionLabel(perm)}
                         </span>
                         {isOverridden && (
-                          <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-[0.625rem] border border-[var(--border)] text-[var(--warning)]">
+                          <Badge variant="warning">
                             {/* Borne par les postes puis retire: l'interrupteur
                                 reste eteint, le mot dit ce qui a change. */}
                             {baselineLevel(perm) === 'limited' && !enabled
                               ? t('limited.removed')
                               : t('modified')}
-                          </span>
+                          </Badge>
                         )}
-                        {limitedHint && (
-                          <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-[0.625rem] border border-[var(--border)] text-app-text-secondary">
-                            {limitedHint}
-                          </span>
-                        )}
+                        {limitedHint && <Badge variant="outline">{limitedHint}</Badge>}
                         {PERMISSIONS_WITH_NOTE.includes(perm) && (
                           <p className="basis-full text-xs text-app-text-secondary">
                             {t(`note.${permissionLabelKey(perm)}`)}
@@ -253,14 +250,13 @@ export default function UserPermissionsDialog({
                             aria-label={t('useRoleDefault')}
                             className="inline-flex items-center gap-1 text-xs text-app-text-secondary hover:text-app-text h-auto px-1 py-0"
                           >
-                            <RotateCcw className="w-2.5 h-2.5" />
+                            <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} size={12} />
                             {t('useRoleDefault')}
                           </Button>
                         )}
                         <Switch
                           checked={enabled}
                           onCheckedChange={() => handleToggle(perm)}
-                          className={cn(enabled ? 'data-[state=checked]:bg-[var(--success)]' : '')}
                           aria-label={permissionLabel(perm)}
                         />
                       </div>
@@ -279,12 +275,22 @@ export default function UserPermissionsDialog({
             <span className="inline-flex items-center gap-1.5 text-xs text-app-text-secondary">
               {saving ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    size={14}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
                   {tc('saving')}
                 </>
               ) : saved ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-status-success" />
+                  <HugeiconsIcon
+                    icon={Tick02Icon}
+                    strokeWidth={1.5}
+                    size={14}
+                    className="text-status-success"
+                  />
                   {t('saved')}
                 </>
               ) : (
