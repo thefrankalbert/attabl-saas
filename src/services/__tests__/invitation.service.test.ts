@@ -469,8 +469,9 @@ describe('InvitationService', () => {
 
       expect(result.invitation.id).toBe('inv-001');
       expect(result.token).toBe('mock-token-abc123def456');
-      // F2 : le jeton en clair d'un ancien envoi est EFFACE (null), jamais reecrit.
-      expect(payload.token).toBeNull();
+      // Lot 4 C : l'update n'ecrit plus la colonne `token` (retiree par MIG5) ;
+      // l'empreinte seule tue l'ancien lien.
+      expect(Object.keys(payload)).not.toContain('token');
       expect(payload.token_hash).toBe(
         createHash('sha256').update('mock-token-abc123def456').digest('hex'),
       );

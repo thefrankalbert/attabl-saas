@@ -150,8 +150,8 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
           tenant_id: input.tenantId,
           canal: 'email',
           email: input.email,
-          // `role` n'est pas ecrit: la base le projette depuis `postes`
-          // (declencheur `aa_invitations_sync_postes`).
+          // `role` n'est pas ecrit (projete depuis `postes` par le declencheur
+          // `aa_invitations_sync_postes` jusqu'a MIG5, qui retire la colonne).
           postes: input.postes,
           permission_overrides: input.permissionOverrides ?? null,
           invited_by: input.invitedBy,
@@ -179,8 +179,9 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
     },
 
     async validateToken(token: string): Promise<Invitation> {
-      // Lot 4: recherche par l'empreinte. Les liens e-mail partis avant (`?token=`)
-      // la retrouvent aussi: la migration a calcule l'empreinte de leur jeton.
+      // Lot 4: recherche par l'empreinte du jeton lu dans le fragment `#t=`.
+      // La page ne lit plus `?token=` (lot 4 C) : un ancien lien e-mail est
+      // annonce comme expire, sans que sa valeur soit lue.
       return this.validateTokenHash(hashInvitationToken(token));
     },
 
@@ -253,9 +254,6 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         .from('invitations')
         .update({
           token_hash: hashInvitationToken(token),
-          // Efface le jeton en clair d'un ancien envoi : l'ancien lien meurt aussi
-          // pour une instance encore sur l'ancien code (audit PR #550 F2).
-          token: null,
           expires_at: expiresAt,
           status: 'pending',
         })

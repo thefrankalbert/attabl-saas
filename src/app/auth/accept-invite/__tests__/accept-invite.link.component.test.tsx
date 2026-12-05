@@ -89,13 +89,23 @@ describe('page d invitation : lien WhatsApp', () => {
     ).toBeInTheDocument();
   });
 
-  it("ne lit plus ?token= : un ancien lien n'est pas valide", async () => {
-    window.history.replaceState(null, '', '/auth/accept-invite');
+  it('ne lit plus ?token= : un ancien lien est annonce EXPIRE et retire de l adresse', async () => {
+    window.history.replaceState(null, '', `/auth/accept-invite?token=${TOKEN}`);
     h.search = `token=${TOKEN}`;
     route(null);
     renderPage();
-    await waitFor(() => expect(calls('/api/invitations/validate')).toHaveLength(0));
+    await screen.findByText(/Ce lien d'invitation a expiré/);
+    expect(calls('/api/invitations/validate')).toHaveLength(0);
     expect(screen.queryByText('Bonjour Awa')).not.toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+
+  it('temoin : sans jeton ni ancien parametre, le lien est INVALIDE (pas expire)', async () => {
+    window.history.replaceState(null, '', '/auth/accept-invite');
+    route(null);
+    renderPage();
+    await screen.findByText(/Lien d'invitation invalide/);
+    expect(screen.queryByText(/Ce lien d'invitation a expiré/)).not.toBeInTheDocument();
   });
 
   it('sans session : Google ou e-mail ; Google pose d abord le cookie signe', async () => {
