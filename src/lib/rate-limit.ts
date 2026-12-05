@@ -574,6 +574,21 @@ export const invitationValidateLimiter = createLimiter(
 );
 
 /**
+ * Routes publiques d'invitation (intent, validate, link/email), borne PAR ADRESSE
+ * IP en plus du compteur par invitation (audit PR #550 M3). Le compteur par
+ * invitation ne borne pas le VOLUME : chaque jeton aleatoire ouvre un budget
+ * neuf, cree une cle Redis et declenche une lecture en base. 120 requetes par
+ * 10 minutes et par adresse (largement au-dessus d'un usage normal, meme derriere
+ * un NAT), fail-OPEN : aucun effet de bord, une panne de Redis ne doit pas
+ * bloquer un employe legitime. Ajoute avec la correction de l'audit (fichier
+ * protege, necessite justifiee : aucun limiteur existant ne porte ce role).
+ */
+export const invitationPublicIpLimiter = createLimiter(
+  'invitation-public-ip',
+  Ratelimit.slidingWindow(120, '10 m'),
+);
+
+/**
  * Invitation acceptance (public, creates the account).
  * 10 requests / 10 minutes per token+IP, fail-closed. Keying on the token
  * scopes the budget to a single invitation, so neighbours behind the same NAT

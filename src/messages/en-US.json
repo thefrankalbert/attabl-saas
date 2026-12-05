@@ -2090,6 +2090,7 @@
       "srTitle": "Invitation",
       "invalidLink": "Invalid invitation link. Check the link in your email.",
       "expiredLink": "This invitation link has expired. Ask the administrator to send you a new invitation.",
+      "googleLinkGone": "This link is no longer valid: it expired, was cancelled or was replaced while you were signing in. Your Google account was not attached to the restaurant. Ask the person who sent it for a new link.",
       "backToLogin": "Back to sign in",
       "successTitle": "Invitation accepted!",
       "successRedirect": "Redirecting to the dashboard...",
@@ -2111,7 +2112,29 @@
       "or": "or",
       "hasAccount": "Already have an account?",
       "login": "Sign in",
-      "helpText": "If you already have an ATTABL account, sign in to accept the invitation automatically."
+      "helpText": "If you already have an ATTABL account, sign in to accept the invitation automatically.",
+      "link": {
+        "hello": "Hello",
+        "helloName": "Hello {name}",
+        "invitedBy": "{restaurant} wants you on the team, as {postes}.",
+        "googleCta": "Continue with Google",
+        "emailCta": "Get my access by email",
+        "emailLabel": "Your email address",
+        "emailSubmit": "Get my access",
+        "back": "Back",
+        "phoneLabel": "Your phone number (optional)",
+        "phonePlaceholder": "+226 70 12 34 56",
+        "phoneHint": "Your manager can reach you on WhatsApp. This number is not used to sign in.",
+        "emailSentTitle": "Check your inbox",
+        "emailSent": "If this address can join the team, an email is on its way. It is valid for 24 hours.",
+        "signedInAs": "Signed in as {email}.",
+        "notYou": "Not you? Sign out",
+        "joinCta": "Join {restaurant} as {postes}",
+        "cancel": "Cancel",
+        "cancelledTitle": "Cancelled",
+        "cancelled": "No access was created. Ask for a new link if needed.",
+        "oneTime": "This link works once, for 24 hours."
+      }
     }
   },
   "admin": {
@@ -3783,7 +3806,27 @@
     "limitBannerCta": "See plans",
     "clearValidationCode": "Clear validation code",
     "validationCodeCleared": "Code cleared. They can set a new one.",
-    "validationCodeNone": "This person had no code."
+    "validationCodeNone": "This person had no code.",
+    "inviteTabWhatsApp": "By WhatsApp",
+    "inviteTabEmail": "By email",
+    "linkIntro": "Create a link and send it on WhatsApp. Your employee opens it and joins with Google or their email.",
+    "linkFirstName": "First name (optional)",
+    "linkFirstNamePlaceholder": "Awa",
+    "linkCreate": "Create the link",
+    "linkResultTitle": "Invitation link",
+    "linkReady": "The link is ready. Send it to your employee.",
+    "linkReadyFor": "The link for {name} is ready. Send it to them.",
+    "linkSendWhatsApp": "Send on WhatsApp",
+    "linkCopy": "Copy the link",
+    "linkWarning": "This link works once, for 24 hours. Only send it to your employee. You will not see it here again.",
+    "linkDone": "Done",
+    "linkCopied": "Link copied",
+    "linkCopyFailed": "Could not copy. Use the WhatsApp button.",
+    "linkDailyLimit": "You have sent a lot of invitations today. Try again tomorrow.",
+    "linkRateLimited": "Too many tries in a short time. Try again in a few minutes.",
+    "linkPendingLabel": "WhatsApp link",
+    "linkNew": "New link",
+    "contactOnWhatsApp": "Message {phone} on WhatsApp"
   },
   "reports": {
     "advanced": {

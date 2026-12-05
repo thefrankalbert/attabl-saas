@@ -1,0 +1,77 @@
+import { describe, it, expect } from 'vitest';
+
+import { scrubBreadcrumb, scrubEventUrls, scrubTokenFromUrl } from '../sentry-scrub';
+
+const TOKEN = 'ab12'.repeat(16);
+
+describe('scrubTokenFromUrl (audit PR #550, M1)', () => {
+  it('fragment #t= : la valeur est retiree', () => {
+    const out = scrubTokenFromUrl(`https://attabl.com/auth/accept-invite#t=${TOKEN}`);
+    expect(out).toBe('https://attabl.com/auth/accept-invite#t=[Filtered]');
+    expect(out).not.toContain(TOKEN);
+  });
+
+  it('ancien lien ?token= : la valeur est retiree, les autres parametres restent', () => {
+    const out = scrubTokenFromUrl(`/auth/accept-invite?lang=fr&token=${TOKEN}&x=1`);
+    expect(out).toBe('/auth/accept-invite?lang=fr&token=[Filtered]&x=1');
+  });
+
+  it('temoin negatif : une adresse sans jeton reste intacte', () => {
+    for (const url of [
+      'https://attabl.com/auth/accept-invite',
+      '/auth/accept-invite?suite=google',
+      'https://attabl.com/login#section',
+      'https://attabl.com/menu?table=12&format=pdf',
+    ]) {
+      expect(scrubTokenFromUrl(url)).toBe(url);
+    }
+  });
+});
+
+describe('scrubBreadcrumb', () => {
+  it('fil d Ariane de navigation : from et to nettoyes', () => {
+    const out = scrubBreadcrumb({
+      category: 'navigation',
+      data: {
+        from: `/auth/accept-invite#t=${TOKEN}`,
+        to: '/auth/accept-invite',
+      },
+    });
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(out.data).toEqual({
+      from: '/auth/accept-invite#t=[Filtered]',
+      to: '/auth/accept-invite',
+    });
+  });
+
+  it('temoin negatif : un fil d Ariane sans jeton ou sans data est inchange', () => {
+    const plain = { category: 'navigation', data: { from: '/a', to: '/b' } };
+    expect(scrubBreadcrumb(plain)).toEqual(plain);
+    const bare: { category: string; data?: Record<string, unknown> } = { category: 'ui.click' };
+    expect(scrubBreadcrumb(bare)).toBe(bare);
+  });
+});
+
+describe('scrubEventUrls', () => {
+  it('request.url, Referer, fils d Ariane et spans : aucun jeton ne subsiste', () => {
+    const event = {
+      request: {
+        url: `https://attabl.com/auth/accept-invite#t=${TOKEN}`,
+        headers: { Referer: `https://attabl.com/x?token=${TOKEN}`, 'User-Agent': 'ua' },
+      },
+      breadcrumbs: [{ category: 'navigation', data: { from: `/a#t=${TOKEN}`, to: '/a' } }],
+      spans: [{ data: { 'http.url': `https://attabl.com/api?token=${TOKEN}` } }],
+    };
+    const out = scrubEventUrls(event);
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(out.request.headers['User-Agent']).toBe('ua');
+  });
+
+  it('temoin negatif : un evenement sans jeton est rendu equivalent', () => {
+    const event = {
+      request: { url: 'https://attabl.com/menu', headers: { Referer: 'https://attabl.com/' } },
+      breadcrumbs: [{ category: 'navigation', data: { from: '/a', to: '/b' } }],
+    };
+    expect(scrubEventUrls(event)).toEqual(event);
+  });
+});
