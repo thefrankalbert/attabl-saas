@@ -32,6 +32,8 @@ vi.mock('@/services/category.service', () => ({
   createCategoryService: () => ({ createCategory, updateCategory }),
 }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
+// Le journal s'ecrit par le client service_role (C1); le service d'audit est simule.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 vi.mock('@/services/storage-cleanup.service', () => ({
   getStorageCleanup: () => ({ imageUrlsOf: async () => [], release: async () => undefined }),
 }));

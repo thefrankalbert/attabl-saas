@@ -10,7 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { AuditLogEntry } from './types';
+import { LOT3_ACTIONS, type AuditLogEntry } from './types';
+
+/** Les seules actions ou "Valide par" a un sens (ecrites par la base). */
+const VALIDATED_BY_ACTIONS: ReadonlySet<string> = new Set([
+  'manager_override_used',
+  'manager_override_granted',
+]);
 
 interface AuditLogTableProps {
   logs: AuditLogEntry[];
@@ -52,7 +58,9 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
       default:
         return (
           <Badge variant="outline" className="text-[10px]">
-            {action}
+            {(LOT3_ACTIONS as readonly string[]).includes(action)
+              ? t(`action_${action}` as Parameters<typeof t>[0])
+              : action}
           </Badge>
         );
     }
@@ -68,6 +76,19 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
   };
 
   const renderChanges = (entry: AuditLogEntry) => {
+    // Lot 3 : un geste valide par un responsable porte les DEUX noms (B.6).
+    // Seules les deux actions ecrites par la base l'affichent : le champ ne
+    // vaut rien sur une autre ligne (la base refuse aussi qu'un membre l'ecrive).
+    const approver = VALIDATED_BY_ACTIONS.has(entry.action)
+      ? entry.metadata?.approbateur_nom
+      : undefined;
+    if (typeof approver === 'string' && approver) {
+      return (
+        <span className="text-[10px] text-app-text-muted">
+          {t('validatedBy', { name: approver })}
+        </span>
+      );
+    }
     if (entry.action === 'create' && entry.new_data) {
       const keys = Object.keys(entry.new_data).slice(0, 3);
       return (

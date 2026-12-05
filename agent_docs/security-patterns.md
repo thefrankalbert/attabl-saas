@@ -168,3 +168,46 @@ Il bypass le RLS et a acces total a la base. Usage limite a :
 - Creation de comptes (signup)
 - Webhooks externes (Stripe)
 - Operations super admin
+
+## 6. Cookie de session Supabase (decision connue, audit S8 du 2026-12-04)
+
+Le cookie de session est pose sur `.attabl.com` (partage entre le domaine
+principal et les sous-domaines des restaurants), en `SameSite=Lax`, `Secure` en
+production, **sans `HttpOnly`** (`src/lib/supabase/client.ts`,
+`src/lib/supabase/server.ts`).
+
+- **Pourquoi pas `HttpOnly`** : le client Supabase du navigateur doit lire le
+  jeton (temps reel, requetes PostgREST du tableau de bord). Decision connue
+  depuis l'audit K3.9.
+- **Pourquoi pas `SameSite=Strict`** : le retour OAuth (Google, Microsoft) arrive
+  par une navigation venue d'un autre site ; en `Strict`, le cookie ne
+  partirait pas et la connexion echouerait.
+- **Ce que cela implique** : une injection de script sur n'importe quel
+  sous-domaine donnerait le jeton de session. La **CSP a jeton** posee par
+  `src/proxy.ts` est donc la protection principale. Elle doit couvrir TOUTES
+  les pages : le filtre du proxy n'exclut que les vrais fichiers statiques
+  (dossiers de `public/` avec leur extension, ressources du build), jamais une
+  adresse au seul motif qu'elle finit par `.png` ou `.csv` (constat S1). Ces
+  dossiers statiques recoivent une CSP fixe sans script (`next.config.mjs`).
+  Test : `src/__tests__/proxy-matcher.test.ts`.
+- La regle "cookies `HttpOnly` et `SameSite=Strict`" de `CLAUDE.md` vaut pour
+  les cookies que NOUS posons (appareil connu, etc.), pas pour celui de
+  Supabase.
+
+## 7. En-tete `x-tenant-slug`
+
+Seul le proxy le pose ; il efface toujours celui envoye par le client. Cette
+garantie ne tient QUE si le proxy s'execute : toute adresse qui peut atteindre
+du code de route doit passer par lui (voir section 6 et S1). Un slug venu du
+`Referer` n'est qu'un indice (`x-tenant-slug-hint`, `readTenantSlug().trusted`
+vaut `false`).
+
+## 8. Secrets et signatures (audit S9 du 2026-12-04)
+
+- Secret des crons : comparer avec `isCronAuthorized` (`src/lib/auth/cron-secret.ts`,
+  temps constant), jamais avec `===` / `!==`.
+- Jetons signes (`src/lib/auth/signed-payload.ts`) : cle DERIVEE de
+  `SUPABASE_SERVICE_ROLE_KEY` par HKDF avec une etiquette propre a l'usage, puis
+  une etiquette par type de jeton. Les jetons signes avec l'ancienne cle brute
+  restent acceptes jusqu'au 31/01/2028 (duree de vie du cookie d'appareil
+  connu), plus jamais ensuite.

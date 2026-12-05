@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthFormSkeleton } from '@/components/auth/AuthFormSkeleton';
+import { ClearInviteIntent } from '@/components/auth/ClearInviteIntent';
 import { ClearSwCache } from '@/components/shared/ClearSwCache';
 import { createClient } from '@/lib/supabase/server';
 import { loadSessionMemberships } from '@/lib/auth/session-destination';
@@ -48,6 +49,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <AuthShell scene="login">
       <ClearSwCache />
+      {/* Ouvrir /login = ne plus suivre un lien d'invitation : meme regle que /signup
+          (audit PR #550 F1, appareil partage). */}
+      <ClearInviteIntent />
       <Suspense fallback={<AuthFormSkeleton />}>
         <AuthForm mode="login" />
       </Suspense>

@@ -33,8 +33,25 @@ export interface AuditService {
   logOrThrow(input: LogAuditInput): Promise<void>;
 }
 
+/**
+ * Ecrit le journal d'audit. Le client recu DOIT etre le client service_role
+ * (`createAdminClient()`), jamais le client de session.
+ *
+ * C1 (contre-audit securite 2026-12-04): le journal s'ecrit par le SERVEUR
+ * seulement. Un membre qui pouvait ecrire lui-meme (insertion directe, puis
+ * fonction `ecrire_journal_audit` plafonnee a 120 lignes par minute) pouvait
+ * saturer ce plafond et faire disparaitre en silence la trace de ses vraies
+ * actions (offert, suppressions). Desormais le role authenticated n'a plus
+ * aucun droit d'ecriture sur `audit_log` (migration 20261204181200).
+ *
+ * Usage de service_role justifie (regle CLAUDE.md: operations admin): l'ecriture
+ * du journal se fait APRES le controle de droit deja fait par l'action
+ * (getAuthenticatedUserForTenant / getUser), avec un tenant_id derive de la
+ * session et un auteur (`userId`) qui est l'utilisateur verifie par
+ * `auth.getUser()` cote serveur, jamais une valeur venue du client.
+ */
 export function createAuditService(
-  supabase: SupabaseClient,
+  adminClient: SupabaseClient,
   context: { tenantId: string; userId?: string; userEmail?: string; userRole?: string },
 ): AuditService {
   const row = ({ action, entityType, entityId, oldData, newData, metadata }: LogAuditInput) => ({
@@ -52,7 +69,7 @@ export function createAuditService(
 
   return {
     async logOrThrow(input: LogAuditInput): Promise<void> {
-      const { error } = await supabase.from('audit_log').insert(row(input));
+      const { error } = await adminClient.from('audit_log').insert(row(input));
       if (error) {
         logger.error('Audit log insert refused (strict)', error, {
           action: input.action,
@@ -66,26 +83,25 @@ export function createAuditService(
      * Log an audit event. Fire-and-forget - never throws.
      * The audit log should never block the primary operation.
      */
-    async log({
-      action,
-      entityType,
-      entityId,
-      oldData,
-      newData,
-      metadata,
-    }: LogAuditInput): Promise<void> {
+    async log(input: LogAuditInput): Promise<void> {
       try {
-        // B30: PostgREST rend un refus (RLS, contrainte) dans `error` sans lever:
+        // B30: PostgREST rend un refus (contrainte) dans `error` sans lever:
         // non lu, la ligne d'audit disparaissait sans trace.
-        const { error } = await supabase
-          .from('audit_log')
-          .insert(row({ action, entityType, entityId, oldData, newData, metadata }));
+        const { error } = await adminClient.from('audit_log').insert(row(input));
         if (error) {
-          logger.error('Audit log insert refused', error, { action, entityType, entityId });
+          logger.error('Audit log insert refused', error, {
+            action: input.action,
+            entityType: input.entityType,
+            entityId: input.entityId,
+          });
         }
       } catch (error) {
         // Audit logging should NEVER fail the parent operation
-        logger.error('Audit log insert failed', error, { action, entityType, entityId });
+        logger.error('Audit log insert failed', error, {
+          action: input.action,
+          entityType: input.entityType,
+          entityId: input.entityId,
+        });
       }
     },
   };

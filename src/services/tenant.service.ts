@@ -22,6 +22,7 @@ interface TenantSettings {
   // Facturation fields
   currency?: CurrencyCode;
   qrOrdersRequireValidation?: boolean;
+  takeawayOrdersDirectToKitchen?: boolean;
   supportedCurrencies?: CurrencyCode[];
   enableTax?: boolean;
   taxRate?: number;
@@ -126,6 +127,10 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         // D5 : commandes QR retenues jusqu'a la validation d'un serveur
         ...(settings.qrOrdersRequireValidation !== undefined && {
           qr_orders_require_validation: settings.qrOrdersRequireValidation,
+        }),
+        // S2 : commandes sans table envoyees directement en cuisine
+        ...(settings.takeawayOrdersDirectToKitchen !== undefined && {
+          takeaway_orders_direct_to_kitchen: settings.takeawayOrdersDirectToKitchen,
         }),
         // Opening hours
         ...(settings.openingHours !== undefined && { opening_hours: settings.openingHours }),

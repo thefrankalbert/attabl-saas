@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { storefrontPageMetadata } from '@/lib/storefront-page-metadata';
 import { getCachedTenant } from '@/lib/cache';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import ClientOrders from '@/components/tenant/ClientOrders';
 import OrdersTabs from '@/components/tenant/OrdersTabs';
 import { getTranslations } from 'next-intl/server';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata({
   params,
@@ -26,8 +26,7 @@ export default async function OrdersPage({
   const { site } = await params;
   const resolvedSearch = await searchParams;
   const showHistory = resolvedSearch.history === 'true';
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   if (!tenantSlug) return notFound();
 

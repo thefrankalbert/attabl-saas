@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { LocaleToggle } from './LocaleToggle';
+import { useInApp } from '@/lib/in-app';
 
 const NAV_LINK =
   'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[15px] lg:max-xl:px-2 font-normal text-encre transition-colors hover:bg-gris dark:text-white';
@@ -56,6 +57,7 @@ function Brand() {
 
 export default function Header() {
   const t = useTranslations('marketing.header');
+  const loginHref = useInApp() ? '/login?source=app' : '/login';
   const [open, setOpen] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement>(null);
   const graceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -252,7 +254,7 @@ export default function Header() {
           <Link href="/support" className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('support')}
           </Link>
-          <Link href="/login" className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
+          <Link href={loginHref} className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('login')}
           </Link>
 
@@ -345,7 +347,7 @@ export default function Header() {
                   { label: t('blog'), href: '/blog' },
                   { label: t('support'), href: '/support' },
                   { label: t('searchLabel'), href: '/recherche' },
-                  { label: t('login'), href: '/login' },
+                  { label: t('login'), href: loginHref },
                 ].map((l) => (
                   <SheetClose asChild key={`${l.label}-${l.href}`}>
                     <Link

@@ -49,9 +49,11 @@ function member(id: string, userId: string, tenantId: string, poste: string, ext
   };
 }
 
-function setup(seed: Seed, opts: { authError?: boolean } = {}) {
+function setup(seed: Seed, opts: { authError?: boolean; traceError?: boolean } = {}) {
   const revoked: string[] = [];
   const { client, db } = createFakeSupabase(seed, {
+    failWrite: (table, op) =>
+      Boolean(opts.traceError) && table === 'account_deletion_log' && op === 'insert',
     rpc: {
       revoke_user_sessions: (args) => {
         revoked.push(String(args.p_user_id));
@@ -108,8 +110,9 @@ describe('createAccountDeletionService.closeOwnerRestaurant', () => {
       userId: OWNER,
       tenantSlug: 'alpha',
       confirmation: 'Chez alpha',
+      channel: 'web',
       ...extra,
-    } as { userId: string; tenantSlug: string; confirmation: string });
+    } as { userId: string; tenantSlug: string; confirmation: string; channel: 'web' | 'ios' });
 
   it('cancels Stripe then closes ONLY the current restaurant', async () => {
     const s = setup(seed);
@@ -222,12 +225,35 @@ describe('createAccountDeletionService.closeOwnerRestaurant', () => {
     expect(s.db.tenants.every((t) => t.deleted_at === null)).toBe(true);
   });
 
+  it('writes the deletion trace (owner, restaurant, channel) before cancelling Stripe', async () => {
+    const s = setup(seed);
+    let traceAtCancel = 0;
+    s.cancel.mockImplementation(async () => {
+      traceAtCancel = (s.db as Record<string, Row[]>).account_deletion_log?.length ?? 0;
+      return {};
+    });
+    await close(s, { channel: 'ios' });
+    expect((s.db as Record<string, Row[]>).account_deletion_log).toEqual([
+      { user_id: OWNER, role: 'owner', tenant_id: 't-a', channel: 'ios' },
+    ]);
+    expect(traceAtCancel).toBe(1);
+  });
+
+  it('closes nothing and cancels nothing when the trace cannot be written', async () => {
+    const s = setup(seed, { traceError: true });
+    await expectServiceError(close(s), 'INTERNAL');
+    expect(s.list).not.toHaveBeenCalled();
+    expect(s.cancel).not.toHaveBeenCalled();
+    expect(s.db.tenants.find((t) => t.id === 't-a')?.deleted_at).toBeNull();
+  });
+
   it('rejects a wrong confirmation before touching Stripe', async () => {
     const s = setup(seed);
     await expectServiceError(close(s, { confirmation: 'Chez beta' }), 'VALIDATION');
     expect(s.list).not.toHaveBeenCalled();
     expect(s.cancel).not.toHaveBeenCalled();
     expect(s.db.tenants.find((t) => t.id === 't-a')?.deleted_at).toBeNull();
+    expect((s.db as Record<string, Row[]>).account_deletion_log).toBeUndefined();
   });
 
   it('is idempotent on an already closed restaurant', async () => {
@@ -260,7 +286,7 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
   });
 
   const del = (s: ReturnType<typeof setup>, userId = STAFF, confirmation = ' supprimer ') =>
-    s.service.deleteStaffAccount({ userId, confirmation });
+    s.service.deleteStaffAccount({ userId, confirmation, channel: 'web' });
 
   const anonymised = (row: Row | undefined) => {
     expect(row?.email).toBe(`anonymise-${String(row?.id)}@anonymise.invalid`);
@@ -284,6 +310,22 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
     expect(s.db.admin_users.find((m) => m.id === 'm-1')?.email).toBe(`${OWNER}@example.com`);
     expect(s.db.admin_users.find((m) => m.id === 'm-4')?.deleted_at).toBeNull();
     expect(s.db.tenants.every((t) => t.deleted_at === null)).toBe(true);
+  });
+
+  it('writes the deletion trace (staff, no restaurant) before erasing anything', async () => {
+    const s = setup(seed);
+    await del(s);
+    expect((s.db as Record<string, Row[]>).account_deletion_log).toEqual([
+      { user_id: STAFF, role: 'staff', tenant_id: null, channel: 'web' },
+    ]);
+  });
+
+  it('erases nothing when the trace cannot be written', async () => {
+    const s = setup(seed, { traceError: true });
+    await expectServiceError(del(s), 'INTERNAL');
+    expect(s.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at).toBeNull();
+    expect(s.revoked).toEqual([]);
+    expect(s.deleteUser).not.toHaveBeenCalled();
   });
 
   it('releases the tables still assigned to the deleted member, only theirs', async () => {

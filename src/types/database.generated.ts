@@ -3,6 +3,33 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_deletion_log: {
+        Row: {
+          channel: string;
+          created_at: string;
+          id: string;
+          role: string;
+          tenant_id: string | null;
+          user_id: string;
+        };
+        Insert: {
+          channel: string;
+          created_at?: string;
+          id?: string;
+          role: string;
+          tenant_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel?: string;
+          created_at?: string;
+          id?: string;
+          role?: string;
+          tenant_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       account_deletion_requests: {
         Row: {
           email: string;
@@ -774,45 +801,60 @@ export type Database = {
       invitations: {
         Row: {
           accepted_at: string | null;
+          accepted_user_id: string | null;
+          canal: string;
           created_at: string;
-          email: string;
+          email: string | null;
           expires_at: string;
           id: string;
           invited_by: string;
           permission_overrides: Json | null;
           postes: string[];
+          prenom_prevu: string | null;
           role: string;
           status: string;
+          telephone_contact: string | null;
           tenant_id: string;
-          token: string;
+          token: string | null;
+          token_hash: string | null;
         };
         Insert: {
           accepted_at?: string | null;
+          accepted_user_id?: string | null;
+          canal?: string;
           created_at?: string;
-          email: string;
+          email?: string | null;
           expires_at: string;
           id?: string;
           invited_by: string;
           permission_overrides?: Json | null;
           postes?: string[];
+          prenom_prevu?: string | null;
           role: string;
           status?: string;
+          telephone_contact?: string | null;
           tenant_id: string;
-          token: string;
+          token?: string | null;
+          token_hash?: string | null;
         };
         Update: {
           accepted_at?: string | null;
+          accepted_user_id?: string | null;
+          canal?: string;
           created_at?: string;
-          email?: string;
+          email?: string | null;
           expires_at?: string;
           id?: string;
           invited_by?: string;
           permission_overrides?: Json | null;
           postes?: string[];
+          prenom_prevu?: string | null;
           role?: string;
           status?: string;
+          telephone_contact?: string | null;
           tenant_id?: string;
-          token?: string;
+          token?: string | null;
+          token_hash?: string | null;
         };
         Relationships: [
           {
@@ -1240,6 +1282,27 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      mobile_app_config: {
+        Row: {
+          min_version: string;
+          platform: string;
+          store_url: string | null;
+          updated_at: string | null;
+        };
+        Insert: {
+          min_version: string;
+          platform: string;
+          store_url?: string | null;
+          updated_at?: string | null;
+        };
+        Update: {
+          min_version?: string;
+          platform?: string;
+          store_url?: string | null;
+          updated_at?: string | null;
+        };
+        Relationships: [];
       };
       newsletter_subscriber: {
         Row: {
@@ -2884,6 +2947,7 @@ export type Database = {
           suspended_at: string | null;
           suspended_by: string | null;
           table_count: number | null;
+          takeaway_orders_direct_to_kitchen: boolean;
           tax_rate: number | null;
           timezone: string;
           trial_ends_at: string | null;
@@ -2949,6 +3013,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
           trial_ends_at?: string | null;
@@ -3014,6 +3079,7 @@ export type Database = {
           suspended_at?: string | null;
           suspended_by?: string | null;
           table_count?: number | null;
+          takeaway_orders_direct_to_kitchen?: boolean;
           tax_rate?: number | null;
           timezone?: string;
           trial_ends_at?: string | null;
@@ -3437,6 +3503,16 @@ export type Database = {
         Args: {
           p_full_name: string;
           p_invitation_id: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
+      accept_link_invitation: {
+        Args: {
+          p_email: string;
+          p_full_name: string;
+          p_phone: string;
+          p_token_hash: string;
           p_user_id: string;
         };
         Returns: Json;

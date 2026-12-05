@@ -1,4 +1,3 @@
-import { headers } from 'next/headers';
 import { getTenant } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/server';
 import { createInventoryService } from '@/services/inventory.service';
@@ -12,6 +11,7 @@ import type { CurrencyCode } from '@/types/admin.types';
 import { getTranslations } from 'next-intl/server';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
   return adminPageMetadata('inventory', 'stockReportLabel');
@@ -27,8 +27,7 @@ export default async function InventoryReportsPage({
   const { site } = await params;
   const tTitle = await getTranslations('sidebar');
   await requireAdminPermission(site, 'inventory.view');
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
   if (!tenant) {

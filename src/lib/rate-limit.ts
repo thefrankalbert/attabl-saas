@@ -294,6 +294,20 @@ export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, 
 export const orderIpLimiter = createLimiter('orders-ip', Ratelimit.slidingWindow(30, '1 m'));
 
 /**
+ * Commandes SANS table prouvee par un QR signe (a emporter, livraison, chambre,
+ * ou table non prouvee): 10 par minute et par (IP, tenant), en plus des deux
+ * limites ci-dessus. Contre-audit securite 2026-12-04 (C2): rien n'atteste la
+ * presence du client, donc le plafond par adresse est plus bas que pour une
+ * commande a table. Ajoute ici (fichier protege) parce qu'aucun limiteur
+ * existant n'a ce seuil ET la politique FAIL-OPEN des commandes (voir
+ * `orderLimiter`: une panne Upstash ne doit pas couper toutes les commandes).
+ */
+export const unprovenOrderIpLimiter = createLimiter(
+  'orders-unproven-ip',
+  Ratelimit.slidingWindow(10, '1 m'),
+);
+
+/**
  * Reclamation d'un code promo: 3 par heure et par (tenant, code, appareil),
  * l'IP a defaut d'identifiant d'appareil (audit 2026-12-03, D8 ; filet par IP:
  * `couponClaimIpLimiter`). FAIL-CLOSED, et c'est ici que ca compte.
@@ -557,6 +571,21 @@ export const invitationTenantDailyLimiter = createLimiter(
 export const invitationValidateLimiter = createLimiter(
   'invitation-validate',
   Ratelimit.slidingWindow(30, '10 m'),
+);
+
+/**
+ * Routes publiques d'invitation (intent, validate, link/email), borne PAR ADRESSE
+ * IP en plus du compteur par invitation (audit PR #550 M3). Le compteur par
+ * invitation ne borne pas le VOLUME : chaque jeton aleatoire ouvre un budget
+ * neuf, cree une cle Redis et declenche une lecture en base. 120 requetes par
+ * 10 minutes et par adresse (largement au-dessus d'un usage normal, meme derriere
+ * un NAT), fail-OPEN : aucun effet de bord, une panne de Redis ne doit pas
+ * bloquer un employe legitime. Ajoute avec la correction de l'audit (fichier
+ * protege, necessite justifiee : aucun limiteur existant ne porte ce role).
+ */
+export const invitationPublicIpLimiter = createLimiter(
+  'invitation-public-ip',
+  Ratelimit.slidingWindow(120, '10 m'),
 );
 
 /**

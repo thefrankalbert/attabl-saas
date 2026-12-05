@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
+import { isCronAuthorized } from '@/lib/auth/cron-secret';
 import { runApiRoute } from '@/lib/api-route-context';
 import { surveillerCron } from '@/lib/cron-monitor';
 import { CRON_JOBS } from '@/lib/cron-jobs';
@@ -25,7 +26,7 @@ async function executer(request: Request): Promise<Response> {
       logger.error('CRON_SECRET is not configured');
       return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
     }
-    if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+    if (!isCronAuthorized(request.headers.get('authorization'), cronSecret)) {
       return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
     }
 

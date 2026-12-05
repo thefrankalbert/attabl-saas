@@ -80,10 +80,10 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 
 select throws_ok(
-  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 0, 'cash') $$,
+  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 0, 'cash', null, 'e7b00000-0000-4000-8000-000000000001') $$,
   '22023', 'Le montant doit etre superieur a zero', 'montant nul refuse');
 select throws_ok(
-  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', -5, 'cash') $$,
+  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', -5, 'cash', null, 'e7b00000-0000-4000-8000-000000000001') $$,
   '22023', 'Le montant doit etre superieur a zero', 'montant negatif refuse');
 select throws_ok(
   $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', null, 'e7b00000-0000-4000-8000-000000000006') $$,
@@ -95,15 +95,15 @@ select lives_ok(
   $$ select public.record_tender('e7e00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000001', 'e7b00000-0000-4000-8000-000000000001') $$,
   'temoin: auteur du restaurant accepte');
 select throws_ok(
-  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000001') $$,
+  $$ select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000001', 'e7b00000-0000-4000-8000-000000000001') $$,
   '23505', null, 'cle deja utilisee sur une autre commande: conflit, pas un rejeu');
 
 -- Moyen dominant: carte 3000 puis especes 3000 (egalite) -> le plus recent (especes).
-select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'card');
+select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'card', null, 'e7b00000-0000-4000-8000-000000000001');
 update public.payments set created_at = now() - interval '1 minute'
  where order_id = 'e7e00000-0000-4000-8000-000000000002';
 select is(
-  public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'cash') ->> 'payment_status',
+  public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'cash', null, 'e7b00000-0000-4000-8000-000000000001') ->> 'payment_status',
   'paid', 'seconde moitie encaissee');
 reset role;
 select is((select payment_method::text from public.orders where id = 'e7e00000-0000-4000-8000-000000000002'),
@@ -113,7 +113,7 @@ select is((select payment_method::text from public.orders where id = 'e7e00000-0
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(
-  public.record_tender('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', null, 'card') ->> 'payment_status',
+  public.record_tender('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', null, 'card', null, 'e7b00000-0000-4000-8000-000000000001') ->> 'payment_status',
   'paid', 'solde encaisse par carte apres un cheque historique');
 reset role;
 select is((select payment_method::text from public.orders where id = 'e7e00000-0000-4000-8000-000000000008'),
@@ -136,7 +136,7 @@ reset role;
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select ok(
-  public.record_tender('e7e00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000003') ? 'payment_status',
+  public.record_tender('e7e00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 1000, 'cash', 'e7f00000-0000-4000-8000-000000000003', 'e7b00000-0000-4000-8000-000000000001') ? 'payment_status',
   'temoin: le role service (route caisse, deja controlee) recoit l etat');
 reset role;
 

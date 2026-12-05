@@ -179,10 +179,7 @@ describe('comp / offert (real Postgres)', () => {
 
     // Comp the order (service against the real DB).
     const svc = createPaymentService(db);
-    const res = await svc.compOrder(orderId, tenantId, {
-      reason: 'Geste commercial',
-      compedBy: adminId,
-    });
+    const res = await svc.compOrder(orderId, tenantId, { reason: 'Geste commercial' });
     expect(res.comped).toBe(true);
     expect(res.summary.paymentStatus).toBe('comp');
 
@@ -197,7 +194,9 @@ describe('comp / offert (real Postgres)', () => {
     expect(order?.comp_reason).toBe('Geste commercial');
     expect(order?.comped_at).toBeTruthy();
     expect(Number(order?.comp_amount)).toBe(5500); // total + tip
-    if (adminId) expect(order?.comped_by).toBe(adminId);
+    // Lot 3 : l'auteur est la ligne de membre de la SESSION (offrir_commande) ;
+    // la cle de service n'en a pas.
+    expect(order?.comped_by).toBeNull();
 
     const { count: payCount } = await db
       .from('payments')
@@ -228,20 +227,20 @@ describe('comp / offert (real Postgres)', () => {
 
     const paidId = await seedOrder({ total: 3000 });
     await db.from('orders').update({ payment_status: 'paid' }).eq('id', paidId);
-    await expect(
-      svc.compOrder(paidId, tenantId, { reason: 'x', compedBy: adminId }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(svc.compOrder(paidId, tenantId, { reason: 'x' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
 
     const cancelledId = await seedOrder({ total: 3000 });
     await db.from('orders').update({ status: 'cancelled' }).eq('id', cancelledId);
-    await expect(
-      svc.compOrder(cancelledId, tenantId, { reason: 'x', compedBy: adminId }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(svc.compOrder(cancelledId, tenantId, { reason: 'x' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
 
     const compId = await seedOrder({ total: 3000 });
-    const first = await svc.compOrder(compId, tenantId, { reason: 'once', compedBy: adminId });
+    const first = await svc.compOrder(compId, tenantId, { reason: 'once' });
     expect(first.comped).toBe(true);
-    const replay = await svc.compOrder(compId, tenantId, { reason: 'twice', compedBy: adminId });
+    const replay = await svc.compOrder(compId, tenantId, { reason: 'twice' });
     expect(replay.comped).toBe(false);
     // The reason from the first comp is preserved (no second write).
     const { data } = await db.from('orders').select('comp_reason').eq('id', compId).single();

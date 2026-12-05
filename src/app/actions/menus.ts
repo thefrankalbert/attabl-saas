@@ -12,6 +12,7 @@ import { createMenuService } from '@/services/menu.service';
 import { getStorageCleanup } from '@/services/storage-cleanup.service';
 import { createPlanEnforcementService } from '@/services/plan-enforcement.service';
 import { createAuditService } from '@/services/audit.service';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { ServiceError } from '@/services/errors';
 import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing, TenantLockedError } from '@/lib/billing/assert-tenant-serving';
@@ -111,7 +112,7 @@ export async function actionCreateMenu(
     const menu = await menuService.createMenu(tenantId, parsed.data);
 
     // Fire-and-forget audit log
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId,
       userId: user?.id,
       userEmail: user?.email ?? undefined,
@@ -172,7 +173,7 @@ export async function actionUpdateMenu(
     if (parsed.data.image_url !== undefined) await cleanup.release(tenantId, previousImages);
 
     // Fire-and-forget audit log
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId,
       userId: user?.id,
       userEmail: user?.email ?? undefined,
@@ -210,7 +211,7 @@ export async function actionDeleteMenu(tenantId: string, menuId: string): Promis
     await cleanup.release(tenantId, previousImages);
 
     // Fire-and-forget audit log
-    const audit = createAuditService(supabase, {
+    const audit = createAuditService(createAdminClient(), {
       tenantId,
       userId: user?.id,
       userEmail: user?.email ?? undefined,

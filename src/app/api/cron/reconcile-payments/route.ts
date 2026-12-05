@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
+import { isCronAuthorized } from '@/lib/auth/cron-secret';
 import { runApiRoute } from '@/lib/api-route-context';
 import { surveillerCron } from '@/lib/cron-monitor';
 import { CRON_JOBS } from '@/lib/cron-jobs';
@@ -26,7 +27,7 @@ async function executer(request: Request): Promise<Response> {
     }
 
     const authHeader = request.headers.get('authorization');
-    if (authHeader !== `Bearer ${cronSecret}`) {
+    if (!isCronAuthorized(authHeader, cronSecret)) {
       return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
     }
 

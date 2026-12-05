@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
@@ -25,6 +24,7 @@ import { SectionHeader } from '@/components/tenant/client/SectionHeader';
 import { deriveCategoryIconKey, getCategoryColors } from '@/components/tenant/client/CategoryIcon';
 import { Photo } from '@/components/tenant/client/Photo';
 import { sanitizeTypography } from '@/lib/utils/sanitize-typography';
+import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export const revalidate = 30;
 
@@ -105,9 +105,7 @@ export default async function HomePage({
     getLocale(),
   ]);
   const lang = locale.startsWith('en') ? 'en' : 'fr';
-
-  const headersList = await headers();
-  const tenantSlug = headersList.get('x-tenant-slug') || site;
+  const tenantSlug = await resolvePageTenantSlug(site);
 
   if (!tenantSlug) {
     return notFound();

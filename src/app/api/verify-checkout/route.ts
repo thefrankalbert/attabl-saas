@@ -64,12 +64,16 @@ export async function GET(request: Request) {
     }
 
     // 4. SECURITY: Verify user owns this tenant
+    // S11 (audit securite 2026-12-04): membre VIVANT seulement, comme partout
+    // ailleurs (resolveLiveMember): un membre desactive ou retire est refuse.
     const { data: adminUser, error: adminUserError } = await supabase
       .from('admin_users')
       .select('tenant_id')
       .eq('user_id', user.id)
       .eq('tenant_id', tenantId)
-      .single();
+      .eq('is_active', true)
+      .is('deleted_at', null)
+      .maybeSingle();
 
     if (adminUserError || !adminUser) {
       logger.warn('Verify checkout: user tried to access another tenant session', {

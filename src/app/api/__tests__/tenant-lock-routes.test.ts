@@ -243,6 +243,11 @@ describe('classement de toutes les routes API', () => {
     'supplier-import',
     'invitations',
     'invitations/[id]/resend',
+    // Lot 4: creation d'un lien (garde commune), conversion en e-mail,
+    // adhesion par session.
+    'invitations/link',
+    'invitations/link/email',
+    'invitations/accept-link',
     'permissions',
     'orders/[id]/claim',
     'admin/reset',
@@ -291,6 +296,9 @@ describe('classement de toutes les routes API', () => {
     'cron/reminders',
     // Ne lit que les essais actifs non suspendus; n'ecrit que le creneau de relance.
     'cron/trial-idle-emails',
+    // Suppression de compte depuis l'app iOS: un restaurant gele ou impaye doit
+    // toujours pouvoir partir (meme regle que l'action web, sans garde de coupure).
+    'mobile/account-deletion',
     // Desabonnement des relances: par adresse e-mail, aucun restaurant vise.
     'email/unsubscribe',
     'dev/simulate-subscription',
@@ -304,6 +312,8 @@ describe('classement de toutes les routes API', () => {
     'resend-confirmation',
     'invitations/accept',
     'invitations/validate',
+    // Lot 4: pose ou efface un cookie signe, aucune ecriture en base.
+    'invitations/intent',
     'coupons/validate',
     'menu-search',
     'orders',
@@ -336,7 +346,11 @@ describe('classement de toutes les routes API', () => {
   it('chaque route gardee appelle la garde dans sa source', () => {
     const missing = GUARDED.filter((r) => {
       const src = readFileSync(join(process.cwd(), 'src/app/api', r, 'route.ts'), 'utf8');
-      return !/assertTenantServing|tenantLockResponse|tenantLockReason/.test(src);
+      // `guardInvitationCreation` appelle tenantLockResponse (garde commune des
+      // deux routes de creation d'invitation, lot 4).
+      return !/assertTenantServing|tenantLockResponse|tenantLockReason|guardInvitationCreation/.test(
+        src,
+      );
     });
     expect(missing).toEqual([]);
   });

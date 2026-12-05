@@ -62,7 +62,8 @@ export async function POST(request: Request) {
     const signature = headersList.get('stripe-signature');
 
     if (!signature) {
-      logger.error('Missing stripe-signature header');
+      // Bruit d'internet (robots, curl): pas une panne. Journal info, pas d'alerte Sentry.
+      logger.info('Missing stripe-signature header');
       return NextResponse.json({ error: 'Missing stripe-signature header' }, { status: 400 });
     }
 

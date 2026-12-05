@@ -313,6 +313,12 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionListOrderNotes',
       'actionListHouseAccounts',
       'actionGetMfaStatus',
+      // Lot 3 : lectures de la caisse et du code de validation.
+      'actionHasMyCode',
+      'actionListApprovers',
+      'actionGetMyCash',
+      'actionPreviewCash',
+      'actionListCashSessions',
     ]);
     // Retirer ou desactiver un membre reste permis restaurant coupe (securite).
     // Couper un rappel pour soi: etat personnel, comme "lu" (notifications.ts).
@@ -330,6 +336,17 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionStartMfaEnrollment',
       'actionVerifyMfaCode',
       'actionDisableMfa',
+      // Lot 3 : le code de validation est la securite du responsable (le
+      // definir ou l'effacer reste possible) ; la demande d'autorisation
+      // n'ecrit que la preuve et le journal, le geste lui-meme est verrouille.
+      'actionDefineMyCode',
+      'actionClearMemberCode',
+      'actionRequestOverride',
+      // Lot 3 : l'argent deja dans le tiroir se compte et se cloture meme
+      // restaurant coupe (ouvrir une caisse et changer le fond, non).
+      'actionDeclareCount',
+      'actionRequestRecount',
+      'actionCloseCash',
     ]);
     // Ecritures verrouillees, prouvees par un autre fichier de test (avec la
     // garde simulee) ou deja existantes: la source doit appeler la garde.
@@ -358,6 +375,9 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'actionValidateQrOrder',
       'actionRotateTableQr',
       'actionMarkQrReprinted',
+      // Lot 3 : ouvrir la caisse et regler le fond par defaut.
+      'actionOpenCash',
+      'actionSetDefaultFloat',
     ]);
     const covered = new Set(writes.map(([name]) => name));
 

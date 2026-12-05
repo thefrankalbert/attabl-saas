@@ -43,6 +43,8 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 vi.mock('@/lib/plans/assert-feature', () => ({ isFeatureEntitled: async () => true }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
+// Le journal s'ecrit par le client service_role (C1); le service d'audit est simule.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 
 const mockAssignTable = vi.fn();
 vi.mock('@/services/qr-design.service', () => ({
