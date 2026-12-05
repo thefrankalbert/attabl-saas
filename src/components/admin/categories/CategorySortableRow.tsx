@@ -1,9 +1,18 @@
 'use client';
 
-import { GripVertical, Utensils, Edit2, Trash2, Wine, Shuffle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Delete02Icon,
+  DragDropVerticalIcon,
+  DrinkIcon,
+  PencilEdit02Icon,
+  Restaurant01Icon,
+  ShuffleIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -17,6 +26,7 @@ interface SortableRowProps {
 
 export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
   const tc = useTranslations('common');
+  const t = useTranslations('categories');
   // Lecture seule sans `menu.edit`: ni deplacement, ni modification, ni suppression.
   const canEdit = usePermissions().can('menu.edit');
   const {
@@ -56,29 +66,31 @@ export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
           {...attributes}
           {...listeners}
         >
-          <GripVertical className="w-4 h-4 text-app-text-muted" />
+          <HugeiconsIcon
+            size={16}
+            icon={DragDropVerticalIcon}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
         </Button>
       )}
       <div className="flex-1 min-w-0">
         <p className="truncate font-medium text-app-text text-sm">{cat.name}</p>
       </div>
       {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
-        <div className="flex shrink-0 items-center gap-1 rounded-[0.625rem] border border-[var(--border)] px-1.5 py-0.5 text-[10px] font-medium normal-case text-[var(--muted-foreground)]">
-          {cat.preparation_zone === 'bar' ? (
-            <Wine className="w-3 h-3" />
-          ) : (
-            <Shuffle className="w-3 h-3" />
-          )}
-          {cat.preparation_zone}
-        </div>
+        <Badge variant="outline" className="shrink-0 gap-1">
+          <HugeiconsIcon
+            size={14}
+            icon={cat.preparation_zone === 'bar' ? DrinkIcon : ShuffleIcon}
+            strokeWidth={1.5}
+          />
+          {cat.preparation_zone === 'bar' ? t('zoneBar') : t('zoneBoth')}
+        </Badge>
       )}
-      <div
-        className="flex shrink-0 items-center gap-1.5 text-xs text-app-text-muted"
-        title={`${cat.items_count || 0} plats`}
-      >
-        <Utensils className="w-3 h-3" />
-        <span className="font-medium tabular-nums">{cat.items_count || 0}</span>
-      </div>
+      <Badge variant="muted" className="shrink-0 gap-1 tabular-nums">
+        <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
+        {t('dishCount', { count: cat.items_count || 0 })}
+      </Badge>
       {canEdit && (
         <div className="flex items-center gap-1 shrink-0">
           <Button
@@ -87,18 +99,19 @@ export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
             onClick={() => onEdit(cat)}
             aria-label={tc('edit')}
             title={tc('edit')}
-            className="h-9 w-9 p-0 text-accent hover:text-accent hover:bg-accent/10"
+            className="size-9 p-0"
           >
-            <Edit2 className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={PencilEdit02Icon} strokeWidth={1.5} />
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => onDelete(cat)}
+            aria-label={tc('delete')}
             title={tc('delete')}
-            className="h-9 w-9 p-0 text-[var(--destructive)] hover:bg-[var(--accent)]"
+            className="size-9 p-0 text-status-error hover:bg-status-error-bg hover:text-status-error"
           >
-            <Trash2 className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
           </Button>
         </div>
       )}

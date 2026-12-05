@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, Check, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Loading03Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -133,7 +134,7 @@ export function ItemFormModal({
                 )}
               >
                 {isCompleted ? (
-                  <Check className="w-3 h-3" />
+                  <HugeiconsIcon size={12} icon={Tick02Icon} strokeWidth={1.5} />
                 ) : (
                   <span
                     className={cn(
@@ -230,7 +231,7 @@ export function ItemFormModal({
                   setters.setPrice(e.target.value === '' ? '' : Number(e.target.value))
                 }
                 min={0}
-                className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30 w-full sm:w-48"
+                className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30 w-full sm:w-32"
               />
             </div>
             {secondaryCurrencies.length > 0 && (
@@ -266,14 +267,26 @@ export function ItemFormModal({
                 </div>
               </div>
             )}
-            <div className="flex items-center gap-6 pt-2">
-              <div className="flex items-center gap-2">
-                <Switch checked={isAvailable} onCheckedChange={setters.setIsAvailable} />
-                <Label className="text-sm text-app-text">{t('available')}</Label>
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="item-form-available" className="text-sm text-app-text">
+                  {t('available')}
+                </Label>
+                <Switch
+                  id="item-form-available"
+                  checked={isAvailable}
+                  onCheckedChange={setters.setIsAvailable}
+                />
               </div>
-              <div className="flex items-center gap-2">
-                <Switch checked={isFeatured} onCheckedChange={setters.setIsFeatured} />
-                <Label className="text-sm text-app-text">{t('featured')}</Label>
+              <div className="flex items-center justify-between gap-3">
+                <Label htmlFor="item-form-featured" className="text-sm text-app-text">
+                  {t('featured')}
+                </Label>
+                <Switch
+                  id="item-form-featured"
+                  checked={isFeatured}
+                  onCheckedChange={setters.setIsFeatured}
+                />
               </div>
             </div>
           </div>
@@ -290,7 +303,12 @@ export function ItemFormModal({
             />
             <div className="space-y-1.5">
               <Label className="text-app-text flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5 text-[var(--warning)]" />
+                <HugeiconsIcon
+                  size={14}
+                  icon={Alert02Icon}
+                  strokeWidth={1.5}
+                  className="text-[var(--warning)]"
+                />
                 {ta('title')}
               </Label>
               <div className="flex flex-wrap gap-1.5">
@@ -329,7 +347,7 @@ export function ItemFormModal({
                 }
                 min={0}
                 placeholder={ta('caloriesPlaceholder')}
-                className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30 w-full sm:w-48"
+                className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30 w-full sm:w-32"
               />
             </div>
           </div>
@@ -380,7 +398,14 @@ export function ItemFormModal({
               </Button>
             ) : (
               <Button type="button" disabled={saving} variant="default" onClick={onSubmit}>
-                {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {saving && (
+                  <HugeiconsIcon
+                    size={16}
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    className="animate-spin"
+                  />
+                )}
                 {editingItem ? t('update') : t('create')}
               </Button>
             )}

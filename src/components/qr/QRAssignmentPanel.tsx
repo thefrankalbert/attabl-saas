@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Save, Table2, Layers, Star } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { FloppyDiskIcon, Layers01Icon, StarIcon, Table02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -138,14 +139,19 @@ export function QRAssignmentPanel({
       <div className="bg-app-card rounded-xl border border-app-border p-5">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h3 className="text-sm font-semibold text-app-text-secondary flex items-center gap-2">
-            <Layers className="w-4 h-4 text-app-text-muted" />
+            <HugeiconsIcon
+              size={16}
+              icon={Layers01Icon}
+              strokeWidth={1.5}
+              className="text-app-text-muted"
+            />
             {t('savedDesigns')}
           </h3>
           {canEdit && (
             <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" className="gap-2">
-                  <Save className="w-4 h-4" />
+                  <HugeiconsIcon size={16} icon={FloppyDiskIcon} strokeWidth={1.5} />
                   {t('saveCurrentDesign')}
                 </Button>
               </DialogTrigger>
@@ -210,7 +216,7 @@ export function QRAssignmentPanel({
                   {d.name}
                   {d.is_default && (
                     <Badge variant="secondary" className="gap-1">
-                      <Star className="w-3 h-3" />
+                      <HugeiconsIcon size={12} icon={StarIcon} strokeWidth={1.5} />
                       {t('default')}
                     </Badge>
                   )}
@@ -224,7 +230,12 @@ export function QRAssignmentPanel({
       {/* Per zone / per table assignment */}
       <div className="bg-app-card rounded-xl border border-app-border p-5">
         <h3 className="text-sm font-semibold text-app-text-secondary flex items-center gap-2 mb-1">
-          <Table2 className="w-4 h-4 text-app-text-muted" />
+          <HugeiconsIcon
+            size={16}
+            icon={Table02Icon}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
           {t('assignByZoneTable')}
         </h3>
         <p className="text-xs text-app-text-muted mb-4">{t('assignHint')}</p>

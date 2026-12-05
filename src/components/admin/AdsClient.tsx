@@ -2,14 +2,25 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Loader2, Trash2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Delete02Icon,
+  Image01Icon,
+  Loading03Icon,
+  PlusSignIcon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import AdminModal from '@/components/admin/AdminModal';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import ImageUpload from '@/components/shared/ImageUpload';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import { cn } from '@/lib/utils';
@@ -132,9 +143,10 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
               }}
               variant="default"
               size="sm"
-              className="gap-1.5 h-7 rounded-md shrink-0"
+              className="ml-auto shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" /> {t('newAd')}
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+              {t('newAd')}
             </Button>
           }
         />
@@ -142,7 +154,7 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
 
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-2 sm:mt-4">
         {ads.length > 0 ? (
-          <div className="bg-app-card rounded-xl border border-app-border overflow-hidden">
+          <Card className="overflow-hidden">
             {ads.map((ad) => (
               <div
                 key={ad.id}
@@ -171,16 +183,9 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
                 <span className="text-xs text-app-text-muted tabular-nums shrink-0">
                   #{ad.sort_order}
                 </span>
-                <span
-                  className={cn(
-                    'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shrink-0',
-                    ad.is_active
-                      ? 'bg-status-success-bg text-status-success'
-                      : 'bg-app-bg text-app-text-secondary',
-                  )}
-                >
+                <Badge variant={ad.is_active ? 'success' : 'muted'} className="shrink-0">
                   {ad.is_active ? t('enabled') : t('disabled')}
-                </span>
+                </Badge>
                 <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shrink-0">
                   <Button
                     variant="ghost"
@@ -191,9 +196,9 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
                     onClick={() => toggleActive(ad)}
                   >
                     {ad.is_active ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
                     )}
                   </Button>
                   <Button
@@ -204,20 +209,30 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
                     title={t('deleteAd')}
                     onClick={() => handleDelete(ad.id)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
                   </Button>
                 </div>
               </div>
             ))}
-          </div>
+          </Card>
         ) : (
-          <div className="bg-app-card rounded-xl border border-app-border p-16 text-center">
-            <div className="w-16 h-16 bg-app-bg rounded-xl flex items-center justify-center mx-auto mb-4">
-              <ImageIcon className="w-8 h-8 text-app-text-muted" />
-            </div>
-            <h3 className="text-lg font-bold text-app-text">{t('noAds')}</h3>
-            <p className="text-sm text-app-text-secondary mt-2">{t('noAdsDesc')}</p>
-          </div>
+          <AdminEmptyState
+            icon={Image01Icon}
+            title={t('noAds')}
+            description={t('noAdsDesc')}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  resetForm();
+                  setIsModalOpen(true);
+                }}
+              >
+                <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+                {t('newAd')}
+              </Button>
+            }
+          />
         )}
       </div>
 
@@ -256,6 +271,7 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
             <Input
               id="ad-order"
               type="number"
+              className="w-28"
               min={1}
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value === '' ? '' : Number(e.target.value))}
@@ -263,15 +279,11 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
           </div>
 
           {/* Active */}
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="active"
-              checked={isActive}
-              onCheckedChange={(checked) => setIsActive(checked === true)}
-            />
+          <div className="flex items-center justify-between gap-3">
             <Label htmlFor="active" className="cursor-pointer">
               {t('enableImmediately')}
             </Label>
+            <Switch id="active" checked={isActive} onCheckedChange={setIsActive} />
           </div>
 
           <div className="pt-4 flex justify-end gap-2">
@@ -279,7 +291,14 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
               {t('cancel')}
             </Button>
             <Button onClick={handleSave} disabled={loading}>
-              {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {loading && (
+                <HugeiconsIcon
+                  size={16}
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="animate-spin"
+                />
+              )}
               {t('publish')}
             </Button>
           </div>

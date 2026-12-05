@@ -2,10 +2,22 @@
 
 import { useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Plus, Loader2, Pencil, Trash2, Megaphone, Calendar, Eye, EyeOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Calendar01Icon,
+  Delete02Icon,
+  Loading03Icon,
+  Megaphone01Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -22,6 +34,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import AdminModal from '@/components/admin/AdminModal';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import { logger } from '@/lib/logger';
 import type { Announcement } from '@/types/admin.types';
@@ -199,9 +212,10 @@ export default function AnnouncementsClient({
               }}
               variant="default"
               size="sm"
-              className="gap-1.5 h-7 rounded-md shrink-0"
+              className="ml-auto shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" /> {t('newAnnouncement')}
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+              {t('newAnnouncement')}
             </Button>
           }
         />
@@ -209,7 +223,7 @@ export default function AnnouncementsClient({
 
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-2 sm:mt-4">
         {announcements.length > 0 ? (
-          <div className="bg-app-card rounded-xl border border-app-border overflow-hidden">
+          <Card className="overflow-hidden">
             {announcements.map((ann) => (
               <div
                 key={ann.id}
@@ -224,23 +238,16 @@ export default function AnnouncementsClient({
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 text-xs text-app-text-muted shrink-0">
-                  <Calendar className="w-3 h-3" />
+                <Badge variant="outline" className="shrink-0 gap-1">
+                  <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
                   <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
                   {ann.end_date && (
                     <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
                   )}
-                </div>
-                <span
-                  className={cn(
-                    'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded shrink-0',
-                    ann.is_active
-                      ? 'bg-status-success-bg text-status-success'
-                      : 'bg-app-bg text-app-text-secondary',
-                  )}
-                >
+                </Badge>
+                <Badge variant={ann.is_active ? 'success' : 'muted'} className="shrink-0">
                   {ann.is_active ? t('statusActive') : t('statusInactive')}
-                </span>
+                </Badge>
                 <div
                   className="flex items-center gap-1 shrink-0"
                   onClick={(e) => e.stopPropagation()}
@@ -253,9 +260,9 @@ export default function AnnouncementsClient({
                     onClick={() => toggleActive(ann)}
                   >
                     {ann.is_active ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
                     )}
                   </Button>
                   <Button
@@ -266,7 +273,7 @@ export default function AnnouncementsClient({
                     aria-label={tc('edit')}
                     onClick={() => openEdit(ann)}
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <HugeiconsIcon size={14} icon={PencilEdit01Icon} strokeWidth={1.5} />
                   </Button>
                   <Button
                     variant="ghost"
@@ -276,20 +283,30 @@ export default function AnnouncementsClient({
                     aria-label={t('deleteAction')}
                     onClick={() => requestDelete(ann.id)}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
                   </Button>
                 </div>
               </div>
             ))}
-          </div>
+          </Card>
         ) : (
-          <div className="bg-app-card rounded-xl border border-app-border p-16 text-center">
-            <div className="w-16 h-16 bg-app-bg rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Megaphone className="w-8 h-8 text-app-text-muted" />
-            </div>
-            <h3 className="text-lg font-bold text-app-text">{t('noAnnouncements')}</h3>
-            <p className="text-sm text-app-text-secondary mt-2">{t('noAnnouncementsDesc')}</p>
-          </div>
+          <AdminEmptyState
+            icon={Megaphone01Icon}
+            title={t('noAnnouncements')}
+            description={t('noAnnouncementsDesc')}
+            action={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  resetForm();
+                  setIsModalOpen(true);
+                }}
+              >
+                <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+                {t('newAnnouncement')}
+              </Button>
+            }
+          />
         )}
       </div>
 
@@ -339,11 +356,11 @@ export default function AnnouncementsClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-2">
-            <Switch checked={isActive} onCheckedChange={setIsActive} id="active-mode" />
+          <div className="flex items-center justify-between gap-3 pt-2">
             <Label htmlFor="active-mode" className="text-app-text">
               {t('enableImmediately')}
             </Label>
+            <Switch checked={isActive} onCheckedChange={setIsActive} id="active-mode" />
           </div>
 
           <div
@@ -356,10 +373,10 @@ export default function AnnouncementsClient({
               <Button
                 type="button"
                 variant="ghost"
-                className="text-status-error hover:text-status-error hover:bg-status-error-bg gap-1.5"
+                className="text-status-error hover:text-status-error hover:bg-status-error-bg "
                 onClick={() => requestDelete(editingAnnouncement.id)}
               >
-                <Trash2 className="w-4 h-4" />
+                <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
                 {t('deleteAction')}
               </Button>
             )}
@@ -368,7 +385,14 @@ export default function AnnouncementsClient({
                 {t('cancel')}
               </Button>
               <Button onClick={handleSave} disabled={loading} variant="default">
-                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {loading && (
+                  <HugeiconsIcon
+                    size={16}
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    className="animate-spin"
+                  />
+                )}
                 {editingAnnouncement ? tc('save') : t('publish')}
               </Button>
             </div>

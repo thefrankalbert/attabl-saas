@@ -7,7 +7,16 @@ import { useMarkQrReprinted } from '@/hooks/useMarkQrReprinted';
 import { QRCustomizerLayout } from '@/components/qr/QRCustomizerLayout';
 import { QRPreview } from '@/components/qr/QRPreview';
 import { QRExportBar } from '@/components/qr/QRExportBar';
-import { QrCode, Info, Table2, BookOpen, Layers, Download, MapPin } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  BookOpen01Icon,
+  Download01Icon,
+  InformationCircleIcon,
+  Layers01Icon,
+  Location01Icon,
+  QrCode01Icon,
+  Table02Icon,
+} from '@hugeicons/core-free-icons';
 import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import { groupTablesByZone } from '@/lib/qr/group-tables';
 import { BatchQRPreview, type QRMenu } from '@/components/qr/BatchQRPreview';
@@ -26,7 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { Badge } from '@/components/ui/badge';
 import type { Table, Zone } from '@/types/admin.types';
 
 interface QRCodePageProps {
@@ -138,7 +148,12 @@ export function QRCodePage({
           <div>
             {/* Info Banner */}
             <div className="mb-6 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-              <Info className="h-5 w-5 text-app-text-muted flex-shrink-0 mt-0.5" />
+              <HugeiconsIcon
+                size={20}
+                icon={InformationCircleIcon}
+                strokeWidth={1.5}
+                className="text-app-text-muted flex-shrink-0 mt-0.5"
+              />
               <div>
                 <p className="text-sm text-app-text-secondary">
                   <strong>{t('menuUrl')} :</strong>{' '}
@@ -157,11 +172,7 @@ export function QRCodePage({
 
             {/* Table & Menu Selectors */}
             {(tables.length > 0 || menus.length > 0) && (
-              <div className="bg-app-card rounded-xl border border-app-border p-5">
-                <h3 className="text-sm font-semibold text-app-text-secondary mb-4 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-app-text-muted" />
-                  {t('selectTableMenu')}
-                </h3>
+              <SectionCard icon={Layers01Icon} title={t('selectTableMenu')}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Table Selector */}
                   {tables.length > 0 && (
@@ -170,7 +181,7 @@ export function QRCodePage({
                         htmlFor="qr-table-select"
                         className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
                       >
-                        <Table2 className="w-3.5 h-3.5" />
+                        <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
                         {t('table')}
                       </Label>
                       <Select
@@ -207,7 +218,7 @@ export function QRCodePage({
                         htmlFor="qr-menu-select"
                         className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
                       >
-                        <BookOpen className="w-3.5 h-3.5" />
+                        <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
                         {t('menuLabel')}
                       </Label>
                       <Select
@@ -245,24 +256,22 @@ export function QRCodePage({
                     <p className="text-xs text-app-text-secondary font-mono break-all">{qrUrl}</p>
                   </div>
                 )}
-              </div>
+              </SectionCard>
             )}
 
             {/* Selection Summary */}
-            <div className="mt-4 p-4 rounded-xl bg-app-bg border border-app-border">
-              <h4 className="text-xs font-semibold text-app-text-secondary uppercase tracking-wide mb-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-app-text-secondary">
                 {t('selectionSummary')}
-              </h4>
-              <div className="flex flex-wrap gap-3">
-                <div className="flex items-center gap-1.5 text-sm text-app-text-secondary">
-                  <Table2 className="w-3.5 h-3.5 text-app-text-muted" />
-                  <span>{selectedTable ? selectedTable.display_name : t('noTableSelected')}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-sm text-app-text-secondary">
-                  <BookOpen className="w-3.5 h-3.5 text-app-text-muted" />
-                  <span>{selectedMenu ? selectedMenu.name : t('allMenus')}</span>
-                </div>
-              </div>
+              </span>
+              <Badge variant="outline" className="gap-1">
+                <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
+                {selectedTable ? selectedTable.display_name : t('noTableSelected')}
+              </Badge>
+              <Badge variant="outline" className="gap-1">
+                <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
+                {selectedMenu ? selectedMenu.name : t('allMenus')}
+              </Badge>
             </div>
           </div>
         </TabsContent>
@@ -286,7 +295,12 @@ export function QRCodePage({
         {/* --- Tab: Assign (persisted per zone/table) --- */}
         <TabsContent value="assign" className="flex-1 overflow-auto">
           <div className="mb-4 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-            <MapPin className="h-5 w-5 text-app-text-muted flex-shrink-0 mt-0.5" />
+            <HugeiconsIcon
+              size={20}
+              icon={Location01Icon}
+              strokeWidth={1.5}
+              className="text-app-text-muted flex-shrink-0 mt-0.5"
+            />
             <p className="text-sm text-app-text-secondary">{t('assignIntro')}</p>
           </div>
           <QRAssignmentPanel
@@ -304,83 +318,59 @@ export function QRCodePage({
         <TabsContent value="download" className="flex-1 overflow-auto">
           <div className="space-y-6">
             {/* Format, dimensions & print layout (choose BEFORE printing) */}
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Download className="h-4 w-4 text-app-text-muted" />
-                  {t('formatAndLayout')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <QRExportPanel
-                  config={config}
-                  updateField={updateField}
-                  url={qrUrl}
-                  tenantName={tenant.name}
-                  tableName={qrSubtitle}
-                  logoUrl={tenant.logoUrl}
-                  onExported={qrReprinted.onSingle}
-                />
-              </CardContent>
-            </Card>
+            <SectionCard icon={Download01Icon} title={t('formatAndLayout')}>
+              <QRExportPanel
+                config={config}
+                updateField={updateField}
+                url={qrUrl}
+                tenantName={tenant.name}
+                tableName={qrSubtitle}
+                logoUrl={tenant.logoUrl}
+                onExported={qrReprinted.onSingle}
+              />
+            </SectionCard>
 
             {/* Single QR: live preview beside its download actions (less scroll) */}
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <QrCode className="h-4 w-4 text-app-text-muted" />
-                  {t('yourQRCode')}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,300px)_1fr]">
-                  <div className="mx-auto w-full max-w-xs lg:mx-0">
-                    <QRPreview
-                      ref={downloadPreviewRef}
-                      config={config}
-                      url={qrUrl}
-                      tenantName={tenant.name}
-                      tableName={qrSubtitle}
-                      logoUrl={tenant.logoUrl}
-                    />
-                  </div>
-                  <QRExportBar
+            <SectionCard icon={QrCode01Icon} title={t('yourQRCode')}>
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,300px)_1fr]">
+                <div className="mx-auto w-full max-w-xs lg:mx-0">
+                  <QRPreview
+                    ref={downloadPreviewRef}
                     config={config}
-                    previewRef={downloadPreviewRef}
-                    tenantSlug={tenant.slug}
-                    onExported={qrReprinted.onSingle}
+                    url={qrUrl}
+                    tenantName={tenant.name}
+                    tableName={qrSubtitle}
+                    logoUrl={tenant.logoUrl}
                   />
                 </div>
-              </CardContent>
-            </Card>
+                <QRExportBar
+                  config={config}
+                  previewRef={downloadPreviewRef}
+                  tenantSlug={tenant.slug}
+                  onExported={qrReprinted.onSingle}
+                />
+              </div>
+            </SectionCard>
 
             {/* Batch Generation Section (A4 format) */}
             {tables.length > 0 && (
-              <Card>
-                <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Download className="h-4 w-4 text-app-text-muted" />
-                    {t('batchGeneration')}
-                  </CardTitle>
-                  <CardDescription>
-                    {t('batchGenerationDesc', { count: tables.length })}
-                  </CardDescription>
-                  <p className="text-xs text-app-text-muted">{t('formatA4')}</p>
-                </CardHeader>
-                <CardContent>
-                  <BatchQRPreview
-                    tables={tables}
-                    zones={zones}
-                    menus={menus}
-                    selectedMenuId={selectedMenuId}
-                    menuUrl={menuUrl}
-                    tenantName={tenant.name}
-                    config={config}
-                    tableTokens={tableTokens}
-                    onExported={qrReprinted.onBatch}
-                  />
-                </CardContent>
-              </Card>
+              <SectionCard icon={Download01Icon} title={t('batchGeneration')}>
+                <p className="mb-4 text-sm text-app-text-secondary">
+                  {t('batchGenerationDesc', { count: tables.length })}{' '}
+                  <span className="text-xs text-app-text-muted">{t('formatA4')}</span>
+                </p>
+                <BatchQRPreview
+                  tables={tables}
+                  zones={zones}
+                  menus={menus}
+                  selectedMenuId={selectedMenuId}
+                  menuUrl={menuUrl}
+                  tenantName={tenant.name}
+                  config={config}
+                  tableTokens={tableTokens}
+                  onExported={qrReprinted.onBatch}
+                />
+              </SectionCard>
             )}
 
             {/* Tips - one per template */}

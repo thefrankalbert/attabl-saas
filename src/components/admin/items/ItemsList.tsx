@@ -2,17 +2,16 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Star,
-  Check,
-  X,
-  Image as ImageIcon,
-  Edit2,
-  Trash2,
-  Package,
-  MoreVertical,
-  Plus,
-} from 'lucide-react';
+  Delete02Icon,
+  Image01Icon,
+  MoreVerticalIcon,
+  Package01Icon,
+  PencilEdit02Icon,
+  PlusSignIcon,
+  StarIcon,
+} from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +21,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -203,7 +204,12 @@ export function ItemsList({
                     />
                   ) : (
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-app-bg flex items-center justify-center shrink-0">
-                      <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5 text-app-text-muted" />
+                      <HugeiconsIcon
+                        size={16}
+                        icon={Image01Icon}
+                        strokeWidth={1.5}
+                        className="text-app-text-muted"
+                      />
                     </div>
                   )}
                   {/* min-w-[9rem] below lg (audit C-058): with min-w-0 the name column
@@ -219,32 +225,25 @@ export function ItemsList({
                       {formatCurrency(item.price, currency)}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    disabled={!canEdit}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleAvailable(item);
-                    }}
-                    className={cn(
-                      'h-auto shrink-0 gap-1.5 whitespace-nowrap rounded-[0.625rem] border-[var(--border)] px-2 py-0.5 text-xs font-medium',
-                      item.is_available
-                        ? 'text-[var(--success)]'
-                        : 'text-[var(--muted-foreground)]',
-                    )}
+                  <div
+                    className="flex shrink-0 items-center gap-2"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    {item.is_available ? (
-                      <>
-                        <Check className="w-3 h-3 inline mr-1" />
-                        {t('stock')}
-                      </>
-                    ) : (
-                      <>
-                        <X className="w-3 h-3 inline mr-1" />
-                        {t('exhausted')}
-                      </>
-                    )}
-                  </Button>
+                    <span
+                      className={cn(
+                        'whitespace-nowrap text-xs font-medium',
+                        item.is_available ? 'text-status-success' : 'text-app-text-muted',
+                      )}
+                    >
+                      {item.is_available ? t('stock') : t('exhausted')}
+                    </span>
+                    <Switch
+                      checked={item.is_available}
+                      disabled={!canEdit}
+                      onCheckedChange={() => toggleAvailable(item)}
+                      aria-label={`${item.name}: ${item.is_available ? t('stock') : t('exhausted')}`}
+                    />
+                  </div>
                   {canEdit && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -255,7 +254,7 @@ export function ItemsList({
                           onClick={(e) => e.stopPropagation()}
                           className="h-auto w-auto p-1.5 text-app-text-muted"
                         >
-                          <MoreVertical className="w-4 h-4" />
+                          <HugeiconsIcon size={16} icon={MoreVerticalIcon} strokeWidth={1.5} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -265,7 +264,8 @@ export function ItemsList({
                             onEditItem(item);
                           }}
                         >
-                          <Edit2 className="w-4 h-4 mr-2" /> {t('edit')}
+                          <HugeiconsIcon size={16} icon={PencilEdit02Icon} strokeWidth={1.5} />
+                          {t('edit')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -273,7 +273,7 @@ export function ItemsList({
                             toggleFeatured(item);
                           }}
                         >
-                          <Star className="w-4 h-4 mr-2" />{' '}
+                          <HugeiconsIcon size={16} icon={StarIcon} strokeWidth={1.5} />
                           {item.is_featured ? t('removedFromFeatured') : t('addedToFeatured')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -283,7 +283,8 @@ export function ItemsList({
                           }}
                           className="text-status-error"
                         >
-                          <Trash2 className="w-4 h-4 mr-2" /> {t('delete')}
+                          <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
+                          {t('delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -300,25 +301,26 @@ export function ItemsList({
           />
         </>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center py-16 text-center">
-          <Package className="w-10 h-10 text-app-text-muted mb-3" />
-          <p className="text-sm font-medium text-app-text-secondary mb-1">
-            {hasActiveFilters ? t('noItemsFilter') : t('noItems')}
-          </p>
-          <p className="text-xs text-app-text-muted mb-4">
-            {hasActiveFilters ? t('noItemsFilterDesc') : t('noItemsDesc')}
-          </p>
-          {hasActiveFilters ? (
-            <Button onClick={onClearFilters} variant="outline" size="sm" className="mb-2">
-              {tc('clearFilters')}
-            </Button>
-          ) : null}
-          {canEdit && (
-            <Button onClick={onAddItem} size="sm">
-              <Plus className="w-4 h-4 mr-1" /> {seg.addItem}
-            </Button>
-          )}
-        </div>
+        <AdminEmptyState
+          icon={Package01Icon}
+          title={hasActiveFilters ? t('noItemsFilter') : t('noItems')}
+          description={hasActiveFilters ? t('noItemsFilterDesc') : t('noItemsDesc')}
+          action={
+            <>
+              {hasActiveFilters ? (
+                <Button onClick={onClearFilters} variant="outline" size="sm">
+                  {tc('clearFilters')}
+                </Button>
+              ) : null}
+              {canEdit && (
+                <Button onClick={onAddItem} size="sm">
+                  <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+                  {seg.addItem}
+                </Button>
+              )}
+            </>
+          }
+        />
       )}
     </div>
   );

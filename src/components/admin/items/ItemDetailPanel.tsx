@@ -1,7 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, Check, Image as ImageIcon, Star, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  Cancel01Icon,
+  Image01Icon,
+  StarIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -37,7 +44,12 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
         <div className="flex items-center justify-between p-5 border-b border-app-border">
           <h2 className="text-base font-bold text-app-text">{t('details')}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label={tc('aria.close')}>
-            <X className="w-4 h-4 text-app-text-secondary" />
+            <HugeiconsIcon
+              size={16}
+              icon={Cancel01Icon}
+              strokeWidth={1.5}
+              className="text-app-text-secondary"
+            />
           </Button>
         </div>
 
@@ -56,7 +68,12 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
             </div>
           ) : (
             <div className="w-full h-48 rounded-xl bg-app-bg border border-app-border flex items-center justify-center">
-              <ImageIcon className="w-12 h-12 text-app-text-muted" />
+              <HugeiconsIcon
+                size={48}
+                icon={Image01Icon}
+                strokeWidth={1.5}
+                className="text-app-text-muted"
+              />
             </div>
           )}
 
@@ -108,7 +125,7 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
           {item.allergens && item.allergens.length > 0 && (
             <div className="space-y-1">
               <p className="text-xs text-app-text-muted font-medium flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
+                <HugeiconsIcon size={12} icon={Alert02Icon} strokeWidth={1.5} />
                 {ta('title')}
               </p>
               <div className="flex flex-wrap gap-1">
@@ -144,19 +161,29 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
             >
               {item.is_available ? (
                 <>
-                  <Check className="w-3 h-3 inline mr-1" />
+                  <HugeiconsIcon size={12} icon={Tick02Icon} strokeWidth={1.5} className="inline" />
                   {t('stock')}
                 </>
               ) : (
                 <>
-                  <X className="w-3 h-3 inline mr-1" />
+                  <HugeiconsIcon
+                    size={12}
+                    icon={Cancel01Icon}
+                    strokeWidth={1.5}
+                    className="inline"
+                  />
                   {t('exhausted')}
                 </>
               )}
             </span>
             {item.is_featured && (
               <span className="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--warning)] inline-flex items-center gap-1">
-                <Star className="w-3 h-3 fill-current" />
+                <HugeiconsIcon
+                  size={12}
+                  icon={StarIcon}
+                  strokeWidth={1.5}
+                  className="fill-current"
+                />
                 {t('featured')}
               </span>
             )}

@@ -1,7 +1,14 @@
 'use client';
 
-import { Plus, Folder, FolderPlus, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Folder01Icon,
+  FolderAddIcon,
+  Loading03Icon,
+  PlusSignIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { ListPagination } from '@/components/admin/ListPagination';
 import type { MenuDetailVM } from './use-menu-detail';
 import { CategoryCard } from './CategoryCard';
@@ -34,7 +41,12 @@ export function CategoryList({ vm }: Props) {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-app-text flex items-center gap-2">
-            <Folder className="w-4 h-4 text-app-text-muted" />
+            <HugeiconsIcon
+              size={16}
+              icon={Folder01Icon}
+              strokeWidth={1.5}
+              className="text-app-text-muted"
+            />
             {t('categoriesCount', { count: categories.length })}
           </h2>
           <div className="flex items-center gap-2">
@@ -48,9 +60,14 @@ export function CategoryList({ vm }: Props) {
                   disabled={assigningCategory}
                 >
                   {assigningCategory ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <HugeiconsIcon
+                      size={16}
+                      icon={Loading03Icon}
+                      strokeWidth={1.5}
+                      className="animate-spin"
+                    />
                   ) : (
-                    <FolderPlus className="w-4 h-4" />
+                    <HugeiconsIcon size={16} icon={FolderAddIcon} strokeWidth={1.5} />
                   )}
                   {t('assignExisting')}
                 </Button>
@@ -79,7 +96,7 @@ export function CategoryList({ vm }: Props) {
             )}
             {canEdit && (
               <Button onClick={openNewCategoryModal} size="sm" className="gap-2">
-                <Plus className="w-4 h-4" /> {t('newCategory')}
+                <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} /> {t('newCategory')}
               </Button>
             )}
           </div>
@@ -107,18 +124,16 @@ export function CategoryList({ vm }: Props) {
             />
           </div>
         ) : (
-          <div className="bg-app-card rounded-xl border border-app-border p-12 text-center">
-            <div className="w-14 h-14 bg-app-bg rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Folder className="w-7 h-7 text-app-text-muted" />
-            </div>
-            <h3 className="text-base font-bold text-app-text">{t('noCategoriesInMenu')}</h3>
-            <p className="text-sm text-app-text-secondary mt-2">{t('noCategoriesInMenuDesc')}</p>
-            {canEdit && (
-              <Button onClick={openNewCategoryModal} className="mt-4">
-                {t('createCategory')}
-              </Button>
-            )}
-          </div>
+          <AdminEmptyState
+            icon={Folder01Icon}
+            title={t('noCategoriesInMenu')}
+            description={t('noCategoriesInMenuDesc')}
+            action={
+              canEdit ? (
+                <Button onClick={openNewCategoryModal}>{t('createCategory')}</Button>
+              ) : undefined
+            }
+          />
         )}
       </div>
     </div>

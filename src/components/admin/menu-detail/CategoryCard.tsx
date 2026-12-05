@@ -1,8 +1,18 @@
 'use client';
 
-import { Utensils, Edit2, Trash2, Eye, EyeOff, ChevronDown } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  Delete02Icon,
+  Folder01Icon,
+  PencilEdit02Icon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/admin.types';
 import type { MenuDetailVM } from './use-menu-detail';
@@ -28,77 +38,86 @@ export function CategoryCard({ vm, cat }: Props) {
 
   const catItems = getItemsForCategory(cat.id);
   const isCatActive = cat.is_active ?? true;
-  return (
-    <div key={cat.id} className={cn('space-y-2', !isCatActive && 'opacity-50')}>
-      {/* Category header - click to expand/collapse */}
-      <div
-        className="flex items-center gap-4 p-4 bg-app-card rounded-xl border border-app-border hover:bg-app-bg transition-colors group cursor-pointer"
-        onClick={() =>
-          setExpandedCategories((prev) => {
-            const next = new Set(prev);
-            if (next.has(cat.id)) next.delete(cat.id);
-            else next.add(cat.id);
-            return next;
-          })
-        }
-      >
-        <div className="w-9 h-9 bg-app-bg rounded-lg flex items-center justify-center">
-          <ChevronDown
-            className={cn(
-              'w-4 h-4 text-app-text-secondary transition-transform duration-200',
-              !expandedCategories.has(cat.id) && '-rotate-90',
-            )}
-          />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-app-text text-sm">{cat.name}</p>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-app-text-secondary">
-          <Utensils className="w-3.5 h-3.5" />
-          <span className="font-medium">{t('dishCount', { count: catItems.length })}</span>
-        </div>
-        {canEdit && (
-          <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => toggleCategoryActive(cat)}
-              className="text-xs h-8"
-              title={isCatActive ? t('categoryVisible') : t('categoryHidden')}
-            >
-              {isCatActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => openEditCategoryModal(cat)}
-              aria-label={tc('edit')}
-              title={tc('edit')}
-              className="text-xs h-8"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleDeleteCategory(cat)}
-              title={tc('delete')}
-              className="text-xs h-8 text-[var(--destructive)] hover:bg-[var(--accent)]"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        )}
-      </div>
+  const isExpanded = expandedCategories.has(cat.id);
+  const toggleExpanded = () =>
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat.id)) next.delete(cat.id);
+      else next.add(cat.id);
+      return next;
+    });
 
-      {/* Items in this category - collapsible */}
-      {catItems.length > 0 && expandedCategories.has(cat.id) && (
-        <div className="ml-6 space-y-1">
-          {catItems.map((item) => (
-            <MenuItemRow key={item.id} vm={vm} item={item} />
-          ))}
-        </div>
-      )}
-    </div>
+  return (
+    <SectionCard
+      icon={Folder01Icon}
+      title={cat.name}
+      className={cn(!isCatActive && 'opacity-50')}
+      contentClassName={cn('pt-3', (!isExpanded || catItems.length === 0) && 'hidden')}
+      action={
+        <>
+          <Badge variant="muted">{t('dishBadge', { count: catItems.length })}</Badge>
+          {canEdit && (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => toggleCategoryActive(cat)}
+                title={isCatActive ? t('categoryVisible') : t('categoryHidden')}
+                aria-label={isCatActive ? t('categoryVisible') : t('categoryHidden')}
+              >
+                <HugeiconsIcon
+                  icon={isCatActive ? ViewIcon : ViewOffSlashIcon}
+                  size={16}
+                  strokeWidth={1.5}
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => openEditCategoryModal(cat)}
+                aria-label={tc('edit')}
+                title={tc('edit')}
+              >
+                <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleDeleteCategory(cat)}
+                aria-label={tc('delete')}
+                title={tc('delete')}
+                className="text-status-error hover:bg-status-error-bg hover:text-status-error"
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+              </Button>
+            </>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleExpanded}
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? t('collapseCategory') : t('expandCategory')}
+            title={isExpanded ? t('collapseCategory') : t('expandCategory')}
+          >
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              size={16}
+              strokeWidth={1.5}
+              className={cn(
+                'transition-transform duration-200 motion-reduce:transition-none',
+                !isExpanded && '-rotate-90',
+              )}
+            />
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-1">
+        {catItems.map((item) => (
+          <MenuItemRow key={item.id} vm={vm} item={item} />
+        ))}
+      </div>
+    </SectionCard>
   );
 }

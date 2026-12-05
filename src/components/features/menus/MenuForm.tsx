@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
-import { Globe, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { GlobalIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -172,7 +173,12 @@ export default function MenuForm({
               if (next) setFormVenueId(null);
             }}
           />
-          <Globe className="w-4 h-4 text-app-text-muted flex-shrink-0" />
+          <HugeiconsIcon
+            size={16}
+            icon={GlobalIcon}
+            strokeWidth={1.5}
+            className="text-app-text-muted flex-shrink-0"
+          />
           <div>
             <Label htmlFor="menu-shared" className="text-app-text font-medium">
               {t('sharedMenu')}
@@ -261,7 +267,14 @@ export default function MenuForm({
           {t('cancel')}
         </Button>
         <Button type="submit" disabled={saving} variant="default">
-          {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {saving && (
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
           {editingMenu ? t('update') : t('create')}
         </Button>
       </div>

@@ -3,9 +3,27 @@
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Plus, FileSpreadsheet, FileText, Search, Trash2, Download } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  Delete02Icon,
+  Download01Icon,
+  Pdf01Icon,
+  PlusSignIcon,
+  Search01Icon,
+  Upload01Icon,
+  Xls01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AdminModal from '@/components/admin/AdminModal';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { useMenusData } from '@/hooks/useMenusData';
@@ -139,73 +157,75 @@ export default function MenusClient({
             title={t('title')}
             actions={
               <>
-                <div className="relative w-full xl:w-64 2xl:w-80 shrink-0">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-app-text-muted" />
+                <div className="relative w-full max-w-xs">
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-app-text-muted"
+                  />
                   <Input
                     data-search-input
                     placeholder={t('searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 h-9"
+                    className="h-9 pl-9"
                   />
+                  {/* Le raccourci / existe deja (useKeyboardShortcuts: focus sur [data-search-input]). */}
+                  <Kbd className="absolute right-2 top-2 hidden md:inline-flex">/</Kbd>
                 </div>
                 {canEdit && (
-                  <>
+                  <div className="ml-auto flex items-center gap-2">
                     {selectedIds.size > 0 && (
                       <Button
                         onClick={handleDeleteSelected}
                         variant="outline"
                         size="sm"
                         title={tc('delete')}
-                        className="gap-1.5 shrink-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
+                        aria-label={tc('delete')}
+                        className="shrink-0 text-status-error hover:bg-status-error-bg hover:text-status-error"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
                       </Button>
                     )}
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 shrink-0"
-                      title={t('downloadTemplate')}
-                    >
-                      <a href="/api/menu-import" download aria-label={t('downloadTemplate')}>
-                        <Download className="w-4 h-4" />
-                        <span className="hidden sm:inline">{t('downloadTemplate')}</span>
-                      </a>
-                    </Button>
-                    <Button
-                      onClick={() => setShowImportModal(true)}
-                      aria-label={t('importExcel')}
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 shrink-0"
-                    >
-                      <FileSpreadsheet className="w-4 h-4" />
-                      <span className="hidden sm:inline">{t('importExcel')}</span>
-                    </Button>
-                    <Button
-                      onClick={() => setShowPdfImportModal(true)}
-                      aria-label={t('importPdf')}
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 shrink-0"
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span className="hidden sm:inline">{t('importPdf')}</span>
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="shrink-0">
+                          <HugeiconsIcon icon={Upload01Icon} size={16} strokeWidth={1.5} />
+                          <span className="hidden sm:inline">{t('importMenu')}</span>
+                          <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => setShowImportModal(true)}>
+                          <HugeiconsIcon icon={Xls01Icon} size={16} strokeWidth={1.5} />
+                          {t('importExcel')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setShowPdfImportModal(true)}>
+                          <HugeiconsIcon icon={Pdf01Icon} size={16} strokeWidth={1.5} />
+                          {t('importPdf')}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                          <a href="/api/menu-import" download>
+                            <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
+                            {t('downloadTemplate')}
+                          </a>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <Button
                       onClick={() => openNewMenuModal()}
                       aria-label={t('newMenu')}
                       variant="default"
                       size="sm"
                       disabled={isLimitReached}
-                      className="gap-1.5 shrink-0"
+                      className="shrink-0"
                     >
-                      <Plus className="w-4 h-4" />
+                      <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
                       <span className="hidden sm:inline">{t('newMenu')}</span>
                     </Button>
-                  </>
+                  </div>
                 )}
               </>
             }

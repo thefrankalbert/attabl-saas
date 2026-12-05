@@ -1,13 +1,14 @@
 'use client';
 
-import { Loader2, Check, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AdminModal from '@/components/admin/AdminModal';
 import ImageUpload from '@/components/shared/ImageUpload';
-import { cn } from '@/lib/utils';
 import type { MenuDetailVM } from './use-menu-detail';
 
 interface Props {
@@ -64,6 +65,7 @@ export function ItemEditModal({ vm }: Props) {
             <Input
               id="item-price"
               type="number"
+              className="w-32"
               value={itemFormPrice}
               onChange={(e) =>
                 setItemFormPrice(e.target.value === '' ? '' : Number(e.target.value))
@@ -80,37 +82,29 @@ export function ItemEditModal({ vm }: Props) {
               bucket="menu-items"
             />
           </div>
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setItemFormAvailable(!itemFormAvailable)}
-              className={cn(
-                'px-3 py-1.5 rounded-[0.625rem] text-xs font-medium h-auto',
-                itemFormAvailable
-                  ? 'border border-[var(--border)] text-[var(--success)]'
-                  : 'bg-app-bg text-app-text-secondary border-app-border',
-              )}
-            >
-              {itemFormAvailable ? (
-                <>
-                  <Check className="w-3 h-3 inline mr-1" />
-                  {t('itemInStock')}
-                </>
-              ) : (
-                <>
-                  <X className="w-3 h-3 inline mr-1" />
-                  {t('exhaustedLabel')}
-                </>
-              )}
-            </Button>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="item-available">
+              {itemFormAvailable ? t('itemInStock') : t('exhaustedLabel')}
+            </Label>
+            <Switch
+              id="item-available"
+              checked={itemFormAvailable}
+              onCheckedChange={setItemFormAvailable}
+            />
           </div>
           <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
             <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
               {t('cancel')}
             </Button>
             <Button type="submit" disabled={savingItem}>
-              {savingItem && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {savingItem && (
+                <HugeiconsIcon
+                  size={16}
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="animate-spin"
+                />
+              )}
               {t('update')}
             </Button>
           </div>

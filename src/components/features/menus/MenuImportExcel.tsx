@@ -2,7 +2,14 @@
 
 import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Upload, Download, CheckCircle2, AlertCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  Download01Icon,
+  Loading03Icon,
+  Upload01Icon,
+} from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -151,7 +158,7 @@ export default function MenuImportExcel({
         download
         className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent/80 transition-colors"
       >
-        <Download className="w-4 h-4" />
+        <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
         {t('downloadTemplate')}
       </a>
 
@@ -196,7 +203,12 @@ export default function MenuImportExcel({
           onChange={(e) => handleFileSelect(e.target.files?.[0])}
         />
         <div className="w-12 h-12 bg-app-card rounded-xl border border-app-border flex items-center justify-center">
-          <Upload className="w-5 h-5 text-app-text-muted" />
+          <HugeiconsIcon
+            size={20}
+            icon={Upload01Icon}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
         </div>
         {importFile ? (
           <div className="text-center">
@@ -218,32 +230,57 @@ export default function MenuImportExcel({
         <div className="rounded-xl border border-app-border bg-app-elevated p-4 space-y-2">
           {importResult.categoriesCreated > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                size={16}
+                icon={CheckmarkCircle02Icon}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('categoriesCreated', { count: importResult.categoriesCreated })}
             </div>
           )}
           {importResult.itemsCreated > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                size={16}
+                icon={CheckmarkCircle02Icon}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('itemsCreated', { count: importResult.itemsCreated })}
             </div>
           )}
           {importResult.itemsUpdated > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                size={16}
+                icon={CheckmarkCircle02Icon}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('itemsUpdated', { count: importResult.itemsUpdated })}
             </div>
           )}
           {importResult.itemsSkipped > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-warning">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                size={16}
+                icon={AlertCircleIcon}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('itemsSkipped', { count: importResult.itemsSkipped })}
             </div>
           )}
           {importResult.errors.length > 0 && (
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-medium text-status-error">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <HugeiconsIcon
+                  size={16}
+                  icon={AlertCircleIcon}
+                  strokeWidth={1.5}
+                  className="flex-shrink-0"
+                />
                 {t('errorsFound', { count: importResult.errors.length })}
               </div>
               <ul className="ml-6 space-y-0.5">
@@ -269,7 +306,14 @@ export default function MenuImportExcel({
           onClick={importFile ? handleImport : () => fileInputRef.current?.click()}
           className="gap-2 rounded-xl"
         >
-          {importing && <Loader2 className="w-4 h-4 animate-spin" />}
+          {importing && (
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
           {importing ? t('importing') : importFile ? t('importExcel') : t('chooseFile')}
         </Button>
       </div>

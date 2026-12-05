@@ -4158,7 +4158,12 @@
     "couponActivated": "Coupon activé",
     "loadError": "Erreur lors du chargement",
     "deleteError": "Erreur lors de la suppression",
-    "updateError": "Erreur lors de la mise à jour"
+    "updateError": "Erreur lors de la mise à jour",
+    "statusScheduled": "Planifié",
+    "statusExpired": "Expiré",
+    "statusExhausted": "Épuisé",
+    "usagePercent": "{percent} % utilisé",
+    "usageUnlimited": "{count, plural, one {# utilisation} other {# utilisations}}, sans limite"
   },
   "suppliers": {
     "title": "Fournisseurs",
@@ -4300,7 +4305,7 @@
     "menu": "Menu",
     "newCategory": "Nouvelle catégorie",
     "categoryCount": "{count} catégorie(s)",
-    "dishCount": "{count} plats",
+    "dishCount": "{count, plural, one {# plat} other {# plats}}",
     "edit": "Modifier",
     "delete": "Supprimer",
     "noCategories": "Aucune catégorie",
@@ -4415,7 +4420,7 @@
     "searchPlaceholder": "Rechercher une carte",
     "independentMenus": "Cartes indépendantes",
     "space": "Espace",
-    "subMenuCount": "{count} sous-carte(s)",
+    "subMenuCount": "{count, plural, one {# sous-carte} other {# sous-cartes}}",
     "select": "Sélectionner",
     "noMenus": "Aucune carte",
     "noMenusDesc": "Créez votre première carte pour organiser vos plats",
@@ -4556,7 +4561,12 @@
     "wizardItemDescription": "Description (optionnel)",
     "wizardItemAdded": "{name} ajouté",
     "wizardAddItemsButton": "Ajouter plats",
-    "chooseFile": "Choisir un fichier"
+    "chooseFile": "Choisir un fichier",
+    "importMenu": "Importer",
+    "categoryBadge": "{count, plural, one {# catégorie} other {# catégories}}",
+    "dishBadge": "{count, plural, =0 {Aucun plat} one {# plat} other {# plats}}",
+    "collapseCategory": "Replier la catégorie",
+    "expandCategory": "Déplier la catégorie"
   },
   "payment": {
     "title": "Encaissement",

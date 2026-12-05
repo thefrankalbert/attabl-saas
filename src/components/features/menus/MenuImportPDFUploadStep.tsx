@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Loader2, Upload, Sparkles } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, SparklesIcon, Upload01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -100,7 +101,12 @@ export function MenuImportPDFUploadStep({
         {step === 'extracting' ? (
           <div className="flex flex-col items-center gap-3">
             <div className="w-12 h-12 bg-accent/10 rounded-xl flex items-center justify-center">
-              <Loader2 className="w-5 h-5 text-accent animate-spin" />
+              <HugeiconsIcon
+                size={20}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="text-accent animate-spin"
+              />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-app-text">{t('pdfImporting')}</p>
@@ -110,7 +116,12 @@ export function MenuImportPDFUploadStep({
         ) : (
           <>
             <div className="w-12 h-12 bg-app-card rounded-xl border border-app-border flex items-center justify-center">
-              <Upload className="w-5 h-5 text-app-text-muted" />
+              <HugeiconsIcon
+                size={20}
+                icon={Upload01Icon}
+                strokeWidth={1.5}
+                className="text-app-text-muted"
+              />
             </div>
             {file ? (
               <div className="text-center">
@@ -143,9 +154,14 @@ export function MenuImportPDFUploadStep({
           className="gap-2 rounded-xl"
         >
           {step === 'extracting' ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
           ) : (
-            <Sparkles className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={SparklesIcon} strokeWidth={1.5} />
           )}
           {step === 'extracting' ? t('pdfImporting') : t('importPdf')}
         </Button>

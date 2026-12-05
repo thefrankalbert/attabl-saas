@@ -3,16 +3,17 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Plus,
-  Folder,
-  Edit2,
-  Trash2,
-  ToggleLeft,
-  ToggleRight,
-  GripVertical,
-  ExternalLink,
-} from 'lucide-react';
+  Book02Icon,
+  Delete02Icon,
+  DragDropVerticalIcon,
+  Folder01Icon,
+  LinkSquare02Icon,
+  PencilEdit02Icon,
+  PlusSignIcon,
+  Store01Icon,
+} from '@hugeicons/core-free-icons';
 import {
   DndContext,
   closestCenter,
@@ -22,12 +23,17 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { usePermissions } from '@/hooks/usePermissions';
-
+import { IconTile } from '@/components/admin/dashboard/IconTile';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { buildMenuCardPreview } from '@/lib/menus/menu-card-preview';
 import { cn } from '@/lib/utils';
 import type { Menu } from '@/types/admin.types';
 import { ListPagination } from '@/components/admin/ListPagination';
@@ -51,7 +57,7 @@ interface MenusTableProps {
   onCreateFirst: () => void;
 }
 
-interface MenuRowProps {
+interface MenuCardProps {
   menu: Menu;
   tenantSlug: string;
   isSelected: boolean;
@@ -62,9 +68,9 @@ interface MenuRowProps {
   onAddChild: () => void;
 }
 
-// --- MenuRow Component ----------------------------------
+// --- MenuCard Component ---------------------------------
 
-function MenuRow({
+function MenuCard({
   menu,
   tenantSlug,
   isSelected,
@@ -73,7 +79,7 @@ function MenuRow({
   onDelete,
   onToggle,
   onAddChild,
-}: MenuRowProps) {
+}: MenuCardProps) {
   const t = useTranslations('menus');
   const tc = useTranslations('common');
   // Lecture seule sans `menu.edit`: on ouvre la carte, on ne la modifie pas.
@@ -95,136 +101,138 @@ function MenuRow({
     zIndex: isDragging ? 10 : undefined,
   };
 
-  const childCount = menu.children?.length ?? 0;
+  const preview = buildMenuCardPreview(menu);
+  const detailHref = `/sites/${tenantSlug}/admin/menus/${menu.id}`;
 
   return (
-    <div
+    <Card
       ref={setNodeRef}
       style={style}
-      className={cn(
-        'flex flex-wrap items-center gap-3 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group',
-        isDragging && 'bg-app-bg shadow-sm',
-      )}
+      className={cn('flex min-w-0 flex-col gap-3 p-4', isDragging && 'shadow-sm')}
     >
-      {/* Selection checkbox */}
-      {canEdit && (
-        <Checkbox
-          aria-label={`${t('select')} ${menu.name}`}
-          checked={isSelected}
-          onCheckedChange={() => onToggleSelect()}
-          className="shrink-0 cursor-pointer"
-        />
-      )}
-
-      {/* Drag handle */}
-      {canEdit && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          ref={setActivatorNodeRef}
-          className="touch-none cursor-grab active:cursor-grabbing shrink-0 h-auto w-auto p-0"
-          aria-label={tc('aria.dragToReorder')}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="w-4 h-4 text-app-text-muted" />
-        </Button>
-      )}
-
-      {/* Menu name + badge */}
-      <div className="flex-1 min-w-40 flex items-center gap-3 py-1">
-        <span className="flex-1 min-w-0 flex items-center gap-2">
-          <span className="font-medium text-sm text-app-text break-words">{menu.name}</span>
-          {childCount > 0 && (
-            <span className="text-xs text-app-text-muted shrink-0">
-              {t('subMenuCount', { count: childCount })}
-            </span>
-          )}
-        </span>
-
-        {/* Active badge */}
-        <span
-          className={cn(
-            'px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0',
-            menu.is_active
-              ? 'bg-status-success-bg text-status-success border-status-success/20'
-              : 'bg-app-bg text-app-text-secondary border-app-border',
-          )}
-        >
-          {menu.is_active ? (
-            <>
-              <ToggleRight className="w-3 h-3 inline mr-0.5" /> {t('active')}
-            </>
-          ) : (
-            <>
-              <ToggleLeft className="w-3 h-3 inline mr-0.5" /> {t('inactive')}
-            </>
-          )}
-        </span>
+      <div className="flex items-start gap-3">
+        {menu.image_url ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={menu.image_url}
+            alt=""
+            className="size-10 shrink-0 rounded-lg border border-app-border object-cover"
+          />
+        ) : (
+          <IconTile icon={Book02Icon} />
+        )}
+        <div className="min-w-0 flex-1">
+          <Link
+            href={detailHref}
+            title={t('viewMenu')}
+            className="block break-words text-sm font-semibold text-app-text hover:underline"
+          >
+            {menu.name}
+          </Link>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <Badge variant={menu.is_active ? 'success' : 'muted'}>
+              {menu.is_active ? t('active') : t('inactive')}
+            </Badge>
+            {preview.total > 0 && (
+              <Badge variant="outline" className="gap-1">
+                <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.5} />
+                {t('subMenuCount', { count: preview.total })}
+              </Badge>
+            )}
+            {menu.venue?.name && (
+              <Badge variant="outline" className="gap-1">
+                <HugeiconsIcon icon={Store01Icon} size={14} strokeWidth={1.5} />
+                {menu.venue.name}
+              </Badge>
+            )}
+          </div>
+        </div>
+        {canEdit && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Checkbox
+              aria-label={`${t('select')} ${menu.name}`}
+              checked={isSelected}
+              onCheckedChange={() => onToggleSelect()}
+              className="cursor-pointer"
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              ref={setActivatorNodeRef}
+              className="size-6 cursor-grab touch-none active:cursor-grabbing"
+              aria-label={tc('aria.dragToReorder')}
+              {...attributes}
+              {...listeners}
+            >
+              <HugeiconsIcon
+                icon={DragDropVerticalIcon}
+                size={16}
+                strokeWidth={1.5}
+                className="text-app-text-muted"
+              />
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1 shrink-0">
-        {/* Open menu detail */}
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="h-9 w-9 p-0 text-accent hover:text-accent hover:bg-accent/10"
-        >
-          <Link href={`/sites/${tenantSlug}/admin/menus/${menu.id}`} title={t('viewMenu')}>
-            <ExternalLink className="w-4 h-4" />
+      {preview.total > 0 && (
+        <p className="truncate text-xs text-app-text-muted">
+          {preview.names.join(', ')}
+          {preview.hidden > 0 ? ` +${preview.hidden}` : ''}
+        </p>
+      )}
+
+      <div className="mt-auto flex items-center gap-1 border-t border-app-border pt-3">
+        <Button asChild variant="outline" size="sm">
+          <Link href={detailHref} title={t('viewMenu')}>
+            <HugeiconsIcon icon={LinkSquare02Icon} size={16} strokeWidth={1.5} />
+            {t('viewMenu')}
           </Link>
         </Button>
         {canEdit && (
           <>
-            {/* Edit menu name */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onEdit}
-              title={t('editMenuTitle')}
-              className="h-9 w-9 p-0"
-            >
-              <Edit2 className="w-4 h-4" />
-            </Button>
-            {/* Toggle active */}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggle}
+            <div className="ml-auto flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onEdit}
+                title={t('editMenuTitle')}
+                aria-label={t('editMenuTitle')}
+              >
+                <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onAddChild}
+                title={t('addSubMenu')}
+                aria-label={t('addSubMenu')}
+              >
+                <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onDelete}
+                title={tc('delete')}
+                aria-label={tc('delete')}
+                className="text-status-error hover:bg-status-error-bg hover:text-status-error"
+              >
+                <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+              </Button>
+            </div>
+            <Switch
+              checked={menu.is_active}
+              onCheckedChange={onToggle}
+              aria-label={menu.is_active ? t('active') : t('inactive')}
               title={menu.is_active ? t('active') : t('inactive')}
-              className="h-9 w-9 p-0"
-            >
-              {menu.is_active ? (
-                <ToggleRight className="w-4 h-4 text-status-success" />
-              ) : (
-                <ToggleLeft className="w-4 h-4 text-app-text-muted" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onAddChild}
-              title={t('addSubMenu')}
-              className="h-9 w-9 p-0"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onDelete}
-              title={tc('delete')}
-              className="h-9 w-9 p-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+              className="ml-1"
+            />
           </>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -303,33 +311,35 @@ export default function MenusTable({
     >
       {/* Loading state */}
       {loading && (
-        <div className="space-y-1">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-12 bg-app-card border-b border-app-border animate-pulse" />
+            <div
+              key={i}
+              className="h-36 animate-pulse rounded-xl border border-app-border bg-app-card"
+            />
           ))}
         </div>
       )}
 
-      {/* Single SortableContext for all menus -- flat list */}
+      {/* Single SortableContext for all menus -- flat grid */}
       {allFilteredMenus.length > 0 && (
         <>
-          <SortableContext
-            items={pageMenus.map((m) => m.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            {pageMenus.map((menu) => (
-              <MenuRow
-                key={menu.id}
-                menu={menu}
-                tenantSlug={tenantSlug}
-                isSelected={selectedIds.has(menu.id)}
-                onToggleSelect={() => onToggleSelect(menu.id)}
-                onEdit={() => onEdit(menu)}
-                onDelete={() => onDelete(menu)}
-                onToggle={() => onToggle(menu)}
-                onAddChild={() => onAddChild(menu.id)}
-              />
-            ))}
+          <SortableContext items={pageMenus.map((m) => m.id)} strategy={rectSortingStrategy}>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {pageMenus.map((menu) => (
+                <MenuCard
+                  key={menu.id}
+                  menu={menu}
+                  tenantSlug={tenantSlug}
+                  isSelected={selectedIds.has(menu.id)}
+                  onToggleSelect={() => onToggleSelect(menu.id)}
+                  onEdit={() => onEdit(menu)}
+                  onDelete={() => onDelete(menu)}
+                  onToggle={() => onToggle(menu)}
+                  onAddChild={() => onAddChild(menu.id)}
+                />
+              ))}
+            </div>
           </SortableContext>
           <ListPagination
             page={effectivePage}
@@ -342,18 +352,18 @@ export default function MenusTable({
 
       {/* Empty state */}
       {menus.length === 0 && !loading && (
-        <div className="p-12 text-center">
-          <div className="w-14 h-14 bg-app-elevated rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Folder className="w-7 h-7 text-app-text-muted" />
-          </div>
-          <h3 className="text-base font-bold text-app-text">{t('noMenus')}</h3>
-          <p className="text-sm text-app-text-secondary mt-2">{t('noMenusDesc')}</p>
-          {canEdit && (
-            <Button onClick={onCreateFirst} variant="default" className="mt-4">
-              {t('createMenu')}
-            </Button>
-          )}
-        </div>
+        <AdminEmptyState
+          icon={Book02Icon}
+          title={t('noMenus')}
+          description={t('noMenusDesc')}
+          action={
+            canEdit ? (
+              <Button onClick={onCreateFirst} variant="default">
+                {t('createMenu')}
+              </Button>
+            ) : undefined
+          }
+        />
       )}
     </DndContext>
   );

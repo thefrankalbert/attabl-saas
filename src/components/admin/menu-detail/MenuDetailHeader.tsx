@@ -1,9 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ToggleLeft, ToggleRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft02Icon,
+  Book02Icon,
+  Folder01Icon,
+  Restaurant01Icon,
+} from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 import type { MenuDetailVM } from './use-menu-detail';
 
 interface Props {
@@ -11,44 +19,62 @@ interface Props {
 }
 
 export function MenuDetailHeader({ vm }: Props) {
-  const { tenantSlug, t, menu, toggleMenuActive, canEdit } = vm;
+  const {
+    tenantSlug,
+    t,
+    menu,
+    toggleMenuActive,
+    canEdit,
+    categories,
+    totalCategories,
+    getItemsForCategory,
+  } = vm;
+
+  // Le total des plats n'est fiable que si toutes les categories sont chargees (pas de pagination en cours).
+  const allLoaded = totalCategories === categories.length;
+  const itemCount = categories.reduce((sum, cat) => sum + getItemsForCategory(cat.id).length, 0);
 
   return (
-    <div className="shrink-0 flex items-center justify-between gap-3 mb-4 sm:mb-6">
-      <div className="flex items-center gap-2 text-sm min-w-0">
-        <Link
-          href={`/sites/${tenantSlug}/admin/menus`}
-          className="hover:text-app-text text-app-text-secondary transition-colors flex items-center gap-1 shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {t('breadcrumbMenus')}
-        </Link>
-        <span className="text-app-text-secondary">/</span>
-        <h1 className="text-app-text font-semibold break-words">{menu.name}</h1>
-      </div>
-      <Button
-        variant="outline"
-        onClick={toggleMenuActive}
-        disabled={!canEdit}
-        className={cn(
-          'px-3 py-1.5 rounded-[0.625rem] text-xs font-medium h-auto shrink-0',
-          menu.is_active
-            ? 'border border-[var(--border)] text-[var(--success)]'
-            : 'bg-app-bg text-app-text-secondary border-app-border',
-        )}
+    <div className="shrink-0 mb-4 sm:mb-6 space-y-3">
+      <Link
+        href={`/sites/${tenantSlug}/admin/menus`}
+        className="inline-flex items-center gap-1 text-sm text-app-text-secondary transition-colors hover:text-app-text"
       >
-        {menu.is_active ? (
-          <>
-            <ToggleRight className="w-3 h-3 inline mr-1" />
-            {t('active')}
-          </>
-        ) : (
-          <>
-            <ToggleLeft className="w-3 h-3 inline mr-1" />
-            {t('inactive')}
-          </>
-        )}
-      </Button>
+        <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} />
+        {t('breadcrumbMenus')}
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <IconTile icon={Book02Icon} />
+        <div className="min-w-0 flex-1">
+          <h1 className="break-words text-lg font-semibold text-app-text">{menu.name}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <Badge variant={menu.is_active ? 'success' : 'muted'}>
+              {menu.is_active ? t('active') : t('inactive')}
+            </Badge>
+            <Badge variant="outline" className="gap-1">
+              <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.5} />
+              {t('categoryBadge', { count: totalCategories })}
+            </Badge>
+            {allLoaded && (
+              <Badge variant="outline" className="gap-1">
+                <HugeiconsIcon icon={Restaurant01Icon} size={14} strokeWidth={1.5} />
+                {t('dishBadge', { count: itemCount })}
+              </Badge>
+            )}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Label htmlFor="menu-active-switch" className="text-xs text-app-text-secondary">
+            {menu.is_active ? t('active') : t('inactive')}
+          </Label>
+          <Switch
+            id="menu-active-switch"
+            checked={menu.is_active}
+            onCheckedChange={toggleMenuActive}
+            disabled={!canEdit}
+          />
+        </div>
+      </div>
     </div>
   );
 }

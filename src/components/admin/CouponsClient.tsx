@@ -7,7 +7,19 @@ import { createCouponService } from '@/services/coupon.service';
 import { actionDeleteCoupon, actionToggleCouponActive } from '@/app/actions/coupons';
 import { logger } from '@/lib/logger';
 import { useToast } from '@/components/ui/use-toast';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,11 +30,33 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Pencil, Plus, Trash2, Tag, ToggleLeft, ToggleRight, ListFilter } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Delete02Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  Tag01Icon,
+} from '@hugeicons/core-free-icons';
 import { formatCurrency } from '@/lib/utils/currency';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { HEAD_CLS, CELL_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import {
+  couponDisplayStatus,
+  couponUsagePercent,
+  type CouponDisplayStatus,
+} from '@/lib/coupons/coupon-display';
+import { cn } from '@/lib/utils';
 import CouponForm from '@/components/admin/CouponForm';
 import type { Coupon, CurrencyCode } from '@/types/admin.types';
+
+const STATUS_VARIANT: Record<CouponDisplayStatus, NonNullable<BadgeProps['variant']>> = {
+  active: 'success',
+  inactive: 'muted',
+  scheduled: 'info',
+  expired: 'warning',
+  exhausted: 'warning',
+};
 
 interface CouponsClientProps {
   tenantId: string;
@@ -88,6 +122,15 @@ export default function CouponsClient({
     setShowForm(true);
   };
 
+  const statusLabel = (status: CouponDisplayStatus) =>
+    ({
+      active: t('active'),
+      inactive: t('inactive'),
+      scheduled: t('statusScheduled'),
+      expired: t('statusExpired'),
+      exhausted: t('statusExhausted'),
+    })[status];
+
   const formatDiscount = (coupon: Coupon) => {
     if (coupon.discount_type === 'percentage') {
       return `${coupon.discount_value}%`;
@@ -110,7 +153,7 @@ export default function CouponsClient({
               variant="default"
               className="gap-2 shrink-0"
             >
-              <Plus className="h-4 w-4" />
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
               {t('newCoupon')}
             </Button>
           }
@@ -120,156 +163,168 @@ export default function CouponsClient({
       {/* Coupons List */}
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6">
         {coupons.length > 0 ? (
-          <div className="grid gap-3">
-            {/* Table Header (desktop) */}
-            <div className="hidden lg:grid lg:grid-cols-[1fr_120px_120px_120px_100px_88px] gap-4 px-4 py-2 text-xs font-bold text-app-text-muted uppercase tracking-widest">
-              <span>{t('codeField')}</span>
-              <span>{t('type')}</span>
-              <span>{t('valueColumn')}</span>
-              <span>{t('usagesColumn')}</span>
-              <span>{t('statusColumn')}</span>
-              <span className="text-right">{t('actionsColumn')}</span>
-            </div>
-
-            {coupons.map((coupon) => (
-              <div
-                key={coupon.id}
-                className="bg-app-card rounded-xl border border-app-border p-4 cursor-pointer hover:border-app-border-hover"
-                onClick={() => openEdit(coupon)}
-              >
-                <div className="lg:grid lg:grid-cols-[1fr_120px_120px_120px_100px_88px] lg:gap-4 lg:items-center space-y-3 lg:space-y-0">
-                  {/* Code */}
-                  <div className="flex items-center gap-2">
-                    <Tag className="h-4 w-4 text-app-text-muted flex-shrink-0" />
-                    <span className="font-bold font-mono text-sm tracking-wider">
-                      {coupon.code}
-                    </span>
-                  </div>
-
-                  {/* Type */}
-                  <div>
-                    <span className="inline-flex items-center border border-[var(--border)] px-2 py-0.5 rounded-[0.625rem] text-xs font-medium text-[var(--muted-foreground)]">
-                      {coupon.discount_type === 'percentage' ? '%' : t('fixedLabel')}
-                    </span>
-                  </div>
-
-                  {/* Value */}
-                  <div className="text-sm font-semibold text-app-text">
-                    {formatDiscount(coupon)}
-                  </div>
-
-                  {/* Usage */}
-                  <div className="text-sm text-app-text-secondary">
-                    {coupon.current_uses}
-                    {coupon.max_uses ? ` / ${coupon.max_uses}` : ' / ∞'}
-                  </div>
-
-                  {/* Status Toggle */}
-                  <Button
-                    variant="ghost"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleActive(coupon);
-                    }}
-                    className="flex items-center gap-1.5 group h-auto p-0"
-                    title={coupon.is_active ? t('deactivate') : t('activate')}
-                    aria-label={
-                      coupon.is_active
-                        ? t('deactivateCoupon', { code: coupon.code })
-                        : t('activateCoupon', { code: coupon.code })
-                    }
-                  >
-                    {coupon.is_active ? (
-                      <>
-                        <ToggleRight className="h-5 w-5 text-[var(--success)]" />
-                        <span className="text-xs font-medium text-[var(--success)] border border-[var(--border)] px-2 py-0.5 rounded-[0.625rem]">
-                          {t('active')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <ToggleLeft className="h-5 w-5 text-app-text-muted" />
-                        <span className="text-xs font-medium text-app-text-secondary bg-app-bg px-2 py-0.5 rounded-[0.625rem]">
-                          {t('inactive')}
-                        </span>
-                      </>
-                    )}
-                  </Button>
-
-                  {/* Delete */}
-                  <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tc('edit')}
+          <Card className="min-w-0 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className={HEAD_CLS}>{t('codeField')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('valueColumn')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('usagesColumn')}</TableHead>
+                  <TableHead className={HEAD_CLS}>{t('statusColumn')}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('actionsColumn')}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {coupons.map((coupon) => {
+                  const percent = couponUsagePercent(coupon);
+                  const status = couponDisplayStatus(coupon);
+                  return (
+                    <TableRow
+                      key={coupon.id}
+                      className="cursor-pointer border-app-border"
                       onClick={() => openEdit(coupon)}
-                      title={tc('edit')}
                     >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={tc('delete')}
-                      onClick={() => setCouponPendingDelete(coupon.id)}
-                      className="text-[var(--destructive)] hover:text-[var(--destructive)] hover:bg-[var(--accent)]"
-                      title={t('deleteAction')}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Extra info row */}
-                {(coupon.valid_from ||
-                  coupon.valid_until ||
-                  (coupon.min_order_amount ?? 0) > 0) && (
-                  <div className="mt-3 pt-3 border-t border-app-border flex flex-wrap gap-3 text-xs text-app-text-secondary">
-                    {coupon.valid_from && (
-                      <span>
-                        {t('startLabel')}{' '}
-                        {new Date(coupon.valid_from).toLocaleDateString(locale, { timeZone })}
-                      </span>
-                    )}
-                    {coupon.valid_until && (
-                      <span>
-                        {t('endLabel')}{' '}
-                        {new Date(coupon.valid_until).toLocaleDateString(locale, { timeZone })}
-                      </span>
-                    )}
-                    {coupon.min_order_amount ? (
-                      <span>
-                        {t('minOrderLabel')} {formatCurrency(coupon.min_order_amount, currency)}
-                      </span>
-                    ) : null}
-                    {coupon.max_discount_amount && coupon.discount_type === 'percentage' ? (
-                      <span>
-                        {t('maxDiscountLabel')}{' '}
-                        {formatCurrency(coupon.max_discount_amount, currency)}
-                      </span>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+                      <TableCell className={CELL_CLS}>
+                        <div className="flex items-center gap-2">
+                          <HugeiconsIcon
+                            icon={Tag01Icon}
+                            size={16}
+                            strokeWidth={1.5}
+                            className="shrink-0 text-app-text-muted"
+                          />
+                          <div>
+                            <span className="font-mono text-sm font-bold tracking-wider">
+                              {coupon.code}
+                            </span>
+                            {(coupon.valid_from ||
+                              coupon.valid_until ||
+                              (coupon.min_order_amount ?? 0) > 0) && (
+                              <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs font-normal text-app-text-muted">
+                                {coupon.valid_from && (
+                                  <span>
+                                    {t('startLabel')}{' '}
+                                    {new Date(coupon.valid_from).toLocaleDateString(locale, {
+                                      timeZone,
+                                    })}
+                                  </span>
+                                )}
+                                {coupon.valid_until && (
+                                  <span>
+                                    {t('endLabel')}{' '}
+                                    {new Date(coupon.valid_until).toLocaleDateString(locale, {
+                                      timeZone,
+                                    })}
+                                  </span>
+                                )}
+                                {coupon.min_order_amount ? (
+                                  <span>
+                                    {t('minOrderLabel')}{' '}
+                                    {formatCurrency(coupon.min_order_amount, currency)}
+                                  </span>
+                                ) : null}
+                                {coupon.max_discount_amount &&
+                                coupon.discount_type === 'percentage' ? (
+                                  <span>
+                                    {t('maxDiscountLabel')}{' '}
+                                    {formatCurrency(coupon.max_discount_amount, currency)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className={CELL_CLS}>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline">
+                            {coupon.discount_type === 'percentage' ? '%' : t('fixedLabel')}
+                          </Badge>
+                          <span className="font-semibold text-app-text">
+                            {formatDiscount(coupon)}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className={CELL_CLS}>
+                        {percent === null ? (
+                          <span className="text-app-text-secondary">
+                            {t('usageUnlimited', { count: coupon.current_uses })}
+                          </span>
+                        ) : (
+                          <div className="w-36 space-y-1">
+                            <Progress
+                              value={percent}
+                              aria-label={t('usagePercent', { percent })}
+                              className="h-1.5 bg-app-elevated"
+                            />
+                            <span className="text-xs text-app-text-secondary">
+                              {coupon.current_uses} / {coupon.max_uses} (
+                              {t('usagePercent', { percent })})
+                            </span>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className={CELL_CLS} onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={STATUS_VARIANT[status]}>{statusLabel(status)}</Badge>
+                          <Switch
+                            checked={coupon.is_active}
+                            onCheckedChange={() => toggleActive(coupon)}
+                            title={coupon.is_active ? t('deactivate') : t('activate')}
+                            aria-label={
+                              coupon.is_active
+                                ? t('deactivateCoupon', { code: coupon.code })
+                                : t('activateCoupon', { code: coupon.code })
+                            }
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell className={CELL_CLS} onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-end gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tc('edit')}
+                            onClick={() => openEdit(coupon)}
+                            title={tc('edit')}
+                          >
+                            <HugeiconsIcon icon={PencilEdit01Icon} size={16} strokeWidth={1.5} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tc('delete')}
+                            onClick={() => setCouponPendingDelete(coupon.id)}
+                            className="text-status-error hover:bg-status-error-bg hover:text-status-error"
+                            title={t('deleteAction')}
+                          >
+                            <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </Card>
         ) : (
-          <div className="py-12 text-center bg-app-bg rounded-xl border border-dashed border-app-border">
-            <ListFilter className="w-10 h-10 text-app-text-muted mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-app-text">{t('noCoupons')}</h3>
-            <p className="text-xs text-app-text-secondary mt-1">{t('noCouponsDesc')}</p>
-            <Button
-              onClick={() => {
-                setEditingCoupon(null);
-                setShowForm(true);
-              }}
-              variant="outline"
-              className="mt-4 gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              {t('newCoupon')}
-            </Button>
-          </div>
+          <AdminEmptyState
+            icon={Tag01Icon}
+            title={t('noCoupons')}
+            description={t('noCouponsDesc')}
+            action={
+              <Button
+                onClick={() => {
+                  setEditingCoupon(null);
+                  setShowForm(true);
+                }}
+                variant="outline"
+              >
+                <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                {t('newCoupon')}
+              </Button>
+            }
+          />
         )}
       </div>
 

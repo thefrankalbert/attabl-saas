@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { type QRDesignConfig, type QRTemplateId } from '@/types/qr-design.types';
 
@@ -33,7 +34,12 @@ export function QRTemplatePicker({ config, setTemplate }: QRTemplatePickerProps)
           >
             {selected && (
               <span className="absolute top-2 right-2 h-4 w-4 rounded-full bg-accent flex items-center justify-center">
-                <Check className="h-2.5 w-2.5 text-accent-text" />
+                <HugeiconsIcon
+                  size={10}
+                  icon={Tick02Icon}
+                  strokeWidth={1.5}
+                  className="text-accent-text"
+                />
               </span>
             )}
             <span className="text-sm font-medium text-app-text">{t(`template_${id}_name`)}</span>

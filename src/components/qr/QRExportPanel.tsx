@@ -3,7 +3,8 @@
 import { useRef, useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Download, Printer, QrCode } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon, PrinterIcon, QrCode01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -297,7 +298,7 @@ export function QRExportPanel({
 
         <div className="flex gap-2 pt-2">
           <Button onClick={handleExportPdf} disabled={exporting} className="gap-2">
-            <Download className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
             {exporting ? t('exporting') : t('exportPdf')}
           </Button>
           <Button
@@ -308,7 +309,7 @@ export function QRExportPanel({
             }}
             className="gap-2"
           >
-            <Printer className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={PrinterIcon} strokeWidth={1.5} />
             {t('print')}
           </Button>
         </div>
@@ -342,7 +343,11 @@ export function QRExportPanel({
                   height: `${cell.h * previewScale}px`,
                 }}
               >
-                <QrCode className="w-1/2 h-1/2 text-app-text-muted/50" />
+                <HugeiconsIcon
+                  icon={QrCode01Icon}
+                  strokeWidth={1.5}
+                  className="w-1/2 h-1/2 text-app-text-muted/50"
+                />
               </div>
             ))}
           </div>

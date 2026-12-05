@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Loading03Icon, RefreshIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { actionRotateTableQr } from '@/app/actions/qr-orders';
@@ -43,7 +44,12 @@ export function TableQrSecurity({ tenantId, tableId, signingReady }: TableQrSecu
   if (!signingReady) {
     return (
       <div className="mt-3 flex items-start gap-2 rounded-xl border border-status-warning bg-status-warning-bg p-3">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+        <HugeiconsIcon
+          size={16}
+          icon={Alert02Icon}
+          strokeWidth={1.5}
+          className="mt-0.5 shrink-0 text-status-warning"
+        />
         <p className="text-sm text-status-warning">{t('signingUnavailable')}</p>
       </div>
     );
@@ -62,9 +68,14 @@ export function TableQrSecurity({ tenantId, tableId, signingReady }: TableQrSecu
         onClick={rotate}
       >
         {busy ? (
-          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+          <HugeiconsIcon
+            size={16}
+            icon={Loading03Icon}
+            strokeWidth={1.5}
+            className="animate-spin"
+          />
         ) : (
-          <RefreshCw className="mr-1.5 h-4 w-4" />
+          <HugeiconsIcon size={16} icon={RefreshIcon} strokeWidth={1.5} />
         )}
         {t('rotateQr')}
       </Button>

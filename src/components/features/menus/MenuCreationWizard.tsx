@@ -2,7 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, FolderPlus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { FolderAddIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import AdminModal from '@/components/admin/AdminModal';
 import MenuForm from '@/components/features/menus/MenuForm';
 import WizardStepCategories from '@/components/features/menus/WizardStepCategories';
@@ -138,7 +139,11 @@ export default function MenuCreationWizard({
           {step === 'confirm' && createdMenu && (
             <div className="py-8 text-center space-y-6">
               <div className="w-14 h-14 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto">
-                <Check className="w-7 h-7 text-accent" />
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={1.5}
+                  className="w-7 h-7 text-accent"
+                />
               </div>
               <div>
                 <p className="text-base font-bold text-app-text">
@@ -153,7 +158,7 @@ export default function MenuCreationWizard({
                   {t('wizardFinish')}
                 </Button>
                 <Button variant="default" onClick={goToCategories} className="gap-1.5">
-                  <FolderPlus className="w-4 h-4" />
+                  <HugeiconsIcon size={16} icon={FolderAddIcon} strokeWidth={1.5} />
                   {t('wizardAddCategories')}
                 </Button>
               </div>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import type { MenuImportPDFProps } from './menu-import-pdf.types';
 import { useMenuImportPDF } from './useMenuImportPDF';
 import { MenuImportPDFUploadStep } from './MenuImportPDFUploadStep';
@@ -72,7 +73,12 @@ export default function MenuImportPDF({ menus, onImportComplete, onCancel }: Men
       {/* Step: Importing */}
       {step === 'importing' && (
         <div className="flex flex-col items-center gap-4 py-8">
-          <Loader2 className="w-8 h-8 text-accent animate-spin" />
+          <HugeiconsIcon
+            size={32}
+            icon={Loading03Icon}
+            strokeWidth={1.5}
+            className="text-accent animate-spin"
+          />
           <p className="text-sm text-app-text-secondary">{t('importing')}</p>
         </div>
       )}
