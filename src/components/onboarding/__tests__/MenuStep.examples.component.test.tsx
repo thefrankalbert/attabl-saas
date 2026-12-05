@@ -37,7 +37,9 @@ function rendre(overrides: Partial<OnboardingData> = {}) {
 }
 
 const lignes = () => screen.getAllByPlaceholderText('articleNamePlaceholder');
-const exemple = (cle: string) => screen.getByRole('button', { name: new RegExp(cle) });
+// Comparaison de chaine plutot qu'une RegExp construite (regle Semgrep detect-non-literal-regexp).
+const exemple = (cle: string) =>
+  screen.getByRole('button', { name: (accessibleName) => accessibleName.includes(cle) });
 const dernierMenu = (updateData: ReturnType<typeof vi.fn>) =>
   (updateData.mock.calls.at(-1)?.[0] as Partial<OnboardingData>).menuItems;
 
