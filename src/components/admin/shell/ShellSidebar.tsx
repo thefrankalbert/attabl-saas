@@ -227,7 +227,10 @@ export function ShellSidebar({
         {canOpen('/pos') && <SidebarCta basePath={basePath} labelProps={labelProps} />}
       </SidebarHeader>
 
-      <SidebarContent>
+      {/* Ecrans peu hauts (portable 1280x800, tablette 1024x768): le menu debordait de
+          4 a 36 px et "Support" etait coupe. Espacements resserres sous 860 px de haut,
+          entrees un peu plus basses sous 760 px; au-dela, la liste defile normalement. */}
+      <SidebarContent className="[@media(max-height:860px)]:[&_[data-sidebar=group]]:py-1 [@media(max-height:860px)]:[&_[data-sidebar=group-label]]:h-6 [@media(max-height:860px)]:[&_[data-sidebar=menu]]:gap-0.5 [@media(max-height:760px)]:[&_[data-sidebar=menu-button]]:h-7">
         {sections.map((section) => (
           <SidebarGroup key={section.id}>
             <SidebarGroupLabel className="uppercase tracking-wider">

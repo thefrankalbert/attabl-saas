@@ -16,6 +16,8 @@ export function AdminEmptyState({
   title,
   description,
   action,
+  eyebrow,
+  headingLevel,
   compact = false,
   className,
 }: {
@@ -23,6 +25,10 @@ export function AdminEmptyState({
   title: string;
   description?: string;
   action?: React.ReactNode;
+  /** Pastille ou mention au-dessus du titre (ex: plan requis). */
+  eyebrow?: React.ReactNode;
+  /** Expose le titre comme un vrai titre de page (pages entieres, ex: mur de plan). */
+  headingLevel?: 2 | 3;
   /** Version serree pour une colonne ou un panneau etroit: bord en pointilles, titre en petit. */
   compact?: boolean;
   className?: string;
@@ -39,7 +45,12 @@ export function AdminEmptyState({
         <EmptyMedia>
           <IconTile icon={icon} />
         </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
+        {eyebrow}
+        <EmptyTitle
+          {...(headingLevel ? { role: 'heading', 'aria-level': headingLevel } : undefined)}
+        >
+          {title}
+        </EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}

@@ -1,6 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { PieChartIcon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { CHART_PALETTE } from '@/lib/design-tokens';
 import type { CategoryBreakdown, CurrencyFormatter } from './reports.types';
@@ -14,15 +17,14 @@ export function CategoryBreakdownCard({ categories, fmt }: CategoryBreakdownCard
   const t = useTranslations('reports');
 
   return (
-    <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
-      <h3 className="text-sm font-bold text-app-text">{t('categoryBreakdown')}</h3>
+    <SectionCard icon={PieChartIcon} title={t('categoryBreakdown')}>
       {/* Le chiffre d'affaires compte les paiements recus sur la periode, la
           repartition compte les commandes passees sur la periode: une commande
           passee un jour et payee le lendemain change de jour d'un bloc a
           l'autre. On le dit plutot que de laisser croire a une erreur. */}
-      <p className="mb-4 mt-1 text-xs text-app-text-secondary">{t('categoryBreakdownBasis')}</p>
+      <p className="mb-4 text-xs text-app-text-secondary">{t('categoryBreakdownBasis')}</p>
       {categories.length === 0 ? (
-        <p className="text-sm text-app-text-muted text-center py-6">{t('noCategories')}</p>
+        <AdminEmptyState icon={PieChartIcon} title={t('noCategories')} compact />
       ) : (
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>
@@ -72,6 +74,6 @@ export function CategoryBreakdownCard({ categories, fmt }: CategoryBreakdownCard
           </PieChart>
         </ResponsiveContainer>
       )}
-    </div>
+    </SectionCard>
   );
 }

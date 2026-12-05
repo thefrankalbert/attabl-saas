@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -147,7 +148,14 @@ export default function DeleteAccountSection({
               disabled={!isConfirmed || loading}
               className="min-h-[44px] bg-status-error-solid hover:bg-status-error-solid/90 text-white"
             >
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
               {loading ? t('inProgress') : t(`${variant}_confirmButton`)}
             </Button>
           </DialogFooter>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Loader2, Link2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Link02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,9 +75,14 @@ export default function LinkInviteForm({
         </Button>
         <Button variant="default" onClick={onCreate} disabled={creating || postes.length === 0}>
           {creating ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              size={16}
+              className="animate-spin motion-reduce:animate-none"
+            />
           ) : (
-            <Link2 className="w-4 h-4 mr-2" />
+            <HugeiconsIcon icon={Link02Icon} strokeWidth={1.5} size={16} />
           )}
           {t('linkCreate')}
         </Button>

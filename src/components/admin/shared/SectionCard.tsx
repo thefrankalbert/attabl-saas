@@ -10,6 +10,7 @@ export function SectionCard({
   className,
   contentClassName,
   compact = false,
+  headingLevel,
   children,
   ...rest
 }: {
@@ -20,9 +21,12 @@ export function SectionCard({
   contentClassName?: string;
   /** Marges serrees, pour une colonne etroite (panneau d'actions de la fiche commande). */
   compact?: boolean;
+  /** Niveau du titre pour la navigation par titres des lecteurs d'ecran. Sans valeur, le titre reste un simple bloc. */
+  headingLevel?: 'h2' | 'h3';
   'data-testid'?: string;
   children: React.ReactNode;
 }) {
+  const Heading = headingLevel ?? 'div';
   return (
     <Card className={cn('min-w-0', className)} {...rest}>
       <CardHeader
@@ -31,9 +35,16 @@ export function SectionCard({
           compact && 'p-3 pb-0',
         )}
       >
-        <CardTitle className="flex items-center gap-2 text-base">
-          <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} className="text-app-text-muted" />
-          {title}
+        <CardTitle className="text-base leading-snug">
+          <Heading className="flex items-center gap-2">
+            <HugeiconsIcon
+              icon={icon}
+              size={16}
+              strokeWidth={1.5}
+              className="text-app-text-muted"
+            />
+            {title}
+          </Heading>
         </CardTitle>
         {action ? <div className="ml-auto flex items-center gap-2">{action}</div> : null}
       </CardHeader>

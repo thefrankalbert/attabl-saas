@@ -1,18 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Download,
-  FileSpreadsheet,
-  Loader2,
-  DollarSign,
-  ShoppingBag,
-  CreditCard,
-} from 'lucide-react';
+  CreditCardIcon,
+  Dollar01Icon,
+  Download01Icon,
+  Loading03Icon,
+  ShoppingBag01Icon,
+  Csv01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { TrendBadge } from './TrendBadge';
+import { ReportKpiCard } from './ReportKpiCard';
 import { PeriodPills } from './PeriodPills';
 import type { CurrencyFormatter, Period, ReportSummary } from './reports.types';
 
@@ -51,8 +51,7 @@ export function ReportsSummaryHeader({
   const kpis = [
     {
       key: 'revenue',
-      Icon: DollarSign,
-      accent: true,
+      Icon: Dollar01Icon,
       label: t('revenueLabel'),
       value: fmt(summary.revenue) as string | number,
       trend: revenueTrend,
@@ -63,8 +62,7 @@ export function ReportsSummaryHeader({
     },
     {
       key: 'orders',
-      Icon: ShoppingBag,
-      accent: false,
+      Icon: ShoppingBag01Icon,
       label: t('orders'),
       value: summary.orders as string | number,
       trend: ordersTrend,
@@ -72,8 +70,7 @@ export function ReportsSummaryHeader({
     },
     {
       key: 'basket',
-      Icon: CreditCard,
-      accent: false,
+      Icon: CreditCardIcon,
       label: t('averageBasket'),
       value: fmt(summary.avgBasket) as string | number,
       trend: basketTrend,
@@ -87,69 +84,63 @@ export function ReportsSummaryHeader({
         title={t('title')}
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="rounded-lg border-app-border/50 text-xs h-8"
-              onClick={onExportCSV}
-              disabled={exportingCsv}
-            >
-              {exportingCsv ? (
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5" />
-              )}
-              CSV
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              className="rounded-lg text-xs h-8"
-              onClick={onExportPDF}
-              disabled={exporting}
-            >
-              {exporting ? (
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-              ) : (
-                <Download className="w-3.5 h-3.5 mr-1.5" />
-              )}
-              PDF
-            </Button>
+            <PeriodPills period={period} setPeriod={setPeriod} />
+            <div className="ml-auto flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={onExportCSV}
+                disabled={exportingCsv}
+              >
+                {exportingCsv ? (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <HugeiconsIcon icon={Csv01Icon} size={16} strokeWidth={1.5} />
+                )}
+                CSV
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                className="shrink-0"
+                onClick={onExportPDF}
+                disabled={exporting}
+              >
+                {exporting ? (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
+                )}
+                PDF
+              </Button>
+            </div>
           </>
         }
       />
 
-      <PeriodPills period={period} setPeriod={setPeriod} />
-
       {/* -- KPI Cards -- */}
       {withMoney && (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-          {kpis.map(({ key, Icon, accent, label, value, trend, note }) => (
-            <div
+        <div data-testid="report-kpis" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {kpis.map(({ key, Icon, label, value, trend, note }) => (
+            <ReportKpiCard
               key={key}
-              className="bg-app-card border border-app-border/60 rounded-xl p-4 flex items-center gap-3"
-            >
-              <div
-                className={cn(
-                  'w-10 h-10 rounded-lg flex items-center justify-center shrink-0',
-                  accent ? 'bg-accent/10 text-accent' : 'bg-app-elevated text-app-text-muted',
-                )}
-              >
-                <Icon className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-app-text-muted uppercase tracking-wide">
-                  {label}
-                </p>
-                <div className="flex flex-wrap items-end gap-x-2 mt-0.5">
-                  <p className="text-xl font-bold text-app-text tabular-nums leading-tight whitespace-nowrap">
-                    {value}
-                  </p>
-                  <TrendBadge value={trend} />
-                </div>
-                {note && <p className="mt-0.5 text-xs text-app-text-muted tabular-nums">{note}</p>}
-              </div>
-            </div>
+              icon={Icon}
+              label={label}
+              value={value}
+              trend={trend}
+              note={note}
+            />
           ))}
         </div>
       )}

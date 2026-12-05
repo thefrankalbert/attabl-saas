@@ -13,11 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
-import { SecurityRow } from './SecuritySection';
+import { SettingRow } from '@/components/admin/shared/SettingRow';
 
 // --- Types ----------------------------------------------
 
@@ -96,20 +97,21 @@ export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }
   return (
     <RoleGuard ownerOnly fallback={null}>
       {RESET_TYPES.map((type) => (
-        <SecurityRow
+        <SettingRow
           key={type}
-          title={t(`reset_${type}_title`)}
+          label={t(`reset_${type}_title`)}
           description={t(`reset_${type}_description`)}
         >
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={() => openDialog(type)}
-            className="min-h-[44px] text-status-error hover:text-status-error"
+            className="text-status-error hover:text-status-error"
           >
             {t('resetAction')}
           </Button>
-        </SecurityRow>
+        </SettingRow>
       ))}
 
       {/* Confirmation Dialog */}
@@ -190,7 +192,12 @@ export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }
               >
                 {loading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      strokeWidth={1.5}
+                      size={16}
+                      className="animate-spin motion-reduce:animate-none"
+                    />
                     {t('resetInProgress')}
                   </>
                 ) : (

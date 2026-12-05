@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Download } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 
 interface FrozenAccessPanelProps {
@@ -53,38 +55,40 @@ export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanel
   }
 
   return (
-    <section className="mt-5 shrink-0 rounded-2xl border border-status-error/20 bg-status-error/5 p-5 sm:p-6">
-      <h2 className="text-base font-semibold text-app-text">
-        {t(trialEnded ? 'subscription.frozenTrialTitle' : 'subscription.frozenTitle')}
-      </h2>
-      <p className="mt-1 text-sm text-app-text-secondary">{t('subscription.frozenBody')}</p>
-      {until && (
-        <>
-          <p className="mt-4 text-sm text-app-text-secondary">
-            {t('subscription.exportLine', { date: until })}
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <Button
-              variant="outline"
-              className="h-11 rounded-lg px-4 text-sm font-semibold"
-              disabled={pending !== null}
-              onClick={() => void download('orders')}
-            >
-              <Download className="h-4 w-4" />
-              {t('subscription.exportOrders')}
-            </Button>
-            <Button
-              variant="outline"
-              className="h-11 rounded-lg px-4 text-sm font-semibold"
-              disabled={pending !== null}
-              onClick={() => void download('menu')}
-            >
-              <Download className="h-4 w-4" />
-              {t('subscription.exportMenu')}
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
+    <Card className="mt-4 shrink-0 border-status-error/20 bg-status-error-bg">
+      <CardContent className="p-4 sm:p-5">
+        <h2 className="text-base font-semibold text-app-text">
+          {t(trialEnded ? 'subscription.frozenTrialTitle' : 'subscription.frozenTitle')}
+        </h2>
+        <p className="mt-1 text-sm text-app-text-secondary">{t('subscription.frozenBody')}</p>
+        {until && (
+          <>
+            <p className="mt-4 text-sm text-app-text-secondary">
+              {t('subscription.exportLine', { date: until })}
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending !== null}
+                onClick={() => void download('orders')}
+              >
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={1.5} size={16} />
+                {t('subscription.exportOrders')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pending !== null}
+                onClick={() => void download('menu')}
+              >
+                <HugeiconsIcon icon={Download01Icon} strokeWidth={1.5} size={16} />
+                {t('subscription.exportMenu')}
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

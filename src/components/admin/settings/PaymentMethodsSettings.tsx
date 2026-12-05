@@ -3,12 +3,13 @@
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { actionUpdatePaymentMethods } from '@/app/actions/payment-methods';
 import { ACTIVE_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, Wallet01Icon } from '@hugeicons/core-free-icons';
 
 interface PaymentMethodsSettingsProps {
   initialMethods: string[];
@@ -58,47 +59,41 @@ export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSetting
   };
 
   return (
-    <section className="rounded-xl border border-app-border bg-app-card p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-app-text mb-1">{t('paymentMethodsTitle')}</h2>
-      <p className="text-xs text-app-text-secondary mb-5">{t('paymentMethodsDesc')}</p>
-
-      <div className="space-y-4">
-        {ACTIVE_PAYMENT_METHOD_IDS.map((method) => (
-          <div key={method} className="flex items-center justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <Label
-                htmlFor={`pm-${method}`}
-                className="text-sm font-medium text-app-text cursor-pointer"
-              >
-                {t(`paymentMethod.${method}.label`)}
-              </Label>
-              <p className="text-xs text-app-text-secondary mt-0.5">
-                {t(`paymentMethod.${method}.desc`)}
-              </p>
-            </div>
-            <Switch
-              id={`pm-${method}`}
-              checked={enabled.has(method)}
-              onCheckedChange={() => toggle(method)}
-              aria-label={t(`paymentMethod.${method}.label`)}
+    <SettingsGroup
+      icon={Wallet01Icon}
+      title={t('paymentMethodsTitle')}
+      description={t('paymentMethodsDesc')}
+      action={
+        // type="button": ce bloc est dans le <form> des reglages; un bouton par defaut (submit) enverrait tout le formulaire.
+        <Button type="button" onClick={handleSave} disabled={isPending} size="sm">
+          {isPending ? (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              size={16}
+              className="animate-spin motion-reduce:animate-none"
             />
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-6 flex justify-end">
-        {/* type="button": this section sits inside the settings <form>; a default
-            (submit) button would also submit the whole settings form. */}
-        <Button
-          type="button"
-          onClick={handleSave}
-          disabled={isPending}
-          size="sm"
-          className="min-w-[120px]"
-        >
-          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t('savePaymentMethods')}
+          ) : (
+            t('savePaymentMethods')
+          )}
         </Button>
-      </div>
-    </section>
+      }
+    >
+      {ACTIVE_PAYMENT_METHOD_IDS.map((method) => (
+        <SettingRow
+          key={method}
+          label={t(`paymentMethod.${method}.label`)}
+          description={t(`paymentMethod.${method}.desc`)}
+          htmlFor={`pm-${method}`}
+        >
+          <Switch
+            id={`pm-${method}`}
+            checked={enabled.has(method)}
+            onCheckedChange={() => toggle(method)}
+            aria-label={t(`paymentMethod.${method}.label`)}
+          />
+        </SettingRow>
+      ))}
+    </SettingsGroup>
   );
 }

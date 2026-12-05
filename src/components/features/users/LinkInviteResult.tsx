@@ -1,6 +1,7 @@
 'use client';
 
-import { Copy, MessageCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Copy01Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -30,7 +31,7 @@ export default function LinkInviteResult({ link }: LinkInviteResultProps) {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button asChild className="min-h-[44px] flex-1 gap-2">
               <a href={issued.whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="w-4 h-4" />
+                <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.5} size={16} />
                 {t('linkSendWhatsApp')}
               </a>
             </Button>
@@ -39,7 +40,7 @@ export default function LinkInviteResult({ link }: LinkInviteResultProps) {
               className="min-h-[44px] flex-1 gap-2"
               onClick={link.copyIssuedLink}
             >
-              <Copy className="w-4 h-4" />
+              <HugeiconsIcon icon={Copy01Icon} strokeWidth={1.5} size={16} />
               {t('linkCopy')}
             </Button>
           </div>

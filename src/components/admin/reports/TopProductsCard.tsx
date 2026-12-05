@@ -1,6 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Medal01Icon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { cn } from '@/lib/utils';
 import type { CurrencyFormatter, TopItem } from './reports.types';
 
@@ -13,8 +16,7 @@ export function TopProductsCard({ topItems, fmt }: TopProductsCardProps) {
   const t = useTranslations('reports');
 
   return (
-    <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
-      <h3 className="text-sm font-bold text-app-text mb-4">{t('top5Products')}</h3>
+    <SectionCard icon={Medal01Icon} title={t('top5Products')}>
       <div className="space-y-3">
         {topItems.map((item, index) => (
           <div key={item.id} className="flex items-center justify-between group">
@@ -42,9 +44,9 @@ export function TopProductsCard({ topItems, fmt }: TopProductsCardProps) {
           </div>
         ))}
         {topItems.length === 0 && (
-          <p className="text-sm text-app-text-muted text-center py-6">{t('noData')}</p>
+          <AdminEmptyState icon={Medal01Icon} title={t('noData')} compact />
         )}
       </div>
-    </div>
+    </SectionCard>
   );
 }

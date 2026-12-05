@@ -18,7 +18,8 @@ import RoleGuard from '@/components/admin/RoleGuard';
 import SettingsDataReset from './SettingsDataReset';
 import DeleteAccountSection from './DeleteAccountSection';
 import SecurityAccountSection from './SecurityAccountSection';
-import { SecurityRow, SecuritySection } from './SecuritySection';
+import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
+import { Alert02Icon, LockIcon, QrCode01Icon } from '@hugeicons/core-free-icons';
 
 // --- Types -------------------------------------------------
 
@@ -56,9 +57,13 @@ export default function SettingsSecurity({
 
   return (
     <TabsContent value="security" className="mt-0">
-      <div className="space-y-8">
-        <SecuritySection title={t('securityLockTitle')} description={t('securityLockDesc')}>
-          <SecurityRow title={t('enableAutoLock')} description={t('screenLockedAfterIdle')}>
+      <div className="space-y-4">
+        <SettingsGroup
+          icon={LockIcon}
+          title={t('securityLockTitle')}
+          description={t('securityLockDesc')}
+        >
+          <SettingRow label={t('enableAutoLock')} description={t('screenLockedAfterIdle')}>
             <Switch
               aria-label={t('enableAutoLock')}
               checked={lockEnabled}
@@ -66,19 +71,16 @@ export default function SettingsSecurity({
                 setValue('idleTimeoutMinutes', on ? DEFAULT_LOCK_DELAY : null)
               }
             />
-          </SecurityRow>
+          </SettingRow>
 
           {lockEnabled && (
             <>
-              <SecurityRow title={t('lockAfterLabel')}>
+              <SettingRow label={t('lockAfterLabel')}>
                 <Select
                   value={String(idleMinutes)}
                   onValueChange={(v) => setValue('idleTimeoutMinutes', Number(v))}
                 >
-                  <SelectTrigger
-                    aria-label={t('lockAfterLabel')}
-                    className="min-h-[44px] w-full sm:w-40"
-                  >
+                  <SelectTrigger aria-label={t('lockAfterLabel')} className="w-full sm:w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -89,9 +91,9 @@ export default function SettingsSecurity({
                     ))}
                   </SelectContent>
                 </Select>
-              </SecurityRow>
+              </SettingRow>
 
-              <div className="space-y-3 p-4">
+              <div className="space-y-3 py-3 last:pb-1">
                 <p className="text-sm font-medium text-app-text">{t('unlockLabel')}</p>
                 <RadioGroup
                   value={lockMode}
@@ -122,11 +124,15 @@ export default function SettingsSecurity({
               </div>
             </>
           )}
-        </SecuritySection>
+        </SettingsGroup>
 
         {/* D5: une commande QR attend qu'un serveur la valide avant la cuisine */}
-        <SecuritySection title={t('qrValidationTitle')} description={t('qrValidationDesc')}>
-          <SecurityRow title={t('qrValidationToggle')} description={t('qrValidationToggleDesc')}>
+        <SettingsGroup
+          icon={QrCode01Icon}
+          title={t('qrValidationTitle')}
+          description={t('qrValidationDesc')}
+        >
+          <SettingRow label={t('qrValidationToggle')} description={t('qrValidationToggleDesc')}>
             <Switch
               aria-label={t('qrValidationToggle')}
               checked={watch('qrOrdersRequireValidation') === true}
@@ -134,12 +140,9 @@ export default function SettingsSecurity({
                 setValue('qrOrdersRequireValidation', on, { shouldDirty: true })
               }
             />
-          </SecurityRow>
+          </SettingRow>
           {/* S2: une commande sans table (a emporter) attend un serveur par defaut */}
-          <SecurityRow
-            title={t('takeawayDirectToggle')}
-            description={t('takeawayDirectToggleDesc')}
-          >
+          <SettingRow label={t('takeawayDirectToggle')} description={t('takeawayDirectToggleDesc')}>
             <Switch
               aria-label={t('takeawayDirectToggle')}
               checked={watch('takeawayOrdersDirectToKitchen') === true}
@@ -147,16 +150,20 @@ export default function SettingsSecurity({
                 setValue('takeawayOrdersDirectToKitchen', on, { shouldDirty: true })
               }
             />
-          </SecurityRow>
-        </SecuritySection>
+          </SettingRow>
+        </SettingsGroup>
 
         <SecurityAccountSection />
 
         {/* Owner only: reset data, close the restaurant */}
         <RoleGuard ownerOnly fallback={null}>
-          <SecuritySection title={t('dangerZone')} description={t('dangerZoneDescription')}>
+          <SettingsGroup
+            icon={Alert02Icon}
+            title={t('dangerZone')}
+            description={t('dangerZoneDescription')}
+          >
             <SettingsDataReset tenantSlug={tenantSlug} />
-          </SecuritySection>
+          </SettingsGroup>
           <DeleteAccountSection variant="owner" restaurantName={tenantName} />
         </RoleGuard>
       </div>

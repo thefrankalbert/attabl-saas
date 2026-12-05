@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -10,6 +10,7 @@ import { useIngredients } from '@/hooks/queries';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminModal from '@/components/admin/AdminModal';
 import RecipeImportExcel from '@/components/features/inventory/RecipeImportExcel';
@@ -36,7 +37,7 @@ interface RecipesClientProps {
 
 export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterRecipe, setFilterRecipe] = useState<RecipeFilter>('all');
+  const [filterRecipe, setFilterRecipe] = useState<RecipeFilter[]>([]);
   const [showImportModal, setShowImportModal] = useState(false);
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -255,11 +256,15 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const filteredItems = menuItems.filter((item) => {
     if (searchQuery && !item.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    if (filterRecipe === 'with' && !itemsWithRecipes.has(item.id)) return false;
-    if (filterRecipe === 'without' && itemsWithRecipes.has(item.id)) return false;
+    if (
+      filterRecipe.length > 0 &&
+      !filterRecipe.includes(itemsWithRecipes.has(item.id) ? 'with' : 'without')
+    )
+      return false;
     return true;
   });
 
+  const withCount = menuItems.filter((m) => itemsWithRecipes.has(m.id)).length;
   const selectedItem = menuItems.find((m) => m.id === selectedItemId);
   const inventoryHref = siteSlug ? `/sites/${siteSlug}/admin/inventory` : '/admin/inventory';
 
@@ -275,6 +280,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
           onFilterChange={setFilterRecipe}
           canEdit={canEdit}
           onImportClick={() => setShowImportModal(true)}
+          counts={{ with: withCount, without: menuItems.length - withCount }}
         />
       </div>
 
@@ -283,19 +289,23 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
           {tc('loading')}
         </div>
       ) : overviewError || ingredientsError ? (
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
-          <AlertTriangle className="w-10 h-10 text-app-text-muted" />
-          <p className="text-sm text-status-error">{tc('loadingError')}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (overviewError) refetchOverview();
-              if (ingredientsError) refetchIngredients();
-            }}
-          >
-            {tc('retry')}
-          </Button>
+        <div role="alert" className="mt-4 flex min-h-0 flex-1 flex-col justify-center">
+          <AdminEmptyState
+            icon={Alert02Icon}
+            title={tc('loadingError')}
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (overviewError) refetchOverview();
+                  if (ingredientsError) refetchIngredients();
+                }}
+              >
+                {tc('retry')}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <>
@@ -326,6 +336,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
                 itemsWithRecipes={itemsWithRecipes}
                 selectedItemId={selectedItemId}
                 onSelectItem={handleSelectItem}
+                coverage={{ done: withCount, total: menuItems.length }}
               />
 
               <RecipeEditorPanel

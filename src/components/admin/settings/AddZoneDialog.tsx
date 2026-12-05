@@ -1,7 +1,8 @@
 'use client';
 
 import { type FormEvent } from 'react';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,7 +44,6 @@ export function AddZoneDialog({
             value={zoneName}
             onChange={(e) => onZoneNameChange(e.target.value)}
             placeholder={t('zoneNamePlaceholder')}
-            className="rounded-lg focus:ring-accent"
             required
           />
         </div>
@@ -56,21 +56,24 @@ export function AddZoneDialog({
             value={zonePrefix}
             onChange={(e) => onZonePrefixChange(e.target.value)}
             placeholder={t('zonePrefixPlaceholder')}
-            className="rounded-lg focus:ring-accent"
+            className="w-32 font-mono uppercase"
             required
           />
           <p className="text-xs text-app-text-secondary">{t('zonePrefixHelp')}</p>
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button
-            type="submit"
-            className="bg-accent text-accent-text hover:bg-accent-hover"
-            disabled={saving}
-          >
-            {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          <Button type="submit" size="sm" disabled={saving}>
+            {saving && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            )}
             {t('createZoneSubmit')}
           </Button>
         </div>

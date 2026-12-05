@@ -1,66 +1,38 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { FilterChips } from '@/components/admin/shared/FilterChips';
+import type { StockLevel } from '@/lib/inventory/stock-level';
 
 interface InventoryFiltersProps {
-  filterStatus: 'all' | 'low' | 'out';
-  setFilterStatus: (status: 'all' | 'low' | 'out') => void;
+  /** Niveaux actifs, combinables; vide = tous les produits. */
+  levels: StockLevel[];
+  setLevels: (levels: StockLevel[]) => void;
   lowCount: number;
   outCount: number;
-  totalCount: number;
+  okCount: number;
 }
 
+/** Puces de niveau de stock combinables, avec leur compteur exact (toute la liste est en memoire). */
 export default function InventoryFilters({
-  filterStatus,
-  setFilterStatus,
+  levels,
+  setLevels,
   lowCount,
   outCount,
-  totalCount,
+  okCount,
 }: InventoryFiltersProps) {
   const t = useTranslations('inventory');
-  const tc = useTranslations('common');
   return (
-    <div className="flex items-center gap-1.5">
-      {(['all', 'low', 'out'] as const).map((status) => {
-        const count = status === 'low' ? lowCount : status === 'out' ? outCount : totalCount;
-        return (
-          <Button
-            key={status}
-            variant={filterStatus === status ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setFilterStatus(status)}
-            className={cn(
-              'rounded-full h-8 text-xs px-3 gap-1.5',
-              status === 'out' &&
-                outCount > 0 &&
-                filterStatus !== status &&
-                'border-[var(--border)] text-[var(--destructive)]',
-              status === 'low' &&
-                lowCount > 0 &&
-                filterStatus !== status &&
-                'border-[var(--border)] text-[var(--warning)]',
-            )}
-          >
-            {status === 'all' ? tc('all') : status === 'low' ? t('lowStock') : t('rupture')}
-            {status !== 'all' && count > 0 && (
-              <span
-                className={cn(
-                  'inline-flex items-center justify-center rounded-full min-w-[18px] h-[18px] text-[10px] font-bold px-1',
-                  filterStatus === status
-                    ? 'bg-app-bg/30'
-                    : status === 'out'
-                      ? 'text-[var(--destructive)]'
-                      : 'text-[var(--warning)]',
-                )}
-              >
-                {count}
-              </span>
-            )}
-          </Button>
-        );
-      })}
-    </div>
+    <FilterChips
+      options={[
+        { value: 'out', label: t('rupture'), count: outCount, tone: 'error' },
+        { value: 'low', label: t('lowStock'), count: lowCount, tone: 'warning' },
+        { value: 'ok', label: t('stockOk'), count: okCount },
+      ]}
+      value={levels}
+      onChange={setLevels}
+      ariaLabel={t('filterByLevel')}
+      clearLabel={t('clearFilters')}
+    />
   );
 }

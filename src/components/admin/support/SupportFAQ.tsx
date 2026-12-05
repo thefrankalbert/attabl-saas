@@ -7,25 +7,22 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-
-interface FaqItem {
-  q: string;
-  a: string;
-}
+import { useSupportTermParams } from './use-support-term-params';
 
 export function SupportFAQ() {
   const t = useTranslations('adminSupport');
-  const items = Object.values(t.raw('faq') as Record<string, FaqItem>);
+  const terms = useSupportTermParams();
+  const ids = Object.keys(t.raw('faq') as Record<string, unknown>);
 
   return (
-    <Accordion type="single" collapsible className="px-4 sm:px-5">
-      {items.map((item, index) => (
-        <AccordionItem key={item.q} value={`faq-${index}`}>
+    <Accordion type="single" collapsible>
+      {ids.map((id) => (
+        <AccordionItem key={id} value={id}>
           <AccordionTrigger className="text-left text-sm font-medium text-app-text hover:no-underline">
-            {item.q}
+            {t(`faq.${id}.q`, terms)}
           </AccordionTrigger>
           <AccordionContent className="text-sm leading-relaxed text-app-text-secondary">
-            {item.a}
+            {t(`faq.${id}.a`, terms)}
           </AccordionContent>
         </AccordionItem>
       ))}

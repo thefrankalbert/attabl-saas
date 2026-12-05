@@ -1,8 +1,18 @@
 'use client';
 
-import { Plus, Trash2, Pencil, Check, X, MapPin } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Cancel01Icon,
+  Delete02Icon,
+  Location01Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { Zone } from './tables.types';
@@ -39,44 +49,31 @@ export function TableZonesPanel({
   const tc = useTranslations('common');
 
   return (
-    <div className="w-full lg:w-72 flex-shrink-0">
-      <div className="bg-app-card rounded-xl border border-app-border p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-app-text">{t('zonesHeader')}</h2>
-          <span className="text-xs text-app-text-muted">
-            {t('zoneCount', { count: zones.length })}
-          </span>
-        </div>
-
-        <div className="space-y-1.5">
-          {zones.map((zone) => (
+    <SectionCard
+      icon={Location01Icon}
+      title={t('zonesHeader')}
+      headingLevel="h2"
+      className="w-full shrink-0 lg:w-72"
+      action={<Badge variant="muted">{t('zoneCount', { count: zones.length })}</Badge>}
+    >
+      <div className="space-y-1">
+        {zones.map((zone) => {
+          const selected = selectedZoneId === zone.id;
+          return (
             <div
               key={zone.id}
               className={cn(
-                'flex items-center gap-2 rounded-lg px-3 py-2.5 cursor-pointer transition-colors group',
-                selectedZoneId === zone.id
-                  ? 'bg-app-text/5 border border-app-border'
-                  : 'hover:bg-app-bg border border-transparent',
+                'group flex items-center gap-1 rounded-lg border px-1 transition-colors',
+                selected ? 'border-app-border bg-app-elevated' : 'border-transparent',
               )}
-              onClick={() => {
-                if (editingZoneId !== zone.id) {
-                  onSelectZone(zone.id);
-                }
-              }}
             >
-              <MapPin
-                className={cn(
-                  'w-4 h-4 flex-shrink-0',
-                  selectedZoneId === zone.id ? 'text-app-text' : 'text-app-text-muted',
-                )}
-              />
-
               {editingZoneId === zone.id ? (
-                <div className="flex items-center gap-1 flex-1 min-w-0">
+                <div className="flex min-w-0 flex-1 items-center gap-1 py-1">
                   <Input
                     value={editingZoneName}
                     onChange={(e) => onEditingZoneNameChange(e.target.value)}
-                    className="h-7 text-base md:text-sm rounded-lg focus:ring-accent"
+                    className="h-8"
+                    aria-label={t('zoneNameLabel')}
                     onKeyDown={(e) => {
                       if (isEnterToSubmit(e)) onSaveZoneName(zone.id);
                       if (e.key === 'Escape') onCancelEditZone();
@@ -87,81 +84,74 @@ export function TableZonesPanel({
                     variant="ghost"
                     size="icon"
                     aria-label={tc('confirm')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSaveZoneName(zone.id);
-                    }}
-                    className="h-7 w-7 text-[var(--success)] hover:opacity-90"
+                    onClick={() => onSaveZoneName(zone.id)}
+                    className="size-8 shrink-0 text-status-success"
                   >
-                    <Check className="w-3.5 h-3.5" />
+                    <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} size={16} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     aria-label={tc('cancel')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onCancelEditZone();
-                    }}
-                    className="h-7 w-7 text-app-text-muted hover:text-app-text-secondary"
+                    onClick={onCancelEditZone}
+                    className="size-8 shrink-0 text-app-text-muted"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} size={16} />
                   </Button>
                 </div>
               ) : (
                 <>
-                  <span
-                    className={cn(
-                      'text-sm flex-1 min-w-0 break-words',
-                      selectedZoneId === zone.id ? 'font-semibold text-app-text' : 'text-app-text',
-                    )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-pressed={selected}
+                    onClick={() => onSelectZone(zone.id)}
+                    className="h-10 min-w-0 flex-1 justify-start gap-2 px-2 font-normal hover:bg-transparent"
                   >
-                    {zone.name}
-                  </span>
-                  <span className="text-xs text-app-text-muted font-mono">{zone.prefix}</span>
-                  <div className="flex items-center gap-0.5 opacity-100 transition-opacity lg:pointer-fine:opacity-0 lg:pointer-fine:group-hover:opacity-100 focus-within:opacity-100">
+                    <span
+                      className={cn(
+                        'min-w-0 flex-1 truncate text-left text-sm',
+                        selected ? 'font-semibold text-app-text' : 'text-app-text',
+                      )}
+                    >
+                      {zone.name}
+                    </span>
+                    <Badge variant="outline" className="font-mono">
+                      {zone.prefix}
+                    </Badge>
+                  </Button>
+                  <div className="flex items-center transition-opacity focus-within:opacity-100 lg:pointer-fine:opacity-0 lg:pointer-fine:group-hover:opacity-100">
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label={tc('edit')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onStartEditZone(zone);
-                      }}
-                      className="h-7 w-7 text-app-text-muted hover:text-app-text-secondary"
+                      onClick={() => onStartEditZone(zone)}
+                      className="size-8 text-app-text-muted"
                     >
-                      <Pencil className="w-3 h-3" />
+                      <HugeiconsIcon icon={PencilEdit01Icon} strokeWidth={1.5} size={16} />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
                       aria-label={tc('delete')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteZone(zone);
-                      }}
+                      onClick={() => onDeleteZone(zone)}
                       title={tc('delete')}
-                      className="h-7 w-7 text-[var(--destructive)] hover:opacity-90"
+                      className="size-8 text-status-error"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.5} size={16} />
                     </Button>
                   </div>
                 </>
               )}
             </div>
-          ))}
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-full mt-3 gap-2 text-xs"
-          onClick={onAddZone}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          {t('addZone')}
-        </Button>
+          );
+        })}
       </div>
-    </div>
+
+      <Button variant="outline" size="sm" className="mt-3 w-full" onClick={onAddZone}>
+        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} size={16} />
+        {t('addZone')}
+      </Button>
+    </SectionCard>
   );
 }

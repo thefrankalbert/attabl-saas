@@ -58,7 +58,7 @@ function renderTable(actorId: string, canManageUsers = true, users: AdminUser[] 
 
 // Une ligne = le conteneur du nom: on compte les menus de cette ligne.
 function menusOnRowOf(name: string): number {
-  const row = screen.getByText(name).closest('.divide-y > div') as HTMLElement;
+  const row = screen.getByText(name).closest('tr') as HTMLElement;
   return within(row).queryAllByRole('button').length;
 }
 
@@ -99,13 +99,29 @@ describe('UsersTable - actions limitees par les droits', () => {
 
   it('une pastille par poste pour un membre a deux postes', () => {
     renderTable('u-owner');
-    const row = screen.getByText('Polyvalent').closest('.divide-y > div') as HTMLElement;
+    const row = screen.getByText('Polyvalent').closest('tr') as HTMLElement;
     // Les pastilles existent en version telephone et en version large.
     expect(within(row).getAllByText(messages.users.roleCashier)).toHaveLength(2);
     expect(within(row).getAllByText(messages.users.roleChef)).toHaveLength(2);
     // Temoin: un membre a un seul poste n'a pas la pastille de l'autre.
-    const waiterRow = screen.getByText('Moussa').closest('.divide-y > div') as HTMLElement;
+    const waiterRow = screen.getByText('Moussa').closest('tr') as HTMLElement;
     expect(within(waiterRow).queryByText(messages.users.roleCashier)).toBeNull();
+  });
+
+  it('sans membre: la phrase d aide, et aucun en-tete de tableau vide (temoin: avec des membres, le tableau existe)', () => {
+    const { unmount } = renderTable('u-owner', true, []);
+    expect(screen.getByText(messages.users.emptyState)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+    unmount();
+    renderTable('u-owner');
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+
+  it('le nom et l e-mail tronques sont marques comme troncature voulue (garde-fou des parcours)', () => {
+    renderTable('u-owner');
+    const name = screen.getByText('Patron');
+    expect(name).toHaveAttribute('data-troncature-voulue');
+    expect(screen.getByText('patron@resto.test')).toHaveAttribute('data-troncature-voulue');
   });
 });
 
