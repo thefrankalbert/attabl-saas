@@ -76,6 +76,15 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 2
 fi
 
+# Staging must never be the production database: same guard as scripts/staging/
+# (case, %XX encoding, missing host, service=, equality with .env.local).
+if [ "$TARGET" = "staging" ]; then
+  refuse() { echo "REFUSING: target 'staging' - $1" >&2; exit 3; }
+  # shellcheck source=scripts/staging/lib-garde.sh
+  source "$ROOT/scripts/staging/lib-garde.sh"
+  garde_anti_production "$DATABASE_URL" "$(extract_env "$ENV_FILE" NEXT_PUBLIC_SUPABASE_URL)"
+fi
+
 # Mask the host for the operator without printing credentials.
 HOST_MASK="$(printf '%s' "$DATABASE_URL" | sed -E 's#.*@([^:/]+).*#\1#')"
 if [ "$TARGET" = "local" ] && ! printf '%s' "$HOST_MASK" | grep -Eq '^(127\.0\.0\.1|localhost)$'; then
