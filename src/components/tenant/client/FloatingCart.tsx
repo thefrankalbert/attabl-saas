@@ -24,6 +24,9 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
   if (pathname?.endsWith('/welcome')) return null;
   // Confirmation et suivi: le panier flottant chevaucherait "Retour a l'accueil".
   if (pathname?.includes('/order-confirmed') || pathname?.includes('/orders/')) return null;
+  // Reglages: liste de lignes, le panier flottant les recouvrait (comme sur
+  // l'onglet compte des apps de commande, il n'y apparait pas).
+  if (pathname?.endsWith('/settings')) return null;
 
   const thumbItems = items.filter((i) => i.image_url).slice(0, 3);
 
