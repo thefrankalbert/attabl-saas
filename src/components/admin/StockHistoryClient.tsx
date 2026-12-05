@@ -40,9 +40,8 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
 
   const [staffReportOpen, setStaffReportOpen] = useState(false);
 
-  const movementFilters = useMemo<{ value: MovementType | 'all'; label: string }[]>(
+  const movementFilters = useMemo<{ value: MovementType; label: string }[]>(
     () => [
-      { value: 'all', label: t('filterAll') },
       { value: 'order_destock', label: t('filterOrders') },
       { value: 'order_restock', label: t('filterRestock') },
       { value: 'manual_add', label: t('filterAdditions') },
@@ -56,9 +55,10 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
   );
 
   const [searchQuery, setSearchQuery] = useSessionState('stockHistory:searchQuery', '');
-  const [filterType, setFilterType] = useSessionState<MovementType | 'all'>(
-    'stockHistory:filterType',
-    'all',
+  // Types combinables; liste vide = tous les mouvements.
+  const [filterTypes, setFilterTypes] = useSessionState<MovementType[]>(
+    'stockHistory:filterTypes',
+    [],
   );
 
   const {
@@ -74,14 +74,14 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
   const filtered = useMemo(
     () =>
       movements.filter((m) => {
-        const matchesType = filterType === 'all' || m.movement_type === filterType;
+        const matchesType = filterTypes.length === 0 || filterTypes.includes(m.movement_type);
         const matchesSearch =
           !searchQuery ||
           m.ingredient?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
           m.notes?.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesType && matchesSearch;
       }),
-    [movements, filterType, searchQuery],
+    [movements, filterTypes, searchQuery],
   );
 
   const stats = useMemo(() => {
@@ -142,6 +142,7 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
                   />
                   <Input
                     placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -149,9 +150,10 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
                 </div>
                 <StockHistoryFilters
                   filters={movementFilters}
-                  filterType={filterType}
-                  onSelect={setFilterType}
+                  filterTypes={filterTypes}
+                  onChange={setFilterTypes}
                   ariaLabel={t('filterByType')}
+                  clearLabel={t('clearFilters')}
                 />
                 <Button
                   variant="outline"
@@ -193,7 +195,7 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
             ) : (
               <StockHistoryNoResults
                 onClear={() => {
-                  setFilterType('all');
+                  setFilterTypes([]);
                   setSearchQuery('');
                 }}
               />

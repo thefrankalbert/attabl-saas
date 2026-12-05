@@ -8,7 +8,7 @@ import {
   Download01Icon,
   Loading03Icon,
   ShoppingBag01Icon,
-  Xls01Icon,
+  Csv01Icon,
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -98,10 +98,10 @@ export function ReportsSummaryHeader({
                     icon={Loading03Icon}
                     size={16}
                     strokeWidth={1.5}
-                    className="animate-spin"
+                    className="animate-spin motion-reduce:animate-none"
                   />
                 ) : (
-                  <HugeiconsIcon icon={Xls01Icon} size={16} strokeWidth={1.5} />
+                  <HugeiconsIcon icon={Csv01Icon} size={16} strokeWidth={1.5} />
                 )}
                 CSV
               </Button>
@@ -117,7 +117,7 @@ export function ReportsSummaryHeader({
                     icon={Loading03Icon}
                     size={16}
                     strokeWidth={1.5}
-                    className="animate-spin"
+                    className="animate-spin motion-reduce:animate-none"
                   />
                 ) : (
                   <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
@@ -131,7 +131,7 @@ export function ReportsSummaryHeader({
 
       {/* -- KPI Cards -- */}
       {withMoney && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div data-testid="report-kpis" className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {kpis.map(({ key, Icon, label, value, trend, note }) => (
             <ReportKpiCard
               key={key}

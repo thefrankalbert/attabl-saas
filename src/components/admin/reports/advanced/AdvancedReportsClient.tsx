@@ -16,6 +16,7 @@ import { SalesHeatmapCard } from './SalesHeatmapCard';
 import { PaymentMethodsCard } from './PaymentMethodsCard';
 import { DishMarginsCard } from './DishMarginsCard';
 import { StockLossesCard } from './StockLossesCard';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface AdvancedReportsClientProps {
   tenantId: string;
@@ -73,8 +74,8 @@ export default function AdvancedReportsClient({
             />
           ) : isLoading || !mounted || !data ? (
             <div className="space-y-4" aria-busy="true">
-              <div className="h-72 animate-pulse rounded-xl bg-app-elevated" />
-              <div className="h-72 animate-pulse rounded-xl bg-app-elevated" />
+              <Skeleton className="h-72 rounded-xl" />
+              <Skeleton className="h-72 rounded-xl" />
             </div>
           ) : (
             <>

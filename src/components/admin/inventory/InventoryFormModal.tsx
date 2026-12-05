@@ -102,7 +102,7 @@ export default function InventoryFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'add' ? t('addIngredient') : t('editIngredient')}
-      size="lg"
+      size="md"
     >
       <div className="space-y-4">
         <div>

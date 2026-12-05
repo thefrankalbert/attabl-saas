@@ -49,7 +49,7 @@ export default function InventoryLossModal({
   const tl = useTranslations('losses');
   const tc = useTranslations('common');
   return (
-    <AdminModal isOpen={isOpen} onClose={onClose} title={t('declareLoss')} size="lg">
+    <AdminModal isOpen={isOpen} onClose={onClose} title={t('declareLoss')} size="sm">
       {selectedIngredient && (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">

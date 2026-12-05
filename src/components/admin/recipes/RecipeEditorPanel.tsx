@@ -3,7 +3,12 @@
 import type { RefObject } from 'react';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { BookOpenCheckIcon, PlusSignIcon, Tick02Icon } from '@hugeicons/core-free-icons';
+import {
+  BookOpenCheckIcon,
+  Package01Icon,
+  PlusSignIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -87,12 +92,16 @@ export default function RecipeEditorPanel({
 
               {canEdit &&
                 (ingredients.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-app-border p-4 text-center">
-                    <p className="text-sm text-app-text-secondary">{t('addProductsFirst')}</p>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link href={inventoryHref}>{t('goToInventory')}</Link>
-                    </Button>
-                  </div>
+                  <AdminEmptyState
+                    compact
+                    icon={Package01Icon}
+                    title={t('addProductsFirst')}
+                    action={
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={inventoryHref}>{t('goToInventory')}</Link>
+                      </Button>
+                    }
+                  />
                 ) : (
                   <Button variant="outline" size="sm" onClick={onAddLine} className="w-full">
                     <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />

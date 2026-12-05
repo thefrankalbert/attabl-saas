@@ -15,6 +15,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { LOT3_ACTIONS, type AuditLogEntry } from './types';
+import { useEntityLabel } from './useEntityLabel';
 
 /** Les seules actions ou "Valide par" a un sens (ecrites par la base). */
 const VALIDATED_BY_ACTIONS: ReadonlySet<string> = new Set([
@@ -70,14 +71,7 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
     }
   };
 
-  const entityLabel = (type: string) => {
-    const key = `entity_${type}` as Parameters<typeof t>[0];
-    try {
-      return t(key);
-    } catch {
-      return type;
-    }
-  };
+  const entityLabel = useEntityLabel();
 
   const renderChanges = (entry: AuditLogEntry) => {
     // Lot 3 : un geste valide par un responsable porte les DEUX noms (B.6).
@@ -112,11 +106,11 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
           {changedKeys.slice(0, 2).map((k) => (
             <span key={k}>
               {k}:{' '}
-              <span className="line-through text-[var(--destructive)]">
+              <span className="line-through text-status-error">
                 {String(entry.old_data![k] ?? ' - ')}
               </span>
               {' → '}
-              <span className="text-[var(--success)]">{String(entry.new_data![k] ?? ' - ')}</span>
+              <span className="text-status-success">{String(entry.new_data![k] ?? ' - ')}</span>
               {', '}
             </span>
           ))}

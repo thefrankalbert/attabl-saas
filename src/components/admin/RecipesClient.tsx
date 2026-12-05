@@ -37,7 +37,7 @@ interface RecipesClientProps {
 
 export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterRecipe, setFilterRecipe] = useState<RecipeFilter>('all');
+  const [filterRecipe, setFilterRecipe] = useState<RecipeFilter[]>([]);
   const [showImportModal, setShowImportModal] = useState(false);
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
@@ -256,8 +256,11 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const filteredItems = menuItems.filter((item) => {
     if (searchQuery && !item.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    if (filterRecipe === 'with' && !itemsWithRecipes.has(item.id)) return false;
-    if (filterRecipe === 'without' && itemsWithRecipes.has(item.id)) return false;
+    if (
+      filterRecipe.length > 0 &&
+      !filterRecipe.includes(itemsWithRecipes.has(item.id) ? 'with' : 'without')
+    )
+      return false;
     return true;
   });
 
@@ -277,11 +280,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
           onFilterChange={setFilterRecipe}
           canEdit={canEdit}
           onImportClick={() => setShowImportModal(true)}
-          counts={{
-            all: menuItems.length,
-            with: withCount,
-            without: menuItems.length - withCount,
-          }}
+          counts={{ with: withCount, without: menuItems.length - withCount }}
         />
       </div>
 

@@ -22,6 +22,7 @@ import {
   type ComparisonRow,
 } from '@/hooks/queries/useAdvancedReports';
 import type { CurrencyFormatter } from '../reports.types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface PeriodComparisonCardProps {
   tenantId: string;
@@ -63,7 +64,7 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
               className={cn(
-                'border-app-border text-[13px]',
+                'min-h-[44px] border-app-border text-[13px] sm:min-h-0',
                 mode === m && 'bg-app-elevated text-app-text',
               )}
             >
@@ -76,7 +77,7 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
       {error ? (
         <p className="text-sm text-status-error">{t('loadError')}</p>
       ) : isLoading || !current || !previous ? (
-        <div className="h-40 animate-pulse rounded-lg bg-app-elevated" />
+        <Skeleton className="h-40 rounded-lg" />
       ) : (
         <>
           {/* Moins de 640 px: une ligne par indicateur, sans tableau a 5 colonnes. */}

@@ -1,42 +1,29 @@
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { FilterChips } from '@/components/admin/shared/FilterChips';
 import type { MovementType } from '@/types/inventory.types';
 
 interface StockHistoryFiltersProps {
-  filters: { value: MovementType | 'all'; label: string }[];
-  filterType: MovementType | 'all';
-  onSelect: (value: MovementType | 'all') => void;
+  filters: { value: MovementType; label: string }[];
+  filterTypes: MovementType[];
+  onChange: (value: MovementType[]) => void;
   ariaLabel: string;
+  clearLabel: string;
 }
 
-/** Puces de type de mouvement (une seule active). Pas de compteur: la liste est chargee par pages. */
+/** Puces de type de mouvement combinables. Pas de compteur: la liste est chargee par pages. */
 export default function StockHistoryFilters({
   filters,
-  filterType,
-  onSelect,
+  filterTypes,
+  onChange,
   ariaLabel,
+  clearLabel,
 }: StockHistoryFiltersProps) {
   return (
-    <div className="min-w-0 overflow-x-auto scrollbar-hide">
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        value={filterType}
-        // Radix renvoie '' quand on reclique la puce active: retour a "Tous".
-        onValueChange={(next) => onSelect((next || 'all') as MovementType | 'all')}
-        aria-label={ariaLabel}
-        className="w-max"
-      >
-        {filters.map((f) => (
-          <ToggleGroupItem
-            key={f.value}
-            value={f.value}
-            className="flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
-          >
-            {f.label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
+    <FilterChips
+      options={filters}
+      value={filterTypes}
+      onChange={onChange}
+      ariaLabel={ariaLabel}
+      clearLabel={clearLabel}
+    />
   );
 }

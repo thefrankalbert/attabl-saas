@@ -125,7 +125,7 @@ export default function VenueReportsClient({
           }
         />
         <PeriodPills period={period} setPeriod={setPeriod} />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {kpis.map(({ key, Icon, label, value }) => (
             <ReportKpiCard key={key} icon={Icon} label={label} value={value} />
           ))}
@@ -139,6 +139,11 @@ export default function VenueReportsClient({
               icon={Location01Icon}
               title={tv('noVenuesTitle')}
               description={tv('noVenues')}
+              action={
+                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-0">
+                  <Link href={spacesHref}>{tv('manageVenues')}</Link>
+                </Button>
+              }
             />
           ) : comparableRows(rows) < 2 ? (
             // Une seule ligne a comparer: un tableau d'une ligne a 100 % ne
@@ -148,7 +153,7 @@ export default function VenueReportsClient({
               title={tv('singleVenueTitle')}
               description={tv('singleVenue')}
               action={
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-0">
                   <Link href={spacesHref}>{tv('manageVenues')}</Link>
                 </Button>
               }
@@ -166,7 +171,7 @@ export default function VenueReportsClient({
           {selectedRow && (
             <SectionCard icon={Store01Icon} title={tv('topTitle', { venue: labelOf(selectedRow) })}>
               {selectedTop.length === 0 ? (
-                <p className="text-sm text-app-text-muted">{tv('noSales')}</p>
+                <AdminEmptyState compact icon={ShoppingBag01Icon} title={tv('noSales')} />
               ) : (
                 <ol className="space-y-2">
                   {selectedTop.map((item, index) => (

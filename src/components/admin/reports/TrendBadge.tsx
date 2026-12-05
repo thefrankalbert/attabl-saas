@@ -13,7 +13,7 @@ export function TrendBadge({ value }: { value: number }) {
     <span
       className={cn(
         'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium tabular-nums',
-        isUp ? 'text-[var(--success)]' : 'text-[var(--destructive)]',
+        isUp ? 'text-status-success' : 'text-status-error',
       )}
     >
       {isUp ? (

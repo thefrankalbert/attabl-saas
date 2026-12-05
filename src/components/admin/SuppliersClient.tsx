@@ -16,10 +16,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSuppliers } from '@/hooks/queries';
 import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { FilterChips } from '@/components/admin/shared/FilterChips';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import AdminModal from '@/components/admin/AdminModal';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -33,15 +32,18 @@ import { useSupplierColumns } from './suppliers/useSupplierColumns';
 import SupplierCard from './suppliers/SupplierCard';
 import SupplierFormModal from './suppliers/SupplierFormModal';
 
+type SupplierStatus = 'active' | 'inactive';
+
 interface SuppliersClientProps {
   tenantId: string;
 }
 
 export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
   const [searchQuery, setSearchQuery] = useSessionState('suppliers:searchQuery', '');
-  const [filterActive, setFilterActive] = useSessionState<'all' | 'active' | 'inactive'>(
-    'suppliers:filterActive',
-    'all',
+  // Statuts combinables; vide ou les deux = tous les fournisseurs.
+  const [filterStatus, setFilterStatus] = useSessionState<SupplierStatus[]>(
+    'suppliers:filterStatus',
+    [],
   );
 
   const [showImportModal, setShowImportModal] = useState(false);
@@ -80,8 +82,8 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
   const { openAdd, openEdit } = form;
 
   const filtered = suppliers.filter((s) => {
-    if (filterActive === 'active' && !s.is_active) return false;
-    if (filterActive === 'inactive' && s.is_active) return false;
+    if (filterStatus.length > 0 && !filterStatus.includes(s.is_active ? 'active' : 'inactive'))
+      return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
@@ -148,49 +150,27 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                   <Input
                     data-search-input
                     placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
                     className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
 
-                <div className="min-w-0 overflow-x-auto scrollbar-hide">
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={filterActive}
-                    // Radix renvoie '' quand on reclique la puce active: retour a "Tous".
-                    onValueChange={(next) =>
-                      setFilterActive((next || 'all') as 'all' | 'active' | 'inactive')
-                    }
-                    aria-label={t('filterByStatus')}
-                    className="w-max"
-                  >
-                    {(
-                      [
-                        { status: 'all', label: t('filterAll'), count: suppliers.length },
-                        { status: 'active', label: t('filterActive'), count: activeCount },
-                        {
-                          status: 'inactive',
-                          label: t('filterInactive'),
-                          count: suppliers.length - activeCount,
-                        },
-                      ] as const
-                    ).map(({ status, label, count }) => (
-                      <ToggleGroupItem
-                        key={status}
-                        value={status}
-                        className="flex-none gap-1.5 border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
-                      >
-                        {label}
-                        <Badge variant="secondary" className="px-1.5 py-0 text-[11px] tabular-nums">
-                          {count}
-                        </Badge>
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
+                <FilterChips
+                  options={[
+                    { value: 'active', label: t('filterActive'), count: activeCount },
+                    {
+                      value: 'inactive',
+                      label: t('filterInactive'),
+                      count: suppliers.length - activeCount,
+                    },
+                  ]}
+                  value={filterStatus}
+                  onChange={setFilterStatus}
+                  ariaLabel={t('filterByStatus')}
+                  clearLabel={t('clearFilters')}
+                />
 
                 <div className="ml-auto flex items-center gap-2">
                   <Button asChild variant="outline" size="sm" className="shrink-0">
@@ -269,7 +249,7 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                         size="sm"
                         onClick={() => {
                           setSearchQuery('');
-                          setFilterActive('all');
+                          setFilterStatus([]);
                         }}
                       >
                         {t('clearFilters')}

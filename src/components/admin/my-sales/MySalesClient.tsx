@@ -15,6 +15,7 @@ import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/met
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 import type { Period } from '@/components/admin/reports/reports.types';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface MySalesClientProps {
   tenantId: string;
@@ -60,8 +61,8 @@ export default function MySalesClient({
           />
         ) : isLoading || !mounted || !data ? (
           <div className="space-y-4" aria-busy="true">
-            <div className="h-24 animate-pulse rounded-xl bg-app-elevated" />
-            <div className="h-48 animate-pulse rounded-xl bg-app-elevated" />
+            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-48 rounded-xl" />
           </div>
         ) : (
           <div className="space-y-4">

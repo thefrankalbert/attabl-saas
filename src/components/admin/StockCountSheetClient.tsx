@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowLeft02Icon, Calendar03Icon } from '@hugeicons/core-free-icons';
@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import { progressPercent } from '@/lib/inventory/progress';
@@ -72,6 +73,7 @@ function StatusBadge({ status }: { status: StockCountStatus }) {
 }
 
 export default function StockCountSheetClient({ tenantId, countId }: StockCountSheetClientProps) {
+  const locale = useLocale();
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -207,10 +209,10 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
   if (isLoading) {
     return (
       <div className="flex flex-col flex-1 min-h-0 p-4 sm:p-6 gap-4">
-        <div className="animate-pulse h-8 w-48 rounded bg-app-elevated" />
+        <Skeleton className="h-8 w-48" />
         <div className="flex-1 space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="animate-pulse h-12 rounded bg-app-elevated" />
+            <Skeleton key={i} className="h-12" />
           ))}
         </div>
       </div>
@@ -248,7 +250,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
             <StatusBadge status={count.status} />
             <Badge variant="outline" className="gap-1.5 font-normal text-app-text-muted">
               <HugeiconsIcon icon={Calendar03Icon} size={14} strokeWidth={1.5} />
-              {new Date(count.created_at).toLocaleDateString('fr-FR')}
+              {new Date(count.created_at).toLocaleDateString(locale)}
             </Badge>
           </div>
           {percent !== null && (

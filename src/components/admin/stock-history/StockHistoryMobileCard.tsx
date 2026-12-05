@@ -8,6 +8,7 @@ import {
   UserGroupIcon,
 } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 import type { StockMovement } from '@/types/inventory.types';
 import { MOVEMENT_STYLES } from './movement-styles';
 
@@ -35,14 +36,7 @@ export default function StockHistoryMobileCard({
       {/* Top: ingredient + quantity */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className={cn(
-              'w-8 h-8 rounded-lg flex items-center justify-center shrink-0',
-              style?.bg,
-            )}
-          >
-            <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} className={style?.text} />
-          </div>
+          <IconTile icon={icon} size="sm" className={style?.text} />
           <div className="min-w-0">
             <p className="font-semibold text-sm text-app-text truncate">
               {movement.ingredient?.name || '-'}

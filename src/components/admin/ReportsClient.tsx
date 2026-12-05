@@ -18,10 +18,11 @@ import { useReportExports } from '@/components/admin/reports/useReportExports';
 import { ReportsSummaryHeader } from '@/components/admin/reports/ReportsSummaryHeader';
 import { TopProductsCard } from '@/components/admin/reports/TopProductsCard';
 import { ProductRankingTable } from '@/components/admin/reports/ProductRankingTable';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // recharts-backed cards - lazy-load so recharts stays out of the reports route bundle.
 const CHART_CARD_FALLBACK = (
-  <div className="h-[320px] w-full animate-pulse rounded-xl border border-[var(--border)] bg-[var(--card)]" />
+  <Skeleton className="h-[320px] w-full rounded-xl border border-app-border" />
 );
 const RevenueChartCard = dynamic(
   () => import('@/components/admin/reports/RevenueChartCard').then((m) => m.RevenueChartCard),

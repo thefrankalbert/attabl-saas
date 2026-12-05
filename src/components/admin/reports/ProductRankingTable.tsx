@@ -44,7 +44,9 @@ export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps)
               <TableCell className={cn(CELL_CLS, 'tabular-nums text-app-text-muted')}>
                 {index + 1}
               </TableCell>
-              <TableCell className={cn(CELL_CLS, 'font-medium text-app-text')}>
+              <TableCell
+                className={cn(CELL_CLS, 'whitespace-normal break-words font-medium text-app-text')}
+              >
                 {item.name}
               </TableCell>
               <TableCell

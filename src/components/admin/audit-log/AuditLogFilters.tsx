@@ -14,7 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { FILTER_CHIP_CLS } from '@/components/admin/shared/FilterChips';
 import { ACTIONS, ENTITY_TYPES } from './types';
+import { useEntityLabel } from './useEntityLabel';
 
 interface AuditLogFiltersProps {
   filterAction: string;
@@ -40,14 +42,7 @@ export default function AuditLogFilters({
   const t = useTranslations('auditLog');
   const tc = useTranslations('common');
 
-  const entityLabel = (type: string) => {
-    const key = `entity_${type}` as Parameters<typeof t>[0];
-    try {
-      return t(key);
-    } catch {
-      return type;
-    }
-  };
+  const entityLabel = useEntityLabel();
 
   const actionLabels: Record<(typeof ACTIONS)[number], string> = {
     create: t('actionCreate'),
@@ -56,8 +51,8 @@ export default function AuditLogFilters({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <div className="relative w-full md:w-auto md:min-w-48 md:max-w-xs shrink-0">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-40 flex-1 md:w-64 md:flex-none">
         <HugeiconsIcon
           icon={Search01Icon}
           size={16}
@@ -76,7 +71,8 @@ export default function AuditLogFilters({
         />
       </div>
 
-      <div className="min-w-0 overflow-x-auto scrollbar-hide">
+      <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto scrollbar-hide">
+        <span className="shrink-0 text-xs text-app-text-muted">{t('filterAction')}</span>
         <ToggleGroup
           type="single"
           variant="outline"
@@ -91,11 +87,7 @@ export default function AuditLogFilters({
           className="w-max"
         >
           {['__all__', ...ACTIONS].map((a) => (
-            <ToggleGroupItem
-              key={a}
-              value={a}
-              className="flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
-            >
+            <ToggleGroupItem key={a} value={a} className={FILTER_CHIP_CLS}>
               {a === '__all__' ? tc('all') : actionLabels[a as (typeof ACTIONS)[number]]}
             </ToggleGroupItem>
           ))}
@@ -109,7 +101,8 @@ export default function AuditLogFilters({
           setPage(0);
         }}
       >
-        <SelectTrigger aria-label={t('filterEntity')} className="w-full sm:w-48">
+        <SelectTrigger aria-label={t('filterEntity')} className="w-auto min-w-28 sm:w-48">
+          <span className="text-app-text-muted">{t('filterEntity')}</span>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

@@ -23,9 +23,7 @@ import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
-import InventoryFilters, {
-  type InventoryFilterStatus,
-} from '@/components/admin/inventory/InventoryFilters';
+import InventoryFilters from '@/components/admin/inventory/InventoryFilters';
 import InventoryMobileCard from '@/components/admin/inventory/InventoryMobileCard';
 import InventoryFormModal from '@/components/admin/inventory/InventoryFormModal';
 import InventoryAdjustModal from '@/components/admin/inventory/InventoryAdjustModal';
@@ -33,7 +31,7 @@ import InventoryLossModal from '@/components/admin/inventory/InventoryLossModal'
 import { useInventoryColumns } from '@/components/admin/inventory/use-inventory-columns';
 import { useInventoryActions } from '@/components/admin/inventory/use-inventory-actions';
 import { useSound } from '@/contexts/SoundContext';
-import { countStockLevels, getStockLevel } from '@/lib/inventory/stock-level';
+import { countStockLevels, getStockLevel, type StockLevel } from '@/lib/inventory/stock-level';
 
 interface InventoryClientProps {
   tenantId: string;
@@ -43,9 +41,10 @@ interface InventoryClientProps {
 
 export default function InventoryClient({ tenantId, currency, tenantSlug }: InventoryClientProps) {
   const [searchQuery, setSearchQuery] = useSessionState('inventory:searchQuery', '');
-  const [filterStatus, setFilterStatus] = useSessionState<InventoryFilterStatus>(
-    'inventory:filterStatus',
-    'all',
+  // Niveaux combinables; liste vide = tous les produits.
+  const [filterLevels, setFilterLevels] = useSessionState<StockLevel[]>(
+    'inventory:filterLevels',
+    [],
   );
 
   const { toast } = useToast();
@@ -160,7 +159,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
     if (searchQuery && !ing.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     // Meme regle que le badge et les compteurs (getStockLevel): "Stock bas"
     // n'inclut pas les ruptures.
-    if (filterStatus !== 'all' && getStockLevel(ing) !== filterStatus) return false;
+    if (filterLevels.length > 0 && !filterLevels.includes(getStockLevel(ing))) return false;
     return true;
   });
 
@@ -173,7 +172,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
 
   // Aucun produit et aucune recherche ni filtre en cours: ce n'est pas une
   // recherche sans resultat, on invite a creer le premier produit.
-  const isEmptyInventory = ingredients.length === 0 && !searchQuery && filterStatus === 'all';
+  const isEmptyInventory = ingredients.length === 0 && !searchQuery && filterLevels.length === 0;
 
   return (
     <RoleGuard permission="inventory.view">
@@ -194,6 +193,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
                   <Input
                     data-search-input
                     placeholder={t('searchProduct')}
+                    aria-label={t('searchProduct')}
                     className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -201,12 +201,11 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
                 </div>
 
                 <InventoryFilters
-                  filterStatus={filterStatus}
-                  setFilterStatus={setFilterStatus}
+                  levels={filterLevels}
+                  setLevels={setFilterLevels}
                   lowCount={levelCounts.low}
                   outCount={levelCounts.out}
                   okCount={levelCounts.ok}
-                  totalCount={ingredients.length}
                 />
 
                 <div className="ml-auto flex items-center gap-2">
@@ -277,7 +276,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
                         size="sm"
                         onClick={() => {
                           setSearchQuery('');
-                          setFilterStatus('all');
+                          setFilterLevels([]);
                         }}
                       >
                         {t('clearFilters')}
@@ -299,6 +298,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
                         onAdjust={openAdjust}
                         onEdit={openEdit}
                         onLoss={openLoss}
+                        canEdit={canEdit}
                       />
                     ),
                   }}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, PlusSignIcon, Task01Icon } from '@hugeicons/core-free-icons';
@@ -46,6 +46,7 @@ function StatusBadge({ status }: { status: StockCountStatus }) {
 export default function StockCountClient({ tenantId }: StockCountClientProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -81,7 +82,7 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
       header: ({ column }) => <SortableHeader column={column}>{t('countColDate')}</SortableHeader>,
       cell: ({ row }) => (
         <span className="text-sm text-app-text-muted">
-          {new Date(row.original.created_at).toLocaleDateString('fr-FR', {
+          {new Date(row.original.created_at).toLocaleDateString(locale, {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
@@ -134,7 +135,11 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
           title={t('physicalCount')}
           actions={
             canEdit ? (
-              <Button size="sm" onClick={() => setIsNewCountOpen(true)}>
+              <Button
+                size="sm"
+                className="min-h-[44px] sm:min-h-0"
+                onClick={() => setIsNewCountOpen(true)}
+              >
                 <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
                 {t('newCount')}
               </Button>
@@ -163,7 +168,12 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
             description={t('countsEmptyBody')}
             action={
               canEdit ? (
-                <Button variant="outline" size="sm" onClick={() => setIsNewCountOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-[44px] sm:min-h-0"
+                  onClick={() => setIsNewCountOpen(true)}
+                >
                   <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
                   {t('newCount')}
                 </Button>

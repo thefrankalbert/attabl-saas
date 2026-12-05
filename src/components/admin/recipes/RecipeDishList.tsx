@@ -37,7 +37,7 @@ export default function RecipeDishList({
           <p className="text-xs text-app-text-secondary tabular-nums">
             {t('recipesCoverage', { done: coverage.done, total: coverage.total, percent })}
           </p>
-          <Progress value={percent} className="h-1.5" />
+          <Progress value={percent} aria-label={t('recipesCoverageAria')} className="h-1.5" />
         </div>
       )}
       <div className="max-h-[420px] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto divide-y divide-app-border">

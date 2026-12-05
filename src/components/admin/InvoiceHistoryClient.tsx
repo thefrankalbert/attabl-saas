@@ -207,8 +207,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                           variant={statusVariant(inv.status)}
                           className={cn(
                             'text-[10px]',
-                            inv.status === 'paid' &&
-                              'border border-[var(--border)] text-[var(--success)]',
+                            inv.status === 'paid' && 'border border-app-border text-status-success',
                           )}
                         >
                           {statusLabel(inv.status)}
@@ -256,8 +255,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                       variant={statusVariant(inv.status)}
                       className={cn(
                         'text-[10px]',
-                        inv.status === 'paid' &&
-                          'border border-[var(--border)] text-[var(--success)]',
+                        inv.status === 'paid' && 'border border-app-border text-status-success',
                       )}
                     >
                       {statusLabel(inv.status)}

@@ -13,6 +13,7 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 
 // --- Types ----------------------------------------------
 
@@ -183,14 +184,7 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
           className="hidden"
           onChange={(e) => handleFileSelect(e.target.files?.[0])}
         />
-        <div className="w-12 h-12 bg-app-card rounded-xl border border-app-border flex items-center justify-center">
-          <HugeiconsIcon
-            icon={Upload01Icon}
-            size={20}
-            strokeWidth={1.5}
-            className="text-app-text-muted"
-          />
-        </div>
+        <IconTile icon={Upload01Icon} />
         {importFile ? (
           <div className="text-center">
             <p className="text-sm font-semibold text-app-text">{importFile.name}</p>
@@ -323,7 +317,7 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
               icon={Loading03Icon}
               size={16}
               strokeWidth={1.5}
-              className="animate-spin"
+              className="animate-spin motion-reduce:animate-none"
             />
           )}
           {importing ? t('importing') : importFile ? t('importExcel') : t('chooseFile')}

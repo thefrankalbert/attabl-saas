@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Calendar03Icon } from '@hugeicons/core-free-icons';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import {
   Table,
   TableBody,
@@ -44,7 +45,7 @@ export function SalesHeatmapCard({ cells, fmt }: SalesHeatmapCardProps) {
   return (
     <SectionCard icon={Calendar03Icon} title={t('heatmapTitle')} contentClassName="space-y-3">
       {cells.length === 0 ? (
-        <p className="text-sm text-app-text-muted">{t('noSales')}</p>
+        <AdminEmptyState compact icon={Calendar03Icon} title={t('noSales')} />
       ) : (
         <>
           <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2">

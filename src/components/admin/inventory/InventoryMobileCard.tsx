@@ -18,6 +18,8 @@ interface InventoryMobileCardProps {
   onAdjust: (ing: Ingredient) => void;
   onEdit: (ing: Ingredient) => void;
   onLoss: (ing: Ingredient) => void;
+  /** `inventory.edit`: sans lui, Ajuster et Modifier sont masques (le serveur les refuserait). */
+  canEdit: boolean;
 }
 
 export default function InventoryMobileCard({
@@ -26,6 +28,7 @@ export default function InventoryMobileCard({
   onAdjust,
   onEdit,
   onLoss,
+  canEdit,
 }: InventoryMobileCardProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
@@ -60,14 +63,16 @@ export default function InventoryMobileCard({
 
       {/* Row 3: Actions */}
       <div className="flex justify-end gap-2 pt-2">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onAdjust(ing)}
-          className="text-xs min-h-[44px]"
-        >
-          +/-
-        </Button>
+        {canEdit && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onAdjust(ing)}
+            className="text-xs min-h-[44px]"
+          >
+            +/-
+          </Button>
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -78,14 +83,16 @@ export default function InventoryMobileCard({
           <HugeiconsIcon icon={TradeDownIcon} size={14} strokeWidth={1.5} />
           {t('declareLoss')}
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onEdit(ing)}
-          className="text-xs min-h-[44px]"
-        >
-          {tc('edit')}
-        </Button>
+        {canEdit && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onEdit(ing)}
+            className="text-xs min-h-[44px]"
+          >
+            {tc('edit')}
+          </Button>
+        )}
       </div>
     </div>
   );

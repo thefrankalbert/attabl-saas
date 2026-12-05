@@ -103,7 +103,7 @@ export default function InventoryAdjustModal({
       isOpen={isOpen}
       onClose={onClose}
       title={canReceiveInPurchaseUnit ? t('receiveStock') : t('adjustStock')}
-      size="lg"
+      size="sm"
     >
       {selectedIngredient && (
         <>
