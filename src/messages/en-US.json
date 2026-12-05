@@ -542,8 +542,8 @@
       },
       "priceNote": "Price per month, in FCFA. The total is charged once, based on the chosen period.",
       "billedMonthly": "billed monthly",
-      "billedTotal": "{total} FCFA total",
-      "perDay": "about ~{amount} FCFA per day",
+      "billedYearly": "billed yearly",
+      "perDay": "It only costs {amount} FCFA per day",
       "essai": {
         "title": "For 14 days, you test everything.",
         "body": "Every feature is open, no credit card. You judge on your own service.",
@@ -555,12 +555,11 @@
         "t2": "Your data stays yours",
         "t3": "Email support on all plans"
       },
-      "cost3y": {
-        "title": "Over three years, Attabl Pro (yearly) costs about 2.4M FCFA.",
+      "costPerDay": {
+        "title": "Attabl Pro (yearly) only costs {perDay} FCFA per day.",
         "body": "Built here, billed in CFA francs. No imported license, no exchange rate inflating the bill.",
         "attablLabel": "Attabl Pro - yearly",
-        "attablPrice": "~ 2.4M",
-        "attablSub": "FCFA over 3 years, all in.",
+        "attablSub": "FCFA per day, all in.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
@@ -570,7 +569,7 @@
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "Attabl price: 804,000 FCFA per year on the yearly Pro plan, or 2,412,000 FCFA over 3 years. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "Attabl price: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
@@ -892,15 +891,7 @@
     },
     "home": {
       "hero": {
-        "title": "Your {type},\nunder control.",
-        "types": {
-          "restaurant": "restaurant",
-          "bistro": "bistro",
-          "hotel": "hotel",
-          "bar": "bar",
-          "cafe": "café",
-          "fastfood": "fast food"
-        },
+        "title": "Your restaurant,\nunder control.",
         "subtitle": "Register, orders, kitchen and stock in one app. Even when the internet drops.",
         "ctaPrimary": "Start free trial",
         "ctaWhatsapp": "Contact sales",
@@ -1101,7 +1092,15 @@
         }
       },
       "finalCta": {
-        "title": "Your business deserves better than a notebook and a calculator.",
+        "title": "Your {type} deserves better than a notebook and a calculator.",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hotel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast food"
+        },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
         "whatsapp": "Contact sales"

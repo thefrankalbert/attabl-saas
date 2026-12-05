@@ -542,8 +542,8 @@
       },
       "priceNote": "Prix par mois, en FCFA. Le montant total est prélevé en une fois selon la période choisie.",
       "billedMonthly": "facturé au mois",
-      "billedTotal": "{total} FCFA au total",
-      "perDay": "soit ~{amount} FCFA par jour",
+      "billedYearly": "facturé à l'année",
+      "perDay": "Ça ne coûte que {amount} FCFA par jour",
       "essai": {
         "title": "Pendant 14 jours, vous testez tout.",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
@@ -555,12 +555,11 @@
         "t2": "Vos données restent les vôtres",
         "t3": "Support e-mail sur toutes les offres"
       },
-      "cost3y": {
-        "title": "Sur trois ans, Attabl Pro annuel coûte environ 2,4 M FCFA.",
+      "costPerDay": {
+        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA par jour.",
         "body": "Fait ici, facturé en francs CFA. Pas de licence importée ni de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
-        "attablPrice": "~ 2,4 M",
-        "attablSub": "FCFA sur 3 ans, tout compris.",
+        "attablSub": "FCFA par jour, tout compris.",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -570,7 +569,7 @@
         "rivalP1": "Prix en devise étrangère",
         "rivalP2": "Support à l'étranger",
         "rivalP3": "Pensé pour un autre marché",
-        "disclaimer": "Prix Attabl : 804 000 FCFA par an en offre Pro annuelle, soit 2 412 000 FCFA sur 3 ans. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
+        "disclaimer": "Prix Attabl : offre Pro annuelle, soit {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
         "title": "Compris dans toutes les offres.",
@@ -892,15 +891,7 @@
     },
     "home": {
       "hero": {
-        "title": "Votre {type},\nsous contrôle.",
-        "types": {
-          "restaurant": "restaurant",
-          "bistro": "bistro",
-          "hotel": "hôtel",
-          "bar": "bar",
-          "cafe": "café",
-          "fastfood": "fast-food"
-        },
+        "title": "Votre restaurant,\nsous contrôle.",
         "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. Même quand internet coupe.",
         "ctaPrimary": "Essai gratuit",
         "ctaWhatsapp": "Nous contacter",
@@ -1101,7 +1092,15 @@
         }
       },
       "finalCta": {
-        "title": "Votre commerce mérite mieux qu'un carnet et une calculette.",
+        "title": "Votre {type} mérite mieux qu'un carnet et une calculette.",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hôtel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast-food"
+        },
         "subtitle": "Compte créé en 2 minutes. Votre menu en ligne aujourd'hui.",
         "ctaPrimary": "Essai gratuit",
         "whatsapp": "Nous contacter"

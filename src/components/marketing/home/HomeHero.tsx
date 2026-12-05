@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { AnimatedWords } from './AnimatedWords';
 import { HeroVideo } from './HeroVideo';
-import { RotatingWord } from './RotatingWord';
 import { WHATSAPP_LINK } from './whatsapp';
 
 // Photo du hero : premiere image de la video, au meme cadrage 16:9.
@@ -12,8 +11,7 @@ const HERO_POSTER = '/marketing/home/hero-service-169.webp';
 
 export async function HomeHero() {
   const t = await getTranslations('marketing.home.hero');
-  const titleLines = (t.raw('title') as string).split('\n');
-  const types = Object.values(t.raw('types') as Record<string, string>);
+  const titleLines = t('title').split('\n');
 
   return (
     <section
@@ -57,16 +55,7 @@ export async function HomeHero() {
               <Fragment key={line}>
                 {i > 0 && <br />}
                 {i > 0 && ' '}
-                {line.includes('{type}') ? (
-                  <>
-                    <AnimatedWords text={line.split('{type}')[0]} />{' '}
-                    <span data-mot className="home-mot">
-                      <RotatingWord words={types} suffix={line.split('{type}')[1]} />
-                    </span>
-                  </>
-                ) : (
-                  <AnimatedWords text={line} />
-                )}
+                <AnimatedWords text={line} />
               </Fragment>
             ))}
           </h1>

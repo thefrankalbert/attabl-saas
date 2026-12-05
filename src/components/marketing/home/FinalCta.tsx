@@ -2,10 +2,13 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { AnimatedWords } from './AnimatedWords';
 import { CtaTrail } from './CtaTrail';
+import { RotatingWord } from './RotatingWord';
 import { WHATSAPP_LINK } from './whatsapp';
 
 export async function FinalCta() {
   const t = await getTranslations('marketing.home.finalCta');
+  const [before, after] = (t.raw('title') as string).split('{type}');
+  const types = Object.values(t.raw('types') as Record<string, string>);
 
   return (
     <CtaTrail>
@@ -16,7 +19,13 @@ export async function FinalCta() {
             id="fin-titre"
             className="mx-auto max-w-[26ch] text-balance font-titre text-[40px] leading-[1.03] tracking-[-0.015em] sm:text-[60px]"
           >
-            <AnimatedWords text={t('title')} masked />
+            <AnimatedWords text={before} masked />{' '}
+            <span className="home-mot-masque">
+              <span data-mot className="home-mot">
+                <RotatingWord words={types} />
+              </span>
+            </span>{' '}
+            <AnimatedWords text={after} masked />
           </h2>
           <p className="mt-5 text-[17px] text-encre/70 dark:text-white/70">{t('subtitle')}</p>
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">

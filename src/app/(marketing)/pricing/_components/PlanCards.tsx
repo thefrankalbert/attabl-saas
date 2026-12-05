@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { PAGE_CONTAINER } from '@/components/marketing/page/MarketingPage';
-import { PLAN_AMOUNTS, PLAN_TOTALS, approxPricePerDay } from '@/lib/billing/pricing';
+import { PLAN_AMOUNTS, approxPricePerDay } from '@/lib/billing/pricing';
 import { cn } from '@/lib/utils';
 import type { BillingPeriod } from '../pricing-data';
 
@@ -39,7 +39,6 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
             {PLANS.map((plan) => {
               const paid = plan.key !== 'enterprise';
               const perMonth = paid ? PLAN_AMOUNTS[plan.key as PaidKey][effectivePeriod] : null;
-              const total = paid ? PLAN_TOTALS[plan.key as PaidKey][effectivePeriod] : null;
               const perDay = perMonth != null ? approxPricePerDay(perMonth) : null;
               const feats = Array.from({ length: plan.featCount }, (_, i) => `f${i + 1}`);
               const soft = plan.dark ? 'text-white/65' : 'text-encre/60 dark:text-white/60';
@@ -69,13 +68,11 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
                         <span className="font-titre text-[44px] leading-none">{fmt(perMonth)}</span>
                         <span className={cn('whitespace-nowrap text-sm', soft)}>{suffix}</span>
                       </div>
-                      <p className={cn('mt-2 text-xs', soft)}>
-                        {effectivePeriod === 'monthly'
-                          ? t('billedMonthly')
-                          : t('billedTotal', { total: fmt(total as number) })}
+                      <p className="mt-2 text-sm font-medium">
+                        {t('perDay', { amount: fmt(perDay as number) })}
                       </p>
                       <p className={cn('mt-0.5 text-xs', soft)}>
-                        {t('perDay', { amount: fmt(perDay as number) })}
+                        {effectivePeriod === 'monthly' ? t('billedMonthly') : t('billedYearly')}
                       </p>
                     </div>
                   ) : (

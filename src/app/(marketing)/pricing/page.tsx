@@ -6,7 +6,7 @@ import { PricingHero } from './_components/PricingHero';
 import { PlanCards } from './_components/PlanCards';
 import { TrialBand } from './_components/TrialBand';
 import { FeatureComparison } from './_components/FeatureComparison';
-import { CostOverThreeYears } from './_components/CostOverThreeYears';
+import { CostPerDay } from './_components/CostPerDay';
 import { IncludedEverywhere } from './_components/IncludedEverywhere';
 import { WhichPlan } from './_components/WhichPlan';
 import { FaqSection } from './_components/FaqSection';
@@ -20,7 +20,7 @@ export default function PricingPage() {
       <PlanCards effectivePeriod={period} />
       <TrialBand />
       <FeatureComparison />
-      <CostOverThreeYears />
+      <CostPerDay />
       <IncludedEverywhere />
       <WhichPlan />
       <FaqSection />
