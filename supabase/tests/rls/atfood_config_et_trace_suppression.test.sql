@@ -101,13 +101,13 @@ select is((select count(*)::int from public.account_deletion_log), 1,
 reset role;
 
 -- ------------------------------------------------- 3. delete_my_account ecrit la trace
-set local role authenticated;
+-- Appel par le proprietaire de la fonction : authenticated n'a plus le droit
+-- d'execution (K7.13, 20261205100000) ; le corps lit toujours auth.uid().
 set local request.jwt.claims = '{"sub":"f9111111-1111-4111-8111-111111111111","role":"authenticated"}';
 select is(public.delete_my_account(), 'sole_owner:Trace A',
   'refus: le seul proprietaire ne supprime pas son compte');
 set local request.jwt.claims = '{"sub":"f9222222-2222-4222-8222-222222222222","role":"authenticated"}';
 select is(public.delete_my_account(), 'deleted', 'l equipier supprime son compte');
-reset role;
 
 select is((select count(*)::int from public.account_deletion_log
             where user_id = 'f9111111-1111-4111-8111-111111111111' and channel = 'ios'),

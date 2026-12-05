@@ -106,3 +106,35 @@ export function decideMfaPage(input: {
   if (input.hasFactor) return input.level === 'aal2' ? 'continue' : 'challenge';
   return input.mustEnroll ? 'enroll' : 'continue';
 }
+
+/** Age maximal de la derniere authentification pour une operation sensible. */
+export const RECENT_SIGN_IN_SECONDS = 300;
+
+/**
+ * Vrai si la derniere authentification (mot de passe, Google, Apple ou code
+ * TOTP) de CE jeton date de moins de `maxAgeSeconds`. On lit les horodatages
+ * de `amr`, pas `iat` : un rafraichissement de session remet `iat` a neuf sans
+ * nouvelle preuve d'identite, alors que `amr` garde la date de la preuve.
+ * ECHEC FERME : revendications illisibles ou `amr` absent -> faux.
+ */
+export async function isRecentSignIn(
+  supabase: Pick<SupabaseClient, 'auth'>,
+  jwt: string,
+  maxAgeSeconds = RECENT_SIGN_IN_SECONDS,
+  nowSeconds = Date.now() / 1000,
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.auth.getClaims(jwt);
+    if (error || !data) return false;
+    const amr: unknown = data.claims.amr;
+    if (!Array.isArray(amr)) return false;
+    const latest = Math.max(
+      ...amr.map((e: { timestamp?: unknown }) =>
+        typeof e?.timestamp === 'number' ? e.timestamp : -Infinity,
+      ),
+    );
+    return nowSeconds - latest <= maxAgeSeconds;
+  } catch {
+    return false;
+  }
+}
