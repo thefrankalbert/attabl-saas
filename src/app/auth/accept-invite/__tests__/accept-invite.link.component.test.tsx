@@ -10,7 +10,15 @@ import fr from '@/messages/fr-FR.json';
  * Lot 4 : page d'acceptation d'un lien WhatsApp (conception A.2, A.3, H3).
  */
 const h = vi.hoisted(() => ({ search: '', signInWithOAuth: vi.fn() }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
+// Objet STABLE par valeur, comme dans Next : un nouvel objet a chaque rendu
+// relancerait l'effet de la page en boucle.
+const paramsCache = vi.hoisted(() => new Map<string, URLSearchParams>());
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => {
+    if (!paramsCache.has(h.search)) paramsCache.set(h.search, new URLSearchParams(h.search));
+    return paramsCache.get(h.search) as URLSearchParams;
+  },
+}));
 vi.mock('@/components/auth/AuthFrame', () => ({
   AuthFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -81,14 +89,13 @@ describe('page d invitation : lien WhatsApp', () => {
     ).toBeInTheDocument();
   });
 
-  it('lit encore ?token= pour les e-mails partis avant le lot 4', async () => {
+  it("ne lit plus ?token= : un ancien lien n'est pas valide", async () => {
     window.history.replaceState(null, '', '/auth/accept-invite');
     h.search = `token=${TOKEN}`;
     route(null);
     renderPage();
-    await screen.findByText('Bonjour Awa');
-    const [, init] = calls('/api/invitations/validate')[0];
-    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ token: TOKEN });
+    await waitFor(() => expect(calls('/api/invitations/validate')).toHaveLength(0));
+    expect(screen.queryByText('Bonjour Awa')).not.toBeInTheDocument();
   });
 
   it('sans session : Google ou e-mail ; Google pose d abord le cookie signe', async () => {
