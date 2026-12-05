@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import { usePathname } from 'next/navigation';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {

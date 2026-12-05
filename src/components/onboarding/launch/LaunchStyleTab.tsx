@@ -34,9 +34,7 @@ export function LaunchStyleTab({ data, updateData }: LaunchStyleTabProps) {
     <div className="space-y-6">
       {/* Templates */}
       <div>
-        <p className="mb-2 block text-xs font-medium text-app-text-secondary">
-          {t('styleTemplateLabel')}
-        </p>
+        <p className="mb-2 text-sm font-medium">{t('styleTemplateLabel')}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {TEMPLATES.map((tmpl) => {
             const isSelected = data.qrTemplate === tmpl.id;
@@ -49,8 +47,8 @@ export function LaunchStyleTab({ data, updateData }: LaunchStyleTabProps) {
                 onClick={() => updateData({ qrTemplate: tmpl.id })}
                 className={`flex h-auto flex-col overflow-hidden rounded-lg p-0 text-center transition-all duration-150 ${
                   isSelected
-                    ? 'bg-app-hover shadow-sm ring-1 ring-accent hover:bg-app-hover'
-                    : 'border border-app-border bg-app-elevated hover:bg-app-hover'
+                    ? 'bg-app-hover ring-2 ring-app-text hover:bg-app-hover'
+                    : 'border border-app-border hover:bg-app-hover'
                 }`}
               >
                 <div className="px-2 pt-3">
@@ -71,7 +69,7 @@ export function LaunchStyleTab({ data, updateData }: LaunchStyleTabProps) {
 
       {/* QR Color Styles */}
       <div>
-        <p className="mb-2 block text-xs font-medium text-app-text-secondary">{t('qrCodeTitle')}</p>
+        <p className="mb-2 text-sm font-medium">{t('qrColorLabel')}</p>
         <div className="flex gap-2.5">
           {QR_STYLES.map((style) => {
             const isActive = data.qrStyle === style.id;
@@ -84,10 +82,8 @@ export function LaunchStyleTab({ data, updateData }: LaunchStyleTabProps) {
                 aria-label={t(style.labelKey)}
                 aria-pressed={isActive}
                 onClick={() => updateData({ qrStyle: style.id })}
-                className={`flex h-12 w-12 items-center justify-center rounded-lg p-0 shadow-sm transition-all ${
-                  isActive
-                    ? 'ring-1 ring-accent'
-                    : 'border border-app-border hover:border-app-border-hover'
+                className={`flex size-12 items-center justify-center rounded-lg p-0 transition-all ${
+                  isActive ? 'ring-2 ring-app-text' : 'border border-app-border'
                 }`}
                 style={{ backgroundColor: style.bg }}
               >

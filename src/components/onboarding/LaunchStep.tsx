@@ -2,8 +2,18 @@
 
 import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Paintbrush, Type, Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  Download01Icon,
+  PaintBoardIcon,
+  PaintBrush01Icon,
+  Store01Icon,
+  MenuRestaurantIcon,
+  TableIcon,
+  TextFontIcon,
+  UserCheck01Icon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LaunchQR } from '@/components/qr/LaunchQR';
 import { onboardingDataToQRConfig } from '@/lib/qr/onboarding-qr-config';
 import { getSegmentFeatures } from '@/lib/segment-features';
@@ -15,6 +25,7 @@ import { LaunchMenuUrl } from './launch/LaunchMenuUrl';
 import { LaunchDashboardNote } from './launch/LaunchDashboardNote';
 import { LaunchStyleTab } from './launch/LaunchStyleTab';
 import { LaunchTextTab } from './launch/LaunchTextTab';
+import { Ico, StepTitle } from './onboarding-ui';
 
 interface LaunchStepProps {
   data: OnboardingData;
@@ -40,126 +51,102 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
     data.tableConfigMode !== 'skip' &&
     findZoneIssues(data.tableZones ?? []).length > 0;
   const completedItems = [
-    { label: t('checkAccountCreated'), done: true },
-    { label: t('checkIdentityConfigured'), done: !!data.establishmentType },
+    { label: t('checkAccountCreated'), done: true, icon: UserCheck01Icon },
+    { label: t('checkIdentityConfigured'), done: !!data.establishmentType, icon: Store01Icon },
     ...(features.showTables
       ? [
           {
             label: tablesBlocked ? t('checkTablesToFix') : t('checkTablesConfigured'),
             done: data.tableConfigMode !== 'skip' && !tablesBlocked,
             blocked: tablesBlocked,
+            icon: TableIcon,
           },
         ]
       : []),
-    { label: t('checkBrandingCustomized'), done: !!data.primaryColor },
-    { label: t('checkMenuInitialized'), done: data.menuOption !== 'skip' },
+    { label: t('checkBrandingCustomized'), done: !!data.primaryColor, icon: PaintBoardIcon },
+    {
+      label: t('checkMenuInitialized'),
+      done: data.menuOption !== 'skip',
+      icon: MenuRestaurantIcon,
+    },
   ];
 
   const accentColor = data.primaryColor || '#000';
 
-  const tabs: Array<{ id: LaunchTab; icon: typeof Paintbrush; label: string }> = [
-    { id: 'style', icon: Paintbrush, label: t('qrStyleTab') },
-    { id: 'text', icon: Type, label: t('qrTextTab') },
-    { id: 'export', icon: Download, label: t('qrExportTab') },
+  const tabs: Array<{ id: LaunchTab; icon: IconSvgElement; label: string }> = [
+    { id: 'style', icon: PaintBrush01Icon, label: t('qrStyleTab') },
+    { id: 'text', icon: TextFontIcon, label: t('qrTextTab') },
+    { id: 'export', icon: Download01Icon, label: t('qrExportTab') },
   ];
 
   const qrConfig = useMemo(() => onboardingDataToQRConfig(data), [data]);
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto" data-onboarding-scroll>
-        <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-          <div className="mx-auto w-full max-w-2xl">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="mb-1.5 text-xl font-semibold tracking-tight text-app-text">
-                {showSummary
-                  ? t(tablesBlocked ? 'launchTitleBlocked' : 'launchTitle')
-                  : t('qrCodeTitle')}
-              </h1>
-              <p className="text-sm text-app-text-secondary">
-                {t(tablesBlocked ? 'launchSubtitleBlocked' : 'launchSubtitle')}
-              </p>
-            </div>
+    <>
+      <StepTitle
+        title={
+          showSummary ? t(tablesBlocked ? 'launchTitleBlocked' : 'launchTitle') : t('qrStepTitle')
+        }
+        subtitle={
+          showSummary
+            ? t(tablesBlocked ? 'launchSubtitleBlocked' : 'launchSubtitle')
+            : t('qrStepSubtitle')
+        }
+      />
 
-            {/* Summary Card -- Full width */}
-            {showSummary && (
-              <LaunchSummaryCard
-                data={data}
-                accentColor={accentColor}
-                completedItems={completedItems}
-              />
-            )}
+      {/* Summary Card -- Full width */}
+      {showSummary && (
+        <LaunchSummaryCard data={data} accentColor={accentColor} completedItems={completedItems} />
+      )}
 
-            {/* Menu URL */}
-            {showSummary && <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />}
+      {/* Menu URL */}
+      {showSummary && <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />}
 
-            {/* LaunchQR export for summary variant */}
-            {showSummary && (
-              <div className="mb-6">
-                <LaunchQR
-                  config={qrConfig}
-                  url={menuUrl}
-                  tenantName={data.tenantName}
-                  logoUrl={data.logoUrl || undefined}
-                />
-              </div>
-            )}
-
-            {/* Dashboard handoff - names where the launch lands the user */}
-            {showSummary && <LaunchDashboardNote />}
-
-            {/* QR Customization */}
-            {showQr && (
-              <div>
-                <p className="mb-2 block text-xs font-medium text-app-text-secondary">QR Code</p>
-
-                {/* Tab Pills */}
-                <div className="mb-6 inline-flex gap-1 rounded-lg border border-app-border bg-app-elevated p-1 shadow-sm">
-                  {tabs.map((tab) => {
-                    const Icon = tab.icon;
-                    const isActive = activeTab === tab.id;
-                    return (
-                      <Button
-                        key={tab.id}
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`flex h-auto items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-all duration-150 ${
-                          isActive
-                            ? 'bg-app-hover text-app-text shadow-sm ring-1 ring-accent hover:bg-app-hover'
-                            : 'text-app-text-muted hover:bg-app-hover hover:text-app-text-secondary'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        {tab.label}
-                      </Button>
-                    );
-                  })}
-                </div>
-
-                {/* Style Tab */}
-                {activeTab === 'style' && <LaunchStyleTab data={data} updateData={updateData} />}
-
-                {/* Text Tab */}
-                {activeTab === 'text' && <LaunchTextTab data={data} updateData={updateData} />}
-
-                {/* Export Tab */}
-                {activeTab === 'export' && (
-                  <div>
-                    <LaunchQR
-                      config={qrConfig}
-                      url={menuUrl}
-                      tenantName={data.tenantName}
-                      logoUrl={data.logoUrl || undefined}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+      {/* LaunchQR export for summary variant */}
+      {showSummary && (
+        <div className="mb-6">
+          <LaunchQR
+            config={qrConfig}
+            url={menuUrl}
+            tenantName={data.tenantName}
+            logoUrl={data.logoUrl || undefined}
+          />
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* Dashboard handoff - names where the launch lands the user */}
+      {showSummary && <LaunchDashboardNote />}
+
+      {/* QR Customization */}
+      {showQr && (
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LaunchTab)}>
+          <TabsList className="mb-6 grid h-auto w-full grid-cols-3">
+            {tabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id} className="min-h-11 gap-2 sm:min-h-9">
+                <Ico icon={tab.icon} size={14} />
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="style">
+            <LaunchStyleTab data={data} updateData={updateData} />
+          </TabsContent>
+
+          <TabsContent value="text">
+            <LaunchTextTab data={data} updateData={updateData} />
+          </TabsContent>
+
+          <TabsContent value="export">
+            <LaunchQR
+              config={qrConfig}
+              url={menuUrl}
+              tenantName={data.tenantName}
+              logoUrl={data.logoUrl || undefined}
+            />
+          </TabsContent>
+        </Tabs>
+      )}
+    </>
   );
 }

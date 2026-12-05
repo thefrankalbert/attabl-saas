@@ -1,5 +1,3 @@
-import { Palette } from 'lucide-react';
-
 // --- Phase / sub-screen definitions --------------------------------------------
 
 export type ScreenKey =
@@ -7,7 +5,6 @@ export type ScreenKey =
 
 export interface PhaseDefinition {
   labelKey: string;
-  icon: typeof Palette;
   subScreens: ScreenKey[];
 }
 

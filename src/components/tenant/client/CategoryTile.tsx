@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import { Photo } from '@/components/tenant/client/Photo';
 import { CategoryIcon } from './CategoryIcon';
 
