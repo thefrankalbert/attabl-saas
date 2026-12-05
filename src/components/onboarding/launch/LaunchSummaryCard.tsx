@@ -47,7 +47,7 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
           <h2 className="truncate text-lg font-semibold tracking-tight text-app-text">
             {data.tenantName}
           </h2>
-          <p className="truncate text-sm text-app-text-secondary">
+          <p className="text-sm break-words text-app-text-secondary">
             {t(establishmentTypeLabelKey(data.establishmentType) ?? 'typeOther')} &bull;{' '}
             {data.city || t('cityNotSet')}
           </p>
