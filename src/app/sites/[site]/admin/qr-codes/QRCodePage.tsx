@@ -20,7 +20,7 @@ import {
 import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import { groupTablesByZone } from '@/lib/qr/group-tables';
 import { BatchQRPreview, type QRMenu } from '@/components/qr/BatchQRPreview';
-import { QRAssignmentPanel, type QRDesignSummary } from '@/components/qr/QRAssignmentPanel';
+import { QRAssignmentPanel, type QRDesignSummary } from '@/components/admin/qr/QRAssignmentPanel';
 import { QRExportPanel } from '@/components/qr/QRExportPanel';
 import { QRGuideDialog } from '@/components/qr/QRGuideDialog';
 import { TableQrSecurity } from '@/components/qr/TableQrSecurity';
