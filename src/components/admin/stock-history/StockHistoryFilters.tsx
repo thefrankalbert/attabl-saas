@@ -1,40 +1,42 @@
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { MovementType } from '@/types/inventory.types';
 
 interface StockHistoryFiltersProps {
   filters: { value: MovementType | 'all'; label: string }[];
   filterType: MovementType | 'all';
   onSelect: (value: MovementType | 'all') => void;
+  ariaLabel: string;
 }
 
+/** Puces de type de mouvement (une seule active). Pas de compteur: la liste est chargee par pages. */
 export default function StockHistoryFilters({
   filters,
   filterType,
   onSelect,
+  ariaLabel,
 }: StockHistoryFiltersProps) {
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
-      {filters.map((f) => {
-        const isActive = filterType === f.value;
-        return (
-          <Button
+    <div className="min-w-0 overflow-x-auto scrollbar-hide">
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={filterType}
+        // Radix renvoie '' quand on reclique la puce active: retour a "Tous".
+        onValueChange={(next) => onSelect((next || 'all') as MovementType | 'all')}
+        aria-label={ariaLabel}
+        className="w-max"
+      >
+        {filters.map((f) => (
+          <ToggleGroupItem
             key={f.value}
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onSelect(f.value)}
-            className={cn(
-              'inline-flex items-center px-3 py-1.5 h-auto text-xs rounded-lg whitespace-nowrap transition-colors border',
-              isActive
-                ? 'bg-app-text text-app-bg border-app-text font-semibold'
-                : 'bg-app-card text-app-text-secondary border-app-border/50 font-medium hover:border-app-border hover:bg-app-elevated hover:text-app-text',
-            )}
+            value={f.value}
+            className="flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
           >
             {f.label}
-          </Button>
-        );
-      })}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
     </div>
   );
 }

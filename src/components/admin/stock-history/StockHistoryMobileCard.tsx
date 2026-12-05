@@ -1,5 +1,12 @@
 import { useTranslations } from 'next-intl';
-import { ArrowUpRight, ArrowDownRight, Package, Truck, Users } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDownRight01Icon,
+  ArrowUpRight01Icon,
+  DeliveryTruck01Icon,
+  Package01Icon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import type { StockMovement } from '@/types/inventory.types';
 import { MOVEMENT_STYLES } from './movement-styles';
@@ -16,7 +23,7 @@ export default function StockHistoryMobileCard({
   const t = useTranslations('stockHistory');
   const style = MOVEMENT_STYLES[movement.movement_type];
   const isPositive = movement.quantity > 0;
-  const Icon = style?.icon || Package;
+  const icon = style?.icon || Package01Icon;
   // A cancellation carries BOTH a note and an order number: show the two rather
   // than letting the note hide which order it was.
   const movementDetail =
@@ -34,7 +41,7 @@ export default function StockHistoryMobileCard({
               style?.bg,
             )}
           >
-            <Icon className={cn('w-4 h-4', style?.text)} />
+            <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} className={style?.text} />
           </div>
           <div className="min-w-0">
             <p className="font-semibold text-sm text-app-text truncate">
@@ -58,9 +65,19 @@ export default function StockHistoryMobileCard({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {isPositive ? (
-            <ArrowUpRight className="w-3.5 h-3.5 text-status-success" />
+            <HugeiconsIcon
+              icon={ArrowUpRight01Icon}
+              size={14}
+              strokeWidth={1.5}
+              className="text-status-success"
+            />
           ) : (
-            <ArrowDownRight className="w-3.5 h-3.5 text-status-error" />
+            <HugeiconsIcon
+              icon={ArrowDownRight01Icon}
+              size={14}
+              strokeWidth={1.5}
+              className="text-status-error"
+            />
           )}
           <span
             className={cn(
@@ -80,13 +97,13 @@ export default function StockHistoryMobileCard({
         <div className="flex items-center gap-2">
           {movement.author_name && (
             <span className="flex items-center gap-1">
-              <Users className="w-3 h-3" />
+              <HugeiconsIcon icon={UserGroupIcon} size={12} strokeWidth={1.5} />
               {movement.author_name}
             </span>
           )}
           {movement.supplier?.name && (
             <span className="flex items-center gap-1">
-              <Truck className="w-3 h-3" />
+              <HugeiconsIcon icon={DeliveryTruck01Icon} size={12} strokeWidth={1.5} />
               {movement.supplier.name}
             </span>
           )}

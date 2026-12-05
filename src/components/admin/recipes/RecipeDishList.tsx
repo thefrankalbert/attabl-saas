@@ -1,8 +1,13 @@
 'use client';
 
-import { Circle, CircleCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CheckmarkCircle02Icon, CircleIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { progressPercent } from '@/lib/inventory/progress';
 import { cn } from '@/lib/utils';
 import type { MenuItem } from './types';
 
@@ -11,6 +16,8 @@ interface RecipeDishListProps {
   itemsWithRecipes: Set<string>;
   selectedItemId: string | null;
   onSelectItem: (itemId: string) => void;
+  /** Fiches faites sur l'ensemble des plats (hors filtre): la barre de progression. */
+  coverage: { done: number; total: number };
 }
 
 export default function RecipeDishList({
@@ -18,11 +25,21 @@ export default function RecipeDishList({
   itemsWithRecipes,
   selectedItemId,
   onSelectItem,
+  coverage,
 }: RecipeDishListProps) {
   const t = useTranslations('inventory');
+  const percent = progressPercent(coverage.done, coverage.total);
 
   return (
-    <div className="flex-1 min-w-0 bg-app-card rounded-xl border border-app-border overflow-hidden lg:flex lg:flex-col lg:min-h-0">
+    <Card className="flex-1 min-w-0 overflow-hidden lg:flex lg:flex-col lg:min-h-0">
+      {percent !== null && (
+        <div className="shrink-0 space-y-1.5 border-b border-app-border px-4 py-3">
+          <p className="text-xs text-app-text-secondary tabular-nums">
+            {t('recipesCoverage', { done: coverage.done, total: coverage.total, percent })}
+          </p>
+          <Progress value={percent} className="h-1.5" />
+        </div>
+      )}
       <div className="max-h-[420px] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto divide-y divide-app-border">
         {filteredItems.map((item) => {
           const hasRecipe = itemsWithRecipes.has(item.id);
@@ -39,9 +56,21 @@ export default function RecipeDishList({
               )}
             >
               {hasRecipe ? (
-                <CircleCheck aria-hidden className="h-4 w-4 shrink-0 text-status-success" />
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden
+                  className="shrink-0 text-status-success"
+                />
               ) : (
-                <Circle aria-hidden className="h-4 w-4 shrink-0 text-app-text-muted/60" />
+                <HugeiconsIcon
+                  icon={CircleIcon}
+                  size={16}
+                  strokeWidth={1.5}
+                  aria-hidden
+                  className="shrink-0 text-app-text-muted/60"
+                />
               )}
               <span className="sr-only">{hasRecipe ? t('hasRecipe') : t('noRecipe')}</span>
               <p
@@ -58,9 +87,16 @@ export default function RecipeDishList({
           );
         })}
         {filteredItems.length === 0 && (
-          <div className="px-4 py-12 text-center text-app-text-secondary">{t('noDishFound')}</div>
+          <div className="p-4">
+            <AdminEmptyState
+              icon={Search01Icon}
+              title={t('noDishFound')}
+              description={t('noDishFoundDesc')}
+              compact
+            />
+          </div>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Pencil } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CancelCircleIcon, PencilEdit01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { StatusBadge } from '@/components/admin/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import type { Supplier } from '@/types/supplier.types';
 
 interface SupplierCardProps {
@@ -33,16 +34,13 @@ export default function SupplierCard({
             <p className="text-xs text-app-text-secondary">{supplier.contact_name}</p>
           )}
         </div>
-        <span
-          className={cn(
-            'px-2 py-0.5 rounded-full text-xs font-medium shrink-0',
-            supplier.is_active
-              ? 'bg-status-success-bg text-status-success'
-              : 'bg-app-bg text-app-text-secondary',
-          )}
+        <StatusBadge
+          tone={supplier.is_active ? 'success' : 'neutral'}
+          icon={supplier.is_active ? Tick02Icon : CancelCircleIcon}
+          className="shrink-0"
         >
           {supplier.is_active ? t('active') : t('inactive')}
-        </span>
+        </StatusBadge>
       </div>
 
       {/* Row 2: Contact info */}
@@ -60,7 +58,7 @@ export default function SupplierCard({
             onClick={() => openEdit(supplier)}
             className="gap-1 text-xs min-h-[44px]"
           >
-            <Pencil className="w-3 h-3" />
+            <HugeiconsIcon icon={PencilEdit01Icon} size={12} strokeWidth={1.5} />
             {t('edit')}
           </Button>
           <Button

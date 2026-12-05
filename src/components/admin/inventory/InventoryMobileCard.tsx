@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { TrendingDown } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { TradeDownIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/admin/shared/StatusBadge';
 import { formatUnitCost } from '@/lib/utils/currency';
@@ -74,7 +75,7 @@ export default function InventoryMobileCard({
           className="text-xs min-h-[44px] gap-1"
           aria-label={t('declareLoss')}
         >
-          <TrendingDown className="w-3.5 h-3.5" />
+          <HugeiconsIcon icon={TradeDownIcon} size={14} strokeWidth={1.5} />
           {t('declareLoss')}
         </Button>
         <Button

@@ -4,7 +4,8 @@ import { useState, useMemo, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, BarChart3, Users } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Search01Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { useStockMovements } from '@/hooks/queries';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ import StaffStockReportDialog from '@/components/admin/StaffStockReportDialog';
 import { useStockHistoryColumns } from '@/components/admin/stock-history/useStockHistoryColumns';
 import StockHistoryMobileCard from '@/components/admin/stock-history/StockHistoryMobileCard';
 import StockHistoryFilters from '@/components/admin/stock-history/StockHistoryFilters';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import StockHistoryStats from '@/components/admin/stock-history/StockHistoryStats';
 
 // --- Component ------------------------------------------
@@ -130,35 +132,39 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
           <AdminPageHeader
             title={t('title')}
             actions={
-              <div className="flex items-center gap-2 w-full xl:w-auto">
-                <div className="relative flex-1 xl:w-52">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-app-text-muted" />
+              <>
+                <div className="relative w-full shrink-0 md:w-auto md:min-w-48 md:max-w-xs">
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="absolute left-2.5 top-2.5 text-app-text-muted"
+                  />
                   <Input
                     placeholder={t('searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8 h-9 text-base md:text-sm bg-app-elevated border-app-border/50 rounded-lg"
+                    className="pl-9"
                   />
                 </div>
+                <StockHistoryFilters
+                  filters={movementFilters}
+                  filterType={filterType}
+                  onSelect={setFilterType}
+                  ariaLabel={t('filterByType')}
+                />
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-1.5 h-9 shrink-0"
+                  className="ml-auto shrink-0"
                   onClick={() => setStaffReportOpen(true)}
                   aria-label={t('staffReportCta')}
                 >
-                  <Users className="w-3.5 h-3.5" />
+                  <HugeiconsIcon icon={UserGroupIcon} size={16} strokeWidth={1.5} />
                   <span className="hidden md:inline">{t('staffReportCta')}</span>
                 </Button>
-              </div>
+              </>
             }
-          />
-
-          {/* -- Filter pills -- */}
-          <StockHistoryFilters
-            filters={movementFilters}
-            filterType={filterType}
-            onSelect={setFilterType}
           />
 
           {/* -- Quick stats strip -- */}
@@ -170,12 +176,16 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
           {loading ? (
             <ListRowsSkeleton />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-              <BarChart3 className="w-10 h-10 text-app-text-muted" />
-              <p className="text-sm text-status-error">{t('loadingError')}</p>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
-                {tc('retry')}
-              </Button>
+            <div role="alert">
+              <AdminEmptyState
+                icon={Alert02Icon}
+                title={t('loadingError')}
+                action={
+                  <Button variant="outline" size="sm" onClick={() => refetch()}>
+                    {tc('retry')}
+                  </Button>
+                }
+              />
             </div>
           ) : filtered.length === 0 ? (
             movements.length === 0 ? (

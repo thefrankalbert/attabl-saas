@@ -2967,7 +2967,16 @@
     "importTechnicalSheets": "Importer fiches techniques",
     "unitChangeWarning": "Attention: changer l'unité ne convertit rien. Le stock enregistré et toutes les recettes qui utilisent cet ingrédient gardent leurs nombres tels quels: 2 en {from} devient 2 en {to}. Corrigez le stock et les recettes après l'enregistrement.",
     "unitChangeAcknowledge": "Je comprends: je corrigerai moi-même le stock et les recettes",
-    "stockReportLabel": "Rapport de stock"
+    "stockReportLabel": "Rapport de stock",
+    "filterByLevel": "Filtrer par niveau de stock",
+    "noProductYetTitle": "Aucun produit",
+    "noProductFoundDesc": "Essayez un autre nom, ou un autre niveau de stock.",
+    "clearFilters": "Effacer les filtres",
+    "recipesCoverage": "{done} sur {total} fiches faites ({percent} %)",
+    "filterByRecipe": "Filtrer par fiche technique",
+    "noDishFoundDesc": "Essayez un autre nom, ou un autre filtre.",
+    "countProgressLabel": "{counted} sur {total} produits comptés ({percent} %)",
+    "countProgressAria": "Avancement du comptage"
   },
   "losses": {
     "title": "Pertes par motif",
@@ -3921,7 +3930,9 @@
       "singleVenue": "Vous n'avez qu'un espace pour l'instant. Ajoutez un deuxième espace (terrasse, bar, bord de piscine...) pour comparer ce que chacun rapporte.",
       "manageVenues": "Gérer mes espaces",
       "noVenues": "Aucun espace. Créez vos espaces dans Paramètres > Espaces.",
-      "salesCount": "{count, plural, one {# vendu} other {# vendus}}"
+      "salesCount": "{count, plural, one {# vendu} other {# vendus}}",
+      "noVenuesTitle": "Aucun espace",
+      "singleVenueTitle": "Un seul espace pour l'instant"
     },
     "title": "Rapports",
     "reportModel": "Modèle de fiche",
@@ -4216,7 +4227,12 @@
     "categoryPlaceholder": "Ex: Viandes, Légumes...",
     "adjustReasonPlaceholder": "Ex: Livraison fournisseur, perte...",
     "qtyPlaceholder": "Qté",
-    "importExcel": "Importer Excel"
+    "importExcel": "Importer Excel",
+    "filterByStatus": "Filtrer par statut",
+    "noSuppliersTitle": "Aucun fournisseur",
+    "noSuppliersDesc": "Ajoutez vos fournisseurs pour savoir qui livre quoi et noter vos achats.",
+    "noSuppliersFoundDesc": "Essayez un autre nom, ou un autre statut.",
+    "clearFilters": "Effacer les filtres"
   },
   "announcements": {
     "title": "Annonces",
@@ -4979,7 +4995,8 @@
     "staffReportColOrderDestock": "Sorties commande",
     "staffReportError": "Impossible de charger le rapport.",
     "staffReportEmpty": "Aucun mouvement attribué sur cette période.",
-    "fromOrder": "Commande {n}"
+    "fromOrder": "Commande {n}",
+    "filterByType": "Filtrer par type de mouvement"
   },
   "screenLock": {
     "lockingIn": "Verrouillage dans {time}. Touchez l'écran pour rester connecté.",
@@ -5689,7 +5706,6 @@
     "title": "Journal d'audit",
     "empty": "Aucune entrée",
     "emptyDesc": "Les actions seront enregistrées ici automatiquement.",
-    "filters": "Filtres",
     "filterAction": "Action",
     "filterEntity": "Type",
     "filterUser": "Utilisateur",
@@ -5731,7 +5747,9 @@
     "action_cash_float_changed": "Fond de caisse",
     "entity_cash_session": "Caisse",
     "entity_admin_user": "Membre",
-    "entity_tenant": "Restaurant"
+    "entity_tenant": "Restaurant",
+    "filterByAction": "Filtrer par action",
+    "errorTitle": "Impossible de charger le journal"
   },
   "invoices": {
     "title": "Historique des factures",

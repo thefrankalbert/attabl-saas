@@ -2967,7 +2967,16 @@
     "importTechnicalSheets": "Import technical sheets",
     "unitChangeWarning": "Careful: changing the unit converts nothing. The recorded stock and every recipe using this ingredient keep their numbers as they are: 2 in {from} becomes 2 in {to}. Fix the stock and the recipes after saving.",
     "unitChangeAcknowledge": "I understand: I will fix the stock and the recipes myself",
-    "stockReportLabel": "Stock report"
+    "stockReportLabel": "Stock report",
+    "filterByLevel": "Filter by stock level",
+    "noProductYetTitle": "No products yet",
+    "noProductFoundDesc": "Try another name or another stock level.",
+    "clearFilters": "Clear filters",
+    "recipesCoverage": "{done} of {total} sheets done ({percent}%)",
+    "filterByRecipe": "Filter by recipe sheet",
+    "noDishFoundDesc": "Try another name or another filter.",
+    "countProgressLabel": "{counted} of {total} products counted ({percent}%)",
+    "countProgressAria": "Counting progress"
   },
   "losses": {
     "title": "Losses by reason",
@@ -3921,7 +3930,9 @@
       "singleVenue": "You only have one space for now. Add a second space (terrace, bar, poolside...) to compare what each one brings in.",
       "manageVenues": "Manage my spaces",
       "noVenues": "No spaces yet. Create them in Settings > Spaces.",
-      "salesCount": "{count, plural, one {# sold} other {# sold}}"
+      "salesCount": "{count, plural, one {# sold} other {# sold}}",
+      "noVenuesTitle": "No spaces yet",
+      "singleVenueTitle": "Only one space for now"
     },
     "title": "Reports",
     "reportModel": "Report model",
@@ -4216,7 +4227,12 @@
     "categoryPlaceholder": "E.g.: Meats, Vegetables...",
     "adjustReasonPlaceholder": "E.g.: Supplier delivery, loss...",
     "qtyPlaceholder": "Qty",
-    "importExcel": "Import Excel"
+    "importExcel": "Import Excel",
+    "filterByStatus": "Filter by status",
+    "noSuppliersTitle": "No suppliers yet",
+    "noSuppliersDesc": "Add your suppliers to know who delivers what and track your purchases.",
+    "noSuppliersFoundDesc": "Try another name or another status.",
+    "clearFilters": "Clear filters"
   },
   "announcements": {
     "title": "Announcements",
@@ -4979,7 +4995,8 @@
     "staffReportColOrderDestock": "Order withdrawals",
     "staffReportError": "Could not load the report.",
     "staffReportEmpty": "No attributed movements for this period.",
-    "fromOrder": "Order {n}"
+    "fromOrder": "Order {n}",
+    "filterByType": "Filter by movement type"
   },
   "screenLock": {
     "lockingIn": "Locking in {time}. Tap the screen to stay signed in.",
@@ -5689,7 +5706,6 @@
     "title": "Audit Log",
     "empty": "No entries",
     "emptyDesc": "Actions will be logged here automatically.",
-    "filters": "Filters",
     "filterAction": "Action",
     "filterEntity": "Type",
     "filterUser": "User",
@@ -5731,7 +5747,9 @@
     "action_cash_float_changed": "Cash float",
     "entity_cash_session": "Cash register",
     "entity_admin_user": "Member",
-    "entity_tenant": "Restaurant"
+    "entity_tenant": "Restaurant",
+    "filterByAction": "Filter by action",
+    "errorTitle": "Couldn't load the audit log"
   },
   "invoices": {
     "title": "Invoice History",

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, ClipboardList, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, PlusSignIcon, Task01Icon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
 
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { ResponsiveDataTable, SortableHeader } from '@/components/admin/ResponsiveDataTable';
 import { actionOpenStockCount } from '@/app/actions/stock-count';
@@ -132,8 +134,8 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
           title={t('physicalCount')}
           actions={
             canEdit ? (
-              <Button size="sm" className="min-h-[44px]" onClick={() => setIsNewCountOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
+              <Button size="sm" onClick={() => setIsNewCountOpen(true)}>
+                <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
                 {t('newCount')}
               </Button>
             ) : undefined
@@ -142,29 +144,32 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
       </div>
 
       {isError && counts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 text-center gap-3">
-          <AlertTriangle className="h-10 w-10 text-app-text-muted" />
-          <p className="text-sm text-status-error">{tc('loadingError')}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            {tc('retry')}
-          </Button>
+        <div role="alert" className="flex flex-1 flex-col justify-center">
+          <AdminEmptyState
+            icon={Alert02Icon}
+            title={tc('loadingError')}
+            action={
+              <Button variant="outline" size="sm" onClick={() => refetch()}>
+                {tc('retry')}
+              </Button>
+            }
+          />
         </div>
       ) : counts.length === 0 && !isLoading ? (
-        <div className="flex flex-col items-center justify-center flex-1 text-center gap-3">
-          <ClipboardList className="h-12 w-12 text-app-text-muted opacity-40" />
-          <p className="font-medium text-app-text-muted">{t('countsEmptyTitle')}</p>
-          <p className="text-sm text-app-text-muted">{t('countsEmptyBody')}</p>
-          {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2 min-h-[44px]"
-              onClick={() => setIsNewCountOpen(true)}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {t('newCount')}
-            </Button>
-          )}
+        <div className="flex flex-1 flex-col justify-center">
+          <AdminEmptyState
+            icon={Task01Icon}
+            title={t('countsEmptyTitle')}
+            description={t('countsEmptyBody')}
+            action={
+              canEdit ? (
+                <Button variant="outline" size="sm" onClick={() => setIsNewCountOpen(true)}>
+                  <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                  {t('newCount')}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       ) : (
         <div className="flex-1 min-h-0">

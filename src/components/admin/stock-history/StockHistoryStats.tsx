@@ -1,68 +1,62 @@
 import { useTranslations } from 'next-intl';
-import { ArrowUpRight, ArrowDownRight, Box } from 'lucide-react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon, BoxIcon } from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { cn } from '@/lib/utils';
 
 interface StockHistoryStatsProps {
   stats: { additions: number; removals: number; uniqueIngredients: number };
 }
 
+function StatCard({
+  icon,
+  label,
+  value,
+  valueClassName,
+}: {
+  icon: IconSvgElement;
+  label: string;
+  value: string;
+  valueClassName?: string;
+}) {
+  return (
+    <Card className="min-w-0">
+      <CardHeader className="flex-row items-center gap-3 space-y-0 p-4">
+        <IconTile icon={icon} size="sm" />
+        <div className="min-w-0 flex-1">
+          <CardDescription>{label}</CardDescription>
+          <CardTitle
+            className={cn(
+              'mt-0.5 text-xl font-semibold leading-tight tracking-tight tabular-nums',
+              valueClassName,
+            )}
+          >
+            {value}
+          </CardTitle>
+        </div>
+      </CardHeader>
+    </Card>
+  );
+}
+
 export default function StockHistoryStats({ stats }: StockHistoryStatsProps) {
   const t = useTranslations('stockHistory');
   return (
-    <div className="flex items-stretch rounded-xl border border-app-border/60 bg-app-card divide-x divide-app-border/60 overflow-hidden">
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <ArrowUpRight
-            className={cn(
-              'w-4 h-4',
-              stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted',
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p
-            className={cn(
-              'text-xl font-bold tabular-nums leading-none',
-              stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted',
-            )}
-          >
-            +{stats.additions}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsAdditions')}</p>
-        </div>
-      </div>
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <ArrowDownRight
-            className={cn(
-              'w-4 h-4',
-              stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted',
-            )}
-          />
-        </div>
-        <div className="min-w-0">
-          <p
-            className={cn(
-              'text-xl font-bold tabular-nums leading-none',
-              stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted',
-            )}
-          >
-            -{stats.removals}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsRemovals')}</p>
-        </div>
-      </div>
-      <div className="flex-1 min-w-0 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3">
-        <div className="hidden sm:flex w-9 h-9 rounded-lg bg-app-elevated items-center justify-center shrink-0">
-          <Box className="w-4 h-4 text-app-text-muted" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xl font-bold text-app-text tabular-nums leading-none">
-            {stats.uniqueIngredients}
-          </p>
-          <p className="mt-1 text-xs font-medium text-app-text-muted">{t('statsProducts')}</p>
-        </div>
-      </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <StatCard
+        icon={ArrowUpRight01Icon}
+        label={t('statsAdditions')}
+        value={`+${stats.additions}`}
+        valueClassName={stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted'}
+      />
+      <StatCard
+        icon={ArrowDownRight01Icon}
+        label={t('statsRemovals')}
+        value={`-${stats.removals}`}
+        valueClassName={stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted'}
+      />
+      <StatCard icon={BoxIcon} label={t('statsProducts')} value={String(stats.uniqueIngredients)} />
     </div>
   );
 }

@@ -2,9 +2,12 @@
 
 import type { RefObject } from 'react';
 import Link from 'next/link';
-import { BookOpenCheck, Plus, Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { BookOpenCheckIcon, PlusSignIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import type { Ingredient } from '@/types/inventory.types';
 import RecipeLineRow from './RecipeLineRow';
 import type { MenuItem, RecipeLine } from './types';
@@ -46,9 +49,9 @@ export default function RecipeEditorPanel({
   const tc = useTranslations('common');
 
   return (
-    <div
+    <Card
       ref={panelRef}
-      className="w-full lg:w-[26rem] shrink-0 bg-app-card rounded-xl border border-app-border overflow-hidden lg:flex lg:flex-col lg:min-h-0"
+      className="w-full lg:w-[26rem] shrink-0 overflow-hidden lg:flex lg:flex-col lg:min-h-0"
     >
       {selectedItemId && selectedItem ? (
         <div className="flex flex-col h-full lg:min-h-0">
@@ -91,8 +94,8 @@ export default function RecipeEditorPanel({
                     </Button>
                   </div>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={onAddLine} className="w-full gap-2">
-                    <Plus className="w-4 h-4" />
+                  <Button variant="outline" size="sm" onClick={onAddLine} className="w-full">
+                    <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
                     {t('addIngredient2')}
                   </Button>
                 ))}
@@ -101,20 +104,23 @@ export default function RecipeEditorPanel({
 
           {canEdit && (
             <div className="px-4 py-3 border-t border-app-border bg-app-bg">
-              <Button onClick={onSave} disabled={saving} variant="default" className="w-full gap-2">
-                <Check className="w-4 h-4" />
+              <Button onClick={onSave} disabled={saving} variant="default" className="w-full">
+                <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} />
                 {saving ? t('saving') : tc('save')}
               </Button>
             </div>
           )}
         </div>
       ) : (
-        <div className="flex h-full flex-col items-center justify-center p-12 text-app-text-secondary">
-          <BookOpenCheck className="w-12 h-12 mb-3 opacity-30" />
-          <p className="text-sm font-medium">{t('selectDish')}</p>
-          <p className="text-xs mt-1">{t('defineRecipe')}</p>
+        <div className="flex h-full flex-col justify-center p-4">
+          <AdminEmptyState
+            icon={BookOpenCheckIcon}
+            title={t('selectDish')}
+            description={t('defineRecipe')}
+            className="border-0"
+          />
         </div>
       )}
-    </div>
+    </Card>
   );
 }

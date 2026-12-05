@@ -1,6 +1,7 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
@@ -102,9 +103,9 @@ export default function RecipeLineRow({
               )
             }
             disabled={!canEdit}
-            className="h-8 text-base md:text-sm flex-1"
+            className="h-8 w-28 text-base md:text-sm"
           />
-          <span className="text-xs text-app-text-secondary self-center w-10">{lineUnitShort}</span>
+          <span className="text-xs text-app-text-secondary self-center">{lineUnitShort}</span>
         </div>
         <Textarea
           placeholder={t('notesOptional')}
@@ -123,7 +124,7 @@ export default function RecipeLineRow({
           onClick={() => onRemoveLine(line.lineId)}
           className="p-1.5 h-auto w-auto text-status-error hover:text-status-error hover:bg-status-error-bg rounded transition-colors"
         >
-          <Trash2 className="w-4 h-4" />
+          <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
         </Button>
       )}
     </div>

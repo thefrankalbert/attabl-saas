@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { ChartBarLineIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import { Badge } from '@/components/ui/badge';
@@ -128,15 +130,18 @@ export function DishMarginsCard({ rows, currency, fmt, withMoney = true }: DishM
   }, [t, fmt, withMoney]);
 
   return (
-    <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-bold text-app-text">{t('marginsTitle')}</h3>
-        {withMoney && rows.length > 0 && (
+    <SectionCard
+      icon={ChartBarLineIcon}
+      title={t('marginsTitle')}
+      contentClassName="space-y-3"
+      action={
+        withMoney && rows.length > 0 ? (
           <p className="text-xs tabular-nums text-app-text-secondary">
             {t('marginsTotal', { margin: fmt(totals.margin), coverage: totals.coveragePct })}
           </p>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <ResponsiveDataTable
         columns={columns}
         data={lines}
@@ -182,6 +187,6 @@ export function DishMarginsCard({ rows, currency, fmt, withMoney = true }: DishM
       <p className="text-xs text-app-text-muted">
         {t(withMoney ? 'marginsHint' : 'marginsHintMenu')}
       </p>
-    </section>
+    </SectionCard>
   );
 }

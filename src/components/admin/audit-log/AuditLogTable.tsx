@@ -1,7 +1,11 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { Badge } from '@/components/ui/badge';
+import { Delete02Icon, PencilEdit01Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { Card } from '@/components/ui/card';
+import { StatusBadge } from '@/components/admin/shared/StatusBadge';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import {
   Table,
   TableBody,
@@ -39,29 +43,29 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
     switch (action) {
       case 'create':
         return (
-          <Badge className="border border-[var(--border)] text-[var(--success)] text-[10px]">
+          <StatusBadge tone="success" icon={PlusSignIcon}>
             {t('actionCreate')}
-          </Badge>
+          </StatusBadge>
         );
       case 'update':
         return (
-          <Badge className="border border-[var(--border)] text-[var(--muted-foreground)] text-[10px]">
+          <StatusBadge tone="neutral" icon={PencilEdit01Icon}>
             {t('actionUpdate')}
-          </Badge>
+          </StatusBadge>
         );
       case 'delete':
         return (
-          <Badge className="border border-[var(--border)] text-[var(--destructive)] text-[10px]">
+          <StatusBadge tone="destructive" icon={Delete02Icon}>
             {t('actionDelete')}
-          </Badge>
+          </StatusBadge>
         );
       default:
         return (
-          <Badge variant="outline" className="text-[10px]">
+          <StatusBadge>
             {(LOT3_ACTIONS as readonly string[]).includes(action)
               ? t(`action_${action}` as Parameters<typeof t>[0])
               : action}
-          </Badge>
+          </StatusBadge>
         );
     }
   };
@@ -124,39 +128,26 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
   };
 
   return (
-    <div className="bg-app-card rounded-xl border border-app-border/60 overflow-hidden">
+    <Card className="overflow-hidden">
       {/* Desktop table */}
       <div className="hidden md:block">
         <Table>
           <TableHeader>
-            <TableRow className="border-b border-app-border/60 bg-app-bg/50">
-              <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                {t('colDate')}
-              </TableHead>
-              <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                {t('colUser')}
-              </TableHead>
-              <TableHead className="text-center text-xs font-semibold text-app-text-secondary px-4 py-3">
-                {t('colAction')}
-              </TableHead>
-              <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                {t('colEntity')}
-              </TableHead>
-              <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                {t('colDetails')}
-              </TableHead>
+            <TableRow>
+              <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colDate')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colUser')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-center')}>{t('colAction')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colEntity')}</TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colDetails')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {logs.map((entry) => (
-              <TableRow
-                key={entry.id}
-                className="border-b border-app-border/60 last:border-0 hover:bg-app-bg transition-colors"
-              >
-                <TableCell className="px-4 py-3 text-xs text-app-text-secondary whitespace-nowrap">
+              <TableRow key={entry.id}>
+                <TableCell className={cn(CELL_CLS, 'text-app-text-secondary')}>
                   {formatDate(entry.created_at)}
                 </TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell className={CELL_CLS}>
                   <div>
                     <span className="text-sm text-app-text">{entry.user_email || ' - '}</span>
                     {entry.user_role && (
@@ -166,13 +157,17 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="px-4 py-3 text-center">{actionBadge(entry.action)}</TableCell>
-                <TableCell className="px-4 py-3">
+                <TableCell className={cn(CELL_CLS, 'text-center')}>
+                  {actionBadge(entry.action)}
+                </TableCell>
+                <TableCell className={CELL_CLS}>
                   <span className="text-sm font-medium text-app-text">
                     {entityLabel(entry.entity_type)}
                   </span>
                 </TableCell>
-                <TableCell className="px-4 py-3 max-w-xs">{renderChanges(entry)}</TableCell>
+                <TableCell className={cn(CELL_CLS, 'max-w-xs whitespace-normal')}>
+                  {renderChanges(entry)}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -203,6 +198,6 @@ export default function AuditLogTable({ logs }: AuditLogTableProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 }

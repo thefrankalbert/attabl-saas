@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { LockIcon } from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { getAdminPermission } from '@/lib/auth/require-admin-permission';
@@ -75,26 +77,24 @@ export async function FeatureUpgradeWall({
 
   return (
     <div className="flex flex-col items-center justify-center h-full min-h-[400px] gap-6 p-8 text-center">
-      <div className="flex items-center justify-center w-16 h-16 rounded-full bg-muted">
-        <Lock className="w-8 h-8 text-muted-foreground" />
-      </div>
-      <div className="flex flex-col gap-2 max-w-sm">
-        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+      <IconTile icon={LockIcon} />
+      <div className="flex flex-col items-center gap-2 max-w-sm">
+        <Badge variant="outline" className="font-normal text-muted-foreground">
           {t(isBusiness ? 'planRequiredBusiness' : 'planRequired')}
-        </p>
-        <h2 className="text-2xl font-bold">{t(`${feature}.title`)}</h2>
-        <p className="text-muted-foreground">{t(`${feature}.desc`)}</p>
+        </Badge>
+        <h2 className="text-xl font-semibold tracking-tight">{t(`${feature}.title`)}</h2>
+        <p className="text-sm text-muted-foreground">{t(`${feature}.desc`)}</p>
       </div>
       <div className="flex flex-col items-center gap-2">
         {canUpgrade ? (
-          <Button asChild size="lg">
+          <Button asChild>
             <Link href={checkoutUrl}>{t(isBusiness ? 'upgradeCtaBusiness' : 'upgradeCta')}</Link>
           </Button>
         ) : (
           <p className="text-sm text-muted-foreground">{t('askOwner')}</p>
         )}
         {backHref && (
-          <Button asChild variant="ghost" size="lg">
+          <Button asChild variant="ghost">
             <Link href={backHref}>{t('back')}</Link>
           </Button>
         )}

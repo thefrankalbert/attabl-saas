@@ -2,7 +2,10 @@
 
 import { useMemo } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { TrendingUp } from 'lucide-react';
+import { TradeUpIcon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { Badge } from '@/components/ui/badge';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { CHART_PALETTE } from '@/lib/design-tokens';
@@ -33,20 +36,18 @@ export function RevenueChartCard({
   );
 
   return (
-    <div className="lg:col-span-2 bg-app-card border border-app-border/60 rounded-xl p-4">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-app-text-muted" />
-          <h3 className="text-sm font-bold text-app-text">{t('revenueEvolution')}</h3>
-        </div>
-        <span className="text-[10px] font-medium text-app-text-muted bg-app-elevated px-2 py-0.5 rounded-md">
+    <SectionCard
+      icon={TradeUpIcon}
+      title={t('revenueEvolution')}
+      className="lg:col-span-2"
+      action={
+        <Badge variant="outline" className="font-normal text-app-text-muted">
           {periodDisplayLabel}
-        </span>
-      </div>
+        </Badge>
+      }
+    >
       {dailyStats.length === 0 ? (
-        <div className="h-52 flex items-center justify-center">
-          <p className="text-sm text-app-text-muted">{t('noData')}</p>
-        </div>
+        <AdminEmptyState icon={TradeUpIcon} title={t('noData')} />
       ) : (
         <ResponsiveContainer width="100%" height={240}>
           <BarChart
@@ -94,6 +95,6 @@ export function RevenueChartCard({
           </BarChart>
         </ResponsiveContainer>
       )}
-    </div>
+    </SectionCard>
   );
 }

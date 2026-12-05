@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { Calendar03Icon } from '@hugeicons/core-free-icons';
 import {
   Table,
   TableBody,
@@ -40,9 +42,7 @@ export function SalesHeatmapCard({ cells, fmt }: SalesHeatmapCardProps) {
   const dayLabel = (d: number) => t(`day${d}`);
 
   return (
-    <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <h3 className="text-sm font-bold text-app-text">{t('heatmapTitle')}</h3>
-
+    <SectionCard icon={Calendar03Icon} title={t('heatmapTitle')} contentClassName="space-y-3">
       {cells.length === 0 ? (
         <p className="text-sm text-app-text-muted">{t('noSales')}</p>
       ) : (
@@ -115,6 +115,6 @@ export function SalesHeatmapCard({ cells, fmt }: SalesHeatmapCardProps) {
           <p className="text-xs text-app-text-muted">{t('heatmapHint')}</p>
         </>
       )}
-    </section>
+    </SectionCard>
   );
 }

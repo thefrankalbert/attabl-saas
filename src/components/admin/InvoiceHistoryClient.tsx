@@ -2,10 +2,19 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Download, ExternalLink, FileX2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  Download01Icon,
+  FileRemoveIcon,
+  LinkSquare02Icon,
+} from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import { cn } from '@/lib/utils';
 import {
   Table,
@@ -146,70 +155,54 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
         {loading ? (
           <ListRowsSkeleton />
         ) : error ? (
-          <div className="text-center py-12">
-            <p className="text-sm text-status-error">{error}</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={fetchInvoices}>
-              {t('retry')}
-            </Button>
+          <div role="alert">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={error}
+              action={
+                <Button variant="outline" size="sm" onClick={fetchInvoices}>
+                  {t('retry')}
+                </Button>
+              }
+            />
           </div>
         ) : !hasStripeCustomer || invoices.length === 0 ? (
-          <div className="bg-app-card rounded-xl border border-app-border/60 p-12 text-center">
-            <div className="w-14 h-14 bg-app-bg rounded-xl flex items-center justify-center mx-auto mb-4">
-              <FileX2 className="w-7 h-7 text-app-text-muted" />
-            </div>
-            <h3 className="text-base font-bold text-app-text">{t('empty')}</h3>
-            <p className="text-sm text-app-text-secondary mt-2">{t('emptyDesc')}</p>
-          </div>
+          <AdminEmptyState icon={FileRemoveIcon} title={t('empty')} description={t('emptyDesc')} />
         ) : (
-          <div className="bg-app-card rounded-xl border border-app-border/60 overflow-hidden">
+          <Card className="overflow-hidden">
             {/* Desktop table */}
             <div className="hidden md:block">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-b border-app-border/60 bg-app-bg/50">
-                    <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colNumber')}
-                    </TableHead>
-                    <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colDate')}
-                    </TableHead>
-                    <TableHead className="text-left text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colPeriod')}
-                    </TableHead>
-                    <TableHead className="text-right text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colAmount')}
-                    </TableHead>
-                    <TableHead className="text-center text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colStatus')}
-                    </TableHead>
-                    <TableHead className="text-right text-xs font-semibold text-app-text-secondary px-4 py-3">
-                      {t('colActions')}
-                    </TableHead>
+                  <TableRow>
+                    <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colNumber')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colDate')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-left')}>{t('colPeriod')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('colAmount')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-center')}>{t('colStatus')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('colActions')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {invoices.map((inv) => (
-                    <TableRow
-                      key={inv.id}
-                      className="border-b border-app-border/60 last:border-0 hover:bg-app-bg transition-colors"
-                    >
-                      <TableCell className="px-4 py-3">
+                    <TableRow key={inv.id}>
+                      <TableCell className={CELL_CLS}>
                         <span className="text-sm font-medium text-app-text">
                           {inv.number || ' - '}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-sm text-app-text-secondary">
+                      <TableCell className={cn(CELL_CLS, 'text-app-text-secondary')}>
                         {formatDate(inv.created)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-sm text-app-text-secondary">
+                      <TableCell className={cn(CELL_CLS, 'text-app-text-secondary')}>
                         {formatDate(inv.period_start)} → {formatDate(inv.period_end)}
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className={cn(CELL_CLS, 'text-right')}>
                         <span className="text-sm font-bold text-app-text tabular-nums">
                           {formatAmount(inv.amount_paid, inv.currency)}
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-center">
+                      <TableCell className={cn(CELL_CLS, 'text-center')}>
                         <Badge
                           variant={statusVariant(inv.status)}
                           className={cn(
@@ -221,7 +214,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                           {statusLabel(inv.status)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-right">
+                      <TableCell className={cn(CELL_CLS, 'text-right')}>
                         <div className="flex items-center justify-end gap-1">
                           {inv.invoice_pdf && (
                             <a
@@ -230,7 +223,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 px-2 py-1 min-h-[44px] text-xs font-medium text-app-text-secondary hover:text-app-text transition-colors"
                             >
-                              <Download className="w-3.5 h-3.5" />
+                              <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.5} />
                               PDF
                             </a>
                           )}
@@ -241,7 +234,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 px-2 py-1 min-h-[44px] text-xs font-medium text-primary hover:underline transition-colors"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" />
+                              <HugeiconsIcon icon={LinkSquare02Icon} size={14} strokeWidth={1.5} />
                               {t('view')}
                             </a>
                           )}
@@ -284,7 +277,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-3 py-2 min-h-[44px] text-xs font-medium bg-app-bg rounded-lg text-app-text hover:bg-app-bg transition-colors"
                       >
-                        <Download className="w-3.5 h-3.5" />
+                        <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.5} />
                         PDF
                       </a>
                     )}
@@ -295,7 +288,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-3 py-2 min-h-[44px] text-xs font-medium text-primary hover:underline transition-colors"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <HugeiconsIcon icon={LinkSquare02Icon} size={14} strokeWidth={1.5} />
                         {t('view')}
                       </a>
                     )}
@@ -303,7 +296,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>

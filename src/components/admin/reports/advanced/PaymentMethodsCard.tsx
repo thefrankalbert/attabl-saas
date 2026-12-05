@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { Wallet01Icon } from '@hugeicons/core-free-icons';
 import { CHART_NEUTRAL, CHART_PALETTE } from '@/lib/design-tokens';
 import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
 import type { PaymentMethodRow } from '@/hooks/queries/useAdvancedReports';
@@ -21,8 +23,7 @@ export function PaymentMethodsCard({ rows, fmt }: PaymentMethodsCardProps) {
   const total = rows.reduce((s, r) => s + Math.max(r.net, 0), 0);
 
   return (
-    <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <h3 className="text-sm font-bold text-app-text">{t('methodsTitle')}</h3>
+    <SectionCard icon={Wallet01Icon} title={t('methodsTitle')} contentClassName="space-y-3">
       {rows.length === 0 ? (
         <p className="text-sm text-app-text-muted">{t('noSales')}</p>
       ) : (
@@ -60,6 +61,6 @@ export function PaymentMethodsCard({ rows, fmt }: PaymentMethodsCardProps) {
           })}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }

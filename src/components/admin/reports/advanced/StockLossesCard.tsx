@@ -2,6 +2,8 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { TradeDownIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import { Badge } from '@/components/ui/badge';
@@ -107,15 +109,18 @@ export function StockLossesCard({ rows, currency, fmt, withCosts = true }: Stock
   }, [t, tl, fmt, withCosts]);
 
   return (
-    <section className="bg-app-card border border-app-border/60 rounded-xl p-4 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-bold text-app-text">{t('lossesTitle')}</h3>
-        {withCosts && rows.length > 0 && (
+    <SectionCard
+      icon={TradeDownIcon}
+      title={t('lossesTitle')}
+      contentClassName="space-y-3"
+      action={
+        withCosts && rows.length > 0 ? (
           <p className="text-xs font-semibold tabular-nums text-app-text">
             {t('lossesTotal', { amount: fmt(total) })}
           </p>
-        )}
-      </div>
+        ) : undefined
+      }
+    >
       <ResponsiveDataTable
         columns={columns}
         data={lines}
@@ -143,6 +148,6 @@ export function StockLossesCard({ rows, currency, fmt, withCosts = true }: Stock
         }}
       />
       {withCosts && <p className="text-xs text-app-text-muted">{t('lossesHint')}</p>}
-    </section>
+    </SectionCard>
   );
 }

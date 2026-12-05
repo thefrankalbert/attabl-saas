@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 
 // --- Trend badge ----------------------------------------
@@ -15,7 +16,11 @@ export function TrendBadge({ value }: { value: number }) {
         isUp ? 'text-[var(--success)]' : 'text-[var(--destructive)]',
       )}
     >
-      {isUp ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+      {isUp ? (
+        <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} strokeWidth={1.5} />
+      ) : (
+        <HugeiconsIcon icon={ArrowDownRight01Icon} size={12} strokeWidth={1.5} />
+      )}
       {Math.abs(value)}%
     </span>
   );

@@ -3,12 +3,13 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { BarChart3 } from 'lucide-react';
+import { Chart03Icon } from '@hugeicons/core-free-icons';
 import { ReportsSkeleton } from '@/components/admin/reports/ReportsSkeleton';
 import { useReportData } from '@/hooks/queries';
 import { useSessionState } from '@/hooks/useSessionState';
 import { usePermissions } from '@/hooks/usePermissions';
-import { Button } from '@/components/ui/button';
+import { ReportLoadError } from '@/components/admin/reports/ReportLoadError';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import type { CurrencyCode } from '@/types/admin.types';
 
@@ -137,13 +138,7 @@ export default function ReportsClient({
 
   if (error) {
     return (
-      <div className="flex flex-1 min-h-0 flex-col items-center justify-center py-20 text-center">
-        <BarChart3 className="w-10 h-10 text-app-text-muted mb-3" />
-        <p className="text-sm text-status-error">{t('loadError')}</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
-          {t('retry')}
-        </Button>
-      </div>
+      <ReportLoadError title={t('loadError')} retryLabel={t('retry')} onRetry={() => refetch()} />
     );
   }
 
@@ -194,7 +189,7 @@ export default function ReportsClient({
           ) : topItems.length > 0 ? (
             <ProductRankingTable topItems={topItems} fmt={fmt} />
           ) : (
-            <p className="py-16 text-center text-sm text-app-text-muted">{t('noData')}</p>
+            <AdminEmptyState icon={Chart03Icon} title={t('noData')} />
           )}
         </div>
       </div>

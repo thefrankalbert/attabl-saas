@@ -2,7 +2,14 @@
 
 import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Upload, Download, CheckCircle2, AlertCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  Download01Icon,
+  Loading03Icon,
+  Upload01Icon,
+} from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -151,7 +158,7 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
         download
         className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent/80 transition-colors"
       >
-        <Download className="w-4 h-4" />
+        <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
         {t('downloadRecipes')}
       </a>
 
@@ -177,7 +184,12 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
           onChange={(e) => handleFileSelect(e.target.files?.[0])}
         />
         <div className="w-12 h-12 bg-app-card rounded-xl border border-app-border flex items-center justify-center">
-          <Upload className="w-5 h-5 text-app-text-muted" />
+          <HugeiconsIcon
+            icon={Upload01Icon}
+            size={20}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
         </div>
         {importFile ? (
           <div className="text-center">
@@ -199,32 +211,57 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
         <div className="rounded-xl border border-app-border bg-app-elevated p-4 space-y-2">
           {importResult.recipesCreated > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                icon={CheckmarkCircle02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('recipesCreated', { count: importResult.recipesCreated })}
             </div>
           )}
           {importResult.recipesUpdated > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                icon={CheckmarkCircle02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('recipesUpdated', { count: importResult.recipesUpdated })}
             </div>
           )}
           {importResult.recipesRemoved > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-success">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                icon={CheckmarkCircle02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('recipesRemoved', { count: importResult.recipesRemoved })}
             </div>
           )}
           {importResult.recipesUnchanged > 0 && (
             <div className="flex items-center gap-2 text-sm text-app-text-secondary">
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                icon={CheckmarkCircle02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('recipesUnchanged', { count: importResult.recipesUnchanged })}
             </div>
           )}
           {importResult.ingredientsCreated > 0 && (
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm text-status-info">
-                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="flex-shrink-0"
+                />
                 {t('ingredientsCreated', { count: importResult.ingredientsCreated })}
               </div>
               {importResult.ingredientsCreatedNames.length > 0 && (
@@ -238,14 +275,24 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
           )}
           {importResult.itemsSkipped > 0 && (
             <div className="flex items-center gap-2 text-sm text-status-warning">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                size={16}
+                strokeWidth={1.5}
+                className="flex-shrink-0"
+              />
               {t('itemsSkipped', { count: importResult.itemsSkipped })}
             </div>
           )}
           {importResult.errors.length > 0 && (
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-medium text-status-error">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <HugeiconsIcon
+                  icon={AlertCircleIcon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="flex-shrink-0"
+                />
                 {t('errorsFound', { count: importResult.errors.length })}
               </div>
               <ul className="ml-6 space-y-0.5">
@@ -271,7 +318,14 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
           onClick={importFile ? handleImport : () => fileInputRef.current?.click()}
           className="gap-2 rounded-xl"
         >
-          {importing && <Loader2 className="w-4 h-4 animate-spin" />}
+          {importing && (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
           {importing ? t('importing') : importFile ? t('importExcel') : t('chooseFile')}
         </Button>
       </div>

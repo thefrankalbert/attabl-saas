@@ -3,12 +3,23 @@
 import { useState, useEffect } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, AlertTriangle, Upload, Download } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  DeliveryTruck01Icon,
+  Download01Icon,
+  PlusSignIcon,
+  Search01Icon,
+  Upload01Icon,
+} from '@hugeicons/core-free-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSuppliers } from '@/hooks/queries';
 import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import AdminModal from '@/components/admin/AdminModal';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -83,6 +94,8 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
     return true;
   });
 
+  const activeCount = suppliers.filter((s) => s.is_active).length;
+
   const handleToggleActive = async (supplier: Supplier) => {
     try {
       const r = await actionUpdateSupplier(tenantId, supplier.id, {
@@ -125,8 +138,13 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
             title={t('title')}
             actions={
               <>
-                <div className="relative w-full xl:w-56 2xl:w-64 shrink-0">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-app-text-muted" />
+                <div className="relative w-full shrink-0 md:w-auto md:min-w-48 md:max-w-xs">
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="absolute left-2.5 top-2.5 text-app-text-muted"
+                  />
                   <Input
                     data-search-input
                     placeholder={t('searchPlaceholder')}
@@ -136,48 +154,71 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                   />
                 </div>
 
-                <div className="flex gap-2 shrink-0">
-                  {(['all', 'active', 'inactive'] as const).map((status) => (
-                    <Button
-                      key={status}
-                      variant={filterActive === status ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setFilterActive(status)}
-                      className="rounded-full"
-                    >
-                      {status === 'all'
-                        ? t('filterAll')
-                        : status === 'active'
-                          ? t('filterActive')
-                          : t('filterInactive')}
-                    </Button>
-                  ))}
+                <div className="min-w-0 overflow-x-auto scrollbar-hide">
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    value={filterActive}
+                    // Radix renvoie '' quand on reclique la puce active: retour a "Tous".
+                    onValueChange={(next) =>
+                      setFilterActive((next || 'all') as 'all' | 'active' | 'inactive')
+                    }
+                    aria-label={t('filterByStatus')}
+                    className="w-max"
+                  >
+                    {(
+                      [
+                        { status: 'all', label: t('filterAll'), count: suppliers.length },
+                        { status: 'active', label: t('filterActive'), count: activeCount },
+                        {
+                          status: 'inactive',
+                          label: t('filterInactive'),
+                          count: suppliers.length - activeCount,
+                        },
+                      ] as const
+                    ).map(({ status, label, count }) => (
+                      <ToggleGroupItem
+                        key={status}
+                        value={status}
+                        className="flex-none gap-1.5 border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+                      >
+                        {label}
+                        <Badge variant="secondary" className="px-1.5 py-0 text-[11px] tabular-nums">
+                          {count}
+                        </Badge>
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
                 </div>
 
-                <Button asChild variant="outline" className="gap-2 shrink-0">
-                  <a href="/api/supplier-import" download>
-                    <Download className="w-4 h-4" />
-                    {ti('downloadTemplate')}
-                  </a>
-                </Button>
-
-                {canEdit && (
-                  <Button
-                    onClick={() => setShowImportModal(true)}
-                    variant="outline"
-                    className="gap-2 shrink-0"
-                  >
-                    <Upload className="w-4 h-4" />
-                    {t('importExcel')}
+                <div className="ml-auto flex items-center gap-2">
+                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                    <a href="/api/supplier-import" download>
+                      <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
+                      {ti('downloadTemplate')}
+                    </a>
                   </Button>
-                )}
 
-                {canEdit && (
-                  <Button onClick={openAdd} variant="default" className="gap-2 shrink-0">
-                    <Plus className="w-4 h-4" />
-                    {t('addSupplier')}
-                  </Button>
-                )}
+                  {canEdit && (
+                    <Button
+                      onClick={() => setShowImportModal(true)}
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                    >
+                      <HugeiconsIcon icon={Upload01Icon} size={16} strokeWidth={1.5} />
+                      {t('importExcel')}
+                    </Button>
+                  )}
+
+                  {canEdit && (
+                    <Button onClick={openAdd} size="sm" className="shrink-0">
+                      <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                      {t('addSupplier')}
+                    </Button>
+                  )}
+                </div>
               </>
             }
           />
@@ -188,33 +229,71 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
             {t('loadingSuppliers')}
           </div>
         ) : isError ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
-            <AlertTriangle className="w-10 h-10 text-app-text-muted" />
-            <p className="text-sm text-status-error">{tc('loadingError')}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              {tc('retry')}
-            </Button>
+          <div role="alert" className="mt-4 flex min-h-0 flex-1 flex-col justify-center">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={tc('loadingError')}
+              action={
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                  {tc('retry')}
+                </Button>
+              }
+            />
           </div>
         ) : (
           <>
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6">
-              {/* Table / Cards */}
-              <ResponsiveDataTable
-                columns={columns}
-                data={filtered}
-                emptyMessage={t('noSuppliersFound')}
-                storageKey="suppliers"
-                mobileConfig={{
-                  renderCard: (supplier) => (
-                    <SupplierCard
-                      supplier={supplier}
-                      openEdit={openEdit}
-                      onToggleActive={handleToggleActive}
-                      canEdit={canEdit}
-                    />
-                  ),
-                }}
-              />
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+              {filtered.length === 0 ? (
+                suppliers.length === 0 ? (
+                  <AdminEmptyState
+                    icon={DeliveryTruck01Icon}
+                    title={t('noSuppliersTitle')}
+                    description={t('noSuppliersDesc')}
+                    action={
+                      canEdit ? (
+                        <Button size="sm" onClick={openAdd}>
+                          <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                          {t('addSupplier')}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <AdminEmptyState
+                    icon={Search01Icon}
+                    title={t('noSuppliersFound')}
+                    description={t('noSuppliersFoundDesc')}
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setFilterActive('all');
+                        }}
+                      >
+                        {t('clearFilters')}
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                <ResponsiveDataTable
+                  columns={columns}
+                  data={filtered}
+                  storageKey="suppliers"
+                  mobileConfig={{
+                    renderCard: (supplier) => (
+                      <SupplierCard
+                        supplier={supplier}
+                        openEdit={openEdit}
+                        onToggleActive={handleToggleActive}
+                        canEdit={canEdit}
+                      />
+                    ),
+                  }}
+                />
+              )}
             </div>
 
             {/* Modal - Add / Edit */}
