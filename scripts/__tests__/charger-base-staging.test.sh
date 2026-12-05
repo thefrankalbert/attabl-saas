@@ -27,12 +27,14 @@ echo "select 1;" > "$sandbox/supabase/migrations/20260104000000_apres_bis.sql"
 cat > "$sandbox/bin/psql" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$PSQL_CALLS"
+env | grep '^PG' >> "$SANDBOX_ENV" || true
 args="$*"
 if [ -n "${STUB_FAIL_ON:-}" ] && [[ "$args" == *"-f"*"$STUB_FAIL_ON"* ]]; then
   echo "psql: error: connection to server at \"$STUB_HOTE\" failed for $1 (password $STUB_MDP)" >&2
   exit 1
 fi
 case "$args" in
+  *"not like 'staging-%'"*) echo "${STUB_AUTRES:-0}" ;;
   *"to_regclass('auth.users')"*) echo "${STUB_AUTH:-t}" ;;
   *"to_regclass('public.tenants')"*) echo "${STUB_TENANTS:-f}" ;;
   *"select version from"*) printf '%s\n' ${STUB_DEJA:-} ;;
@@ -41,7 +43,7 @@ exit 0
 STUB
 chmod +x "$sandbox/bin/psql"
 export PATH="$sandbox/bin:$PATH"
-export PSQL_CALLS="$sandbox/calls.log"
+export PSQL_CALLS="$sandbox/calls.log" SANDBOX_ENV="$sandbox/env.log"
 export STUB_HOTE="aws-0-eu-west-1.pooler.supabase.com"
 export STUB_MDP="Mdp-Secret-42"
 
@@ -96,6 +98,40 @@ r=1; [ "$code" = 2 ] && ! a_appele && no_fuite && r=0
 verdict "URL identique a .env.local: refus, aucune connexion" "$r"
 rm -f "$sandbox/.env.local"
 
+# ------------------------------------- contournements par ecriture de l'adresse
+for variante in \
+  "postgresql://postgres:${STUB_MDP}@db.NQUFPOBUOZRZWPEIJKXT.supabase.co:5432/postgres" \
+  "postgresql://postgres.NQUFPOBUOZRZWPEIJKXT:${STUB_MDP}@${STUB_HOTE}:5432/postgres" \
+  "postgresql://postgres:${STUB_MDP}@db.%6equfpobuozrzwpeijkxt.supabase.co:5432/postgres" \
+  "postgresql://postgres:${STUB_MDP}@db.%256equfpobuozrzwpeijkxt.supabase.co:5432/postgres" \
+  "postgresql:///postgres" \
+  "postgresql://postgres@/postgres" \
+  "postgresql://postgres:${STUB_MDP}@:5432/postgres" \
+  "postgresql://?service=prod" \
+  "postgresql://postgres:${STUB_MDP}@${STUB_HOTE}:5432/postgres?host=autre" \
+  "postgresql://postgres:${STUB_MDP}@${STUB_HOTE}:5432/postgres?hostaddr=10.0.0.1" ; do
+  echo "STAGING_DATABASE_URL=$variante" > "$sandbox/.env.staging"
+  lancer --confirmer
+  r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && ! a_appele && no_fuite && r=0
+  verdict "contournement refuse sans connexion: ${variante%%${STUB_MDP}*}..." "$r"
+done
+echo "STAGING_DATABASE_URL=$ok_url" > "$sandbox/.env.staging"
+
+# -------------------------------------------- PG*, mot de passe, hors racine
+: > "$sandbox/env.log"
+PGHOST=hote-de-prod.example PGSERVICE=prod PGPASSFILE=/tmp/x lancer --confirmer
+r=1
+[ "$code" = 0 ] && ! grep -q -E '^(PGHOST|PGSERVICE|PGPASSFILE)=' "$sandbox/env.log" && grep -q "^PGPASSWORD=$STUB_MDP" "$sandbox/env.log" && r=0
+verdict "variables PGHOST/PGSERVICE/PGPASSFILE heritees neutralisees; mot de passe via PGPASSWORD" "$r"
+
+r=1; ! grep -q "$STUB_MDP" "$PSQL_CALLS" && r=0
+verdict "le mot de passe de la base n'est dans AUCUNE ligne de commande de psql" "$r"
+
+( cd "$sandbox/bin" && bash ../scripts/staging/charger-base-staging.sh --montrer > "$sandbox/rel.out" 2>&1 ); code=$?
+sortie="$(cat "$sandbox/rel.out")"
+r=1; [ "$code" = 0 ] && printf '%s' "$sortie" | grep -q '^staging: MONTRE' && r=0
+verdict "lance par chemin relatif depuis un autre dossier: fonctionne" "$r"
+
 # ------------------------------------------------------- temoin positif (vide)
 lancer --confirmer
 r=1
@@ -125,6 +161,10 @@ verdict "--reprendre: saute le schema et les migrations deja enregistrees" "$r"
 lancer --confirmer --reprendre
 r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && r=0
 verdict "--reprendre sur base vide: refus" "$r"
+
+STUB_TENANTS=t STUB_AUTRES=7 lancer --confirmer --reprendre
+r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && ! grep -q -- "-f " "$PSQL_CALLS" && r=0
+verdict "--reprendre sur une base avec des restaurants hors staging-* (= production): refus, rien applique" "$r"
 
 STUB_AUTH=f lancer --confirmer
 r=1; [ "$code" = 2 ] && ! a_applique "schema.sql" && r=0

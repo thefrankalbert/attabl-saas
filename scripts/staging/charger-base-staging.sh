@@ -33,11 +33,13 @@
 #
 # Sortie grep-friendly: ^staging: (CHARGE|ECHEC|REFUSE|MONTRE).*
 set -uo pipefail
-cd "$(dirname "$0")/../.." || exit 1
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)" || { echo "staging: REFUSE - dossier du script introuvable."; exit 2; }
+cd "$SCRIPT_DIR/../.." || { echo "staging: REFUSE - racine du depot introuvable."; exit 2; }
 
 # Garde-fou anti-production et lecture de .env.staging: partages avec le seed.
 # shellcheck source=scripts/staging/lib-garde.sh
-source "$(dirname "$0")/lib-garde.sh"
+[ -f "$SCRIPT_DIR/lib-garde.sh" ] || { echo "staging: REFUSE - lib-garde.sh introuvable a cote du script (lancer depuis un clone complet du depot)."; exit 2; }
+source "$SCRIPT_DIR/lib-garde.sh"
 
 USAGE="Usage: bash scripts/staging/charger-base-staging.sh --montrer|--confirmer [--reprendre]"
 MODE=""
@@ -66,6 +68,8 @@ esac
 garde_anti_production "$URL" "$(extract_env .env.staging NEXT_PUBLIC_SUPABASE_URL)"
 
 command -v psql >/dev/null 2>&1 || refuse "psql introuvable"
+# Supprime les PG* herites et retire le mot de passe de la ligne de commande de psql.
+preparer_cible "$URL"
 
 # Masque fail-closed: si l'hote extrait n'est pas un nom plausible, on n'affiche
 # rien plutot que de risquer d'imprimer l'URL complete (mot de passe compris).
@@ -81,6 +85,7 @@ nettoyer() {
   local t
   t="$(cat)"
   t="${t//"$URL"/(url)}"
+  t="${t//"$PG_URL"/(url)}"
   if [ -n "$MOTDEPASSE" ]; then t="${t//"$MOTDEPASSE"/(secret)}"; fi
   if [ -n "$HOTE" ]; then t="${t//"$HOTE"/(hote)}"; fi
   printf '%s\n' "$t"
@@ -88,7 +93,7 @@ nettoyer() {
 
 LOGDIR="$(mktemp -d)"
 trap 'rm -rf "$LOGDIR"' EXIT
-sql() { psql "$URL" -X -A -t -q -c "$1" 2>"$LOGDIR/sql.err"; }
+sql() { psql_cible -X -A -t -q -c "$1" 2>"$LOGDIR/sql.err"; }
 
 if ! sql "select 1;" >/dev/null; then
   echo "staging: ECHEC - connexion impossible. Message (hote et secret masques):"
@@ -105,6 +110,8 @@ fi
 if [ "$TENANTS" != "t" ] && [ "$REPRENDRE" -eq 1 ]; then
   refuse "--reprendre exige une base deja chargee (public.tenants absent)."
 fi
+# --reprendre ecrit sur une base NON vide: temoin ultime que c'est bien la base de test.
+if [ "$TENANTS" = "t" ]; then refuser_si_tenant_hors_staging; fi
 
 [ -s supabase/schema.sql ] || refuse "supabase/schema.sql introuvable"
 SNAPSHOT="$(sed -n 's/^-- SCHEMA_SNAPSHOT_MIGRATION=\([0-9]*\).*/\1/p' supabase/schema.sql | head -1)"
@@ -161,7 +168,7 @@ if [ "$REPRENDRE" -eq 0 ]; then
   echo "[1/2] chargement de supabase/schema.sql"
   # Pas d'ON_ERROR_STOP: `CREATE SCHEMA "public"` echoue toujours (le schema existe
   # deja), c'est la seule erreur attendue. On compte les autres.
-  psql "$URL" -X -q -f supabase/schema.sql >/dev/null 2>"$LOGDIR/schema.err"
+  psql_cible -X -q -f supabase/schema.sql >/dev/null 2>"$LOGDIR/schema.err"
   INATTENDUES="$(grep 'ERROR' "$LOGDIR/schema.err" | grep -v 'schema "public" already exists' || true)"
   if [ -n "$INATTENDUES" ]; then
     N="$(printf '%s\n' "$INATTENDUES" | wc -l | tr -d ' ')"
@@ -178,7 +185,7 @@ fi
 echo "[2/2] migrations posterieures a l'instantane"
 APPLIQUEES=0
 for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do
-  if ! psql "$URL" -X -q -1 -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>"$LOGDIR/migration.err"; then
+  if ! psql_cible -X -q -1 -v ON_ERROR_STOP=1 -f "$f" >/dev/null 2>"$LOGDIR/migration.err"; then
     echo "staging: ECHEC - migration $(basename "$f") (annulee, la base est inchangee pour celle-ci). Message (hote masque):"
     tail -5 "$LOGDIR/migration.err" | nettoyer | sed 's/^/  /'
     echo "  Corriger puis relancer avec --reprendre."
@@ -189,7 +196,7 @@ for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do
 done
 
 # Espaces de fichiers: absents d'un projet neuf, indispensables aux envois de photos.
-if ! psql "$URL" -X -q -1 -v ON_ERROR_STOP=1 -f scripts/staging/buckets-staging.sql >/dev/null 2>"$LOGDIR/buckets.err"; then
+if ! psql_cible -X -q -1 -v ON_ERROR_STOP=1 -f scripts/staging/buckets-staging.sql >/dev/null 2>"$LOGDIR/buckets.err"; then
   echo "staging: ECHEC - creation des espaces de fichiers. Message (hote masque):"
   tail -5 "$LOGDIR/buckets.err" | nettoyer | sed 's/^/  /'
   exit 4

@@ -23,9 +23,11 @@
 #
 # Sortie grep-friendly: ^staging: (CHARGE|ECHEC|REFUSE|MONTRE).*
 set -uo pipefail
-cd "$(dirname "$0")/../.." || exit 1
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)" || { echo "staging: REFUSE - dossier du script introuvable."; exit 2; }
+cd "$SCRIPT_DIR/../.." || { echo "staging: REFUSE - racine du depot introuvable."; exit 2; }
 # shellcheck source=scripts/staging/lib-garde.sh
-source "$(dirname "$0")/lib-garde.sh"
+[ -f "$SCRIPT_DIR/lib-garde.sh" ] || { echo "staging: REFUSE - lib-garde.sh introuvable a cote du script (lancer depuis un clone complet du depot)."; exit 2; }
+source "$SCRIPT_DIR/lib-garde.sh"
 
 USAGE="Usage: bash scripts/staging/seed-staging.sh --montrer|--confirmer"
 case "${1:-}" in
@@ -54,15 +56,16 @@ esac
 garde_anti_production "$URL" "$API"
 # Coherence: l'API et la base doivent etre le MEME projet de test. Sinon on
 # creerait des comptes dans un projet et des restaurants dans un autre.
-API_REF="$(printf '%s' "$API" | sed -nE 's#^https://([a-z0-9]+)\.supabase\.co/?$#\1#p')"
-if [ -n "$API_REF" ]; then
-  case "$URL" in
-    *"$API_REF"*) ;;
-    *) refuse "NEXT_PUBLIC_SUPABASE_URL et STAGING_DATABASE_URL ne designent pas le meme projet." ;;
-  esac
-fi
+API_REF="$(normaliser "$API" | sed -nE 's#^https://([a-z0-9]+)\.supabase\.co/?$#\1#p')"
+[ -n "$API_REF" ] || refuse "NEXT_PUBLIC_SUPABASE_URL doit etre de la forme https://<ref>.supabase.co (verification de coherence impossible sinon)."
+case "$(normaliser "$URL")" in
+  *"$API_REF"*) ;;
+  *) refuse "NEXT_PUBLIC_SUPABASE_URL et STAGING_DATABASE_URL ne designent pas le meme projet." ;;
+esac
 
 command -v psql >/dev/null 2>&1 || refuse "psql introuvable"
+# Supprime les PG* herites et retire le mot de passe de la ligne de commande de psql.
+preparer_cible "$URL"
 command -v curl >/dev/null 2>&1 || refuse "curl introuvable"
 command -v openssl >/dev/null 2>&1 || refuse "openssl introuvable"
 
@@ -76,18 +79,36 @@ nettoyer() {
   local t
   t="$(cat)"
   t="${t//"$URL"/(url)}"
+  t="${t//"$PG_URL"/(url)}"
   if [ -n "$MOTDEPASSE_BASE" ]; then t="${t//"$MOTDEPASSE_BASE"/(secret)}"; fi
   if [ -n "$HOTE" ]; then t="${t//"$HOTE"/(hote)}"; fi
   printf '%s\n' "$t"
 }
 
+NOUVEAUX=()   # lignes "email|mot de passe": gardees en memoire seulement, jamais sur disque
+AFFICHES=0
+afficher_comptes() {
+  [ ${#NOUVEAUX[@]} -gt 0 ] || return 0
+  echo
+  echo "Comptes proprietaires crees. Mot de passe affiche UNE SEULE FOIS, a noter maintenant:"
+  local n
+  for n in "${NOUVEAUX[@]}"; do echo "  ${n%%|*}  /  ${n#*|}"; done
+  echo
+  AFFICHES=1
+}
 LOGDIR="$(mktemp -d)"
-trap 'rm -rf "$LOGDIR"' EXIT
-sql() { psql "$URL" -X -A -t -q -c "$1" 2>"$LOGDIR/sql.err"; }
+# A la sortie, meme sur echec: les mots de passe des comptes DEJA crees sont
+# affiches (sinon ils seraient perdus et la relance dirait "existe deja").
+sortie_finale() { rm -rf "$LOGDIR"; if [ "$AFFICHES" -eq 0 ]; then afficher_comptes; fi; }
+trap sortie_finale EXIT
+sql() { psql_cible -X -A -t -q -c "$1" 2>"$LOGDIR/sql.err"; }
 
 sql "select 1;" >/dev/null || { echo "staging: ECHEC - connexion impossible (hote et secret masques):"; tail -3 "$LOGDIR/sql.err" | nettoyer | sed 's/^/  /'; exit 3; }
 [ "$(sql "select to_regclass('public.tenants') is not null;")" = "t" ] \
   || refuse "le schema n'est pas charge (public.tenants absent). Lancer d'abord scripts/staging/charger-base-staging.sh."
+
+# Temoin ultime: la base ne doit contenir que des restaurants staging-*.
+refuser_si_tenant_hors_staging
 
 COMPTES=("proprietaire.bistro@example.com|Awa Test" "proprietaire.grill@example.com|Moussa Test")
 echo "Base: $HOTE_AFFICHE"
@@ -122,7 +143,6 @@ creer_compte() { # email nom mot_de_passe
   esac
 }
 
-NOUVEAUX=()   # lignes "email|mot de passe", affichees UNE fois a la fin
 IDS=()
 for c in "${COMPTES[@]}"; do
   email="${c%%|*}"; nom="${c##*|}"
@@ -138,17 +158,12 @@ for c in "${COMPTES[@]}"; do
   IDS+=("$id")
 done
 
-if ! psql "$URL" -X -q -1 -v ON_ERROR_STOP=1 -v proprio_bistro="${IDS[0]}" -v proprio_grill="${IDS[1]}" \
+if ! psql_cible -X -q -1 -v ON_ERROR_STOP=1 -v proprio_bistro="${IDS[0]}" -v proprio_grill="${IDS[1]}" \
      -f scripts/staging/seed-staging.sql >/dev/null 2>"$LOGDIR/seed.err"; then
   echo "staging: ECHEC - le seed SQL a echoue et a ete annule. Message (hote masque):"
   tail -5 "$LOGDIR/seed.err" | nettoyer | sed 's/^/  /'
   exit 4
 fi
 
-if [ ${#NOUVEAUX[@]} -gt 0 ]; then
-  echo
-  echo "Comptes proprietaires crees. Mot de passe affiche UNE SEULE FOIS, a noter maintenant:"
-  for n in "${NOUVEAUX[@]}"; do echo "  ${n%%|*}  /  ${n#*|}"; done
-  echo
-fi
+afficher_comptes
 echo "staging: CHARGE - 2 restaurants factices (staging-bistro, staging-grill) sur $HOTE_AFFICHE; ${#NOUVEAUX[@]} compte(s) cree(s)"

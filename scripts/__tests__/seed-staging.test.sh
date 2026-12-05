@@ -15,7 +15,10 @@ cp scripts/staging/seed-staging.sh scripts/staging/lib-garde.sh scripts/staging/
 cat > "$sandbox/bin/psql" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$CALLS"
+env | grep '^PG' >> "$SANDBOX/env.log" || true
+if [ -n "${STUB_FAIL_SEED:-}" ] && [[ "$*" == *"-f scripts/staging/seed-staging.sql"* ]]; then echo "ERROR: boom" >&2; exit 1; fi
 case "$*" in
+  *"not like 'staging-%'"*) echo "${STUB_AUTRES:-0}" ;;
   *"to_regclass('public.tenants')"*) echo "${STUB_TENANTS:-t}" ;;
   *"count(*) from auth.users"*) [ "${STUB_EXISTE:-0}" = 1 ] && echo 1 || echo 0 ;;
   *"id from auth.users"*)
@@ -83,6 +86,35 @@ r=1; [ "$code" = 2 ] && rien_appele && r=0
 verdict "NEXT_PUBLIC_SUPABASE_URL identique a .env.local: refus" "$r"
 rm -f "$sandbox/.env.local"
 
+# coherence API/base fail-closed (avant: sautee si l'API n'avait pas la forme attendue)
+env_staging "postgresql://postgres:${PWDB}@db.NQUFPOBUOZRZWPEIJKXT.supabase.co:5432/postgres" "https://MonDomaine.example.com"
+lancer --confirmer
+r=1; [ "$code" = 2 ] && rien_appele && r=0
+verdict "prod en MAJUSCULES + API de forme inattendue: refus (plus de controle saute)" "$r"
+
+env_staging "$url_ok" "https://mondomaine.example.com"
+lancer --confirmer
+r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q 'https://<ref>.supabase.co' && rien_appele && r=0
+verdict "API de forme inattendue: refus, aucun appel" "$r"
+
+for variante in "postgresql:///postgres" "postgresql://?service=prod" "postgresql://postgres:${PWDB}@${HOTE}:5432/postgres?host=x" "postgresql://postgres:${PWDB}@db.%6equfpobuozrzwpeijkxt.supabase.co:5432/postgres"; do
+  env_staging "$variante" "https://${REF}.supabase.co"
+  lancer --confirmer
+  r=1; [ "$code" = 2 ] && rien_appele && no_fuite && r=0
+  verdict "contournement refuse sans appel: ${variante%%${PWDB}*}..." "$r"
+done
+env_staging "$url_ok" "https://${REF}.supabase.co"
+
+# temoin ultime apres connexion
+STUB_AUTRES=7 lancer --confirmer
+r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && ! grep -q '^curl' "$CALLS" && ! grep -q 'seed-staging.sql' "$CALLS" && r=0
+verdict "base avec des restaurants hors staging-* (= production): refus, aucun compte cree, seed non lance" "$r"
+
+: > "$sandbox/env.log"
+PGHOST=hote-de-prod.example PGSERVICE=prod lancer --confirmer
+r=1; [ "$code" = 0 ] && ! grep -q -E '^(PGHOST|PGSERVICE)=' "$sandbox/env.log" && ! grep -q "$PWDB" "$CALLS" && r=0
+verdict "PG* neutralisees et mot de passe de la base absent des lignes de commande" "$r"
+
 # ------------------------------------------------------------ temoin positif
 lancer --confirmer
 r=1
@@ -100,6 +132,11 @@ r=1
 [ "$code" = 0 ] && ! grep -q '^curl' "$CALLS" && ! printf '%s' "$sortie" | grep -q 'Aa1-' \
   && printf '%s' "$sortie" | grep -q '0 compte(s) cree(s)' && r=0
 verdict "comptes deja existants: aucun appel API, aucun mot de passe affiche" "$r"
+
+# mots de passe conserves si le seed SQL echoue apres la creation des comptes
+STUB_FAIL_SEED=1 lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q '^staging: ECHEC' && [ "$(printf '%s' "$sortie" | grep -c 'Aa1-')" = 2 ] && r=0
+verdict "seed SQL en echec apres creation des comptes: les 2 mots de passe sont quand meme affiches" "$r"
 
 STUB_HTTP=500 lancer --confirmer
 r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q '^staging: ECHEC' && no_fuite && ! grep -q 'seed-staging.sql' "$CALLS" && r=0
