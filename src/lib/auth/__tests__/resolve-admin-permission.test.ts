@@ -34,7 +34,6 @@ const member = (over: Record<string, unknown> = {}): Reply => ({
     postes: ['cashier'],
     permission_overrides: null,
     is_super_admin: false,
-    role: 'cashier',
     ...over,
   },
   error: null,
@@ -71,7 +70,7 @@ describe('resolveAdminPermission - reglages du restaurant', () => {
 
   it('la panne ne ferme rien a ceux dont la reponse ne depend pas des reglages', async () => {
     const proprietaire = await resolveAdminPermission(
-      client([member({ postes: ['owner'], role: 'owner' })], panne),
+      client([member({ postes: ['owner'] })], panne),
       'u1',
       't1',
       'orders.pay',
@@ -103,14 +102,14 @@ describe('resolveAdminPermission - super administrateur', () => {
     expect(r.levels).toEqual(owner);
   });
 
-  it('reconnu par role = super_admin sur la ligne de membre', async () => {
+  it('ne reconnait PAS un ancien role = super_admin sans drapeau', async () => {
     const r = await resolveAdminPermission(
       client([member({ postes: ['waiter'], role: 'super_admin' })]),
       'u1',
       't1',
       'team.manage',
     );
-    expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
+    expect(r.allowed).toBe(false);
   });
 
   it('temoin: la meme ligne sans marque de plateforme reste refusee', async () => {

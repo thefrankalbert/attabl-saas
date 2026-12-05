@@ -14,8 +14,7 @@ export interface SuperAdminContext {
  * Returns true if the authenticated user holds platform super-admin rights.
  *
  * A user is super-admin if ANY of their admin_users rows carries the
- * is_super_admin flag (or the legacy role === 'super_admin'). The flag is
- * verified server-side against the DB - never trusted from the client or from
+ * is_super_admin flag. The flag is verified server-side against the DB - never trusted from the client or from
  * user_metadata (which the user can edit).
  */
 export async function isSuperAdmin(
@@ -24,7 +23,7 @@ export async function isSuperAdmin(
 ): Promise<boolean> {
   const { data, error } = await supabase
     .from('admin_users')
-    .select('is_super_admin, role')
+    .select('is_super_admin')
     .eq('user_id', userId)
     // A revoked operator (banned or soft-deleted) must lose god mode, not keep
     // it: only LIVE memberships can confer super-admin.
@@ -36,7 +35,7 @@ export async function isSuperAdmin(
     return false;
   }
 
-  return (data ?? []).some((row) => row.is_super_admin === true || row.role === 'super_admin');
+  return (data ?? []).some((row) => row.is_super_admin === true);
 }
 
 /**

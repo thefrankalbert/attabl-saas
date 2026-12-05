@@ -67,15 +67,12 @@ export async function POST(request: Request) {
     if (!tenant) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
-    // super_admin is canonically (is_super_admin = true OR role = 'super_admin')
-    // across this codebase (schema.sql, admin/tenants) - match both so a
-    // role-based super_admin is not wrongly 403'd.
     const { data: membership } = await supabase
       .from('admin_users')
-      .select('tenant_id, is_super_admin, role')
+      .select('tenant_id, is_super_admin')
       .eq('user_id', user.id)
       .eq('is_active', true)
-      .or(`tenant_id.eq.${tenant.id},is_super_admin.eq.true,role.eq.super_admin`)
+      .or(`tenant_id.eq.${tenant.id},is_super_admin.eq.true`)
       .limit(1)
       .maybeSingle();
     if (!membership) {
