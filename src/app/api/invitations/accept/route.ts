@@ -9,8 +9,8 @@ import { verifyOrigin } from '@/lib/csrf';
 import { createInvitationService } from '@/services/invitation.service';
 import { createAuditService } from '@/services/audit.service';
 import { acceptInvitationSchema } from '@/lib/validations/invitation.schema';
-import { createPlanEnforcementService, isAdminSeat } from '@/services/plan-enforcement.service';
-import type { Tenant } from '@/types/admin.types';
+import { assertTenantAcceptsMember } from '@/lib/auth/invitation-acceptance-guard';
+import { hashInvitationToken } from '@/lib/invitation-token';
 
 export async function POST(request: Request) {
   try {
@@ -43,7 +43,10 @@ export async function POST(request: Request) {
         ? (body as { token: string }).token
         : '';
     const ip = getClientIp(request);
-    const { success: allowed } = await invitationAcceptLimiter.check(`${tokenForKey}:${ip}`);
+    // Cle = empreinte du jeton, jamais le jeton brut chez Upstash (audit PR #550 M3).
+    const { success: allowed } = await invitationAcceptLimiter.check(
+      `${tokenForKey ? hashInvitationToken(tokenForKey) : ''}:${ip}`,
+    );
     if (!allowed) {
       return NextResponse.json(
         { error: 'Trop de requetes. Reessayez plus tard.' },
@@ -83,38 +86,15 @@ export async function POST(request: Request) {
 
     // Validate token first, then check plan limits before accepting
     const invitation = await service.validateToken(parsed.data.token);
-
-    const { data: tenant, error: tenantError } = await adminClient
-      .from('tenants')
-      .select(
-        'id, name, slug, subscription_plan, subscription_status, trial_ends_at, is_active, created_at',
-      )
-      .eq('id', invitation.tenant_id)
-      .single();
-
-    // Echec ferme (revue L022, A24): sans le restaurant, les limites du plan
-    // etaient sautees et l'acceptation continuait. Un restaurant ferme ou
-    // suspendu ne gagne pas de membre avec une invitation emise avant.
-    if (tenantError || !tenant) {
-      throw new ServiceError(
-        'Impossible de verifier le restaurant. Reessayez dans un instant.',
-        'INTERNAL',
-        tenantError,
-      );
+    // Lot 4: un lien WhatsApp ne s'accepte pas ici (session, ou conversion en
+    // invitation par e-mail d'abord). Meme reponse qu'un jeton inconnu.
+    if (invitation.canal === 'lien' || !invitation.email) {
+      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
     }
-    if (tenant.is_active === false) {
-      throw new ServiceError("Ce restaurant n'accepte plus de nouveaux membres.", 'CONFLICT');
-    }
+    const invitationEmail = invitation.email;
 
-    const enforcement = createPlanEnforcementService(adminClient);
-    // Siege d'administrateur ou de personnel: regle `isAdminSeat` (G.a). Une
-    // invitation ne porte jamais `owner`: c'est un siege de personnel tant que
-    // le gerant compte comme personnel.
-    if (isAdminSeat(invitation.postes)) {
-      await enforcement.canAddAdmin(tenant as Tenant);
-    } else {
-      await enforcement.canAddStaff(tenant as Tenant);
-    }
+    // Restaurant actif et limites du plan (meme garde que l'acceptation par lien).
+    await assertTenantAcceptsMember(adminClient, invitation.tenant_id, invitation.postes);
 
     const { tenantSlug } = await service.acceptInvitation({
       token: parsed.data.token,
@@ -133,9 +113,9 @@ export async function POST(request: Request) {
     // Identite du membre qui vient d'entrer: la session deja ouverte, ou celle
     // que la connexion automatique ci-dessous vient d'ouvrir.
     let memberUserId: string | undefined = sessionUser?.id;
-    if (motDePasse && sessionUser?.email?.toLowerCase() !== invitation.email.toLowerCase()) {
+    if (motDePasse && sessionUser?.email?.toLowerCase() !== invitationEmail.toLowerCase()) {
       const { data: signInData, error: signInError } = await sessionClient.auth.signInWithPassword({
-        email: invitation.email,
+        email: invitationEmail,
         password: motDePasse,
       });
       if (signInError) {
@@ -173,7 +153,7 @@ export async function POST(request: Request) {
     await createAuditService(adminClient, {
       tenantId: invitation.tenant_id,
       userId: memberUserId,
-      userEmail: invitation.email,
+      userEmail: invitationEmail,
       userRole: invitation.postes.join('+'),
     }).log({
       action: 'create',

@@ -426,8 +426,11 @@ export interface InvitationRow {
   id: string;
   status: string | null;
   accepted_at: string | null;
-  /** Inclus pour detecter une rotation par resend (le vrai effet, pas le statut). */
-  token: string | null;
+  /**
+   * Empreinte du jeton (lot 4 : le renvoi n'ecrit plus que `token_hash`, la
+   * colonne `token` est nulle). C'est elle qui detecte une rotation par resend.
+   */
+  token_hash: string | null;
   expires_at: string | null;
 }
 
@@ -437,7 +440,7 @@ export async function getInvitationRow(invitationId: string): Promise<Invitation
   const db = getAdmin();
   const { data } = await db
     .from('invitations')
-    .select('id, status, accepted_at, token, expires_at')
+    .select('id, status, accepted_at, token_hash, expires_at')
     .eq('id', invitationId)
     .maybeSingle();
   return (data as InvitationRow | null) ?? null;

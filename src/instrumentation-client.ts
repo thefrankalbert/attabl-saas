@@ -8,6 +8,8 @@
 
 import * as Sentry from '@sentry/nextjs';
 
+import { scrubBreadcrumb, scrubEventUrls } from '@/lib/sentry-scrub';
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
 Sentry.init({
@@ -36,7 +38,9 @@ Sentry.init({
         return null;
       }
     }
-    return breadcrumb;
+    // Le jeton d'invitation (#t=..., ?token=...) ne doit jamais quitter le
+    // navigateur, meme dans l'adresse d'une navigation (audit PR #550, M1).
+    return scrubBreadcrumb(breadcrumb);
   },
 
   // Strip sensitive data from client events
@@ -44,7 +48,12 @@ Sentry.init({
     if (event.request?.data) {
       event.request.data = '[Filtered]';
     }
-    return event;
+    return scrubEventUrls(event);
+  },
+
+  // Les transactions portent aussi l'adresse de la page et celle des appels.
+  beforeSendTransaction(event) {
+    return scrubEventUrls(event);
   },
 });
 
