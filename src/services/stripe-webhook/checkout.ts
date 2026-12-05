@@ -174,8 +174,13 @@ export async function handleCheckoutSessionCompleted(
   // Mettre a jour le tenant avec les infos Stripe
   const updateData: Record<string, unknown> = {
     stripe_customer_id: customerId,
-    stripe_subscription_id: subscriptionId,
   };
+  // B90: une session SANS abonnement n'efface jamais celui qui est enregistre
+  // (on ecrivait `stripe_subscription_id: null` sur un restaurant abonne, qui
+  // continuait d'etre preleve sans etre vu).
+  if (subscriptionId) {
+    updateData.stripe_subscription_id = subscriptionId;
+  }
 
   // CTR-1: ce gestionnaire ecrivait le bloc d'acces sans AUCUNE garde,
   // depuis n'importe quel statut de depart, et de facon repetable (la
@@ -233,6 +238,12 @@ export async function handleCheckoutSessionCompleted(
     // cron sans qu'aucun paiement ne soit entre.
     if (isHealthySubscriptionStatus(mappedStatus)) {
       updateData.past_due_since = null;
+    } else if (mappedStatus === 'past_due') {
+      // B90: on n'arrive ici que depuis un statut SAIN (la branche "statut non
+      // sain" ci-dessus ecarte les autres), donc c'est la PREMIERE entree en
+      // impaye: on l'horodate, comme subscription.ts. Sans cette date, le cron
+      // (`.lt('past_due_since', ...)`) ne gelait jamais ce restaurant.
+      updateData.past_due_since = new Date().toISOString();
     }
   }
 

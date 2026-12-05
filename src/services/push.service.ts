@@ -117,8 +117,16 @@ const SUJET_VAPID = 'mailto:contact@attabl.com';
  */
 const CODES_ABONNEMENT_MORT = [404, 410];
 
-/** Au-dela, on n'envoie pas: une commande ne doit pas declencher 500 requetes. */
-const MAX_APPAREILS = 100;
+/**
+ * Taille des tranches des listes `in('id', ...)` des ecritures (B80, contre-audit
+ * C1): l'URL envoyee a PostgREST ne doit pas grossir avec le nombre d'appareils.
+ */
+const TAILLE_PAGE = 100;
+/**
+ * Borne de securite haute par envoi (100 membres a 5 appareils, plafond tenu
+ * en base par la migration 20261205190200). Atteinte, elle est journalisee.
+ */
+const MAX_APPAREILS_PAR_ENVOI = 500;
 /** Requetes sortantes simultanees. */
 const TAILLE_LOT = 10;
 /** web-push n'arme aucun delai de garde: une socket qui pend tiendrait la fonction. */
@@ -230,13 +238,19 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
         const idsMembres = [...new Set((membres ?? []).map((m) => m.user_id as string))];
         if (idsMembres.length === 0) return RESULTAT_VIDE;
 
-        // 2. Leurs appareils, et seulement ceux de CE restaurant.
+        // 2. Leurs appareils, et seulement ceux de CE restaurant, en une seule
+        //    lecture bornee. Pas de pagination: un envoi simultane rafraichit
+        //    last_used_at et decalerait les pages (appareil saute ou lu deux fois).
         const { data, error } = await supabase
           .from('push_subscriptions')
           .select('id, endpoint, p256dh, auth')
           .eq('tenant_id', tenantId)
           .in('user_id', idsMembres)
-          .limit(MAX_APPAREILS);
+          // Ordre deterministe: au-dela de la borne, les appareils les plus
+          // recemment vus sont gardes.
+          .order('last_used_at', { ascending: false })
+          .order('id', { ascending: true })
+          .limit(MAX_APPAREILS_PAR_ENVOI);
 
         if (error) {
           logger.error('Lecture des abonnements push impossible', error, { tenantId });
@@ -245,11 +259,14 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
 
         const toutes = (data ?? []) as LigneAbonnement[];
         if (toutes.length === 0) return RESULTAT_VIDE;
-        if (toutes.length === MAX_APPAREILS) {
-          logger.warn('Plafond d appareils push atteint: certains n ont pas ete contactes', {
-            tenantId,
-            plafond: MAX_APPAREILS,
-          });
+        if (toutes.length >= MAX_APPAREILS_PAR_ENVOI) {
+          logger.warn(
+            'Borne d appareils push par envoi atteinte: certains n ont pas ete contactes',
+            {
+              tenantId,
+              borne: MAX_APPAREILS_PAR_ENVOI,
+            },
+          );
         }
 
         // 3. Destinations: seuls les services de push connus sont appeles.
@@ -328,16 +345,19 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
         //    (180 jours) lit. Un echec ici ne doit jamais gener l'envoi.
         if (reussies.length > 0) {
           try {
-            const { error: erreurMaj } = await supabase
-              .from('push_subscriptions')
-              .update({ last_used_at: new Date().toISOString() })
-              .eq('tenant_id', tenantId)
-              .in('id', reussies);
-            if (erreurMaj) {
-              logger.warn('Rafraichissement de last_used_at impossible', {
-                tenantId,
-                code: erreurMaj.code,
-              });
+            const maintenant = new Date().toISOString();
+            for (let i = 0; i < reussies.length; i += TAILLE_PAGE) {
+              const { error: erreurMaj } = await supabase
+                .from('push_subscriptions')
+                .update({ last_used_at: maintenant })
+                .eq('tenant_id', tenantId)
+                .in('id', reussies.slice(i, i + TAILLE_PAGE));
+              if (erreurMaj) {
+                logger.warn('Rafraichissement de last_used_at impossible', {
+                  tenantId,
+                  code: erreurMaj.code,
+                });
+              }
             }
           } catch (erreurMaj) {
             logger.warn('Rafraichissement de last_used_at impossible', {
@@ -352,28 +372,31 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
         //    le compte rendu faux, et PostgREST ne leve rien sur un DELETE qui
         //    ne touche aucune ligne.
         let supprimees = 0;
-        if (expirees.length > 0) {
+        let nettoyageEnErreur = false;
+        for (let i = 0; i < expirees.length; i += TAILLE_PAGE) {
+          const tranche = expirees.slice(i, i + TAILLE_PAGE);
           const { count, error: erreurSuppression } = await supabase
             .from('push_subscriptions')
             .delete({ count: 'exact' })
             .eq('tenant_id', tenantId)
-            .in('id', expirees);
+            .in('id', tranche);
 
           if (erreurSuppression) {
+            nettoyageEnErreur = true;
             logger.error('Nettoyage des abonnements push expires impossible', erreurSuppression, {
               tenantId,
-              aSupprimer: expirees.length,
+              aSupprimer: tranche.length,
             });
           } else {
-            supprimees = count ?? 0;
-            if (supprimees !== expirees.length) {
-              logger.warn('Abonnements push expires partiellement nettoyes', {
-                tenantId,
-                attendus: expirees.length,
-                supprimes: supprimees,
-              });
-            }
+            supprimees += count ?? 0;
           }
+        }
+        if (!nettoyageEnErreur && supprimees !== expirees.length) {
+          logger.warn('Abonnements push expires partiellement nettoyes', {
+            tenantId,
+            attendus: expirees.length,
+            supprimes: supprimees,
+          });
         }
 
         logger.info('Envoi push', { tenantId, envoyees, expirees: supprimees, echecs, refuses });

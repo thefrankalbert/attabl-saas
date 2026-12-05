@@ -72,7 +72,7 @@ interface Options {
   /** Erreur renvoyee par la creation du compte d'authentification. */
   erreurCreationCompte?: { message: string; code?: string } | null;
   /** Erreur renvoyee par la procedure d'adhesion en base. */
-  erreurRpc?: { message: string } | null;
+  erreurRpc?: { code?: string; message: string } | null;
   /** Valeur rendue par la procedure d'adhesion. */
   resultatRpc?: unknown;
   /** Erreur a l'insertion de la notification d'equipe. */
@@ -382,6 +382,25 @@ describe('acceptInvitation - course entre la verification et l ecriture', () => 
     ).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+
+  // B75: la derniere place a ete prise entre la verification et l'adhesion.
+  it('formule pleine (declencheur de places) : CONFLICT et message clair', async () => {
+    const { service } = creerSimulation({
+      membreExistant: { user_id: 'u-1', email: 'nouveau@example.com' },
+      erreurRpc: { code: '23514', message: 'Seat limit reached (staff) for plan starter' },
+    });
+
+    const err = await service
+      .acceptInvitation({
+        token: 'jeton-valide',
+        authenticatedEmail: SESSION_TITULAIRE,
+        authenticatedUserId: SESSION_USER_ID,
+      })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ServiceError);
+    expect((err as ServiceError).code).toBe('CONFLICT');
+    expect((err as ServiceError).message).toContain('plus de place libre');
   });
 
   it('remonte toute autre panne d adhesion en erreur interne', async () => {

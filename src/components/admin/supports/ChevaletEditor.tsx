@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Download01Icon, File02Icon, FloppyDiskIcon } from '@hugeicons/core-free-icons';
+import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/client';
 import { createSupportsService } from '@/services/supports.service';
 import { useToast } from '@/components/ui/use-toast';
@@ -49,37 +50,45 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
   const { toast } = useToast();
   const previewRef = useRef<HTMLDivElement | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMountedRef = useRef(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const [config, setConfig] = useState<ChevaletConfig>(savedConfig ?? buildDefaultConfig(tenant));
   const [unit, setUnit] = useState<UnitSystem>(savedConfig?.unit ?? 'cm');
 
-  const supabase = useMemo(() => createClient(), []);
-  const service = useMemo(() => createSupportsService(supabase), [supabase]);
+  const service = useMemo(() => createSupportsService(createClient()), []);
 
+  // B102: le restaurant est celui de la page (tenant.id, fourni par la page
+  // serveur), pas une relecture de admin_users par user_id qui echouait pour un
+  // compte rattache a deux restaurants. La RLS de tenant_supports verifie
+  // l'appartenance cote base. L'etat revient a idle quel que soit le resultat.
   const persistConfig = useCallback(
     async (cfg: ChevaletConfig) => {
       setSaveStatus('saving');
+      let saved = false;
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: adminUser } = await supabase
-          .from('admin_users')
-          .select('tenant_id')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (!adminUser) return;
-        await service.saveConfig(adminUser.tenant_id, cfg);
-        setSaveStatus('saved');
-        setTimeout(() => setSaveStatus('idle'), 2000);
-      } catch {
-        setSaveStatus('idle');
+        await service.saveConfig(tenant.id, cfg);
+        saved = true;
+      } catch (error) {
+        logger.error('Autosave chevalet impossible', error, { tenantId: tenant.id });
+        toast({ title: t('saveError'), variant: 'destructive' });
+      } finally {
+        setSaveStatus(saved ? 'saved' : 'idle');
+      }
+      if (saved) {
+        if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
       }
     },
-    [supabase, service],
+    [service, tenant.id, toast, t],
+  );
+
+  useEffect(
+    () => () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    },
+    [],
   );
 
   // Debounced autosave - 2 seconds after last change, skip initial mount

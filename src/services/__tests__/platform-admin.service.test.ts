@@ -509,4 +509,31 @@ describe('createPlatformAdminService', () => {
       createPlatformAdminService(client).suspendTenant('t-1', actor),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
+
+  // B75: la place a pu etre reprise pendant le blocage ou la suppression.
+  it.each([
+    [
+      'unbanAdminUser',
+      (svc: ReturnType<typeof createPlatformAdminService>) => svc.unbanAdminUser('u-1', actor),
+    ],
+    [
+      'restoreAdminUser',
+      (svc: ReturnType<typeof createPlatformAdminService>) => svc.restoreAdminUser('u-1', actor),
+    ],
+  ])(
+    'B75: %s, formule pleine -> CONFLICT avec un message clair, aucun audit',
+    async (_nom, appel) => {
+      const { client, inserts } = makeAdmin({
+        admin_users: {
+          row: { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter' },
+          mutError: { code: '23514', message: 'Seat limit reached (staff) for plan starter' },
+        },
+      });
+      const err = await appel(createPlatformAdminService(client)).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ServiceError);
+      expect((err as ServiceError).code).toBe('CONFLICT');
+      expect((err as ServiceError).message).toContain('plus de place libre');
+      expect(inserts.find((i) => i.table === 'platform_audit_log')).toBeUndefined();
+    },
+  );
 });
