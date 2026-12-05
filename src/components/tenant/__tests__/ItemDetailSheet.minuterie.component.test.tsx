@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { MotionGlobalConfig } from 'framer-motion';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TenantProvider } from '@/contexts/TenantContext';
@@ -11,6 +12,17 @@ import type { MenuItem } from '@/types/admin.types';
 // composant disparu).
 
 const addToCart = vi.hoisted(() => vi.fn());
+
+beforeAll(() => {
+  // happy-dom ne marque pas comme geree la promesse `finished` rejetee par
+  // Animation.cancel() (la spec Web Animations l'exige, les navigateurs le
+  // font). Sans animation, framer-motion ne cree aucune animation WAAPI a
+  // annuler. Ces tests ne verifient pas les animations.
+  MotionGlobalConfig.skipAnimations = true;
+});
+afterAll(() => {
+  MotionGlobalConfig.skipAnimations = false;
+});
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
