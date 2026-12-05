@@ -16,6 +16,8 @@ import UsersTable from '@/components/features/users/UsersTable';
 import UserForm from '@/components/features/users/UserForm';
 import UserPermissionsDialog from '@/components/features/users/UserPermissionsDialog';
 import PendingInvitations from '@/components/features/users/PendingInvitations';
+import LinkInviteResult from '@/components/features/users/LinkInviteResult';
+import { useLinkInvitation } from '@/hooks/useLinkInvitation';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { ListPagination } from '@/components/admin/ListPagination';
 import { PlanLimitBanner } from '@/components/admin/PlanLimitBanner';
@@ -126,6 +128,13 @@ export default function UsersClient({
     tenantId,
     initialUsers,
     confirm: confirmWithMessage,
+  });
+
+  const link = useLinkInvitation({
+    // Lot 4 : lien WhatsApp
+    onChanged: data.refreshInvitations,
+    onPlanLimit: data.showPlanLimit,
+    closeInviteModal: () => data.setIsModalOpen(false),
   });
 
   // Edit user state
@@ -278,6 +287,7 @@ export default function UsersClient({
               cancellingId={data.cancellingId}
               onResend={data.handleResendInvitation}
               onCancel={data.handleCancelInvitation}
+              link={link}
             />
           )}
         </div>
@@ -296,9 +306,12 @@ export default function UsersClient({
             grantablePostes={grantablePostes}
             inviting={data.inviting}
             onSendInvitation={data.handleSendInvitation}
+            link={link}
             onClose={() => data.setIsModalOpen(false)}
           />
         </AdminModal>
+
+        <LinkInviteResult link={link} />
 
         {/* Edit User Modal */}
         <AdminModal

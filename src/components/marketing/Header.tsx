@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChevronDown, Menu, Search, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  Menu01Icon,
+  Restaurant01Icon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -17,7 +23,7 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { LocaleToggle } from './LocaleToggle';
-import { HideInApp } from './HideInApp';
+import { useInApp } from '@/lib/in-app';
 
 const NAV_LINK =
   'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[15px] lg:max-xl:px-2 font-normal text-encre transition-colors hover:bg-gris dark:text-white';
@@ -48,7 +54,13 @@ function Brand() {
         data-brand-mark
         className="inline-flex size-[30px] items-center justify-center rounded-[8px] bg-encre text-white dark:bg-white dark:text-encre"
       >
-        <Utensils className="size-[17px]" strokeWidth={2} aria-hidden="true" />
+        <HugeiconsIcon
+          icon={Restaurant01Icon}
+          size={17}
+          strokeWidth={1.5}
+          className="size-[17px]"
+          aria-hidden="true"
+        />
       </span>
       <span className="text-[20px] font-semibold tracking-[-0.03em]">Attabl</span>
     </span>
@@ -57,6 +69,7 @@ function Brand() {
 
 export default function Header() {
   const t = useTranslations('marketing.header');
+  const loginHref = useInApp() ? '/login?source=app' : '/login';
   const [open, setOpen] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement>(null);
   const graceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -165,12 +178,15 @@ export default function Header() {
       className={cn(NAV_LINK, 'h-auto bg-transparent dark:hover:bg-gris [&_svg]:size-[11px]')}
     >
       {label}
-      <ChevronDown
+      <HugeiconsIcon
+        icon={ArrowDown01Icon}
+        size={11}
+        strokeWidth={1.5}
         className={cn(
           'size-[11px] transition-transform duration-200 motion-reduce:transition-none',
           open === key && 'rotate-180',
         )}
-        strokeWidth={2.5}
+        aria-hidden="true"
       />
     </Button>
   );
@@ -235,11 +251,9 @@ export default function Header() {
             </div>
           </div>
 
-          <HideInApp>
-            <Link href="/pricing" className={NAV_LINK}>
-              {t('pricing')}
-            </Link>
-          </HideInApp>
+          <Link href="/pricing" className={NAV_LINK}>
+            {t('pricing')}
+          </Link>
 
           <Link href="/nouveautes" className={NAV_LINK}>
             {t('news')}
@@ -255,7 +269,7 @@ export default function Header() {
           <Link href="/support" className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('support')}
           </Link>
-          <Link href="/login" className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
+          <Link href={loginHref} className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('login')}
           </Link>
 
@@ -284,7 +298,13 @@ export default function Header() {
               onClick={() => toggle('search')}
               className="size-10 rounded-full text-encre hover:bg-gris dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]"
             >
-              <Search className="size-[18px]" />
+              <HugeiconsIcon
+                icon={Search01Icon}
+                size={18}
+                strokeWidth={1.5}
+                className="size-[18px]"
+                aria-hidden="true"
+              />
             </Button>
             <div
               id={searchId}
@@ -293,7 +313,13 @@ export default function Header() {
             >
               <form action="/recherche" className="mx-auto max-w-[1376px] px-8 py-11">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-0 top-2.5 size-[30px] text-encre/40 dark:text-white/40" />
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={30}
+                    strokeWidth={1.5}
+                    className="pointer-events-none absolute left-0 top-2.5 size-[30px] text-encre/40 dark:text-white/40"
+                    aria-hidden="true"
+                  />
                   <Input
                     type="search"
                     name="q"
@@ -306,11 +332,9 @@ export default function Header() {
             </div>
           </div>
 
-          <HideInApp>
-            <Link href="/signup" data-nav-cta className={cn(CTA_PRIMARY, 'hidden lg:inline-flex')}>
-              {t('getStarted')}
-            </Link>
-          </HideInApp>
+          <Link href="/signup" data-nav-cta className={cn(CTA_PRIMARY, 'hidden lg:inline-flex')}>
+            {t('getStarted')}
+          </Link>
           <LocaleToggle className="h-10 rounded-full border-0 bg-transparent px-3 font-mono text-[13px] font-normal text-encre hover:bg-gris hover:text-encre dark:text-white dark:hover:bg-gris dark:hover:text-white" />
 
           {/* Mobile menu */}
@@ -323,7 +347,13 @@ export default function Header() {
                 aria-label={t('openMenu')}
                 className="size-10 rounded-full border border-trait bg-transparent text-encre hover:bg-gris lg:hidden dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]"
               >
-                <Menu className="size-[18px]" />
+                <HugeiconsIcon
+                  icon={Menu01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="size-[18px]"
+                  aria-hidden="true"
+                />
               </Button>
             </SheetTrigger>
             <SheetContent
@@ -345,35 +375,30 @@ export default function Header() {
                 {[
                   { label: t('solutions'), href: '/solutions' },
                   { label: t('features'), href: '/features' },
-                  { label: t('pricing'), href: '/pricing', tarif: true },
+                  { label: t('pricing'), href: '/pricing' },
                   { label: t('news'), href: '/nouveautes' },
                   { label: t('blog'), href: '/blog' },
                   { label: t('support'), href: '/support' },
                   { label: t('searchLabel'), href: '/recherche' },
-                  { label: t('login'), href: '/login' },
-                ].map((l) => {
-                  const item = (
-                    <SheetClose asChild key={`${l.label}-${l.href}`}>
-                      <Link
-                        href={l.href}
-                        className="border-b border-trait px-2 py-3 text-[15px] font-medium"
-                      >
-                        {l.label}
-                      </Link>
-                    </SheetClose>
-                  );
-                  return 'tarif' in l ? <HideInApp key={l.href}>{item}</HideInApp> : item;
-                })}
-                <HideInApp>
-                  <SheetClose asChild>
+                  { label: t('login'), href: loginHref },
+                ].map((l) => (
+                  <SheetClose asChild key={`${l.label}-${l.href}`}>
                     <Link
-                      href="/signup"
-                      className="mt-4 rounded-full bg-encre px-4 py-3 text-center text-[15px] font-semibold text-white dark:bg-white dark:text-encre"
+                      href={l.href}
+                      className="border-b border-trait px-2 py-3 text-[15px] font-medium"
                     >
-                      {t('getStartedFree')}
+                      {l.label}
                     </Link>
                   </SheetClose>
-                </HideInApp>
+                ))}
+                <SheetClose asChild>
+                  <Link
+                    href="/signup"
+                    className="mt-4 rounded-full bg-encre px-4 py-3 text-center text-[15px] font-semibold text-white dark:bg-white dark:text-encre"
+                  >
+                    {t('getStartedFree')}
+                  </Link>
+                </SheetClose>
               </nav>
             </SheetContent>
           </Sheet>

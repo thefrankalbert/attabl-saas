@@ -5,7 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Eye, EyeOff, MailCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Loading03Icon,
+  MailValidation01Icon,
+  ViewIcon,
+  ViewOffIcon,
+} from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { HONEYPOT_FIELD } from '@/lib/honeypot';
 import { cn } from '@/lib/utils';
@@ -90,7 +96,13 @@ function AuthForm({ mode }: AuthFormProps) {
       {/* Email confirmed success banner */}
       {isLogin && isConfirmed && (
         <Alert className="mb-4 rounded-lg border-[var(--ok-border)] bg-[var(--ok-bg)] text-[var(--ok-fg)]">
-          <MailCheck className="h-4 w-4" />
+          <HugeiconsIcon
+            icon={MailValidation01Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="h-4 w-4"
+            aria-hidden="true"
+          />
           <AlertDescription className="text-sm text-[var(--ok-fg)]">
             {tForm('emailConfirmedSuccess')}
           </AlertDescription>
@@ -141,7 +153,13 @@ function AuthForm({ mode }: AuthFormProps) {
           className="auth-btn-secondary"
         >
           {oauthLoading === 'google' ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="h-4 w-4 animate-spin"
+              aria-hidden="true"
+            />
           ) : (
             <GoogleIcon />
           )}
@@ -259,7 +277,23 @@ function AuthForm({ mode }: AuthFormProps) {
                 aria-label={showPassword ? tForm('hidePassword') : tForm('showPassword')}
                 aria-pressed={showPassword}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <HugeiconsIcon
+                    icon={ViewOffIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <HugeiconsIcon
+                    icon={ViewIcon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  />
+                )}
               </Button>
               {/* Apres le champ dans le DOM (ordre de tabulation: email, mot de passe, oubli),
                   replace visuellement sur la ligne du label. */}
@@ -318,7 +352,13 @@ function AuthForm({ mode }: AuthFormProps) {
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {isLogin ? tForm('submittingLogin') : tForm('submittingSignup')}
               </>
             ) : isLogin ? (

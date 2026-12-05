@@ -17,7 +17,8 @@ import {
 } from '@/components/ui/form';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthCard } from '@/components/auth/AuthCard';
-import { Loader2, ArrowLeft, MailCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft01Icon, Loading03Icon, MailValidation01Icon } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { logger } from '@/lib/logger';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@/lib/validations/auth.schema';
@@ -70,7 +71,13 @@ export default function ForgotPasswordPage() {
           {sent ? (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--ok-border)] bg-[var(--ok-bg)]">
-                <MailCheck className="h-[18px] w-[18px] text-[var(--ok-fg)]" />
+                <HugeiconsIcon
+                  icon={MailValidation01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px] text-[var(--ok-fg)]"
+                  aria-hidden="true"
+                />
               </div>
               <p className="text-sm font-medium text-[var(--heading)]">{t('sentTitle')}</p>
               <p className="text-[13.5px] leading-relaxed text-[var(--secondary)]">
@@ -127,7 +134,13 @@ export default function ForgotPasswordPage() {
                     className="auth-btn-primary"
                   >
                     {form.formState.isSubmitting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <HugeiconsIcon
+                        icon={Loading03Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
                     ) : null}
                     {t('submit')}
                   </Button>
@@ -139,7 +152,13 @@ export default function ForgotPasswordPage() {
 
         <p className="mt-6 text-center text-sm text-[var(--secondary)]">
           <Link href="/login" className="auth-link inline-flex items-center gap-1.5">
-            <ArrowLeft className="h-[13px] w-[13px]" />
+            <HugeiconsIcon
+              icon={ArrowLeft01Icon}
+              size={13}
+              strokeWidth={1.5}
+              className="h-[13px] w-[13px]"
+              aria-hidden="true"
+            />
             {t('backToLogin')}
           </Link>
         </p>

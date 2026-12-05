@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 import { canGrantPostes } from '@/lib/auth/poste-authority';
 import { getEffectiveLevels, type MemberRights, type PosteOverrides } from '@/lib/permissions';
 import { STAFF_POSTES, type StaffPoste } from '@/types/permission.types';
@@ -25,11 +25,12 @@ function invitation(id: string, partial: Partial<Invitation>): Invitation {
   return {
     id,
     tenant_id: 't-1',
+    canal: 'email',
     email: `${id}@resto.test`,
+    prenom_prevu: null,
     postes: ['waiter'],
     permission_overrides: null,
     invited_by: 'a-1',
-    token: 'x',
     expires_at: new Date(Date.now() + 3_600_000).toISOString(),
     status: 'pending',
     created_at: new Date().toISOString(),
@@ -64,6 +65,7 @@ describe('PendingInvitations - boutons par ligne', () => {
         cancellingId={null}
         onResend={vi.fn()}
         onCancel={vi.fn()}
+        link={{ regeneratingId: null, handleRegenerate: vi.fn() }}
       />,
     );
   const buttonsOf = (id: string) => {
@@ -134,5 +136,54 @@ describe('PostesPicker - seulement les postes que l acteur peut donner', () => {
   it('le groupe porte le nom de son libelle visible', () => {
     renderPicker(['waiter']);
     expect(screen.getByRole('group', { name: 'Postes' })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Lot 4 : un lien WhatsApp en attente n'a pas d'adresse. La ligne montre le
+ * prenom prevu (ou "Lien WhatsApp"), et "Nouveau lien" remplace "Renvoyer".
+ */
+describe('PendingInvitations - lien WhatsApp', () => {
+  const owner = { postes: ['owner'] } as MemberRights;
+  function renderRows(rows: Invitation[]) {
+    const onResend = vi.fn();
+    const handleRegenerate = vi.fn();
+    render(
+      <PendingInvitations
+        actor={actorOf(owner)}
+        posteOverrides={{}}
+        pendingOnly={rows}
+        loadingInvitations={false}
+        resendingId={null}
+        cancellingId={null}
+        onResend={onResend}
+        onCancel={vi.fn()}
+        link={{ regeneratingId: null, handleRegenerate }}
+      />,
+    );
+    return { onResend, handleRegenerate };
+  }
+
+  it('affiche le prenom prevu et propose "Nouveau lien", jamais un renvoi par e-mail', () => {
+    const { onResend, handleRegenerate } = renderRows([
+      invitation('lien-awa', { canal: 'lien', email: null, prenom_prevu: 'Awa' }),
+    ]);
+    expect(screen.getByText('Awa')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /linkNew/ }));
+    expect(handleRegenerate).toHaveBeenCalledWith('lien-awa', 'Awa');
+    expect(onResend).not.toHaveBeenCalled();
+  });
+
+  it('sans prenom: libelle "Lien WhatsApp"', () => {
+    renderRows([invitation('lien-anonyme', { canal: 'lien', email: null })]);
+    expect(screen.getByText('linkPendingLabel')).toBeInTheDocument();
+  });
+
+  it('temoin: une invitation e-mail garde "Renvoyer" et son adresse', () => {
+    const { onResend, handleRegenerate } = renderRows([invitation('mail', {})]);
+    expect(screen.getByText('mail@resto.test')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /resend/ }));
+    expect(onResend).toHaveBeenCalledWith('mail');
+    expect(handleRegenerate).not.toHaveBeenCalled();
   });
 });

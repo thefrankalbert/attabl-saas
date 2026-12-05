@@ -1,20 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Smartphone,
-  Tablet,
-  Printer,
-  Archive,
-  CreditCard,
-  ScanBarcode,
-  Bluetooth,
-  BadgeCheck,
-  FileX,
-  WifiOff,
-  Check,
-} from 'lucide-react';
+  Archive01Icon,
+  BarcodeScanIcon,
+  BluetoothIcon,
+  CheckmarkBadge01Icon,
+  CreditCardIcon,
+  FileRemoveIcon,
+  PrinterIcon,
+  SmartPhone01Icon,
+  Tablet01Icon,
+  Tick02Icon,
+  WifiOff01Icon,
+} from '@hugeicons/core-free-icons';
 import { getTranslations } from 'next-intl/server';
-import { BlurFade } from '@/components/ui/blur-fade';
+import {
+  CTA_LINK,
+  MUTED,
+  MarketingIconTile,
+  PAGE_CONTAINER,
+  PageIntro,
+  SectionHeading,
+} from '@/components/marketing/page/MarketingPage';
+import { cn } from '@/lib/utils';
 
 export const revalidate = 3600; // ISR
 
@@ -28,12 +37,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DEVICES = [
-  { key: 'phone', Icon: Smartphone },
-  { key: 'tablet', Icon: Tablet },
-  { key: 'printer', Icon: Printer },
-  { key: 'drawer', Icon: Archive },
-  { key: 'terminal', Icon: CreditCard },
-  { key: 'scanner', Icon: ScanBarcode },
+  { key: 'phone', icon: SmartPhone01Icon },
+  { key: 'tablet', icon: Tablet01Icon },
+  { key: 'printer', icon: PrinterIcon },
+  { key: 'drawer', icon: Archive01Icon },
+  { key: 'terminal', icon: CreditCardIcon },
+  { key: 'scanner', icon: BarcodeScanIcon },
 ] as const;
 
 const KITS = [
@@ -43,176 +52,130 @@ const KITS = [
 ] as const;
 
 const REASSURE = [
-  { key: 'wireless', Icon: Bluetooth },
-  { key: 'brands', Icon: BadgeCheck },
-  { key: 'nocontract', Icon: FileX },
-  { key: 'offline', Icon: WifiOff },
+  { key: 'wireless', icon: BluetoothIcon },
+  { key: 'brands', icon: CheckmarkBadge01Icon },
+  { key: 'nocontract', icon: FileRemoveIcon },
+  { key: 'offline', icon: WifiOff01Icon },
 ] as const;
 
 export default async function MaterielPage() {
   const t = await getTranslations('marketing.materiel');
   return (
     <>
-      {/* Hero */}
-      <section className="bg-white dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] px-5 pb-12 pt-20 text-center sm:px-7 sm:pt-[88px]">
-          <BlurFade offset={18} blur="0px" duration={0.7}>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-              {t('eyebrow')}
-            </p>
-            <h1 className="mx-auto mt-3.5 max-w-[760px] text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-zinc-950 lg:text-[52px] dark:text-zinc-50">
-              {t('title')}
-            </h1>
-            <p className="mx-auto mt-4 max-w-[580px] text-[19px] leading-[1.5] text-zinc-600 dark:text-zinc-400">
-              {t('subtitle')}
-            </p>
-          </BlurFade>
-        </div>
-      </section>
+      <PageIntro eyebrow={t('eyebrow')} title={t('title')} lead={t('subtitle')} />
 
       {/* Devices */}
-      <section className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-7 sm:py-[88px]">
-          <div className="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-            {DEVICES.map(({ key, Icon }) => (
-              <BlurFade
+      <section className="text-encre dark:text-white">
+        <div className={cn(PAGE_CONTAINER, 'py-16 lg:py-24')}>
+          <h2 className="sr-only">{t('eyebrow')}</h2>
+          <ul className="divide-y divide-trait border-y border-trait">
+            {DEVICES.map(({ key, icon }) => (
+              <li
                 key={key}
-                inView
-                offset={20}
-                blur="0px"
-                duration={0.7}
-                className="rounded-2xl border border-zinc-200 bg-zinc-50 p-[26px] dark:border-zinc-800 dark:bg-zinc-900/40"
+                className="grid gap-x-10 gap-y-2 py-7 md:grid-cols-[minmax(0,1fr)_1.6fr] lg:grid-cols-[minmax(0,1fr)_1.8fr]"
               >
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-950">
-                  <Icon className="h-5 w-5 text-zinc-900 dark:text-zinc-100" strokeWidth={2} />
-                </span>
-                <div className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
-                  {t(`devices.${key}.title`)}
+                <div className="flex items-center gap-4">
+                  <MarketingIconTile icon={icon} />
+                  <h3 className="font-titre text-[24px] leading-[1.1]">
+                    {t(`devices.${key}.title`)}
+                  </h3>
                 </div>
-                <p className="mt-2 text-sm leading-[1.55] text-zinc-600 dark:text-zinc-400">
-                  {t(`devices.${key}.body`)}
-                </p>
-              </BlurFade>
+                <p className={cn('text-[16px] leading-[1.6]', MUTED)}>{t(`devices.${key}.body`)}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
       {/* Kits */}
-      <section className="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/30">
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-7 sm:py-[88px]">
-          <BlurFade
-            inView
-            offset={20}
-            blur="0px"
-            duration={0.7}
-            className="mx-auto mb-11 max-w-[560px] text-center"
-          >
-            <h2 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] text-zinc-950 dark:text-zinc-50">
-              {t('kits.title')}
-            </h2>
-            <p className="mt-3 text-base leading-[1.5] text-zinc-500 dark:text-zinc-400">
-              {t('kits.subtitle')}
-            </p>
-          </BlurFade>
-          <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-3">
+      <section className="border-y border-trait bg-gris text-encre dark:text-white">
+        <div className={cn(PAGE_CONTAINER, 'py-16 lg:py-24')}>
+          <SectionHeading title={t('kits.title')} lead={t('kits.subtitle')} />
+          <div className="mt-12 grid gap-6 lg:grid-cols-3 lg:gap-0">
             {KITS.map(({ key, items, featured }) => (
-              <BlurFade
+              <div
                 key={key}
-                inView
-                offset={20}
-                blur="0px"
-                duration={0.7}
-                className={
+                className={cn(
+                  'p-6 lg:p-8',
                   featured
-                    ? 'rounded-2xl border-2 border-orange-500 bg-white p-[26px] dark:bg-zinc-950'
-                    : 'rounded-2xl border border-zinc-200 bg-white p-[26px] dark:border-zinc-800 dark:bg-zinc-950'
-                }
+                    ? 'border-2 border-encre dark:border-white'
+                    : 'border border-trait lg:border-y-0 lg:border-r-0 lg:first:border-l-0 lg:last:border-r',
+                )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+                  <p className="surtitre text-encre/60 dark:text-white/60">
                     {t(`kits.items.${key}.place`)}
-                  </span>
+                  </p>
                   {featured && (
-                    <span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-orange-700 dark:text-orange-400">
+                    <span className="surtitre rounded-full bg-encre px-2.5 py-1 text-[11px] text-white dark:bg-white dark:text-encre">
                       {t('kits.recommended')}
                     </span>
                   )}
                 </div>
-                <div className="mt-2 text-[19px] font-semibold tracking-[-0.02em] text-zinc-950 dark:text-zinc-50">
+                <h3 className="mt-3 font-titre text-[28px] leading-none">
                   {t(`kits.items.${key}.name`)}
-                </div>
-                <p className="mt-1.5 text-sm leading-[1.5] text-zinc-600 dark:text-zinc-400">
+                </h3>
+                <p className={cn('mt-2 text-[15px] leading-[1.5]', MUTED)}>
                   {t(`kits.items.${key}.for`)}
                 </p>
-                <ul className="mt-5 space-y-2.5">
+                <ul className="mt-5 divide-y divide-trait border-y border-trait">
                   {items.map((it) => (
-                    <li key={it} className="flex items-start gap-2.5">
-                      <Check
-                        className="mt-0.5 h-[18px] w-[18px] shrink-0 text-orange-600 dark:text-orange-400"
-                        strokeWidth={2.5}
+                    <li key={it} className="flex items-start gap-2.5 py-3">
+                      <HugeiconsIcon
+                        icon={Tick02Icon}
+                        size={18}
+                        strokeWidth={1.5}
+                        className="mt-0.5 shrink-0 text-service"
+                        aria-hidden="true"
                       />
-                      <span className="text-sm text-zinc-700 dark:text-zinc-300">
-                        {t(`kits.items.${key}.${it}`)}
-                      </span>
+                      <span className="text-[15px]">{t(`kits.items.${key}.${it}`)}</span>
                     </li>
                   ))}
                 </ul>
-              </BlurFade>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
       {/* Reassurance */}
-      <section className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-7 sm:py-20">
-          <div className="grid grid-cols-1 gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
-            {REASSURE.map(({ key, Icon }) => (
-              <BlurFade key={key} inView offset={20} blur="0px" duration={0.7}>
-                <Icon className="h-6 w-6 text-orange-600 dark:text-orange-400" strokeWidth={2} />
-                <div className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-zinc-950 dark:text-zinc-50">
+      <section className="text-encre dark:text-white">
+        <div className={cn(PAGE_CONTAINER, 'py-16 lg:py-24')}>
+          <ul className="grid gap-x-16 md:grid-cols-2">
+            {REASSURE.map(({ key, icon }) => (
+              <li key={key} className="border-t border-trait py-7">
+                <h3 className="flex items-center gap-3 text-[18px] font-medium">
+                  <HugeiconsIcon icon={icon} size={22} strokeWidth={1.5} aria-hidden="true" />
                   {t(`reassure.${key}.title`)}
-                </div>
-                <p className="mt-1.5 text-sm leading-[1.55] text-zinc-600 dark:text-zinc-400">
+                </h3>
+                <p className={cn('mt-2 text-[15px] leading-[1.55]', MUTED)}>
                   {t(`reassure.${key}.body`)}
                 </p>
-              </BlurFade>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
       {/* CTA */}
-      <section className="bg-white px-5 pb-[110px] pt-10 sm:px-7 dark:bg-zinc-950">
-        <BlurFade
-          inView
-          offset={20}
-          blur="0px"
-          duration={0.7}
-          className="mx-auto max-w-[1120px] rounded-3xl bg-zinc-950 px-6 py-[72px] text-center sm:px-10 dark:bg-zinc-900"
-        >
-          <h2 className="mx-auto max-w-[560px] text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-white sm:text-4xl">
+      <section className="bg-nuit text-white">
+        <div className={cn(PAGE_CONTAINER, 'py-20 lg:py-28')}>
+          <h2 className="max-w-[20ch] text-balance font-titre text-[36px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">
             {t('cta.title')}
           </h2>
-          <p className="mx-auto mt-4 max-w-[480px] text-base leading-[1.5] text-zinc-400">
-            {t('cta.subtitle')}
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <p className="mt-4 max-w-[48ch] text-[17px] text-white/70">{t('cta.subtitle')}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Link
               href="/contact"
-              className="inline-flex items-center rounded-[10px] bg-white px-[26px] py-3.5 text-[15px] font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+              className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-medium text-encre hover:bg-white/90"
             >
               {t('cta.primary')}
             </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center rounded-[10px] border border-white/15 bg-white/[0.08] px-[22px] py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.14]"
-            >
+            <Link href="/pricing" className={cn(CTA_LINK, 'min-h-11')}>
               {t('cta.secondary')}
             </Link>
           </div>
-        </BlurFade>
+        </div>
       </section>
     </>
   );

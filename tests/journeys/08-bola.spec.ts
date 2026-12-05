@@ -19,7 +19,7 @@
  * de B, le proprietaire de A n'est pas membre de B -> 403.
  *
  * Assertion: chaque tentative renvoie 401/403/404, OU (no-op 200) la ressource de B
- * est restee STRICTEMENT intacte (statut, token, expiration, assignation). Remplace
+ * est restee STRICTEMENT intacte (statut, empreinte du jeton, expiration, assignation). Remplace
  * le template security/generated-tests/security-bola.spec.ts.
  */
 import { test, expect } from '@playwright/test';
@@ -60,7 +60,7 @@ test.describe.serial('08 - Isolation cross-tenant (BOLA)', () => {
   let tenantBId: string | null = null;
   const bRes = { orderId: '', invitationId: '', assignmentId: '' };
   // Valeurs de reference de l'invitation de B (pour detecter une rotation par resend).
-  const bInviteBaseline = { token: '', expiresAt: '' };
+  const bInviteBaseline = { tokenHash: '', expiresAt: '' };
 
   test.beforeAll(async () => {
     test.skip(!hasSeedEnv(), 'JOURNEY_SUPABASE_URL/SERVICE_ROLE_KEY requis (base de TEST).');
@@ -86,7 +86,7 @@ test.describe.serial('08 - Isolation cross-tenant (BOLA)', () => {
     bRes.assignmentId = await seedTableAssignment(b.tenantId, tableId, serverAdminId);
 
     const inv = await getInvitationRow(bRes.invitationId);
-    bInviteBaseline.token = inv?.token ?? '';
+    bInviteBaseline.tokenHash = inv?.token_hash ?? '';
     bInviteBaseline.expiresAt = inv?.expires_at ?? '';
   });
 
@@ -135,7 +135,9 @@ test.describe.serial('08 - Isolation cross-tenant (BOLA)', () => {
     // resend ne change pas le statut (reste 'pending'): son VRAI effet est la rotation
     // token + expiration. Une attaque reussie les modifierait -> on verifie l'invariance.
     const row = await getInvitationRow(bRes.invitationId);
-    expect(row?.token, 'resend a fait tourner le token de B').toBe(bInviteBaseline.token);
+    expect(row?.token_hash, 'resend a fait tourner l empreinte du jeton de B').toBe(
+      bInviteBaseline.tokenHash,
+    );
     expect(row?.expires_at, 'resend a prolonge l invitation de B').toBe(bInviteBaseline.expiresAt);
     await ctx.dispose();
   });
@@ -148,7 +150,7 @@ test.describe.serial('08 - Isolation cross-tenant (BOLA)', () => {
     expect(order?.server_id).toBeNull();
     const invitation = await getInvitationRow(bRes.invitationId);
     expect(invitation?.status).toBe('pending');
-    expect(invitation?.token).toBe(bInviteBaseline.token);
+    expect(invitation?.token_hash).toBe(bInviteBaseline.tokenHash);
     expect(invitation?.expires_at).toBe(bInviteBaseline.expiresAt);
     const assignment = await getAssignmentRow(bRes.assignmentId);
     expect(assignment?.ended_at).toBeNull();

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { PageIntro } from '@/components/marketing/page/MarketingPage';
 import { cn } from '@/lib/utils';
 import type { BillingPeriod } from '../pricing-data';
 
@@ -9,10 +10,10 @@ import type { BillingPeriod } from '../pricing-data';
 // la colonne de 335px d'un telephone de 375 (debordement mesure le 2026-11-06,
 // quand il avait trois onglets). L'aspect sur grand ecran ne bouge pas.
 const PILL =
-  'h-auto rounded-full px-2.5 py-2 text-[13px] font-medium shadow-none transition-colors hover:bg-transparent sm:px-[18px]';
+  'h-auto min-h-11 rounded-full px-2.5 py-2 text-[14px] font-medium shadow-none transition-colors hover:bg-transparent sm:px-[18px]';
 const PILL_ON =
-  'bg-white text-zinc-950 shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-zinc-950 dark:text-zinc-50';
-const PILL_OFF = 'bg-transparent text-zinc-600 dark:text-zinc-400';
+  'bg-encre text-white hover:bg-encre dark:bg-white dark:text-encre dark:hover:bg-white';
+const PILL_OFF = 'bg-transparent text-encre/70 dark:text-white/70';
 
 export function PricingHero({
   effectivePeriod,
@@ -24,48 +25,42 @@ export function PricingHero({
   const t = useTranslations('marketing.pricing');
 
   return (
-    <section className="bg-white pt-20 sm:pt-[88px] dark:bg-zinc-950">
-      <div className="mx-auto max-w-[1160px] px-5 text-center sm:px-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-          {t('hero.eyebrow')}
-        </p>
-        <h1 className="mx-auto mt-3.5 max-w-[640px] text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-zinc-950 lg:text-[52px] dark:text-zinc-50">
-          {t('hero.title')}
-        </h1>
-        <p className="mx-auto mt-4 max-w-[540px] text-[19px] leading-[1.5] text-zinc-600 dark:text-zinc-400">
-          {t('hero.subtitle')}
-        </p>
-
-        {/* Selecteur de periode: Mensuel et Annuel, les deux seules periodes
-            d'abonnement d'ATTABL. */}
-        {/* `flex-wrap` + `max-w-full`: filet de securite sous 360px, ou meme
-            des onglets resserres ne tiennent pas sur une ligne. Mieux vaut
-            deux lignes qu'un libelle coupe. */}
-        <div className="mt-8 inline-flex max-w-full flex-wrap justify-center gap-[3px] rounded-full border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-800 dark:bg-zinc-900">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setPeriod('monthly')}
-            aria-pressed={effectivePeriod === 'monthly'}
-            className={cn(PILL, effectivePeriod === 'monthly' ? PILL_ON : PILL_OFF)}
-          >
-            {t('billing.monthly')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => setPeriod('yearly')}
-            aria-pressed={effectivePeriod === 'yearly'}
-            className={cn(PILL, effectivePeriod === 'yearly' ? PILL_ON : PILL_OFF)}
-          >
-            {t('billing.yearly')}
-            <span className="ml-1.5 text-xs font-semibold text-green-800 dark:text-green-500">
-              {t('billing.yearlyDiscount')}
-            </span>
-          </Button>
+    <PageIntro
+      eyebrow={t('hero.eyebrow')}
+      title={t('hero.title')}
+      lead={t('hero.subtitle')}
+      aside={
+        <div className="lg:justify-self-end">
+          {/* Selecteur de periode: Mensuel et Annuel, les deux seules periodes
+              d'abonnement d'ATTABL. `flex-wrap` + `max-w-full`: filet de
+              securite sous 360px, ou meme des onglets resserres ne tiennent
+              pas sur une ligne. Mieux vaut deux lignes qu'un libelle coupe. */}
+          <div className="inline-flex max-w-full flex-wrap gap-[3px] rounded-full border border-trait bg-gris p-1">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPeriod('monthly')}
+              aria-pressed={effectivePeriod === 'monthly'}
+              className={cn(PILL, effectivePeriod === 'monthly' ? PILL_ON : PILL_OFF)}
+            >
+              {t('billing.monthly')}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setPeriod('yearly')}
+              aria-pressed={effectivePeriod === 'yearly'}
+              className={cn(PILL, effectivePeriod === 'yearly' ? PILL_ON : PILL_OFF)}
+            >
+              {t('billing.yearly')}
+              <span className="ml-1.5 text-xs font-bold">{t('billing.yearlyDiscount')}</span>
+            </Button>
+          </div>
+          <p className="mt-3 text-sm text-encre/60 dark:text-white/60">
+            {t('billing.noCommitment')}
+          </p>
         </div>
-        <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{t('billing.noCommitment')}</p>
-      </div>
-    </section>
+      }
+    />
   );
 }

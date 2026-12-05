@@ -497,7 +497,9 @@
             }
           }
         },
-        "regionLabel": "Tableau comparatif des plans, à faire défiler"
+        "regionLabel": "Tableau comparatif des plans, à faire défiler",
+        "included": "Inclus",
+        "notIncluded": "Non inclus"
       },
       "faq": {
         "title": "Questions fréquentes",
@@ -2090,6 +2092,7 @@
       "srTitle": "Invitation",
       "invalidLink": "Lien d'invitation invalide. Vérifiez le lien dans votre e-mail.",
       "expiredLink": "Ce lien d'invitation a expiré. Demandez à l'administrateur de vous renvoyer une invitation.",
+      "googleLinkGone": "Ce lien n'est plus valable : il a expiré, il a été annulé ou il a été remplacé pendant votre connexion. Votre compte Google n'a pas été rattaché au restaurant. Demandez un nouveau lien à la personne qui vous l'a envoyé.",
       "backToLogin": "Retour à la connexion",
       "successTitle": "Invitation acceptée !",
       "successRedirect": "Redirection vers le tableau de bord...",
@@ -2111,7 +2114,29 @@
       "or": "ou",
       "hasAccount": "Vous avez déjà un compte ?",
       "login": "Se connecter",
-      "helpText": "Si vous avez déjà un compte ATTABL, connectez-vous pour accepter automatiquement l'invitation."
+      "helpText": "Si vous avez déjà un compte ATTABL, connectez-vous pour accepter automatiquement l'invitation.",
+      "link": {
+        "hello": "Bonjour",
+        "helloName": "Bonjour {name}",
+        "invitedBy": "{restaurant} vous attend dans son équipe, comme {postes}.",
+        "googleCta": "Continuer avec Google",
+        "emailCta": "Recevoir mon accès par e-mail",
+        "emailLabel": "Votre adresse e-mail",
+        "emailSubmit": "Recevoir mon accès",
+        "back": "Retour",
+        "phoneLabel": "Votre numéro de téléphone (facultatif)",
+        "phonePlaceholder": "+226 70 12 34 56",
+        "phoneHint": "Votre responsable pourra vous joindre sur WhatsApp. Ce numéro ne sert pas à vous connecter.",
+        "emailSentTitle": "Regardez votre boîte mail",
+        "emailSent": "Si cette adresse peut rejoindre l'équipe, un e-mail vient de partir. Il est valable 24 heures.",
+        "signedInAs": "Connecté en tant que {email}.",
+        "notYou": "Ce n'est pas vous ? Se déconnecter",
+        "joinCta": "Rejoindre {restaurant} comme {postes}",
+        "cancel": "Annuler",
+        "cancelledTitle": "C'est annulé",
+        "cancelled": "Aucun accès n'a été créé. Demandez un nouveau lien si besoin.",
+        "oneTime": "Ce lien marche une seule fois, pendant 24 heures."
+      }
     }
   },
   "admin": {
@@ -3783,7 +3808,27 @@
     "limitBannerCta": "Voir les plans",
     "clearValidationCode": "Effacer le code de validation",
     "validationCodeCleared": "Code effacé. La personne peut en choisir un nouveau.",
-    "validationCodeNone": "Cette personne n'avait pas de code."
+    "validationCodeNone": "Cette personne n'avait pas de code.",
+    "inviteTabWhatsApp": "Par WhatsApp",
+    "inviteTabEmail": "Par e-mail",
+    "linkIntro": "Créez un lien et envoyez-le sur WhatsApp. Votre employé l'ouvre et entre avec Google ou son e-mail.",
+    "linkFirstName": "Prénom (facultatif)",
+    "linkFirstNamePlaceholder": "Awa",
+    "linkCreate": "Créer le lien",
+    "linkResultTitle": "Lien d'invitation",
+    "linkReady": "Le lien est prêt. Envoyez-le à votre employé.",
+    "linkReadyFor": "Le lien pour {name} est prêt. Envoyez-le lui.",
+    "linkSendWhatsApp": "Envoyer sur WhatsApp",
+    "linkCopy": "Copier le lien",
+    "linkWarning": "Ce lien marche une seule fois, pendant 24 heures. Envoyez-le seulement à votre employé. Vous ne pourrez plus le revoir ici.",
+    "linkDone": "Terminé",
+    "linkCopied": "Lien copié",
+    "linkCopyFailed": "Copie impossible. Utilisez le bouton WhatsApp.",
+    "linkDailyLimit": "Vous avez envoyé beaucoup d'invitations aujourd'hui. Réessayez demain.",
+    "linkRateLimited": "Trop d'essais en peu de temps. Réessayez dans quelques minutes.",
+    "linkPendingLabel": "Lien WhatsApp",
+    "linkNew": "Nouveau lien",
+    "contactOnWhatsApp": "Écrire au {phone} sur WhatsApp"
   },
   "reports": {
     "advanced": {

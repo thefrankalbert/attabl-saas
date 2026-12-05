@@ -3,6 +3,10 @@ import {
   createInvitationSchema,
   acceptInvitationSchema,
   validateInvitationSchema,
+  contactPhoneSchema,
+  createLinkInvitationSchema,
+  linkToEmailSchema,
+  acceptLinkSchema,
 } from '../invitation.schema';
 import { STAFF_POSTES } from '@/types/permission.types';
 
@@ -161,5 +165,66 @@ describe('validateInvitationSchema', () => {
   it('rejects a malformed token', () => {
     expect(validateInvitationSchema.safeParse({ token: 'abc' }).success).toBe(false);
     expect(validateInvitationSchema.safeParse({ token: null }).success).toBe(false);
+  });
+});
+
+// Lot 4 : numero de CONTACT (jamais un identifiant), prenom prevu, lien.
+describe('contactPhoneSchema - numero de contact', () => {
+  it('retire espaces, points, tirets et parentheses, garde le +', () => {
+    expect(contactPhoneSchema.parse('+226 70.12-34 56')).toBe('+22670123456');
+    expect(contactPhoneSchema.parse('(+225) 07 07 07 07 07')).toBe('+2250707070707');
+  });
+  it('ne devine aucun indicatif', () => {
+    expect(contactPhoneSchema.parse('70 12 34 56')).toBe('70123456');
+  });
+  it('7 chiffres refuses, 16 chiffres refuses, lettres refusees', () => {
+    expect(contactPhoneSchema.safeParse('7012345').success).toBe(false);
+    expect(contactPhoneSchema.safeParse('+2267012345678901').success).toBe(false);
+    expect(contactPhoneSchema.safeParse('70ab3456').success).toBe(false);
+  });
+  it('vide = pas de numero', () => {
+    expect(contactPhoneSchema.parse('')).toBeUndefined();
+    expect(contactPhoneSchema.parse('   ')).toBeUndefined();
+    expect(contactPhoneSchema.parse(undefined)).toBeUndefined();
+  });
+});
+
+describe('createLinkInvitationSchema', () => {
+  it('accepte des postes et un prenom de 1 a 60 caracteres', () => {
+    const ok = createLinkInvitationSchema.safeParse({ postes: ['waiter'], first_name: ' Awa ' });
+    expect(ok.success && ok.data.first_name).toBe('Awa');
+    expect(createLinkInvitationSchema.safeParse({ postes: ['cook'] }).success).toBe(true);
+  });
+  it('prenom vide = pas de prenom ; 61 caracteres refuses', () => {
+    const empty = createLinkInvitationSchema.safeParse({ postes: ['waiter'], first_name: '' });
+    expect(empty.success && empty.data.first_name).toBeUndefined();
+    expect(
+      createLinkInvitationSchema.safeParse({ postes: ['waiter'], first_name: 'a'.repeat(61) })
+        .success,
+    ).toBe(false);
+  });
+  it('jamais le poste proprietaire, jamais sans poste', () => {
+    expect(createLinkInvitationSchema.safeParse({ postes: ['owner'] }).success).toBe(false);
+    expect(createLinkInvitationSchema.safeParse({ postes: [] }).success).toBe(false);
+  });
+});
+
+describe('linkToEmailSchema et acceptLinkSchema', () => {
+  it('conversion : jeton, adresse en minuscules, numero facultatif', () => {
+    const ok = linkToEmailSchema.safeParse({ token: VALID_TOKEN, email: ' Awa@Gmail.COM ' });
+    expect(ok.success && ok.data.email).toBe('awa@gmail.com');
+    expect(linkToEmailSchema.safeParse({ token: 'abc', email: 'awa@gmail.com' }).success).toBe(
+      false,
+    );
+    expect(
+      linkToEmailSchema.safeParse({ token: VALID_TOKEN, email: 'pas-une-adresse' }).success,
+    ).toBe(false);
+  });
+  it('acceptation par session : jeton facultatif (cookie), numero facultatif', () => {
+    expect(acceptLinkSchema.safeParse({}).success).toBe(true);
+    expect(
+      acceptLinkSchema.safeParse({ token: VALID_TOKEN, phone: '+226 70 12 34 56' }).success,
+    ).toBe(true);
+    expect(acceptLinkSchema.safeParse({ token: 'abc' }).success).toBe(false);
   });
 });
