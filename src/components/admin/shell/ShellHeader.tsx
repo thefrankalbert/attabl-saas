@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { TopbarSearch } from '../topbar/TopbarSearch';
 import { HeaderDateFilter } from './HeaderDateFilter';
+import { useNavLabels } from '@/hooks/useNavLabels';
 import { usePermissions } from '@/hooks/usePermissions';
 
 interface ShellHeaderProps {
@@ -17,6 +18,8 @@ interface ShellHeaderProps {
   onToggleTheme?: () => void;
   /** Page title node (breadcrumbs / current page label) */
   title?: React.ReactNode;
+  /** Type d'etablissement: le libelle du tableau de bord suit le metier. */
+  establishmentType?: string;
   notifications?: React.ReactNode;
 }
 
@@ -25,6 +28,7 @@ export function ShellHeader({
   isDark,
   onToggleTheme,
   title,
+  establishmentType,
   notifications,
 }: ShellHeaderProps) {
   const t = useTranslations('common');
@@ -35,6 +39,7 @@ export function ShellHeader({
   // `/admin` sur le sous-domaine.
   const pathname = usePathname();
   const onDashboard = /^(\/sites\/[^/]+)?\/admin\/?$/.test(pathname);
+  const { itemLabel } = useNavLabels(establishmentType);
   // Lot 2 : sans `reports.money`, seule la journee en cours est lisible. Le
   // selecteur promettrait "Hier" ou "30 jours" a qui la base ne les rend pas.
   const canPickPeriod = usePermissions().can('reports.money');
@@ -53,7 +58,11 @@ export function ShellHeader({
       </Button>
       <Separator orientation="vertical" className="mx-1 h-4 md:hidden" />
       <div className="min-w-0 max-w-[45%] shrink truncate pr-2 text-sm font-medium text-[var(--foreground)] md:max-w-[40%]">
-        {title}
+        {onDashboard ? (
+          <h1 className="truncate text-base font-medium">{itemLabel('navDashboard')}</h1>
+        ) : (
+          title
+        )}
       </div>
 
       <TopbarSearch />
