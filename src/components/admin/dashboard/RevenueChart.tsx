@@ -1,28 +1,24 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { ChartHistogramIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { groupByWeek } from '@/lib/dashboard/week-buckets';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 
 type RangeKey = 'quarter' | 'month' | 'week';
 
 interface RevenueChartLabels {
   title: string;
-  desc: string;
   /** Shown in place of the chart when the selected range has no sales */
   empty: string;
   surplace: string;
@@ -30,7 +26,10 @@ interface RevenueChartLabels {
   range90d: string;
   range30d: string;
   range7d: string;
-  totalLabel: string;
+  /** Mention ajoutee a l'infobulle d'une semaine vue en partie. */
+  partialWeek: string;
+  /** "Semaine du 1er decembre": recoit la date deja formatee. */
+  weekOf: (date: string) => string;
 }
 
 interface RevenueChartProps {
@@ -40,170 +39,195 @@ interface RevenueChartProps {
   labels: RevenueChartLabels;
 }
 
+interface ChartBar {
+  /** AAAA-MM-JJ (le lundi pour une barre de semaine). */
+  date: string;
+  surplace: number;
+  emporter: number;
+  partial?: boolean;
+}
+
+/** Date AAAA-MM-JJ formatee sans passer par un fuseau (pas de decalage d'un jour). */
+function formatDay(date: string, locale: string, options: Intl.DateTimeFormatOptions): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale, {
+    ...options,
+    timeZone: 'UTC',
+  });
+}
+
+/** "1er decembre" en francais pour le premier du mois, "5 decembre" sinon (jamais de fuseau). */
+function dayMonth(date: string, locale: string): string {
+  const day = Number(date.split('-')[2]);
+  if (day === 1 && locale.toLowerCase().startsWith('fr')) {
+    return `1er ${formatDay(date, locale, { month: 'long' })}`;
+  }
+  return formatDay(date, locale, { day: 'numeric', month: 'long' });
+}
+
+/** La derniere barre est en cours (aujourd'hui, semaine courante): la mise en avant va a l'avant-derniere. */
+const lastComplete = (n: number) => Math.max(0, n - 2);
+
 export function RevenueChart({ series, formatValue, locale, labels }: RevenueChartProps) {
   const [range, setRange] = useState<RangeKey>('quarter');
-  const data = useMemo(() => series[range] ?? [], [series, range]);
+  // 7 jours: une barre par jour. 30 et 90 jours: une barre par semaine (lundi au
+  // dimanche), la premiere et la derniere pouvant etre partielles.
+  const data: ChartBar[] = useMemo(
+    () => (range === 'week' ? (series.week ?? []) : groupByWeek(series[range] ?? [])),
+    [series, range],
+  );
+  const [activeByRange, setActiveByRange] = useState<Partial<Record<RangeKey, number>>>({});
+  const active = Math.min(activeByRange[range] ?? lastComplete(data.length), data.length - 1);
 
   const config: ChartConfig = useMemo(
     () => ({
       surplace: { label: labels.surplace, color: 'var(--c-surplace)' },
-      emporter: { label: labels.emporter, color: 'var(--c-emporter)' },
+      emporter: {
+        label: labels.emporter,
+        color: 'var(--c-emporter)',
+      },
     }),
     [labels.surplace, labels.emporter],
   );
 
   const total = useMemo(() => data.reduce((sum, b) => sum + b.surplace + b.emporter, 0), [data]);
-
   const hasData = total > 0;
 
-  const formatTick = (value: string) => {
-    const d = new Date(value);
-    return d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
-  };
+  const tickLabel = (date: string) =>
+    range === 'week'
+      ? formatDay(date, locale, { weekday: 'short' })
+      : formatDay(date, locale, { day: 'numeric', month: 'short' });
+
+  const compact = useMemo(
+    () => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
+    [locale],
+  );
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] shadow-[0_1px_2px_0_rgb(0_0_0/0.05)]">
-      <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-6">
-        <div className="grid gap-1.5">
-          <div className="text-sm font-semibold">{labels.title}</div>
-          <div className="text-[13px] text-[var(--muted-foreground)]">{labels.desc}</div>
+    <Card className="min-w-0">
+      <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0 pb-0">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <HugeiconsIcon
+            icon={ChartHistogramIcon}
+            size={16}
+            strokeWidth={1.5}
+            className="text-muted-foreground"
+          />
+          {labels.title}
+        </CardTitle>
+        <div className="ml-auto flex items-center gap-2">
+          <Tabs value={range} onValueChange={(v) => setRange(v as RangeKey)}>
+            <TabsList>
+              <TabsTrigger value="week">{labels.range7d}</TabsTrigger>
+              <TabsTrigger value="month">{labels.range30d}</TabsTrigger>
+              <TabsTrigger value="quarter">{labels.range90d}</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-[14px] whitespace-nowrap text-xs text-[var(--muted-foreground)] md:flex">
-            <span className="flex items-center gap-1.5">
+      </CardHeader>
+      <CardContent className="pt-4">
+        <div className="mb-3 flex gap-4 text-xs text-muted-foreground">
+          {(['surplace', 'emporter'] as const).map((key) => (
+            <span key={key} className="inline-flex items-center gap-1.5">
               <span
-                className="size-2.5 rounded-[3px]"
-                style={{ background: 'var(--c-surplace)' }}
+                className="size-2 rounded-[2px] border border-app-border"
+                style={{ background: config[key].color }}
                 aria-hidden
               />
-              {labels.surplace}
+              {config[key].label}
             </span>
-            <span className="flex items-center gap-1.5">
-              <span
-                className="size-2.5 rounded-[3px]"
-                style={{ background: 'var(--c-emporter)' }}
-                aria-hidden
-              />
-              {labels.emporter}
-            </span>
-          </div>
-          <ToggleGroup
-            type="single"
-            value={range}
-            onValueChange={(v) => {
-              if (v) setRange(v as RangeKey);
-            }}
-            className="hidden overflow-hidden rounded-[var(--radius)] border border-[var(--input)] md:inline-flex"
-          >
-            <ToggleGroupItem
-              value="quarter"
-              className="h-auto rounded-none border-0 border-r border-[var(--input)] px-3 py-[5px] text-[13px] data-[state=on]:bg-[var(--accent)] data-[state=on]:font-medium data-[state=on]:text-[var(--foreground)]"
-            >
-              {labels.range90d}
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="month"
-              className="h-auto rounded-none border-0 border-r border-[var(--input)] px-3 py-[5px] text-[13px] data-[state=on]:bg-[var(--accent)] data-[state=on]:font-medium data-[state=on]:text-[var(--foreground)]"
-            >
-              {labels.range30d}
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="week"
-              className="h-auto rounded-none border-0 px-3 py-[5px] text-[13px] data-[state=on]:bg-[var(--accent)] data-[state=on]:font-medium data-[state=on]:text-[var(--foreground)]"
-            >
-              {labels.range7d}
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {/* Mobile: maquette swaps the toggle for a compact select under 768px */}
-          <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-            <SelectTrigger
-              aria-label={labels.title}
-              className="h-8 w-[140px] text-[13px] md:hidden"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="quarter">{labels.range90d}</SelectItem>
-              <SelectItem value="month">{labels.range30d}</SelectItem>
-              <SelectItem value="week">{labels.range7d}</SelectItem>
-            </SelectContent>
-          </Select>
+          ))}
         </div>
-      </div>
-
-      <div className="px-6 pb-6 pt-2">
         {hasData ? (
-          <ChartContainer config={config} className="h-[250px] w-full">
-            <AreaChart data={data} margin={{ left: 4, right: 8, top: 10, bottom: 0 }}>
-              <defs>
-                <linearGradient id="fillSurplace" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-surplace)" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="var(--color-surplace)" stopOpacity={0.1} />
-                </linearGradient>
-                <linearGradient id="fillEmporter" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-emporter)" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="var(--color-emporter)" stopOpacity={0.1} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
+          <ChartContainer
+            key={range}
+            config={config}
+            className="aspect-auto h-[240px] w-full sm:h-[280px]"
+          >
+            <BarChart
+              data={data}
+              margin={{ left: 0, right: 0, top: 8 }}
+              onMouseMove={(state) => {
+                const i = Number(state?.activeTooltipIndex);
+                if (Number.isFinite(i)) setActiveByRange((prev) => ({ ...prev, [range]: i }));
+              }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
               <XAxis
                 dataKey="date"
                 tickLine={false}
                 axisLine={false}
-                tickMargin={8}
-                minTickGap={32}
-                tickFormatter={formatTick}
-                stroke="var(--muted-foreground)"
-                fontSize={11}
+                tickMargin={10}
+                minTickGap={12}
+                tickFormatter={tickLabel}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                width={44}
-                tickFormatter={(v: number) => {
-                  if (v >= 1_000_000) return `${Math.round(v / 100_000) / 10}M`;
-                  return v >= 1000 ? `${Math.round(v / 1000)}k` : String(v);
-                }}
-                stroke="var(--muted-foreground)"
-                fontSize={11}
+                width={48}
+                tickFormatter={(v: number) => (v ? compact.format(v) : '0')}
               />
               <ChartTooltip
                 cursor={false}
+                defaultIndex={active}
                 content={
                   <ChartTooltipContent
-                    className="min-w-[150px] rounded-[var(--radius)]"
-                    labelFormatter={(value) => formatTick(String(value))}
-                    formatter={(val) => formatValue(Number(val))}
                     indicator="dot"
+                    labelFormatter={(_value, payload) => {
+                      const bar = payload?.[0]?.payload as ChartBar | undefined;
+                      if (!bar) return '';
+                      if (range === 'week') {
+                        return `${formatDay(bar.date, locale, { weekday: 'long' })} ${dayMonth(bar.date, locale)}`;
+                      }
+                      // 30 et 90 jours: une barre = une semaine commencant ce lundi.
+                      const label = labels.weekOf(dayMonth(bar.date, locale));
+                      return bar.partial ? `${label} (${labels.partialWeek})` : label;
+                    }}
+                    formatter={(value, name) => (
+                      <div className="flex w-full items-center justify-between gap-4">
+                        <span className="text-muted-foreground">
+                          {config[name as keyof typeof config]?.label}
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          {formatValue(Number(value))}
+                        </span>
+                      </div>
+                    )}
                   />
                 }
               />
-              <Area
-                dataKey="surplace"
-                name={labels.surplace}
-                type="monotone"
-                fill="url(#fillSurplace)"
-                stroke="var(--color-surplace)"
-                strokeWidth={1.5}
-                stackId="a"
-              />
-              <Area
-                dataKey="emporter"
-                name={labels.emporter}
-                type="monotone"
-                fill="url(#fillEmporter)"
-                stroke="var(--color-emporter)"
-                strokeWidth={1.5}
-                stackId="a"
-              />
-            </AreaChart>
+              <Bar dataKey="surplace" stackId="a" radius={[0, 0, 6, 6]} maxBarSize={52}>
+                {data.map((d, i) => (
+                  <Cell
+                    key={d.date}
+                    fill={
+                      i === active
+                        ? 'var(--color-surplace)'
+                        : 'color-mix(in oklch, var(--color-surplace) 50%, var(--app-card))'
+                    }
+                  />
+                ))}
+              </Bar>
+              <Bar dataKey="emporter" stackId="a" radius={[6, 6, 0, 0]} maxBarSize={52}>
+                {data.map((d, i) => (
+                  <Cell
+                    key={d.date}
+                    fill={
+                      i === active
+                        ? 'var(--color-emporter)'
+                        : 'color-mix(in oklch, var(--color-emporter) 50%, var(--app-card))'
+                    }
+                  />
+                ))}
+              </Bar>
+            </BarChart>
           </ChartContainer>
         ) : (
-          <div className="flex h-[250px] items-center justify-center text-[13px] text-[var(--muted-foreground)]">
+          <div className="flex h-[240px] items-center justify-center text-[13px] text-muted-foreground sm:h-[280px]">
             {labels.empty}
           </div>
         )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

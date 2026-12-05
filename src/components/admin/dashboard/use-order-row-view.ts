@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { Order } from '@/types/admin.types';
-import { PAYMENT_META, STATUS_META, TONE } from './orders-table.constants';
+import { PAYMENT_META, STATUS_META, TONE, orderStatusClock } from './orders-table.constants';
 
 /**
  * Display values shared by the desktop row and the phone card of the
@@ -15,8 +15,14 @@ export function useOrderRowView(o: Order, locale: string, nowMs: number | null) 
 
   const meta = STATUS_META[o.status] ?? STATUS_META.pending;
   const created = new Date(o.created_at);
-  const ageMin = nowMs === null ? 0 : Math.max(0, Math.floor((nowMs - created.getTime()) / 60000));
-  const activeStatus = o.status !== 'delivered' && o.status !== 'cancelled';
+  const clock = nowMs === null ? null : orderStatusClock(o, nowMs);
+  // Duree lisible: "moins d'une minute", "12 min", "2 h", "2 h 5 min".
+  const duration = (minutes: number) =>
+    minutes < 60
+      ? t('durationMin', { n: minutes })
+      : minutes % 60 === 0
+        ? t('durationHour', { h: Math.floor(minutes / 60) })
+        : t('durationHourMin', { h: Math.floor(minutes / 60), m: minutes % 60 });
   const emporter = o.service_type === 'takeaway' || o.service_type === 'delivery';
   const pay = o.payment_status ? PAYMENT_META[o.payment_status] : null;
 
@@ -31,18 +37,21 @@ export function useOrderRowView(o: Order, locale: string, nowMs: number | null) 
       nowMs === null
         ? '--:--'
         : created.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+    // Une seule pastille de duree par ligne (elle remplace l'ancien "il y a X"):
+    // depuis quand la commande est dans son etat, coloree quand elle tarde.
     rel:
-      nowMs === null
+      clock === null
         ? '-'
-        : ageMin < 60
-          ? t('agoMin', { n: ageMin })
-          : t('agoHour', { n: Math.floor(ageMin / 60) }),
-    tone:
-      activeStatus && ageMin >= 30
-        ? TONE.urgent
-        : activeStatus && ageMin >= 15
-          ? TONE.warn
-          : TONE.muted,
+        : clock.kind === 'pending'
+          ? t('orderClockPending', { duration: duration(clock.minutes) })
+          : clock.kind === 'placed'
+            ? t('orderClockPlaced', { duration: duration(clock.minutes) })
+            : clock.kind === 'ready'
+              ? t('orderClockReady', { duration: duration(clock.minutes) })
+              : clock.minutes < 60
+                ? t('agoMin', { n: clock.minutes })
+                : t('agoHour', { n: Math.floor(clock.minutes / 60) }),
+    tone: TONE[clock?.tone ?? 'muted'],
     pay,
     payLabel: pay ? t(pay.labelKey) : null,
   };

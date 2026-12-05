@@ -1,7 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Printer, RefreshCw, CircleX, Download } from 'lucide-react';
+import {
+  CancelCircleIcon,
+  Download01Icon,
+  PrinterIcon,
+  RefreshIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -40,7 +46,12 @@ export function OrdersTableSelectionBar({
           onClick={() => window.print()}
           className="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal"
         >
-          <Printer className="size-[14px] text-[var(--muted-foreground)]" />
+          <HugeiconsIcon
+            icon={PrinterIcon}
+            size={14}
+            strokeWidth={1.5}
+            className="text-[var(--muted-foreground)]"
+          />
           {t('bulkPrint')}
         </Button>
         {canChangeStatus && (
@@ -52,7 +63,12 @@ export function OrdersTableSelectionBar({
                 onClick={onBulkAdvance}
                 className="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal"
               >
-                <RefreshCw className="size-[14px] text-[var(--muted-foreground)]" />
+                <HugeiconsIcon
+                  icon={RefreshIcon}
+                  size={14}
+                  strokeWidth={1.5}
+                  className="text-[var(--muted-foreground)]"
+                />
                 {t('bulkStatus')}
               </Button>
             )}
@@ -63,7 +79,7 @@ export function OrdersTableSelectionBar({
                 onClick={onBulkCancel}
                 className="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal text-[var(--destructive)]"
               >
-                <CircleX className="size-[14px]" />
+                <HugeiconsIcon icon={CancelCircleIcon} size={14} strokeWidth={1.5} />
                 {t('bulkCancel')}
               </Button>
             )}
@@ -75,7 +91,12 @@ export function OrdersTableSelectionBar({
           onClick={onExport}
           className="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal"
         >
-          <Download className="size-[14px] text-[var(--muted-foreground)]" />
+          <HugeiconsIcon
+            icon={Download01Icon}
+            size={14}
+            strokeWidth={1.5}
+            className="text-[var(--muted-foreground)]"
+          />
           {t('bulkExport')}
         </Button>
       </div>

@@ -7,16 +7,19 @@ import { test, expect } from '@playwright/test';
  *   - tablet-land     1194x834 (iPad Pro 11" landscape - primary usage)
  *   - desktop         1440x900 (standard desktop)
  *
+ * These tests require an authenticated owner or manager session (level L1: can read
+ * orders and money), otherwise the KPI count and the orders list differ.
  * These tests require an authenticated session. They run in CI after
  * ALLOW_DEV_AUTH_BYPASS=true is set (see .env.example).
  *
- * What is checked:
+ * What is checked (targets are data-testid attributes on the real elements):
  *   1. No horizontal overflow at any viewport
- *   2. MetricsRow (4 KPI cards) is rendered and visible
- *   3. OverviewChart section is rendered
- *   4. LiveOrdersFeed section is rendered
- *   5. On tablet-land and desktop: both columns are side-by-side (2-col grid)
- *   6. On mobile: single-column stacked layout
+ *   2. The 4 KPI cards are rendered (dashboard-kpis)
+ *   3. The revenue chart is rendered (dashboard-revenue-chart)
+ *   4. The orders list is rendered (dashboard-orders)
+ *   5. On mobile: the orders list stacks below the chart
+ * The desktop arrangement of the blocks (orders next to the top dishes, chart next
+ * to the category donut) depends on the member's rights, so it is not asserted.
  */
 
 const ADMIN_URL = '/sites/blutable/admin';
@@ -46,73 +49,40 @@ for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(ADMIN_URL, { waitUntil: 'domcontentloaded' });
       // Wait for the dashboard content to hydrate
-      await page.waitForSelector('[data-testid="metrics-row"], .grid', { timeout: 10000 });
+      await page.waitForSelector('[data-testid="dashboard-kpis"]', { timeout: 10000 });
     });
 
     test('no horizontal overflow', async ({ page }) => {
       await assertNoHorizontalOverflow(page);
     });
 
-    test('MetricsRow renders 4 KPI cards', async ({ page }) => {
-      // Each KPI card is a Button inside the MetricsRow grid
-      // The grid has 4 children buttons
-      const metricsGrid = page
-        .locator('.grid')
-        .filter({
-          has: page.locator('button').nth(3),
-        })
-        .first();
-      await expect(metricsGrid).toBeVisible();
+    test('4 KPI cards render', async ({ page }) => {
+      const kpis = page.getByTestId('dashboard-kpis');
+      await expect(kpis).toBeVisible();
+      await expect(kpis.locator('> *')).toHaveCount(4);
     });
 
-    test('OverviewChart section is visible', async ({ page }) => {
-      // OverviewChart renders an SVG inside a card
-      const chart = page.locator('svg').first();
+    test('revenue chart is visible', async ({ page }) => {
+      const chart = page.getByTestId('dashboard-revenue-chart');
       await expect(chart).toBeVisible();
+      await expect(chart.locator('svg').first()).toBeVisible();
     });
 
-    test('LiveOrdersFeed section is visible', async ({ page }) => {
-      // The feed header has a Zap icon + title
-      const feedSection = page.getByText(/commandes/i).first();
-      await expect(feedSection).toBeVisible();
+    test('orders list is visible', async ({ page }) => {
+      await expect(page.getByTestId('dashboard-orders')).toBeVisible();
     });
-
-    if (vp.name === 'tablet-land' || vp.name === 'desktop') {
-      test('2-column layout is active', async ({ page }) => {
-        // The main grid should have 2 visible columns side-by-side.
-        // We check that the right column (orders feed) is NOT below the chart
-        // by comparing their bounding boxes.
-        const chartSection = page.locator('svg').first();
-        const feedTitle = page.getByText(/commandes/i).first();
-
-        const chartBox = await chartSection.boundingBox();
-        const feedBox = await feedTitle.boundingBox();
-
-        expect(chartBox).not.toBeNull();
-        expect(feedBox).not.toBeNull();
-
-        if (chartBox && feedBox) {
-          // In 2-col layout: feed column starts at a larger x than chart column
-          // (they are side by side, not stacked)
-          expect(feedBox.x).toBeGreaterThan(chartBox.x + chartBox.width / 2);
-        }
-      });
-    }
 
     if (vp.name === 'mobile') {
       test('single-column stacked layout', async ({ page }) => {
-        const chartSection = page.locator('svg').first();
-        const feedTitle = page.getByText(/commandes/i).first();
-
-        const chartBox = await chartSection.boundingBox();
-        const feedBox = await feedTitle.boundingBox();
+        const chartBox = await page.getByTestId('dashboard-revenue-chart').boundingBox();
+        const ordersBox = await page.getByTestId('dashboard-orders').boundingBox();
 
         expect(chartBox).not.toBeNull();
-        expect(feedBox).not.toBeNull();
+        expect(ordersBox).not.toBeNull();
 
-        if (chartBox && feedBox) {
-          // In single-col: feed is BELOW chart (larger y, similar x)
-          expect(feedBox.y).toBeGreaterThan(chartBox.y + chartBox.height);
+        if (chartBox && ordersBox) {
+          // In single-col: the orders list is BELOW the chart.
+          expect(ordersBox.y).toBeGreaterThan(chartBox.y + chartBox.height);
         }
       });
     }

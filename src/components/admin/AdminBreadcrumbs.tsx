@@ -4,7 +4,9 @@ import { usePathname, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
-import { Home } from 'lucide-react';
+import { useNavLabels } from '@/hooks/useNavLabels';
+import { Home01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -56,10 +58,11 @@ function safeDecodeSegment(segment: string): string {
   }
 }
 
-export function AdminBreadcrumbs() {
+export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: string }) {
   const pathname = usePathname();
   const params = useParams();
   const t = useTranslations('sidebar');
+  const { itemLabel } = useNavLabels(establishmentType);
   const site = params?.site as string | undefined;
 
   if (!site) return null;
@@ -87,7 +90,7 @@ export function AdminBreadcrumbs() {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment);
     const labelKey = SEGMENT_LABEL_MAP[segment];
     const label = labelKey
-      ? t(labelKey)
+      ? itemLabel(labelKey)
       : isUuid
         ? `#${segment.slice(0, 8).toUpperCase()}`
         : safeDecodeSegment(segment);
@@ -103,7 +106,7 @@ export function AdminBreadcrumbs() {
         <BreadcrumbItem>
           <BreadcrumbLink asChild className="hover:text-[var(--foreground)]">
             <Link href={basePath} aria-label={t('navDashboard')}>
-              <Home className="h-4 w-4" aria-hidden />
+              <HugeiconsIcon icon={Home01Icon} size={16} strokeWidth={1.5} aria-hidden />
             </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>

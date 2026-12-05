@@ -126,7 +126,7 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
 
     await waitFor(() => {
-      expect(screen.getByText('settings')).toBeInTheDocument();
+      expect(screen.getByText('navSettingsShort')).toBeInTheDocument();
       expect(screen.getByText('users')).toBeInTheDocument();
     });
   });
@@ -146,7 +146,7 @@ describe('CommandPalette', () => {
     // Lot 2 : reports.menu ouvre Rapports au chef.
     expect(screen.getByText('navReports')).toBeInTheDocument();
     expect(screen.queryByText('navPos')).not.toBeInTheDocument();
-    expect(screen.queryByText('settings')).not.toBeInTheDocument();
+    expect(screen.queryByText('navSettingsShort')).not.toBeInTheDocument();
     expect(screen.queryByText('users')).not.toBeInTheDocument();
     // Ce que ses permissions ouvrent reste propose.
     expect(screen.getByText('navInventory')).toBeInTheDocument();

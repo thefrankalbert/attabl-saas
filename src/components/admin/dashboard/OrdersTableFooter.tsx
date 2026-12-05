@@ -2,7 +2,13 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import {
+  ArrowLeft01Icon,
+  ArrowLeftDoubleIcon,
+  ArrowRight01Icon,
+  ArrowRightDoubleIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -73,7 +79,7 @@ export function OrdersTableFooter({
             onClick={() => setPage(0)}
             aria-label={tc('aria.firstPage')}
           >
-            <ChevronsLeft className="size-[15px]" />
+            <HugeiconsIcon icon={ArrowLeftDoubleIcon} size={15} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -84,7 +90,7 @@ export function OrdersTableFooter({
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             aria-label={tc('previousPage')}
           >
-            <ChevronLeft className="size-[15px]" />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -95,7 +101,7 @@ export function OrdersTableFooter({
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             aria-label={tc('nextPage')}
           >
-            <ChevronRight className="size-[15px]" />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -106,7 +112,7 @@ export function OrdersTableFooter({
             onClick={() => setPage(pageCount - 1)}
             aria-label={tc('aria.lastPage')}
           >
-            <ChevronsRight className="size-[15px]" />
+            <HugeiconsIcon icon={ArrowRightDoubleIcon} size={15} strokeWidth={1.5} />
           </Button>
         </div>
       </div>

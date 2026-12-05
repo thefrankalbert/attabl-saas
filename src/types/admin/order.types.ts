@@ -44,6 +44,8 @@ export interface Order {
   total_amount?: number;
   status: OrderStatus;
   created_at: string;
+  /** Instant ou la commande est passee a "prete" (pose par un declencheur, NULL sinon). */
+  ready_at?: string | null;
   venue_id?: string;
   table_id?: string;
   items?: OrderItem[];

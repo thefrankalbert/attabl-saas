@@ -7,7 +7,8 @@ import { getDayStartInZone } from '@/lib/timezones';
 import { averageLedgerTicket, sumLedgerNet, type LedgerRow } from '@/lib/orders/revenue';
 import type { DashboardStats, Order } from '@/types/admin.types';
 import type { DashboardCounter, MoneyReadLevel } from '@/lib/auth/money-read-level';
-import { fetchRestaurantDayStart } from '@/lib/service-day';
+import { fetchRestaurantDayStart, serviceDayOffsetMs } from '@/lib/service-day';
+import { dashboardRangeBounds, type DashboardRange } from '@/lib/dashboard/range';
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 
 interface DashboardData {
@@ -21,8 +22,7 @@ interface DashboardData {
   recentOrdersTotal: number;
 }
 
-/** Periodes du selecteur de l'en-tete (`?range=`). */
-export type DashboardRange = 'today' | 'yesterday' | '7d' | '30d';
+export type { DashboardRange };
 
 /** Lignes de la liste des commandes, pour la periode choisie. */
 export const RECENT_ORDERS_LIMIT = 200;
@@ -198,15 +198,27 @@ export function useDashboardStats(
         });
         if (typeof serviceDayStart === 'string') today = new Date(serviceDayStart);
       }
-      const rangeStart =
-        range === 'yesterday'
-          ? yesterday
-          : range === '7d'
-            ? serviceDay(6)
-            : range === '30d'
-              ? serviceDay(29)
-              : today;
-      const rangeEnd = range === 'yesterday' ? today : null;
+      // Bornes de la periode: la fonction partagee avec les syntheses (journees de
+      // service du restaurant). Sans fuseau connu, l'ancien calcul sur minuit de l'appareil.
+      let rangeStart: Date;
+      let rangeEnd: Date | null;
+      if (timeZone) {
+        const bounds = dashboardRangeBounds(range, timeZone, serviceDayOffsetMs(today, timeZone));
+        // "Aujourd'hui" garde la borne rendue par la base (L1c: `get_service_day_start`).
+        rangeStart = range === 'today' ? today : bounds.start;
+        // Fin ouverte (maintenant) = pas de borne haute, comme avant.
+        rangeEnd = range === 'yesterday' ? bounds.endExclusive : null;
+      } else {
+        rangeStart =
+          range === 'yesterday'
+            ? yesterday
+            : range === '7d'
+              ? serviceDay(6)
+              : range === '30d'
+                ? serviceDay(29)
+                : today;
+        rangeEnd = range === 'yesterday' ? today : null;
+      }
 
       // -- Fire all queries in parallel with individual error isolation --
       const [ordersRes, itemsRes, venuesRes, recentRes, yesterdayRes] = await Promise.all([
@@ -246,7 +258,7 @@ export function useDashboardStats(
           const query = supabase
             .from('orders')
             .select(
-              `id, order_number, table_number, status, total, tip_amount, created_at, service_type, payment_status,
+              `id, order_number, table_number, status, total, tip_amount, created_at, ready_at, service_type, payment_status,
                order_items(id, quantity, price_at_order, menu_items(name))`,
               { count: 'exact' },
             )
@@ -320,6 +332,7 @@ export function useDashboardStats(
           total_price: Number(order.total || 0),
           tip_amount: Number(order.tip_amount || 0),
           created_at: order.created_at as string,
+          ready_at: (order.ready_at as string | null) ?? null,
           service_type: (order.service_type as Order['service_type']) || undefined,
           payment_status: (order.payment_status as Order['payment_status']) || undefined,
           items: ((order.order_items as Array<Record<string, unknown>>) || []).map(

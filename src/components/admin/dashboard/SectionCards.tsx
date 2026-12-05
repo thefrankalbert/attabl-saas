@@ -1,6 +1,12 @@
 'use client';
 
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { IconTile } from './IconTile';
 
 export type SectionCardData = {
   /** KPI title (e.g. "Chiffre du jour") */
@@ -9,14 +15,19 @@ export type SectionCardData = {
   value: string;
   /** Optional trailing unit shown smaller (e.g. " FCFA", " / 14") */
   unit?: string;
+  /** Montant reserve aux responsables: la valeur est masquee, un texte lecteur d'ecran le dit. */
+  masked?: boolean;
   /** Formatted trend badge text (e.g. "+12%"); omitted when not computable */
   deltaText?: string;
   /** Trend direction - drives the up/down icon */
   up?: boolean;
+  /** `neutral`: pas une tendance (occupation des tables), pastille grise sans fleche. */
+  tone?: 'neutral';
   /** Footer line 1 (emphasised) */
   line1: string;
   /** Footer line 2 (muted) */
   line2: string;
+  icon?: IconSvgElement;
 };
 
 interface SectionCardsProps {
@@ -24,49 +35,58 @@ interface SectionCardsProps {
 }
 
 export function SectionCards({ cards }: SectionCardsProps) {
+  const t = useTranslations('admin');
   return (
-    <div className="grid grid-cols-1 gap-3 px-3 sm:grid-cols-2 sm:gap-4 sm:px-5">
-      {cards.map((c, i) => {
-        const TrendIcon = c.up ? TrendingUp : TrendingDown;
-        return (
-          <div
-            key={i}
-            className="flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-[0_1px_2px_0_rgb(0_0_0/0.05)] [background-image:linear-gradient(to_top,var(--muted),var(--card))] dark:[background-image:none]"
-          >
-            <div className="grid gap-1.5 px-4 pt-4 sm:px-5 sm:pt-5">
-              {/* In the narrow 2-up KPI column the title wraps and, when one word
-                  plus the badge no longer fit, the badge drops under the title
-                  instead of overlapping it or leaving the card. */}
-              <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
-                <div className="min-w-0 text-[13px] leading-snug text-[var(--muted-foreground)]">
-                  {c.desc}
-                </div>
-                {c.deltaText && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs font-medium text-[var(--foreground)]">
-                    <TrendIcon className="size-3" />
-                    {c.deltaText}
-                  </span>
-                )}
-              </div>
-              <div className="text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] tabular-nums sm:text-[26px]">
-                {c.value}
+    <div
+      data-testid="dashboard-kpis"
+      className={cn(
+        // Breakpoints de VIEWPORT (regle admin): jamais de container query.
+        'grid grid-cols-1 gap-4 md:grid-cols-2',
+        cards.length >= 4 ? 'xl:grid-cols-4' : cards.length === 3 ? 'xl:grid-cols-3' : undefined,
+      )}
+    >
+      {cards.map((c) => (
+        <Card key={c.desc} className="flex min-w-0 flex-col">
+          <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-3">
+            {c.icon && <IconTile icon={c.icon} />}
+            <div className="min-w-0 flex-1">
+              <CardDescription>{c.desc}</CardDescription>
+              <CardTitle className="mt-1 text-2xl font-semibold leading-tight tracking-tight tabular-nums 2xl:text-3xl">
+                <span className="whitespace-nowrap" aria-hidden={c.masked || undefined}>
+                  {c.value}
+                </span>
+                {c.masked && <span className="sr-only">{t('kpiMasked')}</span>}
                 {c.unit && (
-                  <span className="text-base font-medium text-[var(--muted-foreground)]">
+                  <span className="text-sm font-normal tracking-normal text-muted-foreground">
                     {c.unit}
                   </span>
                 )}
-              </div>
+              </CardTitle>
             </div>
-            <div className="flex flex-col gap-1 px-4 pb-4 pt-3 text-[13px] sm:px-5 sm:pb-5">
-              <div className="flex items-center gap-1.5 font-medium">
-                {c.line1}
-                {c.deltaText && <TrendIcon className="size-4" />}
-              </div>
-              <div className="text-[var(--muted-foreground)]">{c.line2}</div>
+          </CardHeader>
+          <CardFooter className="mt-auto flex-col items-start gap-1 px-5 pb-5 pt-0 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              {c.deltaText && (
+                <Badge
+                  variant={c.tone === 'neutral' ? 'secondary' : c.up ? 'success' : 'destructive'}
+                  className="gap-1"
+                >
+                  {c.tone !== 'neutral' && (
+                    <HugeiconsIcon
+                      icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
+                      size={12}
+                      strokeWidth={1.5}
+                    />
+                  )}
+                  {c.deltaText}
+                </Badge>
+              )}
+              <p className="font-medium">{c.line1}</p>
             </div>
-          </div>
-        );
-      })}
+            <p className="text-muted-foreground">{c.line2}</p>
+          </CardFooter>
+        </Card>
+      ))}
     </div>
   );
 }

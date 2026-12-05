@@ -7,6 +7,7 @@ import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { meetsRequirement } from '@/lib/permissions';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
+import { canAccessFeature } from '@/lib/plans/features';
 import DashboardClient from '@/components/admin/DashboardClient';
 import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
@@ -145,7 +146,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         ? supabase
             .from('orders')
             .select(
-              `id, order_number, table_number, status, total, tip_amount, created_at, service_type, payment_status,
+              `id, order_number, table_number, status, total, tip_amount, created_at, ready_at, service_type, payment_status,
            order_items(id, quantity, price_at_order, menu_items(name))`,
               { count: 'exact' },
             )
@@ -303,6 +304,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
       total_price: Number(order.total || 0),
       tip_amount: Number(order.tip_amount || 0),
       created_at: order.created_at as string,
+      ready_at: (order.ready_at as string | null) ?? null,
       service_type: (order.service_type as Order['service_type']) || undefined,
       payment_status: (order.payment_status as Order['payment_status']) || undefined,
       items: ((order.order_items as Array<Record<string, unknown>>) || []).map(
@@ -423,6 +425,13 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         timeZone={resolveTenantTimezone(tenant)}
         establishmentType={tenant.establishment_type ?? 'restaurant'}
         firstSteps={firstSteps}
+        // Verrou des syntheses (categories, plats): le plan, lu ici, jamais une erreur de la base.
+        reportsAvailable={canAccessFeature(
+          'canAccessReports',
+          tenant.subscription_plan,
+          tenant.subscription_status,
+          tenant.trial_ends_at,
+        )}
       />
     </div>
   );

@@ -30,7 +30,6 @@
       "rotate": "Tourner",
       "play": "Lire",
       "print": "Imprimer",
-      "toggleSidebar": "Basculer la barre laterale",
       "toggleTheme": "Basculer le thème",
       "search": "Rechercher",
       "openMenu": "Ouvrir le menu",
@@ -2130,7 +2129,9 @@
       "sale": {
         "title": "Faire une première vente test",
         "hint": "Ouvrez la caisse, encaissez un plat. Fait dès qu'une commande est payée."
-      }
+      },
+      "progress": "{done} sur {total}, {percent} %",
+      "progressLabel": "{done, plural, one {# étape faite} other {# étapes faites}} sur {total}"
     },
     "platform": {
       "reminders": {
@@ -2411,7 +2412,7 @@
     "popularCategories": "Catégories populaires",
     "topItemsTitle": "Top articles",
     "quickAccessTitle": "Accès rapides",
-    "activeTables": "Tables actives",
+    "activeTables": "Tables occupées",
     "avgBasket": "Panier moyen",
     "pendingCount": "{count} en attente",
     "viewOrders": "Voir les commandes",
@@ -2449,9 +2450,7 @@
     "kpiAvgUp": "Hausse du panier moyen",
     "kpiAvgDown": "Recul du panier moyen",
     "kpiTablesActive": "Service en cours",
-    "kpiTablesFoot": "{used} sur {total} occupées",
-    "chartRevenueTitle": "Total des revenus",
-    "chartRevenueDesc": "Chiffre d'affaires par canal de vente",
+    "kpiTablesFoot": "{used, plural, one {# table occupée} other {# tables occupées}} sur {total}",
     "chartRevenueEmpty": "Aucune vente sur cette période.",
     "channelSurplace": "Sur place",
     "channelEmporter": "À emporter",
@@ -2472,7 +2471,7 @@
     "pageOf": "Page {page} sur {total}",
     "ordersTableEmpty": "Aucune commande pour le moment",
     "ordersTableEmptyHint": "Les commandes de vos clients s'affichent ici, en temps réel.",
-    "agoMin": "il y a {n} min",
+    "agoMin": "{n, plural, =0 {à l'instant} other {il y a # min}}",
     "agoHour": "il y a {n} h",
     "colPayment": "Paiement",
     "payPaid": "Payé",
@@ -2525,7 +2524,6 @@
     "range7dShort": "7 jours",
     "total7d": "Total 7j",
     "total30d": "Total 30j",
-    "total90d": "Total 90j",
     "topDishesTitle": "Plats les plus commandés",
     "topDishesSearch": "Rechercher un plat...",
     "topDishesEmpty": "Aucun plat sur cette période",
@@ -2736,7 +2734,26 @@
     "dashKitchenHint": "Les commandes à préparer arrivent sur l'écran cuisine.",
     "dashKitchenCta": "Ouvrir l'écran cuisine",
     "dashFloorHint": "Vos commandes et celles de vos tables sont dans Commandes.",
-    "dashFloorCta": "Voir mes commandes"
+    "dashFloorCta": "Voir mes commandes",
+    "chartSalesTitle": "Chiffre d'affaires",
+    "chartPartialWeek": "semaine partielle",
+    "categoryTitle": "Ventes par catégorie",
+    "insightsEmpty": "Aucune vente sur cette période",
+    "colRevenue": "Recette",
+    "insightsLocked": "Disponible avec le plan Pro",
+    "insightsLockedCta": "Voir les plans",
+    "insightsError": "Données indisponibles pour le moment",
+    "kpiMasked": "Montant réservé aux responsables",
+    "orderClockPending": "En attente depuis {duration}",
+    "orderClockPlaced": "Commandée il y a {duration}",
+    "orderClockReady": "Prête depuis {duration}",
+    "durationMin": "{n, plural, =0 {moins d'une minute} other {# min}}",
+    "durationHour": "{h} h",
+    "durationHourMin": "{h} h {m} min",
+    "kpiTablesOutOf": "sur {total}",
+    "chartWeekOf": "Semaine du {date}",
+    "topItemsTitleBar": "Les plus commandés",
+    "colItemBar": "Article"
   },
   "dishes": {
     "addItem": "AJOUTER UN PLAT",
@@ -3245,7 +3262,8 @@
     "addDish": "Ajouter un plat",
     "inviteUser": "Inviter un utilisateur",
     "settings": "Paramètres",
-    "users": "Utilisateurs"
+    "users": "Utilisateurs",
+    "shortcutLabel": "Raccourci : {key}"
   },
   "adminSupport": {
     "heading": "Comment peut-on vous aider ?",
@@ -3435,7 +3453,7 @@
     "navStockCounts": "Inventaires physiques",
     "navAnnouncements": "Annonces",
     "navCoupons": "Coupons",
-    "navQrCodes": "QR Codes",
+    "navQrCodes": "QR codes",
     "navReports": "Rapports",
     "navUsers": "Utilisateurs",
     "navSettings": "Paramètres",
@@ -3462,13 +3480,12 @@
     "switchSpace": "Changer d'espace",
     "addRestaurant": "Ajouter un restaurant",
     "newOrder": "Nouvelle commande",
-    "secCatalogue": "Catalogue",
     "secGestion": "Gestion",
     "accountMenu": "Mon compte",
     "planLabel": "Plan {plan}",
     "planCardTitle": "Plan actuel",
     "planCardCta": "Passer au {plan}",
-    "planCardUpsellPro": "Débloquez la caisse, la cuisine et le stock.",
+    "planCardUpsellPro": "Débloquez la caisse, l'écran de préparation et le stock.",
     "planTrial": "Essai",
     "planCardTrial": "Pendant l'essai, tout est ouvert. Choisissez votre plan avant la fin.",
     "planCardTrialCta": "Choisir mon plan",
@@ -3512,7 +3529,19 @@
     "logoutForceExplain": "Si vous vous déconnectez maintenant, ces commandes ne sont pas perdues : elles restent sur cette tablette et repartiront quand vous vous reconnecterez ici. Personne d'autre ne peut les envoyer à votre place.",
     "logoutStay": "Rester connecté",
     "logoutForce": "Se déconnecter quand même",
-    "navMySales": "Mes ventes"
+    "navMySales": "Mes ventes",
+    "sectionService": "Service",
+    "navOrdersAll": "Toutes les commandes",
+    "navHouseAccounts": "Ardoises",
+    "navStockFolderNoRecipes": "Stock",
+    "navSettingsShort": "Réglages",
+    "darkMode": "Mode sombre",
+    "mobileMenuTitle": "Menu",
+    "mobileMenuDesc": "Navigation de l'établissement",
+    "newOrderShortcut": "Raccourci : G puis P",
+    "navServiceHall": "Salle et service",
+    "planCardTrialDays": "Votre essai se termine dans {count, plural, one {# jour} other {# jours}}.",
+    "planCardUpgradeCta": "Passer au plan Pro"
   },
   "kitchen": {
     "title": "Cuisine (KDS)",
@@ -5696,7 +5725,8 @@
     "repeatLastItem": "Répéter le dernier article",
     "openPayment": "Ouvrir le paiement",
     "toggleFilters": "Basculer les filtres / Focus recherche",
-    "modifierNote": "Utilisez {modifier} comme touche modificateur sur votre système"
+    "modifierNote": "Utilisez {modifier} comme touche modificateur sur votre système",
+    "toggleSidebar": "Afficher ou masquer le menu"
   },
   "qrScanner": {
     "title": "Scanner QR",
@@ -5919,7 +5949,12 @@
       "sentToProduction": "Envoyé en cuisine !",
       "printProductionTicket": "Ticket cuisine",
       "productionTicketPrinted": "Impression ticket cuisine lancée",
-      "productionZone": "Cuisine"
+      "productionZone": "Cuisine",
+      "catalogFolder": "Menus et plats",
+      "catalogShort": "Cartes",
+      "stockFolder": "Stock et recettes",
+      "topItemsTitle": "Plats les plus commandés",
+      "sectionCatalog": "Carte"
     },
     "hospitality": {
       "item": "Plat",
@@ -5948,7 +5983,12 @@
       "sentToProduction": "Envoyé en cuisine !",
       "printProductionTicket": "Ticket cuisine",
       "productionTicketPrinted": "Impression ticket cuisine lancée",
-      "productionZone": "Cuisine"
+      "productionZone": "Cuisine",
+      "catalogFolder": "Menus et plats",
+      "catalogShort": "Cartes",
+      "stockFolder": "Stock et recettes",
+      "topItemsTitle": "Plats les plus commandés",
+      "sectionCatalog": "Carte"
     },
     "retail": {
       "item": "Article",
@@ -5977,7 +6017,12 @@
       "sentToProduction": "Envoyé en préparation !",
       "printProductionTicket": "Ticket préparation",
       "productionTicketPrinted": "Impression ticket préparation lancée",
-      "productionZone": "Préparation"
+      "productionZone": "Préparation",
+      "catalogFolder": "Articles et collections",
+      "catalogShort": "Collections",
+      "stockFolder": "Stock et compositions",
+      "topItemsTitle": "Articles les plus vendus",
+      "sectionCatalog": "Catalogue"
     },
     "services": {
       "item": "Prestation",
@@ -6006,7 +6051,12 @@
       "sentToProduction": "Envoyé en atelier !",
       "printProductionTicket": "Ticket prestation",
       "productionTicketPrinted": "Impression ticket prestation lancée",
-      "productionZone": "Atelier"
+      "productionZone": "Atelier",
+      "catalogFolder": "Prestations et offres",
+      "catalogShort": "Offres",
+      "stockFolder": "Stock et fiches",
+      "topItemsTitle": "Prestations les plus demandées",
+      "sectionCatalog": "Catalogue"
     }
   },
   "updateBanner": {

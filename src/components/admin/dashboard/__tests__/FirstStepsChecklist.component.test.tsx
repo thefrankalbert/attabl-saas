@@ -22,6 +22,20 @@ describe('FirstStepsChecklist', () => {
     expect(screen.getAllByText('À faire')).toHaveLength(1);
   });
 
+  it('progression en pourcentage: "2 sur 3, 67 %" et barre a 67', () => {
+    wrap({ qr: true, team: true, sale: false });
+    expect(screen.getByText(/2 sur 3, 67\s%/)).toBeInTheDocument();
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuenow', '67');
+    expect(bar).toHaveAccessibleName('2 étapes faites sur 3');
+  });
+
+  it('progression: au singulier a une etape faite (accord)', () => {
+    wrap({ qr: true, team: false, sale: false });
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('1 étape faite sur 3');
+    expect(screen.getByText(/1 sur 3, 33\s%/)).toBeInTheDocument();
+  });
+
   it('chaque geste mene a son ecran, et l aide ouvre WhatsApp', () => {
     wrap({ qr: false, team: false, sale: false });
     expect(screen.getByRole('link', { name: /Imprimer vos QR codes/ })).toHaveAttribute(

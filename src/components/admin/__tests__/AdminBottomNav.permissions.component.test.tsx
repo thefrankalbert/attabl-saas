@@ -35,13 +35,13 @@ function hrefOf(label: string): string | null {
 describe('AdminBottomNav - permissions effectives', () => {
   it('caissier: Analyse mene a "Mes ventes" (reports.own), seule page ouverte', () => {
     renderNav('cashier');
-    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/my-sales');
+    expect(hrefOf('navMySales')).toBe('/sites/resto/admin/my-sales');
     expect(screen.getByText('navPos')).toBeInTheDocument();
   });
 
   it('caissier sans reports.own: pas d Analyse (aucune page ouverte)', () => {
     renderNav('cashier', { 'reports.own': false });
-    expect(screen.queryByText('groupAnalyse')).toBeNull();
+    expect(screen.queryByText('secGestion')).toBeNull();
   });
 
   it('serveur: la caisse, decision du 2026-11-09', () => {
@@ -56,12 +56,12 @@ describe('AdminBottomNav - permissions effectives', () => {
 
   it('chef: Analyse mene aux rapports de la carte (reports.menu), page qu il peut ouvrir', () => {
     renderNav('chef');
-    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/reports');
+    expect(hrefOf('secGestion')).toBe('/sites/resto/admin/reports');
   });
 
   it('cuisinier (sans reports.menu): Analyse mene a une page qu il peut ouvrir, pas aux rapports', () => {
     renderNav('cook');
-    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/stock-history');
+    expect(hrefOf('secGestion')).toBe('/sites/resto/admin/stock-history');
   });
 
   // Audits (regression B8, conformite B1): en cumul, la barre prenait les
@@ -84,7 +84,7 @@ describe('AdminBottomNav - permissions effectives', () => {
 
   it('cumul caissier + serveur: l onglet service reste', () => {
     renderNav(['cashier', 'waiter']);
-    expect(screen.getByText('navService')).toBeInTheDocument();
+    expect(screen.getByText('navServiceHall')).toBeInTheDocument();
     expect(screen.getByText('navPos')).toBeInTheDocument();
     expect(screen.getAllByRole('link').length).toBeLessThanOrEqual(5);
   });
@@ -97,6 +97,6 @@ describe('AdminBottomNav - permissions effectives', () => {
 
   it('gerant: Analyse mene aux rapports', () => {
     renderNav('manager');
-    expect(hrefOf('groupAnalyse')).toBe('/sites/resto/admin/reports');
+    expect(hrefOf('secGestion')).toBe('/sites/resto/admin/reports');
   });
 });

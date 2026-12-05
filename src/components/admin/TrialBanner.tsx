@@ -3,7 +3,8 @@
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Clock, ArrowRight, X } from 'lucide-react';
+import { ArrowRight01Icon, Cancel01Icon, Clock01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -37,7 +38,12 @@ export function TrialBanner({ tenantSlug, showPlansLink = true }: TrialBannerPro
       role="status"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Clock className={`h-4 w-4 flex-shrink-0 ${styleConfig.iconClass}`} />
+        <HugeiconsIcon
+          icon={Clock01Icon}
+          size={16}
+          strokeWidth={1.5}
+          className={`flex-shrink-0 ${styleConfig.iconClass}`}
+        />
         <span className={`font-medium ${styleConfig.textClass}`}>
           {message} {t('cardNotice')}
         </span>
@@ -50,7 +56,7 @@ export function TrialBanner({ tenantSlug, showPlansLink = true }: TrialBannerPro
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-90 ${styleConfig.ctaClass}`}
           >
             {t('choosePlan')}
-            <ArrowRight className="h-3.5 w-3.5" />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={1.5} />
           </Link>
         )}
         <Button
@@ -60,7 +66,7 @@ export function TrialBanner({ tenantSlug, showPlansLink = true }: TrialBannerPro
           className={`h-auto w-auto flex-shrink-0 rounded-full p-1 transition-colors ${styleConfig.closeClass}`}
           aria-label={t('closeAriaLabel')}
         >
-          <X className="h-4 w-4" />
+          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
         </Button>
       </div>
     </div>

@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { UtensilsCrossed, ChevronsUpDown, Plus, Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { PlusSignIcon, Tick02Icon, UnfoldMoreIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,18 +13,33 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { TenantSwitchOption } from '@/types/tenant-switch.types';
 
 interface ShellBrandSwitcherProps {
   tenantName: string;
   tenantSlug: string;
+  /** Logo du restaurant; sans lui, les initiales du nom. */
+  logoUrl?: string;
+  /** Ligne sous le nom: la ville si on la connait, sinon le type d'etablissement. */
+  subtitle?: string;
   userTenants: TenantSwitchOption[];
   collapsed: boolean;
 }
 
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('') || 'A';
+
 export function ShellBrandSwitcher({
   tenantName,
   tenantSlug,
+  logoUrl,
+  subtitle,
   userTenants,
   collapsed,
 }: ShellBrandSwitcherProps) {
@@ -32,64 +47,80 @@ export function ShellBrandSwitcher({
   const t = useTranslations('sidebar');
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          title={collapsed ? 'ATTABL' : undefined}
-          className={cn(
-            'flex h-12 w-full items-center gap-2 rounded-[0.625rem] text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)]',
-            collapsed ? 'justify-center px-0' : 'justify-start px-2',
-          )}
-        >
-          <span className="grid size-8 shrink-0 place-items-center rounded-[0.625rem] bg-[var(--primary)] text-[var(--primary-foreground)]">
-            <UtensilsCrossed className="size-4" />
-          </span>
-          {!collapsed && (
-            <>
-              <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
-                <span className="truncate text-[13px] font-semibold">ATTABL</span>
-                <span className="truncate text-xs text-[var(--muted-foreground)]">
-                  {tenantName}
-                </span>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              size="lg"
+              title={collapsed ? tenantName : undefined}
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+            >
+              <Avatar className="size-8 rounded-lg">
+                {logoUrl ? <AvatarImage src={logoUrl} alt="" className="object-cover" /> : null}
+                <AvatarFallback className="rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+                  {initialsOf(tenantName)}
+                </AvatarFallback>
+              </Avatar>
+              <span className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className="truncate text-[13px] font-semibold">{tenantName}</span>
+                {subtitle ? (
+                  <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+                ) : null}
               </span>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-[var(--muted-foreground)]" />
-            </>
-          )}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="bottom" className="w-56">
-        <DropdownMenuLabel className="text-[var(--muted-foreground)]">
-          {t('switchSpace')}
-        </DropdownMenuLabel>
-        {userTenants.length > 0 ? (
-          userTenants.map((opt) => {
-            const isCurrent = opt.slug === tenantSlug;
-            return (
-              <DropdownMenuItem
-                key={opt.id}
-                onClick={() => {
-                  if (!isCurrent) router.push(`/sites/${opt.slug}/admin`);
-                }}
-              >
-                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[var(--secondary)] text-[10px] font-bold text-[var(--secondary-foreground)]">
-                  {opt.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="flex-1 truncate">{opt.name}</span>
-                {isCurrent && <Check className="size-4 shrink-0" />}
-              </DropdownMenuItem>
-            );
-          })
-        ) : (
-          <DropdownMenuItem disabled>{tenantName}</DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="min-h-[44px]" onClick={() => router.push('/admin/tenants')}>
-          <Plus className="size-4 shrink-0" />
-          <span className="flex-1 truncate">{t('addRestaurant')}</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+              <HugeiconsIcon
+                icon={UnfoldMoreIcon}
+                size={14}
+                strokeWidth={1.5}
+                className="shrink-0 text-muted-foreground"
+              />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="bottom" className="w-56">
+            <DropdownMenuLabel className="text-[var(--muted-foreground)]">
+              {t('switchSpace')}
+            </DropdownMenuLabel>
+            {userTenants.length > 0 ? (
+              userTenants.map((opt) => {
+                const isCurrent = opt.slug === tenantSlug;
+                return (
+                  <DropdownMenuItem
+                    key={opt.id}
+                    onClick={() => {
+                      if (!isCurrent) router.push(`/sites/${opt.slug}/admin`);
+                    }}
+                  >
+                    <Avatar className="size-6 rounded-md">
+                      <AvatarFallback className="rounded-md bg-secondary text-[10px] font-bold text-secondary-foreground">
+                        {opt.name.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="flex-1 truncate">{opt.name}</span>
+                    {isCurrent && (
+                      <HugeiconsIcon
+                        icon={Tick02Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                        className="shrink-0"
+                      />
+                    )}
+                  </DropdownMenuItem>
+                );
+              })
+            ) : (
+              <DropdownMenuItem disabled>{tenantName}</DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="min-h-[44px]"
+              onClick={() => router.push('/admin/tenants')}
+            >
+              <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} className="shrink-0" />
+              <span className="flex-1 truncate">{t('addRestaurant')}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }

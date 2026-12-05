@@ -4,6 +4,12 @@ import { useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import {
+  Chair01Icon,
+  Coins01Icon,
+  DivideSignIcon,
+  ShoppingBag01Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations, useLocale } from 'next-intl';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { parseDashboardRange } from '@/hooks/queries/useDashboardStats';
@@ -15,10 +21,18 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import { ORDERS_PATH, orderLandingPath } from '@/lib/auth/order-landing-path';
+import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
 import { FirstStepsChecklist, type FirstStepsState } from './dashboard/FirstStepsChecklist';
+import {
+  CategoryInsightCard,
+  TopDishesInsightCard,
+  type DashboardInsightProps,
+} from './dashboard/DashboardInsights';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 
 type DashboardClientProps = Omit<UseDashboardDataParams, 'range'> & {
@@ -26,6 +40,12 @@ type DashboardClientProps = Omit<UseDashboardDataParams, 'range'> & {
   initialChannelBuckets?: DashboardChannelSeries;
   initialActiveTables?: { used: number; total: number };
   firstSteps?: FirstStepsState;
+  /**
+   * Le plan ouvre les rapports (decide par la page serveur avec
+   * `canAccessFeature('canAccessReports', ...)`). Faux = les syntheses montrent
+   * leur etat verrouille, sans aucun appel a la base.
+   */
+  reportsAvailable?: boolean;
 };
 
 const EMPTY_CHANNELS: DashboardChannelSeries = { week: [], month: [], quarter: [] };
@@ -34,9 +54,7 @@ const EMPTY_CHANNELS: DashboardChannelSeries = { week: [], month: [], quarter: [
 // placeholder reserves the card height to avoid layout shift while it streams in.
 const RevenueChart = dynamic(() => import('./dashboard/RevenueChart').then((m) => m.RevenueChart), {
   ssr: false,
-  loading: () => (
-    <div className="h-[360px] w-full animate-pulse rounded-xl border border-[var(--border)] bg-[var(--card)]" />
-  ),
+  loading: () => <Skeleton className="h-[392px] w-full rounded-xl" />,
 });
 
 export default function DashboardClient(props: DashboardClientProps) {
@@ -46,6 +64,7 @@ export default function DashboardClient(props: DashboardClientProps) {
     initialChannelBuckets = EMPTY_CHANNELS,
     initialActiveTables = { used: 0, total: 0 },
     firstSteps,
+    reportsAvailable = false,
   } = props;
 
   const t = useTranslations('admin');
@@ -101,8 +120,14 @@ export default function DashboardClient(props: DashboardClientProps) {
     // integer MINOR units. Convert to major before display (fmtNum + symbol).
     // Trends are unit-invariant ratios, so they need no conversion.
     const fmtMoney = (minor: number) => fmtNum(fromMinorUnits(minor, currency as CurrencyCode));
+    // Pourcentages selon la langue ("+12,4 %" en francais), signe explicite sauf zero.
+    const percentFmt = new Intl.NumberFormat(locale, {
+      style: 'percent',
+      maximumFractionDigits: 1,
+      signDisplay: 'exceptZero',
+    });
     const deltaText = (trend: number | undefined) =>
-      trend === undefined ? undefined : `${trend >= 0 ? '+' : ''}${trend}%`;
+      trend === undefined ? undefined : percentFmt.format(trend / 100);
 
     // Yesterday raw values are derived exactly from today + the trend %:
     // trend = (today - yesterday) / yesterday  =>  yesterday = today / (1 + trend/100)
@@ -120,7 +145,9 @@ export default function DashboardClient(props: DashboardClientProps) {
     const cards: SectionCardData[] = [
       {
         desc: t('revenueToday'),
+        icon: Coins01Icon,
         value: showFin ? fmtMoney(revenueToday) : '•••',
+        masked: !showFin,
         unit: showFin ? ` ${currencySymbol}` : '',
         deltaText: deltaText(revenueTrend),
         up: (revenueTrend ?? 0) >= 0,
@@ -140,6 +167,7 @@ export default function DashboardClient(props: DashboardClientProps) {
             : counter === 'kitchen'
               ? t('kitchenTicketsNow')
               : t('ordersToday'),
+        icon: ShoppingBag01Icon,
         value: String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
@@ -152,7 +180,9 @@ export default function DashboardClient(props: DashboardClientProps) {
       },
       {
         desc: t('avgTicket'),
+        icon: DivideSignIcon,
         value: showFin ? fmtMoney(ticketToday) : '•••',
+        masked: !showFin,
         unit: showFin ? ` ${currencySymbol}` : '',
         deltaText: deltaText(ticketTrend),
         up: (ticketTrend ?? 0) >= 0,
@@ -166,10 +196,16 @@ export default function DashboardClient(props: DashboardClientProps) {
       },
       {
         desc: t('activeTables'),
+        icon: Chair01Icon,
+        tone: 'neutral',
         value: String(activeTablesUsed),
-        unit: ` / ${tablesTotal}`,
+        unit: ` ${t('kpiTablesOutOf', { total: tablesTotal })}`,
         deltaText:
-          tablesTotal > 0 ? `${Math.round((activeTablesUsed / tablesTotal) * 100)}%` : undefined,
+          tablesTotal > 0
+            ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+                activeTablesUsed / tablesTotal,
+              )
+            : undefined,
         up: true,
         line1: t('kpiTablesActive'),
         line2: t('kpiTablesFoot', { used: activeTablesUsed, total: tablesTotal }),
@@ -200,112 +236,113 @@ export default function DashboardClient(props: DashboardClientProps) {
     activeTablesTotal,
   ]);
 
+  // -- Insights (L1 seulement): lus cote client pour la periode du selecteur
+  const canViewMenu = can('reports.menu');
+  const compactValue = (minor: number) =>
+    new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
+      fromMinorUnits(minor, currency as CurrencyCode),
+    );
+  const insightProps: DashboardInsightProps = {
+    tenantId: props.tenantId,
+    timeZone: props.timeZone,
+    range,
+    level,
+    adminBase,
+    establishmentType: props.establishmentType,
+    canViewRevenue: showFin,
+    canViewMenu,
+    reportsAvailable,
+    canOpenReports: canOpenAdminSubPath('/reports', levels),
+    canOpenSubscription: canOpenAdminSubPath('/subscription', levels),
+    formatValue: fmtF,
+    compactValue,
+  };
+  const showTopDishes = showFin && canViewMenu;
+
   // -- Loading
   if (loading) {
     return (
-      <div className="flex flex-col gap-5 p-4 sm:p-6 pb-12 xl:h-full xl:overflow-hidden xl:pb-4 animate-pulse">
-        {/* Header row */}
-        <div className="flex items-end justify-between gap-6 flex-wrap">
-          <div>
-            <div className="h-7 w-64 bg-app-elevated/30 rounded-lg" />
-            <div className="h-4 w-48 bg-app-elevated/30 rounded mt-2" />
-          </div>
-          <div className="flex gap-2">
-            <div className="h-9 w-28 bg-app-elevated/30 rounded-md" />
-            <div className="h-9 w-28 bg-app-elevated/30 rounded-md" />
-            <div className="h-9 w-28 bg-app-elevated/30 rounded-md" />
-          </div>
-        </div>
-
-        {/* Metrics Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid gap-4 p-4 md:p-6" aria-busy="true">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-24 bg-app-elevated/30 rounded-xl border border-app-border/50"
-            />
+            <Skeleton key={i} className="h-[136px] rounded-xl" />
           ))}
         </div>
-
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_360px] gap-4 flex-1 min-h-0">
-          <div className="flex flex-col gap-4">
-            <div className="h-[220px] xl:h-[300px] bg-app-elevated/30 rounded-xl border border-app-border/50" />
-            <div className="h-[240px] bg-app-elevated/30 rounded-xl border border-app-border/50" />
-          </div>
-          <div className="min-h-[240px] xl:h-full bg-app-elevated/30 rounded-xl border border-app-border/50" />
-        </div>
+        <Skeleton className="h-[392px] rounded-xl" />
+        <Skeleton className="h-[320px] rounded-xl" />
       </div>
     );
   }
 
+  const ordersBlock = readsOrders ? (
+    <OrdersTable
+      orders={recentOrders}
+      totalCount={recentOrdersTotal}
+      formatValue={fmtF}
+      locale={locale}
+      adminBase={adminBase}
+      nowMs={nowMs}
+      onStatusChange={handleStatusChange}
+    />
+  ) : workScreen === null ? null : (
+    // Sans lecture des commandes du restaurant : pas de liste amputee,
+    // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
+    <Card>
+      <CardContent className="p-5">
+        <p className="text-sm text-muted-foreground">
+          {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
+        </p>
+        <Button asChild variant="outline" size="sm" className="mt-3">
+          <Link href={`${adminBase}${landing}`}>
+            {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+
   return (
-    <>
-      {firstSteps && (
-        <div className="px-3 pt-6 sm:px-5">
-          <FirstStepsChecklist state={firstSteps} adminBase={adminBase} />
-        </div>
-      )}
-      {/* Dashboard layout: the live orders table owns the full-height left column;
-          the KPI cards (2 across) sit top-right with the revenue chart beneath them.
-          Below xl everything stacks: KPI cards, then the orders, then the chart. */}
-      <div className="grid grid-cols-1 gap-6 py-6 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
-        {/* KPI cards - tablet: first; desktop: top-right */}
-        <div className="order-1 xl:col-start-2 xl:row-start-1 xl:self-start">
-          <SectionCards cards={sectionCards} />
-        </div>
+    <div className="grid gap-4 p-4 md:p-6">
+      {firstSteps && <FirstStepsChecklist state={firstSteps} adminBase={adminBase} />}
 
-        {/* Live orders - tablet: second; desktop: full-height left column */}
-        <div className="order-2 min-w-0 px-3 sm:px-5 xl:col-start-1 xl:row-start-1 xl:row-span-2">
-          {readsOrders ? (
-            <OrdersTable
-              orders={recentOrders}
-              totalCount={recentOrdersTotal}
-              formatValue={fmtF}
-              locale={locale}
-              adminBase={adminBase}
-              nowMs={nowMs}
-              onStatusChange={handleStatusChange}
-            />
-          ) : workScreen === null ? null : (
-            // Sans lecture des commandes du restaurant : pas de liste amputee,
-            // un renvoi vers l'ecran ou le membre travaille (et qu'il peut ouvrir).
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
-              <p className="text-sm text-[var(--muted-foreground)]">
-                {t(workScreen === 'kitchen' ? 'dashKitchenHint' : 'dashFloorHint')}
-              </p>
-              <Button asChild variant="outline" size="sm" className="mt-3">
-                <Link href={`${adminBase}${landing}`}>
-                  {t(workScreen === 'kitchen' ? 'dashKitchenCta' : 'dashFloorCta')}
-                </Link>
-              </Button>
-            </div>
-          )}
-        </div>
+      <SectionCards cards={sectionCards} />
 
-        {/* Revenue chart - tablet: last; desktop: bottom-right. Money: hidden like
-          the revenue KPI (reports.money), it showed an empty card to waiters. */}
-        {showFin && (
-          <div className="order-3 min-w-0 px-3 sm:px-5 xl:col-start-2 xl:row-start-2 xl:self-start">
+      {/* Money: hidden like the revenue KPI (reports.money). A card the base refuses
+          to this member is not rendered, and the chart then takes the whole row. */}
+      {showFin && (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0 xl:only:col-span-2" data-testid="dashboard-revenue-chart">
             <RevenueChart
               series={initialChannelBuckets}
               formatValue={fmtF}
               locale={locale}
               labels={{
-                title: t('chartRevenueTitle'),
-                desc: t('chartRevenueDesc'),
+                title: t('chartSalesTitle'),
                 empty: t('chartRevenueEmpty'),
                 surplace: t('channelSurplace'),
                 emporter: t('channelEmporter'),
                 range90d: t('range90d'),
                 range30d: t('range30d'),
                 range7d: t('range7d'),
-                totalLabel: t('total90d'),
+                partialWeek: t('chartPartialWeek'),
+                weekOf: (date: string) => t('chartWeekOf', { date }),
               }}
             />
           </div>
-        )}
-      </div>
-    </>
+          <CategoryInsightCard {...insightProps} />
+        </div>
+      )}
+
+      {(ordersBlock || showTopDishes) && (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+          {ordersBlock && (
+            <div className="min-w-0 xl:only:col-span-2" data-testid="dashboard-orders">
+              {ordersBlock}
+            </div>
+          )}
+          {showTopDishes && <TopDishesInsightCard {...insightProps} />}
+        </div>
+      )}
+    </div>
   );
 }
