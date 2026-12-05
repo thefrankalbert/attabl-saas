@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import { useRef, useState } from 'react';
@@ -162,7 +161,10 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
           <div className="flex w-full items-center gap-3">
             <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-app-border bg-app-elevated/40 text-app-text-secondary">
               {data.logoUrl ? (
-                <img src={data.logoUrl} alt={t('logoLabel')} className="size-full object-cover" />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- apercu du logo en blob: ou URL de stockage, hors optimiseur next/image (2026-12-05) */}
+                  <img src={data.logoUrl} alt={t('logoLabel')} className="size-full object-cover" />
+                </>
               ) : (
                 <Ico icon={ImageUpload01Icon} size={20} />
               )}
@@ -171,6 +173,7 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-11 sm:min-h-0"
               onClick={() => fileInputRef.current?.click()}
             >
               {data.logoUrl ? t('logoChange') : t('logoUpload')}

@@ -87,7 +87,11 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
         title={
           showSummary ? t(tablesBlocked ? 'launchTitleBlocked' : 'launchTitle') : t('qrStepTitle')
         }
-        subtitle={t(tablesBlocked ? 'launchSubtitleBlocked' : 'launchSubtitle')}
+        subtitle={
+          showSummary
+            ? t(tablesBlocked ? 'launchSubtitleBlocked' : 'launchSubtitle')
+            : t('qrStepSubtitle')
+        }
       />
 
       {/* Summary Card -- Full width */}
@@ -118,7 +122,7 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LaunchTab)}>
           <TabsList className="mb-6 grid h-auto w-full grid-cols-3">
             {tabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="min-h-9 gap-2">
+              <TabsTrigger key={tab.id} value={tab.id} className="min-h-11 gap-2 sm:min-h-9">
                 <Ico icon={tab.icon} size={14} />
                 {tab.label}
               </TabsTrigger>

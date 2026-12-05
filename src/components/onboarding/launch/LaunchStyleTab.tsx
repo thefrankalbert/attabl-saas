@@ -69,7 +69,7 @@ export function LaunchStyleTab({ data, updateData }: LaunchStyleTabProps) {
 
       {/* QR Color Styles */}
       <div>
-        <p className="mb-2 text-sm font-medium">{t('qrCodeTitle')}</p>
+        <p className="mb-2 text-sm font-medium">{t('qrColorLabel')}</p>
         <div className="flex gap-2.5">
           {QR_STYLES.map((style) => {
             const isActive = data.qrStyle === style.id;

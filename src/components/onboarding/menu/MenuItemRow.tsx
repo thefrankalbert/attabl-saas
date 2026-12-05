@@ -49,7 +49,7 @@ export function MenuItemRow({
   const tc = useTranslations('common');
 
   return (
-    <div className="flex items-center gap-2 border-b border-app-border px-3 py-2 last:border-b-0">
+    <div className="flex flex-wrap items-center gap-2 border-b border-app-border px-3 py-2 last:border-b-0 sm:flex-nowrap">
       {/* Photo upload */}
       <div className="relative shrink-0">
         {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
@@ -107,14 +107,15 @@ export function MenuItemRow({
         maxLength={200}
         value={item.name}
         onChange={(e) => updateArticle(categoryId, item.id, 'name', e.target.value)}
-        className="h-9 min-w-0 flex-1 border-transparent bg-transparent shadow-none focus-visible:border-app-border"
+        className="h-9 min-w-0 flex-[1_1_calc(100%-3.25rem)] border-transparent sm:flex-1 bg-transparent shadow-none focus-visible:border-app-border"
       />
-      <InputGroup className="w-28 shrink-0 sm:w-36">
+      <InputGroup className="ms-[3.25rem] min-w-0 flex-1 sm:ms-0 sm:w-36 sm:flex-none sm:shrink-0">
         <InputGroupInput
           type="number"
           min="0"
           step="0.01"
           inputMode="decimal"
+          className="max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
           placeholder={t('articlePrice')}
           aria-label={t('articlePrice')}
           value={item.price}

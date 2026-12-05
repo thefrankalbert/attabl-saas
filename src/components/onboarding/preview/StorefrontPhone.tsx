@@ -181,7 +181,7 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                       ...storefrontBrandStyle(data.primaryColor),
                     }}
                   >
-                    <div className="relative flex-1 overflow-y-auto overscroll-contain">
+                    <div className="relative flex-1 overflow-hidden">
                       <div className="pb-20">
                         <HomeHeaderClient
                           site={SLUG}

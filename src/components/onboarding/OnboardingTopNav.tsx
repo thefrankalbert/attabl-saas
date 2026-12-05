@@ -86,11 +86,14 @@ export function OnboardingTopNav({
 
       {/* Current step */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs text-app-text-secondary">
-          <span className="hidden font-semibold text-app-text xl:inline">
-            {tenantName || 'ATTABL'} -{' '}
+        <p className="flex text-xs text-app-text-secondary">
+          <span className="min-w-0 truncate font-semibold text-app-text">
+            {tenantName || 'ATTABL'}
           </span>
-          {t('stepOf', { current: shownIndex + 1, total })}
+          <span className="shrink-0 whitespace-pre">
+            {' '}
+            - {t('stepOf', { current: shownIndex + 1, total })}
+          </span>
         </p>
         <p className="truncate text-sm font-medium">
           {current ? t(`rail.${current.key}.label`) : ''}
