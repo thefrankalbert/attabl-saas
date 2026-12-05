@@ -5,7 +5,6 @@ import { ServiceError } from '@/services/errors';
 import {
   getClientIp,
   invitationPublicIpLimiter,
-  invitationTenantDailyLimiter,
   invitationValidateLimiter,
 } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
@@ -17,8 +16,6 @@ import { sendInvitationEmail } from '@/services/email.service';
 import { linkToEmailSchema } from '@/lib/validations/invitation.schema';
 import { hashInvitationToken } from '@/lib/invitation-token';
 import { buildInviteUrl } from '@/lib/invite-whatsapp';
-import { getTranslations } from 'next-intl/server';
-import { retryAfterSeconds } from '@/lib/retry-after';
 import { tenantLockResponse } from '@/lib/billing/tenant-lock-response';
 
 /**
@@ -73,20 +70,11 @@ export async function POST(request: Request) {
     const locked = await tenantLockResponse(invitation.tenant_id);
     if (locked) return locked;
 
-    // Un e-mail part: plafond quotidien du restaurant, partage avec les
-    // invitations. On le LIT ici sans le consommer : le refus ne dit rien de
-    // l'adresse saisie, et 30 requetes simultanees sur un meme lien ne vident
-    // plus le budget du restaurant (audit PR #550 F3). Il est consomme apres une
-    // conversion reussie, la seule qui envoie un courriel.
-    const daily = await invitationTenantDailyLimiter.peek(invitation.tenant_id);
-    if (!daily.success) {
-      const te = await getTranslations('errors');
-      return NextResponse.json(
-        { error: te('invitationDailyLimit') },
-        { status: 429, headers: { 'Retry-After': retryAfterSeconds(daily.reset) } },
-      );
-    }
-
+    // Pas de plafond quotidien ici : le lien a DEJA paye son unite du plafond
+    // des courriels a sa creation (link/route.ts) ou a son "Nouveau lien"
+    // (resend/route.ts), et la conversion est a usage unique (ecriture
+    // conditionnelle sur l'ancienne empreinte) : elle n'envoie qu'un courriel par
+    // lien deja paye. Le compter ici le compterait deux fois (audit PR #550).
     const result = await createInvitationLinkService(adminClient).convertLinkToEmail({
       invitation,
       oldTokenHash,
@@ -100,8 +88,6 @@ export async function POST(request: Request) {
       // plus longtemps qu'un refus, donc le porteur du lien ne peut pas deviner
       // par le temps si l'adresse saisie est deja membre (audit PR #550 F3).
       after(async () => {
-        // Une unite du plafond quotidien est consommee par conversion reussie.
-        await invitationTenantDailyLimiter.check(invitation.tenant_id);
         try {
           const { data: tenant } = await adminClient
             .from('tenants')

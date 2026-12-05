@@ -143,6 +143,9 @@ describe('POST /api/invitations/link', () => {
   it('201 : lien en #t=, lien WhatsApp, jamais d empreinte ; invitant = ligne de membre', async () => {
     const res = await POST(req({ postes: ['waiter'], first_name: 'Awa' }));
     expect(res.status).toBe(201);
+    // Temoin : la creation consomme TOUJOURS une unite du plafond quotidien (le
+    // lien la paye ; la conversion en e-mail ne la recompte pas).
+    expect(h.daily).toHaveBeenCalledTimes(1);
     const json = (await res.json()) as Record<string, unknown>;
     expect(json.url).toBe(`https://attabl.com/auth/accept-invite#t=${TOKEN}`);
     expect(String(json.whatsappUrl)).toMatch(/^https:\/\/wa\.me\/\?text=/);

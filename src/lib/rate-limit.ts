@@ -114,37 +114,6 @@ function createLimiter(
         return { success: true, limit: 0, remaining: 0, reset: 0 };
       }
     },
-
-    /**
-     * Lit le budget restant SANS le consommer. Sert a refuser tot une action
-     * dont le cout n'est du qu'en cas de succes (audit PR #550 F3) : le budget
-     * est ensuite consomme par `check` apres la reussite. Memes regles de panne
-     * que `check`.
-     */
-    async peek(identifier: string): Promise<RateLimitResult> {
-      if (!rl) {
-        if (process.env.NODE_ENV === 'production') {
-          return { success: false, limit: 0, remaining: 0, reset: 0 };
-        }
-        return { success: true, limit: 0, remaining: 0, reset: 0 };
-      }
-      try {
-        const result = await rl.getRemaining(identifier);
-        return {
-          success: result.remaining > 0,
-          limit: result.limit,
-          remaining: result.remaining,
-          reset: result.reset,
-        };
-      } catch (err) {
-        if (failClosed) {
-          logger.error('Rate limiter peek failed, BLOCKING request (fail-closed)', err, { prefix });
-          return { success: false, limit: 0, remaining: 0, reset: 0 };
-        }
-        logger.error('Rate limiter peek failed, allowing request through', err, { prefix });
-        return { success: true, limit: 0, remaining: 0, reset: 0 };
-      }
-    },
   };
 }
 
