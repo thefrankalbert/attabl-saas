@@ -87,21 +87,21 @@ export function OnboardingTopNav({
       {/* Current step */}
       <div className="min-w-0 flex-1">
         <p className="flex text-xs text-app-text-secondary">
-          <span className="min-w-0 truncate font-semibold text-app-text">
+          {/* Sous 640 px, la place va a l'etape : le nom du restaurant revient a partir de sm. */}
+          <span className="hidden min-w-0 truncate font-semibold text-app-text sm:inline">
             {tenantName || 'ATTABL'}
           </span>
-          <span className="shrink-0 whitespace-pre">
-            {' '}
-            - {t('stepOf', { current: shownIndex + 1, total })}
-          </span>
+          <span className="hidden shrink-0 whitespace-pre sm:inline"> - </span>
+          <span className="shrink-0">{t('stepOf', { current: shownIndex + 1, total })}</span>
         </p>
         <p className="truncate text-sm font-medium">
           {current ? t(`rail.${current.key}.label`) : ''}
         </p>
       </div>
 
-      {/* Phase buttons (compact, below xl: the rail replaces them above) */}
-      <div className="flex gap-1 xl:hidden">
+      {/* Phase buttons (compact, sm to xl: the rail replaces them above; under sm the
+          bottom bar "Precedent" covers going back and the step line keeps its room) */}
+      <div className="hidden gap-1 sm:flex xl:hidden">
         {phases.map((phaseDef, idx) => {
           const phaseNum = idx + 1;
           const isActive = phase === phaseNum;
@@ -136,9 +136,11 @@ export function OnboardingTopNav({
         })}
       </div>
 
+      {/* Barre seulement des xl : en dessous, les boutons d'etapes montrent deja l'avancement
+          et la place va au nom du restaurant et a l'etape. */}
       <Progress
         value={total > 0 ? ((shownIndex + 1) / total) * 100 : 0}
-        className="hidden h-1.5 w-24 sm:block md:w-48"
+        className="hidden h-1.5 w-48 xl:block"
         aria-label={t('progressLabel')}
       />
 
@@ -147,13 +149,13 @@ export function OnboardingTopNav({
         {autoSaveStatus === 'saving' && (
           <span className="flex items-center gap-1 text-xs text-app-text-secondary">
             <Ico icon={Loading03Icon} size={12} className="animate-spin" />
-            <span className="hidden sm:inline">{t('autoSaving')}</span>
+            <span className="sr-only xl:not-sr-only">{t('autoSaving')}</span>
           </span>
         )}
         {autoSaveStatus === 'saved' && (
           <span className="flex items-center gap-1 text-xs text-app-text-secondary">
             <Ico icon={CheckmarkCircle02Icon} size={12} />
-            <span className="hidden sm:inline">{t('autoSaved')}</span>
+            <span className="sr-only xl:not-sr-only">{t('autoSaved')}</span>
           </span>
         )}
         {autoSaveStatus === 'error' && (
