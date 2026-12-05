@@ -177,9 +177,10 @@ export function ServiceFloorPlan({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-app-border/50 bg-app-card px-[18px] py-2.5">
         <div className="relative flex shrink-0 items-center">
           <HugeiconsIcon
+            size={14}
             icon={Search01Icon}
             strokeWidth={1.5}
-            className="absolute left-2.5 h-3.5 w-3.5 text-app-text-muted"
+            className="absolute left-2.5 text-app-text-muted"
           />
           <Input
             data-service-search-input
@@ -220,7 +221,7 @@ export function ServiceFloorPlan({
                   : 'text-app-text-muted hover:bg-app-hover',
               )}
             >
-              <HugeiconsIcon icon={GridViewIcon} strokeWidth={1.5} className="h-3 w-3" />
+              <HugeiconsIcon size={12} icon={GridViewIcon} strokeWidth={1.5} />
               {labels.gridMode}
             </Button>
             <Button
@@ -234,7 +235,7 @@ export function ServiceFloorPlan({
                   : 'text-app-text-muted hover:bg-app-hover',
               )}
             >
-              <HugeiconsIcon icon={MapsIcon} strokeWidth={1.5} className="h-3 w-3" />
+              <HugeiconsIcon size={12} icon={MapsIcon} strokeWidth={1.5} />
               {labels.planMode}
             </Button>
           </div>
@@ -250,7 +251,7 @@ export function ServiceFloorPlan({
                   planEditMode && 'bg-accent text-accent-text hover:bg-accent/90',
                 )}
               >
-                <HugeiconsIcon icon={Move01Icon} strokeWidth={1.5} className="h-3 w-3" />
+                <HugeiconsIcon size={12} icon={Move01Icon} strokeWidth={1.5} />
                 {planEditMode ? labels.exitEditLayout : labels.editLayout}
               </Button>
               {planEditMode && (
@@ -262,7 +263,7 @@ export function ServiceFloorPlan({
                   aria-label={labels.resetLayout}
                   className="h-8 w-8 p-0"
                 >
-                  <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} className="h-3 w-3" />
+                  <HugeiconsIcon size={12} icon={RotateLeft01Icon} strokeWidth={1.5} />
                 </Button>
               )}
             </>
@@ -282,7 +283,7 @@ export function ServiceFloorPlan({
             aria-label={labels.clearFilterAria}
             className="h-6 gap-1 px-2 text-[11px]"
           >
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
+            <HugeiconsIcon size={12} icon={Cancel01Icon} strokeWidth={1.5} />
             {labels.clearFilterAria}
           </Button>
         </div>

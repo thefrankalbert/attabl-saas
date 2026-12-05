@@ -60,16 +60,18 @@ export default function SoundPicker({ onClose }: SoundPickerProps) {
                 </span>
                 {isActive && (
                   <HugeiconsIcon
+                    size={14}
                     icon={Tick02Icon}
                     strokeWidth={1.5}
-                    className="w-3.5 h-3.5 shrink-0"
+                    className="shrink-0"
                   />
                 )}
                 {isLocked && (
                   <HugeiconsIcon
+                    size={12}
                     icon={LockIcon}
                     strokeWidth={1.5}
-                    className="w-3 h-3 shrink-0 text-app-text-muted"
+                    className="shrink-0 text-app-text-muted"
                   />
                 )}
               </Button>

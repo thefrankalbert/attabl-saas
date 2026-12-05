@@ -135,9 +135,10 @@ export default function POSItemCustomizer({
               <Image src={item.image_url} alt="" fill sizes="56px" className="object-cover" />
             ) : (
               <HugeiconsIcon
+                size={20}
                 icon={Restaurant01Icon}
                 strokeWidth={1.5}
-                className="w-5 h-5 text-app-text-muted/40"
+                className="text-app-text-muted/40"
               />
             )}
           </div>
@@ -157,7 +158,7 @@ export default function POSItemCustomizer({
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] rounded-lg text-app-text-muted hover:text-app-text shrink-0 touch-manipulation"
           >
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Cancel01Icon} strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -228,9 +229,10 @@ export default function POSItemCustomizer({
                         >
                           {isSelected && (
                             <HugeiconsIcon
+                              size={12}
                               icon={Tick02Icon}
                               strokeWidth={1.5}
-                              className="w-3 h-3 text-accent-text"
+                              className="text-accent-text"
                             />
                           )}
                         </span>

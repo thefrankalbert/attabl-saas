@@ -198,7 +198,7 @@ export function useOrdersColumns({
                 }}
                 className="text-xs gap-1 min-h-[44px] px-2"
               >
-                <HugeiconsIcon icon={ViewIcon} strokeWidth={1.5} className="w-4 h-4" />
+                <HugeiconsIcon size={16} icon={ViewIcon} strokeWidth={1.5} />
               </Button>
               {/* D5: une commande a valider se valide (bloc "A valider"), elle ne se prepare pas. */}
               {config.nextStatus && !order.awaiting_validation && (
@@ -211,7 +211,7 @@ export function useOrdersColumns({
                   className="text-xs gap-1 min-h-[44px] px-2.5"
                 >
                   {config.nextLabel}{' '}
-                  <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} className="w-4 h-4" />
+                  <HugeiconsIcon size={16} icon={ArrowRight01Icon} strokeWidth={1.5} />
                 </Button>
               )}
             </div>

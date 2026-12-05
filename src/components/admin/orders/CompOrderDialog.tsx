@@ -76,7 +76,7 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
         onClick={() => setOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <HugeiconsIcon icon={GiftIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon size={14} icon={GiftIcon} strokeWidth={1.5} />
         {t('compOrder')}
       </Button>
 
@@ -106,9 +106,10 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
             <Button onClick={handleComp} disabled={loading || !reason.trim()}>
               {loading ? (
                 <HugeiconsIcon
+                  size={16}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-4 h-4 mr-1.5 animate-spin"
+                  className="animate-spin"
                 />
               ) : null}
               {t('compConfirm')}

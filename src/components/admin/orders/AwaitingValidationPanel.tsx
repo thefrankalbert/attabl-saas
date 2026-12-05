@@ -57,9 +57,10 @@ export default function AwaitingValidationPanel({
     >
       <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-app-text">
         <HugeiconsIcon
+          size={16}
           icon={ShieldQuestionMarkIcon}
           strokeWidth={1.5}
-          className="h-4 w-4 shrink-0 text-status-warning"
+          className="shrink-0 text-status-warning"
         />
         {t('awaitingValidationTitle', { count: waiting.length })}
       </p>
@@ -92,12 +93,13 @@ export default function AwaitingValidationPanel({
               >
                 {busyId === order.id ? (
                   <HugeiconsIcon
+                    size={16}
                     icon={Loading03Icon}
                     strokeWidth={1.5}
-                    className="mr-1.5 h-4 w-4 animate-spin"
+                    className="animate-spin"
                   />
                 ) : (
-                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} className="mr-1.5 h-4 w-4" />
+                  <HugeiconsIcon size={16} icon={Tick02Icon} strokeWidth={1.5} />
                 )}
                 {t('validateOrder')}
               </Button>

@@ -66,7 +66,7 @@ export default function CancelCompDialog({
         onClick={() => setOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <HugeiconsIcon icon={Undo02Icon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon size={14} icon={Undo02Icon} strokeWidth={1.5} />
         {t('cancelComp')}
       </Button>
 
@@ -95,9 +95,10 @@ export default function CancelCompDialog({
             <Button onClick={handleCancel} disabled={loading || reason.trim().length < 3}>
               {loading ? (
                 <HugeiconsIcon
+                  size={16}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-4 h-4 mr-1.5 animate-spin"
+                  className="animate-spin"
                 />
               ) : null}
               {t('cancelCompConfirm')}

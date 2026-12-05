@@ -81,7 +81,7 @@ export function OrderInfoHeader({
           </Badge>
         )}
         {/* Un offert a deja sa pastille ci-dessus: pas de doublon. */}
-        {!isComp && order.payment_status && (
+        {!isComp && order.payment_status && order.payment_status in PAYMENT_META && (
           <Badge variant={PAYMENT_BADGE[order.payment_status]} className="border-0 text-[10px]">
             {ta(PAYMENT_META[order.payment_status].labelKey as Parameters<typeof ta>[0])}
           </Badge>
@@ -139,9 +139,10 @@ export function OrderInfoHeader({
       {order.notes && (
         <div className="flex items-start gap-1.5 rounded-lg border border-status-warning/20 bg-status-warning-bg px-2.5 py-1.5">
           <HugeiconsIcon
+            size={14}
             icon={Message01Icon}
             strokeWidth={1.5}
-            className="w-3.5 h-3.5 text-status-warning shrink-0 mt-0.5"
+            className="text-status-warning shrink-0 mt-0.5"
           />
           <p className="min-w-0 break-words text-xs text-status-warning">{order.notes}</p>
         </div>

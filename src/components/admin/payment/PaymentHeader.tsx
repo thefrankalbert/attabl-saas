@@ -30,7 +30,7 @@ export function PaymentHeader({ orderNumber, table, onBack, busy }: PaymentHeade
           disabled={busy}
           className="-ml-2 min-h-[44px] min-w-[44px]"
         >
-          <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} className="w-5 h-5" />
+          <HugeiconsIcon size={20} icon={ArrowLeft02Icon} strokeWidth={1.5} />
         </Button>
         {/* Title of the payment dialog (Radix names the dialog after it). */}
         <DialogPrimitive.Title className="font-bold text-sm sm:text-base">

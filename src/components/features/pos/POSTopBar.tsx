@@ -39,7 +39,7 @@ export function POSTopBar({
         onClick={onBack}
         className="p-3 min-h-[44px] min-w-[44px] flex items-center justify-center text-app-text-secondary hover:text-app-text transition-colors"
       >
-        <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} className="w-5 h-5" />
+        <HugeiconsIcon size={20} icon={ArrowLeft02Icon} strokeWidth={1.5} />
       </Button>
 
       {isMobile ? (
@@ -87,7 +87,7 @@ export function POSTopBar({
           onClick={onOpenUnpaid}
           className="relative ml-auto mr-2 min-h-[44px] gap-2 text-sm font-semibold text-app-text-secondary hover:text-app-text"
         >
-          <HugeiconsIcon icon={ReceiptTextIcon} strokeWidth={1.5} className="h-4 w-4" />
+          <HugeiconsIcon size={16} icon={ReceiptTextIcon} strokeWidth={1.5} />
           <span className="hidden @sm:inline">{t('toSettle')}</span>
           {unpaidCount > 0 && (
             <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs text-accent-text">

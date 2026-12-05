@@ -132,8 +132,7 @@ export default function OrderMobileCard({
             }}
             className="text-xs gap-1 min-h-[44px]"
           >
-            {config.nextLabel}{' '}
-            <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} className="w-4 h-4" />
+            {config.nextLabel} <HugeiconsIcon size={16} icon={ArrowRight01Icon} strokeWidth={1.5} />
           </Button>
         </div>
       )}

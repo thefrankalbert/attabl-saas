@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useTranslations, useFormatter } from 'next-intl';
@@ -97,10 +97,15 @@ export default function OrdersClient({
   // sessionStorage apres le montage, cet effet (declare apres lui) passe donc
   // en dernier. Il se relance quand `?status=` change (lien de navigation sur
   // la page deja ouverte); un parametre absent ou invalide ne change rien.
+  // Si `?status=` disparait apres avoir porte un filtre (retour arriere du
+  // navigateur), on revient a "Toutes".
   const statusParam = searchParams.get('status');
+  const urlHadFilter = useRef(false);
   useEffect(() => {
     const fromUrl = parseStatusParam(statusParam);
     if (fromUrl) setStoredStatuses(fromUrl);
+    else if (urlHadFilter.current) setStoredStatuses([]);
+    urlHadFilter.current = fromUrl !== null;
   }, [statusParam, setStoredStatuses]);
   const [search, setSearch] = useSessionState('orders:search', '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
@@ -139,19 +144,18 @@ export default function OrdersClient({
     [useServerPagination, router, pathname, searchParams],
   );
 
-  // Changer de filtre revient a la page 1 (sinon on filtre une page 3 peut-etre
-  // vide) et garde les autres parametres d'adresse.
+  // Le filtre est applique en memoire sur la page chargee: l'adresse est mise a
+  // jour par l'historique du navigateur (Next la synchronise avec
+  // useSearchParams), sans navigation: pas de requete serveur, la page reste.
   const handleStatusesChange = useCallback(
     (next: OrderFilterStatus[]) => {
       setStoredStatuses(next);
-      setClientPage(0);
-      const qs = mergeSearchParams(searchParams, {
+      const qs = mergeSearchParams(window.location.search, {
         status: serializeStatusParam(next),
-        page: undefined,
       });
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      window.history.replaceState(window.history.state, '', qs ? `${pathname}?${qs}` : pathname);
     },
-    [setStoredStatuses, searchParams, router, pathname],
+    [setStoredStatuses, pathname],
   );
 
   const { play: playNotification } = useSound();
@@ -349,7 +353,6 @@ export default function OrdersClient({
             <ResponsiveDataTable
               columns={columns}
               data={filteredOrders}
-              emptyMessage={t('noOrdersMatch')}
               onRowClick={(order) => setSelectedOrder(order)}
               storageKey="orders"
               columnVisibility={columnVisibility}

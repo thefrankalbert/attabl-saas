@@ -26,6 +26,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor, usePermissions } from '@/hooks/usePermissions';
 import { formatAmountMinor } from '@/lib/utils/money';
+import { memberDisplayName } from '@/lib/member-display-name';
 import { formatInitials, formatTimeHHMM } from './service-status';
 import { ReassignTableDialog, type ReassignFreeTable } from './ReassignTableDialog';
 import { actionReleaseTable } from '@/app/actions/table-release';
@@ -51,9 +52,7 @@ interface Props {
     seatsLabel: string;
     statusFree: string;
     statusOccupied: string;
-    infoSection: string;
-    roomLabel: string;
-    seatsRow: string;
+    memberFallback: string;
     arrivalRow: string;
     assignedServerSection: string;
     noServerAssigned: string;
@@ -150,10 +149,7 @@ export function ServiceTableDetail({
         )}
       >
         <div className="border-b border-app-border/50 p-[18px]">
-          <div className="mb-3.5 flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-[1.2px] text-app-text-muted">
-              {zone?.name ?? '-'}
-            </div>
+          <div className="mb-3.5 flex items-center justify-end">
             <Button
               type="button"
               variant="ghost"
@@ -161,7 +157,7 @@ export function ServiceTableDetail({
               aria-label={labels.closeAria}
               className="h-7 w-7 grid place-items-center rounded border border-app-border text-app-text-secondary hover:bg-app-hover hover:text-app-text p-0"
             >
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
+              <HugeiconsIcon icon={Cancel01Icon} size={12} strokeWidth={1.5} />
             </Button>
           </div>
           <div id="service-table-detail-title" className="flex items-baseline gap-2.5">
@@ -184,7 +180,9 @@ export function ServiceTableDetail({
             {assignedServer && (
               <Badge variant="outline" className="min-w-0 max-w-full gap-1.5 font-normal">
                 <HugeiconsIcon icon={UserIcon} size={14} strokeWidth={1.5} />
-                <span className="truncate">{assignedServer.server.full_name ?? '-'}</span>
+                <span className="truncate">
+                  {memberDisplayName(assignedServer.server, labels.memberFallback)}
+                </span>
               </Badge>
             )}
             {assignment && (
@@ -213,15 +211,6 @@ export function ServiceTableDetail({
         </div>
 
         <div className="flex-1 overflow-y-auto p-[18px]">
-          <Section title={labels.infoSection}>
-            <FieldRow label={labels.roomLabel} value={zone?.name ?? '-'} />
-            <FieldRow label={labels.seatsRow} value={String(table.capacity)} />
-            <FieldRow label={labels.statusFree} value={statusLabelMap[status]} />
-            {assignment && (
-              <FieldRow label={labels.arrivalRow} value={formatTimeHHMM(assignment.started_at)} />
-            )}
-          </Section>
-
           <Section title={labels.assignedServerSection}>
             {assignedServer ? (
               <div className="flex items-center gap-2.5 rounded border border-app-border bg-app-elevated p-2.5">
@@ -231,7 +220,7 @@ export function ServiceTableDetail({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-xs font-medium text-app-text">
-                    {assignedServer.server.full_name ?? '-'}
+                    {memberDisplayName(assignedServer.server, labels.memberFallback)}
                   </div>
                   <div className="text-[10px] text-app-text-muted">
                     {labels.postesName(assignedServer.server.postes)}
@@ -267,7 +256,7 @@ export function ServiceTableDetail({
                         .filter((s) => s.status !== 'break')
                         .map((s) => (
                           <SelectItem key={s.server.id} value={s.server.id}>
-                            {s.server.full_name ?? '-'}
+                            {memberDisplayName(s.server, labels.memberFallback)}
                           </SelectItem>
                         ))}
                     </SelectContent>
@@ -320,8 +309,8 @@ export function ServiceTableDetail({
                   >
                     <HugeiconsIcon
                       icon={ArrowDataTransferHorizontalIcon}
+                      size={14}
                       strokeWidth={1.5}
-                      className="h-3.5 w-3.5"
                     />
                     {labels.moveTableBtn}
                   </Button>
@@ -372,7 +361,7 @@ export function ServiceTableDetail({
                   }
                 }}
               >
-                <HugeiconsIcon icon={DoorOpenIcon} strokeWidth={1.5} className="h-3.5 w-3.5" />
+                <HugeiconsIcon icon={DoorOpenIcon} size={14} strokeWidth={1.5} />
                 {labels.freeTableBtn}
               </Button>
             )}
@@ -391,14 +380,5 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h3>
       {children}
     </section>
-  );
-}
-
-function FieldRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between border-b border-app-border/30 py-1.5 text-[11px] last:border-0">
-      <span className="text-app-text-muted">{label}</span>
-      <span className="font-medium text-app-text">{value}</span>
-    </div>
   );
 }

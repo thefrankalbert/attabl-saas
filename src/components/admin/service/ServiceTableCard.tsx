@@ -146,7 +146,7 @@ export function ServiceTableCard({
               }}
               className="h-5 w-5 shrink-0 p-0 grid place-items-center rounded text-app-text-muted opacity-0 transition-opacity hover:bg-status-error/10 hover:text-status-error group-hover:opacity-100 focus-visible:opacity-100"
             >
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-3 w-3" />
+              <HugeiconsIcon size={12} icon={Cancel01Icon} strokeWidth={1.5} />
             </Button>
           )}
         </div>

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { TONE, type OrderClock } from '@/components/admin/dashboard/orders-table.constants';
 import type { KitchenOrder } from '@/types/admin.types';
 
@@ -87,13 +88,14 @@ export default function KDSTicketHeader({
         </span>
       </div>
       {readySince && (
-        <span
+        <Badge
           data-testid="kds-ready-since"
-          className="mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium"
+          variant="outline"
+          className="mt-1.5 border-0 px-2 text-[10px]"
           style={{ backgroundColor: TONE[readySince.tone].bg, color: TONE[readySince.tone].fg }}
         >
           {t('readySince', { minutes: readySince.minutes })}
-        </span>
+        </Badge>
       )}
     </div>
   );

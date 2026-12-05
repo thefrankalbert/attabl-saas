@@ -11,6 +11,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { cn } from '@/lib/utils';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -93,9 +94,10 @@ export function POSCartItemList({
                     )}
                   >
                     <HugeiconsIcon
+                      size={12}
                       icon={StickyNote01Icon}
                       strokeWidth={1.5}
-                      className="w-3 h-3 shrink-0"
+                      className="shrink-0"
                     />
                     <span className="truncate">{item.notes ? tc('edit') : seg.productionNote}</span>
                   </Button>
@@ -108,7 +110,7 @@ export function POSCartItemList({
                         onClick={() => onUpdateQuantity(itemKey, -1)}
                         className="min-h-[44px] min-w-[44px] rounded-l-md text-app-text-muted touch-manipulation"
                       >
-                        <HugeiconsIcon icon={MinusSignIcon} strokeWidth={1.5} className="w-3 h-3" />
+                        <HugeiconsIcon size={12} icon={MinusSignIcon} strokeWidth={1.5} />
                       </Button>
                       <span className="min-w-7 px-1 text-center text-xs font-bold tabular-nums text-app-text">
                         {item.quantity}
@@ -121,7 +123,7 @@ export function POSCartItemList({
                         onClick={() => onUpdateQuantity(itemKey, 1)}
                         className="min-h-[44px] min-w-[44px] rounded-r-md text-app-text-muted touch-manipulation disabled:opacity-40"
                       >
-                        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} className="w-3 h-3" />
+                        <HugeiconsIcon size={12} icon={PlusSignIcon} strokeWidth={1.5} />
                       </Button>
                     </div>
                     <Button
@@ -132,11 +134,7 @@ export function POSCartItemList({
                       onClick={() => onUpdateQuantity(itemKey, -item.quantity)}
                       className="min-h-[44px] min-w-[44px] text-app-text-muted hover:text-status-error touch-manipulation"
                     >
-                      <HugeiconsIcon
-                        icon={Delete02Icon}
-                        strokeWidth={1.5}
-                        className="w-3.5 h-3.5"
-                      />
+                      <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
                     </Button>
                   </div>
                 </div>
@@ -145,14 +143,7 @@ export function POSCartItemList({
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 text-app-text-muted">
-          <HugeiconsIcon
-            icon={ShoppingBag01Icon}
-            strokeWidth={1.5}
-            className="w-10 h-10 mb-2 opacity-30"
-          />
-          <p className="text-sm">{t('emptyCart')}</p>
-        </div>
+        <AdminEmptyState compact icon={ShoppingBag01Icon} title={t('emptyCart')} className="m-3" />
       )}
     </div>
   );

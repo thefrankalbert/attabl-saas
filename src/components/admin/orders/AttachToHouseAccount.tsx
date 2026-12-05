@@ -132,9 +132,10 @@ export default function AttachToHouseAccount({
         >
           {loading ? (
             <HugeiconsIcon
+              size={14}
               icon={Loading03Icon}
               strokeWidth={1.5}
-              className="w-3.5 h-3.5 animate-spin"
+              className="animate-spin"
             />
           ) : (
             t('attach')
@@ -148,7 +149,7 @@ export default function AttachToHouseAccount({
         onClick={() => setCreateOpen(true)}
         className="h-9 w-full text-xs"
       >
-        <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
+        <HugeiconsIcon size={14} icon={PlusSignIcon} strokeWidth={1.5} />
         {t('new')}
       </Button>
 
@@ -191,9 +192,10 @@ export default function AttachToHouseAccount({
             <Button onClick={handleCreate} disabled={loading || !newName.trim()}>
               {loading ? (
                 <HugeiconsIcon
+                  size={16}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-4 h-4 mr-1.5 animate-spin"
+                  className="animate-spin"
                 />
               ) : null}
               {tc('save')}

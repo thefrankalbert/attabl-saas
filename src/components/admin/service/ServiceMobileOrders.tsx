@@ -27,9 +27,10 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
     <section className="shrink-0 border-b border-app-border/50 bg-app-card px-4 py-3 lg:hidden">
       <header className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[1.2px] text-app-text-muted">
         <HugeiconsIcon
+          size={12}
           icon={Restaurant01Icon}
           strokeWidth={1.5}
-          className="h-3 w-3 text-status-warning"
+          className="text-status-warning"
         />
         <span>{labels.title}</span>
         <span className="ml-auto font-mono font-medium text-app-text-secondary">
@@ -72,11 +73,7 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
                   onClick={() => onMarkDelivered(order.id)}
                   className="h-8 shrink-0 gap-1 bg-status-success-solid px-2.5 text-[11px] font-semibold text-white hover:bg-status-success-solid/90"
                 >
-                  <HugeiconsIcon
-                    icon={CheckmarkCircle02Icon}
-                    strokeWidth={1.5}
-                    className="h-3 w-3"
-                  />
+                  <HugeiconsIcon size={12} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
                   {labels.markDelivered}
                 </Button>
               </div>

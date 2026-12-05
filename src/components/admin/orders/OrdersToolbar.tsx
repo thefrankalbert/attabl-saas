@@ -11,7 +11,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Cancel01Icon,
   ReceiptTextIcon,
   Search01Icon,
   VolumeHighIcon,
@@ -95,7 +94,7 @@ export default function OrdersToolbar({
   return (
     <div className="shrink-0">
       {/* Une seule rangee d'outils: recherche, puces de statut combinables,
-          "En cours" (raccourci des trois premiers), Effacer. Les puces defilent
+          "Toutes" et "En cours" (raccourci des trois premiers). Les puces defilent
           seules (jamais la rangee), pour que Ardoises et le son restent visibles. */}
       <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3">
         <div className="relative w-full md:w-auto md:min-w-48 md:max-w-xs shrink-0">
@@ -117,6 +116,18 @@ export default function OrdersToolbar({
         </div>
 
         <div className="flex w-full min-w-0 items-center gap-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={statuses.length === 0}
+            onClick={() => onStatusesChange([])}
+            className={cn(
+              'shrink-0 border-app-border text-[13px]',
+              statuses.length === 0 && 'bg-app-elevated text-app-text',
+            )}
+          >
+            {t('tabAll')}
+          </Button>
           <div className="min-w-0 overflow-x-auto scrollbar-hide">
             <ToggleGroup
               type="multiple"
@@ -144,7 +155,9 @@ export default function OrdersToolbar({
             variant="outline"
             size="sm"
             aria-pressed={isActiveSelection(statuses)}
-            onClick={() => onStatusesChange([...ACTIVE_STATUSES])}
+            onClick={() =>
+              onStatusesChange(isActiveSelection(statuses) ? [] : [...ACTIVE_STATUSES])
+            }
             className={cn(
               'shrink-0 border-app-border text-[13px]',
               isActiveSelection(statuses) && 'bg-app-elevated text-app-text',
@@ -152,17 +165,6 @@ export default function OrdersToolbar({
           >
             {t('tabInProgress')}
           </Button>
-          {statuses.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onStatusesChange([])}
-              className="shrink-0 text-[13px] text-app-text-muted"
-            >
-              <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={1.5} />
-              {t('clearFilters')}
-            </Button>
-          )}
         </div>
 
         {showHouseAccounts && (

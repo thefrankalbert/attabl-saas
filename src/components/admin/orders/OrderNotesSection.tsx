@@ -105,12 +105,13 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
         >
           {loading ? (
             <HugeiconsIcon
+              size={14}
               icon={Loading03Icon}
               strokeWidth={1.5}
-              className="w-3.5 h-3.5 mr-1.5 animate-spin"
+              className="animate-spin"
             />
           ) : (
-            <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />
+            <HugeiconsIcon size={14} icon={PlusSignIcon} strokeWidth={1.5} />
           )}
           {t('add')}
         </Button>

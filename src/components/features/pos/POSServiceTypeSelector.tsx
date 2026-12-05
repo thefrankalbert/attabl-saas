@@ -56,31 +56,23 @@ export function POSServiceTypeSelector({
         {
           value: 'dine_in' as const,
           label: t('serviceOnSite'),
-          icon: <HugeiconsIcon icon={SpoonAndForkIcon} strokeWidth={1.5} className="w-3.5 h-3.5" />,
+          icon: <HugeiconsIcon size={14} icon={SpoonAndForkIcon} strokeWidth={1.5} />,
         },
         {
           value: 'takeaway' as const,
           label: t('serviceTakeaway'),
-          icon: <HugeiconsIcon icon={Package01Icon} strokeWidth={1.5} className="w-3.5 h-3.5" />,
+          icon: <HugeiconsIcon size={14} icon={Package01Icon} strokeWidth={1.5} />,
         },
         {
           value: 'delivery' as const,
           label: t('serviceDelivery'),
-          icon: (
-            <HugeiconsIcon icon={DeliveryTruck01Icon} strokeWidth={1.5} className="w-3.5 h-3.5" />
-          ),
+          icon: <HugeiconsIcon size={14} icon={DeliveryTruck01Icon} strokeWidth={1.5} />,
           enabled: canAccess('canAccessDelivery'),
         },
         {
           value: 'room_service' as const,
           label: t('serviceRoomService'),
-          icon: (
-            <HugeiconsIcon
-              icon={NotificationBubbleIcon}
-              strokeWidth={1.5}
-              className="w-3.5 h-3.5"
-            />
-          ),
+          icon: <HugeiconsIcon size={14} icon={NotificationBubbleIcon} strokeWidth={1.5} />,
           enabled: hasRooms && canAccess('canAccessRoomService'),
         },
       ].filter((st) => st.enabled !== false),
@@ -119,7 +111,7 @@ export function POSServiceTypeSelector({
           onClick={onOpenTablePicker}
           className="flex items-center gap-2 min-h-[44px] px-3 rounded-lg bg-app-elevated text-app-text-secondary text-sm hover:bg-app-hover hover:text-app-text animate-in fade-in slide-in-from-top-1"
         >
-          <HugeiconsIcon icon={GridViewIcon} strokeWidth={1.5} className="w-3.5 h-3.5" />
+          <HugeiconsIcon size={14} icon={GridViewIcon} strokeWidth={1.5} />
           <span>{selectedTable || t('selectTable')}</span>
         </Button>
       )}

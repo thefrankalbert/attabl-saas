@@ -32,12 +32,7 @@ export function SectionCard({
         )}
       >
         <CardTitle className="flex items-center gap-2 text-base">
-          <HugeiconsIcon
-            icon={icon}
-            size={16}
-            strokeWidth={1.5}
-            className="text-muted-foreground"
-          />
+          <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} className="text-app-text-muted" />
           {title}
         </CardTitle>
         {action ? <div className="ml-auto flex items-center gap-2">{action}</div> : null}

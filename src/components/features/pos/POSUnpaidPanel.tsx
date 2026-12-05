@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, ReceiptTextIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { cn } from '@/lib/utils';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import { dueFor } from '@/services/payment.calc';
@@ -91,7 +92,7 @@ export default function POSUnpaidPanel({
             onClick={onClose}
             className="min-h-[44px] min-w-[44px]"
           >
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-5 w-5" />
+            <HugeiconsIcon size={20} icon={Cancel01Icon} strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -117,14 +118,12 @@ export default function POSUnpaidPanel({
               )}
             </div>
           ) : orders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-center text-app-text-muted">
-              <HugeiconsIcon
-                icon={ReceiptTextIcon}
-                strokeWidth={1.5}
-                className="h-8 w-8 opacity-40"
-              />
-              <p className="text-sm">{t('toSettleEmpty')}</p>
-            </div>
+            <AdminEmptyState
+              compact
+              icon={ReceiptTextIcon}
+              title={t('toSettleEmpty')}
+              className="my-8"
+            />
           ) : (
             <ul className="flex flex-col gap-2">
               {orders.map((order) => {

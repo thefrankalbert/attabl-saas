@@ -39,7 +39,7 @@ export default function SingleOrderClient({
           onClick={() => router.back()}
           aria-label={tc('back')}
         >
-          <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} className="w-4 h-4" aria-hidden />
+          <HugeiconsIcon size={16} icon={ArrowLeft01Icon} strokeWidth={1.5} aria-hidden />
         </Button>
         <h1 className="text-sm font-semibold text-app-text break-words">
           {t('orderDetails')} - {displayLabel}

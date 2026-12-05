@@ -59,9 +59,10 @@ export default function KDSTicketActionBar({
         title={tc('aria.print')}
       >
         <HugeiconsIcon
+          size={16}
           icon={PrinterIcon}
           strokeWidth={1.5}
-          className="w-4 h-4 text-app-text-muted"
+          className="text-app-text-muted"
         />
       </Button>
     </div>

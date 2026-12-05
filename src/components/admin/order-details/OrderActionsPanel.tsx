@@ -115,11 +115,7 @@ export function OrderActionsPanel({
                 disabled={loading}
                 className="bg-status-success hover:bg-status-success/90 text-accent-text h-8 text-xs"
               >
-                <HugeiconsIcon
-                  icon={CreditCardIcon}
-                  strokeWidth={1.5}
-                  className="w-3.5 h-3.5 mr-1.5"
-                />{' '}
+                <HugeiconsIcon size={14} icon={CreditCardIcon} strokeWidth={1.5} />
                 {t('statusButtonCheckout')}
               </Button>
             )}
@@ -135,11 +131,7 @@ export function OrderActionsPanel({
                 disabled={loading}
                 className="justify-start h-8 text-xs"
               >
-                <HugeiconsIcon
-                  icon={CheckmarkCircle02Icon}
-                  strokeWidth={1.5}
-                  className="w-3.5 h-3.5 mr-1.5"
-                />{' '}
+                <HugeiconsIcon size={14} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
                 {t('statusButtonServed')}
               </Button>
             )}
@@ -150,9 +142,10 @@ export function OrderActionsPanel({
           {showStatusButtons && order.status !== 'ready' && (
             <p className="mt-2 text-[10px] text-status-warning flex items-start gap-1">
               <HugeiconsIcon
+                size={12}
                 icon={AlertCircleIcon}
                 strokeWidth={1.5}
-                className="w-3 h-3 shrink-0 mt-0.5"
+                className="shrink-0 mt-0.5"
               />
               {t('warningReadyBeforeCheckout')}
             </p>
@@ -164,7 +157,7 @@ export function OrderActionsPanel({
       <SectionCard icon={PrinterIcon} title={t('printLabel')} compact>
         <div className="grid grid-cols-1 gap-1.5">
           <Button variant="secondary" size="sm" onClick={onPrintKitchen} className="h-8 text-xs">
-            <HugeiconsIcon icon={PrinterIcon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />{' '}
+            <HugeiconsIcon size={14} icon={PrinterIcon} strokeWidth={1.5} />
             {seg.printProductionTicket}
           </Button>
           <Button
@@ -174,11 +167,7 @@ export function OrderActionsPanel({
             disabled={order.status !== 'ready' && order.status !== 'delivered'}
             className="h-8 text-xs"
           >
-            <HugeiconsIcon
-              icon={ReceiptTextIcon}
-              strokeWidth={1.5}
-              className="w-3.5 h-3.5 mr-1.5"
-            />{' '}
+            <HugeiconsIcon size={14} icon={ReceiptTextIcon} strokeWidth={1.5} />
             {t('printClientReceipt')}
           </Button>
           <Button
@@ -188,7 +177,7 @@ export function OrderActionsPanel({
             disabled={order.status !== 'ready' && order.status !== 'delivered'}
             className="h-8 text-xs"
           >
-            <HugeiconsIcon icon={File02Icon} strokeWidth={1.5} className="w-3.5 h-3.5 mr-1.5" />{' '}
+            <HugeiconsIcon size={14} icon={File02Icon} strokeWidth={1.5} />
             {t('printInvoice')}
           </Button>
         </div>

@@ -325,12 +325,13 @@ export default function PaymentModal({
                 >
                   {isProcessing ? (
                     <HugeiconsIcon
+                      size={20}
                       icon={Loading03Icon}
                       strokeWidth={1.5}
-                      className="mr-2 h-5 w-5 animate-spin"
+                      className="animate-spin"
                     />
                   ) : (
-                    <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} className="mr-2 h-5 w-5" />
+                    <HugeiconsIcon size={20} icon={Tick02Icon} strokeWidth={1.5} />
                   )}
                   {t('validatePayment')}
                 </Button>

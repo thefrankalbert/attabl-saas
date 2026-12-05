@@ -35,9 +35,10 @@ export function POSProductFilters({
     <div className="p-3 sm:p-4 border-b border-app-border space-y-3 sm:space-y-4">
       <div className="relative max-w-xs">
         <HugeiconsIcon
+          size={16}
           icon={Search01Icon}
           strokeWidth={1.5}
-          className="absolute left-3 top-2.5 h-4 w-4 text-app-text-muted"
+          className="absolute left-3 top-2.5 text-app-text-muted"
         />
         <Input
           data-search-input

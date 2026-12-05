@@ -316,16 +316,13 @@ export default function OrderPaymentPanel({
             >
               {loading ? (
                 <HugeiconsIcon
+                  size={14}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-3.5 h-3.5 animate-spin"
+                  className="animate-spin"
                 />
               ) : (
-                <HugeiconsIcon
-                  icon={PlusSignIcon}
-                  strokeWidth={1.5}
-                  className="w-3.5 h-3.5 mr-1.5"
-                />
+                <HugeiconsIcon size={14} icon={PlusSignIcon} strokeWidth={1.5} />
               )}
               {t('recordPayment')}
             </Button>
@@ -358,11 +355,7 @@ export default function OrderPaymentPanel({
               disabled={loading || !refundAmount}
               className="h-9 flex-1 text-xs"
             >
-              <HugeiconsIcon
-                icon={RotateLeft01Icon}
-                strokeWidth={1.5}
-                className="w-3.5 h-3.5 mr-1.5"
-              />
+              <HugeiconsIcon size={14} icon={RotateLeft01Icon} strokeWidth={1.5} />
               {t('refund')}
             </Button>
           </div>

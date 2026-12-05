@@ -321,9 +321,10 @@ function ServerCard({
       </div>
       {canAssign && (
         <HugeiconsIcon
+          size={12}
           icon={DragDropVerticalIcon}
           strokeWidth={1.5}
-          className="h-3 w-3 shrink-0 text-app-text-muted"
+          className="shrink-0 text-app-text-muted"
           aria-hidden
         />
       )}
@@ -355,9 +356,10 @@ function OrderCard({
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-app-text">
           <HugeiconsIcon
+            size={12}
             icon={Restaurant01Icon}
             strokeWidth={1.5}
-            className="h-3 w-3 text-status-warning"
+            className="text-status-warning"
           />
           <span className="font-mono">
             {/* No table (dine-in sent without one): a bare "T." told the waiter
@@ -396,7 +398,7 @@ function OrderCard({
           onClick={() => onMarkDelivered(order.id)}
           className="h-7 gap-1 bg-status-success-solid px-2.5 text-[11px] font-semibold text-white hover:bg-status-success-solid/90"
         >
-          <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={1.5} className="h-3 w-3" />
+          <HugeiconsIcon size={12} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
           {labels.markDelivered}
         </Button>
       </div>

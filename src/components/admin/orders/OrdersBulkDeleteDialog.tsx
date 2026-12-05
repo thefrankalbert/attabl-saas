@@ -53,7 +53,7 @@ export default function OrdersBulkDeleteDialog({
             disabled={isDeleting}
             className="gap-1.5"
           >
-            <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
             {isDeleting ? tc('loading') : tc('delete')}
           </Button>
         </DialogFooter>

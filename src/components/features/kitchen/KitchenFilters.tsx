@@ -86,15 +86,16 @@ export default function KitchenFilters({
             onClick={goBack}
             title={t('backToDashboard')}
           >
-            <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={ArrowLeft02Icon} strokeWidth={1.5} />
           </Button>
         )}
         {searchOpen ? (
           <div className="flex items-center gap-1 bg-app-elevated rounded-lg px-2 py-1">
             <HugeiconsIcon
+              size={16}
               icon={Search01Icon}
               strokeWidth={1.5}
-              className="w-4 h-4 text-app-text-muted shrink-0"
+              className="text-app-text-muted shrink-0"
             />
             <Input
               ref={searchInputRef}
@@ -115,7 +116,7 @@ export default function KitchenFilters({
               }}
               className="h-8 w-8"
             >
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="w-3.5 h-3.5" />
+              <HugeiconsIcon size={14} icon={Cancel01Icon} strokeWidth={1.5} />
             </Button>
           </div>
         ) : (
@@ -128,7 +129,7 @@ export default function KitchenFilters({
             }}
             aria-label={t('searchLabel')}
           >
-            <HugeiconsIcon icon={Search01Icon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Search01Icon} strokeWidth={1.5} />
           </Button>
         )}
       </div>
@@ -213,9 +214,9 @@ export default function KitchenFilters({
           onClick={toggleFullscreen}
         >
           {isFullscreen ? (
-            <HugeiconsIcon icon={MinimizeScreenIcon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={MinimizeScreenIcon} strokeWidth={1.5} />
           ) : (
-            <HugeiconsIcon icon={MaximizeScreenIcon} strokeWidth={1.5} className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={MaximizeScreenIcon} strokeWidth={1.5} />
           )}
         </Button>
       </div>

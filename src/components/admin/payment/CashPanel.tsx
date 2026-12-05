@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, DeleteIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { ArrowLeft02Icon, Cancel01Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -99,9 +99,10 @@ export function CashPanel({
             className="min-h-[44px] rounded-lg border-app-border bg-app-elevated/30 text-xs font-bold tabular-nums px-3"
           >
             <HugeiconsIcon
+              size={12}
               icon={PlusSignIcon}
               strokeWidth={1.5}
-              className="w-3 h-3 mr-0.5 opacity-70"
+              className="mr-0.5 opacity-70"
             />
             {t('quickAdd', { amount: increment.toLocaleString(locale) })}
           </Button>
@@ -126,9 +127,9 @@ export function CashPanel({
             }
           >
             {key === 'C' ? (
-              <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.5} className="h-5 w-5" />
+              <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={1.5} />
             ) : key === 'BACK' ? (
-              <HugeiconsIcon icon={DeleteIcon} strokeWidth={1.5} className="h-5 w-5" />
+              <HugeiconsIcon icon={ArrowLeft02Icon} size={20} strokeWidth={1.5} />
             ) : (
               key
             )}

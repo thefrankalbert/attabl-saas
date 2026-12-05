@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  Alert02Icon,
   CheckmarkCircle02Icon,
   Loading03Icon,
   PlusSignIcon,
@@ -149,7 +150,20 @@ export default function HouseAccountsClient({
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        {isError || accounts.length === 0 ? (
+        {isError && accounts.length === 0 ? (
+          // Echec de chargement: on ne propose pas de creer une ardoise qui existe peut-etre.
+          <div role="alert">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={t('loadError')}
+              action={
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                  {tc('retry')}
+                </Button>
+              }
+            />
+          </div>
+        ) : accounts.length === 0 ? (
           <AdminEmptyState
             icon={ReceiptTextIcon}
             title={t('empty')}
@@ -204,9 +218,9 @@ export default function HouseAccountsClient({
                               className="text-xs"
                             >
                               <HugeiconsIcon
+                                size={14}
                                 icon={CheckmarkCircle02Icon}
                                 strokeWidth={1.5}
-                                className="w-3.5 h-3.5 mr-1.5"
                               />
                               {t('settle')}
                             </Button>
@@ -247,11 +261,7 @@ export default function HouseAccountsClient({
                         onClick={() => setSettleTarget(a)}
                         className="w-full text-xs"
                       >
-                        <HugeiconsIcon
-                          icon={CheckmarkCircle02Icon}
-                          strokeWidth={1.5}
-                          className="w-3.5 h-3.5 mr-1.5"
-                        />
+                        <HugeiconsIcon size={14} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
                         {t('settle')}
                       </Button>
                     )}
@@ -303,9 +313,10 @@ export default function HouseAccountsClient({
             <Button onClick={handleCreate} disabled={loading || !name.trim()}>
               {loading ? (
                 <HugeiconsIcon
+                  size={16}
                   icon={Loading03Icon}
                   strokeWidth={1.5}
-                  className="w-4 h-4 mr-1.5 animate-spin"
+                  className="animate-spin"
                 />
               ) : null}
               {tc('save')}
