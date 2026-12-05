@@ -6,12 +6,17 @@ import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr-FR.json';
 import type { OnboardingData } from '@/app/onboarding/page';
+
+// La vitrine reelle n'a pas besoin d'etre rendue pour verifier l'enveloppe decorative.
+vi.mock('../preview/StorefrontPhone', () => ({ StorefrontPhone: () => null }));
+let mockTheme: string | undefined = 'dark';
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: mockTheme }) }));
 import { CompleteZones } from '../tables/CompleteZones';
+import { OnboardingLoadingSkeleton } from '../OnboardingLoadingSkeleton';
 import { LaunchMenuUrl } from '../launch/LaunchMenuUrl';
-import { PhonePreview } from '../PhonePreview';
+import { OnboardingPreviewPane } from '../OnboardingPreviewPane';
 import { OnboardingTopNav } from '../OnboardingTopNav';
 import type { PhaseDefinition } from '../onboarding-steps';
-import { Palette } from 'lucide-react';
 
 /**
  * Contre-audit 5 (verification visuelle, axe-core): chaque champ de zone a son
@@ -37,7 +42,7 @@ describe('accessibilite de l onboarding', () => {
         removeZone={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText(fr.onboarding.zoneTableCount)).toHaveValue(4);
+    expect(screen.getByLabelText(fr.onboarding.zoneTableCount)).toHaveTextContent('4');
     expect(screen.getByLabelText(fr.onboarding.zoneName)).toHaveValue('Salle');
     expect(screen.getByLabelText(fr.onboarding.zonePrefix)).toHaveValue('SAL');
   });
@@ -50,28 +55,34 @@ describe('accessibilite de l onboarding', () => {
     );
   });
 
-  it('l apercu telephone est decoratif (aria-hidden)', () => {
+  it('l apercu client est decoratif (aria-hidden) et inerte', () => {
     const { container } = wrap(
-      <PhonePreview
-        phase={1}
+      <OnboardingPreviewPane
+        t={(key: string) => key}
         data={
           { tenantName: 'Chez Awa', menuItems: [], currency: 'XOF' } as unknown as OnboardingData
         }
       />,
     );
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(container.firstElementChild).toHaveAttribute('inert');
   });
 
   it('en-tete: boutons d etape et lien du logo nommes, meme quand le libelle est cache sur telephone', () => {
     const phases: PhaseDefinition[] = [
-      { labelKey: 'phaseIdentity', icon: Palette, subScreens: ['establishment'] },
-      { labelKey: 'phaseMenu', icon: Palette, subScreens: ['menu'] },
+      { labelKey: 'phaseIdentity', subScreens: ['establishment'] },
+      { labelKey: 'phaseMenu', subScreens: ['menu'] },
     ];
     // Fournisseur de traductions: le bouton de deconnexion lit `common`.
     wrap(
       <OnboardingTopNav
         phases={phases}
         phase={1}
+        screens={[
+          { key: 'establishment', phase: 1, sub: 0 },
+          { key: 'menu', phase: 2, sub: 0 },
+        ]}
+        currentIndex={0}
         tenantName="Chez Awa"
         autoSaveStatus="idle"
         t={(key: string) => `t:${key}`}
@@ -89,5 +100,58 @@ describe('accessibilite de l onboarding', () => {
     const home = screen.getByRole('link', { name: 't:home' });
     expect(home).toHaveAttribute('aria-label', 't:home');
     expect(home).toHaveAttribute('href', '/');
+  });
+
+  it('la roue de comptage annonce sa valeur courante (description accessible)', () => {
+    wrap(
+      <CompleteZones
+        zones={[{ name: 'Salle', prefix: 'SAL', tableCount: 4, defaultCapacity: 2 }]}
+        issues={[]}
+        updateZone={vi.fn()}
+        addZone={vi.fn()}
+        removeZone={vi.fn()}
+      />,
+    );
+    const picker = screen.getByLabelText(fr.onboarding.zoneTableCount);
+    const described = picker.getAttribute('aria-describedby');
+    expect(described).toBeTruthy();
+    expect(document.getElementById(described as string)).toHaveTextContent('4');
+    // temoin negatif: une autre valeur n'est pas annoncee
+    expect(document.getElementById(described as string)).not.toHaveTextContent('9');
+  });
+
+  it('en-tete: nom du restaurant affiche, et ecran inconnu (-1) retombe sur l etape 1', () => {
+    const phases: PhaseDefinition[] = [
+      { labelKey: 'phaseIdentity', subScreens: ['establishment'] },
+    ];
+    wrap(
+      <OnboardingTopNav
+        phases={phases}
+        phase={1}
+        screens={[{ key: 'establishment', phase: 1, sub: 0 }]}
+        currentIndex={-1}
+        tenantName="Chez Awa"
+        autoSaveStatus="idle"
+        t={(key: string, values?: Record<string, string | number>) =>
+          values ? `${key}:${values.current}/${values.total}` : key
+        }
+        phaseIsComplete={() => false}
+        goToPhase={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Chez Awa/)).toBeInTheDocument();
+    expect(screen.getByText(/stepOf:1\/1/)).toBeInTheDocument();
+    // temoin negatif: jamais "etape 0"
+    expect(screen.queryByText(/stepOf:0/)).not.toBeInTheDocument();
+  });
+
+  it('le squelette de chargement suit le theme sombre, pas en sombre il reste clair', () => {
+    mockTheme = 'dark';
+    const dark = render(<OnboardingLoadingSkeleton />);
+    expect(dark.container.firstElementChild).toHaveClass('dark');
+    dark.unmount();
+    mockTheme = 'light';
+    const light = render(<OnboardingLoadingSkeleton />);
+    expect(light.container.firstElementChild).not.toHaveClass('dark');
   });
 });

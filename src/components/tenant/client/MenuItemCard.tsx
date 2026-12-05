@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import type { ReactNode } from 'react';
 import { Plus, Star } from 'lucide-react';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';

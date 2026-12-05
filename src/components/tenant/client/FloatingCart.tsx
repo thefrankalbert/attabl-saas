@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
 import { useCartData } from '@/contexts/CartContext';

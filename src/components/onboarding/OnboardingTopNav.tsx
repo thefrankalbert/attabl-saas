@@ -1,21 +1,44 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, LayoutGrid, Check, CloudOff, LogOut } from 'lucide-react';
+import {
+  CheckmarkCircle02Icon,
+  CloudOffIcon,
+  Home01Icon,
+  Loading03Icon,
+  Logout03Icon,
+  MenuRestaurantIcon,
+  Rocket01Icon,
+  Store01Icon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
+import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 
+import { Ico } from './onboarding-ui';
+import type { FlatScreen } from './onboarding-screens';
 import type { PhaseDefinition } from './onboarding-steps';
+
+const PHASE_ICONS: Record<string, IconSvgElement> = {
+  phaseIdentity: Store01Icon,
+  phaseTablesMenu: MenuRestaurantIcon,
+  phaseMenu: MenuRestaurantIcon,
+  phaseLaunch: Rocket01Icon,
+};
 
 interface OnboardingTopNavProps {
   phases: PhaseDefinition[];
   phase: number;
+  screens: FlatScreen[];
+  currentIndex: number;
   tenantName: string;
   autoSaveStatus: 'idle' | 'saving' | 'saved' | 'error';
-  t: (key: string) => string;
+  t: (key: string, values?: Record<string, string | number>) => string;
   phaseIsComplete: (p: number) => boolean;
   goToPhase: (targetPhase: number) => void;
 }
@@ -23,6 +46,8 @@ interface OnboardingTopNavProps {
 export function OnboardingTopNav({
   phases,
   phase,
+  screens,
+  currentIndex,
   tenantName,
   autoSaveStatus,
   t,
@@ -31,6 +56,10 @@ export function OnboardingTopNav({
 }: OnboardingTopNavProps) {
   const tc = useTranslations('common');
   const [loggingOut, setLoggingOut] = useState(false);
+  const total = screens.length;
+  const current = screens[currentIndex] ?? screens[0];
+  // Aucun ecran correspondant (ex: type d'etablissement change): afficher la premiere etape.
+  const shownIndex = Math.max(currentIndex, 0);
 
   // Se deconnecter ou changer de compte sans finir le parcours: le brouillon
   // est deja enregistre cote serveur, la reprise se fera a la prochaine
@@ -44,79 +73,89 @@ export function OnboardingTopNav({
   };
 
   return (
-    /* --- Floating top navigation strip --- */
-    <header className="shrink-0 h-14 bg-app-card border-b border-app-border flex items-center px-4 sm:px-6 z-10">
-      {/* Left: logo link + tenant name */}
-      <div className="flex min-w-0 items-center gap-2">
-        <Link
-          href="/"
-          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-app-hover transition-colors shrink-0"
-          title={t('home')}
-          aria-label={t('home')}
-        >
-          <LayoutGrid className="w-4 h-4 text-app-text-muted" />
-        </Link>
-        <span className="hidden max-w-[180px] truncate text-sm font-semibold text-app-text sm:inline">
-          {tenantName || 'ATTABL'}
-        </span>
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-app-border px-4 md:px-8">
+      {/* Home link (the steps rail carries the logo from xl) */}
+      <Link
+        href="/"
+        className="hidden size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-app-hover sm:flex xl:hidden"
+        title={t('home')}
+        aria-label={t('home')}
+      >
+        <Ico icon={Home01Icon} className="text-app-text-secondary" />
+      </Link>
+
+      {/* Current step */}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs text-app-text-secondary">
+          <span className="hidden font-semibold text-app-text sm:inline">
+            {tenantName || 'ATTABL'} -{' '}
+          </span>
+          {t('stepOf', { current: shownIndex + 1, total })}
+        </p>
+        <p className="truncate text-sm font-medium">
+          {current ? t(`rail.${current.key}.label`) : ''}
+        </p>
       </div>
 
-      {/* Center: 3 phase tabs */}
-      <div className="flex-1 flex justify-center gap-1">
+      {/* Phase buttons (compact, below xl: the rail replaces them above) */}
+      <div className="flex gap-1 xl:hidden">
         {phases.map((phaseDef, idx) => {
           const phaseNum = idx + 1;
           const isActive = phase === phaseNum;
           const isCompleted = phase > phaseNum;
           const isFuture = phase < phaseNum;
-          const Icon = phaseDef.icon;
+          const icon = PHASE_ICONS[phaseDef.labelKey] ?? Store01Icon;
 
           return (
             <Button
               key={phaseNum}
               type="button"
               variant="ghost"
+              size="icon"
               onClick={() => {
                 if (isCompleted && phaseIsComplete(phaseNum)) goToPhase(phaseNum);
               }}
-              className={`relative flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors h-auto ${
+              className={cn(
+                'min-h-11 min-w-11 rounded-lg',
                 isActive
-                  ? 'text-accent'
+                  ? 'bg-app-card text-app-text ring-1 ring-app-border'
                   : isCompleted
-                    ? 'text-app-text-secondary hover:bg-app-hover cursor-pointer'
-                    : 'text-app-text-muted opacity-40 cursor-default'
-              }`}
+                    ? 'text-app-text-secondary hover:bg-app-hover'
+                    : 'text-app-text-muted opacity-40',
+              )}
               disabled={isFuture}
               aria-label={t(phaseDef.labelKey)}
+              aria-current={isActive ? 'step' : undefined}
             >
-              {isCompleted ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{t(phaseDef.labelKey)}</span>
-
-              {/* Bottom accent line for active tab - single clean line */}
-              {isActive && (
-                <span className="absolute -bottom-px left-3 right-3 h-0.5 rounded-full bg-accent" />
-              )}
+              <Ico icon={isCompleted ? CheckmarkCircle02Icon : icon} />
             </Button>
           );
         })}
       </div>
 
-      {/* Right: auto-save status + theme toggle */}
-      <div className="flex items-center gap-2 shrink-0">
+      <Progress
+        value={total > 0 ? ((shownIndex + 1) / total) * 100 : 0}
+        className="hidden h-1.5 w-24 sm:block md:w-48"
+        aria-label={t('progressLabel')}
+      />
+
+      {/* Right: auto-save status + theme toggle + logout */}
+      <div className="flex shrink-0 items-center gap-2">
         {autoSaveStatus === 'saving' && (
-          <span className="text-xs text-app-text-secondary flex items-center gap-1">
-            <Loader2 className="w-3 h-3 animate-spin" />
+          <span className="flex items-center gap-1 text-xs text-app-text-secondary">
+            <Ico icon={Loading03Icon} size={12} className="animate-spin" />
             <span className="hidden sm:inline">{t('autoSaving')}</span>
           </span>
         )}
         {autoSaveStatus === 'saved' && (
-          <span className="text-xs text-accent flex items-center gap-1">
-            <Check className="w-3 h-3" />
+          <span className="flex items-center gap-1 text-xs text-app-text-secondary">
+            <Ico icon={CheckmarkCircle02Icon} size={12} />
             <span className="hidden sm:inline">{t('autoSaved')}</span>
           </span>
         )}
         {autoSaveStatus === 'error' && (
-          <span className="text-xs text-status-error flex items-center gap-1" role="status">
-            <CloudOff className="w-3 h-3" />
+          <span className="flex items-center gap-1 text-xs text-status-error" role="status">
+            <Ico icon={CloudOffIcon} size={12} />
             <span className="hidden sm:inline">{t('autoSaveFailed')}</span>
           </span>
         )}
@@ -129,9 +168,13 @@ export function OnboardingTopNav({
           disabled={loggingOut}
           aria-label={tc('logout')}
           title={tc('logout')}
-          className="text-app-text-muted hover:text-app-text"
+          className="min-h-11 min-w-11 text-app-text-muted hover:text-app-text"
         >
-          {loggingOut ? <Loader2 className="animate-spin" /> : <LogOut />}
+          {loggingOut ? (
+            <Ico icon={Loading03Icon} className="animate-spin" />
+          ) : (
+            <Ico icon={Logout03Icon} />
+          )}
         </Button>
       </div>
     </header>

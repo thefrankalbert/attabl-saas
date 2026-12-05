@@ -9,6 +9,7 @@ import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { DEFAULT_FONT } from '@/lib/config/fonts';
 import { storefrontBrandStyle } from '@/lib/utils/storefront-brand';
 import { sanitizeTypography } from '@/lib/utils/sanitize-typography';
+import { StorefrontPreviewContext } from '@/components/tenant/client/StorefrontLink';
 import { ClientBottomNav } from '@/components/tenant/client/BottomNav';
 import { ClientFloatingCart } from '@/components/tenant/client/FloatingCart';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
@@ -18,7 +19,7 @@ import { SectionHeader } from '@/components/tenant/client/SectionHeader';
 import { CategoryTile, type ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { deriveCategoryIconKey, getCategoryColors } from '@/components/tenant/client/CategoryIcon';
 import type { ClientMenuItem } from '@/components/tenant/client/MenuItemCard';
-import type { OnboardingData } from '@/app/onboarding/page';
+import type { OnboardingData } from '../types';
 import type { CurrencyCode, MenuItem, Tenant } from '@/types/admin.types';
 
 const SLUG = 'apercu-onboarding';
@@ -41,8 +42,15 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-// Local images only: next/image rejects unconfigured remote hosts.
-const localPhoto = (url?: string) => (url && url.startsWith('/') ? url : undefined);
+// Local images and our own Supabase Storage uploads (logo, dish photos): next/image rejects
+// any other remote host, and blob/object URLs would never load there.
+const STORAGE_PREFIX = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/`
+  : null;
+const localPhoto = (url?: string) =>
+  url && (url.startsWith('/') || (STORAGE_PREFIX && url.startsWith(STORAGE_PREFIX)))
+    ? url
+    : undefined;
 
 /** The real storefront home screen, fed by onboarding data, inside the iPhone frame. */
 export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
@@ -155,114 +163,116 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
             background: '#fff',
           }}
         >
-          <TenantProvider
-            slug={SLUG}
-            tenantId={SLUG}
-            tenant={tenant}
-            orderingPaused={false}
-            tipsEnabled={false}
-          >
-            <CartProvider>
-              <CurrencyProvider tenantCurrency={currency} supportedCurrencies={[currency]}>
-                <div
-                  className="tenant-client flex h-full flex-col overflow-hidden bg-white antialiased"
-                  style={{
-                    fontFamily: FONT_FAMILY,
-                    transform: 'translateZ(0)',
-                    ...storefrontBrandStyle(data.primaryColor),
-                  }}
-                >
-                  <main className="relative flex-1 overflow-y-auto overscroll-contain">
-                    <div className="pb-20">
-                      <HomeHeaderClient
-                        site={SLUG}
-                        tenantName={tenantName}
-                        popularItems={featuredClients}
-                        popularFull={featuredFull}
-                        featuredLabel={featuredLabel}
-                        currencyCode={currency}
-                        restaurantId={SLUG}
-                        currency={currency}
-                      />
+          <StorefrontPreviewContext.Provider value>
+            <TenantProvider
+              slug={SLUG}
+              tenantId={SLUG}
+              tenant={tenant}
+              orderingPaused={false}
+              tipsEnabled={false}
+            >
+              <CartProvider>
+                <CurrencyProvider tenantCurrency={currency} supportedCurrencies={[currency]}>
+                  <div
+                    className="tenant-client flex h-full flex-col overflow-hidden bg-white antialiased"
+                    style={{
+                      fontFamily: FONT_FAMILY,
+                      transform: 'translateZ(0)',
+                      ...storefrontBrandStyle(data.primaryColor),
+                    }}
+                  >
+                    <div className="relative flex-1 overflow-y-auto overscroll-contain">
+                      <div className="pb-20">
+                        <HomeHeaderClient
+                          site={SLUG}
+                          tenantName={tenantName}
+                          popularItems={featuredClients}
+                          popularFull={featuredFull}
+                          featuredLabel={featuredLabel}
+                          currencyCode={currency}
+                          restaurantId={SLUG}
+                          currency={currency}
+                        />
 
-                      {hero && full[0] && (
-                        <div className="px-4 pb-6">
-                          <HomeHero
-                            item={full[0]}
-                            name={hero.name}
-                            price={hero.price}
-                            photoUrl={hero.photoUrl}
-                            restaurantId={SLUG}
-                            currencyCode={currency}
-                            currencyUnit={currencyUnit}
-                          />
-                        </div>
-                      )}
-
-                      {categories.length > 0 && (
-                        <section>
-                          <SectionHeader
-                            title={t('categories')}
-                            seeAllHref={`/sites/${SLUG}/menu`}
-                            seeAllLabel={t('seeAll')}
-                          />
-                          <div className="grid grid-cols-3 gap-2.5 px-4 min-[380px]:grid-cols-4">
-                            {categories.map((cat) => (
-                              <CategoryTile
-                                key={cat.id}
-                                category={cat}
-                                href={`/sites/${SLUG}/menu?section=${encodeURIComponent(cat.section)}`}
-                              />
-                            ))}
+                        {hero && full[0] && (
+                          <div className="px-4 pb-6">
+                            <HomeHero
+                              item={full[0]}
+                              name={hero.name}
+                              price={hero.price}
+                              photoUrl={hero.photoUrl}
+                              restaurantId={SLUG}
+                              currencyCode={currency}
+                              currencyUnit={currencyUnit}
+                            />
                           </div>
-                        </section>
-                      )}
+                        )}
 
-                      {featuredClients.length > 0 && (
-                        <section>
-                          <SectionHeader
-                            title={t('coupsDeCoeur')}
-                            subtitle={t('coupsDeCoeurSubtitle')}
-                            seeAllHref={`/sites/${SLUG}/menu`}
-                            seeAllLabel={t('seeAll')}
-                          />
-                          <HomeItemsSection
-                            display={featuredClients}
-                            full={featuredFull}
-                            variant="featured"
-                            containerClassName="flex gap-3.5 overflow-x-auto px-4 pb-2 scrollbar-none"
-                            restaurantId={SLUG}
-                            currency={currency}
-                            currencyCode={currency}
-                          />
-                        </section>
-                      )}
+                        {categories.length > 0 && (
+                          <section>
+                            <SectionHeader
+                              title={t('categories')}
+                              seeAllHref={`/sites/${SLUG}/menu`}
+                              seeAllLabel={t('seeAll')}
+                            />
+                            <div className="grid grid-cols-3 gap-2.5 px-4 min-[380px]:grid-cols-4">
+                              {categories.map((cat) => (
+                                <CategoryTile
+                                  key={cat.id}
+                                  category={cat}
+                                  href={`/sites/${SLUG}/menu?section=${encodeURIComponent(cat.section)}`}
+                                />
+                              ))}
+                            </div>
+                          </section>
+                        )}
 
-                      {recentClients.length > 0 && (
-                        <section>
-                          <SectionHeader
-                            title={t('nouveautes')}
-                            subtitle={t('nouveautesSubtitle')}
-                          />
-                          <HomeItemsSection
-                            display={recentClients}
-                            full={recentFull}
-                            variant="list"
-                            containerClassName="px-4"
-                            restaurantId={SLUG}
-                            currency={currency}
-                            currencyCode={currency}
-                          />
-                        </section>
-                      )}
+                        {featuredClients.length > 0 && (
+                          <section>
+                            <SectionHeader
+                              title={t('coupsDeCoeur')}
+                              subtitle={t('coupsDeCoeurSubtitle')}
+                              seeAllHref={`/sites/${SLUG}/menu`}
+                              seeAllLabel={t('seeAll')}
+                            />
+                            <HomeItemsSection
+                              display={featuredClients}
+                              full={featuredFull}
+                              variant="featured"
+                              containerClassName="flex gap-3.5 overflow-x-auto px-4 pb-2 scrollbar-none"
+                              restaurantId={SLUG}
+                              currency={currency}
+                              currencyCode={currency}
+                            />
+                          </section>
+                        )}
+
+                        {recentClients.length > 0 && (
+                          <section>
+                            <SectionHeader
+                              title={t('nouveautes')}
+                              subtitle={t('nouveautesSubtitle')}
+                            />
+                            <HomeItemsSection
+                              display={recentClients}
+                              full={recentFull}
+                              variant="list"
+                              containerClassName="px-4"
+                              restaurantId={SLUG}
+                              currency={currency}
+                              currencyCode={currency}
+                            />
+                          </section>
+                        )}
+                      </div>
                     </div>
-                  </main>
-                  <ClientFloatingCart slug={SLUG} />
-                  <ClientBottomNav slug={SLUG} />
-                </div>
-              </CurrencyProvider>
-            </CartProvider>
-          </TenantProvider>
+                    <ClientFloatingCart slug={SLUG} />
+                    <ClientBottomNav slug={SLUG} />
+                  </div>
+                </CurrencyProvider>
+              </CartProvider>
+            </TenantProvider>
+          </StorefrontPreviewContext.Provider>
         </div>
       </div>
     </Iphone>

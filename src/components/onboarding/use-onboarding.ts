@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-import { Palette, UtensilsCrossed, Rocket } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useToast } from '@/components/ui/use-toast';
@@ -135,15 +134,13 @@ export function useOnboarding() {
   const phases: PhaseDefinition[] = [
     {
       labelKey: 'phaseIdentity',
-      icon: Palette,
       subScreens: ['establishment', 'branding', 'details'],
     },
     {
       labelKey: segmentFeatures.showTables ? 'phaseTablesMenu' : 'phaseMenu',
-      icon: UtensilsCrossed,
       subScreens: segmentFeatures.showTables ? ['tables', 'menu'] : ['menu'],
     },
-    { labelKey: 'phaseLaunch', icon: Rocket, subScreens: ['qr', 'summary'] },
+    { labelKey: 'phaseLaunch', subScreens: ['qr', 'summary'] },
   ];
 
   const currentPhase = phase >= 1 && phase <= 3 ? phases[phase - 1] : null;

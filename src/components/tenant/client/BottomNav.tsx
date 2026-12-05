@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import { usePathname } from 'next/navigation';
 import { Home, UtensilsCrossed, ShoppingBag, Clock, User } from 'lucide-react';
 import type { LucideProps } from 'lucide-react';

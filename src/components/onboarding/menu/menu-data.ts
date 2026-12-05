@@ -10,7 +10,6 @@ export interface CategoryItem {
 export interface Category {
   id: string;
   name: string;
-  expanded: boolean;
   items: CategoryItem[];
 }
 
@@ -20,7 +19,6 @@ export function buildCategoriesFromData(menuItems: OnboardingData['menuItems']):
       {
         id: crypto.randomUUID(),
         name: '',
-        expanded: true,
         items: [{ id: crypto.randomUUID(), name: '', price: '' }],
       },
     ];
@@ -40,7 +38,6 @@ export function buildCategoriesFromData(menuItems: OnboardingData['menuItems']):
     result.push({
       id: crypto.randomUUID(),
       name: catName,
-      expanded: true,
       items: items.map((item) => ({
         id: crypto.randomUUID(),
         name: item.name,

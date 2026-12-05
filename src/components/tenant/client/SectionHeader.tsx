@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 

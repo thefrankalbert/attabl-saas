@@ -4,7 +4,15 @@ import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
-import { X, Check, ZoomIn, ZoomOut, Loader2 } from 'lucide-react';
+import {
+  Cancel01Icon,
+  Loading03Icon,
+  Tick02Icon,
+  ZoomInAreaIcon,
+  ZoomOutAreaIcon,
+} from '@hugeicons/core-free-icons';
+
+import { Ico } from './onboarding-ui';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { compressImage } from '@/lib/image-compress';
@@ -114,9 +122,9 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
             aria-label={tc('aria.close')}
             onClick={onCancel}
             disabled={applying}
-            className="p-1.5 rounded-xl text-app-text-muted hover:text-app-text-secondary hover:bg-app-elevated transition-colors h-8 w-8"
+            className="p-1.5 rounded-xl text-app-text-muted hover:text-app-text-secondary hover:bg-app-elevated transition-colors h-11 w-11"
           >
-            <X className="h-5 w-5" />
+            <Ico icon={Cancel01Icon} size={20} />
           </Button>
         </div>
 
@@ -146,7 +154,7 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
               onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
               className="p-2 rounded-xl border border-app-border text-app-text-secondary hover:bg-app-elevated transition-colors h-10 w-10"
             >
-              <ZoomOut className="h-4 w-4" />
+              <Ico icon={ZoomOutAreaIcon} />
             </Button>
             <Slider
               min={1}
@@ -165,7 +173,7 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
               onClick={() => setZoom((z) => Math.min(3, z + 0.1))}
               className="p-2 rounded-xl border border-app-border text-app-text-secondary hover:bg-app-elevated transition-colors h-10 w-10"
             >
-              <ZoomIn className="h-4 w-4" />
+              <Ico icon={ZoomInAreaIcon} />
             </Button>
           </div>
         </div>
@@ -189,12 +197,12 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
           >
             {applying ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Ico icon={Loading03Icon} className="mr-2 animate-spin" />
                 {to('cropUploading')}
               </>
             ) : (
               <>
-                <Check className="h-4 w-4 mr-2" />
+                <Ico icon={Tick02Icon} className="mr-2" />
                 {to('cropApply')}
               </>
             )}
