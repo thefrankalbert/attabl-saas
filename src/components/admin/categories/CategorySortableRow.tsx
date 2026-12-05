@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import type { CategoryWithCount } from './types';
 
 interface SortableRowProps {
@@ -27,6 +28,7 @@ interface SortableRowProps {
 export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
   const tc = useTranslations('common');
   const t = useTranslations('categories');
+  const itemTerms = useItemTermParams();
   // Lecture seule sans `menu.edit`: ni deplacement, ni modification, ni suppression.
   const canEdit = usePermissions().can('menu.edit');
   const {
@@ -89,7 +91,7 @@ export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
       )}
       <Badge variant="muted" className="shrink-0 gap-1 tabular-nums">
         <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
-        {t('dishCount', { count: cat.items_count || 0 })}
+        {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
       </Badge>
       {canEdit && (
         <div className="flex items-center gap-1 shrink-0">

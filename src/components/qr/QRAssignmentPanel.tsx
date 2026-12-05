@@ -5,13 +5,26 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { FloppyDiskIcon, Layers01Icon, StarIcon, Table02Icon } from '@hugeicons/core-free-icons';
+import Link from 'next/link';
+import {
+  FloppyDiskIcon,
+  Layers01Icon,
+  QrCode01Icon,
+  StarIcon,
+  Table02Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { IconTile } from '@/components/admin/dashboard/IconTile';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { StyledQR } from '@/components/qr/StyledQR';
+import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import {
   Dialog,
   DialogContent,
@@ -51,6 +64,13 @@ interface QRAssignmentPanelProps {
   onDesignIdChange: (id: string | null) => void;
   /** Load a saved design's config into the live editor. */
   onLoadDesign: (config: QRDesignConfig) => void;
+  tenantSlug: string;
+  /** URL de la carte du restaurant: base du QR de chaque table. */
+  menuUrl: string;
+  /** Jeton signe du QR de chaque table (calcule cote serveur). */
+  tableTokens: Record<string, string>;
+  /** Le lecteur ne gere pas les QR codes: aucun QR de table ne lui est envoye. */
+  tableQrRestricted?: boolean;
 }
 
 const INHERIT = '__inherit__';
@@ -63,6 +83,10 @@ export function QRAssignmentPanel({
   currentDesignId,
   onDesignIdChange,
   onLoadDesign,
+  tenantSlug,
+  menuUrl,
+  tableTokens,
+  tableQrRestricted = false,
 }: QRAssignmentPanelProps) {
   const t = useTranslations('qrCodes');
   // Enregistrer et assigner un design = `settings.edit` cote serveur. Sans ce
@@ -133,71 +157,56 @@ export function QRAssignmentPanel({
     });
   }
 
+  const saveDialog = canEdit ? (
+    <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="gap-2">
+          <HugeiconsIcon size={16} icon={FloppyDiskIcon} strokeWidth={1.5} />
+          {t('saveCurrentDesign')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('saveCurrentDesign')}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div>
+            <Label htmlFor="qr-design-name" className="mb-1.5 block">
+              {t('designName')}
+            </Label>
+            <Input
+              id="qr-design-name"
+              value={designName}
+              onChange={(e) => setDesignName(e.target.value)}
+              placeholder={t('designNamePlaceholder')}
+              maxLength={80}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="qr-design-default" className="cursor-pointer">
+              {t('setAsDefault')}
+            </Label>
+            <Switch id="qr-design-default" checked={makeDefault} onCheckedChange={setMakeDefault} />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={saveCurrentDesign}
+            disabled={isPending || designName.trim().length === 0}
+          >
+            {t('save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ) : undefined;
+
   return (
     <div className="space-y-6">
       {/* Saved designs + save-current */}
-      <div className="bg-app-card rounded-xl border border-app-border p-5">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <h3 className="text-sm font-semibold text-app-text-secondary flex items-center gap-2">
-            <HugeiconsIcon
-              size={16}
-              icon={Layers01Icon}
-              strokeWidth={1.5}
-              className="text-app-text-muted"
-            />
-            {t('savedDesigns')}
-          </h3>
-          {canEdit && (
-            <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="gap-2">
-                  <HugeiconsIcon size={16} icon={FloppyDiskIcon} strokeWidth={1.5} />
-                  {t('saveCurrentDesign')}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{t('saveCurrentDesign')}</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 py-2">
-                  <div>
-                    <Label htmlFor="qr-design-name" className="mb-1.5 block">
-                      {t('designName')}
-                    </Label>
-                    <Input
-                      id="qr-design-name"
-                      value={designName}
-                      onChange={(e) => setDesignName(e.target.value)}
-                      placeholder={t('designNamePlaceholder')}
-                      maxLength={80}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="qr-design-default" className="cursor-pointer">
-                      {t('setAsDefault')}
-                    </Label>
-                    <Switch
-                      id="qr-design-default"
-                      checked={makeDefault}
-                      onCheckedChange={setMakeDefault}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    onClick={saveCurrentDesign}
-                    disabled={isPending || designName.trim().length === 0}
-                  >
-                    {t('save')}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          )}
-        </div>
-
+      <SectionCard icon={Layers01Icon} title={t('savedDesigns')} action={saveDialog}>
         {designs.length === 0 ? (
-          <p className="text-sm text-app-text-muted">{t('noSavedDesigns')}</p>
+          <AdminEmptyState compact icon={Layers01Icon} title={t('noSavedDesigns')} />
         ) : (
           <ul className="flex flex-wrap gap-2">
             {designs.map((d) => (
@@ -225,32 +234,36 @@ export function QRAssignmentPanel({
             ))}
           </ul>
         )}
-      </div>
+      </SectionCard>
 
-      {/* Per zone / per table assignment */}
-      <div className="bg-app-card rounded-xl border border-app-border p-5">
-        <h3 className="text-sm font-semibold text-app-text-secondary flex items-center gap-2 mb-1">
-          <HugeiconsIcon
-            size={16}
-            icon={Table02Icon}
-            strokeWidth={1.5}
-            className="text-app-text-muted"
-          />
-          {t('assignByZoneTable')}
-        </h3>
-        <p className="text-xs text-app-text-muted mb-4">{t('assignHint')}</p>
+      {/* Per zone / per table assignment: one card per table */}
+      <SectionCard icon={Table02Icon} title={t('assignByZoneTable')}>
+        <p className="mb-4 text-xs text-app-text-muted">{t('assignHint')}</p>
 
         {tablesByZone.length === 0 ? (
-          <p className="text-sm text-app-text-muted">{t('noZonesTables')}</p>
+          <AdminEmptyState
+            compact
+            icon={Table02Icon}
+            title={t('noZonesTables')}
+            action={
+              canEdit ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/sites/${tenantSlug}/admin/settings/tables`}>
+                    {t('manageTables')}
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {tablesByZone.map(({ zone, tables: zoneTables }) => {
               const zoneDesign = resolveDesignName(zone.qr_design_id);
               return (
-                <div key={zone.id} className="rounded-lg border border-app-border overflow-hidden">
+                <div key={zone.id} className="space-y-3">
                   {/* Zone header row */}
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 bg-app-bg px-4 py-3">
-                    <span className="text-sm font-semibold text-app-text flex-1">{zone.name}</span>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <span className="flex-1 text-sm font-semibold text-app-text">{zone.name}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-app-text-muted">{t('zoneDesign')}</span>
                       <Select
@@ -259,7 +272,7 @@ export function QRAssignmentPanel({
                         disabled={!canEdit || isPending || designs.length === 0}
                       >
                         <SelectTrigger
-                          className="w-44 h-9"
+                          className="h-9 w-44"
                           aria-label={t('assignZoneLabel', { name: zone.name })}
                         >
                           <SelectValue />
@@ -276,8 +289,8 @@ export function QRAssignmentPanel({
                     </div>
                   </div>
 
-                  {/* Table rows */}
-                  <ul className="divide-y divide-app-border">
+                  {/* Table cards */}
+                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {zoneTables.map((table) => {
                       const specific = resolveDesignName(table.qr_design_id);
                       const resolvedLabel = specific
@@ -287,37 +300,67 @@ export function QRAssignmentPanel({
                           : hasDefault
                             ? t('badgeDefault')
                             : t('badgeNone');
+                      const token = tableTokens[table.id];
+                      const showQr = !tableQrRestricted && !!token;
                       return (
-                        <li
-                          key={table.id}
-                          className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-4 py-2.5"
-                        >
-                          <span className="text-sm text-app-text-secondary flex-1">
-                            {table.display_name}
-                          </span>
-                          <Badge variant="outline" className="w-fit">
-                            {resolvedLabel}
-                          </Badge>
-                          <Select
-                            value={table.qr_design_id ?? INHERIT}
-                            onValueChange={(v) => assign('table', table.id, v)}
-                            disabled={!canEdit || isPending || designs.length === 0}
-                          >
-                            <SelectTrigger
-                              className="w-44 h-9"
-                              aria-label={t('assignTableLabel', { name: table.display_name })}
+                        <li key={table.id}>
+                          <Card className="flex h-full min-w-0 flex-col gap-3 p-4">
+                            <div className="flex items-start gap-3">
+                              {showQr ? (
+                                <div
+                                  className="shrink-0 rounded-lg border border-app-border p-1"
+                                  style={{ backgroundColor: currentConfig.qrBgColor }}
+                                >
+                                  <StyledQR
+                                    value={buildQRUrl(
+                                      menuUrl,
+                                      table.table_number || undefined,
+                                      undefined,
+                                      token,
+                                    )}
+                                    size={64}
+                                    fgColor={currentConfig.qrFgColor}
+                                    bgColor={currentConfig.qrBgColor}
+                                    dotStyle={currentConfig.qrDotStyle}
+                                    cornerStyle={currentConfig.qrCornerStyle}
+                                    errorCorrection={currentConfig.errorCorrection}
+                                    margin={0}
+                                  />
+                                </div>
+                              ) : (
+                                <IconTile icon={QrCode01Icon} />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="break-words text-sm font-semibold text-app-text">
+                                  {table.display_name}
+                                </p>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  <Badge variant="outline">{zone.name}</Badge>
+                                  <Badge variant="muted">{resolvedLabel}</Badge>
+                                </div>
+                              </div>
+                            </div>
+                            <Select
+                              value={table.qr_design_id ?? INHERIT}
+                              onValueChange={(v) => assign('table', table.id, v)}
+                              disabled={!canEdit || isPending || designs.length === 0}
                             >
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value={INHERIT}>{t('inheritZone')}</SelectItem>
-                              {designs.map((d) => (
-                                <SelectItem key={d.id} value={d.id}>
-                                  {d.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                              <SelectTrigger
+                                className="mt-auto h-9 w-full"
+                                aria-label={t('assignTableLabel', { name: table.display_name })}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={INHERIT}>{t('inheritZone')}</SelectItem>
+                                {designs.map((d) => (
+                                  <SelectItem key={d.id} value={d.id}>
+                                    {d.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Card>
                         </li>
                       );
                     })}
@@ -327,7 +370,7 @@ export function QRAssignmentPanel({
             })}
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

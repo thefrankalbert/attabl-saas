@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AlertCircleIcon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ interface MenuImportPDFDoneStepProps {
 
 export function MenuImportPDFDoneStep({ importResult, onCancel }: MenuImportPDFDoneStepProps) {
   const t = useTranslations('menus');
+  const itemTerms = useItemTermParams();
 
   return (
     <>
@@ -36,7 +38,7 @@ export function MenuImportPDFDoneStep({ importResult, onCancel }: MenuImportPDFD
               strokeWidth={1.5}
               className="flex-shrink-0"
             />
-            {t('itemsCreated', { count: importResult.itemsCreated })}
+            {t('itemsCreated', { count: importResult.itemsCreated, ...itemTerms })}
           </div>
         )}
         {importResult.itemsUpdated > 0 && (
@@ -47,7 +49,7 @@ export function MenuImportPDFDoneStep({ importResult, onCancel }: MenuImportPDFD
               strokeWidth={1.5}
               className="flex-shrink-0"
             />
-            {t('itemsUpdated', { count: importResult.itemsUpdated })}
+            {t('itemsUpdated', { count: importResult.itemsUpdated, ...itemTerms })}
           </div>
         )}
         {importResult.itemsSkipped > 0 && (
@@ -58,7 +60,7 @@ export function MenuImportPDFDoneStep({ importResult, onCancel }: MenuImportPDFD
               strokeWidth={1.5}
               className="flex-shrink-0"
             />
-            {t('itemsSkipped', { count: importResult.itemsSkipped })}
+            {t('itemsSkipped', { count: importResult.itemsSkipped, ...itemTerms })}
           </div>
         )}
         {importResult.errors.length > 0 && (

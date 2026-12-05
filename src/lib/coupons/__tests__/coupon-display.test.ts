@@ -20,6 +20,10 @@ describe('couponUsagePercent', () => {
     expect(couponUsagePercent({ current_uses: 0, max_uses: 10 })).toBe(0);
     expect(couponUsagePercent({ current_uses: 12, max_uses: 10 })).toBe(100);
   });
+  it('199/200 reste a 99 (jamais 100 avant le quota)', () => {
+    expect(couponUsagePercent({ current_uses: 199, max_uses: 200 })).toBe(99);
+    expect(couponUsagePercent({ current_uses: 200, max_uses: 200 })).toBe(100);
+  });
 });
 
 describe('couponDisplayStatus', () => {
@@ -39,6 +43,12 @@ describe('couponDisplayStatus', () => {
       'expired',
     );
     expect(couponDisplayStatus({ ...base, current_uses: 10, max_uses: 10 }, NOW)).toBe('exhausted');
+  });
+  it('199/200 reste actif, 200/200 est epuise', () => {
+    expect(couponDisplayStatus({ ...base, current_uses: 199, max_uses: 200 }, NOW)).toBe('active');
+    expect(couponDisplayStatus({ ...base, current_uses: 200, max_uses: 200 }, NOW)).toBe(
+      'exhausted',
+    );
   });
   it('temoin negatif: dates valides et quota restant restent actifs', () => {
     expect(

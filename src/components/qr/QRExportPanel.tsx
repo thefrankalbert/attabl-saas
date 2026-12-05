@@ -343,6 +343,7 @@ export function QRExportPanel({
                   height: `${cell.h * previewScale}px`,
                 }}
               >
+                {/* ponytail: taille relative a la cellule d'apercu (w-1/2 h-1/2), pas une taille fixe en px */}
                 <HugeiconsIcon
                   icon={QrCode01Icon}
                   strokeWidth={1.5}

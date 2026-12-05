@@ -70,7 +70,7 @@ export default function SuggestionsList({
                 <span
                   className={cn(
                     'inline-flex items-center gap-1 px-2 py-0.5 rounded-[0.625rem] text-[10px] font-medium shrink-0',
-                    typeConfig?.color || 'border border-[var(--border)] text-app-text-secondary',
+                    typeConfig?.color || 'border border-app-border text-app-text-secondary',
                   )}
                 >
                   {typeConfig?.emoji} {typeConfig?.label}

@@ -19,3 +19,15 @@ export function buildMenuCardPreview(menu: Pick<Menu, 'children'>, max = 3): Men
     total: sorted.length,
   };
 }
+
+/** Nombre de categories et de plats d'une carte, lus sur l'agregat embarque avec la liste. */
+export function buildMenuCardCounts(menu: Pick<Menu, 'category_stats'>): {
+  categories: number;
+  dishes: number;
+} {
+  const stats = menu.category_stats ?? [];
+  return {
+    categories: stats.length,
+    dishes: stats.reduce((sum, c) => sum + (c.menu_items?.[0]?.count ?? 0), 0),
+  };
+}

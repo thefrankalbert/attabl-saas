@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   AlertCircleIcon,
@@ -57,6 +58,7 @@ export default function MenuImportExcel({
   onCancel,
 }: MenuImportExcelProps) {
   const t = useTranslations('menus');
+  const itemTerms = useItemTermParams();
   const { toast } = useToast();
 
   const [importMenuId, setImportMenuId] = useState<string>(menus.length === 1 ? menus[0].id : '');
@@ -247,7 +249,7 @@ export default function MenuImportExcel({
                 strokeWidth={1.5}
                 className="flex-shrink-0"
               />
-              {t('itemsCreated', { count: importResult.itemsCreated })}
+              {t('itemsCreated', { count: importResult.itemsCreated, ...itemTerms })}
             </div>
           )}
           {importResult.itemsUpdated > 0 && (
@@ -258,7 +260,7 @@ export default function MenuImportExcel({
                 strokeWidth={1.5}
                 className="flex-shrink-0"
               />
-              {t('itemsUpdated', { count: importResult.itemsUpdated })}
+              {t('itemsUpdated', { count: importResult.itemsUpdated, ...itemTerms })}
             </div>
           )}
           {importResult.itemsSkipped > 0 && (
@@ -269,7 +271,7 @@ export default function MenuImportExcel({
                 strokeWidth={1.5}
                 className="flex-shrink-0"
               />
-              {t('itemsSkipped', { count: importResult.itemsSkipped })}
+              {t('itemsSkipped', { count: importResult.itemsSkipped, ...itemTerms })}
             </div>
           )}
           {importResult.errors.length > 0 && (

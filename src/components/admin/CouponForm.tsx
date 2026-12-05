@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import AdminModal from '@/components/admin/AdminModal';
-import type { Coupon, CurrencyCode } from '@/types/admin.types';
+import type { Coupon } from '@/types/admin.types';
 import { actionCreateCoupon, actionUpdateCoupon } from '@/app/actions/coupons';
 import { isoToZonedDay } from '@/lib/timezones';
 import { couponCodeSchema } from '@/lib/validations/coupon.schema';
@@ -19,7 +19,6 @@ interface CouponFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  currency: CurrencyCode;
   /** Fuseau IANA du restaurant (B35): les bornes se lisent dans CE fuseau. */
   timeZone: string;
   initialData?: Coupon | null;
@@ -30,8 +29,6 @@ export default function CouponForm({
   isOpen,
   onClose,
   onSuccess,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  currency,
   timeZone,
   initialData,
 }: CouponFormProps) {

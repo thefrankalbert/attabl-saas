@@ -169,7 +169,7 @@ export default function MenusClient({
                     placeholder={t('searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-9 pl-9"
+                    className="h-9 pl-9 md:pr-9"
                   />
                   {/* Le raccourci / existe deja (useKeyboardShortcuts: focus sur [data-search-input]). */}
                   <Kbd className="absolute right-2 top-2 hidden md:inline-flex">/</Kbd>
@@ -190,7 +190,12 @@ export default function MenusClient({
                     )}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm" className="shrink-0">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0"
+                          aria-label={t('importMenu')}
+                        >
                           <HugeiconsIcon icon={Upload01Icon} size={16} strokeWidth={1.5} />
                           <span className="hidden sm:inline">{t('importMenu')}</span>
                           <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />

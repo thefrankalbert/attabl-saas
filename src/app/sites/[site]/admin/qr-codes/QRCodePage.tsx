@@ -261,9 +261,9 @@ export function QRCodePage({
 
             {/* Selection Summary */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-app-text-secondary">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-app-text-secondary">
                 {t('selectionSummary')}
-              </span>
+              </h3>
               <Badge variant="outline" className="gap-1">
                 <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
                 {selectedTable ? selectedTable.display_name : t('noTableSelected')}
@@ -311,6 +311,10 @@ export function QRCodePage({
             currentDesignId={currentDesignId}
             onDesignIdChange={setCurrentDesignId}
             onLoadDesign={hydrate}
+            tenantSlug={tenant.slug}
+            menuUrl={menuUrl}
+            tableTokens={tableTokens}
+            tableQrRestricted={tableQrRestricted}
           />
         </TabsContent>
 

@@ -185,7 +185,7 @@ export default function ItemModifierEditor({
           ))}
         </div>
       ) : (
-        <p className="text-sm text-app-text-muted italic py-3">{t('empty')}</p>
+        <p className="text-sm text-app-text-muted py-3">{t('empty')}</p>
       )}
 
       {/* Add new modifier */}

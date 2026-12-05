@@ -2,6 +2,7 @@
 
 import { useCallback, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -29,11 +30,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { usePermissions } from '@/hooks/usePermissions';
 import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
-import { buildMenuCardPreview } from '@/lib/menus/menu-card-preview';
+import { buildMenuCardCounts, buildMenuCardPreview } from '@/lib/menus/menu-card-preview';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { cn } from '@/lib/utils';
 import type { Menu } from '@/types/admin.types';
 import { ListPagination } from '@/components/admin/ListPagination';
@@ -82,6 +85,7 @@ function MenuCard({
 }: MenuCardProps) {
   const t = useTranslations('menus');
   const tc = useTranslations('common');
+  const itemTerms = useItemTermParams();
   // Lecture seule sans `menu.edit`: on ouvre la carte, on ne la modifie pas.
   const canEdit = usePermissions().can('menu.edit');
   const {
@@ -102,6 +106,7 @@ function MenuCard({
   };
 
   const preview = buildMenuCardPreview(menu);
+  const counts = buildMenuCardCounts(menu);
   const detailHref = `/sites/${tenantSlug}/admin/menus/${menu.id}`;
 
   return (
@@ -112,10 +117,11 @@ function MenuCard({
     >
       <div className="flex items-start gap-3">
         {menu.image_url ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
+          <Image
             src={menu.image_url}
             alt=""
+            width={40}
+            height={40}
             className="size-10 shrink-0 rounded-lg border border-app-border object-cover"
           />
         ) : (
@@ -137,6 +143,14 @@ function MenuCard({
               <Badge variant="outline" className="gap-1">
                 <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.5} />
                 {t('subMenuCount', { count: preview.total })}
+              </Badge>
+            )}
+            {counts.categories > 0 && (
+              <Badge variant="outline">{t('categoryBadge', { count: counts.categories })}</Badge>
+            )}
+            {counts.categories > 0 && (
+              <Badge variant="outline">
+                {t('dishBadge', { count: counts.dishes, ...itemTerms })}
               </Badge>
             )}
             {menu.venue?.name && (
@@ -183,7 +197,7 @@ function MenuCard({
         </p>
       )}
 
-      <div className="mt-auto flex items-center gap-1 border-t border-app-border pt-3">
+      <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-app-border pt-3">
         <Button asChild variant="outline" size="sm">
           <Link href={detailHref} title={t('viewMenu')}>
             <HugeiconsIcon icon={LinkSquare02Icon} size={16} strokeWidth={1.5} />
@@ -225,7 +239,7 @@ function MenuCard({
             <Switch
               checked={menu.is_active}
               onCheckedChange={onToggle}
-              aria-label={menu.is_active ? t('active') : t('inactive')}
+              aria-label={t('activeSwitch', { name: menu.name })}
               title={menu.is_active ? t('active') : t('inactive')}
               className="ml-1"
             />
@@ -313,10 +327,7 @@ export default function MenusTable({
       {loading && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-36 animate-pulse rounded-xl border border-app-border bg-app-card"
-            />
+            <Skeleton key={i} className="h-36 rounded-xl" />
           ))}
         </div>
       )}

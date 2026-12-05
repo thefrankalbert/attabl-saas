@@ -141,8 +141,9 @@ export default function MenuCreationWizard({
               <div className="w-14 h-14 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto">
                 <HugeiconsIcon
                   icon={Tick02Icon}
+                  size={28}
                   strokeWidth={1.5}
-                  className="w-7 h-7 text-accent"
+                  className="text-accent"
                 />
               </div>
               <div>

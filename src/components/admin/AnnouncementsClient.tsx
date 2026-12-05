@@ -8,7 +8,7 @@ import {
   Delete02Icon,
   Loading03Icon,
   Megaphone01Icon,
-  PencilEdit01Icon,
+  PencilEdit02Icon,
   PlusSignIcon,
   ViewIcon,
   ViewOffSlashIcon,
@@ -273,7 +273,7 @@ export default function AnnouncementsClient({
                     aria-label={tc('edit')}
                     onClick={() => openEdit(ann)}
                   >
-                    <HugeiconsIcon size={14} icon={PencilEdit01Icon} strokeWidth={1.5} />
+                    <HugeiconsIcon size={14} icon={PencilEdit02Icon} strokeWidth={1.5} />
                   </Button>
                   <Button
                     variant="ghost"
@@ -373,7 +373,7 @@ export default function AnnouncementsClient({
               <Button
                 type="button"
                 variant="ghost"
-                className="text-status-error hover:text-status-error hover:bg-status-error-bg "
+                className="text-status-error hover:text-status-error hover:bg-status-error-bg"
                 onClick={() => requestDelete(editingAnnouncement.id)}
               >
                 <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />

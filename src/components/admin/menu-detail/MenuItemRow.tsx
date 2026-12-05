@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PencilEdit02Icon, Restaurant01Icon, Settings02Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
@@ -36,10 +37,11 @@ export function MenuItemRow({ vm, item }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-app-elevated">
       {item.image_url ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
+        <Image
           src={item.image_url}
           alt={item.name}
+          width={32}
+          height={32}
           className="size-8 shrink-0 rounded-md border border-app-border object-cover"
         />
       ) : (
@@ -130,6 +132,7 @@ export function MenuItemRow({ vm, item }: Props) {
           checked={item.is_available}
           onCheckedChange={() => toggleItemAvailable(item)}
           disabled={!canEdit}
+          aria-label={t('itemAvailableSwitch', { name: item.name })}
         />
       </div>
     </div>

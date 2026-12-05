@@ -8,6 +8,7 @@ import {
   Folder01Icon,
   Restaurant01Icon,
 } from '@hugeicons/core-free-icons';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -31,6 +32,7 @@ export function MenuDetailHeader({ vm }: Props) {
   } = vm;
 
   // Le total des plats n'est fiable que si toutes les categories sont chargees (pas de pagination en cours).
+  const itemTerms = useItemTermParams();
   const allLoaded = totalCategories === categories.length;
   const itemCount = categories.reduce((sum, cat) => sum + getItemsForCategory(cat.id).length, 0);
 
@@ -58,7 +60,7 @@ export function MenuDetailHeader({ vm }: Props) {
             {allLoaded && (
               <Badge variant="outline" className="gap-1">
                 <HugeiconsIcon icon={Restaurant01Icon} size={14} strokeWidth={1.5} />
-                {t('dishBadge', { count: itemCount })}
+                {t('dishBadge', { count: itemCount, ...itemTerms })}
               </Badge>
             )}
           </div>
@@ -72,6 +74,7 @@ export function MenuDetailHeader({ vm }: Props) {
             checked={menu.is_active}
             onCheckedChange={toggleMenuActive}
             disabled={!canEdit}
+            aria-label={t('activeSwitch', { name: menu.name })}
           />
         </div>
       </div>

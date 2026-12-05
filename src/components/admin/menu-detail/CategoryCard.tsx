@@ -10,6 +10,7 @@ import {
   ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
@@ -25,6 +26,7 @@ interface Props {
 
 export function CategoryCard({ vm, cat }: Props) {
   const tc = useTranslations('common');
+  const itemTerms = useItemTermParams();
   const {
     t,
     expandedCategories,
@@ -39,6 +41,7 @@ export function CategoryCard({ vm, cat }: Props) {
   const catItems = getItemsForCategory(cat.id);
   const isCatActive = cat.is_active ?? true;
   const isExpanded = expandedCategories.has(cat.id);
+  const showItems = isExpanded && catItems.length > 0;
   const toggleExpanded = () =>
     setExpandedCategories((prev) => {
       const next = new Set(prev);
@@ -50,12 +53,21 @@ export function CategoryCard({ vm, cat }: Props) {
   return (
     <SectionCard
       icon={Folder01Icon}
-      title={cat.name}
+      title={
+        <Button
+          variant="ghost"
+          onClick={toggleExpanded}
+          aria-expanded={isExpanded}
+          className="h-auto min-w-0 p-0 text-left text-base font-semibold hover:bg-transparent"
+        >
+          {cat.name}
+        </Button>
+      }
       className={cn(!isCatActive && 'opacity-50')}
-      contentClassName={cn('pt-3', (!isExpanded || catItems.length === 0) && 'hidden')}
+      contentClassName={showItems ? 'pt-3' : 'p-0 pb-6'}
       action={
         <>
-          <Badge variant="muted">{t('dishBadge', { count: catItems.length })}</Badge>
+          <Badge variant="muted">{t('dishBadge', { count: catItems.length, ...itemTerms })}</Badge>
           {canEdit && (
             <>
               <Button
@@ -113,11 +125,13 @@ export function CategoryCard({ vm, cat }: Props) {
         </>
       }
     >
-      <div className="space-y-1">
-        {catItems.map((item) => (
-          <MenuItemRow key={item.id} vm={vm} item={item} />
-        ))}
-      </div>
+      {showItems ? (
+        <div className="space-y-1">
+          {catItems.map((item) => (
+            <MenuItemRow key={item.id} vm={vm} item={item} />
+          ))}
+        </div>
+      ) : null}
     </SectionCard>
   );
 }

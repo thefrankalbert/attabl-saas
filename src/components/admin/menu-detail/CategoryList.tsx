@@ -8,6 +8,13 @@ import {
   PlusSignIcon,
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { ListPagination } from '@/components/admin/ListPagination';
 import type { MenuDetailVM } from './use-menu-detail';
@@ -51,48 +58,35 @@ export function CategoryList({ vm }: Props) {
           </h2>
           <div className="flex items-center gap-2">
             {canEdit && availableCategories.length > 0 && (
-              <div className="relative">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={() => setShowAssignDropdown(!showAssignDropdown)}
-                  disabled={assigningCategory}
-                >
-                  {assigningCategory ? (
-                    <HugeiconsIcon
-                      size={16}
-                      icon={Loading03Icon}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <HugeiconsIcon size={16} icon={FolderAddIcon} strokeWidth={1.5} />
-                  )}
-                  {t('assignExisting')}
-                </Button>
-                {showAssignDropdown && (
-                  <>
-                    {/* Backdrop to close dropdown */}
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setShowAssignDropdown(false)}
-                    />
-                    <div className="absolute right-0 top-full mt-1 z-50 w-64 max-h-60 overflow-y-auto bg-app-card border border-app-border rounded-lg shadow-lg">
-                      {availableCategories.map((cat) => (
-                        <Button
-                          key={cat.id}
-                          variant="ghost"
-                          onClick={() => handleAssignCategory(cat)}
-                          className="w-full justify-start px-3 py-2 text-sm text-app-text hover:bg-app-bg rounded-none first:rounded-t-lg last:rounded-b-lg h-auto"
-                        >
-                          {cat.name}
-                        </Button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+              <DropdownMenu open={showAssignDropdown} onOpenChange={setShowAssignDropdown}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    disabled={assigningCategory}
+                  >
+                    {assigningCategory ? (
+                      <HugeiconsIcon
+                        size={16}
+                        icon={Loading03Icon}
+                        strokeWidth={1.5}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <HugeiconsIcon size={16} icon={FolderAddIcon} strokeWidth={1.5} />
+                    )}
+                    {t('assignExisting')}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="max-h-60 w-64 overflow-y-auto">
+                  {availableCategories.map((cat) => (
+                    <DropdownMenuItem key={cat.id} onSelect={() => handleAssignCategory(cat)}>
+                      {cat.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {canEdit && (
               <Button onClick={openNewCategoryModal} size="sm" className="gap-2">
@@ -105,10 +99,7 @@ export function CategoryList({ vm }: Props) {
         {isRefreshing ? (
           <div className="space-y-3">
             {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-16 bg-app-card rounded-xl border border-app-border animate-pulse"
-              />
+              <Skeleton key={i} className="h-16 rounded-xl" />
             ))}
           </div>
         ) : categories.length > 0 ? (

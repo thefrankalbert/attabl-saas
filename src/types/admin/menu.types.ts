@@ -33,6 +33,8 @@ export interface Menu {
   venue?: Venue;
   children?: Menu[];
   categories?: Category[];
+  /** Agregat embarque (`categories(menu_items(count))`): une entree par categorie. */
+  category_stats?: { menu_items: { count: number }[] }[];
 }
 
 // --- Categories ---------------------------------------------

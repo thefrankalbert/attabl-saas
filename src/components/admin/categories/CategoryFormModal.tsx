@@ -181,7 +181,7 @@ export function CategoryFormModal({
           {isFeaturedOnHome &&
             featuredCount >= FEATURED_LIMIT &&
             !(editingCategory && editingCategory.is_featured_on_home === true) && (
-              <p className="text-xs text-[var(--warning)] font-medium mt-2">
+              <p className="text-xs text-status-warning font-medium mt-2">
                 {t('featuredOnHomeLimit', { count: FEATURED_LIMIT })}
               </p>
             )}

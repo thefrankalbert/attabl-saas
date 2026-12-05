@@ -1,8 +1,7 @@
 'use client';
-import { Download01Icon, FileImageIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 
 import { useRef, useState, useCallback, useSyncExternalStore } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { Download, FileImage, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
@@ -118,14 +117,9 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
           className="bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg text-xs"
         >
           {downloading === 'pdf' ? (
-            <HugeiconsIcon
-              size={14}
-              icon={Loading03Icon}
-              strokeWidth={1.5}
-              className="animate-spin"
-            />
+            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
           ) : (
-            <HugeiconsIcon size={14} icon={Download01Icon} strokeWidth={1.5} />
+            <Download className="h-3.5 w-3.5 mr-1.5" />
           )}
           {t('downloadPDF')}
         </Button>
@@ -137,14 +131,9 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
           className="rounded-lg text-xs"
         >
           {downloading === 'png' ? (
-            <HugeiconsIcon
-              size={14}
-              icon={Loading03Icon}
-              strokeWidth={1.5}
-              className="animate-spin"
-            />
+            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
           ) : (
-            <HugeiconsIcon icon={FileImageIcon} size={14} strokeWidth={1.5} />
+            <FileImage className="h-3.5 w-3.5 mr-1.5" />
           )}
           {t('downloadPNG')}
         </Button>

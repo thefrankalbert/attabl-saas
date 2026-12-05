@@ -10,8 +10,9 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { formatCurrency } from '@/lib/utils/currency';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { CurrencyCode, MenuItem } from '@/types/admin.types';
@@ -26,31 +27,18 @@ interface ItemDetailPanelProps {
 export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailPanelProps) {
   const t = useTranslations('items');
   const canEdit = usePermissions().can('menu.edit');
-  const tc = useTranslations('common');
   const ta = useTranslations('allergens');
 
   return (
-    <>
-      {/* Backdrop */}
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
-      {/* Panel */}
-      <div
-        className={cn(
-          'fixed right-0 top-0 h-full w-full sm:w-96 z-50 bg-app-card border-l border-app-border rounded-l-xl overflow-y-auto',
-          'transition-transform duration-300 ease-out translate-x-0',
-        )}
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto bg-app-card p-0 sm:w-96 sm:max-w-sm"
       >
-        {/* Panel Header */}
-        <div className="flex items-center justify-between p-5 border-b border-app-border">
-          <h2 className="text-base font-bold text-app-text">{t('details')}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label={tc('aria.close')}>
-            <HugeiconsIcon
-              size={16}
-              icon={Cancel01Icon}
-              strokeWidth={1.5}
-              className="text-app-text-secondary"
-            />
-          </Button>
+        {/* Panel Header (la croix de fermeture, le focus et Echap viennent du Sheet) */}
+        <div className="border-b border-app-border p-5 pr-12">
+          <SheetTitle className="text-base font-bold text-app-text">{t('details')}</SheetTitle>
+          <SheetDescription className="sr-only">{item.name}</SheetDescription>
         </div>
 
         {/* Panel Content */}
@@ -130,12 +118,9 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
               </p>
               <div className="flex flex-wrap gap-1">
                 {item.allergens.map((a) => (
-                  <span
-                    key={a}
-                    className="px-2 py-0.5 rounded-full text-xs font-medium border border-[var(--border)] text-[var(--warning)]"
-                  >
+                  <Badge key={a} variant="warning">
                     {ta(a)}
-                  </span>
+                  </Badge>
                 ))}
               </div>
             </div>
@@ -151,33 +136,16 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
 
           {/* Availability & Featured badges */}
           <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                'px-2.5 py-1 rounded-full text-xs font-semibold border',
-                item.is_available
-                  ? 'border-[var(--border)] text-[var(--success)]'
-                  : 'bg-app-bg text-app-text-secondary border-app-border',
-              )}
-            >
-              {item.is_available ? (
-                <>
-                  <HugeiconsIcon size={12} icon={Tick02Icon} strokeWidth={1.5} className="inline" />
-                  {t('stock')}
-                </>
-              ) : (
-                <>
-                  <HugeiconsIcon
-                    size={12}
-                    icon={Cancel01Icon}
-                    strokeWidth={1.5}
-                    className="inline"
-                  />
-                  {t('exhausted')}
-                </>
-              )}
-            </span>
+            <Badge variant={item.is_available ? 'success' : 'muted'} className="gap-1">
+              <HugeiconsIcon
+                size={12}
+                icon={item.is_available ? Tick02Icon : Cancel01Icon}
+                strokeWidth={1.5}
+              />
+              {item.is_available ? t('stock') : t('exhausted')}
+            </Badge>
             {item.is_featured && (
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--warning)] inline-flex items-center gap-1">
+              <Badge variant="warning" className="gap-1">
                 <HugeiconsIcon
                   size={12}
                   icon={StarIcon}
@@ -185,7 +153,7 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
                   className="fill-current"
                 />
                 {t('featured')}
-              </span>
+              </Badge>
             )}
           </div>
 
@@ -203,7 +171,7 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
             </Button>
           )}
         </div>
-      </div>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }

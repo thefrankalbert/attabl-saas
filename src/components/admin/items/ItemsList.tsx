@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -30,6 +31,7 @@ import { actionToggleMenuItemAvailable } from '@/app/actions/menu-items';
 import { revalidateMenuCache } from '@/lib/revalidate';
 import { useToast } from '@/components/ui/use-toast';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { ListPagination } from '@/components/admin/ListPagination';
 import type { MenuItem, CurrencyCode } from '@/types/admin.types';
 
@@ -84,6 +86,7 @@ export function ItemsList({
   const t = useTranslations('items');
   const tc = useTranslations('common');
   const seg = useSegmentTerms();
+  const itemTerms = useItemTermParams();
   const router = useRouter();
   // Lecture seule sans `menu.edit` (caissier, serveur, chef par defaut): la
   // carte reste consultable, sans bouton qui finirait en refus serveur.
@@ -95,7 +98,7 @@ export function ItemsList({
       {canEdit && selectedIds.size > 0 && (
         <div className="flex items-center gap-3 px-4 py-2 mb-2 rounded-xl bg-accent-muted border border-accent/20">
           <span className="text-sm font-medium text-app-text">
-            {t('selectedCount', { count: selectedIds.size })}
+            {t('selectedCount', { count: selectedIds.size, ...itemTerms })}
           </span>
           <div className="flex-1" />
           <Button
@@ -143,10 +146,7 @@ export function ItemsList({
       {loading && items.length === 0 ? (
         <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-20 bg-app-card rounded-xl border border-app-border animate-pulse"
-            />
+            <Skeleton key={i} className="h-20 rounded-xl" />
           ))}
         </div>
       ) : items.length > 0 ? (
@@ -306,19 +306,21 @@ export function ItemsList({
           title={hasActiveFilters ? t('noItemsFilter') : t('noItems')}
           description={hasActiveFilters ? t('noItemsFilterDesc') : t('noItemsDesc')}
           action={
-            <>
-              {hasActiveFilters ? (
-                <Button onClick={onClearFilters} variant="outline" size="sm">
-                  {tc('clearFilters')}
-                </Button>
-              ) : null}
-              {canEdit && (
-                <Button onClick={onAddItem} size="sm">
-                  <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
-                  {seg.addItem}
-                </Button>
-              )}
-            </>
+            hasActiveFilters || canEdit ? (
+              <>
+                {hasActiveFilters ? (
+                  <Button onClick={onClearFilters} variant="outline" size="sm">
+                    {tc('clearFilters')}
+                  </Button>
+                ) : null}
+                {canEdit && (
+                  <Button onClick={onAddItem} size="sm">
+                    <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+                    {seg.addItem}
+                  </Button>
+                )}
+              </>
+            ) : undefined
           }
         />
       )}

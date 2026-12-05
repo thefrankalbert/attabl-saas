@@ -84,7 +84,7 @@ export function ItemEditModal({ vm }: Props) {
           </div>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="item-available">
-              {itemFormAvailable ? t('itemInStock') : t('exhaustedLabel')}
+              {t('itemAvailableSwitch', { name: itemFormName || editingItem.name })}
             </Label>
             <Switch
               id="item-available"

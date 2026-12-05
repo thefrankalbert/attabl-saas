@@ -7,6 +7,10 @@ import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+// ponytail: exception Lucide assumee. Les noms d'icones sont stockes en base et la vitrine
+// (components/tenant/client/CategoryIcon.tsx) les rend avec Lucide: l'admin doit montrer la
+// meme icone que le client. Migrer vers Hugeicons demande une table de correspondance ET
+// la migration de la vitrine (hors lot Carte).
 import { FOOD_ICONS } from '@/lib/config/lucide-food-icons';
 
 interface CategoryIconPickerProps {

@@ -33,7 +33,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Delete02Icon,
-  PencilEdit01Icon,
+  PencilEdit02Icon,
   PlusSignIcon,
   Tag01Icon,
 } from '@hugeicons/core-free-icons';
@@ -49,6 +49,10 @@ import {
 import { cn } from '@/lib/utils';
 import CouponForm from '@/components/admin/CouponForm';
 import type { Coupon, CurrencyCode } from '@/types/admin.types';
+
+// Sous md: liste empilee (une carte par coupon). A partir de md: vrai tableau.
+const ROW_STACK = 'max-md:flex max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:p-4';
+const CELL_STACK = 'max-md:block max-md:p-0 max-md:whitespace-normal';
 
 const STATUS_VARIANT: Record<CouponDisplayStatus, NonNullable<BadgeProps['variant']>> = {
   active: 'success',
@@ -164,8 +168,8 @@ export default function CouponsClient({
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6">
         {coupons.length > 0 ? (
           <Card className="min-w-0 overflow-hidden">
-            <Table>
-              <TableHeader>
+            <Table className="max-md:block">
+              <TableHeader className="max-md:hidden">
                 <TableRow>
                   <TableHead className={HEAD_CLS}>{t('codeField')}</TableHead>
                   <TableHead className={HEAD_CLS}>{t('valueColumn')}</TableHead>
@@ -174,17 +178,17 @@ export default function CouponsClient({
                   <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('actionsColumn')}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="max-md:block">
                 {coupons.map((coupon) => {
                   const percent = couponUsagePercent(coupon);
                   const status = couponDisplayStatus(coupon);
                   return (
                     <TableRow
                       key={coupon.id}
-                      className="cursor-pointer border-app-border"
+                      className={cn('cursor-pointer border-app-border', ROW_STACK)}
                       onClick={() => openEdit(coupon)}
                     >
-                      <TableCell className={CELL_CLS}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
                         <div className="flex items-center gap-2">
                           <HugeiconsIcon
                             icon={Tag01Icon}
@@ -234,7 +238,7 @@ export default function CouponsClient({
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className={CELL_CLS}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline">
                             {coupon.discount_type === 'percentage' ? '%' : t('fixedLabel')}
@@ -244,7 +248,7 @@ export default function CouponsClient({
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className={CELL_CLS}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
                         {percent === null ? (
                           <span className="text-app-text-secondary">
                             {t('usageUnlimited', { count: coupon.current_uses })}
@@ -263,7 +267,10 @@ export default function CouponsClient({
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className={CELL_CLS} onClick={(e) => e.stopPropagation()}>
+                      <TableCell
+                        className={cn(CELL_CLS, CELL_STACK)}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center gap-2">
                           <Badge variant={STATUS_VARIANT[status]}>{statusLabel(status)}</Badge>
                           <Switch
@@ -278,7 +285,10 @@ export default function CouponsClient({
                           />
                         </div>
                       </TableCell>
-                      <TableCell className={CELL_CLS} onClick={(e) => e.stopPropagation()}>
+                      <TableCell
+                        className={cn(CELL_CLS, CELL_STACK)}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex justify-end gap-0.5">
                           <Button
                             variant="ghost"
@@ -287,7 +297,7 @@ export default function CouponsClient({
                             onClick={() => openEdit(coupon)}
                             title={tc('edit')}
                           >
-                            <HugeiconsIcon icon={PencilEdit01Icon} size={16} strokeWidth={1.5} />
+                            <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
                           </Button>
                           <Button
                             variant="ghost"
@@ -332,7 +342,6 @@ export default function CouponsClient({
       <CouponForm
         key={editingCoupon?.id ?? 'new'}
         tenantId={tenantId}
-        currency={currency}
         timeZone={timeZone}
         isOpen={showForm}
         onClose={() => {

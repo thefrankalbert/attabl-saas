@@ -31,6 +31,7 @@ import { logger } from '@/lib/logger';
 import { revalidateMenuCache } from '@/lib/revalidate';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import type { Category, Menu } from '@/types/admin.types';
 import { actionDeleteCategory, actionReorderCategories } from '@/app/actions/categories';
 import { ListPagination } from '@/components/admin/ListPagination';
@@ -62,6 +63,7 @@ export default function CategoriesClient({
   const pathname = usePathname();
   const dndId = useId();
   const t = useTranslations('categories');
+  const itemTerms = useItemTermParams();
   // Page consultable avec `menu.view`; creer/modifier/supprimer = `menu.edit`.
   const canEdit = usePermissions().can('menu.edit');
   const tc = useTranslations('common');
@@ -217,7 +219,7 @@ export default function CategoriesClient({
   const handleDelete = async (cat: CategoryWithCount) => {
     if (cat.items_count && cat.items_count > 0) {
       toast({
-        title: t('categoryHasDishes', { count: cat.items_count }),
+        title: t('categoryHasDishes', { count: cat.items_count, ...itemTerms }),
         variant: 'destructive',
       });
       return;
@@ -323,7 +325,7 @@ export default function CategoriesClient({
                                   strokeWidth={1.5}
                                 />
                                 <span className="font-medium">
-                                  {t('dishCount', { count: cat.items_count || 0 })}
+                                  {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
                                 </span>
                               </div>
                             </div>

@@ -30,7 +30,7 @@ export default async function MenusPage({ params }: MenusPageProps) {
   const { data: menus } = await supabase
     .from('menus')
     .select(
-      '*, venue:venues(id, name, slug), children:menus!parent_menu_id(id, name, name_en, slug, is_active, display_order)',
+      '*, venue:venues(id, name, slug), children:menus!parent_menu_id(id, name, name_en, slug, is_active, display_order), category_stats:categories(menu_items(count))',
     )
     .eq('tenant_id', tenant.id)
     .is('parent_menu_id', null)

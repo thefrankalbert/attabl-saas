@@ -129,7 +129,7 @@ export function ItemFormModal({
                   isActive
                     ? 'bg-accent/10 text-accent border-accent/30'
                     : isCompleted
-                      ? 'border-[var(--border)] text-[var(--success)] cursor-pointer'
+                      ? 'border-app-border text-status-success cursor-pointer'
                       : 'bg-app-bg text-app-text-muted border-app-border cursor-default',
                 )}
               >
@@ -139,7 +139,7 @@ export function ItemFormModal({
                   <span
                     className={cn(
                       'w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold',
-                      isActive ? 'bg-accent text-white' : 'bg-app-border text-app-text-muted',
+                      isActive ? 'bg-accent text-accent-text' : 'bg-app-border text-app-text-muted',
                     )}
                   >
                     {step}
@@ -307,7 +307,7 @@ export function ItemFormModal({
                   size={14}
                   icon={Alert02Icon}
                   strokeWidth={1.5}
-                  className="text-[var(--warning)]"
+                  className="text-status-warning"
                 />
                 {ta('title')}
               </Label>
@@ -327,7 +327,7 @@ export function ItemFormModal({
                       className={cn(
                         'px-2.5 py-1 rounded-full text-xs font-medium h-auto',
                         selected
-                          ? 'border-[var(--border)] text-[var(--warning)]'
+                          ? 'border-app-border text-status-warning'
                           : 'bg-app-bg text-app-text-secondary border-app-border hover:border-app-border-hover',
                       )}
                     >
