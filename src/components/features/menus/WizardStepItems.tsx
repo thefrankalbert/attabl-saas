@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Plus, ArrowLeft } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft02Icon, Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -153,7 +154,7 @@ export default function WizardStepItems({
         <div className="flex justify-between gap-3 pt-4 border-t border-app-border">
           <div className="flex gap-2">
             <Button type="button" variant="ghost" onClick={onBack} className="gap-1.5">
-              <ArrowLeft className="w-4 h-4" />
+              <HugeiconsIcon size={16} icon={ArrowLeft02Icon} strokeWidth={1.5} />
               {t('wizardBackToCategories')}
             </Button>
             <Button type="button" variant="ghost" onClick={onFinish}>
@@ -161,7 +162,16 @@ export default function WizardStepItems({
             </Button>
           </div>
           <Button type="submit" disabled={saving} variant="default" className="gap-1.5">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            {saving ? (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            ) : (
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+            )}
             {t('wizardAddItem')}
           </Button>
         </div>

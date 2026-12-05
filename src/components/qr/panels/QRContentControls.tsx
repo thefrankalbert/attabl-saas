@@ -3,7 +3,8 @@
 import { useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Upload } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Upload01Icon } from '@hugeicons/core-free-icons';
 import { fileToResizedDataUrl } from '@/lib/qr/resize-image';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -104,7 +105,7 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
               className="gap-2"
               onClick={() => fileRef.current?.click()}
             >
-              <Upload className="w-4 h-4" />
+              <HugeiconsIcon size={16} icon={Upload01Icon} strokeWidth={1.5} />
               {t('uploadLogo')}
             </Button>
             {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}

@@ -3,7 +3,8 @@
 import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Table2, Download } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon, Table02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import { actionResolveDesignsForTables } from '@/app/actions/qr-design';
@@ -115,7 +116,12 @@ export function BatchQRPreview({
                 key={table.id}
                 className="flex items-center gap-2 p-2 bg-app-bg rounded-xl text-xs"
               >
-                <Table2 className="w-3 h-3 text-app-text-muted shrink-0" />
+                <HugeiconsIcon
+                  size={12}
+                  icon={Table02Icon}
+                  strokeWidth={1.5}
+                  className="text-app-text-muted shrink-0"
+                />
                 <span className="text-app-text-secondary font-medium break-words">
                   {table.display_name}
                 </span>
@@ -133,7 +139,7 @@ export function BatchQRPreview({
         size="lg"
         className="w-full gap-2"
       >
-        <Download className="w-4 h-4" />
+        <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
         {generating
           ? progress
             ? t('batchProgress', { done: progress.done, total: progress.total })

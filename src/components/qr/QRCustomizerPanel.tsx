@@ -1,7 +1,8 @@
 'use client';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Layout01Icon, PaletteIcon, TextFontIcon } from '@hugeicons/core-free-icons';
 
 import { useTranslations } from 'next-intl';
-import { Layout, Palette, Type } from 'lucide-react';
 import { QRTemplatePicker } from '@/components/qr/panels/QRTemplatePicker';
 import { QRStyleControls } from '@/components/qr/panels/QRStyleControls';
 import { QRContentControls } from '@/components/qr/panels/QRContentControls';
@@ -43,17 +44,44 @@ export function QRCustomizerPanel({ config, updateField, setTemplate }: QRCustom
   return (
     <div className="space-y-4">
       <Section
-        icon={<Layout className="h-4 w-4 text-app-text-muted" />}
+        icon={
+          <HugeiconsIcon
+            icon={Layout01Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
+        }
         title={t('templateSection')}
       >
         <QRTemplatePicker config={config} setTemplate={setTemplate} />
       </Section>
 
-      <Section icon={<Palette className="h-4 w-4 text-app-text-muted" />} title={t('styleSection')}>
+      <Section
+        icon={
+          <HugeiconsIcon
+            icon={PaletteIcon}
+            size={16}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
+        }
+        title={t('styleSection')}
+      >
         <QRStyleControls config={config} updateField={updateField} />
       </Section>
 
-      <Section icon={<Type className="h-4 w-4 text-app-text-muted" />} title={t('cardSection')}>
+      <Section
+        icon={
+          <HugeiconsIcon
+            icon={TextFontIcon}
+            size={16}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
+        }
+        title={t('cardSection')}
+      >
         <QRContentControls config={config} updateField={updateField} />
       </Section>
     </div>

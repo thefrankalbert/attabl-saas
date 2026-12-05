@@ -27,14 +27,19 @@ export default async function MenusPage({ params }: MenusPageProps) {
 
   const supabase = await createClient();
 
-  const { data: menus } = await supabase
+  const { data: menus, error: menusError } = await supabase
     .from('menus')
     .select(
-      '*, venue:venues(id, name, slug), children:menus!parent_menu_id(id, name, name_en, slug, is_active, display_order)',
+      '*, venue:venues(id, name, slug), children:menus!parent_menu_id(id, name, name_en, slug, is_active, display_order), category_stats:categories(menu_items(count))',
     )
     .eq('tenant_id', tenant.id)
     .is('parent_menu_id', null)
+    // Plats supprimes (suppression logique) exclus du compteur, comme dans le detail.
+    .is('categories.menu_items.deleted_at', null)
     .order('display_order', { ascending: true });
+
+  // Une requete en echec ne doit pas s'afficher comme "aucune carte".
+  if (menusError) throw menusError;
 
   const { data: venues } = await supabase
     .from('venues')

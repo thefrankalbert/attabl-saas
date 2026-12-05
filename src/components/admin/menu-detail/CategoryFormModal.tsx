@@ -1,6 +1,7 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,6 +50,7 @@ export function CategoryFormModal({ vm }: Props) {
           <Input
             id="cat-order"
             type="number"
+            className="w-28"
             value={catOrder}
             onChange={(e) => setCatOrder(e.target.value === '' ? '' : Number(e.target.value))}
             min={0}
@@ -59,7 +61,14 @@ export function CategoryFormModal({ vm }: Props) {
             {t('cancel')}
           </Button>
           <Button type="submit" disabled={savingCategory}>
-            {savingCategory && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            {savingCategory && (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            )}
             {editingCategory ? t('update') : t('create')}
           </Button>
         </div>

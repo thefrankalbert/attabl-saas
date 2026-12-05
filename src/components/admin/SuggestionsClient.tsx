@@ -67,19 +67,19 @@ export default function SuggestionsClient({
       value: 'pairing',
       label: t('pairing'),
       emoji: '\uD83C\uDF77',
-      color: 'border border-[var(--border)] text-[var(--muted-foreground)]',
+      color: 'border border-app-border text-app-text-muted',
     },
     {
       value: 'upsell',
       label: t('upsell'),
       emoji: '\uD83D\uDCA1',
-      color: 'border border-[var(--border)] text-[var(--warning)]',
+      color: 'border border-app-border text-status-warning',
     },
     {
       value: 'alternative',
       label: t('alternativeItem'),
       emoji: '\uD83D\uDD04',
-      color: 'border border-[var(--border)] text-[var(--muted-foreground)]',
+      color: 'border border-app-border text-app-text-muted',
     },
   ];
 
