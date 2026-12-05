@@ -21,6 +21,7 @@ export function useMenus(tenantId: string, initialData?: Menu[]) {
         )
         .eq('tenant_id', tenantId)
         .is('parent_menu_id', null)
+        .is('categories.menu_items.deleted_at', null)
         .order('display_order', { ascending: true });
 
       if (error) throw error;

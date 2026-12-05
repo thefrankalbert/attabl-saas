@@ -4325,7 +4325,7 @@
     "create": "Create",
     "categoryUpdated": "Category updated",
     "categoryCreated": "Category created",
-    "categoryHasDishes": "This category contains {count, plural, one {# {item}} other {# {items}}}. Remove {count, plural, one {it} other {them}} first.",
+    "categoryHasDishes": "This category contains {count, plural, one {# {item}} other {# {items}}}. Remove its contents first.",
     "deleteCategoryConfirm": "Delete category {name}?",
     "categoryDeleted": "Category deleted",
     "loadingError": "Error loading",
