@@ -6,6 +6,15 @@ import { createClient } from '@/lib/supabase/client';
 import { fetchServiceDayOffsetMs, getServiceDayStart } from '@/lib/service-day';
 import { logger } from '@/lib/logger';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
+import {
+  parseTopItems,
+  toCategoryBreakdown,
+  type CategoryBreakdown,
+  type TopItem,
+} from '@/lib/reports/report-rows';
+
+// Le test de ce hook importe `parseTopItems` d'ici: l'extraction ne casse pas l'import.
+export { parseTopItems };
 
 type Period = 'today' | '7d' | '30d' | '90d' | 'thisMonth' | 'lastMonth' | 'thisYear';
 
@@ -13,20 +22,6 @@ interface DailyStats {
   date: string;
   revenue: number;
   orders: number;
-}
-
-interface TopItem {
-  id: string;
-  name: string;
-  quantity: number;
-  /** `null` sans `reports.money` : la base ne rend aucun montant (lot 2, decision 6). */
-  revenue: number | null;
-}
-
-interface CategoryBreakdown {
-  category: string;
-  revenue: number;
-  percentage: number;
 }
 
 interface ServerStats {
@@ -179,22 +174,6 @@ export function parseServerPerformance(data: unknown): ServerStats[] {
 
 const EMPTY_SUMMARY: ReportSummaryShape = { revenue: 0, orders: 0, avgBasket: 0, tips: 0 };
 
-/** get_top_items : `revenue` est NULL pour qui n'a pas `reports.money`. */
-export function parseTopItems(data: unknown): TopItem[] {
-  const rawTop = (Array.isArray(data) ? data : []) as {
-    item_id: string;
-    item_name: string;
-    quantity_sold: number;
-    revenue: number | null;
-  }[];
-  return rawTop.map((t) => ({
-    id: t.item_id,
-    name: t.item_name,
-    quantity: Number(t.quantity_sold) || 0,
-    revenue: t.revenue === null || t.revenue === undefined ? null : Number(t.revenue) || 0,
-  }));
-}
-
 /**
  * Fetch report data using Supabase RPCs.
  * Matches the queries in ReportsClient loadData().
@@ -322,19 +301,8 @@ export function useReportData(
 
       // Category breakdown (RPC returns: category, revenue - ordered by revenue).
       // Percentages are cheap client-side math over a handful of rows.
-      let categories: CategoryBreakdown[] = [];
-      if (!categoryRes.error && categoryRes.data) {
-        const rows = categoryRes.data as { category: string; revenue: number }[];
-        const totalCatRevenue = rows.reduce((sum, r) => sum + (Number(r.revenue) || 0), 0);
-        categories = rows.map((r) => {
-          const revenue = Number(r.revenue) || 0;
-          return {
-            category: r.category,
-            revenue,
-            percentage: totalCatRevenue > 0 ? Math.round((revenue / totalCatRevenue) * 100) : 0,
-          };
-        });
-      }
+      const categories: CategoryBreakdown[] =
+        !categoryRes.error && categoryRes.data ? toCategoryBreakdown(categoryRes.data) : [];
 
       // Server performance: rows ordered by orders desc (see parseServerPerformance).
       const serverStats = serverRes.error ? [] : parseServerPerformance(serverRes.data);

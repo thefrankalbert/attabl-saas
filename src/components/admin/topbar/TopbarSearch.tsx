@@ -1,9 +1,12 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 
 /**
  * Topbar search button.
@@ -14,6 +17,13 @@ import { Button } from '@/components/ui/button';
  */
 export function TopbarSearch({ className }: { className?: string }) {
   const tc = useTranslations('commandPalette');
+  // Touche du raccourci: decidee apres le montage (le serveur ne connait pas la
+  // plateforme). Tant que c'est null, rien n'est affiche: pas de Cmd qui clignote
+  // sur Windows.
+  const [isApple, setIsApple] = useState<boolean | null>(null);
+  useEffect(() => {
+    setIsApple(/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent));
+  }, []);
 
   const openPalette = () => {
     const event = new KeyboardEvent('keydown', {
@@ -38,13 +48,21 @@ export function TopbarSearch({ className }: { className?: string }) {
         className,
       )}
     >
-      <Search className="size-[15px] shrink-0" />
+      <HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={1.5} className="shrink-0" />
       <span className="flex-1 truncate text-left" data-troncature-voulue="">
         {tc('placeholder')}
       </span>
-      <span className="rounded-[5px] border border-[var(--border)] px-[5px] py-px font-mono text-[11px] text-[var(--muted-foreground)]">
-        ⌘K
-      </span>
+      {isApple !== null && (
+        <>
+          <KbdGroup aria-hidden>
+            <Kbd>{isApple ? '⌘' : 'Ctrl'}</Kbd>
+            <Kbd>K</Kbd>
+          </KbdGroup>
+          <span className="sr-only">
+            {tc('shortcutLabel', { key: isApple ? 'Cmd K' : 'Ctrl K' })}
+          </span>
+        </>
+      )}
     </Button>
   );
 }

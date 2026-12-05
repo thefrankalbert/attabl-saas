@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, ArrowRight } from 'lucide-react';
+import {
+  ArrowRight01Icon,
+  PlusSignIcon,
+  SlidersHorizontalIcon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   CommandDialog,
   CommandInput,
@@ -14,16 +20,24 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useNavLabels } from '@/hooks/useNavLabels';
 import { NAV_GROUPS } from '@/lib/layout/navigation-config';
+import { shellSectionOfPath } from '@/components/admin/shell/shell-nav';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { MENU_WITH_PRICE } from '@/lib/admin-roles';
 
-export function CommandPalette() {
+interface CommandPaletteProps {
+  /** Type d'etablissement: les libelles suivent le vocabulaire du metier, comme la barre laterale. */
+  establishmentType?: string;
+}
+
+export function CommandPalette({ establishmentType }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const params = useParams();
   const t = useTranslations('sidebar');
   const tc = useTranslations('commandPalette');
+  const { itemLabel, sectionLabel } = useNavLabels(establishmentType);
   const { levels: permissions, can } = usePermissions();
 
   const site = params?.site as string | undefined;
@@ -51,16 +65,16 @@ export function CommandPalette() {
 
   // Build flat list of navigation items from NAV_GROUPS
   const navItems = useMemo(() => {
-    const items: { label: string; path: string; icon: typeof Search; group: string }[] = [];
+    const items: { label: string; path: string; icon: IconSvgElement; group: string }[] = [];
 
     for (const group of NAV_GROUPS) {
       if (group.directPath !== undefined && isVisible(group.directPath)) {
         // Direct link group (Dashboard, Orders, POS, Kitchen, Service)
         items.push({
-          label: t(group.titleKey),
+          label: itemLabel(group.titleKey),
           path: `${basePath}${group.directPath}`,
           icon: group.icon,
-          group: tc('navigation'),
+          group: sectionLabel(shellSectionOfPath(group.directPath)),
         });
       }
 
@@ -68,10 +82,10 @@ export function CommandPalette() {
       for (const item of group.items) {
         if (!isVisible(item.path)) continue;
         items.push({
-          label: t(item.labelKey),
+          label: itemLabel(item.labelKey),
           path: `${basePath}${item.path}`,
           icon: item.icon,
-          group: t(group.titleKey),
+          group: sectionLabel(shellSectionOfPath(item.path)),
         });
       }
     }
@@ -79,41 +93,45 @@ export function CommandPalette() {
     // Always add Settings and Users if permitted
     if (isVisible('/settings')) {
       items.push({
-        label: tc('settings'),
+        label: t('navSettingsShort'),
         path: `${basePath}/settings`,
-        icon: NAV_GROUPS[0].icon, // fallback icon
-        group: tc('navigation'),
+        icon: SlidersHorizontalIcon,
+        group: sectionLabel('gestion'),
       });
     }
     if (isVisible('/users')) {
       items.push({
         label: tc('users'),
         path: `${basePath}/users`,
-        icon: NAV_GROUPS[0].icon,
-        group: tc('navigation'),
+        icon: UserGroupIcon,
+        group: sectionLabel('gestion'),
       });
     }
 
     return items;
-  }, [basePath, isVisible, t, tc]);
+  }, [basePath, isVisible, t, tc, itemLabel, sectionLabel]);
 
   // Quick actions
   const quickActions = useMemo(() => {
-    const actions: { label: string; path: string; icon: typeof Plus }[] = [];
+    const actions: { label: string; path: string; icon: IconSvgElement }[] = [];
 
     // Each quick action needs the permission its server action enforces, not
     // just the right to open the page.
     if (can('orders.take')) {
-      actions.push({ label: tc('newOrder'), path: `${basePath}/pos`, icon: Plus });
+      actions.push({ label: tc('newOrder'), path: `${basePath}/pos`, icon: PlusSignIcon });
     }
     if (can(MENU_WITH_PRICE)) {
-      actions.push({ label: tc('addDish'), path: `${basePath}/items?action=add`, icon: Plus });
+      actions.push({
+        label: tc('addDish'),
+        path: `${basePath}/items?action=add`,
+        icon: PlusSignIcon,
+      });
     }
     if (can('team.manage')) {
       actions.push({
         label: tc('inviteUser'),
         path: `${basePath}/users?action=invite`,
-        icon: Plus,
+        icon: PlusSignIcon,
       });
     }
 
@@ -138,9 +156,19 @@ export function CommandPalette() {
           <CommandGroup heading={tc('quickActions')}>
             {quickActions.map((action) => (
               <CommandItem key={action.path} onSelect={() => runCommand(action.path)}>
-                <action.icon className="mr-2 h-4 w-4 text-app-text-secondary" />
+                <HugeiconsIcon
+                  icon={action.icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-2 text-app-text-secondary"
+                />
                 <span>{action.label}</span>
-                <ArrowRight className="ml-auto h-3 w-3 text-app-text-muted" />
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={12}
+                  strokeWidth={1.5}
+                  className="ml-auto text-app-text-muted"
+                />
               </CommandItem>
             ))}
           </CommandGroup>
@@ -159,7 +187,12 @@ export function CommandPalette() {
           <CommandGroup key={group} heading={group}>
             {items.map((item) => (
               <CommandItem key={item.path} onSelect={() => runCommand(item.path)}>
-                <item.icon className="mr-2 h-4 w-4 text-app-text-secondary" />
+                <HugeiconsIcon
+                  icon={item.icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-2 text-app-text-secondary"
+                />
                 <span>{item.label}</span>
               </CommandItem>
             ))}

@@ -246,9 +246,12 @@ export function canAccessFeature(
 /**
  * Calculate days remaining in trial
  */
-export function getTrialDaysRemaining(trialEndsAt?: string | null): number {
+export function getTrialDaysRemaining(
+  trialEndsAt?: string | null,
+  nowMs: number = Date.now(),
+): number {
   if (!trialEndsAt) return 0;
-  const diff = new Date(trialEndsAt).getTime() - Date.now();
+  const diff = new Date(trialEndsAt).getTime() - nowMs;
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 

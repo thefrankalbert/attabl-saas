@@ -1,37 +1,40 @@
 import {
-  LayoutDashboard,
-  ShoppingBag,
-  ClipboardList,
-  UtensilsCrossed,
-  BookOpen,
-  Package,
-  BookOpenCheck,
-  Truck,
-  Megaphone,
-  Tag,
-  Lightbulb,
-  Printer,
-  Image as ImageIcon,
-  Laptop,
-  ChefHat,
-  UserCheck,
-  BarChart3,
-  MapPin,
-  ChartNoAxesCombined,
-  History,
-  TrendingDown,
-  Receipt,
-  ScrollText,
-  Wallet,
-  Landmark,
-} from 'lucide-react';
+  Analytics01Icon,
+  Book02Icon,
+  CashierIcon,
+  ChartDecreaseIcon,
+  ChartLineData01Icon,
+  CheckListIcon,
+  ChefHatIcon,
+  CookBookIcon,
+  Coupon01Icon,
+  DeliveryTruck01Icon,
+  GridViewIcon,
+  Home01Icon,
+  Idea01Icon,
+  Image01Icon,
+  Invoice01Icon,
+  InvoiceIcon,
+  Location01Icon,
+  Megaphone01Icon,
+  MenuRestaurantIcon,
+  MoneySafeIcon,
+  PrinterIcon,
+  Restaurant01Icon,
+  ScrollTextIcon,
+  ServingFoodIcon,
+  TimelineListIcon,
+  Wallet01Icon,
+  WarehouseIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
 
 // --- Types ----------------------------------------------
 
 type NavItemConfig = {
   /** Relative path appended to basePath (e.g. '/menus') */
   path: string;
-  icon: typeof LayoutDashboard;
+  icon: IconSvgElement;
   /** i18n key in 'sidebar' namespace */
   labelKey: string;
   highlight?: boolean;
@@ -45,7 +48,7 @@ export type NavGroupConfig = {
   id: string;
   /** i18n key in 'sidebar' namespace */
   titleKey: string;
-  icon: typeof LayoutDashboard;
+  icon: IconSvgElement;
   items: NavItemConfig[];
   /** If set, group is a direct link (no sub-items) */
   directPath?: string;
@@ -62,7 +65,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'dashboard',
     titleKey: 'navDashboard',
-    icon: LayoutDashboard,
+    icon: Home01Icon,
     directPath: '',
     items: [],
     sectionKey: 'operations',
@@ -70,7 +73,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'orders',
     titleKey: 'navOrders',
-    icon: ShoppingBag,
+    icon: Invoice01Icon,
     directPath: '/orders',
     items: [],
     sectionKey: 'operations',
@@ -78,42 +81,42 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'organization',
     titleKey: 'groupOrganization',
-    icon: ClipboardList,
+    icon: MenuRestaurantIcon,
     sectionKey: 'catalog',
     items: [
       {
         path: '/menus',
-        icon: ClipboardList,
+        icon: Book02Icon,
         labelKey: 'navMenus',
       },
       {
         path: '/categories',
-        icon: UtensilsCrossed,
+        icon: GridViewIcon,
         labelKey: 'navCategories',
       },
       {
         path: '/items',
-        icon: BookOpen,
+        icon: Restaurant01Icon,
         labelKey: 'navDishes',
       },
       {
         path: '/inventory',
-        icon: Package,
+        icon: WarehouseIcon,
         labelKey: 'navInventory',
       },
       {
         path: '/inventory/counts',
-        icon: ClipboardList,
+        icon: CheckListIcon,
         labelKey: 'navInventoryCounts',
       },
       {
         path: '/recipes',
-        icon: BookOpenCheck,
+        icon: CookBookIcon,
         labelKey: 'navRecipes',
       },
       {
         path: '/suppliers',
-        icon: Truck,
+        icon: DeliveryTruck01Icon,
         labelKey: 'navSuppliers',
       },
     ],
@@ -121,32 +124,32 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'marketing',
     titleKey: 'groupMarketing',
-    icon: Megaphone,
+    icon: Megaphone01Icon,
     sectionKey: 'marketing',
     items: [
       {
         path: '/announcements',
-        icon: Megaphone,
+        icon: Megaphone01Icon,
         labelKey: 'navAnnouncements',
       },
       {
         path: '/coupons',
-        icon: Tag,
+        icon: Coupon01Icon,
         labelKey: 'navCoupons',
       },
       {
         path: '/suggestions',
-        icon: Lightbulb,
+        icon: Idea01Icon,
         labelKey: 'navSuggestions',
       },
       {
         path: '/ads',
-        icon: ImageIcon,
+        icon: Image01Icon,
         labelKey: 'navAds',
       },
       {
         path: '/supports',
-        icon: Printer,
+        icon: PrinterIcon,
         labelKey: 'navSupports',
       },
     ],
@@ -154,7 +157,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'pos',
     titleKey: 'navPos',
-    icon: Laptop,
+    icon: CashierIcon,
     directPath: '/pos',
     highlight: true,
     items: [],
@@ -163,7 +166,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'kitchen',
     titleKey: 'navKitchen',
-    icon: ChefHat,
+    icon: ChefHatIcon,
     directPath: '/kitchen',
     highlight: true,
     items: [],
@@ -172,7 +175,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'service',
     titleKey: 'navService',
-    icon: UserCheck,
+    icon: ServingFoodIcon,
     directPath: '/service',
     items: [],
     sectionKey: 'operations',
@@ -180,51 +183,51 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     id: 'analyse',
     titleKey: 'groupAnalyse',
-    icon: BarChart3,
+    icon: Analytics01Icon,
     items: [
       {
         path: '/reports',
-        icon: BarChart3,
+        icon: Analytics01Icon,
         labelKey: 'navReports',
       },
       {
         path: '/reports/venues',
-        icon: MapPin,
+        icon: Location01Icon,
         labelKey: 'navVenueReports',
       },
       {
         path: '/reports/advanced',
-        icon: ChartNoAxesCombined,
+        icon: ChartLineData01Icon,
         labelKey: 'navAdvancedReports',
       },
       {
         path: '/stock-history',
-        icon: History,
+        icon: TimelineListIcon,
         labelKey: 'navStockHistory',
       },
       {
         path: '/stock-losses',
-        icon: TrendingDown,
+        icon: ChartDecreaseIcon,
         labelKey: 'navStockLosses',
       },
       {
         path: '/invoices',
-        icon: Receipt,
+        icon: InvoiceIcon,
         labelKey: 'navInvoices',
       },
       {
         path: '/audit-logs',
-        icon: ScrollText,
+        icon: ScrollTextIcon,
         labelKey: 'navAuditLogs',
       },
       {
         path: '/my-sales',
-        icon: Wallet,
+        icon: Wallet01Icon,
         labelKey: 'navMySales',
       },
       {
         path: '/cash-register',
-        icon: Landmark,
+        icon: MoneySafeIcon,
         labelKey: 'navCashRegister',
       },
     ],

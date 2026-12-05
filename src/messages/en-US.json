@@ -30,7 +30,6 @@
       "rotate": "Rotate",
       "play": "Play",
       "print": "Print",
-      "toggleSidebar": "Toggle sidebar",
       "toggleTheme": "Toggle theme",
       "search": "Search",
       "openMenu": "Open menu",
@@ -2155,7 +2154,9 @@
       "sale": {
         "title": "Make a first test sale",
         "hint": "Open the till, take payment for a dish. Done as soon as an order is paid."
-      }
+      },
+      "progress": "{done} of {total}, {percent}%",
+      "progressLabel": "{done, plural, one {# step done} other {# steps done}} of {total}"
     },
     "platform": {
       "reminders": {
@@ -2436,7 +2437,7 @@
     "popularCategories": "Popular categories",
     "topItemsTitle": "Top items",
     "quickAccessTitle": "Quick access",
-    "activeTables": "Active tables",
+    "activeTables": "Occupied tables",
     "avgBasket": "Avg. basket",
     "pendingCount": "{count} pending",
     "viewOrders": "View orders",
@@ -2474,9 +2475,7 @@
     "kpiAvgUp": "Average ticket up",
     "kpiAvgDown": "Average ticket down",
     "kpiTablesActive": "Service in progress",
-    "kpiTablesFoot": "{used} of {total} in use",
-    "chartRevenueTitle": "Total revenue",
-    "chartRevenueDesc": "Revenue by sales channel",
+    "kpiTablesFoot": "{used} of {total, plural, one {# table} other {# tables}} in use",
     "chartRevenueEmpty": "No sales in this period.",
     "channelSurplace": "Dine-in",
     "channelEmporter": "Takeaway",
@@ -2497,7 +2496,7 @@
     "pageOf": "Page {page} of {total}",
     "ordersTableEmpty": "No orders yet",
     "ordersTableEmptyHint": "Your customers' orders show up here, in real time.",
-    "agoMin": "{n} min ago",
+    "agoMin": "{n, plural, =0 {just now} other {# min ago}}",
     "agoHour": "{n} h ago",
     "colPayment": "Payment",
     "payPaid": "Paid",
@@ -2550,7 +2549,6 @@
     "range7dShort": "7 days",
     "total7d": "Total 7d",
     "total30d": "Total 30d",
-    "total90d": "Total 90d",
     "topDishesTitle": "Top selling dishes",
     "topDishesSearch": "Search a dish...",
     "topDishesEmpty": "No dishes in this period",
@@ -2761,7 +2759,26 @@
     "dashKitchenHint": "Orders to prepare come in on the kitchen screen.",
     "dashKitchenCta": "Open the kitchen screen",
     "dashFloorHint": "Your orders and your tables' orders are in Orders.",
-    "dashFloorCta": "See my orders"
+    "dashFloorCta": "See my orders",
+    "chartSalesTitle": "Revenue",
+    "chartPartialWeek": "partial week",
+    "categoryTitle": "Sales by category",
+    "insightsEmpty": "No sales in this period",
+    "colRevenue": "Revenue",
+    "insightsLocked": "Available on the Pro plan",
+    "insightsLockedCta": "See plans",
+    "insightsError": "Data unavailable right now",
+    "kpiMasked": "Amount restricted to managers",
+    "orderClockPending": "Waiting for {duration}",
+    "orderClockPlaced": "Ordered {duration} ago",
+    "orderClockReady": "Ready for {duration}",
+    "durationMin": "{n, plural, =0 {less than a minute} other {# min}}",
+    "durationHour": "{h} h",
+    "durationHourMin": "{h} h {m} min",
+    "kpiTablesOutOf": "of {total}",
+    "chartWeekOf": "Week of {date}",
+    "topItemsTitleBar": "Most ordered",
+    "colItemBar": "Item"
   },
   "dishes": {
     "addItem": "ADD A DISH",
@@ -3270,7 +3287,8 @@
     "addDish": "Add a dish",
     "inviteUser": "Invite a user",
     "settings": "Settings",
-    "users": "Users"
+    "users": "Users",
+    "shortcutLabel": "Shortcut: {key}"
   },
   "adminSupport": {
     "heading": "How can we help?",
@@ -3487,13 +3505,12 @@
     "switchSpace": "Switch workspace",
     "addRestaurant": "Add a restaurant",
     "newOrder": "New order",
-    "secCatalogue": "Catalog",
     "secGestion": "Management",
     "accountMenu": "Account",
     "planLabel": "{plan} plan",
     "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
-    "planCardUpsellPro": "Unlock the POS, kitchen display and inventory.",
+    "planCardUpsellPro": "Unlock the POS, the preparation display and inventory.",
     "planTrial": "Trial",
     "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
     "planCardTrialCta": "Choose my plan",
@@ -3538,7 +3555,19 @@
     "logoutStay": "Stay signed in",
     "logoutForce": "Sign out anyway",
     "navMySales": "My sales",
-    "navCashRegister": "Cash register"
+    "sectionService": "Service",
+    "navOrdersAll": "All orders",
+    "navHouseAccounts": "House accounts",
+    "navStockFolderNoRecipes": "Stock",
+    "navSettingsShort": "Settings",
+    "darkMode": "Dark mode",
+    "mobileMenuTitle": "Menu",
+    "mobileMenuDesc": "Venue navigation",
+    "newOrderShortcut": "Shortcut: G then P",
+    "navServiceHall": "Floor and service",
+    "planCardTrialDays": "Your trial ends in {count, plural, one {# day} other {# days}}.",
+    "planCardUpgradeCta": "Upgrade to Pro",
+    "navCashRegister": "Cash drawer"
   },
   "kitchen": {
     "title": "Kitchen (KDS)",
@@ -5759,7 +5788,8 @@
     "repeatLastItem": "Repeat last item",
     "openPayment": "Open payment",
     "toggleFilters": "Toggle filters / Focus search",
-    "modifierNote": "Use {modifier} as the modifier key on your system"
+    "modifierNote": "Use {modifier} as the modifier key on your system",
+    "toggleSidebar": "Show or hide the menu"
   },
   "qrScanner": {
     "title": "QR Scanner",
@@ -5982,7 +6012,12 @@
       "sentToProduction": "Sent to kitchen!",
       "printProductionTicket": "Kitchen Ticket",
       "productionTicketPrinted": "Kitchen ticket printing started",
-      "productionZone": "Kitchen"
+      "productionZone": "Kitchen",
+      "catalogFolder": "Menus and dishes",
+      "catalogShort": "Menus",
+      "stockFolder": "Stock and recipes",
+      "topItemsTitle": "Most ordered dishes",
+      "sectionCatalog": "Menu"
     },
     "hospitality": {
       "item": "Dish",
@@ -6011,7 +6046,12 @@
       "sentToProduction": "Sent to kitchen!",
       "printProductionTicket": "Kitchen Ticket",
       "productionTicketPrinted": "Kitchen ticket printing started",
-      "productionZone": "Kitchen"
+      "productionZone": "Kitchen",
+      "catalogFolder": "Menus and dishes",
+      "catalogShort": "Menus",
+      "stockFolder": "Stock and recipes",
+      "topItemsTitle": "Most ordered dishes",
+      "sectionCatalog": "Menu"
     },
     "retail": {
       "item": "Product",
@@ -6040,7 +6080,12 @@
       "sentToProduction": "Sent to preparation!",
       "printProductionTicket": "Prep Ticket",
       "productionTicketPrinted": "Prep ticket printing started",
-      "productionZone": "Preparation"
+      "productionZone": "Preparation",
+      "catalogFolder": "Products and collections",
+      "catalogShort": "Collections",
+      "stockFolder": "Stock and compositions",
+      "topItemsTitle": "Best-selling items",
+      "sectionCatalog": "Catalog"
     },
     "services": {
       "item": "Service",
@@ -6069,7 +6114,12 @@
       "sentToProduction": "Sent to workshop!",
       "printProductionTicket": "Service Ticket",
       "productionTicketPrinted": "Service ticket printing started",
-      "productionZone": "Workshop"
+      "productionZone": "Workshop",
+      "catalogFolder": "Services and offers",
+      "catalogShort": "Offers",
+      "stockFolder": "Stock and sheets",
+      "topItemsTitle": "Most requested services",
+      "sectionCatalog": "Catalog"
     }
   },
   "updateBanner": {
@@ -6250,7 +6300,7 @@
     "refusal_code_absent": "This manager has no code yet."
   },
   "cashRegister": {
-    "title": "Cash register",
+    "title": "Cash drawer",
     "loading": "Loading...",
     "loadError": "The cash register cannot be shown. Reload the page.",
     "myCashTitle": "My cash drawer",

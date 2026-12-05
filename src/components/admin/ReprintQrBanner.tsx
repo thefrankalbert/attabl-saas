@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { QrCode, X } from 'lucide-react';
+import { Cancel01Icon, QrCode01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -51,7 +52,12 @@ export default function ReprintQrBanner({ tenantSlug }: ReprintQrBannerProps) {
       className="mx-3 mt-4 flex flex-col gap-3 rounded-xl border border-status-warning bg-status-warning-bg p-4 sm:mx-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <QrCode className="mt-0.5 h-5 w-5 shrink-0 text-status-warning" />
+        <HugeiconsIcon
+          icon={QrCode01Icon}
+          size={20}
+          strokeWidth={1.5}
+          className="mt-0.5 shrink-0 text-status-warning"
+        />
         <div className="min-w-0">
           <p className="text-sm font-semibold text-app-text">{t('reprintQrTitle')}</p>
           <p className="text-xs text-app-text-secondary">{t('reprintQrBody')}</p>
@@ -69,7 +75,7 @@ export default function ReprintQrBanner({ tenantSlug }: ReprintQrBannerProps) {
           aria-label={t('reprintQrClose')}
           onClick={markSeen}
         >
-          <X className="h-4 w-4" />
+          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
         </Button>
       </div>
     </div>

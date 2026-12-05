@@ -48,7 +48,7 @@ export function ShortcutsProvider({ basePath, children }: ShortcutsProviderProps
         label: t('goToDashboard'),
         section: 'navigation',
         keys: ['g', 'd'],
-        action: () => router.push(`${basePath}/dashboard`),
+        action: () => router.push(basePath),
       },
       {
         id: 'nav-orders',

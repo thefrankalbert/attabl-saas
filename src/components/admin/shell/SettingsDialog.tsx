@@ -4,15 +4,16 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  CircleUser,
-  Store,
-  Printer,
-  Percent,
-  Users,
-  ExternalLink,
-  Settings,
-  X,
-} from 'lucide-react';
+  Cancel01Icon,
+  LinkSquare02Icon,
+  PercentIcon,
+  PrinterIcon,
+  Settings02Icon,
+  Store01Icon,
+  UserCircleIcon,
+  UserMultiple02Icon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,24 +74,24 @@ export function SettingsDialog({
   const { levels: permissions, isOwner } = usePermissions();
   const canOpen = (subPath: string) => canOpenAdminSubPath(subPath, permissions);
 
-  const tabs: { key: SettingsTab; label: string; icon: typeof CircleUser }[] = [
-    { key: 'compte', label: t('setAccount'), icon: CircleUser },
-    { key: 'etablissement', label: t('setEstablishment'), icon: Store },
+  const tabs: { key: SettingsTab; label: string; icon: IconSvgElement }[] = [
+    { key: 'compte', label: t('setAccount'), icon: UserCircleIcon },
+    { key: 'etablissement', label: t('setEstablishment'), icon: Store01Icon },
     ...(canOpen('/settings')
       ? [
-          { key: 'imprimantes' as const, label: t('setPrinters'), icon: Printer },
-          { key: 'tva' as const, label: t('setTax'), icon: Percent },
+          { key: 'imprimantes' as const, label: t('setPrinters'), icon: PrinterIcon },
+          { key: 'tva' as const, label: t('setTax'), icon: PercentIcon },
         ]
       : []),
     ...(canOpen('/users')
-      ? [{ key: 'personnel' as const, label: t('setStaff'), icon: Users }]
+      ? [{ key: 'personnel' as const, label: t('setStaff'), icon: UserMultiple02Icon }]
       : []),
   ];
 
   const linkBtn = (href: string, label: string) => (
     <Button asChild variant="outline" size="sm" className="gap-1.5">
       <Link href={href} onClick={() => onOpenChange(false)}>
-        <ExternalLink className="size-3.5" />
+        <HugeiconsIcon icon={LinkSquare02Icon} size={14} strokeWidth={1.5} />
         {label}
       </Link>
     </Button>
@@ -105,7 +106,12 @@ export function SettingsDialog({
         )}
       >
         <DialogHeader className="flex-row items-center gap-2 space-y-0 border-b border-[var(--border)] px-5 py-4">
-          <Settings className="size-4 text-[var(--foreground)]" />
+          <HugeiconsIcon
+            icon={Settings02Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="text-[var(--foreground)]"
+          />
           <DialogTitle className="text-[15px] font-semibold">{t('settingsHub')}</DialogTitle>
           <DialogDescription className="sr-only">{t('setAccountSub')}</DialogDescription>
           <Button
@@ -116,7 +122,7 @@ export function SettingsDialog({
             aria-label={tc('aria.close')}
             className="ml-auto size-[30px] rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
           >
-            <X className="size-4" />
+            <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
           </Button>
         </DialogHeader>
 
@@ -136,7 +142,7 @@ export function SettingsDialog({
                     : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]',
                 )}
               >
-                <Icon className="size-[15px] shrink-0" />
+                <HugeiconsIcon icon={Icon} size={15} strokeWidth={1.5} className="shrink-0" />
                 {label}
               </Button>
             ))}

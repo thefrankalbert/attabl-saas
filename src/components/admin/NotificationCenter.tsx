@@ -4,16 +4,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  Bell,
-  BellOff,
-  BellRing,
-  CheckCheck,
-  Info,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Package,
-} from 'lucide-react';
+  Alert02Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  InformationCircleIcon,
+  Notification01Icon,
+  Notification03Icon,
+  NotificationOff01Icon,
+  Package01Icon,
+  TickDouble02Icon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,12 +34,12 @@ import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { alertLandingPath } from '@/lib/auth/order-landing-path';
 
-const TYPE_ICONS: Record<NotificationBaseType, typeof Info> = {
-  info: Info,
-  warning: AlertTriangle,
-  success: CheckCircle,
-  error: XCircle,
-  stock_alert: Package,
+const TYPE_ICONS: Record<NotificationBaseType, IconSvgElement> = {
+  info: InformationCircleIcon,
+  warning: Alert02Icon,
+  success: CheckmarkCircle02Icon,
+  error: CancelCircleIcon,
+  stock_alert: Package01Icon,
 };
 
 const TYPE_COLORS: Record<NotificationBaseType, string> = {
@@ -73,7 +74,7 @@ export function NotificationCenter({ tenantId, userId }: NotificationCenterProps
   if (!mounted) {
     return (
       <Button variant="ghost" size="icon" aria-hidden="true" tabIndex={-1}>
-        <Bell className="w-4 h-4" />
+        <HugeiconsIcon icon={Notification01Icon} size={16} strokeWidth={1.5} />
       </Button>
     );
   }
@@ -148,7 +149,7 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
           className="relative text-app-text-muted"
           aria-label={unreadCount > 0 ? `${t('title')} (${unreadBadge})` : t('title')}
         >
-          <Bell className="w-4 h-4" />
+          <HugeiconsIcon icon={Notification01Icon} size={16} strokeWidth={1.5} />
           {unreadCount > 0 && (
             <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-status-error-solid px-1 text-xs font-bold tabular-nums text-white">
               {unreadBadge}
@@ -174,7 +175,7 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
               onClick={() => markAllAsRead()}
               className="gap-1 text-xs text-app-text-secondary hover:text-app-text"
             >
-              <CheckCheck className="h-3.5 w-3.5" />
+              <HugeiconsIcon icon={TickDouble02Icon} size={14} strokeWidth={1.5} />
               {t('markAllRead')}
             </Button>
           )}
@@ -187,9 +188,9 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
           ) : (
             notifications.map((notification) => {
               const rule = reminderRuleOf(notification.type);
-              const Icon = rule
-                ? BellRing
-                : (TYPE_ICONS[notification.type as NotificationBaseType] ?? Info);
+              const icon = rule
+                ? Notification03Icon
+                : (TYPE_ICONS[notification.type as NotificationBaseType] ?? InformationCircleIcon);
               const iconColor = rule
                 ? 'text-[var(--warning)]'
                 : TYPE_COLORS[notification.type as NotificationBaseType];
@@ -203,7 +204,12 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
                       !notification.read && 'bg-accent/5',
                     )}
                   >
-                    <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconColor)} />
+                    <HugeiconsIcon
+                      icon={icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className={cn('mt-0.5 shrink-0', iconColor)}
+                    />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <p
@@ -236,7 +242,7 @@ function NotificationCenterInner({ tenantId, userId }: NotificationCenterProps) 
                       onClick={() => void toggleMute(rule, true)}
                       className="ml-11 mb-2 h-8 gap-1 px-2 text-xs text-app-text-muted hover:text-app-text"
                     >
-                      <BellOff className="h-3.5 w-3.5" />
+                      <HugeiconsIcon icon={NotificationOff01Icon} size={14} strokeWidth={1.5} />
                       {t('muteReminder')}
                     </Button>
                   )}

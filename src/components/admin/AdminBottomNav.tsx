@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { NAV_GROUPS, bottomNavItemsFor } from '@/lib/layout/navigation-config';
 import { isImmersivePage } from '@/lib/constants';
 import { getHiddenNav } from '@/lib/segment-features';
-import { getSegmentFamily } from '@/lib/segment-terms';
+import { useNavLabels } from '@/hooks/useNavLabels';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { usePermissions } from '@/hooks/usePermissions';
 
@@ -24,25 +25,22 @@ export function AdminBottomNav({ basePath, establishmentType }: AdminBottomNavPr
   const pathname = usePathname();
   const { postes, levels: permissions } = usePermissions();
   const t = useTranslations('sidebar');
-  const tSeg = useTranslations('segment');
+  const { itemLabel, sectionLabel } = useNavLabels(establishmentType);
 
   // Hide bottom nav on immersive pages (KDS, POS) - they need full screen
   if (isImmersivePage(pathname)) return null;
 
-  // Segment-aware label overrides (consistent with AdminSidebar)
-  const family = getSegmentFamily(establishmentType);
-  const segmentLabelOverrides: Record<string, string> = {
-    navDishes: tSeg(`${family}.items`),
-    navKitchen: tSeg(`${family}.productionKds`),
-    navRecipes: tSeg(`${family}.recipes`),
-    // "Tableau de bord" does not fit a 72px tab: it showed "Tableau de b...".
-    navDashboard: t('navDashboardShort'),
+  // Memes libelles que la barre laterale et la palette (useNavLabels): vocabulaire
+  // du metier, "(KDS)"/"(POS)" retires, "Salle et service". Un onglet de 75 px ne
+  // porte pas "Tableau de bord" ("Tableau de b..." en ellipsis): seul ecart, "Accueil".
+  // Les groupes sans page propre portent le nom de leur section ("Carte", "Gestion").
+  const resolveLabel = (titleKey: string) => {
+    // Tab is ~72 px wide: "Tableau de bord" would be cut, so the short word stays here.
+    if (titleKey === 'navDashboard') return t('navDashboardShort');
+    if (titleKey === 'groupOrganization') return sectionLabel('carte');
+    if (titleKey === 'groupAnalyse') return sectionLabel('gestion');
+    return itemLabel(titleKey);
   };
-  // Onglet de 75 px: "Cuisine (KDS)" / "Caisse (POS)" finissaient en ellipsis
-  // (mesure CI, polices Linux). Sur la barre du bas on garde le mot seul; le
-  // libelle complet reste dans le menu lateral et le titre de la page.
-  const resolveLabel = (key: string) =>
-    (segmentLabelOverrides[key] ?? t(key)).replace(/\s*\([^)]*\)$/, '');
 
   // Onglets candidats de ce membre (union de ses postes, voir bottomNavItemsFor)
   const itemIds = bottomNavItemsFor(postes);
@@ -92,7 +90,12 @@ export function AdminBottomNav({ basePath, establishmentType }: AdminBottomNavPr
               : group.items.some((item) => pathname.startsWith(`${basePath}${item.path}`));
 
           const Icon = group.icon;
-          const label = resolveLabel(group.titleKey);
+          // A group with a single openable page is labelled by that page ("Mes ventes"),
+          // not by the section name.
+          const label =
+            group.directPath === undefined && group.items.length === 1
+              ? itemLabel(group.items[0].labelKey)
+              : resolveLabel(group.titleKey);
 
           return (
             <Link
@@ -105,9 +108,7 @@ export function AdminBottomNav({ basePath, establishmentType }: AdminBottomNavPr
                 isActive && 'text-accent',
               )}
             >
-              <Icon
-                className={cn('h-5 w-5 shrink-0', isActive ? 'stroke-[2.5]' : 'stroke-[1.5]')}
-              />
+              <HugeiconsIcon icon={Icon} size={20} strokeWidth={1.5} className="shrink-0" />
               <span
                 className={cn(
                   // Deux lignes centrees plutot qu'une coupe en ellipsis: le libelle reste
