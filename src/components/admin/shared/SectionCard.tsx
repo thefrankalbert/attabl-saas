@@ -35,7 +35,7 @@ export function SectionCard({
           compact && 'p-3 pb-0',
         )}
       >
-        <CardTitle className="text-base">
+        <CardTitle className="text-base leading-snug">
           <Heading className="flex items-center gap-2">
             <HugeiconsIcon
               icon={icon}
