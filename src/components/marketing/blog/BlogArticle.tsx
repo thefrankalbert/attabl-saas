@@ -1,6 +1,10 @@
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { ARTICLES, ARTICLE_DATE_FORMAT, type ArticleKey } from '@/app/(marketing)/blog/articles';
+import { CTA_PRIMARY, MUTED } from '@/components/marketing/page/MarketingPage';
+import { cn } from '@/lib/utils';
 
 type Block =
   | { type: 'p'; text: string }
@@ -14,57 +18,69 @@ export async function BlogArticle({ articleKey }: { articleKey: ArticleKey }) {
   const blocks = Object.values(t.raw(`articles.${articleKey}.body`) as Record<string, Block>);
 
   return (
-    <article className="py-20 lg:py-28">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-12">
-          <Link
-            href="/blog"
-            className="inline-flex min-h-11 items-center text-sm text-neutral-500 dark:text-neutral-400 transition-colors hover:text-neutral-600 dark:hover:text-neutral-300"
-          >
-            &larr; {t('back')}
-          </Link>
-        </div>
+    <article className="px-5 pb-20 pt-12 lg:px-8 lg:pb-28 lg:pt-16">
+      <div className="mx-auto max-w-[68ch]">
+        <Link
+          href="/blog"
+          className="inline-flex min-h-11 items-center gap-1 text-[14px] text-encre/70 transition-colors hover:text-encre dark:text-white/70 dark:hover:text-white"
+        >
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} aria-hidden="true" />
+          {t('back')}
+        </Link>
 
-        <header className="mb-12">
-          <div className="mb-4 flex items-center gap-3 text-sm text-neutral-500 dark:text-neutral-400">
-            <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-0.5 text-xs font-medium text-neutral-900 dark:text-white">
-              {t(`categories.${meta.category}`)}
-            </span>
-            <span>{format.dateTime(new Date(meta.date), ARTICLE_DATE_FORMAT)}</span>
-            <span>&middot;</span>
-            <span>{t('readTime', { minutes: meta.minutes })}</span>
-          </div>
-          <h1 className="font-[family-name:var(--font-sora)] text-3xl font-bold leading-tight text-neutral-900 dark:text-white sm:text-4xl">
+        <header className="mb-10 mt-6 border-b border-trait pb-10">
+          <p className="surtitre text-encre/60 dark:text-white/60">
+            {t(`categories.${meta.category}`)} /{' '}
+            {format.dateTime(new Date(meta.date), ARTICLE_DATE_FORMAT)} /{' '}
+            {t('readTime', { minutes: meta.minutes })}
+          </p>
+          <h1 className="mt-4 text-balance font-titre text-[36px] leading-[1.05] tracking-[-0.015em] text-encre sm:text-[52px] dark:text-white">
             {t(`articles.${articleKey}.title`)}
           </h1>
         </header>
 
-        <div className="prose prose-neutral dark:prose-invert prose-lg max-w-none [&>h2]:font-[family-name:var(--font-sora)] [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:mt-12 [&>h2]:mb-4 [&>p]:text-neutral-600 dark:[&>p]:text-neutral-400 [&>p]:leading-relaxed [&>p]:mb-6 [&>ul]:text-neutral-600 dark:[&>ul]:text-neutral-400 [&>ul]:mb-6 [&>ul>li]:mb-2">
+        <div className="text-[18px] leading-[1.7] text-encre/85 dark:text-white/85">
           {blocks.map((block, i) => {
-            if (block.type === 'h2') return <h2 key={i}>{block.text}</h2>;
+            if (block.type === 'h2') {
+              return (
+                <h2
+                  key={i}
+                  className="mb-4 mt-12 text-balance font-titre text-[28px] leading-[1.1] tracking-[-0.01em] text-encre sm:text-[34px] dark:text-white"
+                >
+                  {block.text}
+                </h2>
+              );
+            }
             if (block.type === 'ul') {
               return (
-                <ul key={i}>
+                <ul
+                  key={i}
+                  className="mb-6 list-disc space-y-3 pl-6 marker:text-encre/40 dark:marker:text-white/40"
+                >
                   {Object.values(block.items).map((item) => (
                     <li key={item.lead}>
-                      <strong>{item.lead}</strong> - {item.text}
+                      <strong className="font-semibold text-encre dark:text-white">
+                        {item.lead}
+                      </strong>{' '}
+                      - {item.text}
                     </li>
                   ))}
                 </ul>
               );
             }
-            return <p key={i}>{block.text}</p>;
+            return (
+              <p key={i} className="mb-6">
+                {block.text}
+              </p>
+            );
           })}
         </div>
 
-        <div className="mt-16 border-t border-neutral-200 dark:border-neutral-800 pt-12">
-          <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
+        <div className="mt-14 border-t border-trait pt-10">
+          <p className={cn('mb-5 text-[16px] leading-[1.6]', MUTED)}>
             {t(`articles.${articleKey}.ctaLead`)}
           </p>
-          <Link
-            href="/signup"
-            className="inline-flex items-center rounded-lg bg-neutral-900 dark:bg-white px-6 py-3 text-sm font-semibold text-white dark:text-neutral-900 transition-colors hover:bg-neutral-800 dark:hover:bg-neutral-200"
-          >
+          <Link href="/signup" className={CTA_PRIMARY}>
             {t('cta.button')}
           </Link>
         </div>

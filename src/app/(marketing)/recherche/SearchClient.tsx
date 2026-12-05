@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Search, ArrowUpRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowUpRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 
 export type SearchEntry = { href: string; title: string; description: string };
@@ -38,7 +39,13 @@ export function SearchClient({
   return (
     <div>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-0 top-2.5 h-[30px] w-[30px] text-zinc-400" />
+        <HugeiconsIcon
+          icon={Search01Icon}
+          size={28}
+          strokeWidth={1.5}
+          className="pointer-events-none absolute left-0 top-2 text-encre/60 dark:text-white/60"
+          aria-hidden="true"
+        />
         <Input
           type="search"
           value={query}
@@ -46,29 +53,35 @@ export function SearchClient({
           placeholder={placeholder}
           aria-label={label}
           autoFocus={initialQuery === ''}
-          className="h-auto rounded-none border-0 border-b-2 border-zinc-200 bg-transparent px-0 pb-4 pl-[46px] pt-1.5 text-[26px] font-medium tracking-[-0.02em] text-zinc-950 shadow-none focus-visible:border-zinc-900 focus-visible:ring-0 sm:text-[30px] dark:border-zinc-700 dark:text-zinc-50 dark:focus-visible:border-zinc-300"
+          className="h-auto rounded-none border-0 border-b border-trait bg-transparent px-0 pb-4 pl-[46px] pt-1.5 font-titre text-[26px] text-encre shadow-none focus-visible:border-encre focus-visible:ring-0 sm:text-[32px] dark:text-white dark:focus-visible:border-white"
         />
       </div>
 
       {results.length === 0 ? (
-        <p className="mt-10 text-base text-zinc-500 dark:text-zinc-400">{emptyLabel}</p>
+        <p className="mt-10 text-base text-encre/70 dark:text-white/70">{emptyLabel}</p>
       ) : (
-        <ul className="mt-8 divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="mt-8 divide-y divide-trait border-y border-trait">
           {results.map((e) => (
             <li key={e.href}>
               <Link
                 href={e.href}
-                className="group flex items-start justify-between gap-4 py-4 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/40"
+                className="group flex items-start justify-between gap-4 py-4 transition-colors hover:bg-gris"
               >
                 <span className="min-w-0">
-                  <span className="block text-[17px] font-semibold tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
+                  <span className="block font-titre text-[22px] leading-[1.15] text-encre dark:text-white">
                     {e.title}
                   </span>
-                  <span className="mt-1 block text-sm leading-[1.5] text-zinc-600 dark:text-zinc-400">
+                  <span className="mt-1 block text-[15px] leading-[1.5] text-encre/70 dark:text-white/70">
                     {e.description}
                   </span>
                 </span>
-                <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-zinc-400 transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400" />
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  size={20}
+                  strokeWidth={1.5}
+                  className="mt-1 shrink-0 text-encre/60 transition-colors group-hover:text-encre dark:text-white/60 dark:group-hover:text-white"
+                  aria-hidden="true"
+                />
               </Link>
             </li>
           ))}

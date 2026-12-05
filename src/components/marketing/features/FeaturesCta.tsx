@@ -1,36 +1,28 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { BlurFade } from '@/components/ui/blur-fade';
+import { CTA_LINK, PAGE_CONTAINER } from '@/components/marketing/page/MarketingPage';
+import { cn } from '@/lib/utils';
 
 export async function FeaturesCta() {
   const t = await getTranslations('marketing.features.cta');
   return (
-    <section className="bg-white px-5 pb-[110px] pt-10 sm:px-7 dark:bg-zinc-950">
-      <BlurFade
-        inView
-        offset={20}
-        blur="0px"
-        duration={0.7}
-        className="mx-auto max-w-[1120px] rounded-3xl bg-zinc-950 px-6 py-[72px] text-center sm:px-10 dark:bg-zinc-900"
-      >
-        <h2 className="mx-auto max-w-[560px] text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-white sm:text-4xl">
+    <section className="bg-nuit text-white">
+      <div className={cn(PAGE_CONTAINER, 'py-20 lg:py-28')}>
+        <h2 className="max-w-[20ch] text-balance font-titre text-[36px] leading-[1.05] tracking-[-0.015em] sm:text-[52px]">
           {t('title')}
         </h2>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
           <Link
             href="/signup"
-            className="inline-flex items-center rounded-[10px] bg-white px-[26px] py-3.5 text-[15px] font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+            className="inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-medium text-encre hover:bg-white/90"
           >
             {t('primary')}
           </Link>
-          <Link
-            href="/pricing"
-            className="inline-flex items-center rounded-[10px] border border-white/15 bg-white/[0.08] px-[22px] py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.14]"
-          >
+          <Link href="/pricing" className={CTA_LINK}>
             {t('secondary')}
           </Link>
         </div>
-      </BlurFade>
+      </div>
     </section>
   );
 }

@@ -6,7 +6,8 @@ import { useTranslations, useFormatter } from 'next-intl';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ChevronRight, Eye } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, ViewIcon } from '@hugeicons/core-free-icons';
 import { SortableHeader } from '@/components/admin/ResponsiveDataTable';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types/admin.types';
@@ -197,7 +198,7 @@ export function useOrdersColumns({
                 }}
                 className="text-xs gap-1 min-h-[44px] px-2"
               >
-                <Eye className="w-4 h-4" />
+                <HugeiconsIcon size={16} icon={ViewIcon} strokeWidth={1.5} />
               </Button>
               {/* D5: une commande a valider se valide (bloc "A valider"), elle ne se prepare pas. */}
               {config.nextStatus && !order.awaiting_validation && (
@@ -209,7 +210,8 @@ export function useOrdersColumns({
                   }}
                   className="text-xs gap-1 min-h-[44px] px-2.5"
                 >
-                  {config.nextLabel} <ChevronRight className="w-4 h-4" />
+                  {config.nextLabel}{' '}
+                  <HugeiconsIcon size={16} icon={ArrowRight01Icon} strokeWidth={1.5} />
                 </Button>
               )}
             </div>

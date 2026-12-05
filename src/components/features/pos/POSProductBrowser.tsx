@@ -3,8 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
-import { Utensils, SearchX } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Restaurant01Icon, SearchRemoveIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { formatCurrency } from '@/lib/utils/currency';
 import type { MenuItem, Category, CurrencyCode } from '@/types/admin.types';
 import type { CartItem } from '@/hooks/usePOSData';
@@ -268,7 +270,12 @@ export default function POSProductBrowser({
                             className="object-cover"
                           />
                         ) : (
-                          <Utensils className="w-5 h-5 text-app-text-muted/40" />
+                          <HugeiconsIcon
+                            size={20}
+                            icon={Restaurant01Icon}
+                            strokeWidth={1.5}
+                            className="text-app-text-muted/40"
+                          />
                         )}
                       </span>
                       <span className="block flex-1 min-w-0 pr-5">
@@ -303,10 +310,11 @@ export default function POSProductBrowser({
             ))}
           </div>
         ) : (
-          <div className="h-full flex flex-col items-center justify-center text-app-text-muted">
-            <SearchX className="w-12 h-12 mb-3 opacity-20" />
-            <p className="text-sm font-medium">{t('noResults')}</p>
-          </div>
+          <AdminEmptyState
+            icon={SearchRemoveIcon}
+            title={t('noResults')}
+            className="h-full border-0"
+          />
         )}
       </div>
 

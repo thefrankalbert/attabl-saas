@@ -3,11 +3,10 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { PieChart01Icon, Restaurant01Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -79,36 +78,6 @@ function useInsights(p: DashboardInsightProps) {
   return { locked, query };
 }
 
-function InsightCard({
-  icon,
-  title,
-  action,
-  children,
-}: {
-  icon: IconSvgElement;
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card className="min-w-0">
-      <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0 pb-0">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <HugeiconsIcon
-            icon={icon}
-            size={16}
-            strokeWidth={1.5}
-            className="text-muted-foreground"
-          />
-          {title}
-        </CardTitle>
-        {action ? <div className="ml-auto flex items-center gap-2">{action}</div> : null}
-      </CardHeader>
-      <CardContent className="pt-4">{children}</CardContent>
-    </Card>
-  );
-}
-
 function SeeAllLink({ p }: { p: DashboardInsightProps }) {
   const t = useTranslations('admin');
   if (!p.canOpenReports) return null;
@@ -164,24 +133,24 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
 
   if (locked) {
     return (
-      <InsightCard icon={PieChart01Icon} title={title}>
+      <SectionCard icon={PieChart01Icon} title={title}>
         <LockedBody p={p} />
-      </InsightCard>
+      </SectionCard>
     );
   }
   if (query.isPending) {
     return (
-      <InsightCard icon={PieChart01Icon} title={title}>
+      <SectionCard icon={PieChart01Icon} title={title}>
         <LoadingBody rows={5} />
-      </InsightCard>
+      </SectionCard>
     );
   }
   const section = query.data?.categories;
   if (query.isError || section?.status === 'unavailable') {
     return (
-      <InsightCard icon={PieChart01Icon} title={title}>
+      <SectionCard icon={PieChart01Icon} title={title}>
         <ErrorBody />
-      </InsightCard>
+      </SectionCard>
     );
   }
   // Droit refuse par la base (42501), ou section non demandee: pas de carte.
@@ -192,7 +161,7 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
 
   return (
-    <InsightCard icon={PieChart01Icon} title={title} action={<SeeAllLink p={p} />}>
+    <SectionCard icon={PieChart01Icon} title={title} action={<SeeAllLink p={p} />}>
       {slices.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">{t('insightsEmpty')}</p>
       ) : (
@@ -234,7 +203,7 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
           <p className="mt-4 text-xs text-muted-foreground">{tReports('categoryBreakdownBasis')}</p>
         </>
       )}
-    </InsightCard>
+    </SectionCard>
   );
 }
 
@@ -259,31 +228,31 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
 
   if (locked) {
     return (
-      <InsightCard icon={Restaurant01Icon} title={title}>
+      <SectionCard icon={Restaurant01Icon} title={title}>
         <LockedBody p={p} />
-      </InsightCard>
+      </SectionCard>
     );
   }
   if (query.isPending) {
     return (
-      <InsightCard icon={Restaurant01Icon} title={title}>
+      <SectionCard icon={Restaurant01Icon} title={title}>
         <LoadingBody rows={5} />
-      </InsightCard>
+      </SectionCard>
     );
   }
   const section = query.data?.topDishes;
   if (query.isError || section?.status === 'unavailable') {
     return (
-      <InsightCard icon={Restaurant01Icon} title={title}>
+      <SectionCard icon={Restaurant01Icon} title={title}>
         <ErrorBody />
-      </InsightCard>
+      </SectionCard>
     );
   }
   if (!section || section.status !== 'ok') return null;
 
   const dishes = section.data;
   return (
-    <InsightCard icon={Restaurant01Icon} title={title} action={<SeeAllLink p={p} />}>
+    <SectionCard icon={Restaurant01Icon} title={title} action={<SeeAllLink p={p} />}>
       {dishes.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">{t('insightsEmpty')}</p>
       ) : (
@@ -337,6 +306,6 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
           </Table>
         </div>
       )}
-    </InsightCard>
+    </SectionCard>
   );
 }

@@ -4,7 +4,8 @@ import { useState, useMemo, useEffect, useRef, useId } from 'react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
-import { X, Utensils, Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon, Restaurant01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -133,7 +134,12 @@ export default function POSItemCustomizer({
             {item.image_url ? (
               <Image src={item.image_url} alt="" fill sizes="56px" className="object-cover" />
             ) : (
-              <Utensils className="w-5 h-5 text-app-text-muted/40" />
+              <HugeiconsIcon
+                size={20}
+                icon={Restaurant01Icon}
+                strokeWidth={1.5}
+                className="text-app-text-muted/40"
+              />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -152,7 +158,7 @@ export default function POSItemCustomizer({
             onClick={onClose}
             className="min-h-[44px] min-w-[44px] rounded-lg text-app-text-muted hover:text-app-text shrink-0 touch-manipulation"
           >
-            <X className="w-4 h-4" />
+            <HugeiconsIcon size={16} icon={Cancel01Icon} strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -221,7 +227,14 @@ export default function POSItemCustomizer({
                               : 'border-app-border bg-transparent',
                           )}
                         >
-                          {isSelected && <Check className="w-3 h-3 text-accent-text" />}
+                          {isSelected && (
+                            <HugeiconsIcon
+                              size={12}
+                              icon={Tick02Icon}
+                              strokeWidth={1.5}
+                              className="text-accent-text"
+                            />
+                          )}
                         </span>
                         <span className="font-medium">{modifier.name}</span>
                       </span>

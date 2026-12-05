@@ -3,7 +3,13 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Loader2, MailCheck, RefreshCw, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  Loading03Icon,
+  MailValidation01Icon,
+  RefreshIcon,
+} from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { AuthCard } from './AuthCard';
 import { setAuthSceneOverride } from './auth-scenes';
@@ -47,7 +53,13 @@ function ConfirmationSentScreen({
       <AuthCard>
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--ok-border)] bg-[var(--ok-bg)]">
-            <MailCheck className="h-[18px] w-[18px] text-[var(--ok-fg)]" />
+            <HugeiconsIcon
+              icon={MailValidation01Icon}
+              size={18}
+              strokeWidth={1.5}
+              className="h-[18px] w-[18px] text-[var(--ok-fg)]"
+              aria-hidden="true"
+            />
           </div>
           <p className="break-all text-sm font-medium text-[var(--heading)]">{email}</p>
           <p className="text-[13.5px] leading-[1.5] text-[var(--secondary)]">
@@ -56,7 +68,13 @@ function ConfirmationSentScreen({
 
           {emailUndelivered && (
             <div className="flex w-full items-center gap-2 rounded-lg border border-[var(--err-border)] bg-[var(--err-bg)] px-3 py-2 text-[13px] text-[var(--err-fg)]">
-              <AlertTriangle className="h-[14px] w-[14px] shrink-0" />
+              <HugeiconsIcon
+                icon={Alert02Icon}
+                size={14}
+                strokeWidth={1.5}
+                className="h-[14px] w-[14px] shrink-0"
+                aria-hidden="true"
+              />
               <span className="text-left">{tConfirm('deliveryWarning')}</span>
             </div>
           )}
@@ -70,14 +88,26 @@ function ConfirmationSentScreen({
           >
             {resending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="h-4 w-4 animate-spin"
+                  aria-hidden="true"
+                />
                 {tConfirm('resendSending')}
               </>
             ) : resendCooldown > 0 ? (
               tConfirm('resendCooldown', { seconds: resendCooldown })
             ) : (
               <>
-                <RefreshCw className="h-4 w-4" />
+                <HugeiconsIcon
+                  icon={RefreshIcon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
                 {tConfirm('resendButton')}
               </>
             )}

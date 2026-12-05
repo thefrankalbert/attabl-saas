@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Loader2, ShieldQuestion } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, ShieldQuestionMarkIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { actionValidateQrOrder } from '@/app/actions/qr-orders';
@@ -55,7 +56,12 @@ export default function AwaitingValidationPanel({
       className="mt-3 rounded-xl border border-status-warning bg-status-warning-bg p-3"
     >
       <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-app-text">
-        <ShieldQuestion className="h-4 w-4 shrink-0 text-status-warning" />
+        <HugeiconsIcon
+          size={16}
+          icon={ShieldQuestionMarkIcon}
+          strokeWidth={1.5}
+          className="shrink-0 text-status-warning"
+        />
         {t('awaitingValidationTitle', { count: waiting.length })}
       </p>
       <ul className="space-y-2">
@@ -86,9 +92,14 @@ export default function AwaitingValidationPanel({
                 onClick={() => validate(order)}
               >
                 {busyId === order.id ? (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                  <HugeiconsIcon
+                    size={16}
+                    icon={Loading03Icon}
+                    strokeWidth={1.5}
+                    className="animate-spin"
+                  />
                 ) : (
-                  <Check className="mr-1.5 h-4 w-4" />
+                  <HugeiconsIcon size={16} icon={Tick02Icon} strokeWidth={1.5} />
                 )}
                 {t('validateOrder')}
               </Button>

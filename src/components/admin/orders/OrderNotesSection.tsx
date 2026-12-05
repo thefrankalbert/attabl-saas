@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
-import { Loader2, Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
@@ -103,9 +104,14 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
           className="h-9 w-full text-xs"
         >
           {loading ? (
-            <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+            <HugeiconsIcon
+              size={14}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
           ) : (
-            <Plus className="w-3.5 h-3.5 mr-1.5" />
+            <HugeiconsIcon size={14} icon={PlusSignIcon} strokeWidth={1.5} />
           )}
           {t('add')}
         </Button>
