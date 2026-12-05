@@ -51,19 +51,19 @@ from (values (1, 'patron@b2a.test'), (2, 'admin@b2a.test'), (3, 'gerant@b2a.test
              (6, 'serveur@b2a.test'), (7, 'desactive@b2a.test'), (8, 'mobile@b2a.test'),
              (9, 'admin-ferme@b2a.test')) v(n, e);
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active, permission_overrides) values
-  ('b2a00000-0000-4000-8000-000000000201', 'b2a00000-0000-4000-8000-000000000101', 'b2a00000-0000-4000-8000-000000000001', 'patron@b2a.test', 'owner', true, null),
-  ('b2a00000-0000-4000-8000-000000000202', 'b2a00000-0000-4000-8000-000000000102', 'b2a00000-0000-4000-8000-000000000001', 'admin@b2a.test', 'manager', true, null),
-  ('b2a00000-0000-4000-8000-000000000203', 'b2a00000-0000-4000-8000-000000000103', 'b2a00000-0000-4000-8000-000000000001', 'gerant@b2a.test', 'manager', true, null),
-  ('b2a00000-0000-4000-8000-000000000204', 'b2a00000-0000-4000-8000-000000000104', 'b2a00000-0000-4000-8000-000000000001', 'admin-retire@b2a.test', 'manager', true, '{"settings.edit": false}'::jsonb),
-  ('b2a00000-0000-4000-8000-000000000205', 'b2a00000-0000-4000-8000-000000000105', 'b2a00000-0000-4000-8000-000000000001', 'caissier-delegue@b2a.test', 'cashier', true, '{"settings.edit": true}'::jsonb),
-  ('b2a00000-0000-4000-8000-000000000206', 'b2a00000-0000-4000-8000-000000000106', 'b2a00000-0000-4000-8000-000000000001', 'serveur@b2a.test', 'waiter', true, null),
-  ('b2a00000-0000-4000-8000-000000000207', 'b2a00000-0000-4000-8000-000000000107', 'b2a00000-0000-4000-8000-000000000001', 'desactive@b2a.test', 'manager', false, null),
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active, permission_overrides) values
+  ('b2a00000-0000-4000-8000-000000000201', 'b2a00000-0000-4000-8000-000000000101', 'b2a00000-0000-4000-8000-000000000001', 'patron@b2a.test', array['owner'], true, null),
+  ('b2a00000-0000-4000-8000-000000000202', 'b2a00000-0000-4000-8000-000000000102', 'b2a00000-0000-4000-8000-000000000001', 'admin@b2a.test', array['manager'], true, null),
+  ('b2a00000-0000-4000-8000-000000000203', 'b2a00000-0000-4000-8000-000000000103', 'b2a00000-0000-4000-8000-000000000001', 'gerant@b2a.test', array['manager'], true, null),
+  ('b2a00000-0000-4000-8000-000000000204', 'b2a00000-0000-4000-8000-000000000104', 'b2a00000-0000-4000-8000-000000000001', 'admin-retire@b2a.test', array['manager'], true, '{"settings.edit": false}'::jsonb),
+  ('b2a00000-0000-4000-8000-000000000205', 'b2a00000-0000-4000-8000-000000000105', 'b2a00000-0000-4000-8000-000000000001', 'caissier-delegue@b2a.test', array['cashier'], true, '{"settings.edit": true}'::jsonb),
+  ('b2a00000-0000-4000-8000-000000000206', 'b2a00000-0000-4000-8000-000000000106', 'b2a00000-0000-4000-8000-000000000001', 'serveur@b2a.test', array['waiter'], true, null),
+  ('b2a00000-0000-4000-8000-000000000207', 'b2a00000-0000-4000-8000-000000000107', 'b2a00000-0000-4000-8000-000000000001', 'desactive@b2a.test', array['manager'], false, null),
   -- Le "mobile": desactive dans T1, membre actif de T2.
-  ('b2a00000-0000-4000-8000-000000000208', 'b2a00000-0000-4000-8000-000000000108', 'b2a00000-0000-4000-8000-000000000001', 'mobile@b2a.test', 'waiter', false, null),
-  ('b2a00000-0000-4000-8000-000000000209', 'b2a00000-0000-4000-8000-000000000108', 'b2a00000-0000-4000-8000-000000000002', 'mobile@b2a.test', 'waiter', true, null),
+  ('b2a00000-0000-4000-8000-000000000208', 'b2a00000-0000-4000-8000-000000000108', 'b2a00000-0000-4000-8000-000000000001', 'mobile@b2a.test', array['waiter'], false, null),
+  ('b2a00000-0000-4000-8000-000000000209', 'b2a00000-0000-4000-8000-000000000108', 'b2a00000-0000-4000-8000-000000000002', 'mobile@b2a.test', array['waiter'], true, null),
   -- Administrateur du futur restaurant ferme TX: la fermeture ne desactive pas les membres.
-  ('b2a00000-0000-4000-8000-000000000210', 'b2a00000-0000-4000-8000-000000000109', 'b2a00000-0000-4000-8000-000000000003', 'admin-ferme@b2a.test', 'manager', true, null);
+  ('b2a00000-0000-4000-8000-000000000210', 'b2a00000-0000-4000-8000-000000000109', 'b2a00000-0000-4000-8000-000000000003', 'admin-ferme@b2a.test', array['manager'], true, null);
 
 insert into public.orders (id, tenant_id, order_number, status, payment_status, subtotal, total) values
   ('b2a00000-0000-4000-8000-000000000301', 'b2a00000-0000-4000-8000-000000000001', 'B2A-1', 'pending', 'pending', 5000, 5000);

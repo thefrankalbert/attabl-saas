@@ -85,21 +85,21 @@ values ('ba000000-0000-4000-8000-00000000000a', 'b3333333-3333-3333-3333-3333333
 -- `permission_overrides` sauf pour le gerant limite. C'est tout l'interet du
 -- test: la caisse doit fonctionner sur le DEFAUT, sans qu'un proprietaire ait
 -- eu a deleguer quoi que ce soit.
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   (gen_random_uuid(), 'b3333333-3333-3333-3333-333333333333',
-   'b1111111-1111-1111-1111-111111111111', 'caissier@test.local', 'cashier', true, null),
+   'b1111111-1111-1111-1111-111111111111', 'caissier@test.local', array['cashier'], true, null),
   (gen_random_uuid(), 'b3333333-3333-3333-3333-333333333333',
-   'b2222222-2222-2222-2222-222222222222', 'gerant@test.local', 'manager', true, null),
+   'b2222222-2222-2222-2222-222222222222', 'gerant@test.local', array['manager'], true, null),
   (gen_random_uuid(), 'b3333333-3333-3333-3333-333333333333',
-   'b7777777-7777-7777-7777-777777777777', 'chef@test.local', 'chef', true, null),
+   'b7777777-7777-7777-7777-777777777777', 'chef@test.local', array['chef'], true, null),
   (gen_random_uuid(), 'b3333333-3333-3333-3333-333333333333',
-   'b9999999-9999-9999-9999-999999999999', 'serveur@test.local', 'waiter', true, null),
+   'b9999999-9999-9999-9999-999999999999', 'serveur@test.local', array['waiter'], true, null),
   -- Gerant a qui le proprietaire a explicitement RETIRE la gestion des
   -- commandes. Temoin: la nouvelle matrice par defaut ne doit pas le faire
   -- repasser par la branche de role.
   (gen_random_uuid(), 'b3333333-3333-3333-3333-333333333333',
-   'b8888888-8888-8888-8888-888888888888', 'gerant-limite@test.local', 'manager', true,
+   'b8888888-8888-8888-8888-888888888888', 'gerant-limite@test.local', array['manager'], true,
    '{"orders.take": false, "kitchen.track": false, "orders.cancel": false, "orders.discount": false, "orders.refund": false}'::jsonb),
   -- LE MEME caissier, membre AUSSI du restaurant voisin. C'est ce qui rend la
   -- section 11 honnete: sans cette ligne, la policy refuse deja le changement
@@ -108,7 +108,7 @@ values
   -- sans la garde. Les groupes de restaurants existent dans ce produit, donc
   -- une double appartenance n'est pas un cas theorique.
   (gen_random_uuid(), 'b3999999-9999-4999-8999-999999999999',
-   'b1111111-1111-1111-1111-111111111111', 'caissier@test.local', 'cashier', true, null);
+   'b1111111-1111-1111-1111-111111111111', 'caissier@test.local', array['cashier'], true, null);
 
 insert into public.orders
   (id, tenant_id, order_number, subtotal, total, status, payment_status)

@@ -32,19 +32,19 @@ values
   ('da000000-0000-4000-8000-00000000000b', 'pb-pro', 'Pro', true, 'pro', 'active', null),
   ('da000000-0000-4000-8000-00000000000d', 'pb-voisin', 'Voisin', true, 'pro', 'active', null);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   ('db000000-0000-4000-8000-000000000003', 'da000000-0000-4000-8000-00000000000b',
-   'd3333333-3333-3333-3333-333333333333', 'caissier-pro@test.local', 'cashier', true,
+   'd3333333-3333-3333-3333-333333333333', 'caissier-pro@test.local', array['cashier'], true,
    -- Droit donne par le proprietaire: les rapports exigent ce droit en base
    -- depuis 20261123120000 (le caissier ne l'a pas par defaut).
    '{"reports.money": true, "reports.menu": true}'),
   ('db000000-0000-4000-8000-000000000005', 'da000000-0000-4000-8000-00000000000b',
-   'd5555555-5555-5555-5555-555555555555', 'serveur-pro@test.local', 'waiter', true, null),
+   'd5555555-5555-5555-5555-555555555555', 'serveur-pro@test.local', array['waiter'], true, null),
   ('db000000-0000-4000-8000-000000000006', 'da000000-0000-4000-8000-00000000000b',
-   'd6666666-6666-6666-6666-666666666666', 'serveur2-pro@test.local', 'waiter', true, null),
+   'd6666666-6666-6666-6666-666666666666', 'serveur2-pro@test.local', array['waiter'], true, null),
   ('db000000-0000-4000-8000-000000000007', 'da000000-0000-4000-8000-00000000000d',
-   'd7777777-7777-7777-7777-777777777777', 'voisin@test.local', 'owner', true, null);
+   'd7777777-7777-7777-7777-777777777777', 'voisin@test.local', array['owner'], true, null);
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status,
                            tip_amount, paid_at, created_at, server_id)

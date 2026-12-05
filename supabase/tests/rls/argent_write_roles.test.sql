@@ -36,12 +36,12 @@ values
 insert into public.tenants (id, slug, name, is_active, tax_rate)
 values ('c3333333-3333-3333-3333-333333333333', 'tenant-argent-roles', 'Tenant Argent', true, 18);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'c3333333-3333-3333-3333-333333333333',
-   'c1111111-1111-1111-1111-111111111111', 'gerant.argent@test.local', 'manager', true),
+   'c1111111-1111-1111-1111-111111111111', 'gerant.argent@test.local', array['manager'], true),
   (gen_random_uuid(), 'c3333333-3333-3333-3333-333333333333',
-   'c2222222-2222-2222-2222-222222222222', 'serveur.argent@test.local', 'waiter', true);
+   'c2222222-2222-2222-2222-222222222222', 'serveur.argent@test.local', array['waiter'], true);
 
 insert into public.orders (id, tenant_id, order_number, status, payment_status, subtotal, total)
 values ('c4444444-4444-4444-4444-444444444444', 'c3333333-3333-3333-3333-333333333333',

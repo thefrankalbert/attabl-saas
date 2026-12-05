@@ -48,7 +48,7 @@ insert into public.audit_log (tenant_id, action, entity_type)
 select t, 'create', 'menu_item'
 from unnest(array['af000000-0000-4000-8000-00000000000a', 'af000000-0000-4000-8000-00000000000b']::uuid[]) t,
      generate_series(1, 50);
-insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
 values ('af000000-0000-4000-8000-00000000000a', 'invite-lecture@test.local', '{waiter}',
         'af000000-0000-4000-8000-000000000201', 'jeton-lecture', now() + interval '1 day');
 

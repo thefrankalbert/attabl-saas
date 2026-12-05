@@ -24,15 +24,15 @@ insert into public.tenants (id, slug, name, is_active, subscription_plan, subscr
 values ('d2000000-0000-4000-8000-00000000000a', 'qr-a', 'QR A', true, 'pro', 'active', 'XOF', 'Etc/GMT+12', 0),
        ('d2000000-0000-4000-8000-00000000000b', 'qr-b', 'QR B', true, 'pro', 'active', 'EUR', 'Etc/GMT-12', 0);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values ('d3000000-0000-4000-8000-000000000001', 'd2000000-0000-4000-8000-00000000000a',
-        'd1000000-0000-4000-8000-000000000001', 'serveur-qr@test.local', 'waiter', true),
+        'd1000000-0000-4000-8000-000000000001', 'serveur-qr@test.local', array['waiter'], true),
        ('d3000000-0000-4000-8000-000000000002', 'd2000000-0000-4000-8000-00000000000a',
-        'd1000000-0000-4000-8000-000000000002', 'chef-qr@test.local', 'chef', true),
+        'd1000000-0000-4000-8000-000000000002', 'chef-qr@test.local', array['chef'], true),
        ('d3000000-0000-4000-8000-000000000003', 'd2000000-0000-4000-8000-00000000000a',
-        'd1000000-0000-4000-8000-000000000003', 'gerant-qr@test.local', 'manager', true),
+        'd1000000-0000-4000-8000-000000000003', 'gerant-qr@test.local', array['manager'], true),
        ('d3000000-0000-4000-8000-000000000004', 'd2000000-0000-4000-8000-00000000000a',
-        'd1000000-0000-4000-8000-000000000004', 'caissier-qr@test.local', 'cashier', true);
+        'd1000000-0000-4000-8000-000000000004', 'caissier-qr@test.local', array['cashier'], true);
 
 insert into public.categories (id, tenant_id, name)
 values ('d4000000-0000-4000-8000-000000000001', 'd2000000-0000-4000-8000-00000000000a', 'Plats'),

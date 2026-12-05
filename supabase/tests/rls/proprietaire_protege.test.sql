@@ -98,8 +98,8 @@ select throws_ok(
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', '{owner}', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (nouveau format) est refuse');
 select throws_ok(
-  $$insert into public.admin_users (tenant_id, user_id, email, role, is_active)
-    values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', 'owner', true)$$,
+  $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
+    values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', array['owner'], true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (ancien format, role seul) est refuse');
 select lives_ok(
   $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
@@ -112,12 +112,12 @@ select throws_ok(
 
 -- Invitation : owner n'est jamais invitable.
 select throws_ok(
-  $$insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+  $$insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
     values ('a8000000-0000-4000-8000-00000000000a', 'futur@test.local', '{owner}',
             'a8000000-0000-4000-8000-000000000201', 'jeton-owner', now() + interval '1 day')$$,
   '23514', null, 'invitation: le poste owner est refuse par le CHECK');
 select lives_ok(
-  $$insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+  $$insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
     values ('a8000000-0000-4000-8000-00000000000a', 'futur@test.local', '{manager}',
             'a8000000-0000-4000-8000-000000000201', 'jeton-manager', now() + interval '1 day')$$,
   'temoin: la meme invitation passe pour un gerant');
