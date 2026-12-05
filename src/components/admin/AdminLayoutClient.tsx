@@ -11,6 +11,7 @@ import { ShellSidebar } from './shell/ShellSidebar';
 import { SettingsDialog, type SettingsTab } from './shell/SettingsDialog';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
+import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { isAdminHome, isImmersivePage } from '@/lib/constants';
 import type { PermissionLevels } from '@/lib/permissions';
 import type { TenantSwitchOption } from '@/types/tenant-switch.types';
@@ -29,7 +30,10 @@ interface AdminLayoutInnerProps {
     slug: string;
     logo_url?: string;
     subscription_plan?: string;
+    subscription_status?: string;
+    trial_ends_at?: string | null;
     establishment_type?: string;
+    city?: string;
   };
   userName?: string;
   userEmail?: string;
@@ -59,34 +63,13 @@ function AdminLayoutInner({
   appVersion,
 }: AdminLayoutInnerProps) {
   const { isMobile, isTablet } = useDeviceContext();
-  const belowLg = isMobile || isTablet;
   const commonT = useTranslations('common');
   const pathname = usePathname();
   const isHome = isAdminHome(pathname, basePath);
   const immersive = isImmersivePage(pathname);
-  const showBottomNav = belowLg && !isHome && !immersive;
-
-  // Mobile/tablet nav drawer. Below lg the inline sidebar is display:none, so the
-  // header toggle opens the sidebar as a slide-in overlay instead of collapsing a
-  // hidden element (which looked like a dead button on tablet portrait).
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  // Close the drawer whenever the route changes (a nav link was tapped) or when
-  // the viewport grows to desktop (inline sidebar takes over).
-  useEffect(() => {
-    setMobileNavOpen(false);
-  }, [pathname]);
-  useEffect(() => {
-    if (!belowLg) setMobileNavOpen(false);
-  }, [belowLg]);
-  // Close the drawer on Escape for keyboard/a11y parity with the backdrop.
-  useEffect(() => {
-    if (!mobileNavOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileNavOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [mobileNavOpen]);
+  // Barre du bas seulement sous 768 px: au-dessus, la barre laterale (rail icone sur
+  // tablette) fait la navigation, les deux ne doivent jamais s'afficher ensemble.
+  const showBottomNav = isMobile && !isHome && !immersive;
 
   // Sidebar collapsed state - persisted to localStorage, respected across navigations
   // Use false as SSR default to avoid hydration mismatch, then sync from localStorage after mount
@@ -122,25 +105,20 @@ function AdminLayoutInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: auto-collapse must fire only on device-type change; adding sidebarCollapsed would re-collapse and fight the user's explicit expand action (2026-06-18)
   }, [isTablet]);
 
-  const handleToggleCollapsed = useCallback(() => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
+  // Appele par le SidebarProvider (bouton, raccourci Cmd/Ctrl B). Sur les pages
+  // immersives (caisse, cuisine) il n'y a pas de barre: on ignore et on ne
+  // memorise rien, pour ne pas changer l'etat de la barre a l'insu de l'utilisateur.
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (immersive) return;
+      const next = !open;
+      setSidebarCollapsed(next);
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
       } catch {}
-      return next;
-    });
-  }, []);
-
-  // Header toggle: on desktop it collapses/expands the inline sidebar; below lg it
-  // opens/closes the overlay drawer (the inline sidebar is hidden there).
-  const handleHeaderToggle = useCallback(() => {
-    if (belowLg) {
-      setMobileNavOpen((prev) => !prev);
-    } else {
-      handleToggleCollapsed();
-    }
-  }, [belowLg, handleToggleCollapsed]);
+    },
+    [immersive],
+  );
 
   // Admin-local light/dark theme. Independent of the convive (which stays
   // forced-light). The `dark` class is toggled on the .admin-shell root only,
@@ -180,14 +158,22 @@ function AdminLayoutInner({
   }, []);
 
   return (
-    <div
+    <SidebarProvider
+      open={!sidebarCollapsed}
+      onOpenChange={handleOpenChange}
+      shortcutDisabled={immersive}
       className={cn(
-        'admin-shell flex h-dvh items-start overflow-hidden bg-[var(--sidebar)] transition-colors duration-200',
+        'admin-shell h-dvh min-h-0 overflow-hidden bg-sidebar transition-colors duration-200',
         isDark && 'dark',
       )}
     >
-      {/* Inline sidebar - desktop only (>=lg). Below lg it is display:none and the
-          drawer overlay below takes over. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-2 focus:left-2 focus:rounded-md focus:bg-[var(--card)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
+      >
+        {commonT('skipToContent')}
+      </a>
+
       {!immersive && (
         <ShellSidebar
           basePath={basePath}
@@ -195,100 +181,31 @@ function AdminLayoutInner({
           userName={userName}
           userEmail={userEmail}
           userTenants={userTenants}
-          className="hidden lg:flex"
-          collapsed={sidebarCollapsed}
           onOpenSettings={openSettings}
           navPermissions={navPermissions}
           appVersion={appVersion}
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
         />
       )}
 
-      {/* Mobile/tablet nav drawer - overlay slide-in below lg. Opened by the header
-          toggle; closes on backdrop tap, Escape, or route change. */}
-      {!immersive && mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          {/* eslint-disable-next-line react/forbid-elements -- full-bleed invisible drawer backdrop; a shadcn <Button> would impose button chrome (padding/focus ring/min-size) on a 100%-area overlay. Keyboard close is handled by the Escape listener above (2026-07-03) */}
-          <button
-            type="button"
-            aria-label={commonT('aria.close')}
-            onClick={() => setMobileNavOpen(false)}
-            className="absolute inset-0 bg-black/50"
-          />
-          <div className="absolute left-0 top-0 h-full w-64 max-w-[85vw] bg-[var(--sidebar)] shadow-xl">
-            <ShellSidebar
-              basePath={basePath}
-              tenant={tenant}
-              userName={userName}
-              userEmail={userEmail}
-              userTenants={userTenants}
-              collapsed={false}
-              onOpenSettings={openSettings}
-              navPermissions={navPermissions}
-              appVersion={appVersion}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Inset panel. Explicit height (parent uses items-start per the maquette,
-          so flex stretch does not apply); h-[calc(100dvh-1rem)] = viewport minus
-          the 0.5rem top/bottom margins, matching Dashboard.html calc(100svh-16px). */}
-      <div className="flex h-[calc(100dvh-1rem)] min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-[0_1px_3px_0_rgb(0_0_0/0.06),0_1px_2px_-1px_rgb(0_0_0/0.06)] m-2 lg:my-2 lg:ml-0 lg:mr-2">
-        {!immersive && (
-          <ShellHeader
-            onToggleSidebar={handleHeaderToggle}
-            isDark={isDark}
-            onToggleTheme={handleToggleTheme}
-            title={breadcrumbs}
-            notifications={notifications}
-          />
-        )}
-
-        {statusBar}
-
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:rounded-md focus:bg-[var(--card)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
+      {/* Inset panel. Explicit height (the wrapper does not stretch it), minus the
+          0.5rem margins top and bottom, matching Dashboard.html calc(100svh-16px). */}
+      <SidebarInset className="m-2 h-[calc(100dvh-1rem)] min-h-0 min-w-0 overflow-hidden rounded-xl border border-[var(--border)] shadow-[0_1px_3px_0_rgb(0_0_0/0.06),0_1px_2px_-1px_rgb(0_0_0/0.06)]">
+        <ShellBody
+          immersive={immersive}
+          isDark={isDark}
+          isDevMode={isDevMode}
+          showBottomNav={showBottomNav}
+          basePath={basePath}
+          establishmentType={tenant.establishment_type}
+          breadcrumbs={breadcrumbs}
+          notifications={notifications}
+          statusBar={statusBar}
         >
-          {commonT('skipToContent')}
-        </a>
-
-        <main
-          id="main-content"
-          className={cn(
-            'flex-1 min-h-0 overflow-y-auto flex flex-col',
-            isDevMode && 'pt-6',
-            // No bottom padding here for the mobile bottom nav: a page taller than
-            // the screen overflows its height-bounded wrapper, and the scroll
-            // container's padding does not follow that overflow, so the last rows
-            // slid under the nav. AdminContentWrapper ends its content with a
-            // nav-height spacer instead, driven by THIS showBottomNav through
-            // BottomNavProvider so both always agree.
-          )}
-        >
-          <div className="flex-1 min-h-0 flex flex-col w-full">
-            <BottomNavProvider value={showBottomNav}>{children}</BottomNavProvider>
-          </div>
-        </main>
-
-        {showBottomNav && (
-          <AdminBottomNav basePath={basePath} establishmentType={tenant.establishment_type} />
-        )}
-
-        {/* Not on immersive POS/KDS (a floating card must not overlay the full-
-            screen till/kitchen UI). Offset above the fixed bottom-nav (h-14) when
-            it shows so the two fixed elements never overlap (rule 5). */}
-        {!immersive && (
-          <InstallPrompt
-            className={
-              showBottomNav
-                ? 'bottom-[calc(3.5rem+1rem+env(safe-area-inset-bottom,0px))]'
-                : undefined
-            }
-            label="Installer ATTABL sur cette tablette - marche même sans réseau."
-          />
-        )}
-      </div>
+          {children}
+        </ShellBody>
+      </SidebarInset>
 
       <SettingsDialog
         open={settingsOpen}
@@ -301,7 +218,87 @@ function AdminLayoutInner({
         tenant={tenant}
         isDark={isDark}
       />
-    </div>
+    </SidebarProvider>
+  );
+}
+
+// --- Inset content (header, status bar, the single scroller, bottom nav) ---
+
+interface ShellBodyProps {
+  children: React.ReactNode;
+  immersive: boolean;
+  isDark: boolean;
+  isDevMode: boolean;
+  showBottomNav: boolean;
+  basePath: string;
+  establishmentType?: string;
+  breadcrumbs?: React.ReactNode;
+  notifications?: React.ReactNode;
+  statusBar?: React.ReactNode;
+}
+
+function ShellBody({
+  children,
+  immersive,
+  isDark,
+  isDevMode,
+  showBottomNav,
+  basePath,
+  establishmentType,
+  breadcrumbs,
+  notifications,
+  statusBar,
+}: ShellBodyProps) {
+  const { toggleSidebar } = useSidebar();
+
+  return (
+    <>
+      {!immersive && (
+        <ShellHeader
+          onToggleSidebar={toggleSidebar}
+          isDark={isDark}
+          title={breadcrumbs}
+          establishmentType={establishmentType}
+          notifications={notifications}
+        />
+      )}
+
+      {statusBar}
+
+      <main
+        id="main-content"
+        className={cn(
+          'flex-1 min-h-0 overflow-y-auto flex flex-col',
+          isDevMode && 'pt-6',
+          // No bottom padding here for the mobile bottom nav: a page taller than
+          // the screen overflows its height-bounded wrapper, and the scroll
+          // container's padding does not follow that overflow, so the last rows
+          // slid under the nav. AdminContentWrapper ends its content with a
+          // nav-height spacer instead, driven by THIS showBottomNav through
+          // BottomNavProvider so both always agree.
+        )}
+      >
+        <div className="flex-1 min-h-0 flex flex-col w-full">
+          <BottomNavProvider value={showBottomNav}>{children}</BottomNavProvider>
+        </div>
+      </main>
+
+      {showBottomNav && (
+        <AdminBottomNav basePath={basePath} establishmentType={establishmentType} />
+      )}
+
+      {/* Not on immersive POS/KDS (a floating card must not overlay the full-
+          screen till/kitchen UI). Offset above the fixed bottom-nav (h-14) when
+          it shows so the two fixed elements never overlap (rule 5). */}
+      {!immersive && (
+        <InstallPrompt
+          className={
+            showBottomNav ? 'bottom-[calc(3.5rem+1rem+env(safe-area-inset-bottom,0px))]' : undefined
+          }
+          label="Installer ATTABL sur cette tablette - marche même sans réseau."
+        />
+      )}
+    </>
   );
 }
 
@@ -316,7 +313,10 @@ interface AdminLayoutClientProps {
     slug: string;
     logo_url?: string;
     subscription_plan?: string;
+    subscription_status?: string;
+    trial_ends_at?: string | null;
     establishment_type?: string;
+    city?: string;
   };
   userName?: string;
   userEmail?: string;

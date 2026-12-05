@@ -8,7 +8,13 @@ import type {
   OrderStatus,
   KDSZoneFilter,
 } from '@/types/admin.types';
-import { getUrgency, STATUS_BADGE, CTA_CONFIG, formatTime } from './kds-ticket.config';
+import {
+  getUrgency,
+  STATUS_BADGE,
+  CTA_CONFIG,
+  formatTime,
+  readySinceFor,
+} from './kds-ticket.config';
 import { memberDisplayName } from '@/lib/member-display-name';
 
 interface UseKDSTicketParams {
@@ -76,6 +82,17 @@ export function useKDSTicket({
     return () => clearInterval(interval);
   }, [order.created_at, isTimerActive]);
 
+  // --- Prete depuis: tourne a la minute, seulement pour un ticket pret -----
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const isReady = order.status === 'ready';
+  useEffect(() => {
+    if (!isReady) return;
+    setNowMs(Date.now());
+    const interval = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(interval);
+  }, [isReady]);
+  const readySince = readySinceFor(order, nowMs);
+
   const minutes = Math.floor(elapsed / 60);
   const urgency = getUrgency(minutes);
 
@@ -130,5 +147,6 @@ export function useKDSTicket({
     handleAction,
     elapsedStr,
     hasCourses,
+    readySince,
   };
 }

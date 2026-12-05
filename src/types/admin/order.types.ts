@@ -44,6 +44,8 @@ export interface Order {
   total_amount?: number;
   status: OrderStatus;
   created_at: string;
+  /** Instant ou la commande est passee a "prete" (pose par un declencheur, NULL sinon). */
+  ready_at?: string | null;
   venue_id?: string;
   table_id?: string;
   items?: OrderItem[];
@@ -109,6 +111,8 @@ export type KitchenOrder = Pick<
   | 'table_number'
   | 'status'
   | 'created_at'
+  // Pose par un declencheur au passage a "pret": sert a la pastille "prete depuis".
+  | 'ready_at'
   | 'venue_id'
   | 'table_id'
   | 'notes'

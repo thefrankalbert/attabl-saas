@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CircleX, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CancelCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -103,7 +104,8 @@ export function CancelOrderButton({ order, onCancelled }: CancelOrderButtonProps
             disabled={loading}
             className="w-full justify-start h-8 text-xs text-[var(--destructive)]"
           >
-            <CircleX className="w-3.5 h-3.5 mr-1.5" /> {t('cancelOrderButton')}
+            <HugeiconsIcon size={14} icon={CancelCircleIcon} strokeWidth={1.5} />
+            {t('cancelOrderButton')}
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -121,7 +123,14 @@ export function CancelOrderButton({ order, onCancelled }: CancelOrderButtonProps
               disabled={loading}
               className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
             >
-              {loading && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
+              {loading && (
+                <HugeiconsIcon
+                  size={14}
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
               {t('cancelOrderButton')}
             </AlertDialogAction>
           </AlertDialogFooter>

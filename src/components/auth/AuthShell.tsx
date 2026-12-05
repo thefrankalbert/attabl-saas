@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { Lock } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { LockIcon } from '@hugeicons/core-free-icons';
 import { AuthFrame } from './AuthFrame';
 import type { AuthScene } from './auth-scenes';
 
@@ -20,7 +21,13 @@ export function AuthShell({ scene, children }: { scene: AuthScene; children: Rea
       scene={scene}
       footer={
         <p className="auth-secure mt-8 flex items-center justify-center gap-2 text-[12.5px] text-[var(--muted)]">
-          <Lock className="h-3 w-3 shrink-0" />
+          <HugeiconsIcon
+            icon={LockIcon}
+            size={12}
+            strokeWidth={1.5}
+            className="h-3 w-3 shrink-0"
+            aria-hidden="true"
+          />
           {t('secure')}
         </p>
       }

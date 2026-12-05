@@ -14,7 +14,7 @@ import type {
  * filtree par les identifiants de la premiere.
  */
 const ORDER_COLUMNS =
-  'id, tenant_id, venue_id, order_number, table_number, table_id, status, notes, customer_name, service_type, room_number, preparation_zone, server_id, server_name, created_at, delivery_address';
+  'id, tenant_id, venue_id, order_number, table_number, table_id, status, notes, customer_name, service_type, room_number, preparation_zone, server_id, server_name, created_at, ready_at, delivery_address';
 const ITEM_COLUMNS =
   'id, order_id, menu_item_id, quantity, item_name, item_status, course, customer_notes, preparation_zone, held, fired_at, modifiers';
 
@@ -140,6 +140,7 @@ export async function fetchKitchenOrders(
         ? { id: r.server_id as string, full_name: r.server_name as string }
         : undefined,
     created_at: r.created_at as string,
+    ready_at: (r.ready_at as string | null) ?? undefined,
     items: itemsByOrder.get(r.id as string) ?? [],
   }));
 }

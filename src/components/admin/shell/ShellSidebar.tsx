@@ -1,29 +1,49 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { SidebarLeftIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
+import { useNavLabels } from '@/hooks/useNavLabels';
 import { getHiddenNav } from '@/lib/segment-features';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import type { PermissionLevels } from '@/lib/permissions';
-import { getSegmentFamily } from '@/lib/segment-terms';
 import { UpdateAvailableBanner } from '@/components/admin/UpdateAvailableBanner';
+import { Button } from '@/components/ui/button';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  useSidebar,
+} from '@/components/ui/sidebar';
 import type { SettingsTab } from './SettingsDialog';
 import type { TenantSwitchOption } from '@/types/tenant-switch.types';
 import {
-  MAIN,
-  CATALOGUE,
-  MARKETING,
-  GESTION,
-  ANALYSE,
+  SHELL_NAV_SECTIONS,
   activeNavPath,
+  buildVisibleNav,
+  sectionLeaves,
   type ShellNavItem,
 } from './shell-nav';
 import { ShellBrandSwitcher } from './ShellBrandSwitcher';
 import { ShellAccountMenu } from './ShellAccountMenu';
 import { SidebarPlanCard } from './SidebarPlanCard';
+import { SidebarCta } from './SidebarCta';
+import { FolderEntry } from './FolderEntry';
+import { CollapsedFolderFlyout } from './CollapsedFolderFlyout';
+import { HelpEntry, SettingsEntry, ThemeToggle } from './SidebarExtras';
 
 // --- Types ----------------------------------------------
 
@@ -34,14 +54,15 @@ interface ShellSidebarProps {
     slug: string;
     logo_url?: string;
     subscription_plan?: string;
+    subscription_status?: string;
+    trial_ends_at?: string | null;
     establishment_type?: string;
+    city?: string;
   };
   userName?: string;
   userEmail?: string;
   userTenants?: TenantSwitchOption[];
-  collapsed?: boolean;
-  className?: string;
-  /** Opens the settings hub dialog on the given tab (Parametres + account menu) */
+  /** Opens the settings hub dialog on the given tab (Reglages + account menu) */
   onOpenSettings?: (tab: SettingsTab) => void;
   /**
    * Effective permissions (3-level resolved server-side). Nav items whose route
@@ -51,7 +72,30 @@ interface ShellSidebarProps {
   navPermissions?: PermissionLevels;
   /** Server-baked deploy sha, forwarded to the update-available row in the footer. */
   appVersion?: string;
+  /** Theme state of the admin shell (the switch lives in the footer). */
+  isDark?: boolean;
+  onToggleTheme?: () => void;
 }
+
+const ICON_STROKE = 1.5;
+
+const Ico = ({ icon, size = 16 }: { icon: IconSvgElement; size?: number }) => (
+  <HugeiconsIcon icon={icon} size={size} strokeWidth={ICON_STROKE} />
+);
+
+/** Cle `settings.*` du type d'etablissement (le sous-titre de la marque, sans ville). */
+const ESTABLISHMENT_TYPE_KEYS: Record<string, string> = {
+  restaurant: 'typeRestaurant',
+  hotel: 'typeHotel',
+  bar: 'typeBar',
+  cafe: 'typeCafe',
+  fastfood: 'typeFastfood',
+  retail: 'typeRetail',
+  boutique: 'typeBoutique',
+  pharmacy: 'typePharmacy',
+  salon: 'typeSalon',
+  other: 'typeOther',
+};
 
 // --- Component ------------------------------------------
 
@@ -61,54 +105,40 @@ export function ShellSidebar({
   userName,
   userEmail,
   userTenants = [],
-  collapsed = false,
-  className,
   onOpenSettings,
   navPermissions,
   appVersion,
+  isDark = false,
+  onToggleTheme,
 }: ShellSidebarProps) {
   const pathname = usePathname();
   const t = useTranslations('sidebar');
-  const tSeg = useTranslations('segment');
+  const tShortcuts = useTranslations('shortcuts');
+  const tSettings = useTranslations('settings');
+  const { state, isMobile, toggleSidebar, setOpenMobile } = useSidebar();
+  // Mode icone: seulement sur ordinateur et tablette (le tiroir mobile est toujours deploye).
+  const collapsed = state === 'collapsed' && !isMobile;
 
-  // Segment-aware label overrides
-  const family = getSegmentFamily(tenant.establishment_type);
-  const segmentLabelOverrides: Record<string, string> = {
-    navDishes: tSeg(`${family}.items`),
-    navKitchen: tSeg(`${family}.productionKds`),
-    navRecipes: tSeg(`${family}.recipes`),
-  };
-  const label = (key: string) => segmentLabelOverrides[key] ?? t(key);
+  // Le tiroir mobile se ferme quand on change de page (un lien a ete touche).
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
-  // Segment-based visibility
+  // Libelles partages avec la palette et la barre du bas (une destination, un mot).
+  const { itemLabel, sectionLabel, folderLabel } = useNavLabels(tenant.establishment_type);
+  const leafLabel = (item: ShellNavItem, inFolder: boolean) =>
+    inFolder && item.path === '/orders' ? t('navOrdersAll') : itemLabel(item.labelKey);
+
+  // Segment + permission visibility (same rules as the former flat list).
   const { groupIds: hiddenGroupIds, itemPaths: hiddenItemPaths } = getHiddenNav(
     tenant.establishment_type,
   );
-  // Permission-based visibility: hide a link if its route needs a permission
-  // the member lacks (per effective 3-level resolution passed from the server).
-  // Fail-open when navPermissions is absent so a data gap never blanks the nav.
-  const lacksPermission = (item: ShellNavItem) => {
-    if (!navPermissions) return false;
-    return !canOpenAdminSubPath(item.path, navPermissions);
-  };
-
-  const isHidden = (item: ShellNavItem) =>
-    hiddenGroupIds.has(item.groupId) || hiddenItemPaths.has(item.path) || lacksPermission(item);
-
-  const visible = (items: ShellNavItem[]) => items.filter((i) => !isHidden(i));
-
-  const main = visible(MAIN);
-  const catalogue = visible(CATALOGUE);
-  const marketing = visible(MARKETING);
-  const gestion = visible(GESTION);
-  const analyse = visible(ANALYSE);
-  const activePath = activeNavPath(pathname, basePath, [
-    ...main,
-    ...catalogue,
-    ...marketing,
-    ...gestion,
-    ...analyse,
-  ]);
+  const sections = buildVisibleNav(SHELL_NAV_SECTIONS, {
+    hiddenGroupIds,
+    hiddenItemPaths,
+    levels: navPermissions,
+  });
+  const activePath = activeNavPath(pathname, basePath, sectionLeaves(sections));
 
   const initials =
     (userName || tenant.name)
@@ -118,6 +148,10 @@ export function ShellSidebar({
       .map((p) => p.charAt(0).toUpperCase())
       .join('') || 'AB';
 
+  // Sous le nom du restaurant: sa ville, sinon son type d'etablissement.
+  const typeKey = ESTABLISHMENT_TYPE_KEYS[tenant.establishment_type ?? ''];
+  const brandSubtitle = tenant.city || (typeKey ? tSettings(typeKey) : undefined);
+
   // Il n'existe aucun plan gratuit: sans plan enregistre, c'est Starter
   // (meme repli que getEffectivePlan).
   const plan = tenant.subscription_plan || 'starter';
@@ -125,130 +159,189 @@ export function ShellSidebar({
   const planName =
     plan === 'trial' ? t('planTrial') : plan.charAt(0).toUpperCase() + plan.slice(1).toLowerCase();
 
-  const renderItem = (item: ShellNavItem) => {
-    const Icon = item.icon;
-    const active = item.path === activePath;
-    const text = label(item.labelKey);
-    return (
-      <Link
-        key={item.path || 'home'}
-        href={`${basePath}${item.path}`}
-        // Every admin route is force-dynamic and runs an auth + permission
-        // resolution server-side. Default prefetch eagerly renders all ~15
-        // sidebar targets in the background (a burst of getUser + admin_users +
-        // poste_permissions round-trips) which saturates slow connections and
-        // can time out the page the user actually clicked. Load on click.
-        prefetch={false}
-        title={collapsed ? text : undefined}
-        className={cn(
-          'flex items-center gap-2 h-8 rounded-[0.625rem] text-[13px] transition-colors',
-          collapsed ? 'justify-center px-0' : 'px-2',
-          active
-            ? 'bg-[var(--sidebar-accent)] font-medium text-[var(--sidebar-foreground)]'
-            : 'text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)]',
-        )}
-      >
-        <Icon
-          className={cn(
-            'size-4 shrink-0',
-            active ? 'text-[var(--sidebar-foreground)]' : 'text-[var(--muted-foreground)]',
-          )}
-          strokeWidth={2}
-        />
-        {!collapsed && <span className="truncate">{text}</span>}
-      </Link>
-    );
-  };
+  const canOpen = (subPath: string) =>
+    !navPermissions || canOpenAdminSubPath(subPath, navPermissions);
 
-  const renderGroup = (labelKey: string | null, items: ShellNavItem[]) => {
-    if (items.length === 0) return null;
+  // Libelle d'un bouton: le garde-fou des libelles coupes (journey 09) ne tolere
+  // la troncature qu'en mode icone, ou le texte est volontairement masque.
+  const labelProps: Record<string, string> = collapsed ? { 'data-troncature-voulue': '' } : {};
+
+  const renderLeaf = (item: ShellNavItem) => {
+    const text = leafLabel(item, false);
     return (
-      <div className="flex flex-col py-2">
-        {labelKey && !collapsed && (
-          <div className="flex h-8 items-center px-2 text-xs font-medium text-[var(--muted-foreground)]">
-            {t(labelKey)}
-          </div>
-        )}
-        <div className="flex flex-col gap-0.5">{items.map(renderItem)}</div>
-      </div>
+      <SidebarMenuItem key={item.path || 'home'}>
+        <SidebarMenuButton asChild isActive={item.path === activePath} tooltip={text}>
+          <Link
+            href={`${basePath}${item.path}`}
+            // Every admin route is force-dynamic and runs an auth + permission
+            // resolution server-side. Default prefetch eagerly renders all ~15
+            // sidebar targets in the background (a burst of getUser + admin_users +
+            // poste_permissions round-trips) which saturates slow connections and
+            // can time out the page the user actually clicked. Load on click.
+            prefetch={false}
+          >
+            <Ico icon={item.icon} />
+            <span {...labelProps}>{text}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     );
   };
 
   return (
-    <aside
-      className={cn(
-        'shrink-0 flex flex-col p-2 text-[var(--sidebar-foreground)] transition-[width] duration-200',
-        'h-full sticky top-0',
-        collapsed ? 'w-[72px]' : 'w-64',
-        className,
-      )}
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+      mobileTitle={t('mobileMenuTitle')}
+      mobileDescription={t('mobileMenuDesc')}
+      mobileContentClassName={cn('admin-shell', isDark && 'dark')}
     >
-      <div className="flex h-full flex-col gap-1">
-        {/* -- Brand / team switcher -- */}
-        <ShellBrandSwitcher
-          tenantName={tenant.name}
-          tenantSlug={tenant.slug}
-          userTenants={userTenants}
-          collapsed={collapsed}
-        />
-
-        {/* -- Scrollable nav -- */}
-        {/* pr-1.5: gutter so the overlay scrollbar floats clear of the full-width
-            CTA + nav rows instead of overlapping their right edge on short viewports */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pr-1.5">
-          {/* Main group: quick action + primary nav */}
-          <div className="flex flex-col py-2">
-            <Link
-              href={`${basePath}/pos`}
-              prefetch={false}
-              title={collapsed ? t('newOrder') : undefined}
-              className={cn(
-                'mb-1 flex h-8 items-center gap-2 rounded-[0.625rem] bg-[var(--primary)] text-[13px] font-medium text-[var(--primary-foreground)] transition-opacity hover:opacity-90',
-                collapsed ? 'justify-center px-0' : 'px-2.5',
-              )}
-            >
-              <Plus className="size-4 shrink-0" />
-              {!collapsed && <span className="truncate">{t('newOrder')}</span>}
-            </Link>
-            <div className="flex flex-col gap-0.5">{main.map(renderItem)}</div>
-          </div>
-
-          {renderGroup('secCatalogue', catalogue)}
-          {renderGroup('groupMarketing', marketing)}
-          {renderGroup('secGestion', gestion)}
-          {renderGroup('groupAnalyse', analyse)}
-        </div>
-
-        {/* -- Footer: plan upsell + user dropdown -- */}
-        <div className="mt-auto border-t border-[var(--sidebar-border)] pt-2">
-          {/* L'offre "Passer au Pro" mene a /subscription: cachee a qui ne peut
-              pas l'ouvrir (le personnel, par defaut). */}
-          {(!navPermissions || canOpenAdminSubPath('/subscription', navPermissions)) && (
-            <SidebarPlanCard
-              basePath={basePath}
-              planName={planName}
-              planRaw={planRaw}
+      <SidebarHeader>
+        {/* Ordre du DOM = ordre visuel (focus clavier): marque, puis bouton de repli. */}
+        <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
+          <div className={cn('min-w-0 flex-1', collapsed && 'w-full flex-none')}>
+            <ShellBrandSwitcher
+              tenantName={tenant.name}
+              tenantSlug={tenant.slug}
+              logoUrl={tenant.logo_url}
+              subtitle={brandSubtitle}
+              userTenants={userTenants}
               collapsed={collapsed}
             />
-          )}
-          <ShellAccountMenu
-            basePath={basePath}
-            tenantSlug={tenant.slug}
-            userName={userName}
-            userEmail={userEmail}
-            initials={initials}
-            planName={planName}
-            planRaw={planRaw}
-            collapsed={collapsed}
-            onOpenSettings={onOpenSettings}
-          />
-
-          {/* New-version pill - discreet, just under the account block */}
-          {appVersion && (
-            <UpdateAvailableBanner currentVersion={appVersion} collapsed={collapsed} />
+          </div>
+          {!isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleSidebar}
+              aria-label={tShortcuts('toggleSidebar')}
+              className="size-7 shrink-0 text-muted-foreground"
+            >
+              <Ico icon={SidebarLeftIcon} />
+            </Button>
           )}
         </div>
-      </div>
-    </aside>
+
+        {/* La caisse n'est offerte qu'a qui peut l'ouvrir (le cuisinier ne le peut pas). */}
+        {canOpen('/pos') && <SidebarCta basePath={basePath} labelProps={labelProps} />}
+      </SidebarHeader>
+
+      <SidebarContent>
+        {sections.map((section) => (
+          <SidebarGroup key={section.id}>
+            <SidebarGroupLabel className="uppercase tracking-wider">
+              {sectionLabel(section.id)}
+            </SidebarGroupLabel>
+            <SidebarMenu>
+              {section.entries.map((entry) => {
+                if (entry.kind === 'link') return renderLeaf(entry.item);
+
+                if (entry.kind === 'folder') {
+                  const label = folderLabel(entry);
+                  const containsActive = entry.children.some((c) => c.path === activePath);
+                  return collapsed ? (
+                    <CollapsedFolderFlyout
+                      key={entry.id}
+                      icon={entry.icon}
+                      label={label}
+                      isActive={containsActive}
+                      basePath={basePath}
+                      isDark={isDark}
+                      labelProps={labelProps}
+                      items={entry.children.map((child) => ({
+                        path: child.path,
+                        icon: child.icon,
+                        label: leafLabel(child, true),
+                      }))}
+                    />
+                  ) : (
+                    <FolderEntry
+                      key={entry.id}
+                      icon={entry.icon}
+                      label={label}
+                      containsActive={containsActive}
+                    >
+                      <SidebarMenuSub>
+                        {entry.children.map((child) => (
+                          <SidebarMenuSubItem key={child.path}>
+                            <SidebarMenuSubButton asChild isActive={child.path === activePath}>
+                              <Link href={`${basePath}${child.path}`} prefetch={false}>
+                                <span>{leafLabel(child, true)}</span>
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    </FolderEntry>
+                  );
+                }
+
+                if (entry.kind === 'settings') {
+                  if (!onOpenSettings && !canOpen('/settings')) return null;
+                  return (
+                    <SettingsEntry
+                      key="settings"
+                      label={t(entry.labelKey)}
+                      icon={entry.icon}
+                      basePath={basePath}
+                      onOpenSettings={onOpenSettings}
+                      labelProps={labelProps}
+                    />
+                  );
+                }
+
+                return (
+                  <HelpEntry
+                    key="help"
+                    label={t(entry.labelKey)}
+                    icon={entry.icon}
+                    href={`${basePath}${entry.path}`}
+                    isActive={pathname === `${basePath}${entry.path}`}
+                    labelProps={labelProps}
+                  />
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter>
+        {onToggleTheme && (
+          <ThemeToggle
+            isDark={isDark}
+            collapsed={collapsed}
+            onToggleTheme={onToggleTheme}
+            labelProps={labelProps}
+          />
+        )}
+
+        {/* L'offre "Passer au Pro" mene a /subscription: cachee a qui ne peut
+            pas l'ouvrir (le personnel, par defaut). */}
+        {canOpen('/subscription') && (
+          <SidebarPlanCard
+            basePath={basePath}
+            planName={planName}
+            planRaw={planRaw}
+            trialEndsAt={tenant.trial_ends_at}
+          />
+        )}
+        <ShellAccountMenu
+          basePath={basePath}
+          tenantSlug={tenant.slug}
+          userName={userName}
+          userEmail={userEmail}
+          initials={initials}
+          planName={planName}
+          planRaw={planRaw}
+          collapsed={collapsed}
+          onOpenSettings={onOpenSettings}
+        />
+
+        {/* New-version pill - discreet, just under the account block */}
+        {appVersion && <UpdateAvailableBanner currentVersion={appVersion} collapsed={collapsed} />}
+      </SidebarFooter>
+    </Sidebar>
   );
 }

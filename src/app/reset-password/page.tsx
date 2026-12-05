@@ -19,7 +19,14 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { AuthFormSkeleton } from '@/components/auth/AuthFormSkeleton';
 import { createClient } from '@/lib/supabase/client';
-import { Loader2, Eye, EyeOff, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  CheckmarkCircle02Icon,
+  Loading03Icon,
+  ViewIcon,
+  ViewOffIcon,
+} from '@hugeicons/core-free-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validations/auth.schema';
@@ -169,7 +176,13 @@ function ResetPasswordContent() {
           <AuthCard>
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ok-bg)]">
-                <CheckCircle2 className="h-7 w-7 text-[var(--ok-fg)]" />
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  size={28}
+                  strokeWidth={1.5}
+                  className="h-7 w-7 text-[var(--ok-fg)]"
+                  aria-hidden="true"
+                />
               </div>
               <h1 className="auth-serif auth-title">{t('successTitle')}</h1>
               <p className="text-sm text-[var(--secondary)]">{t('successBody')}</p>
@@ -186,7 +199,13 @@ function ResetPasswordContent() {
           <AuthCard>
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--err-bg)]">
-                <AlertTriangle className="h-7 w-7 text-[var(--err-fg)]" />
+                <HugeiconsIcon
+                  icon={Alert02Icon}
+                  size={28}
+                  strokeWidth={1.5}
+                  className="h-7 w-7 text-[var(--err-fg)]"
+                  aria-hidden="true"
+                />
               </div>
               <h1 className="auth-serif auth-title">{t('expiredTitle')}</h1>
               <p className="text-sm text-[var(--secondary)]">{t('expiredBody')}</p>
@@ -268,9 +287,21 @@ function ResetPasswordContent() {
                             className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-[var(--muted)] hover:bg-transparent hover:text-[var(--fg)]"
                           >
                             {showPassword ? (
-                              <EyeOff className="h-4 w-4" />
+                              <HugeiconsIcon
+                                icon={ViewOffIcon}
+                                size={16}
+                                strokeWidth={1.5}
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
                             ) : (
-                              <Eye className="h-4 w-4" />
+                              <HugeiconsIcon
+                                icon={ViewIcon}
+                                size={16}
+                                strokeWidth={1.5}
+                                className="h-4 w-4"
+                                aria-hidden="true"
+                              />
                             )}
                           </Button>
                         </div>
@@ -319,7 +350,13 @@ function ResetPasswordContent() {
                     className="auth-btn-primary"
                   >
                     {form.formState.isSubmitting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <HugeiconsIcon
+                        icon={Loading03Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
                     ) : null}
                     {t('submit')}
                   </Button>

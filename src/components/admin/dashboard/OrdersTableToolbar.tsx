@@ -3,7 +3,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Columns3, Plus } from 'lucide-react';
+import { Layout3ColumnIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -82,7 +83,12 @@ export function OrdersTableToolbar({
               variant="outline"
               className="h-8 gap-1.5 px-3 text-[13px] font-normal"
             >
-              <Columns3 className="size-[15px] text-[var(--muted-foreground)]" />
+              <HugeiconsIcon
+                icon={Layout3ColumnIcon}
+                size={15}
+                strokeWidth={1.5}
+                className="text-[var(--muted-foreground)]"
+              />
               {t('colColumns')}
             </Button>
           </DropdownMenuTrigger>
@@ -116,7 +122,12 @@ export function OrdersTableToolbar({
           className="h-8 gap-1.5 px-3 text-[13px] font-normal"
         >
           <Link href={`${adminBase}/pos`}>
-            <Plus className="size-[15px] text-[var(--muted-foreground)]" />
+            <HugeiconsIcon
+              icon={PlusSignIcon}
+              size={15}
+              strokeWidth={1.5}
+              className="text-[var(--muted-foreground)]"
+            />
             {t('colAdd')}
           </Link>
         </Button>

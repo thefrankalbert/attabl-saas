@@ -3,7 +3,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { ChevronRight, Trash2, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon, Cancel01Icon, Delete02Icon } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types/admin.types';
@@ -95,7 +96,7 @@ export default function OrdersBulkActionBar({
           title={t('advanceStatus')}
           className="h-8 w-8 text-accent hover:bg-accent-muted"
         >
-          <ChevronRight className="w-4 h-4" />
+          <HugeiconsIcon size={16} icon={ArrowRight01Icon} strokeWidth={1.5} />
         </Button>
       )}
       {canDelete && (
@@ -107,7 +108,7 @@ export default function OrdersBulkActionBar({
           title={tc('delete')}
           className="h-8 w-8 text-[var(--destructive)] hover:bg-[var(--accent)]"
         >
-          <Trash2 className="w-4 h-4" />
+          <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
         </Button>
       )}
       <Button
@@ -120,7 +121,7 @@ export default function OrdersBulkActionBar({
         title={tc('cancel')}
         className="h-8 w-8 text-app-text-muted"
       >
-        <X className="w-4 h-4" />
+        <HugeiconsIcon size={16} icon={Cancel01Icon} strokeWidth={1.5} />
       </Button>
     </div>
   );

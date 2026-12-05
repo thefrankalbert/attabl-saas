@@ -11,6 +11,7 @@ import { estEquipeSolo, postesDeDepart } from '@/lib/postes-de-depart';
 import { teamSizeSchema } from '@/lib/validations/establishment.schema';
 import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
+import { canAccessFeature } from '@/lib/plans/features';
 import DashboardClient from '@/components/admin/DashboardClient';
 import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
@@ -21,8 +22,6 @@ import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
 import { averageLedgerTicket, sumLedgerNet } from '@/lib/orders/revenue';
 import { buildChannelBuckets, fetchChartPayments } from '@/lib/dashboard/channel-buckets';
-import { getTranslations } from 'next-intl/server';
-import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
@@ -38,7 +37,6 @@ const RECENT_ORDERS_LIMIT = 200;
 export default async function AdminDashboard({ params }: { params: Promise<{ site: string }> }) {
   const { site } = await params;
   const { levels } = await requireAdminMember(site);
-  const tTitle = await getTranslations('sidebar');
   const tenantSlug = await resolvePageTenantSlug(site);
 
   const tenant = await getTenant(tenantSlug);
@@ -150,7 +148,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         ? supabase
             .from('orders')
             .select(
-              `id, order_number, table_number, status, total, tip_amount, created_at, service_type, payment_status,
+              `id, order_number, table_number, status, total, tip_amount, created_at, ready_at, service_type, payment_status,
            order_items(id, quantity, price_at_order, menu_items(name))`,
               { count: 'exact' },
             )
@@ -308,6 +306,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
       total_price: Number(order.total || 0),
       tip_amount: Number(order.tip_amount || 0),
       created_at: order.created_at as string,
+      ready_at: (order.ready_at as string | null) ?? null,
       service_type: (order.service_type as Order['service_type']) || undefined,
       payment_status: (order.payment_status as Order['payment_status']) || undefined,
       items: ((order.order_items as Array<Record<string, unknown>>) || []).map(
@@ -451,7 +450,6 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
 
   return (
     <div className="flex-1 min-h-0">
-      <AdminSrTitle label={tTitle('navDashboard')} />
       {/* D5: les QR imprimes avant la signature ne permettent plus de manger sur place.
           Seulement pour un restaurant qui existait avant ce lot et a des tables. */}
       {showReprintQr && <ReprintQrBanner tenantSlug={tenant.slug} />}
@@ -470,6 +468,13 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         establishmentType={tenant.establishment_type ?? 'restaurant'}
         firstSteps={firstSteps}
         firstStepsTeamPostes={teamPostes}
+        // Verrou des syntheses (categories, plats): le plan, lu ici, jamais une erreur de la base.
+        reportsAvailable={canAccessFeature(
+          'canAccessReports',
+          tenant.subscription_plan,
+          tenant.subscription_status,
+          tenant.trial_ends_at,
+        )}
       />
     </div>
   );

@@ -81,6 +81,14 @@ export function ShortcutsHelp({ open, onOpenChange, shortcuts }: ShortcutsHelpPr
       action: () => {},
       modifier: true,
     },
+    {
+      id: 'toggle-sidebar',
+      label: t('toggleSidebar'),
+      section: 'global',
+      keys: ['B'],
+      action: () => {},
+      modifier: true,
+    },
     { id: 'help', label: t('openHelp'), section: 'global', keys: ['?'], action: () => {} },
     { id: 'search', label: t('focusSearch'), section: 'global', keys: ['/'], action: () => {} },
   ];
