@@ -11,6 +11,10 @@ import {
 import { toPermissionMap, type PosteOverrides } from '@/lib/permissions';
 import type { AdminUser } from '@/types/admin.types';
 import type { StaffPoste } from '@/types/permission.types';
+import { postesDeDepart, estEquipeSolo } from '@/lib/postes-de-depart';
+import { teamSizeSchema } from '@/lib/validations/establishment.schema';
+import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
+import { logger } from '@/lib/logger';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
@@ -103,6 +107,27 @@ export default async function UsersPage({
     if (map) posteOverrides[row.poste as StaffPoste] = map;
   }
 
+  // Type, details et taille de l'equipe : proposent des postes de depart. Lus
+  // avec la session (hors du tenant mis en cache) ; un echec de lecture ne casse
+  // pas la page, il retire seulement les suggestions.
+  const { data: profilRow, error: profilError } = await supabase
+    .from('tenants')
+    .select('establishment_type, establishment_details, taille_equipe')
+    .eq('id', tenant.id)
+    .maybeSingle();
+  if (profilError) {
+    logger.warn('Users page: profil du restaurant illisible', {
+      tenantId: tenant.id,
+      error: profilError.message,
+    });
+  }
+  const teamSize = teamSizeSchema.safeParse(profilRow?.taille_equipe).data ?? null;
+  const suggestedPostes = postesDeDepart(
+    profilRow?.establishment_type ?? tenant.establishment_type,
+    teamSize,
+    parseEstablishmentDetails(profilRow?.establishment_details),
+  );
+
   return (
     <div className="h-full flex flex-col min-h-0">
       <UsersClient
@@ -111,6 +136,8 @@ export default async function UsersPage({
         initialUsers={(users as AdminUser[]) || []}
         posteOverrides={posteOverrides}
         serverListPagination={serverListPagination}
+        suggestedPostes={suggestedPostes}
+        soloTeam={estEquipeSolo(teamSize)}
       />
     </div>
   );

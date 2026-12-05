@@ -47,3 +47,16 @@ describe('detailsForType', () => {
     expect(detailsForType(undefined, tout)).toEqual({});
   });
 });
+
+describe('detailsForType - types sans details (lot 4 B)', () => {
+  it('restaurant garde la capacite', () => {
+    expect(detailsForType('restaurant', { totalCapacity: 40 })).toEqual({ totalCapacity: 40 });
+  });
+
+  it.each(['bakery', 'street', 'dark_kitchen'])(
+    '%s n efface rien de visible: aucun detail conserve',
+    (type) => {
+      expect(detailsForType(type, { totalCapacity: 40, hasWifi: true })).toEqual({});
+    },
+  );
+});

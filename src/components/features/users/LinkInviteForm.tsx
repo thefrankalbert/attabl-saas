@@ -15,6 +15,8 @@ interface LinkInviteFormProps {
   setPostes: (postes: StaffPoste[]) => void;
   /** Postes que l'acteur peut donner (meme regle que le serveur). */
   grantablePostes: readonly StaffPoste[];
+  /** Postes de depart proposes en premier (type et taille de l'etablissement). */
+  suggestedPostes: readonly StaffPoste[];
   creating: boolean;
   onCreate: () => void;
   onClose: () => void;
@@ -30,6 +32,7 @@ export default function LinkInviteForm({
   postes,
   setPostes,
   grantablePostes,
+  suggestedPostes,
   creating,
   onCreate,
   onClose,
@@ -61,6 +64,7 @@ export default function LinkInviteForm({
           value={postes}
           onChange={setPostes}
           grantable={grantablePostes}
+          suggested={suggestedPostes}
         />
       </div>
 

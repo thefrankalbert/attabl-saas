@@ -101,3 +101,46 @@ describe('saveOnboardingStep: validation par etape (B10, B59)', () => {
     expect(updates[0]).toMatchObject({ logo_url: '' });
   });
 });
+
+describe('saveOnboardingStep: taille de l equipe (lot 4 B)', () => {
+  function recordingClient() {
+    const updates: Record<string, unknown>[] = [];
+    const supabase = {
+      from: () => ({
+        update: (payload: Record<string, unknown>) => {
+          updates.push(payload);
+          return { eq: async () => ({ error: null }) };
+        },
+        upsert: async () => ({ error: null }),
+      }),
+    } as unknown as SupabaseClient;
+    return { supabase, updates };
+  }
+
+  it('etape 1 avec teamSize: l ecriture porte taille_equipe', async () => {
+    const { supabase, updates } = recordingClient();
+    await saveOnboardingStep(supabase, 't1', 1, { teamSize: '3-7' });
+    expect(updates[0]).toMatchObject({ taille_equipe: '3-7' });
+  });
+
+  it('temoin negatif: sans teamSize, la cle est absente (une reponse donnee n est pas effacee)', async () => {
+    const { supabase, updates } = recordingClient();
+    await saveOnboardingStep(supabase, 't1', 1, { city: 'Ouagadougou' });
+    expect(updates[0]).not.toHaveProperty('taille_equipe');
+  });
+
+  it('teamSize hors liste: refuse sans rien ecrire', async () => {
+    const { supabase, updates } = recordingClient();
+    const horsListe = { teamSize: '10' } as unknown as Parameters<typeof saveOnboardingStep>[3];
+    await expect(saveOnboardingStep(supabase, 't1', 1, horsListe)).rejects.toMatchObject({
+      code: 'VALIDATION',
+    });
+    expect(updates).toHaveLength(0);
+  });
+
+  it.each(['street', 'bakery', 'dark_kitchen'])('accepte le nouveau type %s', async (type) => {
+    const { supabase, updates } = recordingClient();
+    await saveOnboardingStep(supabase, 't1', 1, { establishmentType: type });
+    expect(updates[0]).toMatchObject({ establishment_type: type });
+  });
+});

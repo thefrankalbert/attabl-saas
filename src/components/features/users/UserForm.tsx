@@ -20,6 +20,8 @@ interface UserFormProps {
   setInvitePostes: (postes: StaffPoste[]) => void;
   /** Postes que l'acteur peut donner (voir PostesPicker). */
   grantablePostes: readonly StaffPoste[];
+  /** Postes de depart proposes en premier (type et taille de l'etablissement). */
+  suggestedPostes: readonly StaffPoste[];
   inviting: boolean;
   onSendInvitation: () => Promise<void>;
 
@@ -40,6 +42,7 @@ export default function UserForm({
   invitePostes,
   setInvitePostes,
   grantablePostes,
+  suggestedPostes,
   inviting,
   onSendInvitation,
   link,
@@ -67,6 +70,7 @@ export default function UserForm({
           postes={link.postes}
           setPostes={link.setPostes}
           grantablePostes={grantablePostes}
+          suggestedPostes={suggestedPostes}
           creating={link.creating}
           onCreate={link.handleCreate}
           onClose={onClose}
@@ -101,6 +105,7 @@ export default function UserForm({
                 value={invitePostes}
                 onChange={setInvitePostes}
                 grantable={grantablePostes}
+                suggested={suggestedPostes}
               />
             </div>
 

@@ -19,9 +19,9 @@ interface UseLinkInvitationParams {
   onPlanLimit: (message: string) => void;
   /** Ferme le dialogue d'invitation (lien cree, ou limite du plan). */
   closeInviteModal: () => void;
+  /** Postes coches dans une nouvelle invitation (et apres une creation). */
+  defaultPostes: StaffPoste[];
 }
-
-const DEFAULT_LINK_POSTES: StaffPoste[] = ['waiter'];
 
 /**
  * Invitation par lien WhatsApp depuis l'ecran Equipe (lot 4, conception A.1) :
@@ -31,13 +31,14 @@ export function useLinkInvitation({
   onChanged,
   onPlanLimit,
   closeInviteModal,
+  defaultPostes,
 }: UseLinkInvitationParams) {
   const t = useTranslations('users');
   const tc = useTranslations('common');
   const { toast } = useToast();
 
   const [firstName, setFirstName] = useState('');
-  const [postes, setPostes] = useState<StaffPoste[]>(DEFAULT_LINK_POSTES);
+  const [postes, setPostes] = useState<StaffPoste[]>(defaultPostes);
   const [creating, setCreating] = useState(false);
   const [regeneratingId, setRegeneratingId] = useState<string | null>(null);
   const [issued, setIssued] = useState<IssuedLink | null>(null);
@@ -76,7 +77,7 @@ export function useLinkInvitation({
       const data = (await response.json()) as { url: string; whatsappUrl: string };
       setIssued({ url: data.url, whatsappUrl: data.whatsappUrl, firstName: firstName || null });
       setFirstName('');
-      setPostes(DEFAULT_LINK_POSTES);
+      setPostes(defaultPostes);
       closeInviteModal();
       onChanged();
       return true;

@@ -3,9 +3,22 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Check, Coffee, Flame, Hotel, Building2, UtensilsCrossed, Wine } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import {
+  Check,
+  Coffee,
+  CookingPot,
+  Croissant,
+  Flame,
+  Hotel,
+  Building2,
+  Truck,
+  UtensilsCrossed,
+  Wine,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { OnboardingData } from '@/app/onboarding/page';
+import { TEAM_SIZES, TEAM_SIZE_LABEL_KEY, type TeamSize } from '@/lib/establishment-types';
 
 const establishmentTypes = [
   { id: 'restaurant', icon: UtensilsCrossed, titleKey: 'typeRestaurant' },
@@ -13,6 +26,9 @@ const establishmentTypes = [
   { id: 'bar', icon: Wine, titleKey: 'typeBar' },
   { id: 'cafe', icon: Coffee, titleKey: 'typeCafe' },
   { id: 'fastfood', icon: Flame, titleKey: 'typeFastfood' },
+  { id: 'street', icon: Truck, titleKey: 'typeStreet' },
+  { id: 'bakery', icon: Croissant, titleKey: 'typeBakery' },
+  { id: 'dark_kitchen', icon: CookingPot, titleKey: 'typeDarkKitchen' },
   { id: 'other', icon: Building2, titleKey: 'typeOther' },
 ] as const;
 
@@ -48,7 +64,7 @@ export function IdentitySection({
       {/* Establishment type */}
       <div>
         <Label className="mb-2 block text-xs font-medium text-app-text-secondary">
-          {t('stepEstablishment')}
+          {t('establishmentTypeQuestion')}
         </Label>
         <div className="grid grid-cols-2 gap-2">
           {establishmentTypes.map((type) => {
@@ -87,6 +103,33 @@ export function IdentitySection({
             );
           })}
         </div>
+      </div>
+
+      {/* Team size (optional: no suggestion when left unanswered) */}
+      <div>
+        <Label
+          id="team-size-label"
+          className="mb-2 block text-xs font-medium text-app-text-secondary"
+        >
+          {t('teamSizeQuestion')}
+        </Label>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={data.teamSize ?? ''}
+          onValueChange={(value) => {
+            if (value) updateData({ teamSize: value as TeamSize });
+          }}
+          aria-labelledby="team-size-label"
+          className="w-full gap-2"
+        >
+          {TEAM_SIZES.map((size) => (
+            <ToggleGroupItem key={size} value={size} className="min-h-[44px] flex-1">
+              {t(TEAM_SIZE_LABEL_KEY[size])}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <p className="mt-2 text-xs text-app-text-muted">{t('teamSizeHint')}</p>
       </div>
     </div>
   );

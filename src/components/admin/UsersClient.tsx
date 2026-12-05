@@ -28,6 +28,8 @@ import {
   actionUpdateUserEmail,
 } from '@/app/actions/admin';
 import PostesPicker from '@/components/features/users/PostesPicker';
+import TeamStarterCard from '@/components/features/users/TeamStarterCard';
+import { posteParDefaut } from '@/lib/postes-de-depart';
 import { usePermissions } from '@/hooks/usePermissions';
 import { actionClearMemberCode } from '@/app/actions/manager-code';
 import { canGrantPostes } from '@/lib/auth/poste-authority';
@@ -45,9 +47,14 @@ interface UsersClientProps {
   /** Reglages du restaurant par poste (`poste_permissions`). */
   posteOverrides?: PosteOverrides;
   serverListPagination?: ServerListPagination;
+  /** Postes de depart de l'etablissement (type et taille), vide si non repondu. */
+  suggestedPostes?: StaffPoste[];
+  /** Le proprietaire a repondu "1 ou 2" : il gere seul. */
+  soloTeam?: boolean;
 }
 
 const EMPTY_POSTE_OVERRIDES: PosteOverrides = {};
+const NO_POSTES: StaffPoste[] = [];
 
 // --- Main Component ----------------------------------------
 
@@ -57,6 +64,8 @@ export default function UsersClient({
   initialUsers,
   posteOverrides = EMPTY_POSTE_OVERRIDES,
   serverListPagination,
+  suggestedPostes = NO_POSTES,
+  soloTeam = false,
 }: UsersClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -80,6 +89,16 @@ export default function UsersClient({
   const grantablePostes = useMemo(
     () => STAFF_POSTES.filter((poste) => canGrantPostes(levels, [poste], posteOverrides)),
     [levels, posteOverrides],
+  );
+  // Postes de depart que l'acteur peut donner (meme regle que le serveur), et
+  // poste coche par defaut dans une nouvelle invitation.
+  const suggestedGrantable = useMemo(
+    () => suggestedPostes.filter((p) => grantablePostes.includes(p)),
+    [suggestedPostes, grantablePostes],
+  );
+  const defaultPostes = useMemo(
+    () => posteParDefaut(suggestedPostes, grantablePostes),
+    [suggestedPostes, grantablePostes],
   );
   const { confirm, Dialog: ConfirmDialog } = useConfirmDialog();
   const useServerPagination = !!serverListPagination;
@@ -128,6 +147,7 @@ export default function UsersClient({
     tenantId,
     initialUsers,
     confirm: confirmWithMessage,
+    defaultInvitePostes: defaultPostes,
   });
 
   const link = useLinkInvitation({
@@ -135,7 +155,24 @@ export default function UsersClient({
     onChanged: data.refreshInvitations,
     onPlanLimit: data.showPlanLimit,
     closeInviteModal: () => data.setIsModalOpen(false),
+    defaultPostes,
   });
+
+  // Ouvre l'invitation avec les postes remis a zero : le poste d'une carte, ou
+  // le defaut recalcule (jamais un poste reste coche d'une ouverture precedente).
+  const openInvite = (poste?: StaffPoste) => {
+    const postes = poste ? [poste] : defaultPostes;
+    data.setInvitePostes(postes);
+    link.setPostes(postes);
+    data.setIsModalOpen(true);
+  };
+
+  // Seul membre : le proprietaire (ligne `owner`), sans autre membre listee.
+  const onlyOwner =
+    (serverListPagination ? serverListPagination.total <= 1 : true) &&
+    data.users.every((u) => (u.postes ?? []).includes('owner'));
+  const showStarterCard =
+    data.canManageUsers && onlyOwner && (soloTeam || suggestedGrantable.length > 0);
 
   // Edit user state
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
@@ -235,11 +272,7 @@ export default function UsersClient({
             title={t('title')}
             actions={
               data.canManageUsers ? (
-                <Button
-                  variant="default"
-                  onClick={() => data.setIsModalOpen(true)}
-                  className="gap-2 shrink-0"
-                >
+                <Button variant="default" onClick={() => openInvite()} className="gap-2 shrink-0">
                   <UserPlus className="w-4 h-4" /> {t('newMember')}
                 </Button>
               ) : undefined
@@ -255,6 +288,14 @@ export default function UsersClient({
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6 space-y-6">
+          {showStarterCard && (
+            <TeamStarterCard
+              solo={soloTeam}
+              postes={suggestedGrantable}
+              onInvite={(poste) => openInvite(poste)}
+            />
+          )}
+
           <UsersTable
             users={data.users}
             actor={{ id: currentAdminUserId, isOwner, levels }}
@@ -304,6 +345,7 @@ export default function UsersClient({
             invitePostes={data.invitePostes}
             setInvitePostes={data.setInvitePostes}
             grantablePostes={grantablePostes}
+            suggestedPostes={suggestedGrantable}
             inviting={data.inviting}
             onSendInvitation={data.handleSendInvitation}
             link={link}

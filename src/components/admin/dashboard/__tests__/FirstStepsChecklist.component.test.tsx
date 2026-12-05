@@ -5,12 +5,13 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr-FR.json';
+import type { StaffPoste } from '@/types/permission.types';
 import { FirstStepsChecklist, type FirstStepsState } from '../FirstStepsChecklist';
 
-function wrap(state: FirstStepsState) {
+function wrap(state: FirstStepsState, teamPostes?: StaffPoste[]) {
   return render(
     <NextIntlClientProvider locale="fr-FR" messages={fr}>
-      <FirstStepsChecklist state={state} adminBase="/sites/demo/admin" />
+      <FirstStepsChecklist state={state} adminBase="/sites/demo/admin" teamPostes={teamPostes} />
     </NextIntlClientProvider>,
   );
 }
@@ -58,5 +59,29 @@ describe('FirstStepsChecklist', () => {
   it('temoin: seules les etapes montrees comptent pour faire disparaitre le bloc', () => {
     const { container } = wrap({ qr: true, team: null, sale: null });
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('FirstStepsChecklist : aide de l etape equipe (lot 4 B)', () => {
+  it('avec des postes de depart : l aide les nomme', () => {
+    wrap({ qr: true, team: false, sale: true }, ['waiter', 'cook']);
+    expect(screen.getByText(/^Pour vous : .+, .+\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/chacun son accès/)).toBeNull();
+  });
+
+  it('temoin negatif : sans postes, l aide d avant', () => {
+    wrap({ qr: true, team: false, sale: true });
+    expect(screen.getByText(/chacun son accès/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pour vous :/)).toBeNull();
+  });
+
+  it('temoin negatif : liste vide, l aide d avant', () => {
+    wrap({ qr: true, team: false, sale: true }, []);
+    expect(screen.getByText(/chacun son accès/)).toBeInTheDocument();
+  });
+
+  it('team null (gere seul) : etape absente, meme avec des postes', () => {
+    wrap({ qr: false, team: null, sale: true }, ['waiter']);
+    expect(screen.queryByRole('link', { name: /Ajouter votre équipe/ })).toBeNull();
   });
 });

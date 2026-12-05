@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { LOCALE_LABELS } from '@/i18n/config';
 import type { OnboardingData } from '@/app/onboarding/page';
 import { LabeledSwitch, NumberStepper } from './controls';
+import { isTypeSansDetails } from '@/lib/establishment-types';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
 export function DetailsSection({
@@ -197,7 +198,7 @@ export function DetailsSection({
           </div>
 
           {/* Type-specific fields */}
-          {data.establishmentType && (
+          {data.establishmentType && !isTypeSansDetails(data.establishmentType) && (
             <div className="pt-2 border-t border-app-border">
               <p className="text-xs font-bold uppercase tracking-widest text-app-text-muted mb-3">
                 {t('typeSpecificLabel')}

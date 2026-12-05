@@ -302,3 +302,43 @@ describe('readOnboardingSiteParam', () => {
     expect(readOnboardingSiteParam('http://x/a?site=Chez%20Amadou')).toBeUndefined();
   });
 });
+
+describe('onboarding: types et taille d equipe (lot 4 B)', () => {
+  const base = { establishmentType: 'restaurant' };
+  const types = [
+    'restaurant',
+    'hotel',
+    'bar',
+    'cafe',
+    'fastfood',
+    'street',
+    'bakery',
+    'dark_kitchen',
+    'other',
+  ];
+
+  it.each(types)('le type %s est accepte au lancement', (type) => {
+    const r = onboardingCompleteSchema.safeParse({
+      data: { ...base, establishmentType: type },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it('temoin negatif: un type inconnu est refuse', () => {
+    expect(
+      onboardingCompleteSchema.safeParse({ data: { establishmentType: 'pizzeria' } }).success,
+    ).toBe(false);
+  });
+
+  it.each(['1-2', '3-7', '8+'])('teamSize %s est accepte', (size) => {
+    expect(onboardingCompleteSchema.safeParse({ data: { teamSize: size } }).success).toBe(true);
+  });
+
+  it('teamSize absent est accepte (question non bloquante)', () => {
+    expect(onboardingCompleteSchema.safeParse({ data: base }).success).toBe(true);
+  });
+
+  it.each(['10', '3 a 7', 3])('teamSize %s est refuse', (size) => {
+    expect(onboardingCompleteSchema.safeParse({ data: { teamSize: size } }).success).toBe(false);
+  });
+});

@@ -1,3 +1,4 @@
+import type { TeamSize } from '@/lib/establishment-types';
 import type { ZoneData } from './tables/types';
 
 // --- Exported data interface (used by child components) ------------------------
@@ -5,6 +6,7 @@ import type { ZoneData } from './tables/types';
 export interface OnboardingData {
   // Step 1: Establishment
   establishmentType: string;
+  teamSize?: TeamSize;
   address: string;
   city: string;
   country: string;

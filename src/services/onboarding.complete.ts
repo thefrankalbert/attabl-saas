@@ -165,6 +165,7 @@ async function runLaunch(
   // 1. Tenant fields (everything except the "completed" flag, written last).
   const tenantUpdate: Record<string, unknown> = {
     establishment_type: data.establishmentType,
+    ...(data.teamSize !== undefined && { taille_equipe: data.teamSize }),
     address: data.address,
     city: data.city,
     country: data.country,

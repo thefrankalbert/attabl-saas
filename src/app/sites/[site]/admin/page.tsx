@@ -6,11 +6,15 @@ import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import { meetsRequirement } from '@/lib/permissions';
+import { estEquipeSolo, postesDeDepart } from '@/lib/postes-de-depart';
+import { teamSizeSchema } from '@/lib/validations/establishment.schema';
+import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { dashboardCounter, moneyReadLevel } from '@/lib/auth/money-read-level';
 import DashboardClient from '@/components/admin/DashboardClient';
 import ReprintQrBanner from '@/components/admin/ReprintQrBanner';
 import type { FirstStepsState } from '@/components/admin/dashboard/FirstStepsChecklist';
 import type { Order, DashboardStats } from '@/types/admin.types';
+import type { StaffPoste } from '@/types/permission.types';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
 import TenantNotFound from '@/components/admin/TenantNotFound';
 import { logger } from '@/lib/logger';
@@ -364,12 +368,13 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
   // (valeur non nulle) que si le membre peut en ouvrir le lien ET agir dessus.
   // Un echec masque simplement le bloc.
   let firstSteps: FirstStepsState | undefined;
+  let teamPostes: StaffPoste[] = [];
   if (canSeeRevenue) {
     const showTeam =
       meetsRequirement(levels, 'team.manage') && canOpenAdminSubPath('/users', levels);
     const showSale = meetsRequirement(levels, 'orders.pay') && canOpenAdminSubPath('/pos', levels);
     try {
-      const [teamRes, paidRes] = await Promise.all([
+      const [teamRes, paidRes, profilRes] = await Promise.all([
         // Un autre membre actif que le proprietaire (un seul proprietaire vivant).
         showTeam
           ? supabase
@@ -389,12 +394,27 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
               .eq('payment_status', 'paid')
               .limit(1)
           : Promise.resolve({ data: [], error: null }),
+        // Taille de l'equipe et details : proposent des postes de depart, et
+        // retirent l'etape "equipe" a qui gere seul.
+        showTeam
+          ? supabase
+              .from('tenants')
+              .select('taille_equipe, establishment_details')
+              .eq('id', tenant.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
       ]);
-      if (!teamRes.error && !paidRes.error) {
+      if (!teamRes.error && !paidRes.error && !profilRes.error) {
+        const taille = teamSizeSchema.safeParse(profilRes.data?.taille_equipe).data ?? null;
+        teamPostes = postesDeDepart(
+          tenant.establishment_type,
+          taille,
+          parseEstablishmentDetails(profilRes.data?.establishment_details),
+        );
         firstSteps = {
           // Marqueur pose par /api/orders a la premiere commande d'un client.
           qr: Boolean(tenant.activation_events?.first_guest_order),
-          team: showTeam ? (teamRes.data?.length ?? 0) > 0 : null,
+          team: showTeam && !estEquipeSolo(taille) ? (teamRes.data?.length ?? 0) > 0 : null,
           sale: showSale ? (paidRes.data?.length ?? 0) > 0 : null,
         };
       }
@@ -423,6 +443,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ sit
         timeZone={resolveTenantTimezone(tenant)}
         establishmentType={tenant.establishment_type ?? 'restaurant'}
         firstSteps={firstSteps}
+        firstStepsTeamPostes={teamPostes}
       />
     </div>
   );

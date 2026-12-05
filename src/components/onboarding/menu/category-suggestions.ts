@@ -47,6 +47,9 @@ const BY_ESTABLISHMENT_TYPE: Record<string, readonly CategorySuggestionKey[]> = 
   cafe: ['hotDrinks', 'breakfast', 'pastries', 'snacks', 'lightMeals'],
   hotel: ['breakfast', 'mains', 'desserts', 'drinks', 'roomService'],
   fastfood: ['burgers', 'sides', 'desserts', 'drinks', 'combos'],
+  street: ['mains', 'snacks', 'drinks'],
+  bakery: ['pastries', 'breakfast', 'hotDrinks', 'drinks'],
+  dark_kitchen: ['mains', 'sides', 'desserts', 'drinks', 'combos'],
   other: ['starters', 'mains', 'desserts', 'drinks'],
 };
 

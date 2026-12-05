@@ -4,6 +4,10 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Check, Layout } from 'lucide-react';
 import type { OnboardingData } from '@/app/onboarding/page';
+import {
+  ESTABLISHMENT_TYPE_LABEL_KEY,
+  type OnboardingEstablishmentType,
+} from '@/lib/establishment-types';
 
 interface LaunchSummaryCardProps {
   data: OnboardingData;
@@ -40,8 +44,12 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
           <h2 className="truncate text-lg font-semibold tracking-tight text-app-text">
             {data.tenantName}
           </h2>
-          <p className="truncate text-sm capitalize text-app-text-secondary">
-            {data.establishmentType} &bull; {data.city || t('cityNotSet')}
+          <p className="truncate text-sm text-app-text-secondary">
+            {t(
+              ESTABLISHMENT_TYPE_LABEL_KEY[data.establishmentType as OnboardingEstablishmentType] ??
+                'typeOther',
+            )}{' '}
+            &bull; {data.city || t('cityNotSet')}
           </p>
         </div>
       </div>

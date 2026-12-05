@@ -241,3 +241,25 @@ describe('updateTenantSettingsSchema: serviceDayStartHour', () => {
     expect(updateTenantSettingsSchema.safeParse(valide).success).toBe(true);
   });
 });
+
+describe('updateTenantSettingsSchema - teamSize (lot 4 B)', () => {
+  const validInput = { name: 'Mon Restaurant', primaryColor: '#CCFF00', secondaryColor: '#000000' };
+
+  it('teamSize 8+ accepte', () => {
+    expect(updateTenantSettingsSchema.safeParse({ ...validInput, teamSize: '8+' }).success).toBe(
+      true,
+    );
+  });
+
+  it('temoin negatif: 10 refuse', () => {
+    expect(updateTenantSettingsSchema.safeParse({ ...validInput, teamSize: '10' }).success).toBe(
+      false,
+    );
+  });
+
+  it('non-regression: un type historique reste accepte', () => {
+    expect(
+      updateTenantSettingsSchema.safeParse({ ...validInput, establishmentType: 'retail' }).success,
+    ).toBe(true);
+  });
+});

@@ -9,12 +9,18 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 import { useLinkInvitation } from '../useLinkInvitation';
+import type { StaffPoste } from '@/types/permission.types';
 
 const fetchMock = vi.fn();
 
-function mount() {
+function mount(defaultPostes: StaffPoste[] = ['waiter']) {
   return renderHook(() =>
-    useLinkInvitation({ onChanged: vi.fn(), onPlanLimit: vi.fn(), closeInviteModal: vi.fn() }),
+    useLinkInvitation({
+      onChanged: vi.fn(),
+      onPlanLimit: vi.fn(),
+      closeInviteModal: vi.fn(),
+      defaultPostes,
+    }),
   );
 }
 
@@ -48,5 +54,32 @@ describe('"Nouveau lien" : message du 429', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ description: 'users.linkRateLimited' }),
     );
+  });
+});
+
+/** Lot 4 B : le poste coche par defaut vient de l'etablissement, plus d'une constante. */
+describe('postes coches par defaut', () => {
+  it('etat initial : les postes par defaut passes', () => {
+    const { result } = mount(['crew']);
+    expect(result.current.postes).toEqual(['crew']);
+  });
+
+  it('temoin negatif : sans choix particulier, le serveur', () => {
+    const { result } = mount();
+    expect(result.current.postes).toEqual(['waiter']);
+  });
+
+  it('apres une creation reussie, les postes reviennent au defaut passe', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ url: 'https://x/y', whatsappUrl: 'https://wa.me/?text=y' }), {
+        status: 200,
+      }),
+    );
+    const { result } = mount(['crew']);
+    act(() => result.current.setPostes(['crew', 'manager']));
+    await act(async () => {
+      await result.current.handleCreate();
+    });
+    expect(result.current.postes).toEqual(['crew']);
   });
 });

@@ -68,6 +68,7 @@ describe('useUsersData - refus pour limite du plan', () => {
           tenantId: 't-1',
           initialUsers: [],
           confirm: vi.fn(),
+          defaultInvitePostes: ['waiter'],
         }),
       { wrapper },
     );
@@ -103,7 +104,13 @@ describe('useUsersData - refus pour limite du plan', () => {
   it('sans aucun poste coche: aucune requete d invitation', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(reponse(200, { invitations: [] })));
     const { result } = renderHook(
-      () => useUsersData({ tenantId: 't-1', initialUsers: [], confirm: vi.fn() }),
+      () =>
+        useUsersData({
+          tenantId: 't-1',
+          initialUsers: [],
+          confirm: vi.fn(),
+          defaultInvitePostes: ['waiter'],
+        }),
       { wrapper },
     );
     act(() => {
@@ -117,5 +124,34 @@ describe('useUsersData - refus pour limite du plan', () => {
       (c) => (c[1] as RequestInit | undefined)?.method === 'POST',
     );
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe('useUsersData - postes coches par defaut (lot 4 B)', () => {
+  function mount(defaultInvitePostes: ('waiter' | 'crew')[]) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(reponse(200, { invitations: [] }))),
+    );
+    return renderHook(
+      () =>
+        useUsersData({
+          tenantId: 't-1',
+          initialUsers: [],
+          confirm: vi.fn(),
+          defaultInvitePostes,
+        }),
+      { wrapper },
+    );
+  }
+
+  it('etat initial : les postes par defaut passes', () => {
+    expect(mount(['crew']).result.current.invitePostes).toEqual(['crew']);
+    vi.unstubAllGlobals();
+  });
+
+  it('temoin negatif : le serveur quand c est ce qui est passe', () => {
+    expect(mount(['waiter']).result.current.invitePostes).toEqual(['waiter']);
+    vi.unstubAllGlobals();
   });
 });

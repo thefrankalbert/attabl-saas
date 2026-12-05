@@ -4,6 +4,8 @@ import { Check, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import { cn } from '@/lib/utils';
+import { buildRoleConfig } from '@/lib/role-config';
+import type { StaffPoste } from '@/types/permission.types';
 
 /** `null`: etape non montree (le membre ne peut pas en ouvrir le lien). */
 export interface FirstStepsState {
@@ -18,6 +20,8 @@ export interface FirstStepsState {
 interface FirstStepsChecklistProps {
   state: FirstStepsState;
   adminBase: string;
+  /** Postes de depart de l'etablissement : l'aide de l'etape "equipe" les nomme. */
+  teamPostes?: readonly StaffPoste[];
 }
 
 /**
@@ -25,8 +29,13 @@ interface FirstStepsChecklistProps {
  * donnees reelles du restaurant (jamais d'une case cliquee). Disparait des que
  * les gestes montres sont faits.
  */
-export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistProps) {
+export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstStepsChecklistProps) {
   const t = useTranslations('admin.firstStepsChecklist');
+  const roles = buildRoleConfig(useTranslations('users'));
+  const teamHint =
+    teamPostes && teamPostes.length > 0
+      ? t('team.hintSuggested', { postes: teamPostes.map((p) => roles[p].label).join(', ') })
+      : t('team.hint');
   const steps = [
     { key: 'qr', done: state.qr, href: `${adminBase}/qr-codes` },
     { key: 'team', done: state.team, href: `${adminBase}/users` },
@@ -72,7 +81,7 @@ export function FirstStepsChecklist({ state, adminBase }: FirstStepsChecklistPro
                     {t(`${step.key}.title`)}
                   </span>
                   <span className="block text-xs text-[var(--muted-foreground)]">
-                    {t(`${step.key}.hint`)}
+                    {step.key === 'team' ? teamHint : t(`${step.key}.hint`)}
                   </span>
                   <span className="sr-only">{step.done ? t('done') : t('todo')}</span>
                 </span>

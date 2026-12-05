@@ -40,6 +40,10 @@ const DETAIL_KEYS_BY_TYPE: Record<string, ReadonlyArray<keyof EstablishmentDetai
   bar: ['hasTerrace'],
   cafe: ['hasWifi'],
   fastfood: ['registerCount', 'hasDelivery'],
+  street: [],
+  bakery: [],
+  dark_kitchen: [],
+  other: [],
 };
 
 /**

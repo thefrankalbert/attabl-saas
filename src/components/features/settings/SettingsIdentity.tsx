@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -22,6 +23,7 @@ import { locales, LOCALE_LABELS } from '@/i18n/config';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
+import { TEAM_SIZES, TEAM_SIZE_LABEL_KEY, type TeamSize } from '@/lib/establishment-types';
 import SettingsEstablishmentDetails from './SettingsEstablishmentDetails';
 
 const ESTABLISHMENT_TYPES = [
@@ -30,6 +32,9 @@ const ESTABLISHMENT_TYPES = [
   { value: 'bar', labelKey: 'typeBar' },
   { value: 'cafe', labelKey: 'typeCafe' },
   { value: 'fastfood', labelKey: 'typeFastfood' },
+  { value: 'street', labelKey: 'typeStreet' },
+  { value: 'bakery', labelKey: 'typeBakery' },
+  { value: 'dark_kitchen', labelKey: 'typeDarkKitchen' },
   { value: 'retail', labelKey: 'typeRetail' },
   { value: 'boutique', labelKey: 'typeBoutique' },
   { value: 'pharmacy', labelKey: 'typePharmacy' },
@@ -68,6 +73,7 @@ export default function SettingsIdentity({
   } = form;
 
   const watchedEstablishmentType = watch('establishmentType');
+  const watchedTeamSize = watch('teamSize');
   const { toast } = useToast();
   const locale = useLocale();
   const router = useRouter();
@@ -152,6 +158,27 @@ export default function SettingsIdentity({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label id="settings-team-size-label">{t('teamSizeLabel')}</Label>
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={watchedTeamSize ?? ''}
+                onValueChange={(val) => {
+                  if (val) setValue('teamSize', val as TeamSize, { shouldDirty: true });
+                }}
+                aria-labelledby="settings-team-size-label"
+                className="w-full gap-2"
+              >
+                {TEAM_SIZES.map((size) => (
+                  <ToggleGroupItem key={size} value={size} className="min-h-[44px] flex-1">
+                    {t(TEAM_SIZE_LABEL_KEY[size])}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <p className="text-xs text-app-text-muted">{t('teamSizeHint')}</p>
             </div>
 
             <SettingsEstablishmentDetails form={form} />

@@ -198,3 +198,23 @@ describe('actionUpdateTenantSettings - journee de service (lot 2)', () => {
     );
   });
 });
+
+describe('actionUpdateTenantSettings - teamSize (lot 4 B)', () => {
+  it('teamSize valide: transmis au service', async () => {
+    const r = await actionUpdateTenantSettings(form({ teamSize: '3-7' }));
+    expect(r).toEqual({ success: true });
+    expect(updateSettings).toHaveBeenCalledWith('t1', expect.objectContaining({ teamSize: '3-7' }));
+  });
+
+  it('teamSize hors liste: refuse, service non appele', async () => {
+    const r = await actionUpdateTenantSettings(form({ teamSize: '10' }));
+    expect(r.success).toBe(false);
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('champ absent: teamSize non transmis (sauvegarde partielle)', async () => {
+    await actionUpdateTenantSettings(form({ customDomain: 'menu.resto.test' }));
+    const settings = updateSettings.mock.calls[0][1] as Record<string, unknown>;
+    expect(settings.teamSize).toBeUndefined();
+  });
+});

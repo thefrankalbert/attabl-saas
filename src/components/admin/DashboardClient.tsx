@@ -20,12 +20,15 @@ import { SectionCards, type SectionCardData } from './dashboard/SectionCards';
 import { OrdersTable } from './dashboard/OrdersTable';
 import { FirstStepsChecklist, type FirstStepsState } from './dashboard/FirstStepsChecklist';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
+import type { StaffPoste } from '@/types/permission.types';
 
 type DashboardClientProps = Omit<UseDashboardDataParams, 'range'> & {
   establishmentType?: string;
   initialChannelBuckets?: DashboardChannelSeries;
   initialActiveTables?: { used: number; total: number };
   firstSteps?: FirstStepsState;
+  /** Postes de depart de l'etablissement, pour l'aide de l'etape "equipe". */
+  firstStepsTeamPostes?: StaffPoste[];
 };
 
 const EMPTY_CHANNELS: DashboardChannelSeries = { week: [], month: [], quarter: [] };
@@ -46,6 +49,7 @@ export default function DashboardClient(props: DashboardClientProps) {
     initialChannelBuckets = EMPTY_CHANNELS,
     initialActiveTables = { used: 0, total: 0 },
     firstSteps,
+    firstStepsTeamPostes,
   } = props;
 
   const t = useTranslations('admin');
@@ -243,7 +247,11 @@ export default function DashboardClient(props: DashboardClientProps) {
     <>
       {firstSteps && (
         <div className="px-3 pt-6 sm:px-5">
-          <FirstStepsChecklist state={firstSteps} adminBase={adminBase} />
+          <FirstStepsChecklist
+            state={firstSteps}
+            adminBase={adminBase}
+            teamPostes={firstStepsTeamPostes}
+          />
         </div>
       )}
       {/* Dashboard layout: the live orders table owns the full-height left column;
