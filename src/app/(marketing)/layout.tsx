@@ -4,6 +4,7 @@ import { getMessages } from 'next-intl/server';
 import { MARKETING_CLIENT_NAMESPACES, pickMessages } from '@/i18n/client-messages';
 import Header from '@/components/marketing/Header';
 import Footer from '@/components/marketing/Footer';
+import { InAppMode } from '@/components/marketing/InAppMode';
 
 export const revalidate = 3600; // ISR: regenerate every hour
 
@@ -53,6 +54,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
             __html: JSON.stringify(organizationLd).replace(/</g, '\\u003c'),
           }}
         />
+        <InAppMode />
         <Header />
         <main>{children}</main>
         <Footer />
