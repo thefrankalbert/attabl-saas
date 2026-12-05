@@ -10,6 +10,7 @@ import {
 } from './invitation-shared';
 import { memberRemovedError, membershipState, normalizeEmail } from './invitation-membership';
 import { logger } from '@/lib/logger';
+import { isSeatLimitError, SEAT_LIMIT_INVITEE_MESSAGE } from './plan-enforcement.service';
 import type { Invitation } from '@/types/invitation.types';
 
 /**
@@ -275,6 +276,10 @@ async function throwMembershipFailure(
     }
     if (msg.includes('INVITATION_NOT_FOUND')) {
       throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND', error);
+    }
+    // B75: la derniere place a ete prise entre la verification et l'adhesion.
+    if (isSeatLimitError(error)) {
+      throw new ServiceError(SEAT_LIMIT_INVITEE_MESSAGE, 'CONFLICT', error);
     }
     // B54: retrait survenu entre la verification et l'adhesion. L'INSERT de la
     // procedure heurte l'index unique (tenant_id, email): on relit pour dire la

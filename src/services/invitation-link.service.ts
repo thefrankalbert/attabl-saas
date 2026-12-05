@@ -12,6 +12,7 @@ import {
 import { inviterStillAllows } from './invitation-rights';
 import { notifyMemberJoined } from './invitation-notify';
 import { logger } from '@/lib/logger';
+import { isSeatLimitError, SEAT_LIMIT_INVITEE_MESSAGE } from './plan-enforcement.service';
 import { generateInvitationToken, hashInvitationToken } from '@/lib/invitation-token';
 import type { Invitation, IssuedInvitation } from '@/types/invitation.types';
 import type { PermissionMap, StaffPoste } from '@/types/permission.types';
@@ -281,6 +282,10 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
         p_full_name: input.fullName ?? null,
         p_phone: input.phone ?? null,
       });
+      // B75: la derniere place a ete prise entre la verification et l'adhesion.
+      if (isSeatLimitError(error)) {
+        throw new ServiceError(SEAT_LIMIT_INVITEE_MESSAGE, 'CONFLICT', error);
+      }
       if (error) {
         // Ni le texte ni le code Postgres ne partent au client (regle S2').
         logger.error('Lien d invitation: adhesion refusee par la base', {

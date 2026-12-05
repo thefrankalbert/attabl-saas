@@ -72,7 +72,11 @@ export async function POST(request: NextRequest) {
 
     const { endpoint, p256dh, auth } = parsed.data;
 
-    // Upsert subscription (unique on tenant_id + user_id + endpoint, B8)
+    // Upsert subscription (unique on tenant_id + user_id + endpoint, B8).
+    // B80: au-dela de 5 appareils pour cette personne dans ce restaurant, la
+    // base supprime ses plus anciens (migration 20261205190200) ; elle refuse
+    // aussi tout changement de tenant_id/user_id, que cet upsert reecrit a
+    // l'identique.
     const { error } = await supabase.from('push_subscriptions').upsert(
       {
         tenant_id: tenantId,

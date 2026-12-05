@@ -4,6 +4,7 @@ import { isSubscriptionUsable } from '@/lib/plans/features';
 import { RETENTION } from '@/lib/legal/retention';
 import type { SubscriptionStatus } from '@/types/billing';
 import { ServiceError } from './errors';
+import { isSeatLimitError, SEAT_LIMIT_PLATFORM_MESSAGE } from './plan-enforcement.service';
 import { createMemberSessionService } from './member-session.service';
 
 /**
@@ -411,6 +412,10 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         .eq('id', adminUserId)
         .is('deleted_at', null)
         .not('banned_at', 'is', null);
+      // B75: la place a pu etre reprise pendant le blocage.
+      if (isSeatLimitError(error)) {
+        throw new ServiceError(SEAT_LIMIT_PLATFORM_MESSAGE, 'CONFLICT', error);
+      }
       if (error) throw new ServiceError('Echec du debannissement', 'INTERNAL', error);
       assertLigneTouchee(
         count,
@@ -472,6 +477,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
           { count: 'exact' },
         )
         .eq('id', adminUserId);
+      if (isSeatLimitError(error)) {
+        throw new ServiceError(SEAT_LIMIT_PLATFORM_MESSAGE, 'CONFLICT', error);
+      }
       if (error) throw new ServiceError('Echec de la restauration du compte', 'INTERNAL', error);
       assertLigneTouchee(count, 'Ce compte est introuvable.');
       await audit(actor, {

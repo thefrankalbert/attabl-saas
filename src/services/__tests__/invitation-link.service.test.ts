@@ -300,6 +300,22 @@ describe('acceptLinkInvitation', () => {
     expect(mockNotify).not.toHaveBeenCalled();
   });
 
+  // B75: la derniere place a ete prise entre la verification et l'adhesion.
+  it('formule pleine (declencheur de places) : CONFLICT et message clair', async () => {
+    const fake = fakeClient(() => ({ error: null }));
+    fake.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '23514', message: 'Seat limit reached (staff) for plan starter' },
+    });
+    const err = await createInvitationLinkService(fake.client)
+      .acceptLinkInvitation(linkInvitation(), accept)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ServiceError);
+    expect((err as ServiceError).code).toBe('CONFLICT');
+    expect((err as ServiceError).message).toContain('plus de place libre');
+    expect((err as ServiceError).message).not.toContain('Seat limit');
+  });
+
   it('erreur Postgres : message generique, jamais le texte de la base', async () => {
     const fake = fakeClient(() => ({ error: null }));
     fake.rpc.mockResolvedValue({
