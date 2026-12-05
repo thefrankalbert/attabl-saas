@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 export const FILTER_CHIP_CLS =
   'flex-none gap-1.5 border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text';
 
-export interface FilterChipOption<T extends string> {
+interface FilterChipOption<T extends string> {
   value: T;
   label: string;
   /** Compteur exact, a fournir seulement quand toute la liste est en memoire. */
