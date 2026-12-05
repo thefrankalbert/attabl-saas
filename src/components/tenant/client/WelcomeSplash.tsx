@@ -6,10 +6,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { UtensilsCrossed, QrCode } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { QrCodeIcon, Restaurant02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import { saveScannedTable } from '@/hooks/useScannedTable';
+import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
 
 const QRScanner = dynamic(() => import('@/components/tenant/QRScanner'), { ssr: false });
 
@@ -31,6 +33,9 @@ export default function WelcomeSplash({
   const t = useTranslations('homePage');
   const router = useRouter();
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const closeScanner = useCallback(() => setIsScannerOpen(false), []);
+  const scannerLayerId = useLayer(isScannerOpen, closeScanner);
+  const { closeAndNavigate } = useAppShell();
 
   const initials =
     tenantName
@@ -43,13 +48,13 @@ export default function WelcomeSplash({
       if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber, result.tableToken);
       setIsScannerOpen(false);
       const target = result.menuSlug
-        ? `/sites/${tenantSlug}/menu?menu=${result.menuSlug}${result.tableNumber ? `&table=${result.tableNumber}` : ''}`
+        ? `/sites/${tenantSlug}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
         : result.tableNumber
-          ? `/sites/${tenantSlug}/menu?table=${result.tableNumber}`
+          ? `/sites/${tenantSlug}/menu?table=${encodeURIComponent(result.tableNumber)}`
           : `/sites/${tenantSlug}/menu`;
-      router.push(target);
+      if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
     },
-    [router, tenantSlug],
+    [router, tenantSlug, closeAndNavigate, scannerLayerId],
   );
 
   return (
@@ -84,7 +89,12 @@ export default function WelcomeSplash({
 
       {/* Center: faded mark */}
       <div className="relative flex flex-1 items-center justify-center">
-        <UtensilsCrossed className="h-9 w-9 text-white/10" strokeWidth={1.5} />
+        <HugeiconsIcon
+          icon={Restaurant02Icon}
+          size={36}
+          strokeWidth={1.5}
+          className="h-9 w-9 text-white/10"
+        />
       </div>
 
       {/* Bottom: pitch + CTAs */}
@@ -108,7 +118,12 @@ export default function WelcomeSplash({
           className="mt-6 h-[58px] w-full justify-center gap-2.5 rounded-full bg-[var(--brand-cta)] text-[15.5px] font-semibold text-[var(--brand-cta-fg)] hover:bg-[var(--brand-cta)] hover:opacity-90"
         >
           {t('scanMyTable')}
-          <QrCode className="h-[18px] w-[18px]" strokeWidth={2.2} />
+          <HugeiconsIcon
+            icon={QrCodeIcon}
+            size={18}
+            strokeWidth={2.2}
+            className="h-[18px] w-[18px]"
+          />
         </Button>
 
         <Button

@@ -3,19 +3,19 @@
 import { useCart, type CartItem } from '@/contexts/CartContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  ChefHat,
-  ChevronLeft,
-  ChevronRight,
-  CirclePause,
-  Loader2,
-  MapPin,
-  ShoppingBag,
-  AlertCircle,
-  X,
-} from 'lucide-react';
+  AlertCircleIcon,
+  ArrowLeft01Icon,
+  ArrowLeft02Icon,
+  ArrowRight01Icon,
+  ArrowRight02Icon,
+  Cancel01Icon,
+  ChefHatIcon,
+  Loading03Icon,
+  PauseCircleIcon,
+  ShoppingBag01Icon,
+} from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -40,7 +40,7 @@ import { UpsellSection } from '@/components/tenant/cart/UpsellSection';
 import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
 import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
-import { TOUCH_EXTEND_3 } from '@/components/tenant/touch-zone';
+import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 
 const NOTES_MAX_LENGTH = 200;
 
@@ -422,13 +422,18 @@ export default function CartPage() {
             className="p-2 -ml-2 min-h-[44px] min-w-[44px] text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
             aria-label={t('ariaGoBack')}
           >
-            <ChevronLeft className="w-6 h-6" />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={24} strokeWidth={1.5} className="w-6 h-6" />
           </Button>
         </div>
 
         <div className="flex flex-col items-center justify-center px-4 pt-20">
           <div className="w-32 h-32 bg-[var(--color-surface-alt)] rounded-full flex items-center justify-center mb-6">
-            <ShoppingBag className="w-16 h-16 text-[var(--color-ink-soft)]" strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={ShoppingBag01Icon}
+              size={64}
+              strokeWidth={1.5}
+              className="w-16 h-16 text-[var(--color-ink-soft)]"
+            />
           </div>
           <h1 className="text-[20px] font-bold text-[var(--color-ink)] mb-2 text-center">
             {t('emptyCart')}
@@ -441,7 +446,12 @@ export default function CartPage() {
             className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath}>
-              <ArrowLeft className="w-4 h-4" />
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4"
+              />
               {t('browseMenu')}
             </Link>
           </Button>
@@ -463,13 +473,18 @@ export default function CartPage() {
             className="p-2 -ml-2 min-h-[44px] min-w-[44px] text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
             aria-label={t('ariaGoBack')}
           >
-            <ChevronLeft className="w-6 h-6" />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={24} strokeWidth={1.5} className="w-6 h-6" />
           </Button>
         </div>
 
         <div className="flex flex-col items-center justify-center px-4 pt-20">
           <div className="w-32 h-32 bg-[var(--color-surface-alt)] rounded-full flex items-center justify-center mb-6">
-            <CirclePause className="w-16 h-16 text-[var(--color-ink-soft)]" strokeWidth={1.5} />
+            <HugeiconsIcon
+              icon={PauseCircleIcon}
+              size={64}
+              strokeWidth={1.5}
+              className="w-16 h-16 text-[var(--color-ink-soft)]"
+            />
           </div>
           <h1 className="text-[20px] font-bold text-[var(--color-ink)] mb-2 text-center">
             {t('orderingPaused')}
@@ -482,7 +497,12 @@ export default function CartPage() {
             className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath}>
-              <ArrowLeft className="w-4 h-4" />
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4"
+              />
               {t('browseMenu')}
             </Link>
           </Button>
@@ -498,39 +518,23 @@ export default function CartPage() {
     <div
       className="min-h-full bg-[var(--color-surface-alt)]"
       style={{
-        // 144px = 76 (bottom nav anchor) + 52 (CTA height) + 16 breathing room
-        paddingBottom: 'calc(144px + env(safe-area-inset-bottom, 0px))',
+        // CTA 54px + 12px gap + breathing room. La barre d'onglets est une soeur
+        // flex de main: main s'arrete deja au-dessus d'elle et de sa zone sure.
+        paddingBottom: '80px',
       }}
     >
       {/* Cart header */}
-      <div className="sticky top-0 z-40 bg-white border-b border-[var(--color-divider)]">
-        <div className="max-w-lg mx-auto px-[14px] py-3 flex items-center gap-2.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className={`h-[38px] w-[38px] shrink-0 rounded-full bg-[var(--color-surface-alt)] text-[var(--color-ink)] relative ${TOUCH_EXTEND_3}`}
-            aria-label={t('ariaGoBack')}
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[16px] font-semibold leading-[1.15] tracking-[-0.4px] text-[var(--color-ink)]">
-              {t('cartTitle')}
-            </h1>
-            {(tenant?.name || tableNum) && (
-              <div className="mt-px flex items-center gap-1 text-[11.5px] text-[var(--color-ink-muted)]">
-                <MapPin className="h-[11px] w-[11px] shrink-0" strokeWidth={2} />
-                <span className="truncate">
-                  {[tenant?.name, tableNum ? t('tableLabel', { num: tableNum }) : null]
-                    .filter(Boolean)
-                    .join(' - ')}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <AppNavBar
+        title={t('cartTitle')}
+        subtitle={
+          tenant?.name || tableNum
+            ? [tenant?.name, tableNum ? t('tableLabel', { num: tableNum }) : null]
+                .filter(Boolean)
+                .join(' - ')
+            : undefined
+        }
+        fallbackHref={menuPath}
+      />
 
       <div className="max-w-lg mx-auto px-4 pt-5 space-y-5">
         {/* C-009: sans table, la commande part a emporter. */}
@@ -547,7 +551,12 @@ export default function CartPage() {
         {(error || validationErrors.length > 0) && (
           <div className="p-4 bg-[#FEF2F2] border border-[var(--color-divider)] rounded-xl">
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-[var(--color-promo)] shrink-0 mt-0.5" />
+              <HugeiconsIcon
+                icon={AlertCircleIcon}
+                size={20}
+                strokeWidth={1.5}
+                className="w-5 h-5 text-[var(--color-promo)] shrink-0 mt-0.5"
+              />
               <div>
                 {error && (
                   <p className="font-semibold text-[var(--color-promo)] text-[13px]">{error}</p>
@@ -603,9 +612,14 @@ export default function CartPage() {
               aria-expanded={false}
               className="w-full justify-start gap-2 text-[14px] font-semibold text-[var(--color-ink)] py-3 hover:text-black"
             >
-              <ChefHat className="w-4 h-4" />
+              <HugeiconsIcon icon={ChefHatIcon} size={16} strokeWidth={1.5} className="w-4 h-4" />
               <span>{t('cartNotesLabel')}</span>
-              <ChevronRight className="w-4 h-4 ml-auto text-[var(--color-ink-soft)]" />
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4 ml-auto text-[var(--color-ink-soft)]"
+              />
             </Button>
           </section>
         ) : (
@@ -630,7 +644,12 @@ export default function CartPage() {
                 className="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] h-11 w-11"
                 aria-label={t('ariaClose')}
               >
-                <X className="w-4 h-4" />
+                <HugeiconsIcon
+                  icon={Cancel01Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="w-4 h-4"
+                />
               </Button>
             </div>
             <div className="relative">
@@ -755,7 +774,7 @@ export default function CartPage() {
         className={`fixed left-0 right-0 z-[60] px-4 pointer-events-none ${
           noteFocused ? 'hidden' : ''
         }`}
-        style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px) + 12px)' }}
+        style={{ bottom: 'calc(var(--app-tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px)' }}
       >
         <div className="max-w-lg mx-auto pointer-events-auto">
           <Button
@@ -764,11 +783,21 @@ export default function CartPage() {
             className="w-full h-[54px] justify-between rounded-full bg-[var(--color-ink)] px-5 text-white font-semibold text-[15px] hover:bg-black shadow-[0_4px_16px_rgba(0,0,0,0.2)] disabled:opacity-100 disabled:bg-[var(--color-ink)]"
           >
             {isSubmitting ? (
-              <Loader2 className="mx-auto w-6 h-6 animate-spin" />
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={24}
+                strokeWidth={1.5}
+                className="mx-auto w-6 h-6 animate-spin"
+              />
             ) : (
               <>
                 <span className="inline-flex min-w-0 items-center gap-2">
-                  <ChefHat className="h-[17px] w-[17px] shrink-0" strokeWidth={2} />
+                  <HugeiconsIcon
+                    icon={ChefHatIcon}
+                    size={17}
+                    strokeWidth={2}
+                    className="h-[17px] w-[17px] shrink-0"
+                  />
                   {/* Deux lignes plutot qu'une coupe: a 375 px "Confirmer ma commande"
                       finissait en "Confirmer ma comm..." a cote du total. */}
                   <span className="whitespace-normal text-left leading-tight">
@@ -777,7 +806,12 @@ export default function CartPage() {
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-2 tabular-nums">
                   {formatDisplayPrice(finalTotal, currencyCode)}
-                  <ArrowRight className="h-[15px] w-[15px] shrink-0" strokeWidth={2.2} />
+                  <HugeiconsIcon
+                    icon={ArrowRight02Icon}
+                    size={15}
+                    strokeWidth={2.2}
+                    className="h-[15px] w-[15px] shrink-0"
+                  />
                 </span>
               </>
             )}

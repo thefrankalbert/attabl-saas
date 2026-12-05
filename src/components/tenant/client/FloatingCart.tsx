@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingBag } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ShoppingBag01Icon } from '@hugeicons/core-free-icons';
 import { useCartData } from '@/contexts/CartContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
@@ -27,7 +28,7 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
   return (
     <Link
       href={`/sites/${slug}/cart`}
-      className="fixed inset-x-3.5 bottom-[92px] z-20 flex items-center gap-3 rounded-[var(--radius-modal)] bg-[var(--color-ink)] px-3 py-2.5 text-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.10),0_4px_6px_-4px_rgba(0,0,0,0.06)]"
+      className="fixed left-[max(14px,env(safe-area-inset-left))] right-[max(14px,env(safe-area-inset-right))] bottom-[calc(var(--app-tabbar-h)+env(safe-area-inset-bottom,0px)+28px)] z-20 flex items-center gap-3 rounded-[var(--radius-modal)] bg-[var(--color-ink)] px-3 py-2.5 text-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.10),0_4px_6px_-4px_rgba(0,0,0,0.06)]"
       aria-label={`${t('viewCart')} (${totalItems})`}
     >
       {thumbItems.length > 0 ? (
@@ -50,7 +51,12 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
         </div>
       ) : (
         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
-          <ShoppingBag className="h-4 w-4 text-white" strokeWidth={2} />
+          <HugeiconsIcon
+            icon={ShoppingBag01Icon}
+            size={16}
+            strokeWidth={2}
+            className="h-4 w-4 text-white"
+          />
         </div>
       )}
 

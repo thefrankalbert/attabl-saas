@@ -15,8 +15,12 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
   useEffect(() => {
     const container = ref.current;
     if (!active || !container) return;
-    const previous = document.activeElement as HTMLElement | null;
-    container.focus();
+    // A field with `autoFocus` already took focus when the layer mounted: keep
+    // it there (opening the mobile keyboard) instead of focusing the container.
+    const focused = document.activeElement as HTMLElement | null;
+    const alreadyInside = focused !== null && container.contains(focused);
+    const previous = alreadyInside ? null : focused;
+    if (!alreadyInside) container.focus();
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;

@@ -1,6 +1,12 @@
 'use client';
 
-import { WifiOff, RefreshCw, UploadCloud, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  CloudUploadIcon,
+  RefreshIcon,
+  WifiOff01Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useOrderOutbox } from '@/hooks/useOrderOutbox';
@@ -47,12 +53,22 @@ export function StorefrontOfflineIndicator() {
         >
           {isOnline ? (
             <>
-              <RefreshCw className="h-4 w-4 animate-spin" />
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                size={16}
+                strokeWidth={1.5}
+                className="h-4 w-4 animate-spin"
+              />
               {t('connectionRestored')}
             </>
           ) : (
             <>
-              <WifiOff className="h-4 w-4 shrink-0" />
+              <HugeiconsIcon
+                icon={WifiOff01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="h-4 w-4 shrink-0"
+              />
               <span className="truncate">{t('offlineNotice')}</span>
             </>
           )}
@@ -61,7 +77,12 @@ export function StorefrontOfflineIndicator() {
 
       {showPending && (
         <div className="flex items-center justify-center gap-2 bg-[#FEF3C7] py-2 text-[13px] font-semibold text-[#B45309]">
-          <UploadCloud className="h-4 w-4 shrink-0" />
+          <HugeiconsIcon
+            icon={CloudUploadIcon}
+            size={16}
+            strokeWidth={1.5}
+            className="h-4 w-4 shrink-0"
+          />
           {t('orderQueued', { count: pending })}
         </div>
       )}
@@ -74,7 +95,12 @@ export function StorefrontOfflineIndicator() {
           aria-label={t('close')}
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none bg-[#FEF2F2] py-2 text-[13px] font-semibold text-[#FF3008] hover:bg-[#FDE2DE] hover:text-[#FF3008]"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <HugeiconsIcon
+            icon={Alert02Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="h-4 w-4 shrink-0"
+          />
           {expiredGuestOrder
             ? t('orderExpiredCallWaiter')
             : t('orderQueuedFailed', { count: rejected.length })}

@@ -7,7 +7,16 @@ import {
   type IDetectedBarcode,
   type IScannerError,
 } from '@yudiel/react-qr-scanner';
-import { X, Camera, CameraOff, RotateCcw, ScanLine, MapPin, ArrowRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowRight02Icon,
+  Camera01Icon,
+  CameraOff01Icon,
+  Cancel01Icon,
+  Location01Icon,
+  RotateLeft01Icon,
+  ScanIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -279,7 +288,12 @@ export default function QRScanner({
           <div className="mx-auto max-w-lg rounded-[var(--radius-modal)] bg-white p-3.5 shadow-[0_-2px_16px_rgba(0,0,0,0.18)]">
             <div className="flex items-center gap-3 px-1 pb-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-brand-light)]">
-                <MapPin className="h-5 w-5 text-[var(--color-brand-dark)]" />
+                <HugeiconsIcon
+                  icon={Location01Icon}
+                  size={20}
+                  strokeWidth={1.5}
+                  className="h-5 w-5 text-[var(--color-brand-dark)]"
+                />
               </span>
               <div className="min-w-0 flex-1">
                 {(tenantName || zoneName) && (
@@ -310,7 +324,12 @@ export default function QRScanner({
               className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] text-[15px] font-semibold text-white hover:bg-black"
             >
               {t('confirmTableCta')}
-              <ArrowRight className="h-4 w-4" strokeWidth={2.2} />
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                size={16}
+                strokeWidth={2.2}
+                className="h-4 w-4"
+              />
             </Button>
           </div>
         </div>
@@ -323,7 +342,12 @@ export default function QRScanner({
       >
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-            <ScanLine className="w-4 h-4 text-white" />
+            <HugeiconsIcon
+              icon={ScanIcon}
+              size={16}
+              strokeWidth={1.5}
+              className="w-4 h-4 text-white"
+            />
           </div>
           <h2 className="text-white font-bold text-base tracking-tight">{t('title')}</h2>
         </div>
@@ -334,7 +358,12 @@ export default function QRScanner({
           onClick={onClose}
           className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 pointer-events-auto"
         >
-          <X className="w-4 h-4 text-white" />
+          <HugeiconsIcon
+            icon={Cancel01Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="w-4 h-4 text-white"
+          />
         </Button>
       </div>
 
@@ -345,7 +374,12 @@ export default function QRScanner({
           style={{ top: 'calc(64px + env(safe-area-inset-top, 0px))' }}
         >
           <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center">
-            <Camera className="w-8 h-8 text-white/40 animate-pulse" />
+            <HugeiconsIcon
+              icon={Camera01Icon}
+              size={32}
+              strokeWidth={1.5}
+              className="w-8 h-8 text-white/40 animate-pulse"
+            />
           </div>
           <p className="mt-4 text-white/50 text-sm">{t('activating')}</p>
         </div>
@@ -359,7 +393,12 @@ export default function QRScanner({
         >
           <div className="w-full max-w-xs flex flex-col items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-white/5 flex items-center justify-center">
-              <CameraOff className="w-7 h-7 text-white/30" />
+              <HugeiconsIcon
+                icon={CameraOff01Icon}
+                size={28}
+                strokeWidth={1.5}
+                className="w-7 h-7 text-white/30"
+              />
             </div>
             <div className="text-center">
               <p className="text-white text-base font-semibold">
@@ -386,7 +425,12 @@ export default function QRScanner({
               }}
               className="w-full h-11 bg-white/10 text-white rounded-[var(--radius-card)] text-sm font-medium hover:bg-white/20 flex items-center justify-center gap-2"
             >
-              <RotateCcw className="w-4 h-4" />
+              <HugeiconsIcon
+                icon={RotateLeft01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4"
+              />
               {t('retry')}
             </Button>
 

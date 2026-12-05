@@ -1,7 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Search, ChevronLeft, MapPin, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft01Icon,
+  ArrowLeft02Icon,
+  Cancel01Icon,
+  Location01Icon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
+import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -33,6 +41,7 @@ export default function MenuDetailHeader({
   onClearSearch,
 }: MenuDetailHeaderProps) {
   const t = useTranslations('tenant');
+  const { platform } = useAppShell();
 
   const headerTitleInner = (
     <>
@@ -41,7 +50,12 @@ export default function MenuDetailHeader({
       </h1>
       {headerSubtitle && (
         <div className="mt-px flex items-center gap-1 text-[11.5px] text-[#737373]">
-          <MapPin className="w-[11px] h-[11px] flex-shrink-0" strokeWidth={2} />
+          <HugeiconsIcon
+            icon={Location01Icon}
+            size={11}
+            strokeWidth={2}
+            className="w-[11px] h-[11px] flex-shrink-0"
+          />
           <span className="truncate">{headerSubtitle}</span>
         </div>
       )}
@@ -59,7 +73,12 @@ export default function MenuDetailHeader({
           className="w-[38px] h-[38px] rounded-full bg-app-elevated flex-shrink-0 relative before:absolute before:-inset-[3px] before:rounded-full before:content-['']"
           aria-label={t('ariaGoBack')}
         >
-          <ChevronLeft className="w-5 h-5 text-[#1A1A1A]" />
+          <HugeiconsIcon
+            icon={platform === 'android' ? ArrowLeft02Icon : ArrowLeft01Icon}
+            size={22}
+            strokeWidth={1.5}
+            className="text-[#1A1A1A]"
+          />
         </Button>
         {canSwitchMenu ? (
           <Button
@@ -85,9 +104,19 @@ export default function MenuDetailHeader({
           aria-label={t('searchMenu')}
         >
           {showSearch ? (
-            <X className="w-5 h-5 text-[#1A1A1A]" />
+            <HugeiconsIcon
+              icon={Cancel01Icon}
+              size={20}
+              strokeWidth={1.5}
+              className="w-5 h-5 text-[#1A1A1A]"
+            />
           ) : (
-            <Search className="w-5 h-5 text-[#1A1A1A]" />
+            <HugeiconsIcon
+              icon={Search01Icon}
+              size={20}
+              strokeWidth={1.5}
+              className="w-5 h-5 text-[#1A1A1A]"
+            />
           )}
         </Button>
       </div>
@@ -95,7 +124,12 @@ export default function MenuDetailHeader({
       {showSearch && (
         <div className="px-3 pb-2">
           <div className="flex h-10 items-center gap-2.5 rounded-[var(--radius-search)] border border-[#EEEEEE] bg-[#F6F6F6] px-3">
-            <Search className="w-[17px] h-[17px] flex-shrink-0 text-[#737373]" strokeWidth={2} />
+            <HugeiconsIcon
+              icon={Search01Icon}
+              size={17}
+              strokeWidth={2}
+              className="w-[17px] h-[17px] flex-shrink-0 text-[#737373]"
+            />
             <Input
               autoFocus
               type="text"
@@ -112,7 +146,12 @@ export default function MenuDetailHeader({
                 aria-label={t('clearSearch')}
                 className="w-[18px] h-[18px] shrink-0 rounded-full bg-[#1A1A1A] p-0 hover:bg-[#1A1A1A]"
               >
-                <X className="w-[11px] h-[11px] text-white" strokeWidth={2.6} />
+                <HugeiconsIcon
+                  icon={Cancel01Icon}
+                  size={11}
+                  strokeWidth={2.6}
+                  className="w-[11px] h-[11px] text-white"
+                />
               </Button>
             )}
           </div>

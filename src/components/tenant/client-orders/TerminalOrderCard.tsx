@@ -1,6 +1,7 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import Link from 'next/link';
@@ -43,7 +44,12 @@ export function TerminalOrderCard({
         aria-label={order.order_number}
       />
       <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-brand-light)]">
-        <Check className="h-[18px] w-[18px] text-[var(--color-brand-dark)]" strokeWidth={2.4} />
+        <HugeiconsIcon
+          icon={Tick02Icon}
+          size={18}
+          strokeWidth={2.4}
+          className="h-[18px] w-[18px] text-[var(--color-brand-dark)]"
+        />
       </div>
       <div className="min-w-0 flex-1">
         <div className="font-mono text-[12.5px] font-semibold tracking-[0.2px] text-[var(--color-ink)]">

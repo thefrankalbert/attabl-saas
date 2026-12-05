@@ -3,18 +3,19 @@
 import dynamic from 'next/dynamic';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Globe,
-  Bell,
-  Shield,
-  Info,
-  Coins,
-  Clock,
-  QrCode,
-  MapPin,
-  Phone,
-  HelpCircle,
-} from 'lucide-react';
+  Call02Icon,
+  Clock01Icon,
+  Coins01Icon,
+  GlobeIcon,
+  HelpCircleIcon,
+  InformationCircleIcon,
+  Location01Icon,
+  Notification01Icon,
+  QrCodeIcon,
+  Shield01Icon,
+} from '@hugeicons/core-free-icons';
 import { type DisplayCurrency } from '@/contexts/CurrencyContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -112,8 +113,9 @@ export default function ClientSettings({
   return (
     <div
       className="h-full bg-[var(--color-surface-alt)]"
-      // Barre du bas (64 px) + panier flottant (bottom-[92px], ~60 px de haut):
-      // avec 6rem, la carte "A propos" finissait cachee sous le panier.
+      // Le panier flottant (~60 px de haut) est pose a 28 px au-dessus de la barre
+      // d'onglets (--app-tabbar-h): avec 6rem, la carte "A propos" finissait cachee
+      // sous lui. La barre elle-meme n'est pas dans cette marge (main s'arrete avant).
       style={{ paddingBottom: 'calc(10.5rem + env(safe-area-inset-bottom, 0px))' }}
     >
       <div className="mx-auto max-w-lg">
@@ -179,7 +181,7 @@ export default function ClientSettings({
               className="flex h-auto flex-col items-start gap-2 rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white p-[14px] hover:bg-[var(--color-surface-alt)]"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
-                <Clock className="h-4 w-4" strokeWidth={1.8} />
+                <HugeiconsIcon icon={Clock01Icon} size={16} strokeWidth={1.8} className="h-4 w-4" />
               </span>
               <span className="text-left">
                 <span className="block text-[13.5px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
@@ -196,7 +198,7 @@ export default function ClientSettings({
               className="flex h-auto flex-col items-start gap-2 rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white p-[14px] hover:bg-[var(--color-surface-alt)]"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
-                <QrCode className="h-4 w-4" strokeWidth={1.8} />
+                <HugeiconsIcon icon={QrCodeIcon} size={16} strokeWidth={1.8} className="h-4 w-4" />
               </span>
               <span className="text-left">
                 <span className="block text-[13.5px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
@@ -213,7 +215,12 @@ export default function ClientSettings({
           <SettingsCard title={t('preferencesSection')}>
             <div className="flex items-center gap-3 px-[14px] py-[13px]">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
-                <Globe className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <HugeiconsIcon
+                  icon={GlobeIcon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px]"
+                />
               </span>
               <span className="flex-1 text-[13.5px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
                 {t('languageLabel')}
@@ -232,7 +239,12 @@ export default function ClientSettings({
             {currencyOptions.length > 1 && (
               <div className="flex items-center gap-3 px-[14px] py-[13px]">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-search)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
-                  <Coins className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                  <HugeiconsIcon
+                    icon={Coins01Icon}
+                    size={18}
+                    strokeWidth={1.5}
+                    className="h-[18px] w-[18px]"
+                  />
                 </span>
                 <span className="flex-1 text-[13.5px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
                   {t('currencyLabel')}
@@ -247,7 +259,14 @@ export default function ClientSettings({
             )}
 
             <SettingsRow
-              icon={<Bell className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              icon={
+                <HugeiconsIcon
+                  icon={Notification01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px]"
+                />
+              }
               label={t('notificationsLabel')}
               subtitle={
                 notificationsSupported
@@ -280,7 +299,14 @@ export default function ClientSettings({
             <SettingsCard title={t('restaurantSection')}>
               {hasAddress && (
                 <SettingsRow
-                  icon={<MapPin className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+                  icon={
+                    <HugeiconsIcon
+                      icon={Location01Icon}
+                      size={18}
+                      strokeWidth={1.5}
+                      className="h-[18px] w-[18px]"
+                    />
+                  }
                   label={t('addressLabel')}
                   subtitle={addressValue}
                   onClick={() => {
@@ -296,7 +322,14 @@ export default function ClientSettings({
               )}
               {tenantPhone && (
                 <SettingsRow
-                  icon={<Phone className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+                  icon={
+                    <HugeiconsIcon
+                      icon={Call02Icon}
+                      size={18}
+                      strokeWidth={1.5}
+                      className="h-[18px] w-[18px]"
+                    />
+                  }
                   label={t('phoneLabel')}
                   subtitle={tenantPhone}
                   onClick={() => {
@@ -306,7 +339,14 @@ export default function ClientSettings({
               )}
               {todayHours && (
                 <SettingsRow
-                  icon={<Clock className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+                  icon={
+                    <HugeiconsIcon
+                      icon={Clock01Icon}
+                      size={18}
+                      strokeWidth={1.5}
+                      className="h-[18px] w-[18px]"
+                    />
+                  }
                   label={t('hoursLabel')}
                   subtitle={`${t('hoursTodayLabel')} - ${todayHours}`}
                   trailing={<span />}
@@ -318,19 +358,40 @@ export default function ClientSettings({
           {/* Support (kept per product decision: privacy is useful/legal) */}
           <SettingsCard title={t('supportSection')}>
             <SettingsRow
-              icon={<HelpCircle className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              icon={
+                <HugeiconsIcon
+                  icon={HelpCircleIcon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px]"
+                />
+              }
               label={t('helpAndSupport')}
               subtitle={t('helpAndSupportSubtitle')}
               onClick={() => setShowHelpModal(true)}
             />
             <SettingsRow
-              icon={<Shield className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              icon={
+                <HugeiconsIcon
+                  icon={Shield01Icon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px]"
+                />
+              }
               label={t('privacyPolicy')}
               subtitle={t('privacySubtitle')}
               onClick={() => setShowPrivacyModal(true)}
             />
             <SettingsRow
-              icon={<Info className="h-[18px] w-[18px]" strokeWidth={1.5} />}
+              icon={
+                <HugeiconsIcon
+                  icon={InformationCircleIcon}
+                  size={18}
+                  strokeWidth={1.5}
+                  className="h-[18px] w-[18px]"
+                />
+              }
               label={t('aboutLabel')}
               subtitle={tenantName}
               onClick={() => setShowAboutModal(true)}

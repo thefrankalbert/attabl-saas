@@ -1,6 +1,7 @@
 'use client';
 
-import { Plus, Minus, Tag } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Add01Icon, MinusSignIcon, Tag01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useCartData, useCartActions } from '@/contexts/CartContext';
@@ -73,9 +74,19 @@ export function CardAddControl({
           className={`h-[26px] w-[26px] rounded-full bg-[var(--color-surface-alt)] p-0 hover:bg-[var(--color-surface-alt)]${ZONE_TACTILE}`}
         >
           {qty === 1 ? (
-            <Tag className="h-[13px] w-[13px] text-[var(--color-promo)]" strokeWidth={2.4} />
+            <HugeiconsIcon
+              icon={Tag01Icon}
+              size={13}
+              strokeWidth={2.4}
+              className="h-[13px] w-[13px] text-[var(--color-promo)]"
+            />
           ) : (
-            <Minus className="h-[13px] w-[13px] text-[var(--color-ink)]" strokeWidth={2.4} />
+            <HugeiconsIcon
+              icon={MinusSignIcon}
+              size={13}
+              strokeWidth={2.4}
+              className="h-[13px] w-[13px] text-[var(--color-ink)]"
+            />
           )}
         </Button>
         <span className="min-w-[22px] text-center text-[13.5px] font-bold tabular-nums text-[var(--color-ink)]">
@@ -93,7 +104,12 @@ export function CardAddControl({
           }}
           className={`h-[26px] w-[26px] rounded-full bg-[var(--color-ink)] p-0 hover:bg-[var(--color-ink)] disabled:opacity-40${ZONE_TACTILE}`}
         >
-          <Plus className="h-[13px] w-[13px] text-white" strokeWidth={2.6} />
+          <HugeiconsIcon
+            icon={Add01Icon}
+            size={13}
+            strokeWidth={2.6}
+            className="h-[13px] w-[13px] text-white"
+          />
         </Button>
       </div>
     );
@@ -131,7 +147,12 @@ export function CardAddControl({
       // un pseudo-element transparent, sans toucher au rendu.
       className={`absolute ${pos} flex h-[34px] w-[34px] items-center justify-center rounded-full bg-white p-0 hover:bg-white ${PLUS_SHADOW} before:absolute before:-inset-[5px] before:rounded-full before:content-['']`}
     >
-      <Plus className="h-[18px] w-[18px] text-[var(--color-ink)]" strokeWidth={2.6} />
+      <HugeiconsIcon
+        icon={Add01Icon}
+        size={18}
+        strokeWidth={2.6}
+        className="h-[18px] w-[18px] text-[var(--color-ink)]"
+      />
     </Button>
   );
 }

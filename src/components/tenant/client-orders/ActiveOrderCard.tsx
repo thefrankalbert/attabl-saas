@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -68,7 +69,12 @@ export function ActiveOrderCard({ order, tenantSlug }: ActiveOrderCardProps) {
         <span className="text-[12.5px] font-semibold text-[var(--color-ink-2)]">
           {t('trackLive')}
         </span>
-        <ArrowRight className="h-[15px] w-[15px] text-[var(--color-ink-2)]" strokeWidth={2} />
+        <HugeiconsIcon
+          icon={ArrowRight02Icon}
+          size={15}
+          strokeWidth={2}
+          className="h-[15px] w-[15px] text-[var(--color-ink-2)]"
+        />
       </div>
 
       <style jsx>{`

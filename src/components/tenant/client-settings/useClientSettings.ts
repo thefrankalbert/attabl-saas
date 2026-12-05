@@ -7,6 +7,7 @@ import { useDisplayCurrency, type DisplayCurrency } from '@/contexts/CurrencyCon
 import { noopSubscribe } from '@/lib/utils/noop-subscribe';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import { saveScannedTable } from '@/hooks/useScannedTable';
+import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
 
 // Persisted notification preference (per device). '1' = on, '0' = off.
 const NOTIF_PREF_KEY = 'attabl_notif_pref';
@@ -64,6 +65,25 @@ export function useClientSettings(tenantSlug: string) {
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
+  // Retour systeme: ferme la couche ouverte au lieu de quitter les reglages.
+  useLayer(
+    showPrivacyModal,
+    useCallback(() => setShowPrivacyModal(false), []),
+  );
+  useLayer(
+    showAboutModal,
+    useCallback(() => setShowAboutModal(false), []),
+  );
+  useLayer(
+    showHelpModal,
+    useCallback(() => setShowHelpModal(false), []),
+  );
+  const scannerLayerId = useLayer(
+    isScannerOpen,
+    useCallback(() => setIsScannerOpen(false), []),
+  );
+  const { closeAndNavigate } = useAppShell();
+
   const setLanguage = useCallback((l: string) => {
     const newLocale = l === 'fr' ? 'fr-FR' : 'en-US';
     document.cookie = `NEXT_LOCALE=${newLocale};path=/;max-age=31536000;SameSite=Strict;Secure`;
@@ -115,13 +135,13 @@ export function useClientSettings(tenantSlug: string) {
       if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber, result.tableToken);
       setIsScannerOpen(false);
       const target = result.menuSlug
-        ? `/sites/${tenantSlug}/menu?menu=${result.menuSlug}${result.tableNumber ? `&table=${result.tableNumber}` : ''}`
+        ? `/sites/${tenantSlug}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
         : result.tableNumber
-          ? `/sites/${tenantSlug}/menu?table=${result.tableNumber}`
+          ? `/sites/${tenantSlug}/menu?table=${encodeURIComponent(result.tableNumber)}`
           : `/sites/${tenantSlug}/menu`;
-      router.push(target);
+      if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
     },
-    [router, tenantSlug],
+    [router, tenantSlug, closeAndNavigate, scannerLayerId],
   );
 
   return {
