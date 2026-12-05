@@ -739,7 +739,7 @@
           "title": "Menu & orders",
           "desc": "The guest orders, the order arrives. Dine-in, takeaway, delivery or room.",
           "offer": "QR menu from Starter - delivery and room service with Business",
-          "mediaAlt": "Orders by channel",
+          "mediaAlt": "List of the service orders with their status and table",
           "items": {
             "qr": {
               "title": "Online QR menu",
@@ -1104,7 +1104,7 @@
         "title": "This is what you will hold in your hands.",
         "note": "Screenshots of the app on a demo restaurant.",
         "caisse": {
-          "alt": "Attabl till screen: the menu on the left, the current ticket and payment methods on the right",
+          "alt": "Attabl till screen: the menu on the left, the current basket and the Collect payment button on the right",
           "caption": "The till: tap a dish, get a ticket, take payment."
         },
         "cuisine": {
@@ -1112,7 +1112,7 @@
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
-          "alt": "Attabl sales report: revenue, number of orders and breakdown by payment method",
+          "alt": "Attabl sales report: revenue, number of orders, average basket, revenue trend and top 5 products",
           "caption": "The report: what you sold, and how people paid."
         }
       }
@@ -1272,7 +1272,7 @@
           "i1": "Consolidated view across sites",
           "i2": "Site-to-site comparison",
           "i3": "Filter by period and channel",
-          "mediaAlt": "Dashboard: revenue by sales channel"
+          "mediaAlt": "Report by space: revenue, share of sales, orders and average ticket for the dining room, the terrace and the VIP lounge"
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
