@@ -1,6 +1,7 @@
 'use client';
 
-import { BellRing, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Cancel01Icon, Notification03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 
@@ -14,7 +15,12 @@ export function OrderReadyBanner({ readyOrderNumber, dismissBanner }: OrderReady
 
   return (
     <div className="text-white rounded-xl px-4 py-4 flex items-center gap-3 bg-app-text">
-      <BellRing className="w-6 h-6 shrink-0" />
+      <HugeiconsIcon
+        icon={Notification03Icon}
+        size={24}
+        strokeWidth={1.5}
+        className="w-6 h-6 shrink-0"
+      />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold">{t('orderReadyNotifTitle')}</p>
         <p className="text-xs opacity-90">
@@ -28,7 +34,7 @@ export function OrderReadyBanner({ readyOrderNumber, dismissBanner }: OrderReady
         className="rounded-full hover:bg-white/20 shrink-0 min-h-[44px] min-w-[44px] text-white"
         aria-label={t('close')}
       >
-        <X className="w-4 h-4" />
+        <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} className="w-4 h-4" />
       </Button>
     </div>
   );

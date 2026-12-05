@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { logger } from '@/lib/logger';
-import { RefreshCw, ArrowLeft, UtensilsCrossed } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft02Icon, RefreshIcon, Restaurant02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { ErrorLayout } from '@/components/shared/ErrorLayout';
 import Link from 'next/link';
@@ -33,7 +34,12 @@ export default function TenantError({
       brand={
         <div className="flex items-center gap-3">
           <div className="rounded-[var(--radius-card)] p-2.5 bg-[var(--color-brand)]">
-            <UtensilsCrossed className="h-6 w-6 text-white" />
+            <HugeiconsIcon
+              icon={Restaurant02Icon}
+              size={24}
+              strokeWidth={1.5}
+              className="h-6 w-6 text-white"
+            />
           </div>
           <span className="text-2xl font-bold text-[var(--color-ink)]">ATTABL</span>
         </div>
@@ -55,7 +61,7 @@ export default function TenantError({
             onClick={reset}
             className="gap-2 h-11 rounded-[var(--radius-card)] bg-[var(--color-ink)] text-white hover:bg-[var(--color-ink-2)] font-semibold px-6"
           >
-            <RefreshCw className="w-4 h-4" />
+            <HugeiconsIcon icon={RefreshIcon} size={16} strokeWidth={1.5} className="w-4 h-4" />
             {t('retry')}
           </Button>
           <Button
@@ -64,7 +70,12 @@ export default function TenantError({
             className="gap-2 h-11 rounded-[var(--radius-card)] text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
           >
             <Link href={site ? `/sites/${site}/menu` : '/'}>
-              <ArrowLeft className="w-4 h-4" />
+              <HugeiconsIcon
+                icon={ArrowLeft02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="w-4 h-4"
+              />
               {t('backToMenu')}
             </Link>
           </Button>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Loader2, ChefHat, Wine, Shuffle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ChefHatIcon, DrinkIcon, Loading03Icon, ShuffleIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -139,7 +140,7 @@ export function CategoryFormModal({
             value={displayOrder}
             onChange={(e) => setDisplayOrder(e.target.value === '' ? '' : Number(e.target.value))}
             min={0}
-            className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
+            className="w-28 rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
           />
         </div>
         {/* Menu selector */}
@@ -180,7 +181,7 @@ export function CategoryFormModal({
           {isFeaturedOnHome &&
             featuredCount >= FEATURED_LIMIT &&
             !(editingCategory && editingCategory.is_featured_on_home === true) && (
-              <p className="text-xs text-[var(--warning)] font-medium mt-2">
+              <p className="text-xs text-status-warning font-medium mt-2">
                 {t('featuredOnHomeLimit', { count: FEATURED_LIMIT })}
               </p>
             )}
@@ -243,9 +244,9 @@ export function CategoryFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
             {(
               [
-                { value: 'kitchen', icon: ChefHat, label: seg.productionZone },
-                { value: 'bar', icon: Wine, label: t('zoneBar') },
-                { value: 'both', icon: Shuffle, label: t('zoneBoth') },
+                { value: 'kitchen', icon: ChefHatIcon, label: seg.productionZone },
+                { value: 'bar', icon: DrinkIcon, label: t('zoneBar') },
+                { value: 'both', icon: ShuffleIcon, label: t('zoneBoth') },
               ] as const
             ).map(({ value, icon: Icon, label }) => (
               <Button
@@ -260,7 +261,7 @@ export function CategoryFormModal({
                     : 'border-app-border text-app-text-muted hover:border-app-text-secondary hover:text-app-text-secondary',
                 )}
               >
-                <Icon className="w-5 h-5" />
+                <HugeiconsIcon icon={Icon} size={20} strokeWidth={1.5} />
                 {label}
               </Button>
             ))}
@@ -271,7 +272,14 @@ export function CategoryFormModal({
             {tc('cancel')}
           </Button>
           <Button type="submit" disabled={saving} variant="default">
-            {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            {saving && (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            )}
             {editingCategory ? t('update') : t('create')}
           </Button>
         </div>

@@ -2,31 +2,37 @@
 
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { Check, Layout } from 'lucide-react';
+import { CheckmarkCircle02Icon, Store01Icon } from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+
+import { IconTile } from '@/components/admin/dashboard/IconTile';
+import { Badge } from '@/components/ui/badge';
 import type { OnboardingData } from '@/app/onboarding/page';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
+
+import { Ico } from '../onboarding-ui';
 
 interface LaunchSummaryCardProps {
   data: OnboardingData;
   accentColor: string;
   /** `blocked`: le lancement sera refuse tant que ce point n'est pas corrige. */
-  completedItems: Array<{ label: string; done: boolean; blocked?: boolean }>;
+  completedItems: Array<{ label: string; done: boolean; blocked?: boolean; icon: IconSvgElement }>;
 }
 
 export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchSummaryCardProps) {
   const t = useTranslations('onboarding');
 
   return (
-    <div className="mb-6 rounded-xl border border-app-border bg-app-elevated p-5 shadow-sm">
-      <div className="mb-5 flex items-center gap-4">
+    <div className="mb-6 overflow-hidden rounded-lg border border-app-border">
+      <div className="flex items-center gap-4 border-b border-app-border p-4">
         <div
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-app-border shadow-sm"
+          className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-app-border"
           style={{ backgroundColor: accentColor }}
         >
           {data.logoUrl ? (
             <Image
               src={data.logoUrl}
-              alt="Logo"
+              alt={t('logoLabel')}
               width={56}
               height={56}
               // Apercu local (blob:, data:) ou hote de developpement http: pas d'optimiseur.
@@ -34,7 +40,7 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
               className="h-full w-full rounded-xl object-cover"
             />
           ) : (
-            <Layout className="h-7 w-7 text-white" />
+            <Ico icon={Store01Icon} size={28} className="text-white" />
           )}
         </div>
         <div className="min-w-0">
@@ -49,20 +55,17 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
       </div>
 
       {/* Checklist */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <ul>
         {completedItems.map((item, i) => (
-          <div key={i} className="flex items-center gap-3 py-1">
-            <div
-              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                item.done ? 'bg-accent text-accent-text' : 'bg-app-elevated text-app-text-muted'
-              }`}
-            >
-              <Check className="h-3 w-3" />
-            </div>
+          <li
+            key={i}
+            className="flex items-center gap-3 border-b border-app-border px-4 py-3 last:border-b-0"
+          >
+            <IconTile icon={item.icon} size="sm" />
             {/* Contre-audit 4: un point non fait porte une information, il garde un
                 contraste AA (text-app-text-secondary, plus text-app-text-muted). */}
             <span
-              className={`text-sm ${
+              className={`min-w-0 flex-1 text-sm ${
                 item.done
                   ? 'text-app-text'
                   : item.blocked
@@ -72,9 +75,20 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
             >
               {item.label}
             </span>
-          </div>
+            {item.done ? (
+              <Ico
+                icon={CheckmarkCircle02Icon}
+                size={18}
+                className="shrink-0 text-status-success"
+              />
+            ) : item.blocked ? (
+              <Badge variant="destructive">{t('toFix')}</Badge>
+            ) : (
+              <Badge variant="secondary">{t('toComplete')}</Badge>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

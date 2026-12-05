@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { C } from '../phone/tokens';
 
 /**
  * Contre-audit 5 (axe-core, section 8): les textes de l'onboarding signales a
  * 2,0-3,15 passent a 4,5:1 au moins, en clair ET en sombre. Ratios calcules
  * sur les valeurs RESOLUES des jetons de globals.css (`:root` = sombre par
- * defaut, `.light` = clair) et de l'apercu telephone.
+ * defaut, `.light` = clair).
  */
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 const src = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -82,14 +81,5 @@ describe('contrastes de l onboarding (WCAG AA, 4,5:1)', () => {
         /text-xs[^"]*text-app-text-muted/,
       );
     }
-  });
-
-  it('apercu telephone: texte factice de recherche a 4,5:1 sur son fond', () => {
-    expect(ratio(C.searchPlaceholder, C.surface)).toBeGreaterThanOrEqual(4.5);
-    // Temoin: l'ancienne couleur donnait 2:1.
-    expect(ratio(C.textMuted, C.surface)).toBeLessThan(2.1);
-    expect(src('src/components/onboarding/phone/PhoneHeader.tsx')).toContain(
-      'color: C.searchPlaceholder',
-    );
   });
 });

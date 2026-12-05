@@ -22,7 +22,6 @@ export async function generateMetadata({
     other: {
       'mobile-web-app-capable': 'yes',
       'apple-mobile-web-app-capable': 'yes',
-      'apple-mobile-web-app-status-bar-style': 'black-translucent',
     },
   };
 }

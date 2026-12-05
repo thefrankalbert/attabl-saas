@@ -67,7 +67,6 @@ describe.each([
           isOpen
           onClose={vi.fn()}
           onSuccess={vi.fn()}
-          currency="XOF"
           timeZone={restaurantTz}
           initialData={coupon(restaurantTz)}
         />,

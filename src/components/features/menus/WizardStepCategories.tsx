@@ -2,7 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, ChefHat, Wine, Shuffle, Plus, Utensils } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ChefHatIcon,
+  DrinkIcon,
+  Loading03Icon,
+  PlusSignIcon,
+  Restaurant01Icon,
+  ShuffleIcon,
+} from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,9 +99,9 @@ export default function WizardStepCategories({
               {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
                 <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium normal-case border border-app-border text-app-text-muted">
                   {cat.preparation_zone === 'bar' ? (
-                    <Wine className="w-3 h-3" />
+                    <HugeiconsIcon size={12} icon={DrinkIcon} strokeWidth={1.5} />
                   ) : (
-                    <Shuffle className="w-3 h-3" />
+                    <HugeiconsIcon size={12} icon={ShuffleIcon} strokeWidth={1.5} />
                   )}
                   {cat.preparation_zone}
                 </span>
@@ -104,7 +112,7 @@ export default function WizardStepCategories({
                 onClick={() => onAddItems(cat)}
                 className="h-8 gap-1.5 text-xs text-accent hover:text-accent hover:bg-accent/10"
               >
-                <Utensils className="w-3.5 h-3.5" />
+                <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
                 {t('wizardAddItemsButton')}
               </Button>
             </div>
@@ -135,9 +143,9 @@ export default function WizardStepCategories({
           <div className="grid grid-cols-3 gap-2">
             {(
               [
-                { value: 'kitchen', icon: ChefHat, labelKey: 'wizardZoneKitchen' as const },
-                { value: 'bar', icon: Wine, labelKey: 'wizardZoneBar' as const },
-                { value: 'both', icon: Shuffle, labelKey: 'wizardZoneBoth' as const },
+                { value: 'kitchen', icon: ChefHatIcon, labelKey: 'wizardZoneKitchen' as const },
+                { value: 'bar', icon: DrinkIcon, labelKey: 'wizardZoneBar' as const },
+                { value: 'both', icon: ShuffleIcon, labelKey: 'wizardZoneBoth' as const },
               ] as const
             ).map(({ value, icon: Icon, labelKey }) => (
               <Button
@@ -152,7 +160,7 @@ export default function WizardStepCategories({
                     : 'border-app-border text-app-text-muted hover:border-app-text-secondary hover:text-app-text-secondary',
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} />
                 {t(labelKey)}
               </Button>
             ))}
@@ -164,7 +172,16 @@ export default function WizardStepCategories({
             {t('wizardFinish')}
           </Button>
           <Button type="submit" disabled={saving} variant="default" className="gap-1.5">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            {saving ? (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            ) : (
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+            )}
             {t('wizardAddCategory')}
           </Button>
         </div>

@@ -1,39 +1,48 @@
+'use client';
+
+import { useTheme } from 'next-themes';
+
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+
 // --- Loading skeleton -----------------------------------------------------
+// Same grid as the studio (rail from xl, preview from lg) to avoid a layout jump.
 
 export function OnboardingLoadingSkeleton() {
+  const { resolvedTheme } = useTheme();
   return (
     /* Standalone page - h-dvh is intentional */
-    <div className="h-dvh overflow-hidden flex flex-col bg-app-bg">
-      {/* Top strip skeleton */}
-      <header className="shrink-0 h-14 bg-app-card border-b border-app-border flex items-center px-4 sm:px-6">
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-app-elevated animate-pulse" />
-          <div className="h-4 w-24 rounded bg-app-elevated animate-pulse" />
-        </div>
-        <div className="flex-1 flex justify-center gap-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-8 rounded-full bg-app-elevated animate-pulse"
-              style={{ width: `${80 + i * 10}px` }}
-            />
+    <div
+      className={cn(
+        'admin-shell onboarding-brand h-dvh overflow-x-clip overflow-y-hidden bg-sidebar text-app-text',
+        resolvedTheme === 'dark' && 'dark',
+      )}
+    >
+      <div className="grid h-full lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[240px_minmax(0,1fr)_400px]">
+        <div className="hidden flex-col gap-3 p-6 xl:flex">
+          <Skeleton className="h-7 w-28" />
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
-        <div className="h-4 w-12 rounded bg-app-elevated animate-pulse" />
-      </header>
 
-      {/* Two-column skeleton */}
-      <div className="flex-1 min-h-0 flex">
-        <div className="flex-1 p-6 space-y-6 animate-pulse">
-          <div className="h-7 w-64 rounded-lg bg-app-elevated" />
-          <div className="h-4 w-96 rounded bg-app-elevated" />
-          <div className="space-y-4">
-            <div className="h-48 rounded-xl bg-app-elevated" />
-            <div className="h-32 rounded-xl bg-app-elevated" />
+        <div className="flex min-h-0 min-w-0 flex-col bg-background lg:my-2 lg:rounded-xl lg:shadow-sm">
+          <div className="flex h-16 shrink-0 items-center gap-4 border-b border-app-border px-4 md:px-8">
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="ml-auto h-4 w-24" />
+          </div>
+          <div className="flex-1 min-h-0 space-y-6 px-4 py-8 md:px-8 md:py-12">
+            <div className="mx-auto w-full max-w-xl space-y-6">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
           </div>
         </div>
-        <div className="hidden lg:flex w-80 items-center justify-center p-6">
-          <div className="w-56 h-110 rounded-[2.5rem] bg-app-elevated animate-pulse" />
+
+        <div className="hidden items-center justify-center p-6 lg:flex">
+          <Skeleton className="aspect-[433/882] w-[min(320px,calc((100dvh-7rem)*433/882))] rounded-[2.5rem]" />
         </div>
       </div>
     </div>

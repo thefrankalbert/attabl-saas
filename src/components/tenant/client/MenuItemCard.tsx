@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './StorefrontLink';
 import type { ReactNode } from 'react';
-import { Plus, Star } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Add01Icon, StarIcon } from '@hugeicons/core-free-icons';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { Badge } from '@/components/ui/badge';
 import { Photo } from './Photo';
@@ -63,7 +64,12 @@ export function MenuItemCard({
         aria-hidden
         className={`${className} flex items-center justify-center rounded-full bg-white ${PLUS_SHADOW}`}
       >
-        <Plus className="h-[18px] w-[18px] text-[var(--color-ink)]" strokeWidth={2.6} />
+        <HugeiconsIcon
+          icon={Add01Icon}
+          size={18}
+          strokeWidth={2.6}
+          className="h-[18px] w-[18px] text-[var(--color-ink)]"
+        />
       </div>
     );
 
@@ -151,11 +157,13 @@ export function MenuItemCard({
           )}
           {item.rating != null && (
             <span className="inline-flex items-center gap-[3px] text-[12px] font-medium text-[var(--color-ink-muted)]">
-              <Star
+              <HugeiconsIcon
+                icon={StarIcon}
+                size={24}
+                strokeWidth={0}
                 className="text-[var(--color-rating)]"
                 style={{ width: 11, height: 11 }}
                 fill="currentColor"
-                strokeWidth={0}
               />
               {item.rating.toFixed(1)}
             </span>

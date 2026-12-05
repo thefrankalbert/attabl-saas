@@ -1,5 +1,6 @@
-import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import Link from './StorefrontLink';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -28,7 +29,13 @@ export function SectionHeader({ title, subtitle, seeAllHref, seeAllLabel }: Prop
           href={seeAllHref}
           className="-my-3.5 flex shrink-0 items-center gap-0.5 py-3.5 text-[13px] font-medium text-[var(--color-accent)]"
         >
-          {seeAllLabel} <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+          {seeAllLabel}{' '}
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={14}
+            strokeWidth={2}
+            className="h-3.5 w-3.5"
+          />
         </Link>
       )}
     </div>

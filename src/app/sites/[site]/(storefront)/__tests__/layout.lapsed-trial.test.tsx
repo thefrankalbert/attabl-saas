@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 import { StorefrontUnavailable } from '@/components/tenant/StorefrontUnavailable';
@@ -64,6 +64,13 @@ function isUnavailable(tree: unknown): boolean {
 function orderingPaused(tree: ReactNode): unknown {
   return find(tree, (el) => el.type === TenantProvider)?.props.orderingPaused;
 }
+
+// L'arbre de la mise en page est lourd a importer (icones, coque): sous une
+// suite complete chargee, cet import seul depassait le delai du premier test.
+// Il est fait une fois ici, avec son propre delai; les tests reutilisent le module.
+beforeAll(async () => {
+  await import('../layout');
+}, 120_000);
 
 describe('StorefrontLayout - fin d essai', () => {
   beforeEach(() => state.billing.mockReset());

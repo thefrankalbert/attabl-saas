@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Trash2, GripVertical, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Delete02Icon,
+  DragDropVerticalIcon,
+  Loading03Icon,
+  PlusSignIcon,
+} from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -125,7 +131,12 @@ export default function ItemModifierEditor({
         <div className="space-y-1.5">
           {modifiers.map((mod) => (
             <div key={mod.id} className="flex items-center gap-2 p-2.5 bg-app-bg rounded-lg group">
-              <GripVertical className="w-3.5 h-3.5 text-app-text-muted shrink-0" />
+              <HugeiconsIcon
+                size={14}
+                icon={DragDropVerticalIcon}
+                strokeWidth={1.5}
+                className="text-app-text-muted shrink-0"
+              />
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-app-text">{mod.name}</span>
                 {mod.name_en && (
@@ -159,9 +170,14 @@ export default function ItemModifierEditor({
                   className="h-8 w-8 p-0 text-app-text-muted hover:text-[var(--destructive)] opacity-0 group-hover:opacity-100 transition-opacity"
                 >
                   {deletingId === mod.id ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <HugeiconsIcon
+                      size={14}
+                      icon={Loading03Icon}
+                      strokeWidth={1.5}
+                      className="animate-spin"
+                    />
                   ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
                   )}
                 </Button>
               )}
@@ -169,7 +185,7 @@ export default function ItemModifierEditor({
           ))}
         </div>
       ) : (
-        <p className="text-sm text-app-text-muted italic py-3">{t('empty')}</p>
+        <p className="text-sm text-app-text-muted py-3">{t('empty')}</p>
       )}
 
       {/* Add new modifier */}
@@ -206,7 +222,16 @@ export default function ItemModifierEditor({
             aria-label={t('addNew')}
             title={t('addNew')}
           >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            {saving ? (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            ) : (
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+            )}
           </Button>
         </div>
       </div>

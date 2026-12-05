@@ -1,6 +1,7 @@
 'use client';
 
-import { Utensils, Martini, Star } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { DrinkIcon, Restaurant01Icon, StarIcon } from '@hugeicons/core-free-icons';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
@@ -139,11 +140,13 @@ export default function MenuItemCard({
           </span>
           {item.rating != null && item.rating > 0 && (
             <span className="inline-flex items-center gap-[3px] text-[12px] font-medium text-[var(--color-ink-muted)]">
-              <Star
+              <HugeiconsIcon
+                icon={StarIcon}
+                size={24}
+                strokeWidth={0}
                 className="text-[var(--color-rating)]"
                 style={{ width: 11, height: 11 }}
                 fill="currentColor"
-                strokeWidth={0}
               />
               {item.rating.toFixed(1)}
             </span>
@@ -176,9 +179,19 @@ export default function MenuItemCard({
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               {isDrinkCategory ? (
-                <Martini className="h-8 w-8 text-[var(--color-ink-soft)]" />
+                <HugeiconsIcon
+                  icon={DrinkIcon}
+                  size={32}
+                  strokeWidth={1.5}
+                  className="h-8 w-8 text-[var(--color-ink-soft)]"
+                />
               ) : (
-                <Utensils className="h-8 w-8 text-[var(--color-ink-soft)]" />
+                <HugeiconsIcon
+                  icon={Restaurant01Icon}
+                  size={32}
+                  strokeWidth={1.5}
+                  className="h-8 w-8 text-[var(--color-ink-soft)]"
+                />
               )}
             </div>
           )}

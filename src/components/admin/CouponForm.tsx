@@ -6,16 +6,10 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import AdminModal from '@/components/admin/AdminModal';
-import type { Coupon, CurrencyCode } from '@/types/admin.types';
+import type { Coupon } from '@/types/admin.types';
 import { actionCreateCoupon, actionUpdateCoupon } from '@/app/actions/coupons';
 import { isoToZonedDay } from '@/lib/timezones';
 import { couponCodeSchema } from '@/lib/validations/coupon.schema';
@@ -25,7 +19,6 @@ interface CouponFormProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  currency: CurrencyCode;
   /** Fuseau IANA du restaurant (B35): les bornes se lisent dans CE fuseau. */
   timeZone: string;
   initialData?: Coupon | null;
@@ -36,8 +29,6 @@ export default function CouponForm({
   isOpen,
   onClose,
   onSuccess,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  currency,
   timeZone,
   initialData,
 }: CouponFormProps) {
@@ -148,75 +139,102 @@ export default function CouponForm({
             placeholder={t('codePlaceholder')}
             maxLength={20}
             required
-            className="font-mono uppercase tracking-wider"
+            className="w-48 font-mono uppercase tracking-wider"
           />
         </div>
 
-        {/* Discount Type */}
-        <div className="space-y-2">
-          <Label htmlFor="coupon-discount-type">{t('discountType')}</Label>
-          <Select
-            value={discountType}
-            onValueChange={(value: 'percentage' | 'fixed') => setDiscountType(value)}
-          >
-            <SelectTrigger id="coupon-discount-type">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="percentage">{t('typePercentageLabel')}</SelectItem>
-              <SelectItem value="fixed">{t('typeFixedLabel')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Discount Value */}
-        <div className="space-y-2">
-          <Label htmlFor="discountValue">{t('discountValue')}</Label>
-          <Input
-            id="discountValue"
-            type="number"
-            min="0"
-            max={discountType === 'percentage' ? 100 : undefined}
-            step={discountType === 'percentage' ? '1' : '0.01'}
-            value={discountValue}
-            onChange={(e) => setDiscountValue(e.target.value ? Number(e.target.value) : '')}
-            placeholder={discountType === 'percentage' ? 'Ex: 15' : 'Ex: 1000'}
-            required
-          />
-        </div>
-
-        {/* Min Order Amount */}
-        <div className="space-y-2">
-          <Label htmlFor="minAmount">{t('minimumOrder')}</Label>
-          <Input
-            id="minAmount"
-            type="number"
-            min="0"
-            step="0.01"
-            value={minAmount}
-            onChange={(e) => setMinAmount(e.target.value ? Number(e.target.value) : '')}
-            placeholder={t('optionalField')}
-          />
-        </div>
-
-        {/* Max Discount (only for percentage) */}
-        {discountType === 'percentage' && (
+        {/* Discount Type + Value */}
+        <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-2">
-            <Label htmlFor="maxDiscount">{t('maximumDiscount')}</Label>
+            <Label id="coupon-discount-type-label">{t('discountType')}</Label>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={discountType}
+              onValueChange={(value) => {
+                if (value === 'percentage' || value === 'fixed') setDiscountType(value);
+              }}
+              aria-labelledby="coupon-discount-type-label"
+            >
+              <ToggleGroupItem
+                value="percentage"
+                className="data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+              >
+                {t('typePercentageLabel')}
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="fixed"
+                className="data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+              >
+                {t('typeFixedLabel')}
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="discountValue">{t('discountValue')}</Label>
             <Input
-              id="maxDiscount"
+              id="discountValue"
+              type="number"
+              min="0"
+              max={discountType === 'percentage' ? 100 : undefined}
+              step={discountType === 'percentage' ? '1' : '0.01'}
+              value={discountValue}
+              onChange={(e) => setDiscountValue(e.target.value ? Number(e.target.value) : '')}
+              placeholder={discountType === 'percentage' ? 'Ex: 15' : 'Ex: 1000'}
+              required
+              className="w-32"
+            />
+          </div>
+        </div>
+
+        {/* Min Order Amount + Max Discount (percentage only) */}
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="minAmount">{t('minimumOrder')}</Label>
+            <Input
+              id="minAmount"
               type="number"
               min="0"
               step="0.01"
-              value={maxDiscount}
-              onChange={(e) => setMaxDiscount(e.target.value ? Number(e.target.value) : '')}
+              value={minAmount}
+              onChange={(e) => setMinAmount(e.target.value ? Number(e.target.value) : '')}
               placeholder={t('optionalField')}
+              className="w-32"
             />
           </div>
-        )}
+          {discountType === 'percentage' && (
+            <div className="space-y-2">
+              <Label htmlFor="maxDiscount">{t('maximumDiscount')}</Label>
+              <Input
+                id="maxDiscount"
+                type="number"
+                min="0"
+                step="0.01"
+                value={maxDiscount}
+                onChange={(e) => setMaxDiscount(e.target.value ? Number(e.target.value) : '')}
+                placeholder={t('optionalField')}
+                className="w-32"
+              />
+            </div>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="maxUses">{t('maxUsages')}</Label>
+            <Input
+              id="maxUses"
+              type="number"
+              min="0"
+              step="1"
+              value={maxUses}
+              onChange={(e) => setMaxUses(e.target.value ? Number(e.target.value) : '')}
+              placeholder={t('unlimitedIfEmpty')}
+              className="w-32"
+            />
+          </div>
+        </div>
 
         {/* Date Range */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="validFrom">{t('startDateField')}</Label>
             <DatePickerField
@@ -235,20 +253,6 @@ export default function CouponForm({
               placeholder={t('endDateField')}
             />
           </div>
-        </div>
-
-        {/* Max Uses */}
-        <div className="space-y-2">
-          <Label htmlFor="maxUses">{t('maxUsages')}</Label>
-          <Input
-            id="maxUses"
-            type="number"
-            min="0"
-            step="1"
-            value={maxUses}
-            onChange={(e) => setMaxUses(e.target.value ? Number(e.target.value) : '')}
-            placeholder={t('unlimitedIfEmpty')}
-          />
         </div>
 
         {/* Actions */}

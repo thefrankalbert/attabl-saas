@@ -3,12 +3,25 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr-FR.json';
 import { IdentitySection } from '../establishment/IdentitySection';
 import type { OnboardingData } from '../types';
 
 afterEach(cleanup);
+
+// Radix Select a besoin de ces API que happy-dom ne fournit pas.
+Object.assign(Element.prototype, {
+  hasPointerCapture: () => false,
+  setPointerCapture: () => undefined,
+  releasePointerCapture: () => undefined,
+  scrollIntoView: () => undefined,
+});
+
+async function openTypeList() {
+  await userEvent.click(screen.getByRole('combobox', { name: fr.onboarding.stepEstablishment }));
+}
 
 function setup(over: Partial<OnboardingData> = {}) {
   const updateData = vi.fn();
@@ -26,8 +39,9 @@ function setup(over: Partial<OnboardingData> = {}) {
 }
 
 describe('IdentitySection : type et taille (lot 4 B)', () => {
-  it('propose les 9 types, dont les trois nouveaux', () => {
+  it('propose les 9 types, dont les trois nouveaux', async () => {
     setup();
+    await openTypeList();
     for (const label of [
       'Restaurant',
       'Hôtel',
@@ -39,13 +53,14 @@ describe('IdentitySection : type et taille (lot 4 B)', () => {
       'Cuisine sans salle',
       'Autre',
     ]) {
-      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: label })).toBeInTheDocument();
     }
   });
 
-  it('un clic sur Boulangerie enregistre le type bakery', () => {
+  it('un clic sur Boulangerie enregistre le type bakery', async () => {
     const updateData = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Boulangerie, pâtisserie' }));
+    await openTypeList();
+    await userEvent.click(screen.getByRole('option', { name: 'Boulangerie, pâtisserie' }));
     expect(updateData).toHaveBeenCalledWith({ establishmentType: 'bakery' });
   });
 

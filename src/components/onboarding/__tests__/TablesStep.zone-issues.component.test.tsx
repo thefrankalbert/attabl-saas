@@ -48,22 +48,23 @@ describe('TablesStep: doublons signales a l etape des tables', () => {
 
 describe('TablesStep: aller-retour par le mode rapide (contre-audit 4)', () => {
   const modeButton = (key: 'modeComplete' | 'modeMinimum') =>
-    screen.getByRole('button', {
+    screen.getByRole('radio', {
       name: (accessibleName) => accessibleName.includes(fr.onboarding[key]),
     });
+  const pick = (item: HTMLElement) => fireEvent.click(item);
 
   it('complet -> rapide -> complet retrouve le prefixe VIP saisi', () => {
     const updateData = renderStep([zone('Terrasse', 'VIP')], 'complete');
     expect(screen.getByDisplayValue('VIP')).toBeInTheDocument();
 
-    fireEvent.click(modeButton('modeMinimum'));
+    pick(modeButton('modeMinimum'));
     // Le brouillon envoye en mode rapide recalcule le prefixe depuis le nom...
     const quickDraft = updateData.mock.calls.at(-1)?.[0] as Partial<OnboardingData>;
     expect(quickDraft.tableZones?.map((z) => z.prefix)).toEqual(['TER']);
     // ... et l'apercu montre ce prefixe-la.
     expect(screen.getByText('TER-1')).toBeInTheDocument();
 
-    fireEvent.click(modeButton('modeComplete'));
+    pick(modeButton('modeComplete'));
     expect(screen.getByDisplayValue('VIP')).toBeInTheDocument();
     const backDraft = updateData.mock.calls.at(-1)?.[0] as Partial<OnboardingData>;
     expect(backDraft.tableZones?.map((z) => z.prefix)).toEqual(['VIP']);

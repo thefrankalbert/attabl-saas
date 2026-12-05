@@ -14,10 +14,12 @@ import {
   actionUpdateMenuItemPrice,
 } from '@/app/actions/menu-items';
 import { revalidateMenuCache } from '@/lib/revalidate';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
 import type { Category, MenuItem } from '@/types/admin.types';
 import type { MenuDetailState } from './use-menu-detail-state';
 
 export function useMenuDetailActions(state: MenuDetailState) {
+  const itemTerms = useItemTermParams();
   const {
     tenantId,
     t,
@@ -140,7 +142,7 @@ export function useMenuDetailActions(state: MenuDetailState) {
     const catItems = items.filter((it) => it.category_id === cat.id);
     if (catItems.length > 0) {
       toast({
-        title: tCat('categoryHasDishes', { count: catItems.length }),
+        title: tCat('categoryHasDishes', { count: catItems.length, ...itemTerms }),
         variant: 'destructive',
       });
       return;

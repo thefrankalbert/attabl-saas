@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useSyncExternalStore } from 'react';
-import { TriangleAlert, X } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { noopSubscribe } from '@/lib/utils/noop-subscribe';
@@ -60,7 +61,13 @@ export function TableOccupiedNotice({
       role="status"
       className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900"
     >
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden />
+      <HugeiconsIcon
+        icon={Alert02Icon}
+        size={16}
+        strokeWidth={1.5}
+        className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+        aria-hidden
+      />
       <p className="flex-1 text-xs leading-snug">
         {t('tableOccupiedNotice', { table: tableNumber })}
       </p>
@@ -72,7 +79,7 @@ export function TableOccupiedNotice({
         aria-label={t('tableOccupiedDismiss')}
         onClick={() => setDismissed(true)}
       >
-        <X className="h-3.5 w-3.5" />
+        <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={1.5} className="h-3.5 w-3.5" />
       </Button>
     </div>
   );

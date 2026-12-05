@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -14,12 +14,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ChevronDown, ChevronRight, Plus, X, UtensilsCrossed } from 'lucide-react';
+import { Delete02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import type { OnboardingData } from '@/app/onboarding/page';
 import { compressImage } from '@/lib/image-compress';
 import { logger } from '@/lib/logger';
-import { getSegmentFamily } from '@/lib/segment-terms';
-import { MenuItemRow } from './menu/MenuItemRow';
+import { MenuCategoryPanel } from './menu/MenuCategoryPanel';
+import { KINDS, type KindKey } from './menu/menu-presets';
+import { Ico, StepTitle, placeTypeOf } from './onboarding-ui';
 import { type Category, buildCategoriesFromData } from './menu/menu-data';
 import { sameCategoryName, suggestedCategoryKeys } from './menu/category-suggestions';
 import { withOnboardingSite } from '@/lib/onboarding/site-param';
@@ -31,14 +32,14 @@ interface MenuStepProps {
 
 export function MenuStep({ data, updateData }: MenuStepProps) {
   const t = useTranslations('onboarding');
-  const tSeg = useTranslations('segment');
   const tc = useTranslations('common');
-  const family = getSegmentFamily(data.establishmentType);
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [categoryPendingDelete, setCategoryPendingDelete] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>(() =>
     buildCategoriesFromData(data.menuItems),
   );
+  const [activeId, setActiveId] = useState<string | undefined>(categories[0]?.id);
+  const active = categories.find((c) => c.id === activeId) ?? categories[0];
 
   // Rubriques encore proposables: ni deja presentes dans la carte, ni au-dela
   // du plafond de 5 categories. Le plafond ne s'applique pas tant que la
@@ -85,12 +86,12 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
       {
         id: crypto.randomUUID(),
         name: '',
-        expanded: true,
         items: [{ id: crypto.randomUUID(), name: '', price: '' }],
       },
     ];
     setCategories(updated);
     syncToParent(updated);
+    setActiveId(updated[updated.length - 1].id);
   };
 
   /**
@@ -121,12 +122,12 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
       {
         id: crypto.randomUUID(),
         name,
-        expanded: true,
         items: [{ id: crypto.randomUUID(), name: '', price: '' }],
       },
     ];
     setCategories(updated);
     syncToParent(updated);
+    setActiveId(updated[updated.length - 1].id);
   };
 
   const requestDeleteCategory = (categoryId: string) => {
@@ -145,12 +146,6 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
     syncToParent(updated);
   };
 
-  const toggleCategory = (categoryId: string) => {
-    setCategories((prev) =>
-      prev.map((c) => (c.id === categoryId ? { ...c, expanded: !c.expanded } : c)),
-    );
-  };
-
   const updateCategoryName = (categoryId: string, name: string) => {
     const updated = categories.map((c) => (c.id === categoryId ? { ...c, name } : c));
     setCategories(updated);
@@ -164,6 +159,29 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
       return {
         ...c,
         items: [...c.items, { id: crypto.randomUUID(), name: '', price: '' }],
+      };
+    });
+    setCategories(updated);
+    syncToParent(updated);
+  };
+
+  /** One-tap example: fills the first empty row of the category, else adds a row (max 10). */
+  const addExample = (categoryId: string, name: string, price: number) => {
+    const updated = categories.map((c) => {
+      if (c.id !== categoryId) return c;
+      const emptyIndex = c.items.findIndex((item) => !item.name.trim() && !item.price.trim());
+      if (emptyIndex >= 0) {
+        return {
+          ...c,
+          items: c.items.map((item, i) =>
+            i === emptyIndex ? { ...item, name, price: String(price) } : item,
+          ),
+        };
+      }
+      if (c.items.length >= 10) return c;
+      return {
+        ...c,
+        items: [...c.items, { id: crypto.randomUUID(), name, price: String(price) }],
       };
     });
     setCategories(updated);
@@ -239,162 +257,110 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
     }
   };
 
+  // Every known category label, so a category added from a suggestion is always recognised.
+  const allLabels = (Object.keys(KINDS) as KindKey[])
+    .filter((k): k is Exclude<KindKey, 'generic'> => k !== 'generic')
+    .map((key) => ({ key, name: t(`categorySuggestions.${key}`) }));
+  // The examples are FCFA prices: shown for the two FCFA currencies only.
+  const showExamples = data.currency === 'XOF' || data.currency === 'XAF';
+
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex-1 min-h-0 overflow-y-auto" data-onboarding-scroll>
-        <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-          <div className="mx-auto w-full max-w-2xl">
-            {/* Header */}
-            <div className="mb-8">
-              <h1 className="mb-1.5 text-xl font-semibold tracking-tight text-app-text">
-                {t('menuTitle')}
-              </h1>
-              <p className="text-sm text-app-text-secondary">{t('menuSubtitle')}</p>
-            </div>
+    <>
+      <StepTitle
+        title={t('menuTitleByType', { type: placeTypeOf(data.establishmentType) })}
+        subtitle={t('menuSubtitle')}
+      />
 
-            {/* Tip */}
-            <div className="mb-6 rounded-xl border border-accent/20 bg-accent/5 p-4">
-              <div className="flex items-start gap-2.5">
-                <UtensilsCrossed className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <p className="text-xs text-app-text-secondary">{t('menuTip')}</p>
-              </div>
-            </div>
-
-            {/* Categories - Full width */}
-            <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-app-text-muted">
-                {tSeg(`${family}.catalog`)}
-              </p>
-
-              {/* Rubriques proposees. Une suggestion deja utilisee disparait,
-                  et toutes disparaissent une fois le plafond atteint. */}
-              {suggestionsDisponibles.length > 0 && (
-                <div className="mb-5">
-                  <p className="mb-2 text-xs text-app-text-secondary">
-                    {t('categorySuggestionsLabel')}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {suggestionsDisponibles.map(({ key, name }) => (
-                      <Button
-                        key={key}
-                        type="button"
-                        variant="outline"
-                        onClick={() => addSuggestedCategory(name)}
-                        className="h-auto min-h-[44px] rounded-full border-app-border bg-app-elevated px-3.5 py-2 text-sm font-medium text-app-text-secondary transition-colors hover:bg-app-hover hover:text-app-text"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        {name}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
+      <div className="grid gap-4">
+        {/* Categories as tabs */}
+        {categories.length > 0 && (
+          <Tabs value={active?.id} onValueChange={setActiveId}>
+            <div className="flex items-center gap-2">
+              <TabsList className="max-w-full justify-start overflow-x-auto">
+                {categories.map((category) => (
+                  <TabsTrigger key={category.id} value={category.id} className="gap-1.5">
+                    {category.name.trim() || t('categoryUntitled')}
+                    <span className="text-xs tabular-nums text-app-text-secondary">
+                      {category.items.filter((item) => item.name.trim()).length}
+                    </span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              <span className="ml-auto shrink-0 text-xs tabular-nums text-app-text-secondary">
+                {categories.length} / 5
+              </span>
+              {active && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => requestDeleteCategory(active.id)}
+                  className="min-h-11 min-w-11 shrink-0 text-app-text-secondary hover:bg-status-error-bg hover:text-status-error"
+                  aria-label={t('deleteCategory')}
+                >
+                  <Ico icon={Delete02Icon} />
+                </Button>
               )}
+            </div>
 
-              <div className="space-y-4">
-                {categories.map((category) => {
-                  const articleCount = category.items.length;
+            {/* forceMount: every panel stays in the tree (hidden when inactive) so a field is never lost. */}
+            {categories.map((category) => (
+              <MenuCategoryPanel
+                key={category.id}
+                category={category}
+                allLabels={allLabels}
+                showExamples={showExamples}
+                currency={data.currency}
+                uploadingItemId={uploadingItemId}
+                updateCategoryName={updateCategoryName}
+                addArticle={addArticle}
+                addExample={addExample}
+                updateArticle={updateArticle}
+                deleteArticle={deleteArticle}
+                handleItemPhotoUpload={handleItemPhotoUpload}
+              />
+            ))}
+          </Tabs>
+        )}
 
-                  return (
-                    <div
-                      key={category.id}
-                      className="overflow-hidden rounded-xl border border-app-border bg-app-elevated shadow-sm"
-                    >
-                      {/* Category Header */}
-                      <div className="flex items-center gap-3 p-4">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => toggleCategory(category.id)}
-                          className="h-8 w-8 rounded-lg p-1.5 text-app-text-secondary transition-colors hover:bg-app-hover hover:text-app-text"
-                          aria-label={category.expanded ? tc('collapse') : tc('expand')}
-                        >
-                          {category.expanded ? (
-                            <ChevronDown className="h-4 w-4" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </Button>
-
-                        <Input
-                          placeholder={t('categoryNamePlaceholder')}
-                          value={category.name}
-                          maxLength={100}
-                          onChange={(e) => updateCategoryName(category.id, e.target.value)}
-                          className="h-10 flex-1 rounded-lg border-app-border bg-app-bg px-3.5 text-base md:text-sm font-semibold shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/15"
-                        />
-
-                        <span className="whitespace-nowrap rounded-full border border-app-border bg-app-bg px-2.5 py-1 text-xs font-medium text-app-text-muted">
-                          {t('articlesCount', { count: articleCount })}
-                        </span>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => requestDeleteCategory(category.id)}
-                          className="h-8 w-8 rounded-lg p-2 text-app-text-muted transition-colors hover:bg-status-error-bg hover:text-status-error"
-                          aria-label={t('deleteCategory')}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-
-                      {/* Category Body */}
-                      {category.expanded && (
-                        <div className="space-y-2.5 border-t border-app-border p-4">
-                          {category.items.map((item) => (
-                            <MenuItemRow
-                              key={item.id}
-                              categoryId={category.id}
-                              item={item}
-                              currency={data.currency}
-                              uploadingItemId={uploadingItemId}
-                              updateArticle={updateArticle}
-                              deleteArticle={deleteArticle}
-                              handleItemPhotoUpload={handleItemPhotoUpload}
-                            />
-                          ))}
-
-                          {category.items.length < 10 ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => addArticle(category.id)}
-                              className="flex h-auto w-full items-center gap-2 rounded-lg border border-dashed border-app-border bg-app-elevated px-4 py-2.5 text-sm font-medium text-app-text-secondary transition-colors hover:bg-app-hover hover:text-app-text"
-                            >
-                              <Plus className="h-3.5 w-3.5" />
-                              {t('addArticle')}
-                            </Button>
-                          ) : (
-                            <p className="py-1 text-center text-xs text-app-text-muted">
-                              {t('maxArticles')}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {/* Add Category Button */}
-                {categories.length < 5 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={addCategory}
-                    className="flex h-auto w-full items-center gap-2 rounded-xl border border-dashed border-app-border bg-app-elevated px-4 py-3 text-sm font-medium text-app-text-secondary shadow-sm transition-colors hover:bg-app-hover hover:text-app-text"
-                  >
-                    <Plus className="h-4 w-4" />
-                    {t('addCategory')}
-                  </Button>
-                ) : (
-                  <p className="text-center text-xs text-app-text-muted">{t('maxCategories')}</p>
-                )}
-              </div>
+        {/* Rubriques proposees. Une suggestion deja utilisee disparait,
+            et toutes disparaissent une fois le plafond atteint. */}
+        {suggestionsDisponibles.length > 0 && (
+          <div className="grid gap-2">
+            <p className="text-xs text-app-text-secondary">{t('categorySuggestionsLabel')}</p>
+            <div className="flex flex-wrap gap-2">
+              {suggestionsDisponibles.map(({ key, name }) => (
+                <Button
+                  key={key}
+                  type="button"
+                  variant="outline"
+                  onClick={() => addSuggestedCategory(name)}
+                  className="h-auto min-h-[44px] rounded-full px-3.5 py-2 text-sm font-medium"
+                >
+                  <Ico icon={PlusSignIcon} size={14} />
+                  {name}
+                </Button>
+              ))}
             </div>
           </div>
-        </div>
+        )}
+
+        {/* Add Category Button */}
+        {categories.length < 5 ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={addCategory}
+            className="min-h-11 w-full border-dashed"
+          >
+            <Ico icon={PlusSignIcon} />
+            {t('addCategory')}
+          </Button>
+        ) : (
+          <p className="text-center text-xs text-app-text-secondary">{t('maxCategories')}</p>
+        )}
+
+        <p className="text-xs text-app-text-secondary">{t('menuTip')}</p>
       </div>
 
       <AlertDialog
@@ -422,6 +388,6 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Coffee, Croissant, IceCream, Pizza, Soup, Wine } from 'lucide-react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Coffee01Icon,
+  CroissantIcon,
+  DrinkIcon,
+  IceCream01Icon,
+  Pizza01Icon,
+  SoupIcon,
+} from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 
 type Variant = 'admin' | 'tenant';
@@ -14,18 +22,18 @@ interface ErrorLayoutProps {
   debug?: ReactNode;
 }
 
-const GRID_CELLS: Array<{ icon: typeof Pizza | null; filled: boolean }> = [
-  { icon: Pizza, filled: true },
+const GRID_CELLS: Array<{ icon: IconSvgElement | null; filled: boolean }> = [
+  { icon: Pizza01Icon, filled: true },
   { icon: null, filled: false },
   { icon: null, filled: false },
-  { icon: Coffee, filled: true },
+  { icon: Coffee01Icon, filled: true },
   { icon: null, filled: false },
-  { icon: Soup, filled: true },
-  { icon: Wine, filled: true },
+  { icon: SoupIcon, filled: true },
+  { icon: DrinkIcon, filled: true },
   { icon: null, filled: false },
-  { icon: Croissant, filled: true },
+  { icon: CroissantIcon, filled: true },
   { icon: null, filled: false },
-  { icon: IceCream, filled: true },
+  { icon: IceCream01Icon, filled: true },
   { icon: null, filled: false },
 ];
 
@@ -107,7 +115,9 @@ export function ErrorLayout({
                   )}
                 >
                   {Icon && (
-                    <Icon
+                    <HugeiconsIcon
+                      icon={Icon}
+                      strokeWidth={1.5}
                       className={cn(
                         'h-6 w-6 sm:h-8 sm:w-8',
                         isTenant

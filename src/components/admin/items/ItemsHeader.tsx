@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -77,8 +78,9 @@ export function ItemsHeader({
           </div>
 
           {canEdit && (
-            <Button onClick={onAddItem} variant="default" className="gap-2 h-9 shrink-0">
-              <Plus className="w-4 h-4" /> {seg.addItem}
+            <Button onClick={onAddItem} variant="default" className="ml-auto h-9 shrink-0">
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+              {seg.addItem}
             </Button>
           )}
         </>

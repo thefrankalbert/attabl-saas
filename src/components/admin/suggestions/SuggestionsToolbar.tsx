@@ -1,6 +1,14 @@
 'use client';
 
-import { Plus, Search, Wand2, CheckSquare, Square, XCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  CancelCircleIcon,
+  CheckmarkSquare02Icon,
+  MagicWand01Icon,
+  PlusSignIcon,
+  Search01Icon,
+  SquareIcon,
+} from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
@@ -44,8 +52,13 @@ export default function SuggestionsToolbar({
         title={t('suggestions')}
         actions={
           <>
-            <div className="relative w-full xl:w-56 2xl:w-64 shrink-0">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-app-text-muted" />
+            <div className="relative w-full max-w-xs">
+              <HugeiconsIcon
+                size={16}
+                icon={Search01Icon}
+                strokeWidth={1.5}
+                className="absolute left-3 top-2.5 text-app-text-muted"
+              />
               <Input
                 placeholder={t('searchDish')}
                 className="pl-9"
@@ -58,15 +71,15 @@ export default function SuggestionsToolbar({
                 onClick={onAutoGenerate}
                 variant="outline"
                 size="sm"
-                className="gap-2 h-9"
+                className="h-9"
                 disabled={generating || menuItemsCount === 0}
               >
-                <Wand2 className="w-4 h-4" />
+                <HugeiconsIcon size={16} icon={MagicWand01Icon} strokeWidth={1.5} />
                 {generating ? tc('loading') : t('autoGenerate')}
               </Button>
             )}
-            <Button onClick={onAdd} variant="default" size="sm" className="gap-2 h-9">
-              <Plus className="w-4 h-4" />
+            <Button onClick={onAdd} variant="default" size="sm" className="ml-auto h-9">
+              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
               {t('addSuggestion')}
             </Button>
           </>
@@ -78,9 +91,9 @@ export default function SuggestionsToolbar({
         <div className="flex items-center gap-2 shrink-0">
           <Button variant="outline" size="sm" className="gap-1.5" onClick={onToggleSelectAll}>
             {selectedCount === filteredCount && filteredCount > 0 ? (
-              <CheckSquare className="w-4 h-4" />
+              <HugeiconsIcon size={16} icon={CheckmarkSquare02Icon} strokeWidth={1.5} />
             ) : (
-              <Square className="w-4 h-4" />
+              <HugeiconsIcon size={16} icon={SquareIcon} strokeWidth={1.5} />
             )}
             {selectedCount === filteredCount && filteredCount > 0
               ? t('deselectAll')
@@ -94,7 +107,7 @@ export default function SuggestionsToolbar({
               title={tc('delete')}
               onClick={onBulkDelete}
             >
-              <XCircle className="w-4 h-4" />
+              <HugeiconsIcon size={16} icon={CancelCircleIcon} strokeWidth={1.5} />
             </Button>
           )}
         </div>

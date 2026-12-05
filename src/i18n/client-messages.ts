@@ -46,10 +46,12 @@ export const SITES_CLIENT_NAMESPACES = ['common', 'tenant'] as const;
 
 /** Menu convive ouvert sur le telephone du client : accueil, carte, panier... */
 export const STOREFRONT_CLIENT_NAMESPACES = [
+  'appShell',
   'bottomNav',
   'common',
   'homeHeader',
   'homePage',
+  'installPrompt',
   'qrScanner',
   'tenant',
 ] as const;

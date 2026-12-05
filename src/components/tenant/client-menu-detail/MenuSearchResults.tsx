@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { MenuItem } from '@/types/admin.types';
@@ -71,7 +72,14 @@ export default function MenuSearchResults({
                     >
                       {resolveAndFormatPrice(item.price, item.prices, currency)}
                     </span>
-                    {!isUnavailable && <ChevronRight className="w-3.5 h-3.5 text-[#B0B0B0]" />}
+                    {!isUnavailable && (
+                      <HugeiconsIcon
+                        icon={ArrowRight01Icon}
+                        size={14}
+                        strokeWidth={1.5}
+                        className="w-3.5 h-3.5 text-[#B0B0B0]"
+                      />
+                    )}
                   </Button>
                 );
               })}

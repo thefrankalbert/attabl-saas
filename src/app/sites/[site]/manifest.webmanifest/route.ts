@@ -14,7 +14,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sit
 
   const name = tenant?.name || 'Attabl Menu';
   const shortName = name.length > 12 ? name.substring(0, 12) : name;
-  const themeColor = tenant?.primary_color || '#ffffff';
 
   return NextResponse.json(
     {
@@ -24,9 +23,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sit
       // PWA launches on the splash/scan entry; the physical-QR deep link
       // (subdomain ?table=) still goes straight to the menu.
       start_url: `/sites/${site}/welcome`,
-      display: 'fullscreen',
+      // Identite = ancien start_url: sans `id`, Chrome la calcule dessus, donc les
+      // installations existantes restent la meme app et recoivent le nouvel affichage.
+      id: `/sites/${site}/welcome`,
+      // standalone (pas fullscreen): une vraie app garde la barre d'etat. Pas
+      // d'`orientation`: ce manifeste sert aussi les tablettes du personnel.
+      display: 'standalone',
       background_color: '#ffffff',
-      theme_color: themeColor,
+      // Blanc: la barre systeme Android prend la couleur de l'en-tete. La couleur
+      // de marque reste dans l'interface.
+      theme_color: '#ffffff',
       // Icones ATTABL toujours presentes (192, 512, maskable): sans elles, un
       // restaurant sans logo n'annoncait qu'une icone de 48 px et la vitrine
       // n'etait pas installable sur Android (audit d'equipe du 2026-11-27,

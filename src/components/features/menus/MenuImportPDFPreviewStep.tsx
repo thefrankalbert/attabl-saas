@@ -1,7 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
+import { useItemTermParams } from '@/hooks/useItemTermParams';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, CheckmarkCircle02Icon, Delete02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   formatPrice,
@@ -29,6 +31,7 @@ export function MenuImportPDFPreviewStep({
   handleBackToUpload,
 }: MenuImportPDFPreviewStepProps) {
   const t = useTranslations('menus');
+  const itemTerms = useItemTermParams();
   const tc = useTranslations('common');
 
   return (
@@ -38,7 +41,7 @@ export function MenuImportPDFPreviewStep({
         <p className="text-xs text-app-text-secondary">{t('pdfPreviewDesc')}</p>
         {extractedItems.length > 0 && (
           <p className="text-xs text-accent font-medium">
-            {t('pdfExtracted', { count: extractedItems.length })}
+            {t('pdfExtracted', { count: extractedItems.length, ...itemTerms })}
           </p>
         )}
       </div>
@@ -49,7 +52,12 @@ export function MenuImportPDFPreviewStep({
           role="status"
           className="flex items-start gap-2 rounded-xl border border-app-border bg-status-warning-bg px-4 py-3 text-sm text-status-warning"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <HugeiconsIcon
+            size={16}
+            icon={Alert02Icon}
+            strokeWidth={1.5}
+            className="mt-0.5 shrink-0"
+          />
           <p>{t('pdfTruncatedWarning')}</p>
         </div>
       )}
@@ -85,7 +93,7 @@ export function MenuImportPDFPreviewStep({
                 title={tc('delete')}
                 aria-label={tc('delete')}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
               </Button>
             </div>
           </div>
@@ -103,8 +111,8 @@ export function MenuImportPDFPreviewStep({
       {notImported.length > 0 && (
         <div className="rounded-xl border border-app-border bg-status-warning-bg px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-medium text-status-warning">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            {t('pdfNotImportedTitle', { count: notImported.length })}
+            <HugeiconsIcon size={16} icon={Alert02Icon} strokeWidth={1.5} className="shrink-0" />
+            {t('pdfNotImportedTitle', { count: notImported.length, ...itemTerms })}
           </p>
           <p className="mt-1 text-xs text-app-text-secondary">{t('pdfNotImportedHelp')}</p>
           <ul className="mt-2 space-y-1">
@@ -130,7 +138,7 @@ export function MenuImportPDFPreviewStep({
           onClick={handleImport}
           className="gap-2 rounded-xl"
         >
-          <CheckCircle2 className="w-4 h-4" />
+          <HugeiconsIcon size={16} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
           {t('pdfConfirmImport')}
         </Button>
       </div>

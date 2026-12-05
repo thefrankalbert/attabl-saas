@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { logger } from '@/lib/logger';
+import { detectClientPlatform } from '@/lib/platform';
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -19,15 +20,6 @@ const PUSH_SW_ENABLED = process.env.NODE_ENV === 'production';
 export type MotifPushIndisponible =
   'developpement' | 'cle-absente' | 'ios-a-installer' | 'navigateur' | 'service-worker' | null;
 
-function estAppareilApple(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  // iPadOS recent se declare en Macintosh: le point tactile le distingue.
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  );
-}
-
 function motifIndisponibilite(): MotifPushIndisponible {
   if (typeof window === 'undefined') return 'navigateur';
   // next-pwa n'emet pas public/sw.js en developpement (voir next.config.mjs).
@@ -36,7 +28,7 @@ function motifIndisponibilite(): MotifPushIndisponible {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     // Sur iOS, PushManager n'existe QUE dans une application installee sur
     // l'ecran d'accueil - jamais dans un onglet Safari.
-    return estAppareilApple() ? 'ios-a-installer' : 'navigateur';
+    return detectClientPlatform() === 'ios' ? 'ios-a-installer' : 'navigateur';
   }
   return null;
 }

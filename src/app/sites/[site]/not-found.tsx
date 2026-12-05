@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, UtensilsCrossed } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowLeft02Icon, Restaurant02Icon } from '@hugeicons/core-free-icons';
 import { useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ErrorLayout } from '@/components/shared/ErrorLayout';
@@ -20,7 +21,12 @@ export default function TenantNotFound() {
       brand={
         <div className="flex items-center gap-3">
           <div className="rounded-xl p-2.5" style={{ backgroundColor: '#06C167' }}>
-            <UtensilsCrossed className="h-6 w-6 text-white" />
+            <HugeiconsIcon
+              icon={Restaurant02Icon}
+              size={24}
+              strokeWidth={1.5}
+              className="h-6 w-6 text-white"
+            />
           </div>
           <span className="text-2xl font-bold" style={{ color: '#1A1A1A' }}>
             ATTABL
@@ -36,7 +42,7 @@ export default function TenantNotFound() {
           style={{ backgroundColor: '#1A1A1A' }}
         >
           <Link href={menuHref}>
-            <ArrowLeft className="h-4 w-4" />
+            <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="h-4 w-4" />
             {t('backToMenu')}
           </Link>
         </Button>

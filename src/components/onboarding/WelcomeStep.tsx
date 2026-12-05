@@ -1,9 +1,21 @@
 'use client';
 
-import { Building2, UtensilsCrossed, Rocket, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  ArrowRight01Icon,
+  MenuRestaurantIcon,
+  Restaurant01Icon,
+  Rocket01Icon,
+  Store01Icon,
+} from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+
+import { IconTile } from '@/components/admin/dashboard/IconTile';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+import { Ico } from './onboarding-ui';
 
 interface WelcomeStepProps {
   tenantName: string;
@@ -13,9 +25,9 @@ interface WelcomeStepProps {
 }
 
 const PHASES = [
-  { icon: Building2, label: 'phaseIdentity', desc: 'phaseIdentityDesc' },
-  { icon: UtensilsCrossed, label: 'phaseTablesMenu', desc: 'phaseMenuDesc' },
-  { icon: Rocket, label: 'phaseLaunch', desc: 'phaseLaunchDesc' },
+  { icon: Store01Icon, label: 'phaseIdentity', desc: 'phaseIdentityDesc' },
+  { icon: MenuRestaurantIcon, label: 'phaseTablesMenu', desc: 'phaseMenuDesc' },
+  { icon: Rocket01Icon, label: 'phaseLaunch', desc: 'phaseLaunchDesc' },
 ] as const;
 
 export function WelcomeStep({
@@ -27,99 +39,47 @@ export function WelcomeStep({
   const t = useTranslations('onboarding');
 
   return (
-    <div className="h-full flex flex-col items-center justify-center px-6 bg-background relative overflow-hidden">
-      {/* Warm ambient glow -- two overlapping radials for depth */}
-      <div
-        className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2"
-        style={{
-          width: '900px',
-          height: '600px',
-          background:
-            'radial-gradient(ellipse 60% 50% at 50% 50%, color-mix(in srgb, var(--app-accent) 6%, transparent) 0%, transparent 100%)',
-        }}
-      />
-      <div
-        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2"
-        style={{
-          width: '600px',
-          height: '300px',
-          background:
-            'radial-gradient(ellipse 70% 60% at 50% 100%, color-mix(in srgb, var(--app-accent) 4%, transparent) 0%, transparent 100%)',
-        }}
-      />
+    // The page root is overflow-hidden: this column is the one that scrolls on a short screen.
+    <main className="flex h-full min-h-0 items-start justify-center overflow-y-auto px-5 py-6 [@media(min-height:820px)]:py-12">
+      <Card className="w-full max-w-md animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <CardContent className="grid gap-6 p-6 sm:p-8">
+          {/* Brand pill. Neutral accent: owner decision 2026-11-28 (rule 09). */}
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Ico icon={Restaurant01Icon} />
+            </span>
+            <span className="text-base font-semibold tracking-tight">ATTABL</span>
+          </div>
 
-      {/* Main content */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-lg w-full">
-        {/* Pastille de marque. Accent NEUTRE: decision du proprietaire du
-            2026-11-28 (regle 09, onboarding-brand.css). */}
-        <div className="mb-10 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 opacity-0 animate-[fadeSlideIn_0.6s_0.1s_ease-out_forwards]">
-          <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />
-          <span className="text-xs font-semibold tracking-wide text-foreground">ATTABL</span>
-        </div>
+          <div className="grid gap-1">
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-balance">
+              {t('welcomeTitle', { name: tenantName || '' })}
+            </h1>
+            <p className="text-sm text-app-text-secondary">{t('studioSubtitle')}</p>
+          </div>
 
-        {/* Headline */}
-        <h1 className="text-3xl sm:text-[2.5rem] font-bold text-foreground mb-4 leading-[1.15] tracking-tight break-words opacity-0 animate-[fadeSlideIn_0.7s_0.2s_ease-out_forwards]">
-          {t('welcomeTitle', { name: tenantName || '' })}
-        </h1>
-        <p className="text-sm sm:text-[15px] text-muted-foreground mb-16 max-w-sm leading-relaxed opacity-0 animate-[fadeSlideIn_0.7s_0.35s_ease-out_forwards]">
-          {t('studioSubtitle')}
-        </p>
-
-        {/* Phase journey -- vertical card-style timeline */}
-        <div className="w-full max-w-sm mb-16 opacity-0 animate-[fadeSlideIn_0.7s_0.5s_ease-out_forwards]">
-          <ol className="relative flex flex-col gap-0">
-            {PHASES.map((phase, i) => {
-              const Icon = phase.icon;
-              const isLast = i === PHASES.length - 1;
-              return (
-                <li key={i} className="relative flex items-start gap-4">
-                  {/* Timeline spine */}
-                  <div className="flex flex-col items-center">
-                    {/* Ordre porte par la liste <ol>: plus de numero pose sur le
-                        cercle, qu'il chevauchait (onboarding #12). */}
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent/15">
-                      <Icon
-                        className="h-[18px] w-[18px] text-foreground"
-                        strokeWidth={2}
-                        aria-hidden
-                      />
-                    </div>
-                    {!isLast && <div className="w-px h-full min-h-[20px] bg-border" />}
-                  </div>
-
-                  {/* Phase content */}
-                  <div className={`pt-2 pb-6 text-left ${isLast ? 'pb-0' : ''}`}>
-                    <p className="text-[13px] font-semibold text-foreground leading-none mb-1">
-                      {t(phase.label)}
-                    </p>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{t(phase.desc)}</p>
-                  </div>
-                </li>
-              );
-            })}
+          <ol className="grid gap-3">
+            {PHASES.map((phase) => (
+              <li key={phase.label} className="flex items-center gap-3">
+                <IconTile icon={phase.icon} size="sm" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{t(phase.label)}</p>
+                  <p className="text-xs text-app-text-secondary">{t(phase.desc)}</p>
+                </div>
+              </li>
+            ))}
           </ol>
-        </div>
 
-        {/* CTA */}
-        <div className="flex flex-col items-center gap-5 opacity-0 animate-[fadeSlideIn_0.7s_0.65s_ease-out_forwards]">
-          <Button
-            variant="default"
-            onClick={onStart}
-            className="h-12 rounded-full gap-2.5 text-sm font-bold px-10 active:scale-[0.97] transition-transform"
-          >
+          <Button onClick={onStart} className="min-h-11 w-full">
             {t('welcomeCTA')}
-            <ArrowRight className="h-4 w-4" />
+            <Ico icon={ArrowRight01Icon} />
           </Button>
 
           {needsSubscription && tenantSlug ? (
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-sm font-semibold text-foreground">
-                {t('subscriptionNeededTitle')}
-              </p>
-              <p className="max-w-sm text-xs text-muted-foreground">
-                {t('subscriptionNeededDesc')}
-              </p>
-              <Button asChild variant="outline" className="rounded-full">
+            <div className="grid gap-2 text-center">
+              <p className="text-sm font-semibold">{t('subscriptionNeededTitle')}</p>
+              <p className="text-xs text-app-text-secondary">{t('subscriptionNeededDesc')}</p>
+              <Button asChild variant="outline" className="min-h-11">
                 <Link href={`/sites/${tenantSlug}/admin/subscription`}>
                   {t('subscriptionNeededCta')}
                 </Link>
@@ -127,27 +87,12 @@ export function WelcomeStep({
             </div>
           ) : (
             /* Trial reminder */
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border bg-card/50">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <p className="text-xs font-medium text-muted-foreground">{t('trialReminder')}</p>
-            </div>
+            <Badge variant="secondary" className="justify-self-center">
+              {t('trialReminder')}
+            </Badge>
           )}
-        </div>
-      </div>
-
-      {/* Keyframe definition */}
-      <style>{`
-        @keyframes fadeSlideIn {
-          from {
-            opacity: 0;
-            transform: translateY(12px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
-    </div>
+        </CardContent>
+      </Card>
+    </main>
   );
 }
