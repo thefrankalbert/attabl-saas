@@ -247,7 +247,7 @@ export function buildSignupFailedEmail(data: SignupFailedEmailData): EmailConten
  * lisent les memes cles). Les e-mails partent en francais.
  */
 const USERS_FR: Record<string, unknown> = frMessages.users;
-function posteLabelFr(poste: string): string {
+export function posteLabelFr(poste: string): string {
   const label = (POSTE_CODES as readonly string[]).includes(poste)
     ? USERS_FR[posteLabelKey(poste as Poste)]
     : undefined;

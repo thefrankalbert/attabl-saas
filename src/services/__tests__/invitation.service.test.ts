@@ -2,13 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { StaffPoste } from '@/types/permission.types';
 import { createInvitationService } from '../invitation.service';
 import { ServiceError } from '../errors';
+import { createHash } from 'node:crypto';
 
-// Mock crypto.randomBytes to return deterministic tokens
-vi.mock('crypto', () => ({
-  randomBytes: vi.fn(() => ({
-    toString: vi.fn(() => 'mock-token-abc123def456'),
-  })),
-}));
+// Mock crypto.randomBytes to return deterministic tokens. createHash reste le
+// vrai: la base ne recoit que l'empreinte sha256 du jeton (lot 4).
+vi.mock('crypto', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('crypto')>();
+  return {
+    ...actual,
+    randomBytes: vi.fn(() => ({
+      toString: vi.fn(() => 'mock-token-abc123def456'),
+    })),
+  };
+});
 
 /**
  * Creates a configurable mock Supabase client for invitation tests.
@@ -198,7 +204,7 @@ describe('InvitationService', () => {
       const supabase = createMockSupabase({ existingAuthUser: null });
       const service = createInvitationService(supabase);
 
-      const result = await service.createInvitation({
+      const { invitation: result, token } = await service.createInvitation({
         tenantId: 'tenant-xyz',
         email: 'new@example.com',
         postes: ['waiter'],
@@ -206,10 +212,21 @@ describe('InvitationService', () => {
       });
 
       expect(result.status).toBe('pending');
-      expect(result.token).toBeTruthy();
+      // Lot 4: le jeton brut est rendu une fois a la route...
+      expect(token).toBe('mock-token-abc123def456');
       expect(result.email).toBe('new@example.com');
       expect(result.postes).toEqual(['waiter']);
       expect(result.tenant_id).toBe('tenant-xyz');
+      // ...et la base ne recoit que son empreinte sha256.
+      const insertCall = (supabase.from as unknown as ReturnType<typeof vi.fn>).mock.results
+        .map((r) => r.value as { insert?: ReturnType<typeof vi.fn> })
+        .find((v) => v.insert && v.insert.mock.calls.length > 0);
+      const inserted = insertCall?.insert?.mock.calls[0][0] as Record<string, unknown>;
+      expect(inserted.token).toBeUndefined();
+      expect(inserted.token_hash).toBe(
+        createHash('sha256').update('mock-token-abc123def456').digest('hex'),
+      );
+      expect(inserted.canal).toBe('email');
 
       // Should have queried invitations table, not admin_users
       expect(supabase.from).toHaveBeenCalledWith('invitations');
@@ -294,7 +311,7 @@ describe('InvitationService', () => {
       });
       const service = createInvitationService(supabase);
 
-      const result = await service.createInvitation({
+      const { invitation: result, token } = await service.createInvitation({
         tenantId: 'tenant-xyz',
         email: 'existing@example.com',
         postes: ['manager'],
@@ -303,7 +320,7 @@ describe('InvitationService', () => {
 
       // Une invitation en attente, avec jeton: le titulaire devra l'accepter.
       expect(result.status).toBe('pending');
-      expect(result.token).toBeTruthy();
+      expect(token).toBeTruthy();
       expect(result.id).not.toBe('direct-add');
 
       // Aucune ecriture dans admin_users.
@@ -336,8 +353,9 @@ describe('InvitationService', () => {
         invitedBy: 'owner-123',
       });
 
-      expect(known.status).toBe(unknown.status);
-      expect(known.id).toBe(unknown.id);
+      expect(known.invitation.status).toBe('pending');
+      expect(known.invitation.status).toBe(unknown.invitation.status);
+      expect(known.invitation.id).toBe(unknown.invitation.id);
     });
   });
 
@@ -423,13 +441,39 @@ describe('InvitationService', () => {
 
   describe('resendInvitation()', () => {
     it('should generate a new token and expiry, and return the updated invitation', async () => {
-      const supabase = createMockSupabase();
+      // Lot 4: canal e-mail seulement, nouvelle EMPREINTE en base, jeton brut
+      // rendu une fois a la route.
+      const filters: Array<[string, unknown]> = [];
+      let payload: Record<string, unknown> = {};
+      const chain: Record<string, unknown> = {};
+      chain.eq = vi.fn((col: string, val: unknown) => {
+        filters.push([col, val]);
+        return chain;
+      });
+      chain.select = vi.fn(() => chain);
+      chain.maybeSingle = vi.fn(async () => ({
+        data: { id: 'inv-001', canal: 'email', status: 'pending' },
+        error: null,
+      }));
+      const supabase = {
+        from: vi.fn(() => ({
+          update: vi.fn((p: Record<string, unknown>) => {
+            payload = p;
+            return chain;
+          }),
+        })),
+      } as unknown as Parameters<typeof createInvitationService>[0];
       const service = createInvitationService(supabase);
 
       const result = await service.resendInvitation('inv-001');
 
-      expect(result).toBeDefined();
+      expect(result.invitation.id).toBe('inv-001');
       expect(result.token).toBe('mock-token-abc123def456');
+      expect(payload.token).toBeUndefined();
+      expect(payload.token_hash).toBe(
+        createHash('sha256').update('mock-token-abc123def456').digest('hex'),
+      );
+      expect(filters).toContainEqual(['canal', 'email']);
       expect(supabase.from).toHaveBeenCalledWith('invitations');
     });
   });
@@ -558,7 +602,7 @@ describe('createInvitation: invitation perimee restee pending (B53)', () => {
 
     const created = await createInvitationService(client).createInvitation(input);
 
-    expect(created.id).toBe('inv-nouvelle');
+    expect(created.invitation.id).toBe('inv-nouvelle');
     expect(rows[0].status).toBe('expired');
     expect(updateFilters).toContainEqual(['eq', 'tenant_id', 'tenant-xyz']);
   });

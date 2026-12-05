@@ -1,8 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { randomBytes } from 'crypto';
 import { ServiceError } from './errors';
+import { inviterStillAllows } from './invitation-rights';
+import { notifyMemberJoined } from './invitation-notify';
+import {
+  getExpiresAt,
+  INVITATION_COLUMNS,
+  INVITER_NOT_ALLOWED_MESSAGE,
+  membershipError,
+} from './invitation-shared';
 import { logger } from '@/lib/logger';
-import type { Invitation } from '@/types/invitation.types';
+import { generateInvitationToken, hashInvitationToken } from '@/lib/invitation-token';
+import type { Invitation, IssuedInvitation } from '@/types/invitation.types';
 import type { PermissionMap, StaffPoste } from '@/types/permission.types';
 
 interface CreateInvitationInput {
@@ -17,6 +25,8 @@ interface AcceptInvitationInput {
   token: string;
   fullName?: string;
   password?: string;
+  /** Numero de contact facultatif (deja normalise par le schema). */
+  phone?: string;
   /**
    * Email de la session authentifiee qui accepte, verifie cote serveur par
    * `auth.getUser()` dans la route. Jamais fourni par le client. Exige quand
@@ -44,10 +54,6 @@ function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
 
-// Reduced from 72h to 24h per security audit - shorter window limits exposure
-// if the token leaks via browser history, CDN logs, or Referer headers.
-const TOKEN_EXPIRY_HOURS = 24;
-
 /**
  * Plafond de lecture de l'equipe d'un restaurant (bien au-dessus des forfaits),
  * egal au plafond `max_rows` que le depot suppose a PostgREST (1000, voir
@@ -68,23 +74,14 @@ function memberRemovedError(message: string, cause?: unknown): ServiceError {
   return new ServiceError(message, 'CONFLICT', { reason: MEMBER_REMOVED, cause });
 }
 
-function generateToken(): string {
-  return randomBytes(32).toString('hex');
-}
-
-function getExpiresAt(): string {
-  const date = new Date();
-  date.setHours(date.getHours() + TOKEN_EXPIRY_HOURS);
-  return date.toISOString();
-}
-
 export interface InvitationService {
   assertNotAlreadyMember(tenantId: string, email: string): Promise<void>;
-  createInvitation(input: CreateInvitationInput): Promise<Invitation>;
+  createInvitation(input: CreateInvitationInput): Promise<IssuedInvitation>;
   validateToken(token: string): Promise<Invitation>;
+  validateTokenHash(tokenHash: string, invitationId?: string): Promise<Invitation>;
   acceptInvitation(input: AcceptInvitationInput): Promise<{ tenantSlug: string }>;
   cancelInvitation(invitationId: string): Promise<void>;
-  resendInvitation(invitationId: string): Promise<Invitation>;
+  resendInvitation(invitationId: string): Promise<IssuedInvitation>;
   getPendingInvitations(
     tenantId: string,
     options?: { page?: number; pageSize?: number },
@@ -172,7 +169,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       }
     },
 
-    async createInvitation(input: CreateInvitationInput): Promise<Invitation> {
+    async createInvitation(input: CreateInvitationInput): Promise<IssuedInvitation> {
       // SECURITE (constat SVC-12, prise de controle de compte). Il y avait ici
       // une branche "le compte existe deja -> on l'ajoute DIRECTEMENT dans
       // admin_users", sans jeton ni consentement du titulaire. Elle donnait a
@@ -244,27 +241,27 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         throw new ServiceError(DUPLICATE_PENDING_MESSAGE, 'VALIDATION');
       }
 
-      // New user - create invitation with token
-      const token = generateToken();
+      // Lot 4 (constat M9): la base ne recoit que l'EMPREINTE du jeton. Le
+      // jeton brut est rendu a la route, qui construit le lien de l'e-mail.
+      const token = generateInvitationToken();
       const expiresAt = getExpiresAt();
 
       const { data: invitation, error } = await supabase
         .from('invitations')
         .insert({
           tenant_id: input.tenantId,
+          canal: 'email',
           email: input.email,
           // `role` n'est pas ecrit: la base le projette depuis `postes`
           // (declencheur `aa_invitations_sync_postes`).
           postes: input.postes,
           permission_overrides: input.permissionOverrides ?? null,
           invited_by: input.invitedBy,
-          token,
+          token_hash: hashInvitationToken(token),
           expires_at: expiresAt,
           status: 'pending',
         })
-        .select(
-          'id, tenant_id, email, postes, permission_overrides, invited_by, token, expires_at, status, created_at, accepted_at',
-        )
+        .select(INVITATION_COLUMNS)
         .single();
 
       // B53: l'index unique a tranche la course, meme message que la lecture.
@@ -280,16 +277,24 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         throw new ServiceError("Erreur lors de la creation de l'invitation", 'INTERNAL', error);
       }
 
-      return invitation as Invitation;
+      return { invitation: invitation as Invitation, token };
     },
 
     async validateToken(token: string): Promise<Invitation> {
-      const { data: invitation, error } = await supabase
+      // Lot 4: recherche par l'empreinte. Les liens e-mail partis avant (`?token=`)
+      // la retrouvent aussi: la migration a calcule l'empreinte de leur jeton.
+      return this.validateTokenHash(hashInvitationToken(token));
+    },
+
+    async validateTokenHash(tokenHash: string, invitationId?: string): Promise<Invitation> {
+      let query = supabase
         .from('invitations')
-        .select('*, tenants(name, logo_url, slug)')
-        .eq('token', token)
-        .eq('status', 'pending')
-        .single();
+        .select(`${INVITATION_COLUMNS}, tenants(name, logo_url, slug)`)
+        .eq('token_hash', tokenHash)
+        .eq('status', 'pending');
+      // Parcours Google: le cookie signe porte l'identifiant ET l'empreinte.
+      if (invitationId) query = query.eq('id', invitationId);
+      const { data: invitation, error } = await query.single();
 
       if (error || !invitation) {
         throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
@@ -311,11 +316,17 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         throw new ServiceError('Cette invitation a expire', 'VALIDATION');
       }
 
-      return invitation as Invitation;
+      return invitation as unknown as Invitation;
     },
 
     async acceptInvitation(input: AcceptInvitationInput): Promise<{ tenantSlug: string }> {
-      const invitation = await this.validateToken(input.token);
+      const validated = await this.validateToken(input.token);
+      // Un lien WhatsApp ne s'accepte pas par ce parcours: il passe par la
+      // session (accept-link) ou devient d'abord une invitation par e-mail.
+      if (validated.canal === 'lien' || !validated.email) {
+        throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+      }
+      const invitation = { ...validated, email: validated.email };
 
       // B54: retire de ce restaurant depuis l'envoi de l'invitation -> refus
       // AVANT toute creation de compte. Rien ne reactive une ligne retiree.
@@ -323,7 +334,36 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         throw memberRemovedError(REMOVED_AT_ACCEPT);
       }
 
+      // Lot 4 (constat M7): l'invitant doit encore avoir le droit de faire
+      // entrer ces postes. Controle AVANT toute creation de compte (M6); la base
+      // le refait dans la transaction d'adhesion.
+      if (!(await inviterStillAllows(supabase, invitation))) {
+        await this.cancelInvitation(invitation.id).catch(() => undefined);
+        throw new ServiceError(INVITER_NOT_ALLOWED_MESSAGE, 'CONFLICT', {
+          reason: 'INVITER_NOT_ALLOWED',
+        });
+      }
+
+      // Numero de contact saisi a l'acceptation: la procedure le recopie dans
+      // la ligne du membre. Meilleur effort: un echec ne bloque pas l'adhesion.
+      if (input.phone) {
+        const { error: phoneError } = await supabase
+          .from('invitations')
+          .update({ telephone_contact: input.phone })
+          .eq('id', invitation.id)
+          .eq('tenant_id', invitation.tenant_id)
+          .eq('status', 'pending');
+        if (phoneError) {
+          logger.warn('acceptInvitation: numero de contact non enregistre', {
+            invitationId: invitation.id,
+            error: phoneError.message,
+          });
+        }
+      }
+
       let userId: string;
+      // Compte cree par CETTE acceptation: supprime si l'adhesion echoue (M6).
+      let createdUserId: string | null = null;
 
       // Resolution du compte existant, insensible a la casse. `.eq()` est
       // sensible a la casse en Postgres: une invitation "Victime@X.com" ne
@@ -421,16 +461,16 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
           throw new ServiceError('Nom et mot de passe requis pour un nouveau compte', 'VALIDATION');
         }
 
-        // HYPOTHESE NON MESUREE, et c'est TOUTE la securite de cette branche
-        // (reserve S3 du contre-audit LOT 6). A lire comme une hypothese, pas
-        // comme un fait: on suppose que GoTrue REFUSE `createUser` sur une
-        // adresse deja enregistree. On arrive ici quand AUCUNE ligne miroir ne
-        // porte l'adresse de l'invitation; si GoTrue renvoyait le compte
-        // existant au lieu de refuser, `userId` ci-dessous serait le compte
-        // d'un TIERS et la prise de controle serait de retour - sans session et
-        // sans consentement. Les tests simulent ce refus; il n'est pas eprouve
-        // contre une vraie base. A trancher par une mesure sur base jetable
-        // (procedure: memoire projet `reference_test_db_locale_pieges`).
+        // C'est TOUTE la securite de cette branche (reserve S3 du contre-audit
+        // LOT 6): GoTrue doit REFUSER `createUser` sur une adresse deja
+        // enregistree. On arrive ici quand AUCUNE ligne miroir ne porte
+        // l'adresse de l'invitation; si GoTrue renvoyait le compte existant,
+        // `userId` ci-dessous serait le compte d'un TIERS. MESURE du 2026-12-05
+        // (lot 4, constat M6), GoTrue v2.186.0 sur base jetable: deuxieme
+        // `POST /admin/users` a la meme adresse -> 422 `email_exists`, y compris
+        // avec une autre casse; temoin: une adresse neuve -> 200. Le refus
+        // laisse `createdUserId` nul: la compensation ci-dessous ne supprime
+        // donc jamais un compte qui existait avant.
         const { data: authUser, error: authError } = await supabase.auth.admin.createUser({
           email: invitation.email,
           password: input.password,
@@ -458,6 +498,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         }
 
         userId = authUser.user.id;
+        createdUserId = userId;
       }
 
       // Nom affiche du membre (reserve S6'): a l'adhesion par session il n'y a
@@ -471,6 +512,42 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         p_user_id: userId,
         p_full_name: memberName,
       });
+
+      const refusal = error ? null : membershipError(data);
+      if ((error || refusal) && createdUserId) {
+        // Compensation (constat M6): le compte vient d'etre cree pour cette
+        // acceptation et l'adhesion a echoue. Sans cela il restait sans
+        // restaurant, et l'adresse passait pour "deja utilisee".
+        const { error: deleteError } = await supabase.auth.admin.deleteUser(createdUserId);
+        if (deleteError) {
+          logger.error('acceptInvitation: compte orphelin non supprime', {
+            invitationId: invitation.id,
+            error: deleteError.message,
+          });
+        } else {
+          logger.warn('acceptInvitation: compte cree supprime apres echec de l adhesion', {
+            invitationId: invitation.id,
+          });
+        }
+      }
+      if (refusal === 'INVITATION_EXPIRED') {
+        throw new ServiceError('Cette invitation a expire', 'VALIDATION');
+      }
+      if (refusal === 'INVITER_NOT_ALLOWED') {
+        throw new ServiceError(INVITER_NOT_ALLOWED_MESSAGE, 'CONFLICT', {
+          reason: 'INVITER_NOT_ALLOWED',
+        });
+      }
+      if (refusal) {
+        logger.error('acceptInvitation: refus inattendu de la base', {
+          invitationId: invitation.id,
+          code: refusal,
+        });
+        throw new ServiceError(
+          'Impossible de vous ajouter a ce restaurant pour le moment. Reessayez plus tard.',
+          'INTERNAL',
+        );
+      }
 
       if (error) {
         const msg = error.message ?? '';
@@ -504,22 +581,15 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         );
       }
 
-      // Tell the team a new member joined. Non-fatal: a notification failure must
-      // never block the invite acceptance itself. user_id null = tenant-wide.
-      const { error: notifError } = await supabase.from('notifications').insert({
-        tenant_id: invitation.tenant_id,
-        user_id: null,
-        type: 'success',
-        title: 'Nouveau membre',
-        body: `${memberName} a rejoint votre equipe.`,
-        read: false,
+      // L'equipe, et le proprietaire quand l'invitant n'est pas lui (lot 4).
+      // Non bloquant: une notification en echec n'annule pas l'adhesion.
+      await notifyMemberJoined(supabase, {
+        tenantId: invitation.tenant_id,
+        memberName,
+        memberEmail: invitation.email,
+        postes: invitation.postes,
+        invitedBy: invitation.invited_by,
       });
-      if (notifError) {
-        logger.warn('acceptInvitation: failed to insert member-joined notification', {
-          tenantId: invitation.tenant_id,
-          error: notifError,
-        });
-      }
 
       const row = data as { tenantSlug?: string } | null;
       return { tenantSlug: row?.tenantSlug ?? '' };
@@ -546,18 +616,23 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       }
     },
 
-    async resendInvitation(invitationId: string): Promise<Invitation> {
-      const token = generateToken();
+    async resendInvitation(invitationId: string): Promise<IssuedInvitation> {
+      // Canal e-mail seulement (un lien WhatsApp se regenere par le service des
+      // liens). Nouveau jeton: seule son empreinte va en base, l'ancien meurt.
+      const token = generateInvitationToken();
       const expiresAt = getExpiresAt();
 
       const { data: invitation, error } = await supabase
         .from('invitations')
-        .update({ token, expires_at: expiresAt, status: 'pending' })
+        .update({
+          token_hash: hashInvitationToken(token),
+          expires_at: expiresAt,
+          status: 'pending',
+        })
         .eq('id', invitationId)
+        .eq('canal', 'email')
         .eq('status', 'pending')
-        .select(
-          'id, tenant_id, email, postes, permission_overrides, invited_by, token, expires_at, status, created_at, accepted_at',
-        )
+        .select(INVITATION_COLUMNS)
         .maybeSingle();
 
       // Le texte brut de PostgREST reste dans `details`, jamais dans le message
@@ -572,7 +647,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         );
       }
 
-      return invitation as Invitation;
+      return { invitation: invitation as Invitation, token };
     },
 
     async getPendingInvitations(
@@ -586,10 +661,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
 
       const { data, error, count } = await supabase
         .from('invitations')
-        .select(
-          'id, tenant_id, email, postes, permission_overrides, invited_by, token, expires_at, status, created_at, accepted_at',
-          { count: 'exact' },
-        )
+        .select(INVITATION_COLUMNS, { count: 'exact' })
         .eq('tenant_id', tenantId)
         .eq('status', 'pending')
         .order('created_at', { ascending: false })

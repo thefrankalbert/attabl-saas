@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { passwordSchema } from './common.schema';
 import { PERMISSION_CODES, STAFF_POSTES } from '@/types/permission.types';
+import { INVITATION_TOKEN_PATTERN } from '@/lib/invitation-token';
 
 /**
  * Postes d'un membre : au moins un, sans doublon, jamais `owner` (le
@@ -44,13 +45,74 @@ export const createInvitationSchema = z.object({
 // Le risque d'origine (appel vide au montage de la page qui brulait un jeton
 // de rate-limit) est couvert autrement: la page utilise maintenant
 // POST /api/invitations/validate pour sa verification au montage.
+const tokenSchema = z.string().regex(INVITATION_TOKEN_PATTERN, 'Token invalide');
+
+/**
+ * Numero de telephone de CONTACT (lot 4) : jamais un identifiant de connexion.
+ * Espaces, points, tirets et parentheses sont retires ; il reste un `+`
+ * facultatif et 8 a 15 chiffres. Aucun indicatif n'est devine : "70123456"
+ * reste tel quel. Une chaine vide vaut "pas de numero".
+ */
+export const contactPhoneSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== 'string') return value;
+    const compact = value.replace(/[\s.()-]/g, '');
+    return compact === '' ? undefined : compact;
+  },
+  z
+    .string()
+    .regex(/^\+?[0-9]{8,15}$/, 'Numero invalide : 8 a 15 chiffres, indicatif facultatif')
+    .optional(),
+);
+
 export const acceptInvitationSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/, 'Token invalide'),
+  token: tokenSchema,
   full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caracteres').max(100).optional(),
   password: passwordSchema.optional(),
+  phone: contactPhoneSchema,
 });
 
-// Token-only validation for the read-only on-mount check (no account creation).
+// Verification au montage de la page (lecture seule, aucun compte cree). Sans
+// jeton, la route lit le cookie signe du parcours Google.
 export const validateInvitationSchema = z.object({
-  token: z.string().regex(/^[a-f0-9]{64}$/, 'Token invalide'),
+  token: tokenSchema.optional(),
+});
+
+/** Prenom prevu de l'employe, pour le reconnaitre dans la liste (facultatif). */
+const firstNameSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().min(1).max(60, 'Le prenom ne doit pas depasser 60 caracteres').optional(),
+);
+
+/** Creation d'une invitation par lien (WhatsApp) : pas d'adresse. */
+export const createLinkInvitationSchema = z.object({
+  postes: postesSchema,
+  first_name: firstNameSchema,
+  permission_overrides: permissionOverridesSchema.optional(),
+});
+
+/** Le porteur du lien demande son acces par e-mail (conversion du lien). */
+export const linkToEmailSchema = z.object({
+  token: tokenSchema,
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Adresse email invalide')
+    .max(255, "L'email ne doit pas depasser 255 caracteres"),
+  phone: contactPhoneSchema,
+});
+
+/** Jeton du lien ou du parcours Google : POST /api/invitations/intent. */
+export const inviteIntentSchema = z.object({
+  token: tokenSchema,
+});
+
+/**
+ * Acceptation par la session (Google, deja connecte). Le jeton vient du
+ * fragment de l'adresse ; a defaut, la route lit le cookie signe.
+ */
+export const acceptLinkSchema = z.object({
+  token: tokenSchema.optional(),
+  phone: contactPhoneSchema,
 });

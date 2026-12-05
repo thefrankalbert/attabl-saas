@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createInvitationService, MAX_TEAM_ROWS, MEMBER_REMOVED } from '../invitation.service';
 
+// Lot 4: le controle de l'invitant a l'acceptation a ses propres tests
+// (invitation-rights.test.ts). Ici l'invitant a toujours le droit.
+vi.mock('../invitation-rights', () => ({ inviterStillAllows: vi.fn(async () => true) }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
 // B54 (revue ligne par ligne, lot B2b-2), decision du proprietaire du

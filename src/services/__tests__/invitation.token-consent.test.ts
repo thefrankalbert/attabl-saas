@@ -23,6 +23,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createInvitationService } from '../invitation.service';
 import { logger } from '@/lib/logger';
 
+// Lot 4: le controle de l'invitant a l'acceptation a ses propres tests
+// (invitation-rights.test.ts). Ici l'invitant a toujours le droit.
+vi.mock('../invitation-rights', () => ({ inviterStillAllows: vi.fn(async () => true) }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));

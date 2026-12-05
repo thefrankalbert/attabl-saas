@@ -9,6 +9,7 @@ import {
   Pencil,
   ShieldCheck,
   KeyRound,
+  MessageCircle,
 } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { getPostesConfig } from '@/lib/role-config';
 import { canActOnMember, type TeamActor } from '@/lib/auth/poste-authority';
 import { getEffectiveLevels, type PosteOverrides } from '@/lib/permissions';
+import { buildContactWhatsAppUrl } from '@/lib/invite-whatsapp';
 import type { AdminUser } from '@/types/admin.types';
 
 interface UsersTableProps {
@@ -65,6 +67,8 @@ export default function UsersTable({
       <div className="divide-y divide-app-border">
         {users.map((user) => {
           const badges = getPostesConfig(user.postes, t);
+          // Lot 4 : numero de CONTACT donne par le membre (jamais un identifiant).
+          const whatsappUrl = buildContactWhatsAppUrl(user.phone);
           const canAct =
             canManageUsers &&
             canActOnMember(actor, {
@@ -104,6 +108,18 @@ export default function UsersTable({
                   <p className="truncate text-sm text-app-text-secondary" title={user.email}>
                     {user.email}
                   </p>
+                  {user.phone && whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t('contactOnWhatsApp', { phone: user.phone })}
+                      className="inline-flex min-h-[28px] items-center gap-1 text-xs text-app-text-secondary underline-offset-2 hover:text-app-text hover:underline"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                      {user.phone}
+                    </a>
+                  )}
                   {/* Phone: the postes sit under the email. Beside it, the badge
                       squeezed the name and email down to a single letter. */}
                   <div className="mt-1 flex flex-wrap gap-1 sm:hidden">

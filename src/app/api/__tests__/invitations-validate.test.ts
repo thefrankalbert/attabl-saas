@@ -16,6 +16,11 @@ vi.mock('@/services/invitation.service', () => ({
   createInvitationService: vi.fn(),
 }));
 
+const { mockGetUser } = vi.hoisted(() => ({ mockGetUser: vi.fn() }));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(async () => ({ auth: { getUser: mockGetUser } })),
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -28,6 +33,7 @@ import { POST } from '../invitations/validate/route';
 import { invitationValidateLimiter } from '@/lib/rate-limit';
 import { createInvitationService } from '@/services/invitation.service';
 import { ServiceError } from '@/services/errors';
+import { INVITE_INTENT_COOKIE, signInviteIntent } from '@/lib/auth/invite-intent';
 
 const VALID_TOKEN = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
@@ -49,22 +55,90 @@ function allowRateLimit(allowed: boolean) {
 }
 
 function mockValidateToken(impl: () => Promise<unknown>) {
+  const validateTokenHash = vi.fn().mockImplementation(impl);
   vi.mocked(createInvitationService).mockReturnValue({
     validateToken: vi.fn().mockImplementation(impl),
+    validateTokenHash,
   } as unknown as ReturnType<typeof createInvitationService>);
+  return validateTokenHash;
+}
+
+const LINK_INVITATION = {
+  id: 'inv-lien',
+  tenant_id: 't-1',
+  canal: 'lien',
+  prenom_prevu: 'Awa',
+  postes: ['waiter'],
+  tenants: { name: 'Le Jardin', logo_url: null },
+};
+
+function cookieRequest(cookie: string): Request {
+  return new Request('http://localhost:3000/api/invitations/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie: `${INVITE_INTENT_COOKIE}=${cookie}` },
+    body: '{}',
+  });
 }
 
 describe('POST /api/invitations/validate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     allowRateLimit(true);
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'cle-de-test');
+    mockGetUser.mockResolvedValue({ data: { user: null } });
   });
 
-  it('returns 200 { valid: true } for a valid token', async () => {
-    mockValidateToken(() => Promise.resolve({ id: 'inv-1', tenant_id: 't-1' }));
+  it('returns 200 { valid: true } for a valid token, with what the invitee needs to see', async () => {
+    mockValidateToken(() => Promise.resolve({ ...LINK_INVITATION }));
     const res = await POST(buildRequest(VALID_TOKEN));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ valid: true });
+    const json = (await res.json()) as Record<string, unknown>;
+    expect(json).toEqual({
+      valid: true,
+      canal: 'lien',
+      firstName: 'Awa',
+      postes: ['waiter'],
+      restaurant: { name: 'Le Jardin', logoUrl: null },
+      sessionEmail: null,
+      viaCookie: false,
+    });
+    // Ni jeton, ni empreinte, ni numero dans la reponse.
+    expect(JSON.stringify(json)).not.toContain(VALID_TOKEN);
+  });
+
+  it('renvoie l adresse de la session deja ouverte (Connecte en tant que)', async () => {
+    mockValidateToken(() => Promise.resolve({ ...LINK_INVITATION }));
+    mockGetUser.mockResolvedValue({ data: { user: { email: 'awa@gmail.com' } } });
+    const res = await POST(buildRequest(VALID_TOKEN));
+    expect(((await res.json()) as { sessionEmail: string }).sessionEmail).toBe('awa@gmail.com');
+  });
+
+  it('sans jeton ni cookie: 400, service jamais appele', async () => {
+    const res = await POST(buildRequest(null));
+    expect(res.status).toBe(400);
+    expect(createInvitationService).not.toHaveBeenCalled();
+  });
+
+  it('sans jeton, lit le cookie signe (identifiant + empreinte) et cle le limiteur sur l invitation (N3)', async () => {
+    const validateTokenHash = mockValidateToken(() => Promise.resolve({ ...LINK_INVITATION }));
+    const res = await POST(cookieRequest(signInviteIntent('inv-lien', 'empreinte-1')));
+    expect(res.status).toBe(200);
+    expect(validateTokenHash).toHaveBeenCalledWith('empreinte-1', 'inv-lien');
+    expect(invitationValidateLimiter.check).toHaveBeenCalledWith('invitation:inv-lien');
+    expect(invitationValidateLimiter.check).not.toHaveBeenCalledWith('');
+  });
+
+  it('cookie falsifie: ignore, 400', async () => {
+    const vrai = signInviteIntent('inv-lien', 'empreinte-1');
+    const res = await POST(cookieRequest(`${vrai.split('.')[0]}.AAAA`));
+    expect(res.status).toBe(400);
+    expect(createInvitationService).not.toHaveBeenCalled();
+  });
+
+  it('cookie valide mais invitation e-mail: 404 (le cookie ne vaut que pour un lien)', async () => {
+    mockValidateToken(() => Promise.resolve({ ...LINK_INVITATION, canal: 'email' }));
+    const res = await POST(cookieRequest(signInviteIntent('inv-lien', 'empreinte-1')));
+    expect(res.status).toBe(404);
   });
 
   it('returns 404 { valid: false } when the token is unknown', async () => {

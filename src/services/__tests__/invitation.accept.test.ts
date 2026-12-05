@@ -19,7 +19,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createInvitationService } from '../invitation.service';
 import { ServiceError } from '../errors';
+import { inviterStillAllows } from '../invitation-rights';
 
+// Lot 4: le controle de l'invitant a l'acceptation a ses propres tests
+// (invitation-rights.test.ts). Ici l'invitant a toujours le droit.
+vi.mock('../invitation-rights', () => ({ inviterStillAllows: vi.fn(async () => true) }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
@@ -96,6 +100,7 @@ interface Journal {
   plage: Array<{ de: number; a: number }>;
   expires: string[][];
   misAJour: Array<Record<string, unknown>>;
+  suppressionsCompte: string[];
 }
 
 function creerSimulation(options: Options = {}) {
@@ -107,6 +112,7 @@ function creerSimulation(options: Options = {}) {
     plage: [],
     expires: [],
     misAJour: [],
+    suppressionsCompte: [],
   };
 
   const invitation = options.invitation === undefined ? invitationValide() : options.invitation;
@@ -114,6 +120,10 @@ function creerSimulation(options: Options = {}) {
   const supabase = {
     auth: {
       admin: {
+        deleteUser: vi.fn(async (id: string) => {
+          journal.suppressionsCompte.push(id);
+          return { error: null };
+        }),
         createUser: vi.fn(async (payload: Record<string, unknown>) => {
           journal.creationCompte.push(payload);
           if (options.erreurCreationCompte) {
@@ -162,13 +172,18 @@ function creerSimulation(options: Options = {}) {
           },
           update: (payload: Record<string, unknown>) => {
             journal.misAJour.push(payload);
-            return {
-              eq: async () => ({ error: options.erreurExpiration ?? null }),
+            // Chaine d'egalites de longueur libre (lot 4: numero de contact,
+            // annulation), resolue a la fin comme PostgREST.
+            const resultat = { error: options.erreurExpiration ?? null };
+            const chaine: Record<string, unknown> = {
+              eq: () => chaine,
               in: async (_col: string, ids: string[]) => {
                 journal.expires.push(ids);
-                return { error: options.erreurExpiration ?? null };
+                return resultat;
               },
+              then: (ok: (v: unknown) => unknown) => Promise.resolve(resultat).then(ok),
             };
+            return chaine;
           },
         };
       }
@@ -602,5 +617,95 @@ describe('getPendingInvitations', () => {
     await expect(service.getPendingInvitations('tenant-du-resto')).rejects.toMatchObject({
       code: 'INTERNAL',
     });
+  });
+});
+
+/**
+ * Lot 4 : controle de l'invitant AVANT toute creation de compte (M7), et
+ * compensation du compte cree quand l'adhesion echoue ensuite (M6).
+ */
+describe('acceptInvitation - lot 4 (invitant, compte orphelin, numero)', () => {
+  const nouveauCompte = { token: 'jeton', fullName: 'Awa Traore', password: 'Maquis-2026!Awa' };
+
+  it('invitant qui n a plus le droit : refus, createUser JAMAIS appele, invitation annulee', async () => {
+    vi.mocked(inviterStillAllows).mockResolvedValueOnce(false);
+    const { service, journal } = creerSimulation({ membreExistant: null });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      details: { reason: 'INVITER_NOT_ALLOWED' },
+    });
+    expect(journal.creationCompte).toHaveLength(0);
+    expect(journal.rpc).toHaveLength(0);
+    expect(journal.misAJour).toContainEqual({ status: 'cancelled' });
+  });
+
+  it('adhesion refusee par la base APRES createUser (jsonb, N1) : le compte cree est supprime', async () => {
+    const { service, journal } = creerSimulation({
+      membreExistant: null,
+      resultatRpc: { error: 'INVITER_NOT_ALLOWED' },
+    });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toMatchObject({
+      details: { reason: 'INVITER_NOT_ALLOWED' },
+    });
+    expect(journal.creationCompte).toHaveLength(1);
+    expect(journal.suppressionsCompte).toEqual(['utilisateur-cree']);
+    expect(journal.notifications).toHaveLength(0);
+  });
+
+  it('erreur de la base APRES createUser : le compte cree est supprime', async () => {
+    const { service, journal } = creerSimulation({
+      membreExistant: null,
+      erreurRpc: { message: 'panne' },
+    });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toBeInstanceOf(ServiceError);
+    expect(journal.suppressionsCompte).toEqual(['utilisateur-cree']);
+  });
+
+  it('expiration rendue en jsonb : refus lisible', async () => {
+    const { service } = creerSimulation({
+      membreExistant: null,
+      resultatRpc: { error: 'INVITATION_EXPIRED' },
+    });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toThrow(
+      'Cette invitation a expire',
+    );
+  });
+
+  it('temoin : adhesion reussie, aucun compte supprime', async () => {
+    const { service, journal } = creerSimulation({ membreExistant: null });
+    await service.acceptInvitation(nouveauCompte);
+    expect(journal.creationCompte).toHaveLength(1);
+    expect(journal.suppressionsCompte).toHaveLength(0);
+  });
+
+  it('un compte qui existait deja n est jamais supprime, meme si l adhesion echoue', async () => {
+    const { service, journal } = creerSimulation({
+      membreExistant: { user_id: 'ancien', email: SESSION_TITULAIRE },
+      erreurRpc: { message: 'panne' },
+    });
+    await expect(
+      service.acceptInvitation({
+        token: 'jeton',
+        authenticatedEmail: SESSION_TITULAIRE,
+        authenticatedUserId: SESSION_USER_ID,
+      }),
+    ).rejects.toBeInstanceOf(ServiceError);
+    expect(journal.suppressionsCompte).toHaveLength(0);
+  });
+
+  it('une invitation par lien ne s accepte pas par ce parcours', async () => {
+    const { service, journal } = creerSimulation({
+      invitation: invitationValide({ canal: 'lien', email: null }),
+    });
+    await expect(service.acceptInvitation(nouveauCompte)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(journal.creationCompte).toHaveLength(0);
+  });
+
+  it('numero de contact saisi : enregistre sur l invitation avant l adhesion', async () => {
+    const { service, journal } = creerSimulation({ membreExistant: null });
+    await service.acceptInvitation({ ...nouveauCompte, phone: '+22670123456' });
+    expect(journal.misAJour).toContainEqual({ telephone_contact: '+22670123456' });
   });
 });

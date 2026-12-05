@@ -1,0 +1,55 @@
+/**
+ * Liens de l'invitation par WhatsApp (lot 4 des roles, conception A.1).
+ *
+ * Fonctions pures, sans dependance : elles tournent cote serveur (route de
+ * creation) comme cote navigateur (liste de l'equipe).
+ */
+
+const DEFAULT_ORIGIN = 'https://attabl.com';
+
+function appOrigin(): string {
+  return (process.env.NEXT_PUBLIC_APP_URL || DEFAULT_ORIGIN).replace(/\/+$/, '');
+}
+
+/**
+ * Lien d'acceptation. Le jeton voyage dans le FRAGMENT (`#t=`) : le navigateur
+ * ne l'envoie a aucun serveur (ni journaux d'acces, ni Referer, ni apercu de
+ * lien de WhatsApp). Jamais en `?token=`.
+ */
+export function buildInviteUrl(token: string, origin: string = appOrigin()): string {
+  return `${origin.replace(/\/+$/, '')}/auth/accept-invite#t=${token}`;
+}
+
+/**
+ * Texte pre-rempli de WhatsApp, sans numero : WhatsApp ouvre le choix du
+ * contact. ASCII seulement.
+ */
+export function buildInviteWhatsAppText(
+  inviteUrl: string,
+  restaurantName: string,
+  firstName?: string | null,
+): string {
+  const hello = firstName?.trim() ? `Bonjour ${firstName.trim()}, ` : 'Bonjour, ';
+  return `${hello}rejoignez l'equipe du ${restaurantName} sur ATTABL : ${inviteUrl}`;
+}
+
+export function buildInviteWhatsAppUrl(
+  inviteUrl: string,
+  restaurantName: string,
+  firstName?: string | null,
+): string {
+  return `https://wa.me/?text=${encodeURIComponent(
+    buildInviteWhatsAppText(inviteUrl, restaurantName, firstName),
+  )}`;
+}
+
+/**
+ * Lien pour ecrire a un membre qui a donne son numero. `wa.me` attend les
+ * chiffres seuls, indicatif compris. Null quand il ne reste pas assez de
+ * chiffres pour un numero.
+ */
+export function buildContactWhatsAppUrl(phone: string | null | undefined): string | null {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  if (digits.length < 8 || digits.length > 15) return null;
+  return `https://wa.me/${digits}`;
+}
