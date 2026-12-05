@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Users } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import {
   Dialog,
@@ -27,6 +28,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import { useStaffStockReport } from '@/hooks/queries/useStaffStockReport';
 
 type ReportPeriod = '7d' | '30d' | 'month';
@@ -74,7 +78,7 @@ export default function StaffStockReportDialog({
       <DialogContent className="max-w-2xl w-full">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="w-4 h-4" />
+            <HugeiconsIcon icon={UserGroupIcon} size={16} strokeWidth={1.5} />
             {t('staffReportTitle')}
           </DialogTitle>
           <DialogDescription>{t('staffReportSubtitle')}</DialogDescription>
@@ -97,52 +101,85 @@ export default function StaffStockReportDialog({
           {isLoading ? (
             <ListRowsSkeleton rows={4} />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-              <p className="text-sm text-status-error">{t('staffReportError')}</p>
-              <Button variant="outline" size="sm" onClick={() => refetch()}>
-                {tc('retry')}
-              </Button>
+            <div role="alert">
+              <AdminEmptyState
+                icon={Alert02Icon}
+                title={t('staffReportError')}
+                action={
+                  <Button variant="outline" size="sm" onClick={() => refetch()}>
+                    {tc('retry')}
+                  </Button>
+                }
+              />
             </div>
           ) : data.length === 0 ? (
-            <div className="flex items-center justify-center py-12">
-              <p className="text-sm text-app-text-muted">{t('staffReportEmpty')}</p>
-            </div>
+            <AdminEmptyState icon={UserGroupIcon} title={t('staffReportEmpty')} />
           ) : (
             <div className="max-h-[60vh] overflow-auto rounded-lg border border-app-border/60">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t('staffReportColAuthor')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColOut')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColIn')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColCount')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColManualRemove')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColAdjustment')}</TableHead>
-                    <TableHead className="text-right">{t('staffReportColOrderDestock')}</TableHead>
+                    <TableHead className={HEAD_CLS}>{t('staffReportColAuthor')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColOut')}
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColIn')}
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColCount')}
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColManualRemove')}
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColAdjustment')}
+                    </TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
+                      {t('staffReportColOrderDestock')}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {data.map((row, idx) => (
                     <TableRow key={row.author_id ?? idx}>
-                      <TableCell className="font-medium">
+                      <TableCell className={cn(CELL_CLS, 'font-medium')}>
                         {row.author_name ?? t('unattributed')}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-status-error font-semibold">
+                      <TableCell
+                        className={cn(
+                          CELL_CLS,
+                          'text-right tabular-nums text-status-error font-semibold',
+                        )}
+                      >
                         {row.out_qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-status-success font-semibold">
+                      <TableCell
+                        className={cn(
+                          CELL_CLS,
+                          'text-right tabular-nums text-status-success font-semibold',
+                        )}
+                      >
                         {row.in_qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-app-text-secondary">
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                      >
                         {row.movements_count}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-app-text-secondary">
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                      >
                         {row.manual_remove_qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-app-text-secondary">
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                      >
                         {row.adjustment_out_qty}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums text-app-text-muted">
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-muted')}
+                      >
                         {row.order_destock_qty}
                       </TableCell>
                     </TableRow>

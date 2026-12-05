@@ -14,3 +14,12 @@ export function getStockLevel(stock: {
   if (stock.current_stock <= stock.min_stock_alert) return 'low';
   return 'ok';
 }
+
+/** Nombre de produits par niveau: les compteurs des puces de filtre de la liste. */
+export function countStockLevels(
+  items: ReadonlyArray<{ current_stock: number; min_stock_alert: number }>,
+): Record<StockLevel, number> {
+  const counts: Record<StockLevel, number> = { out: 0, low: 0, ok: 0 };
+  for (const item of items) counts[getStockLevel(item)] += 1;
+  return counts;
+}

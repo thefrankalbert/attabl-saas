@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { LockIcon } from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { getAdminPermission } from '@/lib/auth/require-admin-permission';
@@ -74,31 +76,37 @@ export async function FeatureUpgradeWall({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[400px] gap-6 p-8 text-center">
-      <div className="flex items-center justify-center w-16 h-16 rounded-full bg-muted">
-        <Lock className="w-8 h-8 text-muted-foreground" />
-      </div>
-      <div className="flex flex-col gap-2 max-w-sm">
-        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-          {t(isBusiness ? 'planRequiredBusiness' : 'planRequired')}
-        </p>
-        <h2 className="text-2xl font-bold">{t(`${feature}.title`)}</h2>
-        <p className="text-muted-foreground">{t(`${feature}.desc`)}</p>
-      </div>
-      <div className="flex flex-col items-center gap-2">
-        {canUpgrade ? (
-          <Button asChild size="lg">
-            <Link href={checkoutUrl}>{t(isBusiness ? 'upgradeCtaBusiness' : 'upgradeCta')}</Link>
-          </Button>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t('askOwner')}</p>
-        )}
-        {backHref && (
-          <Button asChild variant="ghost" size="lg">
-            <Link href={backHref}>{t('back')}</Link>
-          </Button>
-        )}
-      </div>
+    <div className="flex h-full min-h-[400px] items-center justify-center p-4">
+      <AdminEmptyState
+        icon={LockIcon}
+        headingLevel={2}
+        eyebrow={
+          <Badge variant="outline" className="font-normal text-app-text-muted">
+            {t(isBusiness ? 'planRequiredBusiness' : 'planRequired')}
+          </Badge>
+        }
+        title={t(`${feature}.title`)}
+        description={t(`${feature}.desc`)}
+        className="max-w-md flex-none"
+        action={
+          <>
+            {canUpgrade ? (
+              <Button asChild size="lg">
+                <Link href={checkoutUrl}>
+                  {t(isBusiness ? 'upgradeCtaBusiness' : 'upgradeCta')}
+                </Link>
+              </Button>
+            ) : (
+              <p className="text-sm text-app-text-muted">{t('askOwner')}</p>
+            )}
+            {backHref && (
+              <Button asChild variant="ghost" size="lg">
+                <Link href={backHref}>{t('back')}</Link>
+              </Button>
+            )}
+          </>
+        }
+      />
     </div>
   );
 }

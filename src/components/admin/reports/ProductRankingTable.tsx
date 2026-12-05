@@ -1,6 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { ChartColumnIcon } from '@hugeicons/core-free-icons';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import {
   Table,
   TableBody,
@@ -22,44 +26,38 @@ export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps)
   const showRevenue = topItems.some((item) => item.revenue !== null);
 
   return (
-    <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
-      <h3 className="text-sm font-bold text-app-text mb-3">{t('productRanking')}</h3>
-      <Table className="text-sm">
+    <SectionCard icon={ChartColumnIcon} title={t('productRanking')}>
+      <Table>
         <TableHeader>
-          <TableRow className="border-b border-app-border/60">
-            <TableHead className="text-left py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-              #
-            </TableHead>
-            <TableHead className="text-left py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-              {t('productName')}
-            </TableHead>
-            <TableHead className="text-right py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-              {t('ordersCount')}
-            </TableHead>
+          <TableRow>
+            <TableHead className={HEAD_CLS}>#</TableHead>
+            <TableHead className={HEAD_CLS}>{t('productName')}</TableHead>
+            <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('ordersCount')}</TableHead>
             {showRevenue && (
-              <TableHead className="text-right py-2.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-muted">
-                {t('revenueLabel')}
-              </TableHead>
+              <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('revenueLabel')}</TableHead>
             )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {topItems.map((item, index) => (
-            <TableRow
-              key={item.id}
-              className="border-b border-app-border/30 hover:bg-app-elevated/50 transition-colors"
-            >
-              <TableCell className="py-2.5 px-2 tabular-nums text-app-text-muted font-bold text-xs">
+            <TableRow key={item.id}>
+              <TableCell className={cn(CELL_CLS, 'tabular-nums text-app-text-muted')}>
                 {index + 1}
               </TableCell>
-              <TableCell className="py-2.5 px-2 font-medium text-app-text text-sm">
+              <TableCell
+                className={cn(CELL_CLS, 'whitespace-normal break-words font-medium text-app-text')}
+              >
                 {item.name}
               </TableCell>
-              <TableCell className="py-2.5 px-2 text-right tabular-nums text-app-text-secondary text-sm">
+              <TableCell
+                className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+              >
                 {item.quantity}
               </TableCell>
               {showRevenue && (
-                <TableCell className="py-2.5 px-2 text-right tabular-nums text-app-text font-semibold text-sm">
+                <TableCell
+                  className={cn(CELL_CLS, 'text-right tabular-nums font-semibold text-app-text')}
+                >
                   {item.revenue === null ? '-' : fmt(item.revenue)}
                 </TableCell>
               )}
@@ -67,6 +65,6 @@ export function ProductRankingTable({ topItems, fmt }: ProductRankingTableProps)
           ))}
         </TableBody>
       </Table>
-    </div>
+    </SectionCard>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Printer, Download } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon, PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -117,11 +118,11 @@ export function StockReportClient({
 
         <div className="flex gap-2">
           <Button onClick={() => window.print()} className="gap-2">
-            <Printer className="w-4 h-4" />
+            <HugeiconsIcon icon={PrinterIcon} size={16} strokeWidth={1.5} />
             {t('print')}
           </Button>
           <Button variant="outline" onClick={downloadCsv} className="gap-2">
-            <Download className="w-4 h-4" />
+            <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
             {t('exportCsv')}
           </Button>
         </div>

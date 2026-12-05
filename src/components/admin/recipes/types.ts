@@ -14,7 +14,7 @@ export interface RecipeLine {
   notes: string;
 }
 
-export type RecipeFilter = 'all' | 'with' | 'without';
+export type RecipeFilter = 'with' | 'without';
 
 export const EMPTY_RECIPE_IDS = new Set<string>();
 

@@ -91,12 +91,12 @@ describe('ReportsSummaryHeader - withMoney', () => {
     expect(screen.queryByText("Chiffre d'Affaires")).toBeNull();
     expect(screen.queryByText('Panier moyen')).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
-    expect(container.querySelector('.xl\\:grid-cols-3')).toBeNull();
+    expect(container.querySelector('[data-testid="report-kpis"]')).toBeNull();
   });
 
   it('temoin, withMoney par defaut : les trois tuiles sont la', () => {
     const { container } = render(wrap(<ReportsSummaryHeader {...props} />));
-    const grid = container.querySelector('.xl\\:grid-cols-3') as HTMLElement;
+    const grid = container.querySelector('[data-testid="report-kpis"]') as HTMLElement;
     expect(grid).not.toBeNull();
     expect(within(grid).getByText("Chiffre d'Affaires")).toBeInTheDocument();
     expect(within(grid).getByText('Panier moyen')).toBeInTheDocument();

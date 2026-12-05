@@ -3,10 +3,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { BarChart3, CreditCard, DollarSign, ShoppingBag } from 'lucide-react';
+import {
+  CreditCardIcon,
+  Dollar01Icon,
+  Location01Icon,
+  ShoppingBag01Icon,
+  Store01Icon,
+} from '@hugeicons/core-free-icons';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { ReportsSkeleton } from '@/components/admin/reports/ReportsSkeleton';
 import { PeriodPills } from '@/components/admin/reports/PeriodPills';
+import { ReportKpiCard } from '@/components/admin/reports/ReportKpiCard';
+import { ReportLoadError } from '@/components/admin/reports/ReportLoadError';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { VenueComparisonTable } from '@/components/admin/reports/VenueComparisonTable';
 import { Button } from '@/components/ui/button';
 import {
@@ -73,13 +83,7 @@ export default function VenueReportsClient({
 
   if (error) {
     return (
-      <div className="flex flex-1 min-h-0 flex-col items-center justify-center py-20 text-center">
-        <BarChart3 className="w-10 h-10 text-app-text-muted mb-3" />
-        <p className="text-sm text-status-error">{t('loadError')}</p>
-        <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
-          {t('retry')}
-        </Button>
-      </div>
+      <ReportLoadError title={t('loadError')} retryLabel={t('retry')} onRetry={() => refetch()} />
     );
   }
 
@@ -91,9 +95,9 @@ export default function VenueReportsClient({
     : [];
 
   const kpis = [
-    { key: 'revenue', Icon: DollarSign, label: t('revenueLabel'), value: fmt(kpi.revenue) },
-    { key: 'orders', Icon: ShoppingBag, label: t('orders'), value: String(kpi.orders) },
-    { key: 'basket', Icon: CreditCard, label: tv('colAvgTicket'), value: fmt(kpi.avgBasket) },
+    { key: 'revenue', Icon: Dollar01Icon, label: t('revenueLabel'), value: fmt(kpi.revenue) },
+    { key: 'orders', Icon: ShoppingBag01Icon, label: t('orders'), value: String(kpi.orders) },
+    { key: 'basket', Icon: CreditCardIcon, label: tv('colAvgTicket'), value: fmt(kpi.avgBasket) },
   ];
 
   return (
@@ -121,24 +125,9 @@ export default function VenueReportsClient({
           }
         />
         <PeriodPills period={period} setPeriod={setPeriod} />
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {kpis.map(({ key, Icon, label, value }) => (
-            <div
-              key={key}
-              className="bg-app-card border border-app-border/60 rounded-xl p-4 flex items-center gap-3"
-            >
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-app-elevated text-app-text-muted">
-                <Icon className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-app-text-muted uppercase tracking-wide">
-                  {label}
-                </p>
-                <p className="mt-0.5 text-lg lg:text-xl font-bold text-app-text tabular-nums leading-tight whitespace-nowrap">
-                  {value}
-                </p>
-              </div>
-            </div>
+            <ReportKpiCard key={key} icon={Icon} label={label} value={value} />
           ))}
         </div>
       </div>
@@ -146,16 +135,29 @@ export default function VenueReportsClient({
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
         <div className="space-y-4">
           {rows.length === 0 ? (
-            <p className="py-10 text-center text-sm text-app-text-muted">{tv('noVenues')}</p>
+            <AdminEmptyState
+              icon={Location01Icon}
+              title={tv('noVenuesTitle')}
+              description={tv('noVenues')}
+              action={
+                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-0">
+                  <Link href={spacesHref}>{tv('manageVenues')}</Link>
+                </Button>
+              }
+            />
           ) : comparableRows(rows) < 2 ? (
             // Une seule ligne a comparer: un tableau d'une ligne a 100 % ne
             // compare rien. La ligne "Sans espace" compte quand elle a vendu.
-            <div className="bg-app-card border border-app-border/60 rounded-xl p-6 text-center space-y-3">
-              <p className="text-sm text-app-text">{tv('singleVenue')}</p>
-              <Button asChild variant="outline" className="min-h-[44px] sm:min-h-0">
-                <Link href={spacesHref}>{tv('manageVenues')}</Link>
-              </Button>
-            </div>
+            <AdminEmptyState
+              icon={Store01Icon}
+              title={tv('singleVenueTitle')}
+              description={tv('singleVenue')}
+              action={
+                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-0">
+                  <Link href={spacesHref}>{tv('manageVenues')}</Link>
+                </Button>
+              }
+            />
           ) : (
             <VenueComparisonTable
               rows={rows}
@@ -167,12 +169,9 @@ export default function VenueReportsClient({
           )}
 
           {selectedRow && (
-            <div className="bg-app-card border border-app-border/60 rounded-xl p-4">
-              <h3 className="text-sm font-bold text-app-text mb-3">
-                {tv('topTitle', { venue: labelOf(selectedRow) })}
-              </h3>
+            <SectionCard icon={Store01Icon} title={tv('topTitle', { venue: labelOf(selectedRow) })}>
               {selectedTop.length === 0 ? (
-                <p className="text-sm text-app-text-muted">{tv('noSales')}</p>
+                <AdminEmptyState compact icon={ShoppingBag01Icon} title={tv('noSales')} />
               ) : (
                 <ol className="space-y-2">
                   {selectedTop.map((item, index) => (
@@ -193,7 +192,7 @@ export default function VenueReportsClient({
                   ))}
                 </ol>
               )}
-            </div>
+            </SectionCard>
           )}
         </div>
       </div>

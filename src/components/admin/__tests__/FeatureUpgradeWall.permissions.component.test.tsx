@@ -106,3 +106,31 @@ describe('FeatureUpgradeWall - fonction Business', () => {
     expect(screen.queryByText('planRequiredBusiness')).toBeNull();
   });
 });
+
+// Mur de plan rendu par AdminEmptyState: le titre reste un vrai titre de page
+// (niveau 2) et le bouton garde sa zone tactile de 44 px (size lg).
+describe('FeatureUpgradeWall - titre et zone tactile', () => {
+  it('le titre est expose comme un titre de niveau 2', async () => {
+    mockGetPermission.mockResolvedValue(true);
+    await renderWall();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('reports.title');
+  });
+
+  it('le bouton de passage au Pro garde la taille lg (44 px)', async () => {
+    mockGetPermission.mockResolvedValue(true);
+    await renderWall();
+    expect(screen.getByText('upgradeCta').closest('a')).toHaveClass('h-11');
+  });
+
+  it('temoin: un lien de retour est aussi en taille lg', async () => {
+    mockGetPermission.mockResolvedValue(true);
+    render(
+      await FeatureUpgradeWall({
+        feature: 'kds',
+        checkoutUrl: '/sites/resto/admin/subscription',
+        backHref: '/sites/resto/admin',
+      }),
+    );
+    expect(screen.getByText('back').closest('a')).toHaveClass('h-11');
+  });
+});

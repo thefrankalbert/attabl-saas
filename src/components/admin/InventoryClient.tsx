@@ -3,7 +3,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSessionState } from '@/hooks/useSessionState';
 import Link from 'next/link';
-import { AlertTriangle, Plus, Search, FileText } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  File02Icon,
+  Package01Icon,
+  PlusSignIcon,
+  Search01Icon,
+} from '@hugeicons/core-free-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useIngredients, useSuppliers } from '@/hooks/queries';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
@@ -15,6 +22,7 @@ import { useTranslations } from 'next-intl';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import InventoryFilters from '@/components/admin/inventory/InventoryFilters';
 import InventoryMobileCard from '@/components/admin/inventory/InventoryMobileCard';
 import InventoryFormModal from '@/components/admin/inventory/InventoryFormModal';
@@ -23,7 +31,7 @@ import InventoryLossModal from '@/components/admin/inventory/InventoryLossModal'
 import { useInventoryColumns } from '@/components/admin/inventory/use-inventory-columns';
 import { useInventoryActions } from '@/components/admin/inventory/use-inventory-actions';
 import { useSound } from '@/contexts/SoundContext';
-import { getStockLevel } from '@/lib/inventory/stock-level';
+import { countStockLevels, getStockLevel, type StockLevel } from '@/lib/inventory/stock-level';
 
 interface InventoryClientProps {
   tenantId: string;
@@ -33,9 +41,10 @@ interface InventoryClientProps {
 
 export default function InventoryClient({ tenantId, currency, tenantSlug }: InventoryClientProps) {
   const [searchQuery, setSearchQuery] = useSessionState('inventory:searchQuery', '');
-  const [filterStatus, setFilterStatus] = useSessionState<'all' | 'low' | 'out'>(
-    'inventory:filterStatus',
-    'all',
+  // Niveaux combinables; liste vide = tous les produits.
+  const [filterLevels, setFilterLevels] = useSessionState<StockLevel[]>(
+    'inventory:filterLevels',
+    [],
   );
 
   const { toast } = useToast();
@@ -150,7 +159,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
     if (searchQuery && !ing.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     // Meme regle que le badge et les compteurs (getStockLevel): "Stock bas"
     // n'inclut pas les ruptures.
-    if (filterStatus !== 'all' && getStockLevel(ing) !== filterStatus) return false;
+    if (filterLevels.length > 0 && !filterLevels.includes(getStockLevel(ing))) return false;
     return true;
   });
 
@@ -159,63 +168,65 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
   const canEdit = usePermissions().can('inventory.edit');
   const columns = useInventoryColumns(currency, openAdjust, openEdit, openLoss, canEdit);
 
-  const lowCount = ingredients.filter((i) => getStockLevel(i) === 'low').length;
-  const outCount = ingredients.filter((i) => getStockLevel(i) === 'out').length;
+  const levelCounts = countStockLevels(ingredients);
 
   // Aucun produit et aucune recherche ni filtre en cours: ce n'est pas une
   // recherche sans resultat, on invite a creer le premier produit.
-  const isEmptyInventory = ingredients.length === 0 && !searchQuery && filterStatus === 'all';
+  const isEmptyInventory = ingredients.length === 0 && !searchQuery && filterLevels.length === 0;
 
   return (
     <RoleGuard permission="inventory.view">
       <div className="h-full flex flex-col overflow-hidden">
-        {/* Fixed header area */}
-        <div className="shrink-0 space-y-4">
+        {/* Une seule rangee d'outils: recherche, puces de niveau, rapport, ajout. */}
+        <div className="shrink-0">
           <AdminPageHeader
             title={t('inventory')}
             actions={
               <>
-                {/* Search - compact */}
-                <div className="relative w-full xl:w-56 2xl:w-80 shrink-0">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-app-text-muted" />
+                <div className="relative w-full shrink-0 md:w-auto md:min-w-48 md:max-w-xs">
+                  <HugeiconsIcon
+                    icon={Search01Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="absolute left-2.5 top-2.5 text-app-text-muted"
+                  />
                   <Input
                     data-search-input
                     placeholder={t('searchProduct')}
-                    className="pl-9 h-9"
+                    aria-label={t('searchProduct')}
+                    className="pl-9"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
 
-                {/* Reports link */}
-                <Button asChild variant="outline" className="gap-2 h-9 shrink-0">
-                  <Link
-                    href={`/sites/${tenantSlug}/admin/inventory/reports`}
-                    aria-label={tr('stockReportLink')}
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span className="hidden sm:inline">{tr('stockReportLink')}</span>
-                  </Link>
-                </Button>
+                <InventoryFilters
+                  levels={filterLevels}
+                  setLevels={setFilterLevels}
+                  lowCount={levelCounts.low}
+                  outCount={levelCounts.out}
+                  okCount={levelCounts.ok}
+                />
 
-                {/* Add button */}
-                {canEdit && (
-                  <Button onClick={openAdd} variant="default" className="gap-2 h-9 shrink-0">
-                    <Plus className="w-4 h-4" />
-                    {t('addIngredient')}
+                <div className="ml-auto flex items-center gap-2">
+                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                    <Link
+                      href={`/sites/${tenantSlug}/admin/inventory/reports`}
+                      aria-label={tr('stockReportLink')}
+                    >
+                      <HugeiconsIcon icon={File02Icon} size={16} strokeWidth={1.5} />
+                      <span className="hidden sm:inline">{tr('stockReportLink')}</span>
+                    </Link>
                   </Button>
-                )}
+                  {canEdit && (
+                    <Button onClick={openAdd} size="sm" className="shrink-0">
+                      <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                      {t('addIngredient')}
+                    </Button>
+                  )}
+                </div>
               </>
             }
-          />
-
-          {/* Filter pills */}
-          <InventoryFilters
-            filterStatus={filterStatus}
-            setFilterStatus={setFilterStatus}
-            lowCount={lowCount}
-            outCount={outCount}
-            totalCount={ingredients.length}
           />
         </div>
 
@@ -224,41 +235,75 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
             {tc('loading')}
           </div>
         ) : isError ? (
-          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
-            <AlertTriangle className="w-10 h-10 text-app-text-muted" />
-            <p className="text-sm text-status-error">{tc('loadingError')}</p>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              {tc('retry')}
-            </Button>
+          <div role="alert" className="flex-1 min-h-0 mt-4 flex flex-col justify-center">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={tc('loadingError')}
+              action={
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                  {tc('retry')}
+                </Button>
+              }
+            />
           </div>
         ) : (
           <>
             {/* Table / Cards */}
-            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6">
-              <ResponsiveDataTable
-                columns={columns}
-                data={filtered}
-                emptyMessage={
-                  isEmptyInventory
-                    ? canEdit
-                      ? t('noProductYetCanEdit')
-                      : t('noProductYet')
-                    : t('noProductFound')
-                }
-                storageKey="inventory"
-                cardsBelowXl
-                mobileConfig={{
-                  renderCard: (ing) => (
-                    <InventoryMobileCard
-                      ing={ing}
-                      currency={currency}
-                      onAdjust={openAdjust}
-                      onEdit={openEdit}
-                      onLoss={openLoss}
-                    />
-                  ),
-                }}
-              />
+            <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+              {filtered.length === 0 ? (
+                isEmptyInventory ? (
+                  <AdminEmptyState
+                    icon={Package01Icon}
+                    title={t('noProductYetTitle')}
+                    description={canEdit ? t('noProductYetCanEdit') : t('noProductYet')}
+                    action={
+                      canEdit ? (
+                        <Button size="sm" onClick={openAdd}>
+                          <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                          {t('addIngredient')}
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <AdminEmptyState
+                    icon={Search01Icon}
+                    title={t('noProductFound')}
+                    description={t('noProductFoundDesc')}
+                    action={
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setFilterLevels([]);
+                        }}
+                      >
+                        {t('clearFilters')}
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                <ResponsiveDataTable
+                  columns={columns}
+                  data={filtered}
+                  storageKey="inventory"
+                  cardsBelowXl
+                  mobileConfig={{
+                    renderCard: (ing) => (
+                      <InventoryMobileCard
+                        ing={ing}
+                        currency={currency}
+                        onAdjust={openAdjust}
+                        onEdit={openEdit}
+                        onLoss={openLoss}
+                        canEdit={canEdit}
+                      />
+                    ),
+                  }}
+                />
+              )}
             </div>
 
             {/* Modal - Add / Edit */}

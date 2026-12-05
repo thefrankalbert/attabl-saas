@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { TrendingDown } from 'lucide-react';
+import { Alert02Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,10 @@ import {
 } from '@/components/ui/table';
 import RoleGuard from '@/components/admin/RoleGuard';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
+import { cn } from '@/lib/utils';
 import { StatusBadge } from '@/components/admin/shared/StatusBadge';
 import { formatCurrency } from '@/lib/utils/currency';
 import { dayRangeToIso } from '@/lib/utils/day-range';
@@ -122,49 +126,56 @@ export default function LossesReportClient({
           {loading ? (
             <ListRowsSkeleton />
           ) : error ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-              <TrendingDown className="w-10 h-10 text-app-text-muted" />
-              <p className="text-sm text-status-error">{tc('loadingError')}</p>
-              <Button variant="outline" size="sm" onClick={applyFilter}>
-                {tc('retry')}
-              </Button>
+            <div role="alert">
+              <AdminEmptyState
+                icon={Alert02Icon}
+                title={tc('loadingError')}
+                action={
+                  <Button variant="outline" size="sm" onClick={applyFilter}>
+                    {tc('retry')}
+                  </Button>
+                }
+              />
             </div>
           ) : rows.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
-              <TrendingDown className="w-10 h-10 text-app-text-muted" />
-              <p className="text-sm text-app-text-muted">{t('empty')}</p>
-            </div>
+            <AdminEmptyState icon={TradeDownIcon} title={t('empty')} />
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('reason')}</TableHead>
-                  <TableHead className="text-right">{t('nbMovements')}</TableHead>
-                  <TableHead className="text-right">{t('totalQty')}</TableHead>
-                  <TableHead className="text-right">{t('valuedCost')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row) => (
-                  <TableRow key={row.reason_code}>
-                    <TableCell>
-                      <StatusBadge tone="destructive" icon={TrendingDown}>
-                        {reasonLabel(row.reason_code)}
-                      </StatusBadge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-app-text-secondary">
-                      {row.nb_movements}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums font-mono text-app-text">
-                      {row.total_qty}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-app-text">
-                      {formatCurrency(row.total_cost_value, currency as CurrencyCode)}
-                    </TableCell>
+            <SectionCard icon={TradeDownIcon} title={t('title')}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className={HEAD_CLS}>{t('reason')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('nbMovements')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('totalQty')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('valuedCost')}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.reason_code}>
+                      <TableCell className={CELL_CLS}>
+                        <StatusBadge tone="destructive" icon={TradeDownIcon}>
+                          {reasonLabel(row.reason_code)}
+                        </StatusBadge>
+                      </TableCell>
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
+                      >
+                        {row.nb_movements}
+                      </TableCell>
+                      <TableCell
+                        className={cn(CELL_CLS, 'text-right tabular-nums font-mono text-app-text')}
+                      >
+                        {row.total_qty}
+                      </TableCell>
+                      <TableCell className={cn(CELL_CLS, 'text-right tabular-nums text-app-text')}>
+                        {formatCurrency(row.total_cost_value, currency as CurrencyCode)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </SectionCard>
           )}
         </div>
       </div>

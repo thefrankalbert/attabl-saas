@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { TrendingDown, Pencil } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PencilEdit01Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { SortableHeader } from '@/components/admin/ResponsiveDataTable';
@@ -127,7 +128,7 @@ export function useInventoryColumns(
                     aria-label={t('declareLoss')}
                     title={t('declareLoss')}
                   >
-                    <TrendingDown className="w-3.5 h-3.5" />
+                    <HugeiconsIcon icon={TradeDownIcon} size={14} strokeWidth={1.5} />
                   </Button>
                   <Button
                     variant="ghost"
@@ -137,7 +138,7 @@ export function useInventoryColumns(
                     aria-label={tc('edit')}
                     title={tc('edit')}
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <HugeiconsIcon icon={PencilEdit01Icon} size={14} strokeWidth={1.5} />
                   </Button>
                 </div>
               ),
