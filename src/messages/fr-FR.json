@@ -3789,7 +3789,7 @@
     "linkReadyFor": "Le lien pour {name} est prêt. Envoyez-le lui.",
     "linkSendWhatsApp": "Envoyer sur WhatsApp",
     "linkCopy": "Copier le lien",
-    "linkWarning": "Ce lien marche une seule fois, pendant 24 heures. Envoyez-le seulement à votre employé : vous ne pourrez plus le revoir ici.",
+    "linkWarning": "Ce lien marche une seule fois, pendant 24 heures. Envoyez-le seulement à votre employé. Vous ne pourrez plus le revoir ici.",
     "linkDone": "Terminé",
     "linkCopied": "Lien copié",
     "linkCopyFailed": "Copie impossible. Utilisez le bouton WhatsApp.",
