@@ -197,7 +197,15 @@ function MenuCard({
         </p>
       )}
 
-      <div className="mt-auto flex flex-wrap items-center gap-1 border-t border-app-border pt-3">
+      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-app-border pt-3">
+        {canEdit && (
+          <Switch
+            checked={menu.is_active}
+            onCheckedChange={onToggle}
+            aria-label={t('activeSwitch', { name: menu.name })}
+            title={menu.is_active ? t('active') : t('inactive')}
+          />
+        )}
         <Button asChild variant="outline" size="sm">
           <Link href={detailHref} title={t('viewMenu')}>
             <HugeiconsIcon icon={LinkSquare02Icon} size={16} strokeWidth={1.5} />
@@ -236,13 +244,6 @@ function MenuCard({
                 <HugeiconsIcon icon={Delete02Icon} size={16} strokeWidth={1.5} />
               </Button>
             </div>
-            <Switch
-              checked={menu.is_active}
-              onCheckedChange={onToggle}
-              aria-label={t('activeSwitch', { name: menu.name })}
-              title={menu.is_active ? t('active') : t('inactive')}
-              className="ml-1"
-            />
           </>
         )}
       </div>
