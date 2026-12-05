@@ -1,53 +1,71 @@
 -- ===========================================================================
--- MIGRATION DIFFEREE (fin du lot 4). NE PAS DEPLACER dans supabase/migrations/
--- avant que ses prealables soient tous remplis. Ce dossier
--- (supabase/migrations-differees/) n'est lu par AUCUN outil. Le nom du fichier
--- ne porte volontairement pas d'horodatage : il recoit le sien le jour ou il
--- est deplace.
+-- MIGRATION DIFFEREE (fin du lot 4, PR C). NE PAS DEPLACER dans
+-- supabase/migrations/ avant que ses prealables soient tous remplis. Ce dossier
+-- n'est lu par AUCUN outil de migration. Le nom du fichier ne porte pas
+-- d'horodatage : il recoit le sien le jour ou il est deplace, SUPERIEUR a tout
+-- numero present sur origin/main ce jour-la (et au marqueur de schema.sql).
+-- Le test pgTAP roles_lot4_mig5.test.sql l'applique dans sa propre transaction
+-- (annulee a la fin) : pas de BEGIN/COMMIT ici.
+-- Appliquer avec : psql "$URL" -X -v ON_ERROR_STOP=1 --single-transaction -f <fichier>
 -- ===========================================================================
 --
--- Lot 1 des roles du personnel, MIG5 : retrait du role `admin` et des colonnes
--- `admin_users.role` et `invitations.role` (conception E.1).
+-- MIG5 (regeneree le 2026-12-05 depuis les corps STOCKES de supabase/schema.sql,
+-- marqueur 20261205170000) : retrait du role `admin` et des colonnes
+-- `admin_users.role`, `invitations.role`, puis du jeton en clair
+-- `invitations.token` (remplace par `token_hash` au lot 4 A).
 --
--- POURQUOI. Depuis MIG1, `postes` est la verite et `role` n'est qu'une
--- projection maintenue pour l'ancien code et pour dix fonctions qui lisaient
--- encore `role`. Une fois ces lecteurs reecrits, la projection n'a plus de
--- raison d'etre : deux colonnes qui disent la meme chose finissent par diverger.
+-- ECARTS AVEC LA VERSION DU 2026-11-28 (qui etait devenue DANGEREUSE) :
+--   - is_super_admin : la version precedente remplacait l'exigence aal2 stricte
+--     par mfa_satisfait() (aal2 seulement si un facteur existe). Corps actuel
+--     garde, seul le predicat `role` part.
+--   - delete_my_account : corps K7.13 / suppression versionnee garde (trace
+--     account_deletion_log comprise ; `account_deletion_log.role` est une AUTRE
+--     table, gardee).
+--   - accept_invitation_membership : n'est PLUS redefinie. Elle ne lit plus
+--     `role` depuis le lot 4 A ; l'ancienne version aurait retire le controle de
+--     l'invitant (M7) et le filtre `canal = 'email'`.
+--   - `role = 'admin'` n'est plus reecrit en 'manager' avant la suppression :
+--     le declencheur de synchronisation aurait recopie `postes` depuis `role`.
+--   - Garde du code servi (aucune lecture de `role` ni de `token`), garde par
+--     dependances (pg_depend), garde de transaction, delai de verrou, retrait
+--     du jeton en clair.
+--   - v2 (relecture du 2026-12-05) : une ligne de plateforme REVOQUEE
+--     (is_active = false ou deleted_at pose) reste valide sans poste ni drapeau
+--     (H1) ; le drapeau n'est pose que sur les lignes VIVANTES (H2) ; plus de
+--     dependance a L3-B (constat F4 de l'audit du lot 4 : L3-B ne touche que
+--     refuser_argent_sans_orders_pay, sans rapport avec `role`).
 --
--- PREALABLES, tous requis.
---   1. MIG4 (contraction) appliquee.
---   2. Le code ne lit ni n'ecrit plus `role` : `rg -n "\brole\b" src scripts`
---      ne rend plus que le role PostgREST (`auth.role()`), l'attribut ARIA
---      `role=` et des libelles. En particulier `signup.service.ts` (fichier
---      PROTEGE, il ecrit encore `role: 'owner'` par provision_signup_tenant,
---      reecrite ici) et `scripts/manage-super-admin.js` (il filtre encore sur
---      `role = 'super_admin'`) sont modifies dans la MEME livraison, avec
---      l'accord explicite du proprietaire pour le fichier protege.
---   3. Les types generes et les tests pgTAP n'utilisent plus `role` : toute la
---      suite ecrit `postes`.
---   4. Sauvegarde, accord ecrit du proprietaire (suppression de colonnes).
+-- PREALABLES, tous requis (verifies par existence, jamais par le suivi) :
+--   1. MIG4 appliquee (garde 0.a).
+--   2. Code de la PR C fusionne ET servi depuis 72 h au moins ; lot 4 A servi
+--      depuis 24 h au moins (plus aucun lien `?token=` valable).
+--   3. Le test src/__tests__/garde-role-retire.test.ts vert sur le commit servi,
+--      et le pre-vol de production (supabase/migrations-differees/preflight-mig5.sql) passe le jour meme.
+--   4. Sauvegarde de production (procedure du depot) ET accord ecrit.
 --
--- CE QUE CE FICHIER FAIT.
---   - `is_super_admin = true` la ou `role = 'super_admin'` : la plateforme ne
---     repose plus que sur le drapeau.
---   - Reecrit les dix fonctions qui lisaient `role` et la politique "Block
---     super_admin escalation by non-super-admins".
---   - Remplace les declencheurs de synchronisation par un declencheur qui ne
---     fait plus que normaliser `postes` (ordre canonique, sans doublon). Ce
---     point n'est pas ecrit dans la conception, qui dit seulement "suppression
---     des declencheurs de synchronisation" : sans normalisation, `{waiter,
---     waiter}` redeviendrait possible. A confirmer a la revue du lot 4.
---   - Supprime `admin_users.role`, `invitations.role` et leurs CHECK.
---
--- LE JOUR DE L'APPLICATION. Les corps ci-dessous ont ete generes depuis une
--- base ou MIG1 a MIG4 etaient appliquees (banc du 2026-11-28). La garde de
--- l'etape 0 compare l'empreinte des fonctions en place a celle de ce jour-la :
--- si une autre migration les a modifiees entre-temps (le lot 2 et le lot 3 en
--- toucheront probablement), le fichier s'annule. Regenerer alors les corps.
---
--- RETOUR ARRIERE : restauration depuis la sauvegarde (colonnes supprimees).
+-- RETOUR ARRIERE : supabase/retour-arriere/A_DATER_retrait_admin_et_colonne_role.sql
+-- (colonnes recreees et recalculees depuis `postes` ; les jetons en clair ne
+-- sont PAS restaures, ils sont inutiles depuis le lot 4 A). Dernier recours :
+-- la sauvegarde.
 
-BEGIN;
+-- ---------------------------------------------------------------------------
+-- Garde de transaction (relecture M2) et delai de verrou (M3). Hors bloc de
+-- transaction (psql sans --single-transaction, autocommit), SET LOCAL est sans
+-- effet : la garde passe alors la SESSION en lecture seule, et chaque
+-- instruction suivante echoue, avec ou sans ON_ERROR_STOP. Rien n'est applique.
+-- ---------------------------------------------------------------------------
+SET LOCAL attabl.mig5_en_transaction = 'on';
+DO $transaction$
+BEGIN
+  IF coalesce(current_setting('attabl.mig5_en_transaction', true), '') <> 'on' THEN
+    PERFORM pg_catalog.set_config('default_transaction_read_only', 'on', false);
+    RAISE WARNING 'REFUS : fichier a appliquer en UNE transaction (psql --single-transaction). Session passee en lecture seule, rien ne sera applique.';
+  END IF;
+END
+$transaction$;
+-- Une requete longue sur admin_users ne doit pas faire s'empiler toutes les
+-- autres derriere MIG5 : on abandonne apres 5 s (relancer plus tard).
+SET LOCAL lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------
 -- 0. Gardes
@@ -56,90 +74,160 @@ DO $garde$
 DECLARE
   v_ecart text;
 BEGIN
+  -- 0.a MIG4
   IF to_regclass('public.role_permissions') IS NOT NULL THEN
-    RAISE EXCEPTION 'retrait refuse : MIG4 (contraction) n''est pas appliquee';
+    RAISE EXCEPTION 'MIG5 refusee : MIG4 (contraction) n''est pas appliquee';
   END IF;
+  -- 0.c Empreinte obligatoire avant de retirer le jeton en clair.
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+                  WHERE conrelid = 'public.invitations'::regclass
+                    AND conname = 'invitations_jeton_present' AND convalidated) THEN
+    RAISE EXCEPTION 'MIG5 refusee : contrainte invitations_jeton_present absente ou non validee';
+  END IF;
+  -- 0.d Corps en place = corps lus le 2026-12-05.
   SELECT string_agg(a.signature, ', ') INTO v_ecart
   FROM (VALUES
-    ('public.is_super_admin()', '4a512e45d720ee04fa48aa36741bec4b'),
+    ('public.is_super_admin()', '0a98446df06b5618b2008d6e84d012f7'),
     ('public.prevent_super_admin_elevation()', '9ce1c117f1e7d19f51b0cc2a25addf79'),
-    ('public.delete_my_account()', 'e24cf2aac399b0591daae9d9b930cdf0'),
+    ('public.delete_my_account()', '61cd2983099172a28938e07062a90056'),
     ('public.delete_admin_user_atomic(uuid, uuid)', '79ab4b87ae47d0e9e19c2304307cd710'),
     ('public.anonymize_closed_tenants(timestamp with time zone)', 'c4e0c6bf0d51bd0caca5d12a5666e000'),
     ('public.closed_tenant_auth_users(timestamp with time zone)', '1d62dcde483c002780ee8f5a50b4deed'),
     ('public.request_account_deletion()', 'ebc3711efd11947a15407e8fa7c13f56'),
     ('public.provision_signup_tenant(text, text, text, uuid, text, text, text)', 'af6b083f5aef66ed3ed4528178b143a7'),
-    ('public.provision_group_restaurant(uuid, uuid, text, text, text, text, text)', 'b8e08558fc2fa65229bf5340a13c4085'),
-    ('public.accept_invitation_membership(uuid, uuid, text)', '27ebd4f424e4af0f2831a76de574c1c0')
+    ('public.provision_group_restaurant(uuid, uuid, text, text, text, text, text)', 'b8e08558fc2fa65229bf5340a13c4085')
   ) AS a(signature, empreinte)
   WHERE (SELECT md5(p.prosrc) FROM pg_catalog.pg_proc AS p
           WHERE p.oid = to_regprocedure(a.signature)) IS DISTINCT FROM a.empreinte;
   IF v_ecart IS NOT NULL THEN
-    RAISE EXCEPTION 'retrait refuse : fonction(s) modifiee(s) depuis la redaction de ce fichier (%). Regenerer leurs corps avant d''appliquer.', v_ecart;
+    RAISE EXCEPTION 'MIG5 refusee : fonction(s) modifiee(s) depuis le 2026-12-05 (%). Regenerer.', v_ecart;
+  END IF;
+  -- 0.e Aucune AUTRE fonction ne lit `role` ni `token` (ensembles exacts attendus).
+  SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v_ecart
+  FROM pg_catalog.pg_proc AS p JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname IN ('public', 'private')
+    AND regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'),
+          '(request\.jwt\.claim\.role|auth\.role\(\)|''role''|account_deletion_log \(user_id, role,)', '', 'gi') ~* '\mrole\M'
+    AND p.oid::regprocedure::text NOT IN (
+      'private.sync_postes_admin_users()', 'private.sync_postes_invitations()',
+      'is_super_admin()', 'prevent_super_admin_elevation()', 'delete_my_account()',
+      'delete_admin_user_atomic(uuid,uuid)', 'anonymize_closed_tenants(timestamp with time zone)',
+      'closed_tenant_auth_users(timestamp with time zone)', 'request_account_deletion()',
+      'provision_signup_tenant(text,text,text,uuid,text,text,text)',
+      'provision_group_restaurant(uuid,uuid,text,text,text,text,text)');
+  IF v_ecart IS NOT NULL THEN
+    RAISE EXCEPTION 'MIG5 refusee : fonction(s) inattendue(s) lisant role : %', v_ecart;
+  END IF;
+  SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v_ecart
+  FROM pg_catalog.pg_proc AS p JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  WHERE n.nspname IN ('public', 'private')
+    AND regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '\mtoken\M'
+    AND p.oid::regprocedure::text <> 'private.invitations_empreinte_jeton()';
+  IF v_ecart IS NOT NULL THEN
+    RAISE EXCEPTION 'MIG5 refusee : fonction(s) inattendue(s) lisant token : %', v_ecart;
+  END IF;
+  -- 0.f Aucune dependance inattendue sur les colonnes retirees (vues, politiques...).
+  SELECT string_agg(pg_describe_object(d.classid, d.objid, d.objsubid), ', ') INTO v_ecart
+  FROM pg_catalog.pg_depend AS d
+  JOIN pg_catalog.pg_attribute AS a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
+  WHERE d.refclassid = 'pg_catalog.pg_class'::regclass
+    AND ((a.attrelid = 'public.admin_users'::regclass AND a.attname = 'role')
+      OR (a.attrelid = 'public.invitations'::regclass AND a.attname IN ('role', 'token')))
+    AND pg_describe_object(d.classid, d.objid, d.objsubid) NOT IN (
+      'constraint admin_users_postes_non_vide on table admin_users',
+      'constraint admin_users_role_check on table admin_users',
+      'policy Block super_admin escalation by non-super-admins on table admin_users',
+      'constraint invitations_role_check on table invitations',
+      'constraint invitations_token_key on table invitations',
+      'index idx_invitations_token',
+      'trigger invitations_empreinte_jeton on table invitations');
+  IF v_ecart IS NOT NULL THEN
+    RAISE EXCEPTION 'MIG5 refusee : objet(s) dependant(s) inattendu(s) : %', v_ecart;
   END IF;
 END
 $garde$;
 
 -- ---------------------------------------------------------------------------
--- 1. Donnees : le drapeau de plateforme, puis plus aucun `admin`
+-- 1. Donnees : le drapeau de plateforme ; controle de la projection
 -- ---------------------------------------------------------------------------
 -- prevent_super_admin_elevation n'accepte un changement de is_super_admin que
--- d'un appel de service : le reglage est local a cette transaction, et le
--- declencheur n'est pas desactive.
+-- d'un appel de service : reglage local a la transaction, declencheur actif.
+-- Lignes VIVANTES seulement (H2) : une ligne de plateforme revoquee
+-- (is_active = false ou deleted_at pose) garde son drapeau a false ; la
+-- contrainte de la section 5 l'autorise sans poste.
+-- (Idempotent : deja fait par C0 si la mesure de production l'a demande.)
 SELECT pg_catalog.set_config('request.jwt.claim.role', 'service_role', true);
 UPDATE public.admin_users SET is_super_admin = true
- WHERE role = 'super_admin' AND is_super_admin IS DISTINCT FROM true;
+ WHERE role = 'super_admin' AND is_super_admin IS DISTINCT FROM true
+   AND is_active IS TRUE AND deleted_at IS NULL;
 SELECT pg_catalog.set_config('request.jwt.claim.role', '', true);
-
--- Les lignes `admin` portent deja `postes = {manager}` (MIG1) et ont perdu leur
--- reglage billing.manage (MIG4). Elles deviennent des gerants ordinaires.
-UPDATE public.admin_users SET role = 'manager' WHERE role = 'admin';
-UPDATE public.invitations SET role = 'manager' WHERE role = 'admin';
 
 DO $controle$
 DECLARE
   v_ecart int;
 BEGIN
-  -- La projection doit etre exacte partout avant de supprimer la colonne :
-  -- sinon une information ne vivrait que dans `role` et serait perdue.
+  -- Aucune information ne doit vivre seulement dans `role`.
   SELECT count(*) INTO v_ecart FROM public.admin_users AS a
-  WHERE a.role <> 'super_admin'
-    AND a.role IS DISTINCT FROM private.role_depuis_postes(a.postes);
+   WHERE a.role NOT IN ('super_admin', 'admin')
+     AND a.role IS DISTINCT FROM private.role_depuis_postes(a.postes);
   IF v_ecart > 0 THEN
-    RAISE EXCEPTION 'retrait refuse : % ligne(s) admin_users dont le role ne correspond pas aux postes', v_ecart;
+    RAISE EXCEPTION 'MIG5 refusee : % ligne(s) admin_users dont le role ne correspond pas aux postes', v_ecart;
+  END IF;
+  -- L'ancien `admin` est un gerant (MIG1 lui a donne {manager}, MIG4 a retire billing.manage).
+  SELECT count(*) INTO v_ecart FROM public.admin_users AS a
+   WHERE a.role = 'admin' AND NOT ('manager' = ANY (a.postes));
+  IF v_ecart > 0 THEN
+    RAISE EXCEPTION 'MIG5 refusee : % ligne(s) admin sans le poste manager', v_ecart;
   END IF;
   SELECT count(*) INTO v_ecart FROM public.admin_users AS a
-  WHERE a.role = 'super_admin' AND (a.is_super_admin IS NOT TRUE OR cardinality(a.postes) > 0);
+   WHERE a.role = 'super_admin'
+     AND (cardinality(a.postes) > 0
+          OR (a.is_super_admin IS NOT TRUE AND a.is_active IS TRUE AND a.deleted_at IS NULL));
   IF v_ecart > 0 THEN
-    RAISE EXCEPTION 'retrait refuse : % ligne(s) super_admin sans drapeau ou portant des postes', v_ecart;
+    RAISE EXCEPTION 'MIG5 refusee : % ligne(s) super_admin vivante(s) sans drapeau ou portant des postes', v_ecart;
+  END IF;
+  SELECT count(*) INTO v_ecart FROM public.invitations AS i
+   WHERE (i.role = 'admin' AND NOT ('manager' = ANY (i.postes)))
+      OR (i.role <> 'admin' AND i.role IS DISTINCT FROM private.role_depuis_postes(i.postes));
+  IF v_ecart > 0 THEN
+    RAISE EXCEPTION 'MIG5 refusee : % invitation(s) dont le role ne correspond pas aux postes', v_ecart;
+  END IF;
+  -- Chaque restaurant vivant garde au moins un proprietaire actif (aucun acces perdu).
+  SELECT count(*) INTO v_ecart FROM public.tenants AS t
+   WHERE t.deleted_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.admin_users AS o
+                      WHERE o.tenant_id = t.id AND 'owner' = ANY (o.postes)
+                        AND o.is_active IS TRUE AND o.deleted_at IS NULL);
+  IF v_ecart > 0 THEN
+    RAISE WARNING 'MIG5 : % restaurant(s) vivant(s) sans proprietaire actif (etat anterieur, non cree par MIG5)', v_ecart;
   END IF;
 END
 $controle$;
 
 -- ---------------------------------------------------------------------------
--- 2. Fonctions qui lisaient `role` (corps en place, seules ces lignes changent)
+-- 2. Fonctions qui lisaient `role` : corps STOCKES du 2026-12-05, seules les
+--    lignes `role` changent (pg_dump, identifiants entre guillemets).
+--    CREATE OR REPLACE garde proprietaire et droits (K7.13 : delete_my_account
+--    reste non executable par authenticated).
 -- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.is_super_admin()
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-  SELECT public.mfa_satisfait() AND EXISTS (
-    SELECT 1 FROM admin_users
-    WHERE user_id = auth.uid()
-      AND is_super_admin IS TRUE
-      AND COALESCE(is_active, true)
-      AND deleted_at IS NULL
-  );
-$function$;
+CREATE OR REPLACE FUNCTION "public"."is_super_admin"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  SELECT coalesce((SELECT auth.jwt() ->> 'aal'), 'aal1') = 'aal2'
+    AND EXISTS (
+      SELECT 1 FROM admin_users
+      WHERE user_id = auth.uid()
+        AND is_super_admin IS TRUE
+        AND COALESCE(is_active, true)
+        AND deleted_at IS NULL
+    );
+$$;
 
-CREATE OR REPLACE FUNCTION public.prevent_super_admin_elevation()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."prevent_super_admin_elevation"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
   DECLARE
     caller_is_super_admin boolean := false;
     service_role_call boolean := false;
@@ -218,14 +306,12 @@ AS $function$
 
     RETURN NEW;
   END;
-  $function$;
+  $$;
 
-CREATE OR REPLACE FUNCTION public.delete_my_account()
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."delete_my_account"() RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
 DECLARE
   v_uid uuid := auth.uid();
   v_blocking_tenant text;
@@ -260,6 +346,11 @@ BEGIN
     RETURN 'sole_owner:' || v_blocking_tenant;
   END IF;
 
+  -- Trace before anything is deleted (audit Q12). Same transaction: if the
+  -- deletion rolls back, so does the trace.
+  INSERT INTO account_deletion_log (user_id, role, tenant_id, channel)
+  VALUES (v_uid, 'staff', NULL, 'ios');
+
   -- Leave every restaurant the way the web removes a member (delete_admin_user_atomic, else-branch).
   FOR m IN SELECT id, tenant_id FROM admin_users WHERE user_id = v_uid LOOP
     UPDATE admin_users SET created_by = NULL WHERE created_by = m.id AND tenant_id = m.tenant_id;
@@ -284,14 +375,12 @@ BEGIN
   END;
   RETURN 'deleted';
 END;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.delete_admin_user_atomic(p_admin_user_id uuid, p_user_id uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."delete_admin_user_atomic"("p_admin_user_id" "uuid", "p_user_id" "uuid") RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 DECLARE
   v_tenant_id UUID;
   v_group_id UUID;
@@ -374,14 +463,12 @@ BEGIN
 
   RETURN FALSE;
 END;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.anonymize_closed_tenants(p_cutoff timestamp with time zone)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."anonymize_closed_tenants"("p_cutoff" timestamp with time zone) RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
 DECLARE
   v_ids uuid[];
 BEGIN
@@ -477,14 +564,12 @@ BEGIN
 
   RETURN array_length(v_ids, 1);
 END;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.closed_tenant_auth_users(p_cutoff timestamp with time zone)
- RETURNS TABLE(auth_user_id uuid)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."closed_tenant_auth_users"("p_cutoff" timestamp with time zone) RETURNS TABLE("auth_user_id" "uuid")
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
   SELECT DISTINCT au.user_id
   FROM public.admin_users au
   JOIN public.tenants t ON t.id = au.tenant_id
@@ -505,14 +590,12 @@ AS $function$
         AND ot.anonymized_at IS NULL
         AND NOT (ot.deleted_at IS NOT NULL AND ot.deleted_at < p_cutoff)
     );
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.request_account_deletion()
- RETURNS text
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."request_account_deletion"() RETURNS "text"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
 declare
   v_uid uuid := auth.uid();
 begin
@@ -540,14 +623,12 @@ begin
   end if;
   return 'requested';
 end;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.provision_signup_tenant(p_slug text, p_name text, p_plan text, p_user_id uuid, p_email text, p_full_name text, p_phone text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."provision_signup_tenant"("p_slug" "text", "p_name" "text", "p_plan" "text", "p_user_id" "uuid", "p_email" "text", "p_full_name" "text", "p_phone" "text" DEFAULT NULL::"text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 DECLARE
   v_tenant_id uuid;
   v_group_id uuid;
@@ -593,14 +674,12 @@ BEGIN
     'trialMode', v_mode
   );
 END;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.provision_group_restaurant(p_group_id uuid, p_user_id uuid, p_email text, p_name text, p_slug text, p_type text, p_plan text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+CREATE OR REPLACE FUNCTION "public"."provision_group_restaurant"("p_group_id" "uuid", "p_user_id" "uuid", "p_email" "text", "p_name" "text", "p_slug" "text", "p_type" "text", "p_plan" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
 DECLARE
   v_tenant_id uuid;
   v_owner uuid;
@@ -637,48 +716,8 @@ BEGIN
 
   RETURN jsonb_build_object('tenantId', v_tenant_id, 'slug', p_slug, 'trialMode', v_mode);
 END;
-$function$;
+$$;
 
-CREATE OR REPLACE FUNCTION public.accept_invitation_membership(p_invitation_id uuid, p_user_id uuid, p_full_name text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-DECLARE
-  v_inv invitations%ROWTYPE;
-  v_slug text;
-BEGIN
-  SELECT * INTO v_inv
-  FROM invitations
-  WHERE id = p_invitation_id
-    AND status = 'pending'
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'INVITATION_NOT_FOUND' USING ERRCODE = 'P0002';
-  END IF;
-
-  IF v_inv.expires_at < now() THEN
-    UPDATE invitations SET status = 'expired' WHERE id = v_inv.id;
-    RAISE EXCEPTION 'INVITATION_EXPIRED' USING ERRCODE = 'P0001';
-  END IF;
-
-  INSERT INTO admin_users (
-    user_id, tenant_id, email, full_name, is_active, postes, permission_overrides, created_by
-  ) VALUES (
-    p_user_id, v_inv.tenant_id, v_inv.email,
-    COALESCE(NULLIF(trim(p_full_name), ''), v_inv.email),
-    true, v_inv.postes, v_inv.permission_overrides, v_inv.invited_by
-  );
-
-  UPDATE invitations SET status = 'accepted', accepted_at = now() WHERE id = v_inv.id;
-
-  SELECT slug INTO v_slug FROM tenants WHERE id = v_inv.tenant_id;
-
-  RETURN jsonb_build_object('tenantId', v_inv.tenant_id, 'tenantSlug', COALESCE(v_slug, ''));
-END;
-$function$;
 
 -- ---------------------------------------------------------------------------
 -- 3. Politique restrictive : meme texte, sans `role`
@@ -699,6 +738,7 @@ CREATE POLICY "Block super_admin escalation by non-super-admins"
 
 -- ---------------------------------------------------------------------------
 -- 4. Declencheurs : plus de synchronisation, seulement la normalisation
+--    (sans elle, `{waiter, waiter}` redeviendrait possible)
 -- ---------------------------------------------------------------------------
 DROP TRIGGER IF EXISTS aa_admin_users_sync_postes ON public.admin_users;
 DROP TRIGGER IF EXISTS aa_invitations_sync_postes ON public.invitations;
@@ -714,42 +754,62 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION private.normaliser_postes() FROM PUBLIC, anon, authenticated, service_role;
 
--- Meme prefixe `aa_` : passe avant garder_proprietaire_trg.
+-- Meme prefixe `aa_` : passe avant garder_proprietaire_trg et prevent_super_admin_elevation_trg.
 CREATE TRIGGER aa_admin_users_normaliser_postes BEFORE INSERT OR UPDATE OF postes ON public.admin_users
   FOR EACH ROW EXECUTE FUNCTION private.normaliser_postes();
 CREATE TRIGGER aa_invitations_normaliser_postes BEFORE INSERT OR UPDATE OF postes ON public.invitations
   FOR EACH ROW EXECUTE FUNCTION private.normaliser_postes();
 
 -- ---------------------------------------------------------------------------
--- 5. Contrainte qui citait `role`, puis les colonnes
+-- 5. Contrainte qui citait `role` (sinon supprimee EN SILENCE avec la colonne),
+--    puis les colonnes `role`
 -- ---------------------------------------------------------------------------
 ALTER TABLE public.admin_users DROP CONSTRAINT IF EXISTS admin_users_postes_non_vide;
+-- Une ligne sans poste est soit une ligne de plateforme (drapeau), soit une
+-- ligne de plateforme REVOQUEE par scripts/lib/super-admin-ops.cjs
+-- (is_super_admin = false, is_active = false) ou supprimee en douceur (H1).
+-- Avant MIG5 la clause `role = 'super_admin'` couvrait ce dernier cas.
 ALTER TABLE public.admin_users ADD CONSTRAINT admin_users_postes_non_vide CHECK (
-  cardinality(postes) >= 1 OR is_super_admin IS TRUE);
+  cardinality(postes) >= 1 OR is_super_admin IS TRUE
+  OR is_active IS FALSE OR deleted_at IS NOT NULL);
 
 -- Sans CASCADE : un objet inattendu qui lirait encore `role` annule tout.
-ALTER TABLE public.admin_users DROP COLUMN IF EXISTS role;
-ALTER TABLE public.invitations DROP COLUMN IF EXISTS role;
+ALTER TABLE public.admin_users DROP COLUMN role;
+ALTER TABLE public.invitations DROP COLUMN role;
 
-DROP FUNCTION IF EXISTS private.postes_depuis_role(text);
-DROP FUNCTION IF EXISTS private.role_depuis_postes(text[]);
+DROP FUNCTION private.postes_depuis_role(text);
+DROP FUNCTION private.role_depuis_postes(text[]);
 
 -- ---------------------------------------------------------------------------
--- 6. Balayage : plus aucune fonction ne cite les fonctions supprimees
+-- 6. Jeton d'invitation en clair (remplace par token_hash au lot 4 A)
+-- ---------------------------------------------------------------------------
+DROP TRIGGER invitations_empreinte_jeton ON public.invitations;
+DROP FUNCTION private.invitations_empreinte_jeton();
+-- invitations_token_key et idx_invitations_token partent avec la colonne.
+ALTER TABLE public.invitations DROP COLUMN token;
+
+-- ---------------------------------------------------------------------------
+-- 7. Balayage : plus rien ne cite `role` ni les objets supprimes
 -- ---------------------------------------------------------------------------
 DO $balayage$
 DECLARE
   v_reste text;
 BEGIN
-  SELECT string_agg(n.nspname || '.' || p.proname, ', ') INTO v_reste
-  FROM pg_catalog.pg_proc AS p
-  JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+  SELECT string_agg(p.oid::regprocedure::text, ', ') INTO v_reste
+  FROM pg_catalog.pg_proc AS p JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE n.nspname IN ('public', 'private')
-    AND p.prosrc ~ '(postes_depuis_role|role_depuis_postes|sync_postes_)';
+    AND (p.prosrc ~ '(postes_depuis_role|role_depuis_postes|sync_postes_|invitations_empreinte_jeton)'
+      OR regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~* '\mtoken\M'
+      OR regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'),
+           '(request\.jwt\.claim\.role|auth\.role\(\)|''role''|account_deletion_log \(user_id, role,)', '', 'gi') ~* '\mrole\M');
   IF v_reste IS NOT NULL THEN
-    RAISE EXCEPTION 'retrait annule : fonction(s) citant encore un objet supprime : %', v_reste;
+    RAISE EXCEPTION 'MIG5 annulee : fonction(s) citant encore role, token ou un objet supprime : %', v_reste;
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND ((table_name = 'admin_users' AND column_name = 'role')
+                  OR (table_name = 'invitations' AND column_name IN ('role', 'token')))) THEN
+    RAISE EXCEPTION 'MIG5 annulee : colonne encore presente';
   END IF;
 END
 $balayage$;
-
-COMMIT;
