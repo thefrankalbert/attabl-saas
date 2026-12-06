@@ -39,6 +39,7 @@ case "$args" in
   *"to_regclass('public.tenants')"*) echo "${STUB_TENANTS:-f}" ;;
   *"select version from"*) printf '%s\n' ${STUB_DEJA:-} ;;
   *"has_column_privilege('authenticated'"*) echo "${STUB_COLONNES-full_name,last_login,last_login_at,login_count,phone}" ;;
+  *"'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'"*) echo "${STUB_LARGES-0}" ;;
 esac
 exit 0
 STUB
@@ -166,6 +167,15 @@ verdict "admin_users modifiable au-dela des 5 colonnes apres chargement: ECHEC" 
 STUB_COLONNES="" lancer --confirmer
 r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC" && r=0
 verdict "controle des colonnes illisible: ECHEC (jamais vert par defaut)" "$r"
+
+STUB_LARGES=70 lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - 70 table(s) de public donnent TRUNCATE" \
+  && ! printf '%s' "$sortie" | grep -q '^staging: CHARGE' && no_fuite && r=0
+verdict "tables avec TRUNCATE/REFERENCES/TRIGGER/MAINTAIN pour anon ou authenticated apres chargement: ECHEC" "$r"
+
+STUB_LARGES="" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - (lecture impossible)" && r=0
+verdict "controle des droits de table illisible: ECHEC (jamais vert par defaut)" "$r"
 
 # ----------------------------------------------------------- base non vide
 STUB_TENANTS=t lancer --confirmer

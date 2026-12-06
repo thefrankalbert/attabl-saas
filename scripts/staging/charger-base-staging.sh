@@ -14,7 +14,8 @@
 #      (celles de l'instantane comprises, pour que `supabase migration list`
 #      ne les voie pas "en attente");
 #   4. verifie que authenticated ne modifie que les 5 colonnes de la liste
-#      blanche d'admin_users (sinon ECHEC).
+#      blanche d'admin_users, et qu'aucune table de public ne donne TRUNCATE,
+#      REFERENCES, TRIGGER ni MAINTAIN a anon ou authenticated (sinon ECHEC).
 #
 # Il lit STAGING_DATABASE_URL dans `.env.staging` (fichier local, jamais
 # versionne). Le fichier n'est PAS source: on extrait la seule ligne utile, comme
@@ -221,6 +222,14 @@ COLONNES_ATTENDUES="full_name,last_login,last_login_at,login_count,phone"
 COLONNES="$(sql "select string_agg(a.attname::text, ',' order by a.attname) from pg_attribute a where a.attrelid = 'public.admin_users'::regclass and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE');" || true)"
 if [ "$COLONNES" != "$COLONNES_ATTENDUES" ]; then
   echo "staging: ECHEC - authenticated peut modifier d'autres colonnes d'admin_users que la liste blanche ($COLONNES_ATTENDUES). Lu: ${COLONNES:-(rien)}."
+  echo "  Les privileges par defaut n'ont pas ete suspendus avant schema.sql: vider la base (voir docs/staging-previews.md) et relancer."
+  exit 4
+fi
+# Meme controle, deuxieme consequence mesuree: aucun droit TRUNCATE, REFERENCES,
+# TRIGGER ni MAINTAIN pour anon ou authenticated sur une table de public.
+LARGES="$(sql "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f') and (has_table_privilege('anon', c.oid, 'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') or has_table_privilege('authenticated', c.oid, 'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'));" || true)"
+if [ "$LARGES" != "0" ]; then
+  echo "staging: ECHEC - ${LARGES:-(lecture impossible)} table(s) de public donnent TRUNCATE, REFERENCES, TRIGGER ou MAINTAIN a anon ou authenticated (0 attendu)."
   echo "  Les privileges par defaut n'ont pas ete suspendus avant schema.sql: vider la base (voir docs/staging-previews.md) et relancer."
   exit 4
 fi

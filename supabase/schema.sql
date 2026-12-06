@@ -94,8 +94,9 @@
 --
 -- 2026-12-06 : migrations 20261205170000 (deja comprise, marqueur pose sans
 -- entree), 20261205190000, 20261205190100, 20261205190200, 20261205200000
--- (arrivees sur main) et 20261206120000 (test d'intrusion super administrateur,
--- PR A : retrait de TRUNCATE, REFERENCES, TRIGGER, MAINTAIN a anon et
+-- (arrivees sur main) et 20261205210000 (test d'intrusion super administrateur,
+-- PR A, numerotee AVANT L3-B 20261206010000 et MIG5 20261206020000 pour que
+-- ces deux migrations restent au-dessus du marqueur et soient rejouees : retrait de TRUNCATE, REFERENCES, TRIGGER, MAINTAIN a anon et
 -- authenticated sur les tables et dans les privileges par defaut de postgres,
 -- platform_audit_log et stripe_events fermees aux cles publiques, table
 -- private.super_admin_facteurs_approuves et fonction
@@ -107,8 +108,10 @@
 -- parentheses en plus (BETWEEN deplie) : le corps retenu est celui du dump de la
 -- base rechargee avec ce fichier seul, et ce fichier recharge seul redonne un
 -- pg_dump identique (aucune difference). Les privileges par defaut de la fin du
--- fichier sont donc ceux de la production APRES 20261206120000 ; ceux de
--- supabase_admin restent inchanges (non modifiables par postgres). ATTENTION:
+-- fichier sont donc ceux de la production APRES 20261205210000 ; ceux de
+-- supabase_admin restent inchanges (non modifiables par postgres). La liste
+-- approuvee est vide dans la base de construction (aucun super administrateur) :
+-- les donnees ne font de toute facon pas partie de l'instantane. ATTENTION:
 -- ces migrations ne sont pas forcement appliquees en production au moment ou ce
 -- fichier est lu.
 --
@@ -116,7 +119,13 @@
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261206120000
+-- SCHEMA_SNAPSHOT_FICHIERS = nombre de fichiers de supabase/migrations dont le
+-- numero est inferieur ou egal au marqueur, au moment de la regeneration.
+-- scripts/verifier-instantane.sh echoue si ce nombre augmente : une migration
+-- ajoutee SOUS le marqueur ne serait jamais rejouee par les tests ni par le
+-- staging (constat A-H1). A mettre a jour avec le marqueur.
+-- SCHEMA_SNAPSHOT_MIGRATION=20261205210000
+-- SCHEMA_SNAPSHOT_FICHIERS=307
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -9431,7 +9440,7 @@ ALTER TABLE "private"."super_admin_facteurs_approuves" OWNER TO "postgres";
 -- Name: TABLE "super_admin_facteurs_approuves"; Type: COMMENT; Schema: private; Owner: postgres
 --
 
-COMMENT ON TABLE "private"."super_admin_facteurs_approuves" IS 'Facteurs MFA approuves pour les comptes plateforme. Un facteur verifie absent de cette liste rend public.facteurs_plateforme_conformes() faux. Approbation par SQL en cle de service uniquement.';
+COMMENT ON TABLE "private"."super_admin_facteurs_approuves" IS 'Facteurs MFA approuves pour les comptes plateforme. Un facteur verifie absent de cette liste rend public.facteurs_plateforme_conformes() faux. Approbation par SQL en role postgres uniquement (editeur SQL du tableau de bord).';
 
 
 --

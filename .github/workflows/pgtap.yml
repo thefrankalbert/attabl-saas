@@ -95,8 +95,9 @@ jobs:
       # instantane en retard ne doit jamais empecher les tests RLS de tourner.
       # En pull request : simple avertissement. Sur push main et a la veille
       # hebdomadaire : echec, pour que le retard soit vu et l'instantane regenere.
+      # Une migration ajoutee SOUS le marqueur (code 2) echoue partout, PR comprise.
       - name: Fraicheur de l'instantane
-        if: always()
+        if: ${{ !cancelled() }}
         env:
           EVENEMENT: ${{ github.event_name }}
         run: |
