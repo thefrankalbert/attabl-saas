@@ -34,7 +34,7 @@ if [ -n "$fichier" ]; then
   exit 0
 fi
 case "$sql" in
-  "select 1") echo 1 ;;
+  "select 1") [ -e "$FAUX/connexion_echoue" ] && { echo "connexion refusee (simulee)" >&2; exit 2; }; echo 1 ;;
   "select to_char(now()"*) lire maintenant 202612080100 ;;
   "show server_version_num") lire server_version_num 170006 ;;
   *"information_schema.columns where table_schema='supabase_migrations'"*) lire col_name 1 ;;
@@ -236,6 +236,9 @@ done
 monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?sslmode=verify-full"
 c=$(lancer . l3b); code_est "sslmode=verify-full (temoin positif) -> applique" 0 "$c"
 monde; c=$(lancer . l3b); code_est "sans sslmode : require par defaut (temoin positif)" 0 "$c"
+
+monde; touch "$FAUX/connexion_echoue"
+c=$(lancer . l3b); refuse "base injoignable" "ECHEC connexion" "$c"; contient "message sur le 6543 et DATABASE_URL" "JAMAIS utilise"; contient "message du serveur affiche" "connexion refusee (simulee)"
 
 # --- Pooler -----------------------------------------------------------------
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:6543/postgres"

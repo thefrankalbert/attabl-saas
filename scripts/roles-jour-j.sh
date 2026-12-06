@@ -189,8 +189,9 @@ analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS PGT PGA
   # Parametres d'URL : liste blanche stricte (host=, hostaddr=, service=, options=,
   # target_session_attrs=... redirigent ou alterent la connexion : refuses).
   PGS="require"; PGT=""; PGA=""
-  local IFS='&'
-  for param in $requete; do
+  local params=()
+  IFS='&' read -r -a params <<< "$requete"
+  for param in ${params[@]+"${params[@]}"}; do
     cle="${param%%=*}"; val="${param#*=}"
     case "$cle" in
       sslmode) PGS="$val" ;;
@@ -225,7 +226,9 @@ if [ "$CONNECTE" = 0 ]; then
   [ "$SSL_FAIBLE" = 1 ] && { rm -f "$ERRCO"; refuse_ssl; }
   [ "$ILLISIBLE" = 1 ] && { rm -f "$ERRCO"; refus "adresse de base illisible dans .env.local (forme inattendue ou hostaddr qui n'est pas une adresse IP)"; }
   [ "$HORS_PROD" = 1 ] && { rm -f "$ERRCO"; refus "aucune adresse de .env.local ne vise la production ($REF_PROD) : base locale, staging ou autre projet refuses"; }
-  echo "jour-j: ECHEC connexion a la base impossible. Message du serveur :"; tail -2 "$ERRCO" | sed 's/^/  /'; rm -f "$ERRCO"; exit 1
+  echo "jour-j: ECHEC connexion a la base impossible. Message du serveur :"; tail -2 "$ERRCO" | sed 's/^/  /'
+  echo "jour-j: le pooler en mode transaction (6543) n'est volontairement JAMAIS utilise ; verifier DATABASE_URL dans .env.local (hote, utilisateur, mot de passe, port 5432)."
+  rm -f "$ERRCO"; exit 1
 fi
 rm -f "$ERRCO"
 case "$PGH" in
