@@ -33,6 +33,14 @@ import type {
   Importance,
 } from '@/lib/validations/beta-feedback.schema';
 
+/**
+ * Habillage d'une carte du formulaire. Chaque etape, l'onglet idee et le remerciement
+ * sont des cartes distinctes, empilees (voir BetaFeedbackTabs) : la carte visible
+ * epouse son contenu, les cartes cachees reservent la hauteur dessous.
+ */
+export const BETA_CARD =
+  'rounded-xl border border-trait bg-white p-5 shadow-[0_30px_60px_-40px_rgba(9,9,11,0.18)] sm:p-8 dark:bg-zinc-950';
+
 /** Une icone par niveau de note, du plus decu au plus enthousiaste (index = note - 1). */
 export const NOTE_ICONS: IconSvgElement[] = [
   Sad02Icon,

@@ -20,8 +20,13 @@ import {
   type ExperienceStep,
 } from './beta-config';
 
-/** Id du titre de l'etape : il nomme le groupe de reponses (aria-labelledby). */
-export const STEP_TITLE_ID = 'beta-step-title';
+/**
+ * Id du titre d'une etape : il nomme le groupe de reponses (aria-labelledby). Un id par
+ * etape, car toutes les etapes restent montees (empilees, voir BetaExperienceForm).
+ */
+export function stepTitleId(step: ExperienceStep): string {
+  return `beta-step-title-${step}`;
+}
 const PLAIT_SUGGESTIONS = ['simple', 'qr', 'caisse', 'rapports'] as const;
 
 function useExperienceForm() {
@@ -43,7 +48,7 @@ function StepNote() {
   const form = useExperienceForm();
   return (
     <BetaNoteCards
-      labelledBy={STEP_TITLE_ID}
+      labelledBy={stepTitleId('note')}
       value={form.watch('noteGlobale')}
       onChange={(n) => form.setValue('noteGlobale', n, { shouldDirty: true })}
     />
@@ -54,7 +59,7 @@ function StepFonctions() {
   const form = useExperienceForm();
   return (
     <BetaFonctionsPicker
-      labelledBy={STEP_TITLE_ID}
+      labelledBy={stepTitleId('fonctions')}
       value={form.watch('fonctionsTestees') ?? []}
       onChange={(v) => form.setValue('fonctionsTestees', v, { shouldDirty: true })}
     />
@@ -67,7 +72,7 @@ function StepPlait() {
   return (
     <div className="flex flex-col gap-3">
       <BetaLongText
-        labelledBy={STEP_TITLE_ID}
+        labelledBy={stepTitleId('plait')}
         value={form.watch('ceQuiPlait') ?? ''}
         onChange={(v) =>
           form.setValue('ceQuiPlait', v, { shouldDirty: true, shouldValidate: true })
@@ -96,7 +101,7 @@ function StepCoince() {
   return (
     <div className="flex flex-col gap-6">
       <BetaLongText
-        labelledBy={STEP_TITLE_ID}
+        labelledBy={stepTitleId('coince')}
         value={form.watch('ceQuiCoince') ?? ''}
         onChange={(v) =>
           form.setValue('ceQuiCoince', v, { shouldDirty: true, shouldValidate: true })
@@ -123,7 +128,12 @@ function StepCoince() {
           }))}
         />
       </div>
-      {blocage !== 'non' && (
+      {/* Place reservee : masque sans blocage, pour que la carte ne change pas de hauteur. */}
+      <div
+        className={blocage === 'non' ? 'invisible' : undefined}
+        aria-hidden={blocage === 'non'}
+        inert={blocage === 'non'}
+      >
         <FormField
           control={form.control}
           name="ecran"
@@ -143,7 +153,7 @@ function StepCoince() {
             </FormItem>
           )}
         />
-      )}
+      </div>
     </div>
   );
 }
@@ -154,7 +164,7 @@ function StepAppareil() {
   return (
     <BetaChoiceCards
       name="appareil"
-      labelledBy={STEP_TITLE_ID}
+      labelledBy={stepTitleId('appareil')}
       value={form.watch('appareil')}
       onChange={(a) => form.setValue('appareil', a, { shouldDirty: true })}
       className="grid-cols-1 sm:grid-cols-2"

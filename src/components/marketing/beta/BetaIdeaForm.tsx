@@ -27,7 +27,7 @@ import { BetaChoiceCards } from './BetaChoiceCards';
 import { BetaContactFields, FIELD_CLASS, LABEL_CLASS } from './BetaContactFields';
 import { BetaHoneypot } from './BetaHoneypot';
 import { TEXTAREA_CLASS } from './BetaLongText';
-import { IMPORTANCE_ICONS, type BetaRecap } from './beta-config';
+import { IMPORTANCE_ICONS, type BetaRecap, BETA_CARD } from './beta-config';
 import { useBetaSubmit } from './use-beta-submit';
 
 type IdeaOutput = z.output<typeof fonctionnaliteFormSchema>;
@@ -59,7 +59,11 @@ export function BetaIdeaForm({ onSent }: { onSent: (recap: BetaRecap) => void })
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(send)} noValidate className="flex flex-col gap-6">
+      <form
+        onSubmit={form.handleSubmit(send)}
+        noValidate
+        className={`${BETA_CARD} flex flex-col gap-6`}
+      >
         <BetaHoneypot value={siteWeb} onChange={setSiteWeb} />
 
         <div className="flex flex-col gap-1.5">
