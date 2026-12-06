@@ -14,9 +14,11 @@ sandbox="$(mktemp -d)"
 trap 'rm -rf "$sandbox"' EXIT
 mkdir -p "$sandbox/scripts/staging" "$sandbox/bin" "$sandbox/supabase/migrations"
 cp scripts/staging/charger-base-staging.sh scripts/staging/lib-garde.sh scripts/staging/buckets-staging.sql "$sandbox/scripts/staging/"
+cp scripts/verifier-instantane.sh "$sandbox/scripts/"
 
 cat > "$sandbox/supabase/schema.sql" <<'SQL'
 -- SCHEMA_SNAPSHOT_MIGRATION=20260102000000
+-- SCHEMA_SNAPSHOT_FICHIERS=2
 select 1;
 SQL
 echo "select 1;" > "$sandbox/supabase/migrations/20260101000000_avant.sql"
@@ -40,6 +42,7 @@ case "$args" in
   *"select version from"*) printf '%s\n' ${STUB_DEJA:-} ;;
   *"has_column_privilege('authenticated'"*) echo "${STUB_COLONNES-full_name,last_login,last_login_at,login_count,phone}" ;;
   *"'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'"*) echo "${STUB_LARGES-0}" ;;
+  *"has_function_privilege('anon'"*) echo "${STUB_ANON_EXEC-f}" ;;
 esac
 exit 0
 STUB
@@ -176,6 +179,23 @@ verdict "tables avec TRUNCATE/REFERENCES/TRIGGER/MAINTAIN pour anon ou authentic
 STUB_LARGES="" lancer --confirmer
 r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - (lecture impossible)" && r=0
 verdict "controle des droits de table illisible: ECHEC (jamais vert par defaut)" "$r"
+
+STUB_ANON_EXEC=t lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - anon peut executer public.facteurs_plateforme_conformes" \
+  && ! printf '%s' "$sortie" | grep -q '^staging: CHARGE' && r=0
+verdict "anon peut executer facteurs_plateforme_conformes apres chargement: ECHEC" "$r"
+
+STUB_ANON_EXEC="" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - anon peut executer" && r=0
+verdict "controle de la fonction illisible: ECHEC (jamais vert par defaut)" "$r"
+
+# Garde A-H1: une migration ajoutee SOUS le marqueur serait enregistree sans etre appliquee.
+echo "select 1;" > "$sandbox/supabase/migrations/20260101500000_sous_le_marqueur.sql"
+lancer --confirmer
+r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE - instantane incoherent' \
+  && ! a_applique "schema.sql" && ! grep -q "insert into supabase_migrations" "$PSQL_CALLS" && r=0
+verdict "migration ajoutee sous le marqueur: refus avant tout chargement ni enregistrement" "$r"
+rm "$sandbox/supabase/migrations/20260101500000_sous_le_marqueur.sql"
 
 # ----------------------------------------------------------- base non vide
 STUB_TENANTS=t lancer --confirmer

@@ -121,6 +121,12 @@ if [ "$TENANTS" = "t" ]; then refuser_si_tenant_hors_staging; fi
 [ -s supabase/schema.sql ] || refuse "supabase/schema.sql introuvable"
 SNAPSHOT="$(sed -n 's/^-- SCHEMA_SNAPSHOT_MIGRATION=\([0-9]*\).*/\1/p' supabase/schema.sql | head -1)"
 [ -n "$SNAPSHOT" ] || refuse "marqueur SCHEMA_SNAPSHOT_MIGRATION absent de supabase/schema.sql"
+# Une migration ajoutee SOUS le marqueur serait enregistree dans schema_migrations
+# sans etre appliquee: la base de test mentirait (constat A-H1). Un simple retard
+# (code 1) n'empeche pas le chargement: les migrations posterieures sont appliquees.
+[ -f scripts/verifier-instantane.sh ] || refuse "scripts/verifier-instantane.sh introuvable (lancer depuis un clone complet du depot)"
+FRAICHEUR="$(bash scripts/verifier-instantane.sh 2>&1)"
+[ "$?" -le 1 ] || refuse "instantane incoherent: $FRAICHEUR"
 
 # Migrations: celles de l'instantane (a enregistrer seulement) et les suivantes (a appliquer).
 COUVERTES=()
@@ -230,6 +236,14 @@ fi
 LARGES="$(sql "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f') and (has_table_privilege('anon', c.oid, 'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN') or has_table_privilege('authenticated', c.oid, 'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'));" || true)"
 if [ "$LARGES" != "0" ]; then
   echo "staging: ECHEC - ${LARGES:-(lecture impossible)} table(s) de public donnent TRUNCATE, REFERENCES, TRIGGER ou MAINTAIN a anon ou authenticated (0 attendu)."
+  echo "  Les privileges par defaut n'ont pas ete suspendus avant schema.sql: vider la base (voir docs/staging-previews.md) et relancer."
+  exit 4
+fi
+# Troisieme consequence mesuree: une fonction fermee a anon en production
+# (privileges par defaut de l'image) serait rouverte.
+ANON_EXEC="$(sql "select has_function_privilege('anon', 'public.facteurs_plateforme_conformes()', 'EXECUTE');" || true)"
+if [ "$ANON_EXEC" != "f" ]; then
+  echo "staging: ECHEC - anon peut executer public.facteurs_plateforme_conformes() ou la lecture a echoue (lu: ${ANON_EXEC:-(rien)}, f attendu)."
   echo "  Les privileges par defaut n'ont pas ete suspendus avant schema.sql: vider la base (voir docs/staging-previews.md) et relancer."
   exit 4
 fi

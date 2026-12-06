@@ -121,9 +121,10 @@
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
 -- SCHEMA_SNAPSHOT_FICHIERS = nombre de fichiers de supabase/migrations dont le
 -- numero est inferieur ou egal au marqueur, au moment de la regeneration.
--- scripts/verifier-instantane.sh echoue si ce nombre augmente : une migration
--- ajoutee SOUS le marqueur ne serait jamais rejouee par les tests ni par le
--- staging (constat A-H1). A mettre a jour avec le marqueur.
+-- scripts/verifier-instantane.sh echoue si ce nombre change : une migration
+-- ajoutee (ou renumerotee) SOUS le marqueur ne serait jamais rejouee par les
+-- tests ni par le staging (constat A-H1), une migration retiree ou renumerotee
+-- au-dessus serait rejouee alors qu'elle est deja comprise. A mettre a jour avec le marqueur.
 -- SCHEMA_SNAPSHOT_MIGRATION=20261205210000
 -- SCHEMA_SNAPSHOT_FICHIERS=307
 --
