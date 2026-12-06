@@ -89,7 +89,8 @@ export function decideMfaGate(input: {
  * Ce que montre la page /auth/mfa. Construite pour ne JAMAIS renvoyer vers une
  * page qui la renverrait ici:
  *   - pas de session -> connexion (page publique);
- *   - facteur + aal2 -> destination (les gardes laissent passer aal2);
+ *   - facteur + aal2 -> destination (les gardes laissent passer aal2), sauf
+ *     preuve de plateforme trop ancienne -> formulaire de code;
  *   - facteur + aal1 -> formulaire de code (pas de redirection);
  *   - aucun facteur + compte qui doit en avoir un -> activation (pas de redirection);
  *   - aucun facteur sinon -> destination (les gardes ne demandent rien sans facteur).
@@ -101,9 +102,17 @@ export function decideMfaPage(input: {
   hasFactor: boolean;
   level: AssuranceLevel | null;
   mustEnroll: boolean;
+  /**
+   * Compte de plateforme en aal2 dont le dernier code est trop ancien: la page
+   * montre le champ du code (pas de redirection, sinon boucle avec les gardes).
+   */
+  reverification?: boolean;
 }): MfaPageDecision {
   if (!input.signedIn) return 'login';
-  if (input.hasFactor) return input.level === 'aal2' ? 'continue' : 'challenge';
+  if (input.hasFactor) {
+    if (input.level !== 'aal2') return 'challenge';
+    return input.reverification ? 'challenge' : 'continue';
+  }
   return input.mustEnroll ? 'enroll' : 'continue';
 }
 
@@ -111,29 +120,38 @@ export function decideMfaPage(input: {
 export const RECENT_SIGN_IN_SECONDS = 300;
 
 /**
+ * Horodatage (secondes) de la preuve la plus recente de `amr`. Avec `method`,
+ * seule l'entree de cette methode compte (ex: `totp`). `null` si `amr` est
+ * absent, vide ou sans horodatage lisible (echec ferme chez les appelants).
+ */
+export function latestAmrTimestamp(amr: unknown, method?: string): number | null {
+  if (!Array.isArray(amr)) return null;
+  const stamps = amr
+    .filter((e: { method?: unknown }) => method === undefined || e?.method === method)
+    .map((e: { timestamp?: unknown }) => (typeof e?.timestamp === 'number' ? e.timestamp : null))
+    .filter((t): t is number => t !== null);
+  return stamps.length > 0 ? Math.max(...stamps) : null;
+}
+
+/**
  * Vrai si la derniere authentification (mot de passe, Google, Apple ou code
  * TOTP) de CE jeton date de moins de `maxAgeSeconds`. On lit les horodatages
  * de `amr`, pas `iat` : un rafraichissement de session remet `iat` a neuf sans
  * nouvelle preuve d'identite, alors que `amr` garde la date de la preuve.
+ * `jwt` est facultatif (session du cookie quand il est absent).
  * ECHEC FERME : revendications illisibles ou `amr` absent -> faux.
  */
 export async function isRecentSignIn(
   supabase: Pick<SupabaseClient, 'auth'>,
-  jwt: string,
+  jwt?: string,
   maxAgeSeconds = RECENT_SIGN_IN_SECONDS,
   nowSeconds = Date.now() / 1000,
 ): Promise<boolean> {
   try {
     const { data, error } = await supabase.auth.getClaims(jwt);
     if (error || !data) return false;
-    const amr: unknown = data.claims.amr;
-    if (!Array.isArray(amr)) return false;
-    const latest = Math.max(
-      ...amr.map((e: { timestamp?: unknown }) =>
-        typeof e?.timestamp === 'number' ? e.timestamp : -Infinity,
-      ),
-    );
-    return nowSeconds - latest <= maxAgeSeconds;
+    const latest = latestAmrTimestamp(data.claims.amr);
+    return latest !== null && nowSeconds - latest <= maxAgeSeconds;
   } catch {
     return false;
   }

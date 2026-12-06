@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { claimsAal2 } from './plateforme-fixtures';
 
 // Audit B22 et B23 (get-session.ts), garde des mutations.
 // B22: une lecture `poste_permissions` en ERREUR retombait sur la matrice par
@@ -17,7 +18,11 @@ const { mockGetUser, mockGetClaims, mockFrom, mockHeaderGet, mockGetTenant } = v
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(() =>
-    Promise.resolve({ auth: { getUser: mockGetUser, getClaims: mockGetClaims }, from: mockFrom }),
+    Promise.resolve({
+      auth: { getUser: mockGetUser, getClaims: mockGetClaims },
+      from: mockFrom,
+      rpc: async () => ({ data: true, error: null }),
+    }),
   ),
 }));
 vi.mock('next/headers', () => ({
@@ -163,7 +168,7 @@ describe('B23 - slug present mais tenant invisible', () => {
       data: { user: { id: 'u1', email: 'a@b.c', factors: [{ status: 'verified' }] } },
       error: null,
     });
-    mockGetClaims.mockResolvedValue({ data: { claims: { aal: 'aal2' } }, error: null });
+    mockGetClaims.mockResolvedValue({ data: { claims: claimsAal2() }, error: null });
     mockHeaderGet.mockReturnValue('client-b-suspendu');
     mockFrom.mockImplementation((t: string) =>
       t === 'tenants' ? chain({ data: null }) : chain({ data: { id: 'membership-super' } }),

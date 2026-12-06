@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
+import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
+import { REVERIFICATION_CODE } from '@/lib/auth/reverification-code';
 import type {
   ChartDataPoint,
   ChartPeriod,
@@ -62,17 +64,26 @@ export interface CommandCenterData {
   isChartLoading: boolean;
   isRefreshing: boolean;
   refresh: () => Promise<void>;
+  /** Boite de saisie du code (preuve de plateforme trop ancienne), a rendre une fois. */
+  reverificationDialog: ReactElement;
 }
 
-async function fetchFromPlatformRoute<T>(body: unknown): Promise<T> {
+/** `code` = `reverification_requise` : le dernier code TOTP est trop ancien. */
+async function fetchFromPlatformRoute<T>(body: unknown): Promise<{ data?: T; code?: string }> {
   const res = await fetch('/api/admin/command-center', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`command-center route ${res.status}`);
+  if (!res.ok) {
+    const refus = (await res.json().catch(() => null)) as { code?: string } | null;
+    if (res.status === 403 && refus?.code === REVERIFICATION_CODE) {
+      return { code: REVERIFICATION_CODE };
+    }
+    throw new Error(`command-center route ${res.status}`);
+  }
   const json = (await res.json()) as { data: T };
-  return json.data;
+  return { data: json.data };
 }
 
 export function useCommandCenterData(
@@ -86,6 +97,7 @@ export function useCommandCenterData(
   currentPeriod: ChartPeriod,
 ): CommandCenterData {
   const supabase = useMemo(() => createClient(), []);
+  const { reverifiable, dialog: reverificationDialog } = useReverification();
   const tAlerts = useTranslations('admin.tenants.commandCenter.alerts');
 
   // True platform totals (server-computed). Fall back to the loaded set when the
@@ -127,24 +139,38 @@ export function useCommandCenterData(
   );
 
   const loadOverview = useCallback(
-    (todayStart: string, yesterdayStart: string): Promise<CommandCenterOverview> =>
-      superAdmin
-        ? fetchFromPlatformRoute<CommandCenterOverview>({
-            kind: 'overview',
-            tenantIds,
-            todayStart,
-            yesterdayStart,
-          })
-        : createCommandCenterService(supabase).loadOverview(tenantIds, todayStart, yesterdayStart),
-    [superAdmin, supabase, tenantIds],
+    async (todayStart: string, yesterdayStart: string): Promise<CommandCenterOverview> => {
+      if (!superAdmin) {
+        return createCommandCenterService(supabase).loadOverview(
+          tenantIds,
+          todayStart,
+          yesterdayStart,
+        );
+      }
+      const res = await reverifiable(() =>
+        fetchFromPlatformRoute<CommandCenterOverview>({
+          kind: 'overview',
+          tenantIds,
+          todayStart,
+          yesterdayStart,
+        }),
+      );
+      if (!res.data) throw new Error('command-center: reverification requise');
+      return res.data;
+    },
+    [superAdmin, supabase, tenantIds, reverifiable],
   );
 
   const loadChart = useCallback(
-    (start: string): Promise<CommandCenterChart> =>
-      superAdmin
-        ? fetchFromPlatformRoute<CommandCenterChart>({ kind: 'chart', tenantIds, start })
-        : createCommandCenterService(supabase).loadChart(tenantIds, start),
-    [superAdmin, supabase, tenantIds],
+    async (start: string): Promise<CommandCenterChart> => {
+      if (!superAdmin) return createCommandCenterService(supabase).loadChart(tenantIds, start);
+      const res = await reverifiable(() =>
+        fetchFromPlatformRoute<CommandCenterChart>({ kind: 'chart', tenantIds, start }),
+      );
+      if (!res.data) throw new Error('command-center: reverification requise');
+      return res.data;
+    },
+    [superAdmin, supabase, tenantIds, reverifiable],
   );
 
   const fetchAll = useCallback(async () => {
@@ -302,5 +328,6 @@ export function useCommandCenterData(
     isChartLoading,
     isRefreshing,
     refresh,
+    reverificationDialog,
   };
 }

@@ -122,6 +122,7 @@ export default function TenantsPageClient({
     isChartLoading,
     isRefreshing,
     refresh,
+    reverificationDialog,
   } = useCommandCenterData(
     {
       baseTenants,
@@ -526,6 +527,8 @@ export default function TenantsPageClient({
         onOpenDashboard={handleOpenDashboard}
         onOpenMenu={handleOpenMenu}
       />
+
+      {reverificationDialog}
 
       {showWizard && (
         <AddRestaurantWizard
