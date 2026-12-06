@@ -717,6 +717,7 @@
       "retentionAccounting": "Payments, invoices and payment events: never erased before the legal retention period for accounting records ends.",
       "retentionBackups": "Database backups: encrypted, kept {days} days, then deleted. Data deleted from the database disappears from the backups at most {days} days later.",
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
+      "retentionBeta": "Feedback sent through the beta form (first name, business type, device, rating, features tested, idea title, message): kept for the duration of the beta, only to fix the app. Your WhatsApp number, if you gave it, is used only to reply about that feedback and is deleted as soon as the feedback is handled or dismissed. You can ask us to delete your feedback at any time.",
       "section9Title": "9. Atfood mobile app",
       "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, servers in the European Union in Germany) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
@@ -2259,7 +2260,113 @@
         "save": "Save",
         "saving": "Saving...",
         "saved": "Support number saved"
-      }
+      },
+      "betaFeedback": {
+        "title": "Beta feedback",
+        "subtitle": "What testers say",
+        "back": "Platform console",
+        "tabs": {
+          "experiences": "Experiences",
+          "ideas": "Ideas"
+        },
+        "newInTab": "{count} new",
+        "stats": {
+          "average": "Average rating",
+          "noAverage": "No rating yet",
+          "experiences": "Experience reports",
+          "blocked": "With a blocker",
+          "new": "New"
+        },
+        "searchPlaceholder": "Search a name, a screen, a word",
+        "filterNote": "Rating",
+        "filterBlocage": "Blocker",
+        "filterStatus": "Status",
+        "filterImportance": "Importance",
+        "all": "All",
+        "allOption": "{label}: {value}",
+        "noteOption": "{note} out of 5",
+        "noteAria": "Rating {note} out of 5",
+        "blocageNone": "None",
+        "open": "Open",
+        "openFor": "Open {name}'s feedback",
+        "results": "{count} of {total} items",
+        "emptyExperiences": "No experience reports yet. The first ones will arrive when testers finish their trial.",
+        "emptyIdeas": "No ideas yet. Testers can suggest some from the feedback page.",
+        "emptyFiltered": "Nothing matches these filters.",
+        "loadFailed": "Could not load the feedback. Reload the page.",
+        "colActions": "Actions",
+        "colDate": "Date",
+        "colName": "First name",
+        "colNote": "Rating",
+        "colFunctions": "Features tested",
+        "colBlocage": "Blocker",
+        "colScreen": "Screen",
+        "colDevice": "Device",
+        "colStatus": "Status",
+        "colTitle": "Idea",
+        "colImportance": "Importance",
+        "noFunctions": "None",
+        "moreFunctions": "+{count}",
+        "severities": {
+          "bloquant": "Blocking",
+          "genant": "Annoying",
+          "mineur": "Minor"
+        },
+        "importances": {
+          "indispensable": "Essential",
+          "utile": "Useful",
+          "bonus": "A bonus"
+        },
+        "statuses": {
+          "nouveau": "New",
+          "en_cours": "In progress",
+          "traite": "Handled",
+          "ecarte": "Dismissed"
+        },
+        "functions": {
+          "menu_qr": "QR menu",
+          "commandes": "Orders",
+          "caisse": "Register",
+          "cuisine": "Kitchen",
+          "stock": "Stock",
+          "rapports": "Reports",
+          "equipe": "Team",
+          "reglages": "Settings"
+        },
+        "devices": {
+          "iphone": "iPhone",
+          "android": "Android",
+          "ordinateur": "Computer",
+          "tablette": "Tablet"
+        },
+        "businessTypes": {
+          "restaurant": "Restaurant",
+          "hotel": "Hotel",
+          "bar_cafe": "Bar or cafe",
+          "boulangerie": "Bakery",
+          "autre": "Other"
+        },
+        "detailTitle": "Feedback from {name}",
+        "detailExperience": "Experience report",
+        "detailIdea": "Feature idea",
+        "business": "Business",
+        "whatPleased": "What they liked",
+        "whatStuck": "What got stuck",
+        "ideaDescription": "Idea description",
+        "noText": "Nothing written",
+        "noScreen": "Not specified",
+        "contact": "WhatsApp contact",
+        "noContact": "Did not ask to be contacted",
+        "contactNoNumber": "Contact accepted, no number",
+        "contactNumberErased": "Number erased when handled",
+        "status": "Status",
+        "note": "Internal note",
+        "notePlaceholder": "What we decided, what we fixed",
+        "save": "Save",
+        "saving": "Saving",
+        "saved": "Feedback updated."
+      },
+      "betaFeedbackLink": "Beta feedback"
     },
     "tenants": {
       "commandCenter": {
@@ -6587,5 +6694,165 @@
     "codeChange": "Change my code",
     "codeSaved": "Code saved.",
     "codeError": "The code was not saved"
+  },
+  "betaFeedback": {
+    "eyebrow": "Attabl beta",
+    "title": "You tried Attabl.",
+    "titleCta": "Tell us about it.",
+    "subtitle": "Your trial is wrapping up? Tell us what worked, what got stuck, what is missing. We read everything, and it really changes what we build.",
+    "tabs": {
+      "experience": "My experience",
+      "idea": "Suggest a feature"
+    },
+    "progress": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Continue",
+    "noteHint": "Tap the face that looks like you",
+    "noteAria": "{note} out of 5: {word}",
+    "notes": {
+      "1": "Disappointing",
+      "2": "So-so",
+      "3": "Fine",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "functions": {
+      "menu_qr": "QR menu",
+      "commandes": "Orders",
+      "caisse": "Register",
+      "cuisine": "Kitchen",
+      "stock": "Stock",
+      "rapports": "Reports",
+      "equipe": "Team",
+      "reglages": "Settings"
+    },
+    "steps": {
+      "note": {
+        "title": "How did your trial go?",
+        "hint": "One overall rating, no need to think too long."
+      },
+      "fonctions": {
+        "title": "What did you try?",
+        "hint": "Tick everything you opened. You can continue without ticking anything."
+      },
+      "plait": {
+        "title": "What did you like?",
+        "hint": "Optional. Tell us what saved you time or what you enjoyed.",
+        "placeholder": "What you liked, in your own words.",
+        "suggestionsLabel": "To get started, tap a sentence:",
+        "suggestions": {
+          "simple": "It is easy to get started.",
+          "qr": "The QR menu looks great and is clear.",
+          "caisse": "The register is fast.",
+          "rapports": "The reports are easy to read."
+        }
+      },
+      "coince": {
+        "title": "What got stuck?",
+        "hint": "Optional. A button you could not find, a confusing message, something that does not work.",
+        "placeholder": "What you did, what you expected, what happened."
+      },
+      "appareil": {
+        "title": "Which device did you test on?",
+        "hint": "The one you used the most."
+      },
+      "vous": {
+        "title": "And who are you?",
+        "hint": "So we know who to thank, and can reply to you."
+      }
+    },
+    "blocage": {
+      "question": "Were you blocked?",
+      "options": {
+        "non": "No",
+        "mineur": "A little annoying",
+        "genant": "Annoying",
+        "bloquant": "Blocking"
+      },
+      "hints": {
+        "non": "Everything worked",
+        "mineur": "A detail",
+        "genant": "I work around it",
+        "bloquant": "I could not go on"
+      },
+      "screen": "On which screen?",
+      "screenPlaceholder": "E.g. Register, Customer menu"
+    },
+    "devices": {
+      "iphone": "iPhone",
+      "android": "Android",
+      "ordinateur": "Computer",
+      "tablette": "Tablet"
+    },
+    "firstName": "What's your name?",
+    "firstNamePlaceholder": "Your first name",
+    "business": "What do you run?",
+    "businessPlaceholder": "Pick your business",
+    "businessTypes": {
+      "restaurant": "Restaurant",
+      "hotel": "Hotel",
+      "bar_cafe": "Bar or cafe",
+      "boulangerie": "Bakery",
+      "autre": "Other"
+    },
+    "recontact": "You can contact me on WhatsApp",
+    "whatsapp": "Your WhatsApp number (optional)",
+    "whatsappPlaceholder": "+226 70 00 00 00",
+    "whatsappInfo": "We only use this number to reply about this feedback. It is erased once the feedback is handled. <privacy>Privacy</privacy>",
+    "idea": {
+      "title": "An idea for Attabl?",
+      "hint": "What you miss day to day. The more concrete, the better we understand.",
+      "titleLabel": "Your idea in one sentence",
+      "titlePlaceholder": "E.g. Print kitchen tickets in two languages",
+      "descriptionLabel": "Tell us more",
+      "descriptionPlaceholder": "In which situation you need it, and how you manage today.",
+      "importanceLabel": "How much would it help you?",
+      "importances": {
+        "indispensable": "Essential",
+        "utile": "Useful",
+        "bonus": "A bonus"
+      },
+      "importanceHints": {
+        "indispensable": "Without it, I am stuck",
+        "utile": "It would save me time",
+        "bonus": "Nice to have"
+      },
+      "submit": "Send my idea"
+    },
+    "submit": "Send my feedback",
+    "submitting": "Sending",
+    "note": "No account needed. Your feedback goes straight to the team.",
+    "errors": {
+      "rateLimited": "Too many sends at once. Try again in a few minutes.",
+      "invalid": "Some fields are not right. Check and try again.",
+      "failed": "Your feedback didn't go through. Try again in a moment.",
+      "network": "No network. Check your connection and try again."
+    },
+    "thanks": {
+      "title": "Thank you {name}, got it.",
+      "text": "Your opinion matters. It goes straight to the team, who read it in full.",
+      "recapTitle": "What you told us",
+      "recapNote": "Your rating: {note} out of 5 ({word})",
+      "recapFunctions": "Tried: {list}",
+      "recapIdea": "Your idea: {title}",
+      "nextTitle": "What happens now",
+      "next": {
+        "read": {
+          "title": "We read every piece of feedback",
+          "text": "One by one, unfiltered."
+        },
+        "build": {
+          "title": "We fix and we build",
+          "text": "What you tell us decides what we do first."
+        },
+        "tell": {
+          "title": "We keep you posted",
+          "text": "News lands in the beta WhatsApp group."
+        }
+      },
+      "proposeIdea": "Suggest a feature",
+      "tellExperience": "Tell my experience",
+      "another": "Tell us something else"
+    }
   }
 }

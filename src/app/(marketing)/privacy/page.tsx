@@ -82,6 +82,7 @@ export default async function PrivacyPage() {
     t('retentionAccounting'),
     t('retentionBackups', { days: RETENTION.backupDays }),
     t('retentionContact', { months: daysToMonths(RETENTION.contactMailDays) }),
+    t('retentionBeta'),
   ];
 
   return (

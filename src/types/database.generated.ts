@@ -407,6 +407,78 @@ export type Database = {
           },
         ];
       };
+      beta_feedback: {
+        Row: {
+          appareil: string | null;
+          ce_qui_coince: string | null;
+          ce_qui_plait: string | null;
+          created_at: string;
+          description: string | null;
+          ecran: string | null;
+          fonctions_testees: string[];
+          gravite: string | null;
+          id: string;
+          importance: string | null;
+          note_globale: number | null;
+          note_interne: string | null;
+          prenom: string;
+          recontact: boolean;
+          statut: string;
+          titre: string | null;
+          traite_le: string | null;
+          traite_par: string | null;
+          type_commerce: string;
+          type_retour: string;
+          whatsapp: string | null;
+        };
+        Insert: {
+          appareil?: string | null;
+          ce_qui_coince?: string | null;
+          ce_qui_plait?: string | null;
+          created_at?: string;
+          description?: string | null;
+          ecran?: string | null;
+          fonctions_testees?: string[];
+          gravite?: string | null;
+          id?: string;
+          importance?: string | null;
+          note_globale?: number | null;
+          note_interne?: string | null;
+          prenom: string;
+          recontact?: boolean;
+          statut?: string;
+          titre?: string | null;
+          traite_le?: string | null;
+          traite_par?: string | null;
+          type_commerce: string;
+          type_retour: string;
+          whatsapp?: string | null;
+        };
+        Update: {
+          appareil?: string | null;
+          ce_qui_coince?: string | null;
+          ce_qui_plait?: string | null;
+          created_at?: string;
+          description?: string | null;
+          ecran?: string | null;
+          fonctions_testees?: string[];
+          gravite?: string | null;
+          id?: string;
+          importance?: string | null;
+          note_globale?: number | null;
+          note_interne?: string | null;
+          prenom?: string;
+          recontact?: boolean;
+          statut?: string;
+          titre?: string | null;
+          traite_le?: string | null;
+          traite_par?: string | null;
+          type_commerce?: string;
+          type_retour?: string;
+          whatsapp?: string | null;
+        };
+        Relationships: [];
+      };
       categories: {
         Row: {
           created_at: string;

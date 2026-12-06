@@ -135,8 +135,14 @@ export function PlatformConsole({
           <h1 className="text-lg font-semibold sm:text-xl">{t('title')}</h1>
           <p className="text-sm text-app-text-secondary">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {appVersion && <UpdateAvailableBanner currentVersion={appVersion} collapsed />}
+          <Link
+            href="/admin/platform/retours-beta"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-app-border px-4 text-sm text-app-text-secondary transition-colors hover:bg-app-hover"
+          >
+            {t('betaFeedbackLink')}
+          </Link>
           <Link
             href="/admin/tenants"
             className="inline-flex min-h-[44px] items-center rounded-lg border border-app-border px-4 text-sm text-app-text-secondary transition-colors hover:bg-app-hover"
