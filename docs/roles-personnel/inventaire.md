@@ -180,7 +180,7 @@ Fichiers qui creent des membres avec des roles et testent des droits (roles util
 - **`garde_delegation.test.sql`** (chef, manager, waiter) : honorer et refuser les surcharges `custom_permissions` et `role_permissions` pour `inventory.edit`, `menu.edit`, `orders.pay` et `settings.edit`.
 - **`garde_argent.test.sql`** (cashier, chef, manager, waiter) : matrice `orders.manage`, `orders.pay`, `menu.edit`, `inventory.edit` et `settings.edit`.
 - **`argent_orders_pay.test.sql`** : orders.pay et orders.manage.
-- `argent_write_roles`, `catalogue_write_roles`, `lot3_write_roles`, `lot4_write_roles` et `verification-ecritures-roles-sans-pgtap.sql` : manager peut ecrire, waiter ne peut pas.
+- `argent_write_roles`, `catalogue_write_roles`, `lot3_write_roles` et `lot4_write_roles` : manager peut ecrire, waiter ne peut pas.
 - `admin_users_write_privileges` (owner, manager, waiter : grants de colonnes).
 - `record_refund_tenant_guard` (manager, owner, waiter).
 - `flutterwave_payments` (cree un membre **`'admin'`** a la ligne 390 : lecture owner/admin).

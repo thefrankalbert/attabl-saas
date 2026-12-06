@@ -32,9 +32,8 @@
 #
 # AVANT DE L'UTILISER SUR LA PRODUCTION: repeter sur une copie. Restaurer la
 # sauvegarde du schema dans un Postgres jetable, jouer la migration, jouer sa
-# preuve, et verifier qu'elle est ROUGE avant et VERTE apres. La procedure
-# complete est en tete de
-# supabase/tests/rls/verification-ecritures-roles-sans-pgtap.sql.
+# preuve, et verifier qu'elle est ROUGE avant et VERTE apres (les preuves sont
+# les tests pgTAP de supabase/tests).
 #
 # Usage:
 #   bash scripts/appliquer-migrations-ciblees.sh --confirmer <fichier.sql> [...]
