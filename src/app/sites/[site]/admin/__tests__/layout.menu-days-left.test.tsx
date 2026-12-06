@@ -71,7 +71,10 @@ vi.mock('@/lib/app-version', () => ({ APP_VERSION: 'test' }));
 // seul le branchement du layout compte.
 vi.mock('@/lib/auth/mfa-guard', () => ({ enforceMfa: state.enforceMfa }));
 
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock('@/lib/cache', () => ({ getTenant: async () => state.tenant }));
 vi.mock('@/lib/auth/redirect-to-main', () => ({
   redirectToLogin: () => {

@@ -35,6 +35,13 @@ import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/l
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { cookies } from 'next/headers';
+import {
+  SIDEBAR_COOKIE,
+  THEME_COOKIE,
+  parseDarkTheme,
+  parseSidebarCollapsed,
+} from '@/lib/admin-shell-prefs';
 
 export const dynamic = 'force-dynamic';
 
@@ -218,6 +225,12 @@ export default async function AdminLayout({
       })
     : NO_LEVELS;
 
+  // Preferences d'affichage memorisees: le shell est dessine directement dans le
+  // bon etat (barre repliee, theme), sans saut apres l'affichage.
+  const cookieStore = await cookies();
+  const initialSidebarCollapsed = parseSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value);
+  const initialDark = parseDarkTheme(cookieStore.get(THEME_COOKIE)?.value);
+
   return (
     <NextIntlClientProvider>
       <div>
@@ -267,6 +280,8 @@ export default async function AdminLayout({
                   }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
+                  initialSidebarCollapsed={initialSidebarCollapsed}
+                  initialDark={initialDark}
                 >
                   <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
                   <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />

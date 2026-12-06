@@ -16,9 +16,14 @@ import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sideb
 import { isAdminHome, isImmersivePage } from '@/lib/constants';
 import type { PermissionLevels } from '@/lib/permissions';
 import type { TenantSwitchOption } from '@/types/tenant-switch.types';
-
-const SIDEBAR_STORAGE_KEY = 'attabl-sidebar-collapsed';
-const THEME_STORAGE_KEY = 'attabl-admin-theme';
+import { MEDIA_QUERIES } from '@/lib/layout/breakpoints';
+import {
+  LEGACY_SIDEBAR_STORAGE_KEY,
+  LEGACY_THEME_STORAGE_KEY,
+  SIDEBAR_COOKIE,
+  THEME_COOKIE,
+  writeShellPref,
+} from '@/lib/admin-shell-prefs';
 
 // --- Inner Layout ---------------------------------------
 
@@ -47,6 +52,10 @@ interface AdminLayoutInnerProps {
   navPermissions?: PermissionLevels;
   /** Server-baked deploy sha (APP_VERSION), forwarded to ShellSidebar. */
   appVersion?: string;
+  /** Barre repliee lue par le serveur dans le cookie (undefined: aucun choix memorise). */
+  initialSidebarCollapsed?: boolean;
+  /** Theme sombre lu par le serveur dans le cookie (undefined: aucun choix memorise). */
+  initialDark?: boolean;
 }
 
 function AdminLayoutInner({
@@ -62,8 +71,10 @@ function AdminLayoutInner({
   statusBar,
   navPermissions,
   appVersion,
+  initialSidebarCollapsed,
+  initialDark,
 }: AdminLayoutInnerProps) {
-  const { isMobile, isTablet } = useDeviceContext();
+  const { isMobile } = useDeviceContext();
   const commonT = useTranslations('common');
   const pathname = usePathname();
   const isHome = isAdminHome(pathname, basePath);
@@ -72,39 +83,36 @@ function AdminLayoutInner({
   // tablette) fait la navigation, les deux ne doivent jamais s'afficher ensemble.
   const showBottomNav = isMobile && !isHome && !immersive;
 
-  // Sidebar collapsed state - persisted to localStorage, respected across navigations
-  // Use false as SSR default to avoid hydration mismatch, then sync from localStorage after mount
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Barre repliee: le serveur la dessine deja dans l'etat memorise (cookie), donc
+  // rien ne bouge a l'affichage. Sans choix memorise (premiere visite sur cet
+  // appareil), on decide une fois apres le montage: ancien choix localStorage s'il
+  // existe, sinon repliee sous 1024 px, et on le memorise pour les visites suivantes.
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed ?? false);
   useEffect(() => {
-    let initial = false;
+    if (initialSidebarCollapsed !== undefined) return;
+    let initial = window.innerWidth < 1024;
     try {
-      const stored = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-      if (stored !== null) {
-        initial = stored === 'true';
-      } else {
-        initial = window.innerWidth < 1024;
-      }
+      const stored = localStorage.getItem(LEGACY_SIDEBAR_STORAGE_KEY);
+      if (stored !== null) initial = stored === 'true';
     } catch {
-      // localStorage unavailable
+      // localStorage indisponible: decision par la largeur
     }
+    writeShellPref(SIDEBAR_COOKIE, String(initial));
     queueMicrotask(() => setSidebarCollapsed(initial));
-  }, []);
+  }, [initialSidebarCollapsed]);
 
-  // Auto-collapse on tablet portrait, but only on initial mount / device change
-  // NEVER auto-expand - user's explicit choice is always respected
+  // Passage en largeur tablette (rotation, fenetre redimensionnee): on replie.
+  // Jamais de depliage automatique: le choix explicite de l'utilisateur prime.
   useEffect(() => {
-    if (!isTablet || sidebarCollapsed) return;
-    queueMicrotask(() => {
+    const mql = window.matchMedia(MEDIA_QUERIES.tablet);
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) return;
       setSidebarCollapsed(true);
-      try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, 'true');
-      } catch {
-        // localStorage unavailable
-      }
-    });
-    // Only run when device type changes (tablet vs desktop), not on every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: auto-collapse must fire only on device-type change; adding sidebarCollapsed would re-collapse and fight the user's explicit expand action (2026-06-18)
-  }, [isTablet]);
+      writeShellPref(SIDEBAR_COOKIE, 'true');
+    };
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   // Appele par le SidebarProvider (bouton, raccourci Cmd/Ctrl B). Sur les pages
   // immersives (caisse, cuisine) il n'y a pas de barre: on ignore et on ne
@@ -114,9 +122,7 @@ function AdminLayoutInner({
       if (immersive) return;
       const next = !open;
       setSidebarCollapsed(next);
-      try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-      } catch {}
+      writeShellPref(SIDEBAR_COOKIE, String(next));
     },
     [immersive],
   );
@@ -124,28 +130,32 @@ function AdminLayoutInner({
   // Admin-local light/dark theme. Independent of the convive (which stays
   // forced-light). The `dark` class is toggled on the .admin-shell root only,
   // so the oklch neutral tokens scoped under .admin-shell.dark take effect.
-  // SSR default = light; synced from localStorage / system after mount.
-  const [isDark, setIsDark] = useState(false);
+  // Le serveur lit le choix memorise (cookie): pas d'eclair clair avant le sombre.
+  // Sans choix memorise: ancien choix localStorage, sinon preference du systeme.
+  const [isDark, setIsDark] = useState(initialDark ?? false);
   useEffect(() => {
+    if (initialDark !== undefined) return;
     let initial = false;
     try {
-      const stored = localStorage.getItem(THEME_STORAGE_KEY);
-      initial =
-        stored !== null
-          ? stored === 'dark'
-          : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const stored = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+      if (stored === 'dark' || stored === 'light') {
+        // Ancien choix explicite: memorise pour que le serveur le dessine ensuite.
+        initial = stored === 'dark';
+        writeShellPref(THEME_COOKIE, stored);
+      } else {
+        // Aucun choix: on suit le systeme, sans le memoriser.
+        initial = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
     } catch {
-      // localStorage / matchMedia unavailable
+      // localStorage / matchMedia indisponibles: clair
     }
     queueMicrotask(() => setIsDark(initial));
-  }, []);
+  }, [initialDark]);
 
   const handleToggleTheme = useCallback(() => {
     setIsDark((prev) => {
       const next = !prev;
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
-      } catch {}
+      writeShellPref(THEME_COOKIE, next ? 'dark' : 'light');
       return next;
     });
   }, []);
@@ -328,6 +338,8 @@ interface AdminLayoutClientProps {
   navPermissions?: PermissionLevels;
   /** Server-baked deploy sha (APP_VERSION), forwarded to ShellSidebar. */
   appVersion?: string;
+  initialSidebarCollapsed?: boolean;
+  initialDark?: boolean;
 }
 
 export function AdminLayoutClient({
@@ -343,6 +355,8 @@ export function AdminLayoutClient({
   statusBar,
   navPermissions,
   appVersion,
+  initialSidebarCollapsed,
+  initialDark,
 }: AdminLayoutClientProps) {
   return (
     <DeviceProvider>
@@ -359,6 +373,8 @@ export function AdminLayoutClient({
           statusBar={statusBar}
           navPermissions={navPermissions}
           appVersion={appVersion}
+          initialSidebarCollapsed={initialSidebarCollapsed}
+          initialDark={initialDark}
         >
           {children}
         </AdminLayoutInner>
