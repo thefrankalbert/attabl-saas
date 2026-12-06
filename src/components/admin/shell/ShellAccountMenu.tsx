@@ -221,10 +221,12 @@ export function ShellAccountMenu({
                 <HugeiconsIcon icon={UserCircleIcon} size={16} strokeWidth={1.5} />
                 {t('accountMenu')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onOpenSettings('etablissement')}>
-                <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
-                {t('navSettingsShort')}
-              </DropdownMenuItem>
+              {canOpen('/settings') && (
+                <DropdownMenuItem onClick={() => onOpenSettings('etablissement')}>
+                  <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
+                  {t('navSettingsShort')}
+                </DropdownMenuItem>
+              )}
             </>
           ) : (
             canOpen('/settings') && (

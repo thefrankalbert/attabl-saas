@@ -281,7 +281,7 @@ export function ShellSidebar({
                 }
 
                 if (entry.kind === 'settings') {
-                  if (!onOpenSettings && !canOpen('/settings')) return null;
+                  if (!canOpen('/settings')) return null;
                   return (
                     <SettingsEntry
                       key="settings"

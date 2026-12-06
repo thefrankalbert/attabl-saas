@@ -8,6 +8,7 @@ import fr from '@/messages/fr-FR.json';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels } from '@/lib/permissions';
+import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
 import type { Poste } from '@/types/permission.types';
 import { ShellSidebar } from '../ShellSidebar';
 
@@ -142,6 +143,36 @@ describe('ShellSidebar: sections et permissions', () => {
     expect(screen.getByRole('button', { name: 'Stock et compositions' })).toBeInTheDocument();
     expect(link('Cuisine')).toBeNull();
   });
+});
+
+describe('ShellSidebar: Reglages suit la garde de la page /settings', () => {
+  const reglages = () => screen.queryByRole('button', { name: 'Réglages' });
+
+  it.each(['owner', 'manager'] as const)('%s voit Reglages', (poste) => {
+    renderSidebar({ poste });
+    expect(reglages()).toBeInTheDocument();
+  });
+
+  it.each(['cashier', 'waiter', 'cook'] as const)('%s ne voit pas Reglages', (poste) => {
+    renderSidebar({ poste });
+    expect(reglages()).toBeNull();
+  });
+
+  it.each(['owner', 'manager', 'cashier', 'waiter', 'cook'] as const)(
+    '%s: aucun lien visible ne mene a une page refusee',
+    (poste) => {
+      renderSidebar({ poste });
+      const levels = getEffectiveLevels({ postes: [poste] });
+      const hrefs = screen
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href') ?? '')
+        .filter((h) => h.startsWith('/sites/demo/admin'));
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        expect(canOpenAdminSubPath(href.replace('/sites/demo/admin', ''), levels)).toBe(true);
+      }
+    },
+  );
 });
 
 describe('ShellSidebar: troncature voulue seulement en mode icone', () => {
