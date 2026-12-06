@@ -166,6 +166,14 @@
   will-change: transform;
 }
 
+/* Le mot qui defile a sa propre ligne : aucun trou quand il est court */
+.home-ligne-mot,
+.home-ligne-mot > .home-mot,
+.home-ligne-mot .home-roulette {
+  display: grid;
+  justify-items: center;
+}
+
 /* Mot qui defile : tous les mots sont empiles dans la meme cellule (largeur du plus long) */
 .home-roulette {
   display: inline-grid;

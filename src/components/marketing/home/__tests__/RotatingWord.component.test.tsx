@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
-import { RotatingWord } from '../RotatingWord';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { RotatingWord, RotationProvider, RotationToggle } from '../RotatingWord';
 
 const WORDS = ['restaurant', 'bistro', 'hotel'];
 
@@ -36,15 +36,23 @@ describe('RotatingWord', () => {
     expect(etats()).toEqual(['now', 'wait', 'out']);
   });
 
-  it('s arrete apres un tour sur le premier mot', () => {
+  it('continue en boucle et s arrete avec le bouton pause', () => {
     vi.useFakeTimers();
     stubReducedMotion(false);
-    render(<RotatingWord words={WORDS} />);
-    act(() => vi.advanceTimersByTime(2400 * 3));
-    expect(etats()).toEqual(['now', 'wait', 'out']);
-    act(() => vi.advanceTimersByTime(2400 * 2));
-    expect(etats()).toEqual(['now', 'wait', 'out']);
-    expect(document.querySelector('[data-etat="now"]')?.textContent).toBe('restaurant');
+    const { getByRole } = render(
+      <RotationProvider>
+        <RotatingWord words={WORDS} />
+        <RotationToggle pause="Pause" play="Lecture" />
+      </RotationProvider>,
+    );
+    act(() => vi.advanceTimersByTime(2400 * 7));
+    expect(etats()).toEqual(['out', 'now', 'wait']);
+    fireEvent.click(getByRole('button', { name: 'Pause' }));
+    act(() => vi.advanceTimersByTime(2400 * 5));
+    expect(etats()).toEqual(['out', 'now', 'wait']);
+    fireEvent.click(getByRole('button', { name: 'Lecture' }));
+    act(() => vi.advanceTimersByTime(2400));
+    expect(etats()).toEqual(['wait', 'out', 'now']);
   });
 
   it('reste sur le premier mot si le mouvement est reduit', () => {

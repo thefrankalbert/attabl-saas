@@ -73,7 +73,7 @@ export function CtaTrail({ children }: { children: ReactNode }) {
     <section
       ref={zoneRef}
       data-zone-trainee
-      className="relative isolate overflow-hidden bg-gris text-encre dark:text-white"
+      className="relative isolate overflow-hidden bg-nuit text-white"
       aria-labelledby="fin-titre"
     >
       {children}

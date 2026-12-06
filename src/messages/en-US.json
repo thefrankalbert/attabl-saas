@@ -1093,13 +1093,15 @@
       },
       "finalCta": {
         "title": "Your {type} deserves better than a notebook and a calculator.",
+        "pause": "Pause the animated text",
+        "play": "Resume the animated text",
         "types": {
           "restaurant": "restaurant",
           "bistro": "bistro",
           "hotel": "hotel",
           "bar": "bar",
           "cafe": "café",
-          "fastfood": "fast food"
+          "fastfood": "fast-food spot"
         },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
