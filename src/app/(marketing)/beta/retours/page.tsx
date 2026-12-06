@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
 import { BetaFeedbackTabs } from '@/components/marketing/beta/BetaFeedbackTabs';
+import { PAGE_CONTAINER, PageIntro } from '@/components/marketing/page/MarketingPage';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Retours de la beta',
@@ -7,11 +10,24 @@ export const metadata: Metadata = {
 };
 
 export default function BetaFeedbackPage() {
+  const t = useTranslations('betaFeedback');
+
   return (
-    <section className="bg-white dark:bg-zinc-950">
-      <div className="mx-auto max-w-2xl px-5 pb-20 pt-12 sm:px-7 sm:pb-[110px] sm:pt-[72px]">
-        <BetaFeedbackTabs />
-      </div>
-    </section>
+    <>
+      <PageIntro
+        eyebrow={t('eyebrow')}
+        title={
+          <>
+            {t('title')} <span className="whitespace-nowrap">{t('titleCta')}</span>
+          </>
+        }
+        lead={t('subtitle')}
+      />
+      <section className={cn(PAGE_CONTAINER, 'py-12 lg:py-20')}>
+        <div className="max-w-2xl">
+          <BetaFeedbackTabs />
+        </div>
+      </section>
+    </>
   );
 }
