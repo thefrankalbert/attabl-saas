@@ -28,8 +28,9 @@ import localFont from 'next/font/local';
 
 /*
  * PRECHARGEMENT (audit C-028, 2026-11-12): `preload: false` sur toutes les
- * familles, sauf la police des titres (voir dmSerifDisplay). Declarees dans
- * le layout racine, elles etaient sinon prechargees sur chaque page: 19 fichiers, 480 Ko, sur une page d'inscription a trois
+ * familles du layout racine (seule exception: `fonts-titres.ts`, limitee a la
+ * vitrine et a la connexion). Elles etaient sinon prechargees sur
+ * chaque page: 19 fichiers, 480 Ko, sur une page d'inscription a trois
  * champs, avant meme d'afficher son titre (mesure: 4,1 s en reseau mobile).
  * Sans prechargement, le navigateur ne telecharge une police que si la page
  * l'affiche reellement, et `display: 'swap'` montre le texte tout de suite en
@@ -64,16 +65,8 @@ export const dmSerifDisplay = localFont({
   src: './fonts/dm-serif-display-400.woff2',
   variable: '--font-dm-serif-display',
   weight: '400',
-  // Police des titres (`font-titre`) de la vitrine et des pages de connexion,
-  // seule exception au `preload: false` ci-dessus (18 Ko). En `swap`, elle
-  // arrivait apres le premier affichage: a 375 px, le titre de l'inscription
-  // passait de 3 lignes (police de secours, 97 px) a 2 (65 px) et toute la
-  // page remontait de 32 px (CLS 0,124 mesure le 2026-12-06, parcours 10).
-  // Prechargee + `optional` (recommandation web.dev pour un CLS nul): utilisee
-  // si elle est la au premier affichage, sinon la police de secours reste pour
-  // cette page et la vraie police, alors en cache, sert des la suivante.
-  display: 'optional',
-  preload: true,
+  display: 'swap',
+  preload: false,
   // Police a empattements : la police de secours doit l'etre aussi, sinon le
   // texte saute d'une forme a l'autre au moment ou la vraie police arrive.
   adjustFontFallback: 'Times New Roman',

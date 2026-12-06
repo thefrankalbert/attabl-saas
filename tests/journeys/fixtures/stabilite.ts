@@ -164,12 +164,10 @@ export async function ciblesPetites(page: Page): Promise<string[]> {
       for (const pseudo of ['::before', '::after']) {
         const ps = getComputedStyle(el, pseudo);
         if (ps.content === 'none' || ps.position !== 'absolute') continue;
-        // Taille ecrite (w-11 h-11) ou deduite des decalages (-inset-y-[4px]).
-        const px = (v: string): number => parseFloat(v) || 0;
-        const pw = px(ps.width) || r.width - px(ps.left) - px(ps.right);
-        const ph = px(ps.height) || r.height - px(ps.top) - px(ps.bottom);
-        w = Math.max(w, pw);
-        h = Math.max(h, ph);
+        // Le navigateur rend la taille reelle du pseudo-element, decalages
+        // (-inset-y-[5px]) et bordure de l'element compris.
+        w = Math.max(w, parseFloat(ps.width) || 0);
+        h = Math.max(h, parseFloat(ps.height) || 0);
       }
       if (Math.min(w, h) >= (lienTexte ? 23.5 : 43.5)) continue;
       const nom = (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName)
