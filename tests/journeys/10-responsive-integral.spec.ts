@@ -317,14 +317,16 @@ test.describe('10 - Responsive integral et stabilite', () => {
         <div style="height:${defauts ? 2000 : 10}px"></div>
         <div style="height:300px;width:300px;overflow-y:auto"><div style="height:${defauts ? 900 : 100}px"></div></div>
         <button style="width:${defauts ? 20 : 44}px;height:${defauts ? 20 : 44}px">ok</button>
+        <style>.zone{position:relative;height:36px;border:0}.zone::before{content:'';position:absolute;inset:-4px 0}</style>
+        <button class="zone">zone elargie par decalage: 36 + 2 x 4 = 44 px</button>
         <form><label><input type="radio" name="r" onchange="document.getElementById('x').style.height='${defauts ? 200 : 0}px'"> A</label>
         <div id="x"></div></form><footer>fin</footer>
         </body></html>`;
       // Saut au chargement: un bloc insere en haut apres l'affichage.
-      const sautCharge = `<script>setTimeout(()=>{const d=document.createElement('div');d.style.height='400px';document.body.prepend(d);},300)</script>`;
+      const sautCharge = `<script>addEventListener('load',()=>setTimeout(()=>{const d=document.createElement('div');d.style.height='400px';document.body.prepend(d);},700))</script>`;
 
       await page.goto(`data:text/html,${encodeURIComponent(pageTest(true) + sautCharge)}`);
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1800);
       expect((await mesurerCasse(page)).debordementX).toBeGreaterThan(0);
       expect(await doublesDefilements(page)).not.toEqual([]);
       expect(await ciblesPetites(page)).not.toEqual([]);
