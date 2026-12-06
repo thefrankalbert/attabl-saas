@@ -203,12 +203,19 @@ c=$(lancer . l3b); code_est "pooler en mode session (5432) de la prod -> accepte
 monde "postgresql://postgres.${REF}:${MDP}@localhost:5432/postgres"
 c=$(lancer . l3b); refuse "localhost avec la reference dans l'utilisateur" "ne vise la production" "$c"
 
-monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?hostaddr=1.2.3.4"
-c=$(lancer . l3b); code_est "hostaddr transmis a libpq -> applique" 0 "$c"
-grep -q "PGHOSTADDR=1.2.3.4" "$FAUX/env.log"; verdict "PGHOSTADDR positionne depuis l'URL" $?
-
-monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?hostaddr=1.2.3.4;rm"
-c=$(lancer . l3b); refuse "hostaddr qui n'est pas une adresse IP" "adresse de base illisible" "$c"
+for q in "hostaddr=127.0.0.1" "hostaddr=10.0.0.5&sslmode=disable" "hostaddr=1.2.3.4;rm"; do
+  monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?$q"
+  c=$(lancer . l3b); refuse "URL avec $q" "adresse de base illisible" "$c"
+done
+monde; c=$( cd "$FAUX/repo" && PGHOSTADDR=127.0.0.1 HOME="$t/home" PATH="$t/bin:$PATH" bash "$SCRIPT" l3b > "$FAUX/sortie" 2>&1; echo $? )
+refuse "PGHOSTADDR dans l'environnement" "PGHOSTADDR est defini" "$c"
+for m in disable allow prefer; do
+  monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?sslmode=$m"
+  c=$(lancer . l3b); refuse "sslmode=$m" "sslmode inferieur a require" "$c"
+done
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?sslmode=verify-full"
+c=$(lancer . l3b); code_est "sslmode=verify-full (temoin positif) -> applique" 0 "$c"
+monde; c=$(lancer . l3b); code_est "sans sslmode : require par defaut (temoin positif)" 0 "$c"
 
 # --- Pooler -----------------------------------------------------------------
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:6543/postgres"

@@ -81,6 +81,7 @@ for a in "$@"; do
 done
 [ -n "$ETAPE" ] || { echo "usage: bash scripts/roles-jour-j.sh [--forcer-date] l3b|mig5"; exit 2; }
 
+refuse_ssl() { refus "sslmode inferieur a require dans .env.local (disable, allow, prefer refuses) : chiffrement obligatoire"; }
 refus() { echo "jour-j: REFUS $*"; exit 1; }
 echec() { echo "jour-j: ECHEC $*"; exit 1; }
 
@@ -147,8 +148,9 @@ case "$PUB" in
   *) refus "NEXT_PUBLIC_SUPABASE_URL de .env.local ne designe pas la production ($REF_PROD)" ;;
 esac
 
-PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""; PGHA=""
-pg() { PGHOSTADDR="$PGHA" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" psql -X "$@"; }
+PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""; ILLISIBLE=0; SSL_FAIBLE=0
+[ -z "${PGHOSTADDR:-}" ] || refus "PGHOSTADDR est defini dans l'environnement : il redirige la connexion, le retirer (unset PGHOSTADDR)"
+pg() { PGHOSTADDR="" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" psql -X "$@"; }
 analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
   local u="$1" reste infos hote_port base requete
   reste="${u#*://}"
@@ -161,16 +163,18 @@ analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
   hote_port="${hote_port%%/*}"
   PGH="${hote_port%%:*}"; PGP="${hote_port#*:}"; [ "$PGP" = "$hote_port" ] && PGP=5432
   PGD="$base"
-  PGHA=""; case "$requete" in *hostaddr=*) PGHA="$(printf '%s' "$requete" | sed -n 's/.*hostaddr=\([^&]*\).*/\1/p')" ;; esac
-  case "$PGHA" in *[!0-9A-Fa-f:.]*) return 1 ;; esac   # hostaddr (parade DNS) : une adresse IP, rien d'autre
+  # hostaddr= (et PGHOSTADDR) redirige la connexion en contournant le nom d'hote :
+  # refuse net, sinon la garde "production seulement" ne prouve plus rien.
+  case "$requete" in *hostaddr=*) ILLISIBLE=1; return 1 ;; esac
   PGS="require"; case "$requete" in *sslmode=*) PGS="$(printf '%s' "$requete" | sed -n 's/.*sslmode=\([a-z-]*\).*/\1/p')" ;; esac
+  case "$PGS" in require|verify-ca|verify-full) ;; *) SSL_FAIBLE=1; return 1 ;; esac
   [ -n "$PGH" ] && [ -n "$PGU" ]
 }
 
-CONNECTE=0; ILLISIBLE=0; POOLER_REFUSE=0; HORS_PROD=0; ERRCO="$(mktemp)"
+CONNECTE=0; POOLER_REFUSE=0; HORS_PROD=0; ERRCO="$(mktemp)"
 for c in "$(extract_env DATABASE_URL)" "$(extract_env DATABASE_URL_POOLED)"; do
   [ -z "$c" ] && continue
-  analyser "$c" || { ILLISIBLE=1; continue; }
+  analyser "$c" || continue
   # Production seulement : la reference doit figurer dans l'hote ou l'utilisateur.
   case "$PGH $PGU" in *"$REF_PROD"*) ;; *) HORS_PROD=1; continue ;; esac
   case "$PGH" in 127.0.0.1|localhost|::1) HORS_PROD=1; continue ;; esac
@@ -180,6 +184,7 @@ for c in "$(extract_env DATABASE_URL)" "$(extract_env DATABASE_URL_POOLED)"; do
 done
 if [ "$CONNECTE" = 0 ]; then
   [ "$POOLER_REFUSE" = 1 ] && { rm -f "$ERRCO"; refus "connexion par pooler en mode transaction (6543) ou pooler hors port 5432 : mettre l'adresse directe ou le pooler en mode session (5432) dans DATABASE_URL"; }
+  [ "$SSL_FAIBLE" = 1 ] && { rm -f "$ERRCO"; refuse_ssl; }
   [ "$ILLISIBLE" = 1 ] && { rm -f "$ERRCO"; refus "adresse de base illisible dans .env.local (forme inattendue ou hostaddr qui n'est pas une adresse IP)"; }
   [ "$HORS_PROD" = 1 ] && { rm -f "$ERRCO"; refus "aucune adresse de .env.local ne vise la production ($REF_PROD) : base locale, staging ou autre projet refuses"; }
   echo "jour-j: ECHEC connexion a la base impossible. Message du serveur :"; tail -2 "$ERRCO" | sed 's/^/  /'; rm -f "$ERRCO"; exit 1
@@ -246,7 +251,7 @@ B="$HOME/attabl-backup-$STAMP-schema.sql"
 BD="$HOME/attabl-backup-$STAMP-donnees-roles.sql"
 dump() { # $1 = fichier ; reste = options
   local out="$1"; shift
-  ( umask 077; PGHOSTADDR="$PGHA" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
+  ( umask 077; PGHOSTADDR="" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
     || { echo "jour-j: ECHEC SAUVEGARDE (pg_dump). Message :"; tail -3 "$out.err" | sed 's/^/  /'; exit 1; }
   chmod 600 "$out"; rm -f "$out.err"
 }
