@@ -7,6 +7,14 @@ const h = vi.hoisted(() => {
     cles: [] as string[],
     user: null as null | { id: string; factors: unknown[] },
     verifyError: null as null | { code: string },
+    /** Verdict du budget TOTP serre, par (compte, session du jeton). */
+    session: { success: true, reset: 0 },
+    /** Verdict du budget TOTP large, par compte. */
+    compte: { success: true, reset: 0 },
+    cleSession: [] as string[],
+    cleCompte: [] as string[],
+    sessionId: 'sess-A' as string | undefined,
+    plateforme: false,
   };
   const challengeAndVerify = vi.fn(async () => ({ data: {}, error: etat.verifyError }));
   const unenroll = vi.fn(async () => ({ data: {}, error: null }));
@@ -15,7 +23,8 @@ const h = vi.hoisted(() => {
     error: null,
   }));
   const logger = { error: vi.fn(), warn: vi.fn(), info: vi.fn() };
-  return { etat, challengeAndVerify, unenroll, enroll, logger };
+  const resetSession = vi.fn<(cle: string) => Promise<void>>(async () => undefined);
+  return { etat, challengeAndVerify, unenroll, enroll, logger, resetSession };
 });
 
 vi.mock('next/headers', () => ({
@@ -35,6 +44,22 @@ vi.mock('@/lib/rate-limit', () => ({
       return h.etat.paire;
     }),
   },
+  mfaSessionLimiter: {
+    check: vi.fn(async (k: string) => {
+      h.etat.cleSession.push(k);
+      return h.etat.session;
+    }),
+    resetUsedTokens: (k: string) => h.resetSession(k),
+  },
+  mfaCompteLimiter: {
+    check: vi.fn(async (k: string) => {
+      h.etat.cleCompte.push(k);
+      return h.etat.compte;
+    }),
+  },
+}));
+vi.mock('@/lib/auth/require-super-admin', () => ({
+  isSuperAdmin: vi.fn(async () => h.etat.plateforme),
 }));
 vi.mock('@/lib/logger', () => ({ logger: h.logger }));
 vi.mock('@/lib/supabase/server', () => ({
@@ -43,6 +68,10 @@ vi.mock('@/lib/supabase/server', () => ({
       getUser: async () => ({
         data: { user: h.etat.user },
         error: h.etat.user ? null : { message: 'no session' },
+      }),
+      getClaims: async () => ({
+        data: { claims: { session_id: h.etat.sessionId } },
+        error: null,
       }),
       mfa: { challengeAndVerify: h.challengeAndVerify, unenroll: h.unenroll, enroll: h.enroll },
     },
@@ -66,6 +95,12 @@ describe('actions de double authentification', () => {
     h.etat.cles = [];
     h.etat.user = { id: 'user-1', factors: [VERIFIED] };
     h.etat.verifyError = null;
+    h.etat.session = { success: true, reset: 0 };
+    h.etat.compte = { success: true, reset: 0 };
+    h.etat.cleSession = [];
+    h.etat.cleCompte = [];
+    h.etat.sessionId = 'sess-A';
+    h.etat.plateforme = false;
   });
 
   it('code valide: succes', async () => {
@@ -161,5 +196,85 @@ describe('actions de double authentification', () => {
     expect(await actionGetMfaStatus()).toEqual({ success: true, enabled: true });
     h.etat.user = null;
     expect(await actionGetMfaStatus()).toEqual({ success: false, error: 'unauthenticated' });
+  });
+
+  describe("budget TOTP (test d'intrusion M5)", () => {
+    it('cle serree = (compte, session du jeton), cle large = compte, consommees avant le code', async () => {
+      await actionVerifyMfaCode({ code: '123456' });
+      expect(h.etat.cleSession).toEqual(['user-1:sess-A']);
+      expect(h.etat.cleCompte).toEqual(['user-1']);
+    });
+
+    it('budget de session epuise: rateLimited, code JAMAIS verifie, budget large intact', async () => {
+      h.etat.session = { success: false, reset: 0 };
+      expect(await actionVerifyMfaCode({ code: '123456' })).toEqual({
+        success: false,
+        error: 'rateLimited',
+      });
+      expect(h.challengeAndVerify).not.toHaveBeenCalled();
+      expect(h.etat.cleCompte).toEqual([]);
+    });
+
+    it('budget large epuise: rateLimited, code JAMAIS verifie', async () => {
+      h.etat.compte = { success: false, reset: 0 };
+      expect(await actionVerifyMfaCode({ code: '123456' })).toEqual({
+        success: false,
+        error: 'rateLimited',
+      });
+      expect(h.challengeAndVerify).not.toHaveBeenCalled();
+    });
+
+    it('code juste: le budget serre de la session est remis a zero', async () => {
+      expect(await actionVerifyMfaCode({ code: '123456' })).toEqual({ success: true });
+      expect(h.resetSession).toHaveBeenCalledWith('user-1:sess-A');
+    });
+
+    it('mauvais code: pas de remise a zero', async () => {
+      h.etat.verifyError = { code: 'mfa_verification_failed' };
+      await actionVerifyMfaCode({ code: '000000' });
+      expect(h.resetSession).not.toHaveBeenCalled();
+    });
+
+    it('une autre session a son propre budget serre', async () => {
+      h.etat.sessionId = 'sess-B';
+      await actionVerifyMfaCode({ code: '123456' });
+      expect(h.etat.cleSession).toEqual(['user-1:sess-B']);
+    });
+
+    it('desactivation: memes budgets, consommes avant le code', async () => {
+      h.etat.session = { success: false, reset: 0 };
+      expect(await actionDisableMfa({ code: '123456' })).toEqual({
+        success: false,
+        error: 'rateLimited',
+      });
+      expect(h.challengeAndVerify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('N1: un compte plateforme ne retire pas son facteur', () => {
+    it('compte plateforme vivant, code valide: platformAccount, facteur GARDE', async () => {
+      h.etat.plateforme = true;
+      expect(await actionDisableMfa({ code: '123456' })).toEqual({
+        success: false,
+        error: 'platformAccount',
+      });
+      expect(h.challengeAndVerify).toHaveBeenCalled();
+      expect(h.unenroll).not.toHaveBeenCalled();
+      expect(h.resetSession).not.toHaveBeenCalled();
+    });
+
+    it('compte plateforme, code FAUX: invalidCode (le refus ne revele rien avant le code)', async () => {
+      h.etat.plateforme = true;
+      h.etat.verifyError = { code: 'mfa_verification_failed' };
+      expect(await actionDisableMfa({ code: '000000' })).toEqual({
+        success: false,
+        error: 'invalidCode',
+      });
+    });
+
+    it('compte ordinaire (temoin): le facteur est retire', async () => {
+      expect(await actionDisableMfa({ code: '123456' })).toEqual({ success: true });
+      expect(h.unenroll).toHaveBeenCalledWith({ factorId: 'f-ok' });
+    });
   });
 });

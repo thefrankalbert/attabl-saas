@@ -117,6 +117,9 @@ export async function POST(request: Request) {
       const { data: signInData, error: signInError } = await sessionClient.auth.signInWithPassword({
         email: invitationEmail,
         password: motDePasse,
+        ...(parsed.data.captchaToken
+          ? { options: { captchaToken: parsed.data.captchaToken } }
+          : {}),
       });
       if (signInError) {
         logger.warn('Invitation accepted but automatic sign-in failed', {

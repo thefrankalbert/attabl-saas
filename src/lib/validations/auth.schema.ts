@@ -35,6 +35,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Le mot de passe est requis').max(100),
 });
 
+/** Deverrouillage de l'ecran: le mot de passe et le jeton Turnstile (facultatif). */
+export const unlockSchema = z.object({
+  password: z.string().min(1, 'Le mot de passe est requis').max(100),
+  captchaToken: z.string().max(2048).optional(),
+});
+
 export const resetPasswordSchema = z
   .object({
     // A-06: adresse du compte, retapee pour prouver que le lien est le sien.

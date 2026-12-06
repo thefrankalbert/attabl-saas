@@ -1,12 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SecurityCheck } from '@/components/auth/SecurityCheck';
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 interface ScreenLockProps {
   mode: 'overlay' | 'password';
@@ -51,6 +55,10 @@ export function ScreenLock({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
+  // Il ne sert qu'une fois: remis a zero apres chaque reponse.
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
 
   const supabase = createClient();
 
@@ -87,22 +95,32 @@ export function ScreenLock({
     setError('');
 
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: userEmail,
-        password,
+      // Route serveur: memes limites que la connexion, et la session en cours
+      // (aal2) n'est jamais remplacee, contrairement a un appel direct a Supabase.
+      const response = await fetch('/api/screen-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, captchaToken }),
       });
 
-      if (authError) {
-        setError(t('wrongPassword'));
-        setPassword('');
-      } else {
+      if (response.ok) {
         setPassword('');
         onUnlock();
+      } else {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(
+          response.status === 401 || response.status === 400
+            ? t('wrongPassword')
+            : data.error || t('connectionError'),
+        );
+        setPassword('');
       }
     } catch {
       setError(t('connectionError'));
     } finally {
       setLoading(false);
+      setCaptchaToken('');
+      widgetRef.current?.reset();
     }
   };
 
@@ -213,11 +231,19 @@ export function ScreenLock({
 
                   <Button
                     type="submit"
-                    disabled={loading || !password}
+                    disabled={loading || !password || (!!TURNSTILE_SITE_KEY && !captchaToken)}
                     className="h-12 w-full rounded-xl font-semibold"
                   >
                     {loading ? t('verifying') : t('unlock')}
                   </Button>
+                  {TURNSTILE_SITE_KEY && (
+                    <SecurityCheck
+                      siteKey={TURNSTILE_SITE_KEY}
+                      token={captchaToken}
+                      onToken={setCaptchaToken}
+                      widgetRef={widgetRef}
+                    />
+                  )}
                 </form>
               )}
             </motion.div>

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { createClient } from '@/lib/supabase/client';
 import { useSearchParams } from 'next/navigation';
 import { logger } from '@/lib/logger';
@@ -50,6 +51,11 @@ export function useAuthForm(mode: AuthMode) {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const [cfToken, setCfToken] = useState('');
+  // Second jeton, distinct du premier: l'application valide `cfToken`, le serveur
+  // Auth recoit `captchaToken`. Un jeton Turnstile ne sert qu'une fois.
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
+  const widgetAuthRef = useRef<TurnstileInstance | undefined>(undefined);
   const turnstileSiteKey = useMemo(() => process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '', []);
 
   useEffect(() => {
@@ -153,6 +159,7 @@ export function useAuthForm(mode: AuthMode) {
             password,
             [HONEYPOT_FIELD]: honeypotRef.current?.value ?? '',
             cfToken,
+            captchaToken,
           }),
         });
 
@@ -203,6 +210,12 @@ export function useAuthForm(mode: AuthMode) {
       }
     } finally {
       setLoading(false);
+      // Les jetons sont consommes par cette requete, reussie ou non: les deux
+      // controles repartent a zero pour que l'essai suivant en ait de neufs.
+      setCfToken('');
+      setCaptchaToken('');
+      widgetRef.current?.reset();
+      widgetAuthRef.current?.reset();
     }
   };
 
@@ -267,6 +280,10 @@ export function useAuthForm(mode: AuthMode) {
     honeypotRef,
     cfToken,
     setCfToken,
+    captchaToken,
+    setCaptchaToken,
+    widgetRef,
+    widgetAuthRef,
     turnstileSiteKey,
     handleOAuthLogin,
     handleSubmit,
