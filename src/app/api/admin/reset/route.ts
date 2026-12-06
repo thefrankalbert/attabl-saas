@@ -65,7 +65,8 @@ export async function POST(request: Request) {
       const verdict = await verifierSessionPlateforme(supabase, user, {
         recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
       });
-      if (!verdict.ok) return NextResponse.json(refusPlateforme(verdict.raison), { status: 403 });
+      if (!verdict.ok)
+        return NextResponse.json(await refusPlateforme(verdict.raison), { status: 403 });
     }
 
     // Coupure du restaurant: la remise a zero efface des donnees, c'est une ecriture.

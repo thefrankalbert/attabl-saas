@@ -38,7 +38,12 @@ function toFailure(err: unknown, fallback: string): { error: string; code?: stri
   return { error: fallback };
 }
 
-/** Gestes sensibles: dernier code TOTP de moins de 15 minutes. */
+/**
+ * Ecritures de la plateforme: dernier code TOTP de moins de 15 minutes. Seuls
+ * `actionImpersonateTenant` (une trace d'audit, que l'adresse directe
+ * /sites/<slug>/admin contourne de toute facon) et `actionUpdateBetaFeedback`
+ * restent a la fenetre par defaut (12 h).
+ */
 const SENSIBLE = { recentWithinSeconds: FENETRE_SENSIBLE_SECONDES };
 
 /** Bust every tenant-config cache so convive/admin reflect the change at once. */
@@ -106,7 +111,7 @@ export async function actionSetTenantCustomDomain(
 
 export async function actionUnsuspendTenant(tenantId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -143,7 +148,7 @@ export async function actionSoftDeleteTenant(
 
 export async function actionRestoreTenant(tenantId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -180,7 +185,7 @@ export async function actionBanAdminUser(
 
 export async function actionUnbanAdminUser(adminUserId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -217,7 +222,7 @@ export async function actionSoftDeleteAdminUser(
 
 export async function actionRestoreAdminUser(adminUserId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -237,7 +242,7 @@ export async function actionRestoreAdminUser(adminUserId: string): Promise<Actio
  */
 export async function actionImpersonateTenant(tenantId: string): Promise<ImpersonateResponse> {
   try {
-    const { user } = await requireSuperAdmin(SENSIBLE);
+    const { user } = await requireSuperAdmin();
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -260,7 +265,7 @@ export async function actionImpersonateTenant(tenantId: string): Promise<Imperso
 /** Numero du support affiche sur la page d'aide de tous les restaurants. */
 export async function actionUpdateSupportContact(phone: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = supportContactSchema.safeParse({ phone });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Numero invalide' };
     await saveSupportContact(createAdminClient(), parsed.data.phone, {

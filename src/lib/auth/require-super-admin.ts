@@ -95,7 +95,7 @@ export async function requireSuperAdmin(
       userId: user.id,
       raison: verdict.raison,
     });
-    throw authErrorFromRaison(verdict.raison);
+    throw await authErrorFromRaison(verdict.raison);
   }
 
   return { user: { id: user.id, email: user.email ?? '' }, supabase };

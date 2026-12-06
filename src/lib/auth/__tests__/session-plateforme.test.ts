@@ -140,10 +140,13 @@ describe('verifierSessionPlateforme - niveau et facteurs', () => {
 });
 
 describe('refusPlateforme et latestAmrTimestamp', () => {
-  it('seule la reverification porte un code', () => {
-    expect(refusPlateforme('reverification_requise').code).toBe('reverification_requise');
+  it('seule la reverification porte un code, et son message dit quoi faire', async () => {
+    const refus = await refusPlateforme('reverification_requise');
+    expect(refus.code).toBe('reverification_requise');
+    // Hors requete: repli francais clair (en requete, le texte vient du catalogue FR/EN).
+    expect(refus.error).toContain('rechargez la page');
     for (const r of ['mfa_requise', 'facteur_non_conforme', 'niveau_illisible'] as const) {
-      expect(refusPlateforme(r).code).toBeUndefined();
+      expect((await refusPlateforme(r)).code).toBeUndefined();
     }
   });
 

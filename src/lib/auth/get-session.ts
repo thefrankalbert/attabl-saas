@@ -224,7 +224,7 @@ export async function getAuthenticatedUserWithTenant(
       // `/api/admin/reset` appelle ensuite la base en service_role, que la RLS
       // ne voit pas.
       const verdict = await verifierSessionPlateforme(supabase, user);
-      if (!verdict.ok) throw authErrorFromRaison(verdict.raison);
+      if (!verdict.ok) throw await authErrorFromRaison(verdict.raison);
       // Proprietaire virtuel SUR LE TENANT DU HEADER, comme le layout: l'operateur
       // opere bien sur l'etablissement qu'il regarde.
       return resolveMembership(
@@ -361,7 +361,7 @@ export class AuthError extends Error {
  * code pour que l'interface ouvre la boite de saisie du code; les autres
  * raisons restent le refus habituel de double authentification.
  */
-export function authErrorFromRaison(raison: RaisonRefusPlateforme): AuthError {
-  const { error, code } = refusPlateforme(raison);
+export async function authErrorFromRaison(raison: RaisonRefusPlateforme): Promise<AuthError> {
+  const { error, code } = await refusPlateforme(raison);
   return new AuthError(error, 403, code);
 }

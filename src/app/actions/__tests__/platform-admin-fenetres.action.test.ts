@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthError } from '@/lib/auth/get-session';
 
-// Fenetres de preuve du perimetre plateforme (PR B2): 15 min pour les six gestes
-// sensibles, 12 h (valeur par defaut de requireSuperAdmin) pour les autres.
+// Fenetres de preuve du perimetre plateforme (PR B2): 15 min pour les dix ecritures
+// de la plateforme, 12 h (valeur par defaut de requireSuperAdmin) pour la prise en charge.
 // Un refus de reverification remonte avec son code, que les interfaces lisent.
 
 const { requireSuperAdmin, service } = vi.hoisted(() => {
@@ -46,14 +46,19 @@ const sensibles: Array<[string, () => Promise<unknown>]> = [
   ['actionSetTenantCustomDomain', () => actions.actionSetTenantCustomDomain(ID, '')],
   ['actionBanAdminUser', () => actions.actionBanAdminUser(ID)],
   ['actionSoftDeleteAdminUser', () => actions.actionSoftDeleteAdminUser(ID)],
-  ['actionImpersonateTenant', () => actions.actionImpersonateTenant(ID)],
-];
-
-const ordinaires: Array<[string, () => Promise<unknown>]> = [
   ['actionUnsuspendTenant', () => actions.actionUnsuspendTenant(ID)],
   ['actionRestoreTenant', () => actions.actionRestoreTenant(ID)],
   ['actionUnbanAdminUser', () => actions.actionUnbanAdminUser(ID)],
   ['actionRestoreAdminUser', () => actions.actionRestoreAdminUser(ID)],
+  // Un numero de support detourne enverrait les clients vers un voleur.
+  ['actionUpdateSupportContact', () => actions.actionUpdateSupportContact('+237 6 99 00 11 22')],
+];
+
+// Seule exception de ce fichier: une trace d'audit que l'adresse directe
+// /sites/<slug>/admin contourne de toute facon (12 h). La note des retours beta
+// est testee dans beta-feedback.action.test.ts.
+const ordinaires: Array<[string, () => Promise<unknown>]> = [
+  ['actionImpersonateTenant', () => actions.actionImpersonateTenant(ID)],
 ];
 
 beforeEach(() => {
@@ -61,7 +66,7 @@ beforeEach(() => {
   requireSuperAdmin.mockResolvedValue({ user: { id: 'u1', email: 'a@b.c' } });
 });
 
-describe('actions plateforme: fenetre de 15 min pour les gestes sensibles', () => {
+describe('actions plateforme: fenetre de 15 min pour les ecritures', () => {
   it.each(sensibles)('%s exige un code de moins de 15 min', async (_nom, appel) => {
     await appel();
     expect(requireSuperAdmin).toHaveBeenCalledWith(QUINZE_MIN);

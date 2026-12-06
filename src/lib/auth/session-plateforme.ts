@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
+import { getTranslations } from 'next-intl/server';
 import { latestAmrTimestamp, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
 import { REVERIFICATION_CODE } from '@/lib/auth/reverification-code';
 import { logger } from '@/lib/logger';
@@ -28,8 +29,17 @@ export const FENETRE_PLATEFORME_SECONDES = 12 * 60 * 60;
 /** Fenetre des gestes sensibles (suspension, suppression, remise a zero...). */
 export const FENETRE_SENSIBLE_SECONDES = 15 * 60;
 
-const REVERIFICATION_MESSAGE =
-  'Reverification requise: saisissez un nouveau code de votre application';
+/** Repli hors requete (tests, taches): la langue vient de la requete en temps normal. */
+const REVERIFICATION_MESSAGE_REPLI =
+  'Pour votre securite, confirmez a nouveau votre code : rechargez la page.';
+
+async function messageReverification(): Promise<string> {
+  try {
+    return (await getTranslations('mfa'))('reverificationRequired');
+  } catch {
+    return REVERIFICATION_MESSAGE_REPLI;
+  }
+}
 
 export type RaisonRefusPlateforme =
   /** Niveau de session illisible (jeton invalide). Pas d'invite : echec ferme. */
@@ -103,9 +113,15 @@ export async function verifierSessionPlateforme(
   return { ok: true };
 }
 
-/** Corps du refus 403 d'une session de plateforme (routes et actions). */
-export function refusPlateforme(raison: RaisonRefusPlateforme): { error: string; code?: string } {
+/**
+ * Corps du refus 403 d'une session de plateforme (routes et actions). Le message
+ * de reverification est localise (FR/EN) : les routes qui n'ouvrent pas la boite
+ * l'affichent tel quel, et le rechargement de la page renvoie vers /auth/mfa.
+ */
+export async function refusPlateforme(
+  raison: RaisonRefusPlateforme,
+): Promise<{ error: string; code?: string }> {
   return raison === 'reverification_requise'
-    ? { error: REVERIFICATION_MESSAGE, code: REVERIFICATION_CODE }
+    ? { error: await messageReverification(), code: REVERIFICATION_CODE }
     : { error: MFA_REQUIRED_MESSAGE };
 }

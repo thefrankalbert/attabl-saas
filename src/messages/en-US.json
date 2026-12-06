@@ -6578,7 +6578,8 @@
     "requiredTitle": "Protect the console",
     "requiredSub": "The platform console requires two-factor authentication. Turn it on once, it takes a minute.",
     "reverificationTitle": "A fresh code, for safety",
-    "reverificationSub": "This action is sensitive. Open your authenticator app and enter the 6-digit code shown for ATTABL.",
+    "reverificationSub": "To continue, open your authenticator app and enter the 6-digit code shown for ATTABL.",
+    "reverificationRequired": "For your security, confirm your code again: reload the page.",
     "reverificationSubmit": "Confirm code",
     "requiredStart": "Get started",
     "errors": {

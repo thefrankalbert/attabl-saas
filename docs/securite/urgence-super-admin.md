@@ -71,11 +71,24 @@ douce à la place (le compte disparaît des listes), ajoutez
 select public.revoke_user_sessions('ID_DU_COMPTE');
 ```
 
-Le chiffre rendu est le nombre de sessions fermées. À partir de cet instant, le
-voleur, s'il y en a un, est déconnecté partout et ne peut plus se reconnecter
-avec ce compte.
+Le chiffre rendu est le nombre de sessions fermées. Attention, ce que cette
+étape ne fait pas :
 
-**Étape 4. Vérifier**
+- le mot de passe et le code d'authentification ne sont pas touchés : quelqu'un
+  qui connaît le mot de passe **peut se reconnecter** (sans aucun droit de
+  plateforme, grâce à l'étape 2, mais il peut le faire) ;
+- le jeton d'accès déjà émis reste valable **jusqu'à 1 heure** pour les appels
+  directs à la base. L'étape 2 retire ses droits dans l'application, mais
+  l'heure de grâce ne se raccourcit pas : c'est une raison de plus de passer à
+  l'étape 4 sans attendre.
+
+**Étape 4. Changer le mot de passe et bloquer la connexion (OBLIGATOIRE)**
+
+Ne vous arrêtez pas à l'étape 3. Faites tout de suite la section 3 : nouveau
+mot de passe, et blocage de la connexion côté Supabase Auth (`ban_duration`)
+le temps de comprendre ce qui s'est passé.
+
+**Étape 5. Vérifier**
 
 ```sql
 select is_active, banned_at, deleted_at, is_super_admin
@@ -87,6 +100,9 @@ select count(*) from auth.sessions where user_id = 'ID_DU_COMPTE';
 Attendu : `is_active` à `false`, `banned_at` renseigné, et `0` session.
 
 ## 3. Changer le mot de passe, sans passer par l'application
+
+Cette section est **obligatoire** dès que le mot de passe a pu fuiter, et dans le
+doute (voir l'étape 4 de la section 2).
 
 Ne cliquez pas sur "Mot de passe oublié" dans ATTABL : le lien ouvre une session
 qui ne vaut qu'un mot de passe, et Supabase refuse alors de changer le mot de
@@ -119,34 +135,57 @@ Settings, API) et mettez la nouvelle valeur dans Vercel. C'est une autre urgence
 ## 4. Facteur perdu (téléphone perdu ou changé)
 
 Sans le code, vous ne pouvez plus ouvrir la console. Il faut retirer l'ancien
-facteur, en créer un nouveau, puis **l'approuver à la main**. Cette dernière étape
-est voulue : un facteur ajouté par quelqu'un d'autre ne donne aucun droit.
+facteur, en créer un nouveau, puis **l'approuver à la main**. Cette dernière
+étape est voulue : un facteur ajouté par quelqu'un d'autre ne donne aucun droit.
 
-1. Faites d'abord la section 2 si le téléphone a pu tomber entre de mauvaises
-   mains. Sinon, passez directement à l'étape 2.
-2. Retirez l'ancien facteur. Tableau de bord, Authentication, Users, votre compte,
-   puis la suppression de ses facteurs d'authentification (action "Remove MFA factors" ou équivalent). Ou en SQL :
+Piège à connaître : supprimer un facteur par une requête SQL ne referme **pas**
+les sessions déjà ouvertes, et un compte sans facteur peut en enregistrer un
+nouveau sans code. Quelqu'un qui aurait une session ouverte pourrait donc
+enregistrer son propre facteur pendant que vous faites la procédure. C'est
+pourquoi la fermeture des sessions vient **en premier**, et **encore à la fin**.
+
+1. **Fermez toutes les sessions (obligatoire, même sans soupçon de vol)** :
+
+   ```sql
+   select public.revoke_user_sessions('ID_DU_COMPTE');
+   ```
+
+2. Retirez l'ancien facteur. Préférez le tableau de bord Supabase : Authentication,
+   Users, votre compte, puis la suppression de ses facteurs d'authentification
+   (action "Remove MFA factors" ou équivalent). En secours, en SQL :
 
    ```sql
    delete from auth.mfa_factors where user_id = 'ID_DU_COMPTE';
    delete from private.super_admin_facteurs_approuves where user_id = 'ID_DU_COMPTE';
    ```
 
-3. Si vous aviez coupé l'accès, remettez-le en service (section 6).
+3. Si vous aviez coupé l'accès (section 2), changé le mot de passe (section 3),
+   remettez le compte en service (section 6).
 4. Connectez-vous à ATTABL avec le mot de passe. La page "Protégez la console"
    vous propose d'activer la double authentification : scannez le QR code avec la
    nouvelle application et tapez le code.
 5. À ce stade, la console vous refuse encore (page "accès non autorisé") : c'est
-   normal, le nouveau facteur n'est pas approuvé. Approuvez-le :
+   normal, le nouveau facteur n'est pas approuvé. **Approuvez-le par son
+   identifiant, jamais "tous les facteurs du compte"**, exactement comme en
+   section 5 :
+
+   ```sql
+   select id, factor_type, friendly_name, status, created_at
+     from auth.mfa_factors where user_id = 'ID_DU_COMPTE' order by created_at;
+   ```
+
+   Attendu : **une seule ligne**, créée il y a quelques minutes, de type `totp`.
+   S'il y en a plusieurs ou une que vous ne reconnaissez pas, arrêtez-vous :
+   quelqu'un d'autre a enregistré un facteur. Recommencez à l'étape 1, puis
+   supprimez ses facteurs. Sinon, approuvez celle-là :
 
    ```sql
    insert into private.super_admin_facteurs_approuves (factor_id, user_id, approuve_le)
-   select id, user_id, now()
-     from auth.mfa_factors
-    where user_id = 'ID_DU_COMPTE' and status = 'verified';
+   values ('ID_DU_FACTEUR', 'ID_DU_COMPTE', now());
    ```
 
-6. Déconnectez-vous puis reconnectez-vous : la console s'ouvre.
+6. **Fermez à nouveau toutes les sessions** (étape 1 : même requête), puis
+   reconnectez-vous : seule votre nouvelle session existe.
 
 La table `private.super_admin_facteurs_approuves` est créée par la migration
 `20261206120000`. Elle n'est lisible ni par l'application publique ni par les
@@ -206,28 +245,43 @@ Puis reconnectez-vous normalement et vérifiez que la console s'ouvre.
 
 ## 7. Budget de codes saturé ("Trop d'essais")
 
-Pour que personne ne puisse deviner un code, le nombre d'essais est limité :
-
-- par compte et par heure (les codes faux comptent, les bons aussi) ;
-- par session, sur 15 minutes ;
-- côté Supabase, par adresse IP : 15 essais par minute.
+Pour que personne ne puisse deviner un code, le nombre d'essais est limité. Côté
+Supabase, c'est 15 essais par minute et par adresse IP. ATTABL peut y ajouter ses
+propres limites selon la version déployée : leur détail est dans la description
+de la PR des limites de connexion, pas ici.
 
 Si vous voyez "Trop d'essais" alors que c'est bien vous :
 
-1. Attendez la fin de la fenêtre (une minute pour Supabase, 15 minutes pour la
-   session, une heure pour le compte). C'est la voie normale.
+1. Attendez la fin de la fenêtre indiquée. C'est la voie normale.
 2. Ne multipliez pas les essais : chaque code faux repousse l'échéance.
 3. Si l'urgence ne peut pas attendre, demandez à un développeur de remettre à zéro
    les compteurs dans la console Upstash (les clés portent le nom du limiteur,
    voir `src/lib/rate-limit.ts`).
 
-Rappel sur la durée d'une session de plateforme : le dernier code TOTP doit avoir
-moins de **12 heures** pour la console, les retours bêta, le Command Center et
-l'accès à un restaurant en propriétaire virtuel. Pour les gestes les plus graves
-(suspendre ou supprimer un restaurant, changer un domaine, bloquer ou supprimer un
-compte, entrer dans un restaurant en mode plateforme, remise à zéro des données
-d'un restaurant), il doit avoir moins de **15 minutes**. Passé ce délai, l'écran
-demande un nouveau code dans une boîte de dialogue, puis rejoue le geste.
+### Combien de temps vaut votre dernier code
+
+Le dernier code TOTP saisi doit avoir moins de **12 heures** pour : la console
+plateforme, les retours bêta, le Command Center et l'entrée dans un restaurant en
+mode plateforme (propriétaire virtuel).
+
+Il doit avoir moins de **15 minutes** pour toutes les écritures de la console
+plateforme : suspendre ou réactiver un restaurant, le supprimer ou le restaurer,
+changer son domaine, bloquer ou débloquer un compte, le supprimer ou le restaurer,
+et changer le numéro de support. En propriétaire virtuel, **seule la remise à zéro
+des données d'un restaurant** exige ces 15 minutes : les autres gestes (équipe,
+moyens de paiement, réglages) restent à 12 heures. Entrer dans un restaurant
+(`actionImpersonateTenant`) reste aussi à 12 heures : l'adresse directe
+`/sites/<slug>/admin` le permet de toute façon.
+
+Quand le code est trop ancien, vous le voyez ainsi :
+
+- sur la console, les retours bêta, le Command Center et la remise à zéro : une
+  boîte de dialogue demande un nouveau code, puis le geste est rejoué ;
+- en ouvrant une page : vous êtes renvoyé vers la page du code, puis ramené là
+  où vous alliez ;
+- sur les autres écrans d'un restaurant : un message "Pour votre sécurité,
+  confirmez à nouveau votre code : rechargez la page". Au rechargement, la page
+  vous renvoie vers la saisie du code.
 
 ## 8. Limite connue : le cookie de session n'est pas "httpOnly"
 
@@ -248,11 +302,25 @@ Ce qui limite les dégâts :
 - le dernier code TOTP doit dater de moins de 12 heures sur tout le périmètre
   plateforme, y compris l'accès en propriétaire virtuel : un cookie volé devient
   inutilisable au plus tard 12 heures après votre dernier code ;
-- 15 minutes seulement pour les gestes graves : un cookie volé ne suspend pas un
-  restaurant sans un code frais, que le voleur n'a pas ;
+- 15 minutes seulement pour les écritures de la console (liste en section 7) et
+  pour la remise à zéro d'un restaurant : un cookie volé n'y arrive pas sans un
+  code frais, que le voleur n'a pas. **En propriétaire virtuel, les autres gestes
+  restent possibles pendant les 12 heures** (équipe, paiement, réglages) : c'est
+  la limite de cette protection, d'où l'intérêt de couper vite (section 2) ;
 - un facteur ajouté par un voleur ne donne aucun droit (section 5) ;
 - la durée maximale et l'inactivité de session se règlent au tableau de bord
   Supabase (Authentication, Sessions) : activez-les, c'est la dernière ceinture.
 
-En cas de doute sur une session volée : section 2, étape 3 (fermer toutes les
-sessions), puis changez le mot de passe (section 3).
+En cas de doute sur une session volée : section 2, étapes 3 et 4 (fermer toutes
+les sessions, changer le mot de passe).
+
+## 9. Comportements voulus à connaître
+
+- **Facteur non approuvé = accès refusé partout.** Un compte de plateforme dont un
+  facteur vérifié n'est pas dans la liste des facteurs approuvés est refusé (page
+  "accès non autorisé"), même avec un code valide. Si ce compte est aussi
+  propriétaire d'un restaurant, il perd aussi la page `/admin/tenants` : c'est
+  voulu (la sécurité ferme en cas de doute). Approuvez le facteur (section 5) ou
+  supprimez-le pour retrouver l'accès.
+- **Une panne de la fonction de contrôle des facteurs ferme aussi l'accès.** Si
+  l'application ne peut pas interroger la base, elle refuse plutôt que d'ouvrir.

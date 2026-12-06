@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -78,6 +78,8 @@ interface Reverifiable {
 export function useReverification(): {
   reverifiable: <T extends Reverifiable>(fn: () => Promise<T>) => Promise<T>;
   dialog: ReactElement;
+  /** Vrai tant que la boite est ouverte (les rafraichissements automatiques s'abstiennent). */
+  isOpen: boolean;
 } {
   const [open, setOpen] = useState(false);
   // Plusieurs appels peuvent attendre la meme boite (vue d'ensemble + graphique).
@@ -93,6 +95,17 @@ export function useReverification(): {
     return verified ? fn() : first;
   }, []);
 
+  // Au demontage (navigation boite ouverte), les attentes sont resolues a faux:
+  // aucune promesse ni fermeture retenue, aucune transition bloquee.
+  useEffect(
+    () => () => {
+      const pending = waiters.current;
+      waiters.current = [];
+      pending.forEach((resolve) => resolve(false));
+    },
+    [],
+  );
+
   const onResolve = useCallback((verified: boolean) => {
     setOpen(false);
     const pending = waiters.current;
@@ -100,5 +113,9 @@ export function useReverification(): {
     pending.forEach((resolve) => resolve(verified));
   }, []);
 
-  return { reverifiable, dialog: <ReverificationDialog open={open} onResolve={onResolve} /> };
+  return {
+    reverifiable,
+    dialog: <ReverificationDialog open={open} onResolve={onResolve} />,
+    isOpen: open,
+  };
 }

@@ -6578,7 +6578,8 @@
     "requiredTitle": "Protégez la console",
     "requiredSub": "La console de la plateforme exige la double authentification. Activez-la une fois, ça prend une minute.",
     "reverificationTitle": "Un nouveau code, par sécurité",
-    "reverificationSub": "Cette action est sensible. Ouvrez votre application d'authentification et tapez le code à 6 chiffres affiché pour ATTABL.",
+    "reverificationSub": "Pour continuer, ouvrez votre application d'authentification et tapez le code à 6 chiffres affiché pour ATTABL.",
+    "reverificationRequired": "Pour votre sécurité, confirmez à nouveau votre code : rechargez la page.",
     "reverificationSubmit": "Valider le code",
     "requiredStart": "Commencer",
     "errors": {

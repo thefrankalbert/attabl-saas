@@ -127,4 +127,14 @@ describe('useReverification', () => {
     // Un seul code a suffi pour les deux.
     expect(actionVerifyMfaCode).toHaveBeenCalledTimes(1);
   });
+
+  it('demontage boite ouverte: la promesse en attente est resolue (rien de retenu), refus rendu', async () => {
+    const action = vi.fn().mockResolvedValue(refus);
+    const { unmount } = render(<Harness action={action} />);
+    await userEvent.click(screen.getByRole('button', { name: 'lancer' }));
+    await screen.findByRole('dialog');
+    unmount();
+    await waitFor(() => expect(dernier).toEqual(refus));
+    expect(action).toHaveBeenCalledTimes(1);
+  });
 });
