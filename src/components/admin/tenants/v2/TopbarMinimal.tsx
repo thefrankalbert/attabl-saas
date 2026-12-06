@@ -140,6 +140,7 @@ export function TopbarMinimal({
         style={{ color: 'var(--cc-text-2)' }}
       >
         <div
+          title={userName}
           className="grid size-6 place-items-center rounded-full text-xs font-semibold"
           style={{
             background: 'linear-gradient(135deg, var(--cc-accent), var(--cc-accent-hover))',
@@ -149,7 +150,8 @@ export function TopbarMinimal({
         >
           {userInitials}
         </div>
-        <span className="hidden flex-col leading-tight sm:flex">
+        {/* sr-only sous 640 px: le nom reste lu par les lecteurs d'ecran. */}
+        <span className="sr-only flex-col leading-tight sm:not-sr-only sm:flex">
           <span
             className="text-xs font-medium uppercase tracking-[0.08em]"
             style={{ color: 'var(--cc-text-3)' }}
