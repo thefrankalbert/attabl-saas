@@ -3,8 +3,9 @@ import { cleCompte, loginAppareilLimiter, loginCompteLimiter } from '@/lib/rate-
 import { estAdresseConnue } from './appareil-connu';
 
 /**
- * Decision de la limite PAR COMPTE, partagee par /api/login et le
- * deverrouillage de l'ecran (test d'intrusion super administrateur, H1).
+ * Decision de la limite PAR COMPTE de /api/login (test d'intrusion super
+ * administrateur, H1). Le deverrouillage de l'ecran ne l'utilise PAS: il a ses
+ * propres limiteurs (unlockSessionLimiter, unlockCompteLimiter).
  *
  * Elle est prise AVANT tout appel a Supabase. C'est le point: decider apres
  * avoir teste le mot de passe fait de la reponse (cookies poses, delai, code

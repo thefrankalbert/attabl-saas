@@ -98,8 +98,9 @@ export function ScreenLock({
     setError('');
 
     try {
-      // Route serveur: memes limites que la connexion, et la session en cours
-      // (aal2) n'est jamais remplacee, contrairement a un appel direct a Supabase.
+      // Route serveur: budgets propres au deverrouillage (aucun budget de connexion
+      // consomme), et la session en cours (aal2) n'est jamais remplacee,
+      // contrairement a un appel direct a Supabase.
       const response = await fetch('/api/screen-unlock', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
