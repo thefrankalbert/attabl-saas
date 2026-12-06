@@ -35,7 +35,12 @@ export function SettingsGroup({
   );
 }
 
-/** Un reglage: libelle et description a gauche, controle a droite a la taille de son contenu (dessous sur telephone). */
+/**
+ * Un reglage: libelle et description a gauche, controle a droite a la taille de son contenu.
+ * Cote a cote seulement a partir de lg: entre sm et lg, une barre laterale depliee sur tablette
+ * retrecit la carte et le libelle se retrouvait ecrase mot par mot. Pas de requete de conteneur
+ * ici (interdite en admin par la regle attabl/no-container-query-in-admin-layout).
+ */
 export function SettingRow({
   label,
   description,
@@ -56,7 +61,7 @@ export function SettingRow({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between sm:gap-6',
+        'flex flex-col gap-2 py-3 first:pt-1 last:pb-1 lg:flex-row lg:items-center lg:justify-between lg:gap-6',
         className,
       )}
     >

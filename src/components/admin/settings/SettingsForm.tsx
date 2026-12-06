@@ -13,6 +13,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -145,7 +146,9 @@ export function SettingsForm({
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col">
           {/* Sous md, un Select pilote le meme onglet actif (8 onglets ne tiennent pas
-              sur un telephone). A partir de md, la rangee d'onglets tient sans defiler. */}
+              sur un telephone). A partir de md, la rangee d'onglets est dans un ScrollArea
+              shadcn : quand la barre laterale depliee lui prend la place (768-912 px),
+              elle defile au lieu d'etre coupee. */}
           <Select value={activeTab} onValueChange={handleTabChange}>
             <SelectTrigger aria-label={t('tabsMenuLabel')} className="w-full md:hidden">
               <SelectValue />
@@ -158,17 +161,20 @@ export function SettingsForm({
               ))}
             </SelectContent>
           </Select>
-          <TabsList className="hidden h-auto w-full justify-start gap-0 rounded-none border-b border-app-border bg-transparent p-0 md:flex">
-            {TAB_CONFIG.map(({ key, labelKey }) => (
-              <TabsTrigger
-                key={key}
-                value={key}
-                className="whitespace-nowrap rounded-none border-b-2 border-transparent px-2 lg:px-3 xl:px-4 py-3 min-h-[44px] text-sm font-medium text-app-text-secondary transition-colors hover:text-app-text data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-app-text data-[state=active]:font-semibold data-[state=active]:shadow-none"
-              >
-                {t(labelKey)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <ScrollArea className="hidden md:block">
+            <TabsList className="flex h-auto w-max min-w-full justify-start gap-0 rounded-none border-b border-app-border bg-transparent p-0">
+              {TAB_CONFIG.map(({ key, labelKey }) => (
+                <TabsTrigger
+                  key={key}
+                  value={key}
+                  className="whitespace-nowrap rounded-none focus-visible:ring-inset focus-visible:ring-offset-0 border-b-2 border-transparent px-2 lg:px-3 xl:px-4 py-3 min-h-[44px] text-sm font-medium text-app-text-secondary transition-colors hover:text-app-text data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-app-text data-[state=active]:font-semibold data-[state=active]:shadow-none"
+                >
+                  {t(labelKey)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
 
           <div className="mt-4 sm:mt-6">
             {/* Identity tab (includes domain + language) */}

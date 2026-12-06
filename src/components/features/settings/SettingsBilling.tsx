@@ -132,7 +132,7 @@ export default function SettingsBilling({
                 }
               }}
             >
-              <SelectTrigger id="currency" className="w-full sm:w-56">
+              <SelectTrigger id="currency" className="w-full lg:w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -257,7 +257,7 @@ export default function SettingsBilling({
                 setValue('serviceDayStartHour', Number(v), { shouldDirty: true })
               }
             >
-              <SelectTrigger id="serviceDayStartHour" className="w-full sm:w-28">
+              <SelectTrigger id="serviceDayStartHour" className="w-full lg:w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

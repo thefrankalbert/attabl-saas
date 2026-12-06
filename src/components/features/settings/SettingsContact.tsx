@@ -38,7 +38,7 @@ export default function SettingsContact({ form, t }: SettingsContactProps) {
             id="address"
             {...register('address')}
             placeholder={t('addressPlaceholder')}
-            className="w-full sm:w-72"
+            className="w-full lg:w-72"
           />
         </SettingRow>
         <SettingRow
@@ -54,7 +54,7 @@ export default function SettingsContact({ form, t }: SettingsContactProps) {
             id="city"
             {...register('city')}
             placeholder={t('cityPlaceholder')}
-            className="w-full sm:w-72"
+            className="w-full lg:w-72"
           />
         </SettingRow>
         <SettingRow
@@ -70,7 +70,7 @@ export default function SettingsContact({ form, t }: SettingsContactProps) {
             id="country"
             {...register('country')}
             placeholder={t('countryPlaceholder')}
-            className="w-full sm:w-72"
+            className="w-full lg:w-72"
           />
         </SettingRow>
         <SettingRow
@@ -86,7 +86,7 @@ export default function SettingsContact({ form, t }: SettingsContactProps) {
             id="phone"
             {...register('phone')}
             placeholder={t('phonePlaceholder')}
-            className="w-full sm:w-72"
+            className="w-full lg:w-72"
           />
         </SettingRow>
       </SettingsGroup>
