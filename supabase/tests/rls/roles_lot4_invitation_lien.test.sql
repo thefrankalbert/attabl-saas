@@ -101,36 +101,30 @@ select throws_ok($$ insert into public.invitations (tenant_id, canal, postes, in
                  '23514', null, 'empreinte absente refusee (invitations_jeton_present)');
 
 -- ===========================================================================
--- 2. Empreinte (compatibilite avec l'ancien code qui ecrit `token`)
+-- 2. Empreinte seule : le jeton en clair et son declencheur de compatibilite
+--    sont retires par MIG5 (20261206020000)
 -- ===========================================================================
-insert into public.invitations (id, tenant_id, email, postes, invited_by, token, expires_at)
+select hasnt_column('public', 'invitations', 'token', 'le jeton en clair (invitations.token) n existe plus');
+select hasnt_trigger('public', 'invitations', 'invitations_empreinte_jeton',
+  'le declencheur de compatibilite (UPDATE OF token) est retire');
+select ok(to_regprocedure('private.invitations_empreinte_jeton()') is null,
+  'sa fonction private.invitations_empreinte_jeton() est retiree');
+-- Renouvellement (renvoi) : seule l'empreinte change.
+insert into public.invitations (id, tenant_id, email, postes, invited_by, token_hash, expires_at)
 values ('c2000000-0000-4000-8000-000000000710', 'c2000000-0000-4000-8000-00000000000a',
         'lot4-old-710@test.local', '{waiter}', 'c2000000-0000-4000-8000-000000000202',
-        repeat('ab', 32), now() + interval '1 day');
-select is((select token_hash from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
-          encode(sha256(convert_to(repeat('ab', 32), 'UTF8')), 'hex'),
-          'INSERT avec jeton brut : empreinte sha256 calculee');
-update public.invitations set token = repeat('cd', 32) where id = 'c2000000-0000-4000-8000-000000000710';
-select is((select token_hash from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
-          encode(sha256(convert_to(repeat('cd', 32), 'UTF8')), 'hex'),
-          'UPDATE OF token (ancien renvoi) : empreinte recalculee');
--- Audit PR #550 F2 : le nouveau code renouvelle l'empreinte ET efface le jeton
--- en clair (`token = null`). Le declencheur ne doit alors PAS recalculer
--- l'empreinte (il ne recalcule que si `token` n'est pas nul), sinon l'empreinte
--- ecrasee serait celle d'un jeton nul.
-update public.invitations set token_hash = 'hrenouvele710', token = null
+        'hinitial710', now() + interval '1 day');
+update public.invitations set token_hash = 'hrenouvele710'
  where id = 'c2000000-0000-4000-8000-000000000710';
 select is((select token_hash from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
-          'hrenouvele710', 'renouvellement avec token = null : l empreinte posee est conservee');
-select is((select token from public.invitations where id = 'c2000000-0000-4000-8000-000000000710'),
-          null, 'renouvellement avec token = null : le jeton en clair est efface');
+          'hrenouvele710', 'renouvellement : l empreinte posee est conservee telle quelle');
 select throws_ok($$ insert into public.invitations (tenant_id, canal, postes, invited_by, token_hash, expires_at)
                     values ('c2000000-0000-4000-8000-00000000000a', 'lien', '{waiter}',
                             'c2000000-0000-4000-8000-000000000202', 'h701', now() + interval '1 day') $$,
                  '23505', null, 'deux lignes a la meme empreinte refusees');
 
 -- ===========================================================================
--- 3. Adhesion par lien : succes, usage unique, role projete
+-- 3. Adhesion par lien : succes, usage unique
 -- ===========================================================================
 select is(pg_temp.lien(701, 51) ->> 'tenantSlug', 'lot2-a', 'service_role + bonne empreinte : adhesion');
 select ok(exists (select 1 from public.admin_users
@@ -139,8 +133,7 @@ select ok(exists (select 1 from public.admin_users
                      and postes = '{waiter}' and phone = '+22670123456' and full_name = 'Awa'
                      and email = 'lot4-51@test.local' and is_active),
           'ligne admin_users : postes, telephone de l invitation, prenom prevu');
-select is((select role from public.admin_users where user_id = 'c2000000-0000-4000-8000-000000000151'),
-          'waiter', 'role projete depuis les postes (avant MIG5)');
+select hasnt_column('public', 'admin_users', 'role', 'plus de role projete : admin_users.role n existe plus (MIG5)');
 select ok(exists (select 1 from public.invitations where id = 'c2000000-0000-4000-8000-000000000701'
                      and status = 'accepted' and accepted_at is not null
                      and accepted_user_id = 'c2000000-0000-4000-8000-000000000151'),
@@ -159,7 +152,7 @@ select ok(exists (select 1 from public.admin_users where user_id = 'c2000000-000
 select pg_temp.inv(712, 'lien', null, '{manager}', 1);
 select is(pg_temp.lien(712, 53) ->> 'tenantSlug', 'lot2-a', 'invitation gerant acceptee');
 select ok(exists (select 1 from public.admin_users where user_id = 'c2000000-0000-4000-8000-000000000153'
-                     and postes = '{manager}' and role = 'manager' and not ('owner' = any (postes))),
+                     and postes = '{manager}' and not ('owner' = any (postes))),
           'gerant cree, jamais proprietaire');
 
 -- ===========================================================================

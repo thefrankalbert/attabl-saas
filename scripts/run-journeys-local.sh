@@ -124,11 +124,14 @@ GRANTS_AUTH="$(psql "$LOCAL_DB" -X -A -t -c "select has_table_privilege('authent
 log "  authenticated peut UPDATE admin_users en entier: $GRANTS_AUTH (production: false)"
 
 log "applique les deltas de migration > $FIXTURE_MARKER"
+# Chaque delta dans SA transaction (--single-transaction), comme
+# scripts/run-pgtap.sh, le chargeur de recette et la production : MIG5
+# (20261206020000) refuse de s'appliquer hors d'une transaction unique.
 for f in "$MIG_BAK"/*.sql; do
   ts="$(basename "$f" | cut -d_ -f1)"
   if [[ "$ts" > "$FIXTURE_MARKER" ]]; then
     log "  delta: $(basename "$f")"
-    psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$f" >/dev/null || { echo "delta $f echoue"; exit 1; }
+    psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q --single-transaction -f "$f" >/dev/null || { echo "delta $f echoue"; exit 1; }
   fi
 done
 psql "$LOCAL_DB" -c "NOTIFY pgrst, 'reload schema';" >/dev/null 2>&1 || true

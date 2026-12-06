@@ -59,7 +59,7 @@ select throws_ok(
   '42501', null, 'elevation: se donner orders.pay par permission_overrides est refuse');
 select throws_ok(
   $$update public.admin_users set role = 'manager' where user_id = 'ad000000-0000-4000-8000-000000000102'$$,
-  '42501', null, 'elevation: role = manager (ancienne colonne) est refuse');
+  '42703', null, 'elevation: role = manager impossible, la colonne est retiree par MIG5');
 select throws_ok(
   $$update public.admin_users set full_name = 'x', postes = '{owner}' where user_id = 'ad000000-0000-4000-8000-000000000102'$$,
   '42501', null, 'elevation: melanger une colonne permise et postes est refuse en entier');
@@ -85,9 +85,9 @@ select throws_ok(
   '42501', null, 'invitations: la colonne postes n est pas lisible par un client de session');
 
 reset role;
-select is((select postes::text || ' ' || role || ' ' || coalesce(permission_overrides::text, 'null')
+select is((select postes::text || ' ' || coalesce(permission_overrides::text, 'null')
             from public.admin_users where user_id = 'ad000000-0000-4000-8000-000000000102'),
-  '{waiter} waiter null', 'elevation: apres toutes les tentatives, sa ligne est inchangee');
+  '{waiter} null', 'elevation: apres toutes les tentatives, sa ligne est inchangee');
 select is((select count(*)::int from public.admin_users where tenant_id = 'ad000000-0000-4000-8000-000000000001'), 2,
   'elevation: toujours deux membres, proprietaire compris');
 

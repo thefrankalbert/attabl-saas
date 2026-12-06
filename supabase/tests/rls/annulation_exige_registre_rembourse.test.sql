@@ -29,11 +29,14 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('e7000000-0000-4000-8000-00000000000a', 'x23-a', 'X23 A', true, 'pro', 'active');
 
-insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
+-- Depuis L3-B (20261206010000), un caissier n'annule plus par `orders.pay` seul :
+-- le proprietaire lui donne "Annuler" en entier, pour que ce soit bien la regle
+-- du registre (et non la validation d'un responsable) qui refuse ci-dessous.
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, permission_overrides)
 values ('e7000000-0000-4000-8000-00000000000a', 'e7111111-1111-4111-8111-111111111111',
-        'caissier-x23@test.local', array['cashier'], true),
+        'caissier-x23@test.local', array['cashier'], true, '{"orders.cancel": true}'::jsonb),
        ('e7000000-0000-4000-8000-00000000000a', 'e7222222-2222-4222-8222-222222222222',
-        'gerant-x23@test.local', array['manager'], true);
+        'gerant-x23@test.local', array['manager'], true, null);
 
 -- Du de 5000 chacune.
 -- 01 partial, 2000 au registre       02 paid, 5000 au registre
@@ -96,7 +99,7 @@ $$;
 grant execute on function public.test_x23_hint(text) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- Caissier (orders.pay, sans autorite sur l'argent)
+-- Caissier (orders.pay et Annuler en entier, sans autorite sur l'argent)
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"e7111111-1111-4111-8111-111111111111","role":"authenticated"}';

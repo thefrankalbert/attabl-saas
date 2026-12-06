@@ -150,8 +150,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
           tenant_id: input.tenantId,
           canal: 'email',
           email: input.email,
-          // `role` n'est pas ecrit (projete depuis `postes` par le declencheur
-          // `aa_invitations_sync_postes` jusqu'a MIG5, qui retire la colonne).
+          // La colonne `role` n'existe plus (retiree par MIG5, 20261206020000).
           postes: input.postes,
           permission_overrides: input.permissionOverrides ?? null,
           invited_by: input.invitedBy,

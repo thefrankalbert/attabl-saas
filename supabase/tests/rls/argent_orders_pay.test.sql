@@ -232,10 +232,13 @@ select is(
   'paid',
   'caissier: la commande est REELLEMENT payee'
 );
-select lives_ok(
+-- Depuis L3-B (20261206010000), annuler n'est plus ouvert par `orders.pay`
+-- seul : il faut Annuler en entier ou le code d'un responsable.
+select throws_ok(
   $$update public.orders set status = 'cancelled'
     where id = 'f6000000-0000-4000-8000-000000000002'$$,
-  'caissier: annule une commande impayee'
+  '42501', null,
+  'caissier: n annule plus une commande impayee par orders.pay seul (L3-B)'
 );
 
 -- ===========================================================================

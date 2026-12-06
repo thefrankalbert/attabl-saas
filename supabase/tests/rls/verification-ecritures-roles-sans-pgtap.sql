@@ -47,8 +47,7 @@ begin;
 insert into public.tenants (id, slug, name, is_active, tax_rate)
 values ('d3333333-3333-3333-3333-333333333333', 'tenant-verif-rls', 'Verif RLS', true, 18);
 
--- Par `postes` (lot 4 C) : valable avant MIG5 (le declencheur projette `role`)
--- comme apres (la colonne `role` n'existe plus).
+-- Par `postes` (lot 4 C) : la colonne `role` n'existe plus depuis MIG5.
 insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'd3333333-3333-3333-3333-333333333333',

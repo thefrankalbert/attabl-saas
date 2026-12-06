@@ -24,10 +24,10 @@ values
   ('b8000000-0000-4000-8000-00000000000b', 'b80-b', 'B', true, 'business', 'active');
 
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active) values
-  ('b8000000-0000-4000-8000-00000000000a', 'b8000000-0000-4000-8000-000000000001', 'b80-membre@test.local', 'owner', true),
-  ('b8000000-0000-4000-8000-00000000000a', 'b8000000-0000-4000-8000-000000000002', 'b80-collegue@test.local', 'waiter', true),
-  ('b8000000-0000-4000-8000-00000000000b', 'b8000000-0000-4000-8000-000000000001', 'b80-membre@test.local', 'owner', true);
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active) values
+  ('b8000000-0000-4000-8000-00000000000a', 'b8000000-0000-4000-8000-000000000001', 'b80-membre@test.local', '{owner}', true),
+  ('b8000000-0000-4000-8000-00000000000a', 'b8000000-0000-4000-8000-000000000002', 'b80-collegue@test.local', '{waiter}', true),
+  ('b8000000-0000-4000-8000-00000000000b', 'b8000000-0000-4000-8000-000000000001', 'b80-membre@test.local', '{owner}', true);
 set local request.jwt.claim.role = '';
 
 -- Le collegue a 3 appareils, tres anciens (ils seraient les premiers evinces

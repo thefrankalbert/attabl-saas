@@ -26,11 +26,11 @@ values ('f6000000-0000-4000-8000-00000000000a', 'mfa-a', 'MFA A', true, 'busines
 -- Le declencheur prevent_super_admin_elevation n'accepte un super admin que
 -- d'un appel service_role (claim legacy), comme dans les autres tests.
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a1', 'proprio-mfa@test.local', 'owner', true, false),
-  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a2', 'gerant-sans-mfa@test.local', 'manager', true, false),
-  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a3', 'superadmin-mfa@test.local', 'super_admin', true, true);
+  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a1', 'proprio-mfa@test.local', '{owner}', true, false),
+  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a2', 'gerant-sans-mfa@test.local', '{manager}', true, false),
+  ('f6000000-0000-4000-8000-00000000000a', 'f6000000-0000-4000-8000-0000000000a3', 'superadmin-mfa@test.local', '{}', true, true);
 set local request.jwt.claim.role = '';
 
 -- Facteurs TOTP VERIFIES pour le proprietaire et le super administrateur.

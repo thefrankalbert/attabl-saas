@@ -1,7 +1,7 @@
--- Lot 3 des roles, etape L3-B (migration DIFFEREE, fin de l'interim du lot 1).
--- Le fichier supabase/migrations-differees/A_DATER_roles_lot3_b_fin_interim.sql
--- est applique DANS la transaction du test (annulee a la fin) : la preuve de
--- son effet existe avant le jour ou il sera deplace dans supabase/migrations.
+-- Lot 3 des roles, etape L3-B (20261206010000_roles_lot3_b_fin_interim, fin de
+-- l'interim du lot 1), appliquee en production puis comprise dans
+-- supabase/schema.sql (marqueur 20261206020000). Ce test verifie l'ETAT FINAL
+-- de la base construite : il n'applique plus la migration lui-meme.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
@@ -18,14 +18,12 @@ select ('c2000000-0000-4000-8000-0000000003' || g)::uuid, 'c2000000-0000-4000-80
        'L3B-' || g, 1000, 1000, 'pending', 'pending'
   from generate_series(40, 43) g;
 
--- Avant L3-B : le caissier annule par `orders.pay` (temoin).
+-- Temoin : le gerant (Annuler en entier) annule directement, sans code.
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000106","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000102","role":"authenticated"}';
 select lives_ok($$ update public.orders set status = 'cancelled' where id = 'c2000000-0000-4000-8000-000000000340' $$,
-                'avant L3-B : le caissier annule sans code (interim)');
+                'temoin : le gerant annule directement sans code');
 reset role;
-
-\ir ../../migrations-differees/A_DATER_roles_lot3_b_fin_interim.sql
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000106","role":"authenticated"}';

@@ -27,6 +27,11 @@ set local search_path = public, extensions;
 
 select plan(38);
 
+-- Depuis L3-B (20261206010000), annuler n'est plus ouvert par `orders.pay` seul :
+-- le proprietaire donne "Annuler" en entier au caissier (temoin de la section 1).
+update public.admin_users set permission_overrides = '{"orders.cancel": true}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000206';
+
 insert into public.orders (tenant_id, order_number, subtotal, total, status, payment_status, paid_at,
                            server_id, customer_name, created_at, updated_at)
 select 'c2000000-0000-4000-8000-00000000000a'::uuid, x.num, 1000, 1000, x.statut, 'paid',

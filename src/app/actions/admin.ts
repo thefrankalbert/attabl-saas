@@ -353,8 +353,8 @@ export async function actionUpdateAdminUser(
 
   // Only send keys that were provided. permission_overrides: un objet pose le
   // reglage, null l'efface (le membre retombe sur ses postes), undefined n'y
-  // touche pas. `role` n'est jamais ecrit (projete depuis `postes` jusqu'a MIG5,
-  // qui retire la colonne).
+  // touche pas. La colonne `role` n'existe plus (retiree par MIG5,
+  // 20261206020000) : seuls les `postes` portent les droits.
   const updatePayload: UpdateAdminUserInput = {
     postes: parsed.data.postes,
     full_name: parsed.data.full_name,
