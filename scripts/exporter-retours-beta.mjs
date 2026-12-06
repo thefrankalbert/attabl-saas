@@ -148,7 +148,16 @@ aucune
 `;
 }
 
-const curseur = fs.existsSync(curseurFichier) ? fs.readFileSync(curseurFichier, 'utf8').trim() : '';
+/** Lecture directe (pas de test d'existence avant) : evite une course entre test et lecture. */
+function lireCurseur() {
+  try {
+    return fs.readFileSync(curseurFichier, 'utf8').trim();
+  } catch (e) {
+    if (e.code === 'ENOENT') return '';
+    throw e;
+  }
+}
+const curseur = lireCurseur();
 const supabase = createClient(url, cle, { auth: { persistSession: false } });
 let requete = supabase
   .from('beta_feedback')
@@ -173,14 +182,19 @@ for (const r of data) {
   // L'id (8 premiers caracteres) rend le nom stable : une relance saute les fiches deja ecrites.
   const nom = `${horodatage(r.created_at)}-${motCle(contenu(r).motCle || r.type_retour)}-${r.id.slice(0, 8)}.md`;
   const cible = path.join(dossier, nom);
-  if (fs.existsSync(cible)) {
-    console.log(`deja ecrit : ${cible}`);
-  } else {
-    if (ecrire) {
-      fs.mkdirSync(dossier, { recursive: true });
+  if (ecrire) {
+    fs.mkdirSync(dossier, { recursive: true });
+    // 'wx' cree le fichier seulement s'il n'existe pas, en une seule operation :
+    // pas de test d'existence separe (course possible), une fiche deja ecrite est sautee.
+    try {
       fs.writeFileSync(cible, fiche(r), { flag: 'wx' });
+      console.log(`ecrit : ${cible}`);
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      console.log(`deja ecrit : ${cible}`);
     }
-    console.log(`${ecrire ? 'ecrit' : 'a ecrire'} : ${cible}`);
+  } else {
+    console.log(`a ecrire : ${cible}`);
   }
   // Curseur apres chaque fiche : une execution interrompue reprend au bon endroit.
   if (ecrire) fs.writeFileSync(curseurFichier, r.created_at);
