@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(94);
+select plan(95);
 
 \ir ../lot2_jeu_commun.sql
 
@@ -105,6 +105,7 @@ select throws_ok($$ insert into public.invitations (tenant_id, canal, postes, in
 --    sont retires par MIG5 (20261206020000)
 -- ===========================================================================
 select hasnt_column('public', 'invitations', 'token', 'le jeton en clair (invitations.token) n existe plus');
+select has_column('public', 'invitations', 'token_hash', 'temoin : l empreinte (invitations.token_hash) est presente');
 select hasnt_trigger('public', 'invitations', 'invitations_empreinte_jeton',
   'le declencheur de compatibilite (UPDATE OF token) est retire');
 select ok(to_regprocedure('private.invitations_empreinte_jeton()') is null,

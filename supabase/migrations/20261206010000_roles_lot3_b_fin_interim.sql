@@ -29,8 +29,8 @@
 --   4. Sauvegarde, accord ecrit du proprietaire.
 --
 -- Pas de BEGIN/COMMIT : appliquer avec `psql --single-transaction -f`.
--- Retour arriere : reappliquer le corps de refuser_argent_sans_orders_pay de
--- 20261204190000.
+-- Retour arriere : supabase/retour-arriere/20261206010000_roles_lot3_b_fin_interim.sql
+-- (corps de refuser_argent_sans_orders_pay de 20261204190000, par empreinte).
 
 CREATE OR REPLACE FUNCTION public.refuser_argent_sans_orders_pay()
 RETURNS trigger
