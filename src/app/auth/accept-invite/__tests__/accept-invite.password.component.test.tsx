@@ -11,9 +11,10 @@ import en from '@/messages/en-US.json';
  * Contre-audit 4: la page d'invitation n'affiche plus de bulle native; elle
  * bloque l'envoi sous les regles du mot de passe, avec la phrase traduite.
  */
-vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('token=jeton-de-test'),
-}));
+// Le jeton vient du fragment `#t=` (le repli `?token=` est retire) ; l'objet des
+// parametres est STABLE, comme dans Next.
+const params = vi.hoisted(() => new URLSearchParams(''));
+vi.mock('next/navigation', () => ({ useSearchParams: () => params }));
 vi.mock('@/components/auth/AuthFrame', () => ({
   AuthFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -49,6 +50,7 @@ const acceptCalls = () =>
 
 describe('page d invitation: mot de passe', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/auth/accept-invite#t=jeton-de-test');
     fetchMock.mockReset().mockResolvedValue(new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
   });

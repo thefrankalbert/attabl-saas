@@ -192,7 +192,7 @@ export async function getAuthenticatedUserWithTenant(
       .eq('user_id', user.id)
       .eq('is_active', true)
       .is('deleted_at', null)
-      .or('is_super_admin.eq.true,role.eq.super_admin')
+      .eq('is_super_admin', true)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();

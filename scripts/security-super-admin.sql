@@ -20,12 +20,12 @@
 -- UPDATE admin_users
 -- SET is_super_admin = false, is_active = false
 -- WHERE email = 'superadmin@attabl.com'
---   AND role = 'super_admin'
+--   AND is_super_admin = true
 --   AND tenant_id = (SELECT id FROM tenants WHERE slug = '<restaurant>');
 -- COMMIT;
 
 -- Vérification
-SELECT email, role, is_super_admin FROM admin_users WHERE email = 'superadmin@attabl.com';
+SELECT email, postes, is_super_admin FROM admin_users WHERE email = 'superadmin@attabl.com';
 
 
 -- ==========================================
@@ -52,12 +52,11 @@ SELECT email, role, is_super_admin FROM admin_users WHERE email = 'superadmin@at
 -- Lister tous les super admins (devrait être vide en production)
 SELECT
   au.email,
-  au.role,
   au.is_super_admin,
   t.slug as tenant
 FROM admin_users au
 LEFT JOIN tenants t ON au.tenant_id = t.id
-WHERE au.is_super_admin = true OR au.role = 'super_admin';
+WHERE au.is_super_admin = true;
 
 -- Verifier que la RLS est ACTIVE sur chaque table (B153: lire pg_policies ne
 -- le dit pas, une table peut porter des policies avec la RLS desactivee).

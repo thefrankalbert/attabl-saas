@@ -35,13 +35,13 @@ insert into public.tenants (id, slug, name, is_active) values
   ('f5555555-5555-4555-8555-555555555555', 'tenant-rappel-a', 'Resto A', true),
   ('f6666666-6666-4666-8666-666666666666', 'tenant-rappel-b', 'Resto B', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active) values
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values
   ('fa000000-0000-4000-8000-00000000000a', 'f5555555-5555-4555-8555-555555555555',
-   'f1111111-1111-1111-1111-111111111111', 'serveur.rappel@test.local', 'waiter', true),
+   'f1111111-1111-1111-1111-111111111111', 'serveur.rappel@test.local', array['waiter'], true),
   ('fb000000-0000-4000-8000-00000000000b', 'f5555555-5555-4555-8555-555555555555',
-   'f2222222-2222-2222-2222-222222222222', 'patron.rappel@test.local', 'owner', true),
+   'f2222222-2222-2222-2222-222222222222', 'patron.rappel@test.local', array['owner'], true),
   ('fc000000-0000-4000-8000-00000000000c', 'f6666666-6666-4666-8666-666666666666',
-   'f3333333-3333-3333-3333-333333333333', 'etranger.rappel@test.local', 'owner', true);
+   'f3333333-3333-3333-3333-333333333333', 'etranger.rappel@test.local', array['owner'], true);
 
 insert into public.reminders (tenant_id, rule, subject_key, recipient_id) values
   ('f5555555-5555-4555-8555-555555555555', 'order_ready_not_served', 'o1', 'fa000000-0000-4000-8000-00000000000a'),

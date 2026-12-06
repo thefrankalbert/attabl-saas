@@ -45,7 +45,7 @@ update public.admin_users au set permission_overrides = x.o
   ) as x(id, o)
  where au.id = x.id;
 
-insert into public.invitations (id, tenant_id, email, postes, invited_by, token, expires_at, permission_overrides)
+insert into public.invitations (id, tenant_id, email, postes, invited_by, token_hash, expires_at, permission_overrides)
 select x.id::uuid, 'c2000000-0000-4000-8000-00000000000a', 'reprise-' || x.n || '@test.local', array[x.poste],
        'c2000000-0000-4000-8000-000000000201', 'jeton-reprise-' || x.n, now() + interval '1 day', x.o::jsonb
   from (values

@@ -25,7 +25,7 @@ import { toPostes } from '@/lib/permissions';
 export interface PostLoginMembership {
   /** Le membre porte le poste `owner` dans cet etablissement. */
   isOwner: boolean;
-  /** Ligne de plateforme: drapeau `is_super_admin` OU `role = 'super_admin'`. */
+  /** Ligne de plateforme: drapeau `is_super_admin`. */
   isSuperAdmin: boolean;
   isActive: boolean;
   deletedAt: string | null;
@@ -54,8 +54,6 @@ export interface PostLoginMembership {
  * requete, d'ou la normalisation ici plutot que dans chaque appelant.
  */
 export interface RawMembershipRow {
-  /** Transition: ne sert plus qu'a reconnaitre la ligne de plateforme. */
-  role?: string | null;
   postes?: unknown;
   is_active?: boolean | null;
   deleted_at?: string | null;
@@ -79,10 +77,7 @@ export function mapMembershipRows(
 
     return {
       isOwner: toPostes(row.postes).includes('owner'),
-      // `role === 'super_admin'` est reconnu en plus du drapeau, comme la
-      // fonction `is_super_admin()` de la base: des comptes historiques portent
-      // la qualite dans le role seul.
-      isSuperAdmin: row.is_super_admin === true || row.role === 'super_admin',
+      isSuperAdmin: row.is_super_admin === true,
       // `is_active` absent d'un select ancien ne doit pas tuer la session: on
       // considere la ligne vivante, comme avant l'ajout du filtre.
       isActive: row.is_active !== false,

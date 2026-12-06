@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { createClient } from '@/lib/supabase/server';
 import { resolveSessionAdminUser } from '@/lib/auth/session-admin-user';
 import { uploadLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
@@ -110,12 +111,16 @@ export async function POST(request: Request) {
           ? (['menu.edit'] as const)
           : (['menu.edit', 'settings.edit'] as const);
     let peutEnvoyer = false;
+    // Le passe-droit de plateforme exige une session aal2 (audit PR #570 F3) :
+    // le client de service n'a pas de session, celui de la requete en a une.
+    const authClient = await createClient();
     for (const droit of droits) {
       const { allowed: accorde } = await resolveAdminPermission(
         admin,
         session.userId,
         session.adminUser.tenant_id,
         droit,
+        { authClient },
       );
       if (accorde) {
         peutEnvoyer = true;

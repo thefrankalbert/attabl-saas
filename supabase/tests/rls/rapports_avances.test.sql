@@ -50,18 +50,18 @@ values
   -- Essai actif, plan choisi Pro: l'essai donne Business.
   ('f1200000-0000-4000-8000-000000000004', 'av-essai', 'Essai', true, 'pro', 'trial', now() + interval '5 days');
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   ('f1300000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000001',
-   'f1100000-0000-4000-8000-000000000001', 'av-biz@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000001', 'av-biz@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000002', 'f1200000-0000-4000-8000-000000000002',
-   'f1100000-0000-4000-8000-000000000002', 'av-pro@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000002', 'av-pro@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000003', 'f1200000-0000-4000-8000-000000000003',
-   'f1100000-0000-4000-8000-000000000003', 'av-starter@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000003', 'av-starter@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000004', 'f1200000-0000-4000-8000-000000000001',
-   'f1100000-0000-4000-8000-000000000004', 'av-serveur@test.local', 'waiter', true),
+   'f1100000-0000-4000-8000-000000000004', 'av-serveur@test.local', array['waiter'], true),
   ('f1300000-0000-4000-8000-000000000005', 'f1200000-0000-4000-8000-000000000004',
-   'f1100000-0000-4000-8000-000000000005', 'av-essai@test.local', 'owner', true);
+   'f1100000-0000-4000-8000-000000000005', 'av-essai@test.local', array['owner'], true);
 
 insert into public.categories (id, tenant_id, name)
 values ('f1400000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000001', 'Plats');

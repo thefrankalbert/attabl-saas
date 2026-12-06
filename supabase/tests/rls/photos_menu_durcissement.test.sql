@@ -58,13 +58,13 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('fa000000-0000-4000-8000-00000000000a', 'durci-a', 'Durci A', true, 'pro', 'active'),
        ('fa000000-0000-4000-8000-00000000000b', 'durci-b', 'Durci B', true, 'pro', 'active');
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('fa000000-0000-4000-8000-00000000000a', 'fa111111-1111-4111-8111-111111111111',
-        'photos-a@test.local', 'manager', true),
+        'photos-a@test.local', array['manager'], true),
        ('fa000000-0000-4000-8000-00000000000a', 'fa222222-2222-4222-8222-222222222222',
-        'photos-a2@test.local', 'manager', true),
+        'photos-a2@test.local', array['manager'], true),
        ('fa000000-0000-4000-8000-00000000000b', 'fa333333-3333-4333-8333-333333333333',
-        'photos-b@test.local', 'manager', true);
+        'photos-b@test.local', array['manager'], true);
 
 insert into public.dish_photo_drafts (id, tenant_id, created_by, storage_path)
 values ('fad00000-0000-4000-8000-00000000000a', 'fa000000-0000-4000-8000-00000000000a',

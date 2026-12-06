@@ -33,12 +33,12 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('a3333333-3333-3333-3333-333333333333', 'tenant-catalogue-roles', 'Tenant Catalogue', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'a3333333-3333-3333-3333-333333333333',
-   'a1111111-1111-1111-1111-111111111111', 'gerant@test.local', 'manager', true),
+   'a1111111-1111-1111-1111-111111111111', 'gerant@test.local', array['manager'], true),
   (gen_random_uuid(), 'a3333333-3333-3333-3333-333333333333',
-   'a2222222-2222-2222-2222-222222222222', 'serveur@test.local', 'waiter', true);
+   'a2222222-2222-2222-2222-222222222222', 'serveur@test.local', array['waiter'], true);
 
 -- Une categorie DESACTIVEE expres: c est elle qui prouve la non-regression de
 -- lecture (la policy publique ne rend que `is_active = true`).

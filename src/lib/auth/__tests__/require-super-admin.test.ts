@@ -78,26 +78,20 @@ beforeEach(() => {
 
 describe('isSuperAdmin', () => {
   it('accorde le droit sur le drapeau is_super_admin', async () => {
-    etat.reponse = { data: [{ is_super_admin: true, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
 
     expect(await isSuperAdmin(supabase, 'u1')).toBe(true);
   });
 
-  it('accorde le droit sur le role historique super_admin', async () => {
-    // Les comptes anterieurs au drapeau portent encore le role. Les couper
-    // enfermerait l'operateur dehors.
+  it('refuse une ligne sans drapeau, meme si elle porte un ancien role super_admin', async () => {
     etat.reponse = { data: [{ is_super_admin: false, role: 'super_admin' }], error: null };
 
-    expect(await isSuperAdmin(supabase, 'u1')).toBe(true);
+    expect(await isSuperAdmin(supabase, 'u1')).toBe(false);
   });
 
   it('accorde le droit si UNE SEULE adhesion le porte', async () => {
     etat.reponse = {
-      data: [
-        { is_super_admin: false, role: 'manager' },
-        { is_super_admin: false, role: 'server' },
-        { is_super_admin: true, role: 'owner' },
-      ],
+      data: [{ is_super_admin: false }, { is_super_admin: false }, { is_super_admin: true }],
       error: null,
     };
 
@@ -106,7 +100,7 @@ describe('isSuperAdmin', () => {
 
   it('refuse un proprietaire d etablissement ordinaire', async () => {
     // Le cas qui compte: owner chez lui, aucun droit sur la plateforme.
-    etat.reponse = { data: [{ is_super_admin: false, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: false }], error: null };
 
     expect(await isSuperAdmin(supabase, 'u1')).toBe(false);
   });
@@ -134,7 +128,7 @@ describe('isSuperAdmin', () => {
   it('ignore une valeur is_super_admin qui n est pas exactement true', async () => {
     // Comparaison stricte volontaire: une chaine "true" ou un 1 venus d'une
     // colonne mal typee ne doivent pas conferer le droit.
-    etat.reponse = { data: [{ is_super_admin: 'true', role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: 'true' }], error: null };
 
     expect(await isSuperAdmin(supabase, 'u1')).toBe(false);
   });
@@ -142,7 +136,7 @@ describe('isSuperAdmin', () => {
   it('ne lit que les adhesions VIVANTES de cet utilisateur', async () => {
     // Sans `is_active` et `deleted_at`, un operateur revoque garderait le mode
     // dieu: c'est exactement ce que ces deux filtres empechent.
-    etat.reponse = { data: [{ is_super_admin: true, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
 
     await isSuperAdmin(supabase, 'u1');
 
@@ -158,7 +152,7 @@ describe('isSuperAdmin', () => {
 
 describe('requireSuperAdmin', () => {
   it('rejette en 403 un super admin sans double authentification (K6.13)', async () => {
-    etat.reponse = { data: [{ is_super_admin: true, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
     mfa.hasStrongSession.mockResolvedValue(false);
 
     await expect(requireSuperAdmin()).rejects.toMatchObject({ name: 'AuthError', status: 403 });
@@ -169,7 +163,7 @@ describe('requireSuperAdmin', () => {
   });
 
   it('rend l utilisateur et le client a un super admin', async () => {
-    etat.reponse = { data: [{ is_super_admin: true, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
 
     const ctx = await requireSuperAdmin();
 
@@ -195,13 +189,13 @@ describe('requireSuperAdmin', () => {
   it('rejette en 403 un utilisateur authentifie non super admin', async () => {
     // 403 et non 401: la distinction compte pour l'appelant, qui ne doit pas
     // renvoyer vers la page de connexion quelqu'un de deja connecte.
-    etat.reponse = { data: [{ is_super_admin: false, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: false }], error: null };
 
     await expect(requireSuperAdmin()).rejects.toMatchObject({ status: 403 });
   });
 
   it('journalise la tentative refusee', async () => {
-    etat.reponse = { data: [{ is_super_admin: false, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: false }], error: null };
 
     await expect(requireSuperAdmin()).rejects.toThrow();
 
@@ -213,7 +207,7 @@ describe('requireSuperAdmin', () => {
 
   it('accepte un compte sans adresse email, sans planter', async () => {
     getUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
-    etat.reponse = { data: [{ is_super_admin: true, role: 'owner' }], error: null };
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
 
     const ctx = await requireSuperAdmin();
 

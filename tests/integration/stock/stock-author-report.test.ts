@@ -91,7 +91,7 @@ beforeAll(async () => {
     tenant_id: tenantId,
     email: `author-report-${realUserId.slice(0, 8)}@test.local`,
     full_name: 'Amadou Test',
-    role: 'manager',
+    postes: ['manager'],
   });
   if (auErr) throw new Error(`admin_user: ${auErr.message}`);
   adminUserId = realUserId;
@@ -190,7 +190,7 @@ describe('get_stock_movements_page', () => {
       tenant_id: tenantB.id,
       email: `author-report-b-${adminUserId.slice(0, 8)}@test.local`,
       full_name: 'Impostor Name',
-      role: 'manager',
+      postes: ['manager'],
     });
     if (auBErr) throw new Error(`admin_user B: ${auBErr.message}`);
     const { data: ingB } = await db

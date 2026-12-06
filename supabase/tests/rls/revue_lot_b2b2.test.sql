@@ -34,10 +34,10 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
   ('b2b20000-0000-4000-8000-000000000101', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'patron@b2b2.test', 'x', now(), now()),
   ('b2b20000-0000-4000-8000-000000000102', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'serveur@b2b2.test', 'x', now(), now());
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
-  ('b2b20000-0000-4000-8000-000000000201', 'b2b20000-0000-4000-8000-000000000101', 'b2b20000-0000-4000-8000-000000000001', 'patron@b2b2.test', 'owner', true),
-  ('b2b20000-0000-4000-8000-000000000202', 'b2b20000-0000-4000-8000-000000000101', 'b2b20000-0000-4000-8000-000000000002', 'patron@b2b2.test', 'owner', true),
-  ('b2b20000-0000-4000-8000-000000000203', 'b2b20000-0000-4000-8000-000000000102', 'b2b20000-0000-4000-8000-000000000001', 'serveur@b2b2.test', 'waiter', true);
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
+  ('b2b20000-0000-4000-8000-000000000201', 'b2b20000-0000-4000-8000-000000000101', 'b2b20000-0000-4000-8000-000000000001', 'patron@b2b2.test', array['owner'], true),
+  ('b2b20000-0000-4000-8000-000000000202', 'b2b20000-0000-4000-8000-000000000101', 'b2b20000-0000-4000-8000-000000000002', 'patron@b2b2.test', array['owner'], true),
+  ('b2b20000-0000-4000-8000-000000000203', 'b2b20000-0000-4000-8000-000000000102', 'b2b20000-0000-4000-8000-000000000001', 'serveur@b2b2.test', array['waiter'], true);
 
 -- ===========================================================================
 -- B8: un appareil, plusieurs restaurants

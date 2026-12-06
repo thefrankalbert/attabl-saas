@@ -25,7 +25,6 @@ export type TargetAccountScopeResult =
 
 interface MembershipRow {
   tenant_id: string | null;
-  role: string | null;
   is_super_admin: boolean | null;
   /**
    * Retire par la plateforme (console super-admin, `actionSoftDeleteAdminUser`).
@@ -118,7 +117,7 @@ export async function checkTargetAccountScope(
 ): Promise<TargetAccountScopeResult> {
   const { data, error } = await client
     .from('admin_users')
-    .select('tenant_id, role, is_super_admin, deleted_at')
+    .select('tenant_id, is_super_admin, deleted_at')
     .eq('user_id', targetUserId);
 
   const rows = (data ?? []) as MembershipRow[];
@@ -132,7 +131,7 @@ export async function checkTargetAccountScope(
     return { allowed: false, reason: 'lookup_failed' };
   }
 
-  if (rows.some((row) => row.is_super_admin === true || row.role === 'super_admin')) {
+  if (rows.some((row) => row.is_super_admin === true)) {
     return { allowed: false, reason: 'platform_account' };
   }
 

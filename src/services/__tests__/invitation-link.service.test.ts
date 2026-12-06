@@ -140,8 +140,8 @@ describe('regenerateLinkToken ("Nouveau lien")', () => {
     );
     const update = fake.calls[0];
     expect((update.payload as Record<string, unknown>).token_hash).toBe(sha(token));
-    // F2 : le jeton en clair d'un ancien envoi est efface.
-    expect((update.payload as Record<string, unknown>).token).toBeNull();
+    // Lot 4 C : la colonne `token` (retiree par MIG5) n'est plus ecrite.
+    expect(Object.keys(update.payload as Record<string, unknown>)).not.toContain('token');
     expect(update.filters).toEqual(
       expect.arrayContaining([
         ['eq', 'tenant_id', 't-1'],
@@ -182,8 +182,8 @@ describe('convertLinkToEmail (conception A.4, constat M4)', () => {
       telephone_contact: '+22670123456',
     });
     if (result.outcome === 'converted') expect(payload.token_hash).toBe(sha(result.token));
-    // F2 : aucun jeton en clair n'est laisse dans la colonne `token`.
-    expect(payload.token).toBeNull();
+    // Lot 4 C : la colonne `token` (retiree par MIG5) n'est plus ecrite.
+    expect(Object.keys(payload)).not.toContain('token');
     expect(update.filters).toEqual(
       expect.arrayContaining([
         ['eq', 'token_hash', 'ancienne'],

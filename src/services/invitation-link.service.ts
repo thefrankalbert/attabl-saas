@@ -165,10 +165,6 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
         .from('invitations')
         .update({
           token_hash: hashInvitationToken(token),
-          // Le jeton en clair d'un ancien envoi ne survit pas au renouvellement :
-          // une instance encore sur l'ancien code n'accepterait sinon plus
-          // l'ancien lien avec une echeance prolongee (audit PR #550 F2).
-          token: null,
           expires_at: getExpiresAt(),
         })
         .eq('id', invitationId)
@@ -224,7 +220,6 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
           email: input.email,
           telephone_contact: input.phone ?? null,
           token_hash: hashInvitationToken(token),
-          token: null,
           expires_at: getExpiresAt(),
         })
         .eq('id', invitation.id)

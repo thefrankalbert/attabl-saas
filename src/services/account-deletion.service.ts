@@ -77,8 +77,6 @@ interface TenantRow {
 interface MembershipRow {
   id: string;
   tenant_id: string;
-  /** Transition: ne sert qu'a reconnaitre la ligne de plateforme. */
-  role: string;
   postes: unknown;
   is_active: boolean;
   is_super_admin: boolean | null;
@@ -107,13 +105,19 @@ function estIntrouvableChezStripe(err: unknown): boolean {
 
 /**
  * Le compte d'authentification doit-il etre garde ? Meme predicat que
- * `closed_tenant_auth_users` (purge de conservation): un super administrateur
- * sur N'IMPORTE quelle ligne, sans regarder l'etat du restaurant ni la
- * suppression de la ligne, n'est jamais efface. (`tenant_id` est NOT NULL avec
- * cle etrangere: la jointure de `lireAppartenances` ne perd aucune ligne.)
+ * `closed_tenant_auth_users` (purge de conservation) apres MIG5: le DRAPEAU
+ * `is_super_admin` sur N'IMPORTE quelle ligne, sans regarder l'etat du
+ * restaurant ni la suppression de la ligne, garde le compte. (`tenant_id` est
+ * NOT NULL avec cle etrangere: la jointure de `lireAppartenances` ne perd
+ * aucune ligne.)
+ *
+ * Un operateur REVOQUE (drapeau retire par scripts/manage-super-admin.js, meme
+ * si sa ligne porte encore `role = 'super_admin'` avant MIG5) n'est PAS garde :
+ * c'est un compte ordinaire, il peut supprimer son compte. Decision du
+ * proprietaire (recommandation de l'audit PR #570, regressions M2).
  */
-function isPlatformAccount(rows: { is_super_admin: boolean | null; role: string }[]): boolean {
-  return rows.some((r) => r.is_super_admin === true || r.role === 'super_admin');
+function isPlatformAccount(rows: { is_super_admin: boolean | null }[]): boolean {
+  return rows.some((r) => r.is_super_admin === true);
 }
 
 /** Codes rendus au client (action web et route mobile): aucun detail interne. */
@@ -149,7 +153,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
     const { data, error } = await admin
       .from('admin_users')
       .select(
-        'id, tenant_id, role, postes, is_active, is_super_admin, deleted_at, deleted_by, tenants!inner(deleted_at)',
+        'id, tenant_id, postes, is_active, is_super_admin, deleted_at, deleted_by, tenants!inner(deleted_at)',
       )
       .eq('user_id', userId);
     if (error) throw new ServiceError('Lecture du compte impossible', 'INTERNAL', error);

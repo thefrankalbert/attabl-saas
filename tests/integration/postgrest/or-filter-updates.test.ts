@@ -80,7 +80,7 @@ describe('or-filtered updates on a real PostgREST', () => {
           user_id: u.user.id,
           email,
           full_name: label,
-          role: 'waiter',
+          postes: ['waiter'],
           is_active: true,
         })
         .select('id')

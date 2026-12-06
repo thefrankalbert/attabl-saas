@@ -18,9 +18,9 @@ insert into public.tenants (id, slug, name, is_active, currency, subscription_st
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('e1180000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', 'serveur-b118@exemple.test', 'x', now(), now());
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d1180000-0000-0000-0000-00000000000a', 'e1180000-0000-0000-0000-00000000000a',
-   'b1180000-0000-0000-0000-00000000000a', 'serveur-b118@exemple.test', 'waiter', true);
+   'b1180000-0000-0000-0000-00000000000a', 'serveur-b118@exemple.test', array['waiter'], true);
 
 select is(
   (select count(*)::int from pg_policy

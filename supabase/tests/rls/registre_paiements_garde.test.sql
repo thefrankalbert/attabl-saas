@@ -23,14 +23,14 @@ insert into public.tenants (id, slug, name, is_active)
 values ('c3333333-3333-3333-3333-333333333333', 'tenant-registre', 'Tenant Registre', true),
        ('c3999999-9999-4999-8999-999999999999', 'tenant-registre-voisin', 'Voisin', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   ('ca000000-0000-4000-8000-000000000001', 'c3333333-3333-3333-3333-333333333333',
-   'c1111111-1111-1111-1111-111111111111', 'caissier-registre@test.local', 'cashier', true, null),
+   'c1111111-1111-1111-1111-111111111111', 'caissier-registre@test.local', array['cashier'], true, null),
   ('ca000000-0000-4000-8000-000000000002', 'c3333333-3333-3333-3333-333333333333',
-   'c2222222-2222-2222-2222-222222222222', 'gerant-registre@test.local', 'manager', true, null),
+   'c2222222-2222-2222-2222-222222222222', 'gerant-registre@test.local', array['manager'], true, null),
   ('ca000000-0000-4000-8000-000000000009', 'c3333333-3333-3333-3333-333333333333',
-   'c9999999-9999-9999-9999-999999999999', 'serveur-registre@test.local', 'waiter', true, null);
+   'c9999999-9999-9999-9999-999999999999', 'serveur-registre@test.local', array['waiter'], true, null);
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status)
 values

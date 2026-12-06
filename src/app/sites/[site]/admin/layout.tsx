@@ -110,9 +110,7 @@ export default async function AdminLayout({
         .from('admin_users')
         .select('id, user_id, tenant_id, full_name')
         .eq('user_id', user.id)
-        // Le drapeau OU la valeur historique `role = 'super_admin'`, comme la
-        // fonction `is_super_admin()` de la base.
-        .or('is_super_admin.eq.true,role.eq.super_admin')
+        .eq('is_super_admin', true)
         .eq('is_active', true)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
