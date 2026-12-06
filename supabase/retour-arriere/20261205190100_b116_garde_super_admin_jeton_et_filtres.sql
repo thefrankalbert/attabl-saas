@@ -1,5 +1,10 @@
 -- Retour arriere de 20261205190100_b116_garde_super_admin_jeton_et_filtres.sql.
 --
+-- ATTENTION DEPUIS MIG5 (20261206020000) : le corps restaure ici lit
+-- `admin_users.role`, colonne retiree par MIG5. Le jouer seulement APRES le
+-- retour de MIG5 (supabase/retour-arriere/20261206020000_roles_lot4_c_retrait_role_et_jeton.sql) :
+-- sinon toute ecriture sur admin_users echoue (le declencheur lit NEW.role).
+--
 -- PROCEDURE : appliquer ce fichier en entier. Il remet le corps d'origine
 -- (migration 20260420020000, identique au corps stocke en production avant
 -- B116). Aucun code ne depend du changement, ordre de deploiement indifferent.

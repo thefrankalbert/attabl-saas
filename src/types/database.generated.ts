@@ -74,7 +74,6 @@ export type Database = {
           permission_overrides: Json | null;
           phone: string | null;
           postes: string[];
-          role: string;
           tenant_id: string;
           user_id: string;
         };
@@ -97,7 +96,6 @@ export type Database = {
           permission_overrides?: Json | null;
           phone?: string | null;
           postes?: string[];
-          role: string;
           tenant_id: string;
           user_id: string;
         };
@@ -120,7 +118,6 @@ export type Database = {
           permission_overrides?: Json | null;
           phone?: string | null;
           postes?: string[];
-          role?: string;
           tenant_id?: string;
           user_id?: string;
         };
@@ -811,11 +808,9 @@ export type Database = {
           permission_overrides: Json | null;
           postes: string[];
           prenom_prevu: string | null;
-          role: string;
           status: string;
           telephone_contact: string | null;
           tenant_id: string;
-          token: string | null;
           token_hash: string | null;
         };
         Insert: {
@@ -830,11 +825,9 @@ export type Database = {
           permission_overrides?: Json | null;
           postes?: string[];
           prenom_prevu?: string | null;
-          role: string;
           status?: string;
           telephone_contact?: string | null;
           tenant_id: string;
-          token?: string | null;
           token_hash?: string | null;
         };
         Update: {
@@ -849,11 +842,9 @@ export type Database = {
           permission_overrides?: Json | null;
           postes?: string[];
           prenom_prevu?: string | null;
-          role?: string;
           status?: string;
           telephone_contact?: string | null;
           tenant_id?: string;
-          token?: string | null;
           token_hash?: string | null;
         };
         Relationships: [

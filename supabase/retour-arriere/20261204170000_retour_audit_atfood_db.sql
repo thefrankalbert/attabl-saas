@@ -1,6 +1,11 @@
 -- Retour arriere des migrations 20261204170000, 20261204170100 et 20261204170200.
 -- A jouer a la main, apres sauvegarde, seulement si l'une d'elles casse un parcours.
 --
+-- ATTENTION DEPUIS MIG5 (20261206020000) : les corps restaures ici lisent
+-- `admin_users.role`, colonne retiree par MIG5. Le jouer seulement APRES le
+-- retour de MIG5 (supabase/retour-arriere/20261206020000_roles_lot4_c_retrait_role_et_jeton.sql),
+-- sinon les fonctions reposees echouent a leur premier appel.
+--
 -- NE retire PAS account_deletion_requests ni request_account_deletion() : ils
 -- existaient en production avant (application Atfood), la migration n'a fait
 -- que les versionner. NE supprime PAS la trace account_deletion_log par

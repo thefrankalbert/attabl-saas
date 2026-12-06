@@ -92,11 +92,22 @@
 -- delete_my_account n'est plus executable par authenticated (K7.13) et la
 -- migration du lot 4 efface le numero de contact des invitations acceptees.
 --
+-- 2026-12-06 (PR du jour J des roles) : migrations 20261205190000 (B75),
+-- 20261205190100 (B116), 20261205190200 (B80), 20261206010000 (L3-B, fin de
+-- l'interim du lot 1) et 20261206020000 (MIG5 : retrait de `admin_users.role`,
+-- `invitations.role` et `invitations.token`, et des declencheurs et fonctions
+-- de traduction). Methode: base locale jetable PostgreSQL 17.12 chargee avec
+-- bootstrap.sql puis l'ancien instantane (marqueur 20261205170000; recharge
+-- seul, il redonnait un pg_dump identique), puis ces cinq migrations en
+-- --single-transaction, pg_dump 17 -s des schemas public et private, insere a
+-- la place de l'ancien corps; annexes conservees. Cette PR n'est fusionnee
+-- qu'APRES l'application de L3-B puis de MIG5 en production.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261205170000
+-- SCHEMA_SNAPSHOT_MIGRATION=20261206020000
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -163,6 +174,73 @@ $$;
 
 
 ALTER FUNCTION "private"."account_deletion_log_ajout_seul"() OWNER TO "postgres";
+
+--
+-- Name: admin_users_plafond_sieges(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."admin_users_plafond_sieges"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_famille  text := private.famille_siege(NEW.postes, NEW.is_super_admin);
+  v_plan     text;
+  v_max      int;
+  v_count    int;
+  v_jeton    text;
+BEGIN
+  IF NEW.tenant_id IS NULL OR v_famille IS NULL
+     OR NEW.is_active IS NOT TRUE OR NEW.deleted_at IS NOT NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.is_active IS TRUE AND OLD.deleted_at IS NULL
+     AND OLD.tenant_id IS NOT DISTINCT FROM NEW.tenant_id
+     AND private.famille_siege(OLD.postes, OLD.is_super_admin) IS NOT DISTINCT FROM v_famille THEN
+    RETURN NULL;  -- aucune nouvelle prise de siege
+  END IF;
+
+  -- Session sans jeton (psql en role postgres) : hors perimetre, voir l'en-tete.
+  v_jeton := coalesce(nullif(current_setting('request.jwt.claims', true), ''),
+                      nullif(current_setting('request.jwt.claim.role', true), ''));
+  IF v_jeton IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('admin_seat_cap:' || NEW.tenant_id::text));
+
+  v_plan := public.tenant_effective_plan(NEW.tenant_id);
+  v_max := CASE
+    WHEN v_famille = 'admin' AND v_plan = 'starter' THEN 1
+    WHEN v_famille = 'admin' AND v_plan = 'pro'     THEN 2
+    WHEN v_famille = 'staff' AND v_plan = 'starter' THEN 5
+    WHEN v_famille = 'staff' AND v_plan = 'pro'     THEN 15
+    ELSE NULL  -- business, enterprise : illimite
+  END;
+  IF v_max IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_count
+    FROM public.admin_users AS a
+   WHERE a.tenant_id = NEW.tenant_id
+     AND a.is_active IS TRUE
+     AND a.deleted_at IS NULL
+     AND private.famille_siege(a.postes, a.is_super_admin) = v_famille;
+
+  IF v_count > v_max THEN
+    RAISE EXCEPTION 'Seat limit reached (%) for plan %', v_famille, v_plan
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."admin_users_plafond_sieges"() OWNER TO "postgres";
 
 --
 -- Name: autorisation_de_la_transaction("text", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -452,6 +530,24 @@ $$;
 ALTER FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", "p_tenant_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: famille_siege("text"[], boolean); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_is_super_admin" boolean) RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT CASE
+    WHEN 'owner' = ANY (coalesce(p_postes, '{}'::text[])) THEN 'admin'
+    WHEN p_is_super_admin IS TRUE THEN NULL
+    ELSE 'staff'
+  END;
+$$;
+
+
+ALTER FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_is_super_admin" boolean) OWNER TO "postgres";
+
+--
 -- Name: fin_journee_service("uuid", timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -556,25 +652,6 @@ $$;
 
 
 ALTER FUNCTION "private"."invitation_dans_les_droits_de_l_invitant"("p_invitation_id" "uuid") OWNER TO "postgres";
-
---
--- Name: invitations_empreinte_jeton(); Type: FUNCTION; Schema: private; Owner: postgres
---
-
-CREATE FUNCTION "private"."invitations_empreinte_jeton"() RETURNS "trigger"
-    LANGUAGE "plpgsql"
-    SET "search_path" TO ''
-    AS $$
-BEGIN
-  IF NEW.token IS NOT NULL THEN
-    NEW.token_hash := encode(sha256(convert_to(NEW.token, 'UTF8')), 'hex');
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION "private"."invitations_empreinte_jeton"() OWNER TO "postgres";
 
 --
 -- Name: jour_de_service("text", integer, timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
@@ -896,6 +973,23 @@ $$;
 ALTER FUNCTION "private"."nom_membre"("p_admin_user_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: normaliser_postes(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."normaliser_postes"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  NEW.postes := private.postes_normalises(NEW.postes);
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."normaliser_postes"() OWNER TO "postgres";
+
+--
 -- Name: peut_encaisser("uuid", "text"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -933,24 +1027,6 @@ $$;
 ALTER FUNCTION "private"."poser_devise_paiement"() OWNER TO "postgres";
 
 --
--- Name: postes_depuis_role("text"); Type: FUNCTION; Schema: private; Owner: postgres
---
-
-CREATE FUNCTION "private"."postes_depuis_role"("p_role" "text") RETURNS "text"[]
-    LANGUAGE "sql" IMMUTABLE
-    SET "search_path" TO ''
-    AS $$
-  SELECT CASE p_role
-    WHEN 'super_admin' THEN '{}'::text[]
-    WHEN 'admin' THEN ARRAY['manager']
-    ELSE ARRAY[p_role]
-  END;
-$$;
-
-
-ALTER FUNCTION "private"."postes_depuis_role"("p_role" "text") OWNER TO "postgres";
-
---
 -- Name: postes_normalises("text"[]); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -969,6 +1045,67 @@ $$;
 
 
 ALTER FUNCTION "private"."postes_normalises"("p" "text"[]) OWNER TO "postgres";
+
+--
+-- Name: push_subscriptions_plafond_appareils(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."push_subscriptions_plafond_appareils"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  c_max constant int := 5;  -- = MAX_APPAREILS_PAR_PERSONNE
+  v_count int;
+BEGIN
+  PERFORM pg_advisory_xact_lock(
+    hashtext('push_cap:' || NEW.tenant_id::text || ':' || NEW.user_id::text));
+
+  IF EXISTS (SELECT 1 FROM public.push_subscriptions AS p
+              WHERE p.tenant_id = NEW.tenant_id AND p.user_id = NEW.user_id
+                AND p.endpoint = NEW.endpoint) THEN
+    RETURN NEW;  -- appareil deja connu : mise a jour, pas d'eviction
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.push_subscriptions AS p
+   WHERE p.tenant_id = NEW.tenant_id AND p.user_id = NEW.user_id;
+
+  IF v_count >= c_max THEN
+    DELETE FROM public.push_subscriptions AS p
+     WHERE p.id IN (
+       SELECT o.id FROM public.push_subscriptions AS o
+        WHERE o.tenant_id = NEW.tenant_id AND o.user_id = NEW.user_id
+        ORDER BY o.last_used_at ASC NULLS FIRST, o.id ASC
+        LIMIT v_count - c_max + 1);
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."push_subscriptions_plafond_appareils"() OWNER TO "postgres";
+
+--
+-- Name: push_subscriptions_proprietaire_fige(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."push_subscriptions_proprietaire_fige"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+    RAISE EXCEPTION 'push subscription owner (tenant_id, user_id) cannot change'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."push_subscriptions_proprietaire_fige"() OWNER TO "postgres";
 
 --
 -- Name: recalculer_reglement("uuid", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -1106,24 +1243,6 @@ $$;
 ALTER FUNCTION "private"."refuser_statut_commande_a_valider"() OWNER TO "postgres";
 
 --
--- Name: role_depuis_postes("text"[]); Type: FUNCTION; Schema: private; Owner: postgres
---
-
-CREATE FUNCTION "private"."role_depuis_postes"("p_postes" "text"[]) RETURNS "text"
-    LANGUAGE "sql" IMMUTABLE
-    SET "search_path" TO ''
-    AS $$
-  SELECT c.poste
-  FROM unnest(ARRAY['owner','manager','chef','cashier','bartender','reception',
-                    'waiter','cook','crew','sales','production']) WITH ORDINALITY AS c(poste, rang)
-  WHERE c.poste = ANY (p_postes)
-  ORDER BY c.rang LIMIT 1;
-$$;
-
-
-ALTER FUNCTION "private"."role_depuis_postes"("p_postes" "text"[]) OWNER TO "postgres";
-
---
 -- Name: sans_prix("jsonb"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -1174,72 +1293,6 @@ $$;
 
 
 ALTER FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") OWNER TO "postgres";
-
---
--- Name: sync_postes_admin_users(); Type: FUNCTION; Schema: private; Owner: postgres
---
-
-CREATE FUNCTION "private"."sync_postes_admin_users"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-BEGIN
-  NEW.postes := private.postes_normalises(NEW.postes);
-  IF TG_OP = 'INSERT' THEN
-    IF cardinality(NEW.postes) = 0 THEN
-      NEW.postes := private.postes_depuis_role(NEW.role);
-    ELSIF NEW.role IS DISTINCT FROM 'super_admin' THEN
-      NEW.role := private.role_depuis_postes(NEW.postes);
-    END IF;
-    RETURN NEW;
-  END IF;
-
-  IF NEW.postes IS DISTINCT FROM OLD.postes THEN
-    IF NEW.role IS DISTINCT FROM 'super_admin' AND cardinality(NEW.postes) > 0 THEN
-      NEW.role := private.role_depuis_postes(NEW.postes);
-    END IF;
-  ELSIF NEW.role IS DISTINCT FROM OLD.role THEN
-    NEW.postes := private.postes_depuis_role(NEW.role);
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION "private"."sync_postes_admin_users"() OWNER TO "postgres";
-
---
--- Name: sync_postes_invitations(); Type: FUNCTION; Schema: private; Owner: postgres
---
-
-CREATE FUNCTION "private"."sync_postes_invitations"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-BEGIN
-  NEW.postes := private.postes_normalises(NEW.postes);
-  IF TG_OP = 'INSERT' THEN
-    IF cardinality(NEW.postes) = 0 THEN
-      NEW.postes := private.postes_depuis_role(NEW.role);
-    ELSE
-      NEW.role := private.role_depuis_postes(NEW.postes);
-    END IF;
-    RETURN NEW;
-  END IF;
-
-  IF NEW.postes IS DISTINCT FROM OLD.postes THEN
-    IF cardinality(NEW.postes) > 0 THEN
-      NEW.role := private.role_depuis_postes(NEW.postes);
-    END IF;
-  ELSIF NEW.role IS DISTINCT FROM OLD.role THEN
-    NEW.postes := private.postes_depuis_role(NEW.role);
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
-
-ALTER FUNCTION "private"."sync_postes_invitations"() OWNER TO "postgres";
 
 --
 -- Name: tenants_caisse(); Type: FUNCTION; Schema: private; Owner: postgres
@@ -1568,7 +1621,7 @@ BEGIN
       SELECT 1
       FROM public.admin_users sa
       WHERE sa.user_id = au.user_id
-        AND (sa.is_super_admin IS TRUE OR sa.role = 'super_admin')
+        AND sa.is_super_admin IS TRUE
     );
 
   -- Comptes clients a credit: le nom (NOT NULL) et la description identifient des
@@ -2339,7 +2392,7 @@ CREATE FUNCTION "public"."closed_tenant_auth_users"("p_cutoff" timestamp with ti
       SELECT 1
       FROM public.admin_users sa
       WHERE sa.user_id = au.user_id
-        AND (sa.is_super_admin IS TRUE OR sa.role = 'super_admin')
+        AND sa.is_super_admin IS TRUE
     )
     AND NOT EXISTS (
       SELECT 1
@@ -2818,7 +2871,7 @@ ALTER FUNCTION "public"."definir_mon_code"("p_tenant" "uuid", "p_code" "text") O
 
 CREATE FUNCTION "public"."delete_admin_user_atomic"("p_admin_user_id" "uuid", "p_user_id" "uuid") RETURNS boolean
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id UUID;
@@ -2871,7 +2924,7 @@ BEGIN
     UPDATE invitations SET invited_by = (
       SELECT id FROM admin_users
       WHERE tenant_id = v_tenant_id AND id <> p_admin_user_id
-      ORDER BY is_active DESC, (role = 'owner') DESC, created_at ASC
+      ORDER BY is_active DESC, ('owner' = ANY (postes)) DESC, created_at ASC
       LIMIT 1
     )
     WHERE invited_by = p_admin_user_id AND tenant_id = v_tenant_id;
@@ -2925,7 +2978,7 @@ BEGIN
   END IF;
 
   -- Platform operators are never deleted from a tenant app.
-  IF EXISTS (SELECT 1 FROM admin_users WHERE user_id = v_uid AND (is_super_admin IS TRUE OR role = 'super_admin')) THEN
+  IF EXISTS (SELECT 1 FROM admin_users WHERE user_id = v_uid AND is_super_admin IS TRUE) THEN
     RETURN 'platform_account';
   END IF;
 
@@ -2938,10 +2991,10 @@ BEGIN
   SELECT t.name INTO v_blocking_tenant
   FROM admin_users au
   JOIN tenants t ON t.id = au.tenant_id
-  WHERE au.user_id = v_uid AND au.role = 'owner' AND t.deleted_at IS NULL
+  WHERE au.user_id = v_uid AND 'owner' = ANY (au.postes) AND t.deleted_at IS NULL
     AND NOT EXISTS (
       SELECT 1 FROM admin_users o
-      WHERE o.tenant_id = au.tenant_id AND o.user_id <> v_uid AND o.role = 'owner'
+      WHERE o.tenant_id = au.tenant_id AND o.user_id <> v_uid AND 'owner' = ANY (o.postes)
         AND o.is_active IS TRUE AND o.deleted_at IS NULL
     )
   LIMIT 1;
@@ -2960,7 +3013,7 @@ BEGIN
     UPDATE invitations SET invited_by = (
       SELECT id FROM admin_users
       WHERE tenant_id = m.tenant_id AND id <> m.id
-      ORDER BY is_active DESC, (role = 'owner') DESC, created_at ASC
+      ORDER BY is_active DESC, ('owner' = ANY (postes)) DESC, created_at ASC
       LIMIT 1
     ) WHERE invited_by = m.id AND tenant_id = m.tenant_id;
     DELETE FROM admin_users WHERE id = m.id;
@@ -5827,13 +5880,13 @@ ALTER FUNCTION "public"."inscrire_espace_commande"() OWNER TO "postgres";
 
 CREATE FUNCTION "public"."is_super_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
   SELECT coalesce((SELECT auth.jwt() ->> 'aal'), 'aal1') = 'aal2'
     AND EXISTS (
       SELECT 1 FROM admin_users
       WHERE user_id = auth.uid()
-        AND (is_super_admin = true OR role = 'super_admin')
+        AND is_super_admin IS TRUE
         AND COALESCE(is_active, true)
         AND deleted_at IS NULL
     );
@@ -6513,90 +6566,77 @@ ALTER FUNCTION "public"."owner_trial_ledger_sync_confirmation"() OWNER TO "postg
 
 CREATE FUNCTION "public"."prevent_super_admin_elevation"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO ''
     AS $$
-  DECLARE
-    caller_is_super_admin boolean := false;
-    service_role_call boolean := false;
+DECLARE
+  caller_is_super_admin boolean := false;
+  service_role_call boolean := false;
+BEGIN
   BEGIN
-    BEGIN
-      service_role_call := coalesce(
-        current_setting('request.jwt.claim.role', true) = 'service_role',
-        false
-      );
-    EXCEPTION WHEN OTHERS THEN
-      service_role_call := false;
-    END;
-
-    IF service_role_call THEN
-      RETURN NEW;
-    END IF;
-
-    -- INSERT path
-    IF TG_OP = 'INSERT' THEN
-      IF NEW.role = 'super_admin' OR NEW.is_super_admin = true THEN
-        SELECT coalesce(
-          (SELECT au.is_super_admin
-             FROM admin_users au
-             WHERE au.user_id = auth.uid()
-             LIMIT 1),
-          false
-        ) INTO caller_is_super_admin;
-
-        IF NOT caller_is_super_admin THEN
-          RAISE EXCEPTION
-            'Only super_admin users can create a super_admin row'
-            USING ERRCODE = '42501';
-        END IF;
-      END IF;
-      RETURN NEW;
-    END IF;
-
-    -- UPDATE path
-    IF (OLD.role IS NOT DISTINCT FROM NEW.role)
-       AND (OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin) THEN
-      RETURN NEW;
-    END IF;
-
-    IF (NEW.role = 'super_admin' AND OLD.role IS DISTINCT FROM 'super_admin')
-       OR (NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true) THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can grant super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    IF (OLD.role = 'super_admin' AND NEW.role IS DISTINCT FROM 'super_admin')
-       OR (OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true) THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can revoke super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    RETURN NEW;
+    service_role_call := coalesce(
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role',
+      false
+    ) OR coalesce(
+      current_setting('request.jwt.claim.role', true) = 'service_role',
+      false
+    );
+  EXCEPTION WHEN OTHERS THEN
+    service_role_call := false;
   END;
-  $$;
+
+  IF service_role_call THEN
+    RETURN NEW;
+  END IF;
+
+  -- Sorties rapides : rien ne touche au drapeau.
+  IF TG_OP = 'INSERT' THEN
+    IF (NEW.is_super_admin = true) IS NOT TRUE THEN
+      RETURN NEW;
+    END IF;
+  ELSIF OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin THEN
+    RETURN NEW;
+  END IF;
+
+  -- Appelant super_admin : une ligne ACTIVE et VIVANTE suffit (toutes ses
+  -- lignes sont considerees, pas une au hasard).
+  caller_is_super_admin := EXISTS (
+    SELECT 1
+      FROM public.admin_users AS au
+     WHERE au.user_id = auth.uid()
+       AND au.is_super_admin = true
+       AND au.is_active IS TRUE
+       AND au.deleted_at IS NULL
+  );
+
+  -- INSERT : semer une ligne super_admin exige un appelant super_admin actif.
+  IF TG_OP = 'INSERT' THEN
+    IF NOT caller_is_super_admin THEN
+      RAISE EXCEPTION
+        'Only super_admin users can create a super_admin row'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Octroi.
+  IF NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can grant super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Retrait.
+  IF OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can revoke super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 
 ALTER FUNCTION "public"."prevent_super_admin_elevation"() OWNER TO "postgres";
@@ -6605,8 +6645,7 @@ ALTER FUNCTION "public"."prevent_super_admin_elevation"() OWNER TO "postgres";
 -- Name: FUNCTION "prevent_super_admin_elevation"(); Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON FUNCTION "public"."prevent_super_admin_elevation"() IS 'Blocks non-super_admin callers from granting or revoking super_admin
-     role/is_super_admin flag via UPDATE. Service role bypasses.';
+COMMENT ON FUNCTION "public"."prevent_super_admin_elevation"() IS 'Blocks callers that are not an ACTIVE, non deleted super_admin from seeding, granting or revoking super_admin (is_super_admin) on admin_users. service_role (request.jwt.claims role, or legacy request.jwt.claim.role) bypasses. B116, 20261205190100 ; MIG5 sans role.';
 
 
 --
@@ -6615,7 +6654,7 @@ COMMENT ON FUNCTION "public"."prevent_super_admin_elevation"() IS 'Blocks non-su
 
 CREATE FUNCTION "public"."provision_group_restaurant"("p_group_id" "uuid", "p_user_id" "uuid", "p_email" "text", "p_name" "text", "p_slug" "text", "p_type" "text", "p_plan" "text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id uuid;
@@ -6645,8 +6684,8 @@ BEGIN
   )
   RETURNING id INTO v_tenant_id;
 
-  INSERT INTO admin_users (tenant_id, user_id, email, full_name, role, is_active)
-  VALUES (v_tenant_id, p_user_id, p_email, p_name, 'owner', true);
+  INSERT INTO admin_users (tenant_id, user_id, email, full_name, postes, is_active)
+  VALUES (v_tenant_id, p_user_id, p_email, p_name, ARRAY['owner'], true);
 
   INSERT INTO venues (tenant_id, slug, name, name_en, type, is_active)
   VALUES (v_tenant_id, 'main', 'Salle principale', 'Main Dining', p_type, true);
@@ -6664,7 +6703,7 @@ ALTER FUNCTION "public"."provision_group_restaurant"("p_group_id" "uuid", "p_use
 
 CREATE FUNCTION "public"."provision_signup_tenant"("p_slug" "text", "p_name" "text", "p_plan" "text", "p_user_id" "uuid", "p_email" "text", "p_full_name" "text", "p_phone" "text" DEFAULT NULL::"text") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
   v_tenant_id uuid;
@@ -6698,8 +6737,8 @@ BEGIN
 
   UPDATE tenants SET group_id = v_group_id WHERE id = v_tenant_id;
 
-  INSERT INTO admin_users (tenant_id, user_id, email, full_name, phone, role, is_active)
-  VALUES (v_tenant_id, p_user_id, p_email, p_full_name, p_phone, 'owner', true);
+  INSERT INTO admin_users (tenant_id, user_id, email, full_name, phone, postes, is_active)
+  VALUES (v_tenant_id, p_user_id, p_email, p_full_name, p_phone, ARRAY['owner'], true);
 
   INSERT INTO venues (tenant_id, slug, name, name_en, type, is_active)
   VALUES (v_tenant_id, 'main', 'Salle principale', 'Main Dining', 'restaurant', true);
@@ -7326,7 +7365,6 @@ CREATE FUNCTION "public"."refuser_argent_sans_orders_pay"() RETURNS "trigger"
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
 DECLARE
-  -- B138: la commande est-elle offerte ou remboursee, avant et apres.
   v_argent_avant boolean :=
     coalesce(OLD.payment_status, '') IN ('comp', 'refunded') OR coalesce(OLD.is_comp, false);
   v_argent_apres boolean :=
@@ -7339,16 +7377,12 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- B144: une commande annulee ne revient pas. L'annulation a rendu le stock et
-  -- le coupon; la sortir de `cancelled` ne les reprend pas. Aucun client, quel
-  -- que soit son droit (l'application ne fait jamais cette transition).
   IF OLD.status = 'cancelled' AND NEW.status IS DISTINCT FROM 'cancelled' THEN
     RAISE EXCEPTION
       'Une commande annulee ne peut pas revenir: creez une nouvelle commande'
       USING ERRCODE = '42501';
   END IF;
 
-  -- B68: une commande payee ne s'annule pas; elle se rembourse.
   IF OLD.payment_status = 'paid'
      AND NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled' THEN
     RAISE EXCEPTION
@@ -7356,30 +7390,12 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  -- LISTE BLANCHE, comme la section 10 pour `order_items`. Sans `orders.pay`,
-  -- seules ces colonnes peuvent changer: faire avancer la commande (`status`,
-  -- `served_at`), la prendre en charge (`server_id`), et `updated_at` que le
-  -- declencheur update_orders_updated_at reecrit de toute facon. Une premiere
-  -- version listait au contraire les colonnes INTERDITES: toute colonne
-  -- oubliee restait ouverte au serveur par l'API directe, y compris
-  -- `wave_checkout_id` et `orange_money_pay_token`, qui relient un paiement
-  -- mobile a SA commande (les reecrire fait payer une commande par l'argent
-  -- d'une autre). Une colonne ajoutee plus tard est gardee par defaut.
-  -- Les seuls UPDATE applicatifs sous jeton d'employe sans `orders.pay`
-  -- (order-lifecycle: status + served_at; assignment.service: server_id)
-  -- n'ecrivent que ces colonnes. Seule exception (lot 3) : l'offert autorise
-  -- ci-dessous, borne a ses propres colonnes.
   v_hors_cuisine :=
        (to_jsonb(NEW) - ARRAY['status', 'served_at', 'server_id', 'updated_at'])
          IS DISTINCT FROM
        (to_jsonb(OLD) - ARRAY['status', 'served_at', 'server_id', 'updated_at']);
-  -- Annuler une note impayee apres avoir pris l'argent est le detournement
-  -- classique: l'annulation reste une operation d'argent (droit d'annuler,
-  -- ou validation d'un responsable, plus bas).
   v_annulation := NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled';
 
-  -- Offrir : une commande non reglee passe a 'comp' et SEULES les colonnes de
-  -- l'offert changent (plus celles du suivi de cuisine).
   IF OLD.payment_status = 'pending' AND NOT v_argent_avant
      AND NEW.payment_status = 'comp' AND NOT v_annulation
      AND (to_jsonb(NEW) - ARRAY['status', 'served_at', 'server_id', 'updated_at', 'caisse_at',
@@ -7396,7 +7412,6 @@ BEGIN
       OR private.autorisation_de_la_transaction('discount', OLD.id);
   END IF;
 
-  -- Jugee sur le restaurant PROPRIETAIRE (OLD), comme les autres gardes.
   IF v_hors_cuisine AND NOT v_offert_autorise
      AND NOT public.has_tenant_write_permission(OLD.tenant_id, 'orders.pay')
   THEN
@@ -7405,8 +7420,8 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  -- L3-B : `orders.pay` n'ouvre plus l'annulation.
   IF v_annulation
-     AND NOT public.has_tenant_write_permission(OLD.tenant_id, 'orders.pay')
      AND NOT public.has_tenant_write_permission(OLD.tenant_id, 'orders.cancel')
      AND NOT private.autorisation_de_la_transaction('cancel', OLD.id)
   THEN
@@ -7415,11 +7430,6 @@ BEGIN
       USING ERRCODE = '42501', HINT = 'annulation_exige_validation';
   END IF;
 
-  -- B138: offrir ou rembourser exige l'autorite sur l'argent (regle reprise de
-  -- l'ancien WITH CHECK de la politique UPDATE), sauf l'offert autorise du lot
-  -- 3. Sur une commande deja offerte ou remboursee, seul le suivi de cuisine
-  -- reste libre: toute autre colonne, ou l'annulation, exige aussi cette
-  -- autorite.
   IF (v_argent_avant OR v_argent_apres)
      AND (NOT v_argent_avant OR v_hors_cuisine OR v_annulation)
      AND NOT v_offert_autorise
@@ -8164,7 +8174,7 @@ begin
            false
     from admin_users op, account_deletion_requests r
     where r.user_id = v_uid
-      and (op.is_super_admin is true or op.role = 'super_admin')
+      and op.is_super_admin is true
       and op.is_active is true and op.tenant_id is not null;
   end if;
   return 'requested';
@@ -9246,7 +9256,6 @@ CREATE TABLE "public"."admin_users" (
     "user_id" "uuid" NOT NULL,
     "email" "text" NOT NULL,
     "full_name" "text",
-    "role" "text" NOT NULL,
     "is_active" boolean DEFAULT true NOT NULL,
     "last_login" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
@@ -9264,8 +9273,7 @@ CREATE TABLE "public"."admin_users" (
     "permission_overrides" "jsonb",
     CONSTRAINT "admin_users_overrides_check" CHECK ((("permission_overrides" IS NULL) OR "private"."droits_valides"("permission_overrides"))),
     CONSTRAINT "admin_users_postes_check" CHECK (("postes" <@ ARRAY['owner'::"text", 'manager'::"text", 'chef'::"text", 'cashier'::"text", 'bartender'::"text", 'reception'::"text", 'waiter'::"text", 'cook'::"text", 'crew'::"text", 'sales'::"text", 'production'::"text"])),
-    CONSTRAINT "admin_users_postes_non_vide" CHECK ((("cardinality"("postes") >= 1) OR ("role" = 'super_admin'::"text") OR ("is_super_admin" IS TRUE))),
-    CONSTRAINT "admin_users_role_check" CHECK (("role" = ANY (ARRAY['owner'::"text", 'admin'::"text", 'manager'::"text", 'cashier'::"text", 'chef'::"text", 'waiter'::"text", 'super_admin'::"text", 'bartender'::"text", 'reception'::"text", 'cook'::"text", 'crew'::"text", 'sales'::"text", 'production'::"text"])))
+    CONSTRAINT "admin_users_postes_non_vide" CHECK ((("cardinality"("postes") >= 1) OR ("is_super_admin" IS TRUE) OR ("is_active" IS FALSE) OR ("deleted_at" IS NOT NULL)))
 );
 
 
@@ -9641,9 +9649,7 @@ CREATE TABLE "public"."invitations" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "tenant_id" "uuid" NOT NULL,
     "email" "text",
-    "role" "text" NOT NULL,
     "invited_by" "uuid" NOT NULL,
-    "token" "text",
     "expires_at" timestamp with time zone NOT NULL,
     "status" "text" DEFAULT 'pending'::"text" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
@@ -9662,7 +9668,6 @@ CREATE TABLE "public"."invitations" (
     CONSTRAINT "invitations_postes_check" CHECK (("postes" <@ ARRAY['manager'::"text", 'chef'::"text", 'cashier'::"text", 'bartender'::"text", 'reception'::"text", 'waiter'::"text", 'cook'::"text", 'crew'::"text", 'sales'::"text", 'production'::"text"])),
     CONSTRAINT "invitations_postes_non_vide" CHECK (("cardinality"("postes") >= 1)),
     CONSTRAINT "invitations_prenom_borne" CHECK ((("prenom_prevu" IS NULL) OR (("char_length"("prenom_prevu") >= 1) AND ("char_length"("prenom_prevu") <= 60)))),
-    CONSTRAINT "invitations_role_check" CHECK (("role" = ANY (ARRAY['admin'::"text", 'manager'::"text", 'cashier'::"text", 'chef'::"text", 'waiter'::"text", 'bartender'::"text", 'reception'::"text", 'cook'::"text", 'crew'::"text", 'sales'::"text", 'production'::"text"]))),
     CONSTRAINT "invitations_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'accepted'::"text", 'expired'::"text", 'cancelled'::"text"]))),
     CONSTRAINT "invitations_telephone_borne" CHECK ((("telephone_contact" IS NULL) OR ("telephone_contact" ~ '^\+?[0-9]{8,15}$'::"text")))
 );
@@ -11112,14 +11117,6 @@ ALTER TABLE ONLY "public"."invitations"
 
 
 --
--- Name: invitations invitations_token_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY "public"."invitations"
-    ADD CONSTRAINT "invitations_token_key" UNIQUE ("token");
-
-
---
 -- Name: item_modifiers item_modifiers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -12013,13 +12010,6 @@ CREATE INDEX "idx_invitations_invited_by" ON "public"."invitations" USING "btree
 --
 
 CREATE INDEX "idx_invitations_tenant" ON "public"."invitations" USING "btree" ("tenant_id");
-
-
---
--- Name: idx_invitations_token; Type: INDEX; Schema: public; Owner: postgres
---
-
-CREATE INDEX "idx_invitations_token" ON "public"."invitations" USING "btree" ("token");
 
 
 --
@@ -13087,17 +13077,17 @@ CREATE UNIQUE INDEX "zones_venue_lower_name_key" ON "public"."zones" USING "btre
 
 
 --
--- Name: admin_users aa_admin_users_sync_postes; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: admin_users aa_admin_users_normaliser_postes; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER "aa_admin_users_sync_postes" BEFORE INSERT OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "private"."sync_postes_admin_users"();
+CREATE TRIGGER "aa_admin_users_normaliser_postes" BEFORE INSERT OR UPDATE OF "postes" ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "private"."normaliser_postes"();
 
 
 --
--- Name: invitations aa_invitations_sync_postes; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: invitations aa_invitations_normaliser_postes; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER "aa_invitations_sync_postes" BEFORE INSERT OR UPDATE ON "public"."invitations" FOR EACH ROW EXECUTE FUNCTION "private"."sync_postes_invitations"();
+CREATE TRIGGER "aa_invitations_normaliser_postes" BEFORE INSERT OR UPDATE OF "postes" ON "public"."invitations" FOR EACH ROW EXECUTE FUNCTION "private"."normaliser_postes"();
 
 
 --
@@ -13126,13 +13116,6 @@ CREATE TRIGGER "categories_menu_same_tenant" BEFORE INSERT OR UPDATE OF "menu_id
 --
 
 CREATE TRIGGER "garder_proprietaire_trg" BEFORE DELETE OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "private"."garder_proprietaire"();
-
-
---
--- Name: invitations invitations_empreinte_jeton; Type: TRIGGER; Schema: public; Owner: postgres
---
-
-CREATE TRIGGER "invitations_empreinte_jeton" BEFORE INSERT OR UPDATE OF "token" ON "public"."invitations" FOR EACH ROW EXECUTE FUNCTION "private"."invitations_empreinte_jeton"();
 
 
 --
@@ -13189,6 +13172,20 @@ CREATE TRIGGER "menus_tenant_move_keeps_children" BEFORE UPDATE OF "tenant_id" O
 --
 
 CREATE TRIGGER "prevent_super_admin_elevation_trg" BEFORE INSERT OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "public"."prevent_super_admin_elevation"();
+
+
+--
+-- Name: push_subscriptions push_subscriptions_plafond_appareils; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "push_subscriptions_plafond_appareils" BEFORE INSERT ON "public"."push_subscriptions" FOR EACH ROW EXECUTE FUNCTION "private"."push_subscriptions_plafond_appareils"();
+
+
+--
+-- Name: push_subscriptions push_subscriptions_proprietaire_fige; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "push_subscriptions_proprietaire_fige" BEFORE UPDATE OF "tenant_id", "user_id" ON "public"."push_subscriptions" FOR EACH ROW EXECUTE FUNCTION "private"."push_subscriptions_proprietaire_fige"();
 
 
 --
@@ -13651,6 +13648,13 @@ CREATE TRIGGER "update_tenants_updated_at" BEFORE UPDATE ON "public"."tenants" F
 --
 
 CREATE TRIGGER "venues_tenant_move_keeps_menus" BEFORE UPDATE OF "tenant_id" ON "public"."venues" FOR EACH ROW EXECUTE FUNCTION "public"."venues_tenant_move_keeps_menus"();
+
+
+--
+-- Name: admin_users zz_admin_users_plafond_sieges; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "zz_admin_users_plafond_sieges" AFTER INSERT OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "private"."admin_users_plafond_sieges"();
 
 
 --
@@ -14852,7 +14856,7 @@ CREATE POLICY "Authenticated users can read tenants they belong to" ON "public".
 -- Name: admin_users Block super_admin escalation by non-super-admins; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Block super_admin escalation by non-super-admins" ON "public"."admin_users" AS RESTRICTIVE USING ((((COALESCE("is_super_admin", false) = false) AND ("role" IS DISTINCT FROM 'super_admin'::"text")) OR "public"."is_super_admin"() OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK ((((COALESCE("is_super_admin", false) = false) AND ("role" IS DISTINCT FROM 'super_admin'::"text")) OR "public"."is_super_admin"()));
+CREATE POLICY "Block super_admin escalation by non-super-admins" ON "public"."admin_users" AS RESTRICTIVE USING (((COALESCE("is_super_admin", false) = false) OR "public"."is_super_admin"() OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK (((COALESCE("is_super_admin", false) = false) OR "public"."is_super_admin"()));
 
 
 --
@@ -16602,6 +16606,13 @@ REVOKE ALL ON FUNCTION "private"."account_deletion_log_ajout_seul"() FROM PUBLIC
 
 
 --
+-- Name: FUNCTION "admin_users_plafond_sieges"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."admin_users_plafond_sieges"() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "autorisation_de_la_transaction"("p_acte" "text", "p_order_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -16704,6 +16715,13 @@ GRANT ALL ON FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", 
 
 
 --
+-- Name: FUNCTION "famille_siege"("p_postes" "text"[], "p_is_super_admin" boolean); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_is_super_admin" boolean) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "fin_journee_service"("p_tenant_id" "uuid", "p_at" timestamp with time zone); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -16724,13 +16742,6 @@ REVOKE ALL ON FUNCTION "private"."garder_proprietaire"() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION "private"."invitation_dans_les_droits_de_l_invitant"("p_invitation_id" "uuid") FROM PUBLIC;
-
-
---
--- Name: FUNCTION "invitations_empreinte_jeton"(); Type: ACL; Schema: private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "private"."invitations_empreinte_jeton"() FROM PUBLIC;
 
 
 --
@@ -16839,6 +16850,13 @@ REVOKE ALL ON FUNCTION "private"."nom_membre"("p_admin_user_id" "uuid") FROM PUB
 
 
 --
+-- Name: FUNCTION "normaliser_postes"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."normaliser_postes"() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "peut_encaisser"("p_tenant" "uuid", "p_method" "text"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -16854,17 +16872,24 @@ REVOKE ALL ON FUNCTION "private"."poser_devise_paiement"() FROM PUBLIC;
 
 
 --
--- Name: FUNCTION "postes_depuis_role"("p_role" "text"); Type: ACL; Schema: private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "private"."postes_depuis_role"("p_role" "text") FROM PUBLIC;
-
-
---
 -- Name: FUNCTION "postes_normalises"("p" "text"[]); Type: ACL; Schema: private; Owner: postgres
 --
 
 REVOKE ALL ON FUNCTION "private"."postes_normalises"("p" "text"[]) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "push_subscriptions_plafond_appareils"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."push_subscriptions_plafond_appareils"() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "push_subscriptions_proprietaire_fige"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."push_subscriptions_proprietaire_fige"() FROM PUBLIC;
 
 
 --
@@ -16889,13 +16914,6 @@ REVOKE ALL ON FUNCTION "private"."refuser_statut_commande_a_valider"() FROM PUBL
 
 
 --
--- Name: FUNCTION "role_depuis_postes"("p_postes" "text"[]); Type: ACL; Schema: private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "private"."role_depuis_postes"("p_postes" "text"[]) FROM PUBLIC;
-
-
---
 -- Name: FUNCTION "sans_prix"("p" "jsonb"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -16912,20 +16930,6 @@ REVOKE ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "service_role";
-
-
---
--- Name: FUNCTION "sync_postes_admin_users"(); Type: ACL; Schema: private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "private"."sync_postes_admin_users"() FROM PUBLIC;
-
-
---
--- Name: FUNCTION "sync_postes_invitations"(); Type: ACL; Schema: private; Owner: postgres
---
-
-REVOKE ALL ON FUNCTION "private"."sync_postes_invitations"() FROM PUBLIC;
 
 
 --
@@ -18831,13 +18835,6 @@ GRANT SELECT("tenant_id") ON TABLE "public"."invitations" TO "authenticated";
 --
 
 GRANT SELECT("email") ON TABLE "public"."invitations" TO "authenticated";
-
-
---
--- Name: COLUMN "invitations"."role"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("role") ON TABLE "public"."invitations" TO "authenticated";
 
 
 --

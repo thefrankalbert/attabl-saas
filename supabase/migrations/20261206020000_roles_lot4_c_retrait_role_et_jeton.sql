@@ -1,11 +1,10 @@
 -- ===========================================================================
--- MIGRATION DIFFEREE (fin du lot 4, PR C). NE PAS DEPLACER dans
--- supabase/migrations/ avant que ses prealables soient tous remplis. Ce dossier
--- n'est lu par AUCUN outil de migration. Le nom du fichier ne porte pas
--- d'horodatage : il recoit le sien le jour ou il est deplace, SUPERIEUR a tout
--- numero present sur origin/main ce jour-la (et au marqueur de schema.sql).
--- Le test pgTAP roles_lot4_mig5.test.sql l'applique dans sa propre transaction
--- (annulee a la fin) : pas de BEGIN/COMMIT ici.
+-- MIG5 (fin du lot 4, PR C). Longtemps gardee dans supabase/migrations-differees/
+-- (sans horodatage), datee 20261206020000 et rangee ici par la PR du jour J,
+-- APRES son application en production (verifiee par existence). Elle fait
+-- partie de supabase/schema.sql (marqueur 20261206020000) ; le test pgTAP
+-- roles_lot4_mig5.test.sql verifie l'etat final de la base construite.
+-- Pas de BEGIN/COMMIT ici.
 -- Appliquer avec : psql "$URL" -X -v ON_ERROR_STOP=1 --single-transaction -f <fichier>
 -- par une connexion DIRECTE (db.<ref>.supabase.co:5432) ou le pooler en mode
 -- SESSION (port 5432). JAMAIS le pooler en mode transaction (port 6543) sans
@@ -58,10 +57,11 @@
 --   2. Code de la PR C fusionne ET servi depuis 72 h au moins ; lot 4 A servi
 --      depuis 24 h au moins (plus aucun lien `?token=` valable).
 --   3. Le test src/__tests__/garde-role-retire.test.ts vert sur le commit servi,
---      et le pre-vol de production (supabase/migrations-differees/preflight-mig5.sql) passe le jour meme.
+--      et le pre-vol de production passe le jour meme (preflight-mig5.sql, lu sur
+--      origin/main AVANT la PR du jour J, qui le retire ensuite).
 --   4. Sauvegarde de production (procedure du depot) ET accord ecrit.
 --
--- RETOUR ARRIERE : supabase/retour-arriere/A_DATER_retrait_admin_et_colonne_role.sql
+-- RETOUR ARRIERE : supabase/retour-arriere/20261206020000_roles_lot4_c_retrait_role_et_jeton.sql
 -- (colonnes recreees et recalculees depuis `postes` ; les jetons en clair ne
 -- sont PAS restaures, ils sont inutiles depuis le lot 4 A). Dernier recours :
 -- la sauvegarde.
