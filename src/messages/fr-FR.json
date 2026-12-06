@@ -1108,12 +1108,12 @@
           "caption": "La caisse : un plat touché, un ticket, un paiement."
         },
         "cuisine": {
-          "alt": "Écran cuisine Attabl : les commandes en cours rangées en colonnes selon leur état",
+          "alt": "Écran cuisine Attabl : une carte par commande, avec les plats, le temps écoulé et l'état",
           "caption": "La cuisine voit chaque commande arriver, en temps réel."
         },
         "rapport": {
           "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes, panier moyen, évolution des revenus et top 5 des produits",
-          "caption": "Le rapport : ce que vous avez vendu, et comment on a payé."
+          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos plats les plus vendus."
         }
       }
     },

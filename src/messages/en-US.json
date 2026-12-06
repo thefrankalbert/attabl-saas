@@ -1108,12 +1108,12 @@
           "caption": "The till: tap a dish, get a ticket, take payment."
         },
         "cuisine": {
-          "alt": "Attabl kitchen screen: current orders laid out in columns by status",
+          "alt": "Attabl kitchen screen: one card per order, with its dishes, elapsed time and status",
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
           "alt": "Attabl sales report: revenue, number of orders, average basket, revenue trend and top 5 products",
-          "caption": "The report: what you sold, and how people paid."
+          "caption": "The report: what you sold, day by day, and your best-selling dishes."
         }
       }
     },
