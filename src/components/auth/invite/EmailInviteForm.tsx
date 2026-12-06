@@ -142,10 +142,22 @@ export function EmailInviteForm({ token }: { token: string }) {
         body: JSON.stringify({ token, full_name: fullName, password, captchaToken }),
       });
 
-      const data: { success?: boolean; tenantSlug?: string; error?: string } = await res.json();
+      const data: {
+        success?: boolean;
+        tenantSlug?: string;
+        error?: string;
+        captchaFailed?: boolean;
+      } = await res.json();
 
       if (!res.ok) {
         setError(data.error || t('acceptError'));
+        return;
+      }
+
+      // Compte cree, mais le serveur Auth a refuse le jeton de verification: pas de
+      // session. On le dit au lieu d'envoyer vers un espace qui renvoie a la connexion.
+      if (data.captchaFailed) {
+        setError(t('captchaRetry'));
         return;
       }
 
@@ -329,11 +341,7 @@ export function EmailInviteForm({ token }: { token: string }) {
             </Alert>
           )}
 
-          <Button
-            type="submit"
-            className="auth-btn-primary"
-            disabled={loading || (!!TURNSTILE_SITE_KEY && !captchaToken)}
-          >
+          <Button type="submit" className="auth-btn-primary" disabled={loading}>
             {loading ? (
               <>
                 <HugeiconsIcon

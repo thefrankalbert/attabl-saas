@@ -91,7 +91,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('invalidLoginFields') }, { status: 400 });
     }
 
-    const { email, password } = parseResult.data;
+    const { email, password, captchaToken } = parseResult.data;
 
     // 1.7 LA GARDE QUI BORNE REELLEMENT LES ESSAIS, sur le couple
     // (compte, adresse), consommee ATOMIQUEMENT avant d'authentifier.
@@ -134,15 +134,11 @@ export async function POST(request: Request) {
     // distinct de `cfToken` que l'application vient de valider: un jeton ne sert
     // qu'une fois) est transmis tel quel au serveur Auth, qui l'ignore tant que
     // son captcha est coupe et l'exige une fois active.
-    const captchaToken =
-      typeof (body as Record<string, unknown>).captchaToken === 'string'
-        ? ((body as Record<string, unknown>).captchaToken as string)
-        : '';
     const supabase = await createClient();
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
-      ...(captchaToken && captchaToken.length <= 2048 ? { options: { captchaToken } } : {}),
+      ...(captchaToken ? { options: { captchaToken } } : {}),
     });
 
     if (authError) {

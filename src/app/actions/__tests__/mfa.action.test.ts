@@ -14,7 +14,8 @@ const h = vi.hoisted(() => {
     cleSession: [] as string[],
     cleCompte: [] as string[],
     sessionId: 'sess-A' as string | undefined,
-    plateforme: false,
+    statut: 'non' as 'oui' | 'non' | 'erreur',
+    claimsOk: true,
   };
   const challengeAndVerify = vi.fn(async () => ({ data: {}, error: etat.verifyError }));
   const unenroll = vi.fn(async () => ({ data: {}, error: null }));
@@ -59,7 +60,7 @@ vi.mock('@/lib/rate-limit', () => ({
   },
 }));
 vi.mock('@/lib/auth/require-super-admin', () => ({
-  isSuperAdmin: vi.fn(async () => h.etat.plateforme),
+  superAdminStatus: vi.fn(async () => h.etat.statut),
 }));
 vi.mock('@/lib/logger', () => ({ logger: h.logger }));
 vi.mock('@/lib/supabase/server', () => ({
@@ -69,10 +70,10 @@ vi.mock('@/lib/supabase/server', () => ({
         data: { user: h.etat.user },
         error: h.etat.user ? null : { message: 'no session' },
       }),
-      getClaims: async () => ({
-        data: { claims: { session_id: h.etat.sessionId } },
-        error: null,
-      }),
+      getClaims: async () =>
+        h.etat.claimsOk
+          ? { data: { claims: { session_id: h.etat.sessionId } }, error: null }
+          : { data: null, error: { message: 'jeton illisible' } },
       mfa: { challengeAndVerify: h.challengeAndVerify, unenroll: h.unenroll, enroll: h.enroll },
     },
   }),
@@ -100,7 +101,8 @@ describe('actions de double authentification', () => {
     h.etat.cleSession = [];
     h.etat.cleCompte = [];
     h.etat.sessionId = 'sess-A';
-    h.etat.plateforme = false;
+    h.etat.statut = 'non';
+    h.etat.claimsOk = true;
   });
 
   it('code valide: succes', async () => {
@@ -235,6 +237,25 @@ describe('actions de double authentification', () => {
       expect(h.resetSession).not.toHaveBeenCalled();
     });
 
+    it('session illisible (getClaims en echec): refus, pas de seau commun, code JAMAIS verifie', async () => {
+      h.etat.claimsOk = false;
+      expect(await actionVerifyMfaCode({ code: '123456' })).toEqual({
+        success: false,
+        error: 'failed',
+      });
+      expect(h.challengeAndVerify).not.toHaveBeenCalled();
+      expect(h.etat.cleSession).toEqual([]);
+    });
+
+    it('session sans identifiant: refus aussi', async () => {
+      h.etat.sessionId = undefined;
+      expect(await actionVerifyMfaCode({ code: '123456' })).toEqual({
+        success: false,
+        error: 'failed',
+      });
+      expect(h.challengeAndVerify).not.toHaveBeenCalled();
+    });
+
     it('une autre session a son propre budget serre', async () => {
       h.etat.sessionId = 'sess-B';
       await actionVerifyMfaCode({ code: '123456' });
@@ -253,7 +274,7 @@ describe('actions de double authentification', () => {
 
   describe('N1: un compte plateforme ne retire pas son facteur', () => {
     it('compte plateforme vivant, code valide: platformAccount, facteur GARDE', async () => {
-      h.etat.plateforme = true;
+      h.etat.statut = 'oui';
       expect(await actionDisableMfa({ code: '123456' })).toEqual({
         success: false,
         error: 'platformAccount',
@@ -264,12 +285,21 @@ describe('actions de double authentification', () => {
     });
 
     it('compte plateforme, code FAUX: invalidCode (le refus ne revele rien avant le code)', async () => {
-      h.etat.plateforme = true;
+      h.etat.statut = 'oui';
       h.etat.verifyError = { code: 'mfa_verification_failed' };
       expect(await actionDisableMfa({ code: '000000' })).toEqual({
         success: false,
         error: 'invalidCode',
       });
+    });
+
+    it('lecture du statut en echec: refus ferme, facteur GARDE', async () => {
+      h.etat.statut = 'erreur';
+      expect(await actionDisableMfa({ code: '123456' })).toEqual({
+        success: false,
+        error: 'failed',
+      });
+      expect(h.unenroll).not.toHaveBeenCalled();
     });
 
     it('compte ordinaire (temoin): le facteur est retire', async () => {

@@ -390,6 +390,7 @@ function AuthForm({ mode }: AuthFormProps) {
                   onToken={setCaptchaToken}
                   widgetRef={widgetAuthRef}
                   silent
+                  firstDone={!!cfToken}
                 />
               )}
             </>

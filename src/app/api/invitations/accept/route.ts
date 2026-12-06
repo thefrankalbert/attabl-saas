@@ -113,6 +113,7 @@ export async function POST(request: Request) {
     // Identite du membre qui vient d'entrer: la session deja ouverte, ou celle
     // que la connexion automatique ci-dessous vient d'ouvrir.
     let memberUserId: string | undefined = sessionUser?.id;
+    let captchaFailed = false;
     if (motDePasse && sessionUser?.email?.toLowerCase() !== invitationEmail.toLowerCase()) {
       const { data: signInData, error: signInError } = await sessionClient.auth.signInWithPassword({
         email: invitationEmail,
@@ -122,6 +123,7 @@ export async function POST(request: Request) {
           : {}),
       });
       if (signInError) {
+        captchaFailed = signInError.code === 'captcha_failed';
         logger.warn('Invitation accepted but automatic sign-in failed', {
           code: signInError.code,
         });
@@ -166,7 +168,11 @@ export async function POST(request: Request) {
       metadata: { event: 'invitation_accepted', invitation_id: invitation.id },
     });
 
-    return NextResponse.json({ success: true, tenantSlug });
+    return NextResponse.json({
+      success: true,
+      tenantSlug,
+      ...(captchaFailed ? { captchaFailed } : {}),
+    });
   } catch (error) {
     if (error instanceof ServiceError) {
       // B54: refus metier (membre retire): code dedie, pas une panne a journaliser.

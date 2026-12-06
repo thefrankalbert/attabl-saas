@@ -5,6 +5,7 @@ import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,11 +51,13 @@ export function ScreenLock({
   const t = useTranslations('screenLock');
   const locale = useLocale();
   const now = useClock(isLocked);
+  const pathname = usePathname();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
   // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
   // Il ne sert qu'une fois: remis a zero apres chaque reponse.
   const [captchaToken, setCaptchaToken] = useState('');
@@ -107,12 +110,19 @@ export function ScreenLock({
         setPassword('');
         onUnlock();
       } else {
-        const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(
-          response.status === 401 || response.status === 400
-            ? t('wrongPassword')
-            : data.error || t('connectionError'),
-        );
+        const data = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+        };
+        if (data.code === 'session_expiree') {
+          setSessionExpired(true);
+        } else if (data.code === 'captcha_failed') {
+          setError(t('captchaRetry'));
+        } else if (response.status === 401) {
+          setError(t('wrongPassword'));
+        } else {
+          setError(data.error || t('connectionError'));
+        }
         setPassword('');
       }
     } catch {
@@ -229,9 +239,21 @@ export function ScreenLock({
 
                   {error && <p className="text-left text-sm text-status-error">{error}</p>}
 
+                  {sessionExpired && (
+                    <div className="space-y-2 text-left">
+                      <p className="text-sm text-status-error">{t('sessionExpired')}</p>
+                      <Button asChild variant="outline" className="h-12 w-full rounded-xl">
+                        {/* Chemin interne uniquement: le parametre `redirect` est revalide a la connexion. */}
+                        <a href={`/login?redirect=${encodeURIComponent(pathname || '/')}`}>
+                          {t('signInAgain')}
+                        </a>
+                      </Button>
+                    </div>
+                  )}
+
                   <Button
                     type="submit"
-                    disabled={loading || !password || (!!TURNSTILE_SITE_KEY && !captchaToken)}
+                    disabled={loading || !password || sessionExpired}
                     className="h-12 w-full rounded-xl font-semibold"
                   >
                     {loading ? t('verifying') : t('unlock')}

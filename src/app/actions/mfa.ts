@@ -10,7 +10,7 @@ import {
   mfaCompteLimiter,
   mfaSessionLimiter,
 } from '@/lib/rate-limit';
-import { isSuperAdmin } from '@/lib/auth/require-super-admin';
+import { superAdminStatus } from '@/lib/auth/require-super-admin';
 import { mfaDisableSchema, mfaVerifySchema } from '@/lib/validations/mfa.schema';
 import {
   createMfaService,
@@ -72,8 +72,10 @@ async function authenticate(adresse: string): Promise<Context | Failure> {
  */
 async function budgetTotp(ctx: Context): Promise<{ cleSession: string } | Failure> {
   const { data } = await ctx.supabase.auth.getClaims();
-  const sessionId =
-    typeof data?.claims?.session_id === 'string' ? data.claims.session_id : 'sans-session';
+  // Pas de session lisible: on refuse plutot que de partager un seau commun a
+  // toutes les sessions du compte (un attaquant viderait le budget du proprietaire).
+  const sessionId = data?.claims?.session_id;
+  if (typeof sessionId !== 'string' || sessionId === '') return { success: false, error: 'failed' };
   const cleSession = `${ctx.user.id}:${sessionId}`;
   const parSession = await mfaSessionLimiter.check(cleSession);
   if (!parSession.success) return { success: false, error: 'rateLimited' };
@@ -151,9 +153,10 @@ export async function actionDisableMfa(input: unknown): Promise<{ success: true 
   try {
     await createMfaService(ctx.supabase).disable(ctx.user, parsed.data.code, async () => {
       // N1: un compte plateforme vivant ne retire jamais son facteur par l'interface.
-      if (await isSuperAdmin(ctx.supabase, ctx.user.id)) {
-        throw new ServiceError('platformAccount', 'AUTH');
-      }
+      // Lecture en echec = refus (ferme): le doute ne retire pas le facteur.
+      const statut = await superAdminStatus(ctx.supabase, ctx.user.id);
+      if (statut === 'oui') throw new ServiceError('platformAccount', 'AUTH');
+      if (statut === 'erreur') throw new ServiceError('failed', 'INTERNAL');
     });
     await mfaSessionLimiter.resetUsedTokens(budget.cleSession);
     logger.info('MFA disabled', { userId: ctx.user.id });

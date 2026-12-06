@@ -48,7 +48,11 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 import { POST } from '../login/route';
 import { createClient } from '@/lib/supabase/server';
 import { cleCompte } from '@/lib/rate-limit';
-import { APPAREIL_CONNU_COOKIE, marquerAppareilConnu } from '@/lib/auth/appareil-connu';
+import {
+  APPAREIL_CONNU_COOKIE,
+  estAdresseConnue,
+  marquerAppareilConnu,
+} from '@/lib/auth/appareil-connu';
 
 const VICTIME = 'victime@exemple.test';
 const AUTRE = 'attaquant@exemple.test';
@@ -175,7 +179,23 @@ describe('POST /api/login - limite par compte', () => {
     expect(res.status).toBe(200);
     expect(signIn).toHaveBeenCalled();
     const pose = res.headers.get('set-cookie') ?? '';
-    expect(pose).toContain(`${APPAREIL_CONNU_COOKIE}=`);
+    const valeur = new RegExp(`${APPAREIL_CONNU_COOKIE}=([^;]+)`).exec(pose)?.[1] ?? '';
+    expect(valeur).not.toBe('');
+    const charge = JSON.parse(Buffer.from(valeur.split('.')[0], 'base64url').toString('utf8')) as {
+      m: string[];
+      a: string[];
+    };
+    // Marque de la victime posee, ancienne marque (autre compte) conservee.
+    expect(charge.a).toEqual([cleCompte(VICTIME).slice(0, 16), cleCompte(AUTRE).slice(0, 16)]);
+    expect(estAdresseConnue(valeur, cleCompte(VICTIME))).toBe(true);
+    expect(estAdresseConnue(valeur, cleCompte(AUTRE))).toBe(true);
+  });
+
+  it('captchaToken hors norme (plus de 2048 caracteres): 400 par zod, aucun appel a Supabase', async () => {
+    const signIn = supabaseSimule();
+    const res = await POST(requete(VICTIME, undefined, { captchaToken: 'x'.repeat(2049) }));
+    expect(res.status).toBe(400);
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it('second jeton Turnstile: transmis a Supabase en options.captchaToken, absent sinon', async () => {

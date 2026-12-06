@@ -1,34 +1,40 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createHash } from 'node:crypto';
 
 /**
  * Deverrouillage de l'ecran (test d'intrusion super administrateur, F1): le mot
  * de passe est verifie par un client SANS etat, dont la session de test est
  * revoquee en `local` seulement. La session en cours n'est jamais remplacee ni
- * fermee.
+ * fermee, et AUCUN budget de connexion n'est consomme.
  */
 
 const h = vi.hoisted(() => ({
+  session: { success: true, reset: 0 },
   compte: { success: true, reset: 0 },
-  appareil: { success: true, reset: 0 },
-  paire: { success: true, reset: 0 },
+  clesSession: [] as string[],
   user: { id: 'user-1', email: 'patron@exemple.test' } as null | { id: string; email: string },
+  sessionId: 'sess-A' as string | undefined,
+  mfaOk: true,
+  origine: null as Response | null,
   signIn: vi.fn(),
   signOut: vi.fn(),
   signOutSession: vi.fn(),
-  mfaOk: true,
+  loginLimiter: vi.fn(),
 }));
 
-vi.mock('@/lib/csrf', () => ({ verifyOrigin: vi.fn().mockReturnValue(null) }));
+vi.mock('@/lib/csrf', () => ({ verifyOrigin: vi.fn(() => h.origine) }));
 vi.mock('@/lib/rate-limit', () => ({
-  loginPaireLimiter: { check: vi.fn(async () => h.paire) },
-  loginAdresseLimiter: { check: vi.fn(async () => ({ success: true, reset: 0 })) },
-  loginCompteLimiter: { check: vi.fn(async () => h.compte) },
-  loginAppareilLimiter: { check: vi.fn(async () => h.appareil) },
-  getClientIpBrute: vi.fn().mockReturnValue('127.0.0.1'),
-  grouperAdresse: (ip: string) => ip,
-  cleCompte: (email: string) =>
-    createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32),
+  unlockSessionLimiter: {
+    check: vi.fn(async (k: string) => {
+      h.clesSession.push(k);
+      return h.session;
+    }),
+  },
+  unlockCompteLimiter: { check: vi.fn(async () => h.compte) },
+  // Les limiteurs de connexion ne doivent JAMAIS etre appeles par cette route.
+  loginPaireLimiter: { check: h.loginLimiter },
+  loginAdresseLimiter: { check: h.loginLimiter },
+  loginCompteLimiter: { check: h.loginLimiter },
+  loginAppareilLimiter: { check: h.loginLimiter },
   minutesAvantLiberation: () => 7,
 }));
 vi.mock('next-intl/server', () => ({
@@ -42,6 +48,7 @@ vi.mock('@/lib/supabase/server', () => ({
         data: { user: h.user },
         error: h.user ? null : { message: 'no session' },
       }),
+      getClaims: async () => ({ data: { claims: { session_id: h.sessionId } }, error: null }),
       // La session en cours ne doit JAMAIS etre touchee par cette route.
       signOut: h.signOutSession,
     },
@@ -49,32 +56,33 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/auth/mfa-assurance', () => ({
   isMfaSatisfied: vi.fn(async () => h.mfaOk),
-  MFA_REQUIRED_CODE: 'mfa_required',
-  MFA_REQUIRED_MESSAGE: 'mfa requise',
+  MFA_REQUIRED_CODE: 'MFA_REQUIRED',
 }));
 vi.mock('@/lib/supabase/stateless', () => ({
   createStatelessClient: () => ({ auth: { signInWithPassword: h.signIn, signOut: h.signOut } }),
 }));
 
 import { POST } from '../screen-unlock/route';
+import { logger } from '@/lib/logger';
 
-function requete(corps: unknown = { password: 'motdepasse' }): Request {
+function requete(corps: unknown = { password: 'motdepasse' }, brut?: string): Request {
   return new Request('http://localhost:3000/api/screen-unlock', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000' },
-    body: JSON.stringify(corps),
+    body: brut ?? JSON.stringify(corps),
   });
 }
 
 describe('POST /api/screen-unlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'cle-de-test-service-role';
+    h.session = { success: true, reset: 0 };
     h.compte = { success: true, reset: 0 };
-    h.appareil = { success: true, reset: 0 };
-    h.paire = { success: true, reset: 0 };
+    h.clesSession = [];
     h.user = { id: 'user-1', email: 'patron@exemple.test' };
+    h.sessionId = 'sess-A';
     h.mfaOk = true;
+    h.origine = null;
     h.signIn.mockResolvedValue({ data: { session: {} }, error: null });
     h.signOut.mockResolvedValue({ error: null });
   });
@@ -89,6 +97,12 @@ describe('POST /api/screen-unlock', () => {
     expect(h.signOut).toHaveBeenCalledTimes(1);
     expect(h.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(h.signOutSession).not.toHaveBeenCalled();
+  });
+
+  it('aucun budget de connexion consomme, budget propre par (compte, session)', async () => {
+    await POST(requete());
+    expect(h.loginLimiter).not.toHaveBeenCalled();
+    expect(h.clesSession).toEqual(['user-1:sess-A']);
   });
 
   it('l adresse verifiee vient de la session, jamais du corps', async () => {
@@ -107,40 +121,96 @@ describe('POST /api/screen-unlock', () => {
     });
   });
 
-  it('mauvais mot de passe: 401, aucune revocation a faire', async () => {
+  it('mauvais mot de passe: 401 sans code, aucune revocation a faire', async () => {
     h.signIn.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials' } });
     const res = await POST(requete());
     expect(res.status).toBe(401);
+    expect(((await res.json()) as { code?: string }).code).toBeUndefined();
     expect(h.signOut).not.toHaveBeenCalled();
     expect(h.signOutSession).not.toHaveBeenCalled();
   });
 
-  it('sans session: 401, aucun mot de passe teste', async () => {
+  it('captcha refuse par le serveur Auth: 400 code captcha_failed', async () => {
+    h.signIn.mockResolvedValue({ data: {}, error: { code: 'captcha_failed' } });
+    const res = await POST(requete());
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { code: string }).code).toBe('captcha_failed');
+  });
+
+  it('autre erreur du serveur Auth: 401 journalisee', async () => {
+    h.signIn.mockResolvedValue({ data: {}, error: { code: 'unexpected_failure' } });
+    const res = await POST(requete());
+    expect(res.status).toBe(401);
+    expect(logger.error).toHaveBeenCalled();
+  });
+
+  it('sans session: 401 code session_expiree, aucun mot de passe teste', async () => {
     h.user = null;
     const res = await POST(requete());
     expect(res.status).toBe(401);
+    expect(((await res.json()) as { code: string }).code).toBe('session_expiree');
     expect(h.signIn).not.toHaveBeenCalled();
   });
 
-  it('budget du compte epuise sans marque: 429, aucun mot de passe teste (meme decision que /api/login)', async () => {
-    h.compte = { success: false, reset: 0 };
+  it('session sans identifiant lisible: session_expiree', async () => {
+    h.sessionId = undefined;
     const res = await POST(requete());
-    expect(res.status).toBe(429);
-    expect(((await res.json()) as { error: string }).error).toBe('loginRestricted');
+    expect(res.status).toBe(401);
+    expect(((await res.json()) as { code: string }).code).toBe('session_expiree');
     expect(h.signIn).not.toHaveBeenCalled();
   });
 
-  it('limite du couple epuisee: 429, aucun mot de passe teste', async () => {
-    h.paire = { success: false, reset: 0 };
-    const res = await POST(requete());
-    expect(res.status).toBe(429);
-    expect(h.signIn).not.toHaveBeenCalled();
-  });
-
-  it('session aal1 d un compte avec facteur: 403, aucun mot de passe teste', async () => {
-    h.mfaOk = false;
+  it('origine refusee: reponse du garde, rien d autre', async () => {
+    h.origine = new Response('interdit', { status: 403 });
     const res = await POST(requete());
     expect(res.status).toBe(403);
     expect(h.signIn).not.toHaveBeenCalled();
+  });
+
+  it('corps invalide: 400, aucun mot de passe teste, aucun budget consomme', async () => {
+    const res = await POST(requete({ pas: 'de mot de passe' }));
+    expect(res.status).toBe(400);
+    expect(h.clesSession).toEqual([]);
+    expect(h.signIn).not.toHaveBeenCalled();
+    const res2 = await POST(requete(undefined, 'pas du json'));
+    expect(res2.status).toBe(400);
+  });
+
+  it('budget de session epuise: 429 avec Retry-After, aucun mot de passe teste', async () => {
+    h.session = { success: false, reset: 0 };
+    const res = await POST(requete());
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('420');
+    expect(((await res.json()) as { error: string }).error).toBe('rateLimitedMinutes');
+    expect(h.signIn).not.toHaveBeenCalled();
+  });
+
+  it('budget de compte epuise: 429, aucun mot de passe teste', async () => {
+    h.compte = { success: false, reset: 0 };
+    const res = await POST(requete());
+    expect(res.status).toBe(429);
+    expect(h.signIn).not.toHaveBeenCalled();
+  });
+
+  it('session aal1 d un compte avec facteur: 403 MFA_REQUIRED, aucun mot de passe teste', async () => {
+    h.mfaOk = false;
+    const res = await POST(requete());
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code: string; error: string }).error).toBe('mfaRequired');
+    expect(h.signIn).not.toHaveBeenCalled();
+  });
+
+  it('echec de la revocation locale: journalise, le deverrouillage reussit', async () => {
+    h.signOut.mockResolvedValue({ error: { name: 'AuthError' } });
+    const res = await POST(requete());
+    expect(res.status).toBe(200);
+    expect(logger.warn).toHaveBeenCalled();
+  });
+
+  it('panne inattendue: 500 journalisee', async () => {
+    h.signIn.mockRejectedValue(new Error('reseau'));
+    const res = await POST(requete());
+    expect(res.status).toBe(500);
+    expect(logger.error).toHaveBeenCalled();
   });
 });

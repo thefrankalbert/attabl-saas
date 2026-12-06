@@ -33,6 +33,8 @@ export const forgotPasswordSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email('Email invalide'),
   password: z.string().min(1, 'Le mot de passe est requis').max(100),
+  // Second jeton Turnstile, transmis au serveur Auth (jamais valide par l'application).
+  captchaToken: z.string().max(2048).optional(),
 });
 
 /** Deverrouillage de l'ecran: le mot de passe et le jeton Turnstile (facultatif). */

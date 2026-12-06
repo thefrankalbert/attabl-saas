@@ -903,6 +903,24 @@ export const mfaCompteLimiter = createLimiter(
   true,
 );
 
+/**
+ * Deverrouillage de l'ecran, par (user.id, session_id): 10 par 15 minutes.
+ * Propre au deverrouillage: il ne consomme AUCUN budget de connexion. L'appelant
+ * a deja une session; la borne d'essais est celle de cette session.
+ */
+export const unlockSessionLimiter = createLimiter(
+  'unlock-session',
+  Ratelimit.slidingWindow(10, '15 m'),
+  true,
+);
+
+/** Deverrouillage, par user.id: 30 par heure, toutes sessions confondues. */
+export const unlockCompteLimiter = createLimiter(
+  'unlock-compte',
+  Ratelimit.slidingWindow(30, '1 h'),
+  true,
+);
+
 /** Billing portal: 10 requests / minute per IP */
 export const billingPortalLimiter = createLimiter(
   'billing-portal',

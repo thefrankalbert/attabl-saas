@@ -90,6 +90,9 @@ export function useAuthForm(mode: AuthMode) {
     e.preventDefault();
     setLoading(true);
     setError('');
+    // Les jetons ne sont brules que si une requete est partie: un simple refus de
+    // validation cote client n'appelle pas un nouveau defi.
+    let requeteEnvoyee = false;
 
     try {
       if (mode === 'signup') {
@@ -120,6 +123,7 @@ export function useAuthForm(mode: AuthMode) {
         };
         if (hpValue) signupBody[HONEYPOT_FIELD] = hpValue;
 
+        requeteEnvoyee = true;
         const response = await fetch('/api/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -151,6 +155,7 @@ export function useAuthForm(mode: AuthMode) {
         setConfirmationSent(true);
       } else {
         // Login flow - server-side with rate limiting
+        requeteEnvoyee = true;
         const response = await fetch('/api/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -212,10 +217,12 @@ export function useAuthForm(mode: AuthMode) {
       setLoading(false);
       // Les jetons sont consommes par cette requete, reussie ou non: les deux
       // controles repartent a zero pour que l'essai suivant en ait de neufs.
-      setCfToken('');
-      setCaptchaToken('');
-      widgetRef.current?.reset();
-      widgetAuthRef.current?.reset();
+      if (requeteEnvoyee) {
+        setCfToken('');
+        setCaptchaToken('');
+        widgetRef.current?.reset();
+        widgetAuthRef.current?.reset();
+      }
     }
   };
 

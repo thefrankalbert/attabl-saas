@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { createEmailService } from '@/services/email.service';
 import type { NewLoginEmailData } from '@/services/email.types';
-import { estAdresseConnue, estAppareilConnu, marquerAppareilConnu } from './appareil-connu';
+import { estAppareilConnu, marquerAppareilConnu } from './appareil-connu';
 
 /**
  * Alerte "nouvelle connexion a votre compte" (audit Q19), appelee apres une
@@ -60,16 +60,13 @@ export async function traiterConnexionReussie(c: ConnexionReussie): Promise<stri
   let appareilConnu: boolean;
   try {
     appareilConnu = estAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime());
-    const adresseConnue =
-      !c.cleAdresse || estAdresseConnue(c.cookieAppareil, c.cleAdresse, maintenant.getTime());
-    if (appareilConnu && adresseConnue) return null;
     cookie = marquerAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime(), c.cleAdresse);
   } catch (err) {
     logger.warn('New-login alert: device cookie unavailable', { error: String(err) });
     return null;
   }
-  // Appareil deja connu, seule la marque d'adresse manquait (ancien cookie): on
-  // repose le cookie, sans alerte.
+  // Appareil deja connu (marque d'adresse manquante ou non): on repose le cookie,
+  // ce qui repousse l'echeance de 400 jours, sans alerte.
   if (appareilConnu) return cookie;
 
   const creeLe = c.compteCreeLe ? Date.parse(c.compteCreeLe) : NaN;
