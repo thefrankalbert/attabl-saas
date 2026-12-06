@@ -126,9 +126,9 @@ export function SettingsDialog({
           </Button>
         </DialogHeader>
 
-        <div className="flex min-h-[400px] flex-col sm:h-[460px] sm:flex-row">
+        <div className="flex min-h-[400px] min-w-0 flex-col sm:h-[460px] sm:flex-row">
           {/* Vertical tabs */}
-          <nav className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-[var(--border)] p-2 sm:w-[180px] sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r">
+          <nav className="flex min-w-0 shrink-0 gap-0.5 overflow-x-auto border-b border-[var(--border)] p-2 sm:w-[180px] sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r">
             {tabs.map(({ key, label, icon: Icon }) => (
               <Button
                 key={key}
