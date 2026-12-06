@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PERIOD_PILLS } from './reports.types';
 import type { Period } from './reports.types';
@@ -15,16 +16,17 @@ export function PeriodPills({ period, setPeriod }: PeriodPillsProps) {
   const t = useTranslations('reports');
   return (
     <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)} className="max-w-full">
-      <TabsList
-        aria-label={t('periodGroupLabel')}
-        className="max-w-full justify-start overflow-x-auto"
-      >
-        {PERIOD_PILLS.map((pill) => (
-          <TabsTrigger key={pill.value} value={pill.value}>
-            {t(pill.labelKey)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      {/* ScrollArea shadcn: a 768 px barre depliee, "90 derniers jours" etait coupe net. */}
+      <ScrollArea className="max-w-full">
+        <TabsList aria-label={t('periodGroupLabel')} className="w-max justify-start">
+          {PERIOD_PILLS.map((pill) => (
+            <TabsTrigger key={pill.value} value={pill.value}>
+              {t(pill.labelKey)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
     </Tabs>
   );
 }

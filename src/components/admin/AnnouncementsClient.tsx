@@ -227,10 +227,10 @@ export default function AnnouncementsClient({
             {announcements.map((ann) => (
               <div
                 key={ann.id}
-                className="flex items-center gap-4 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
                 onClick={() => openEdit(ann)}
               >
-                <div className="flex-1 min-w-0">
+                <div className="basis-48 flex-1 min-w-0">
                   <p className="font-medium text-app-text text-sm break-words">{ann.title}</p>
                   {ann.description && (
                     <p className="text-xs text-app-text-muted break-words mt-0.5">

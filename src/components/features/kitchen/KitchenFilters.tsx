@@ -75,9 +75,9 @@ export default function KitchenFilters({
   });
 
   return (
-    <header className="h-12 border-b border-app-border flex items-center justify-between px-2 @sm:px-4 bg-app-bg shrink-0">
+    <header className="h-12 border-b border-app-border flex items-center justify-between gap-1 px-2 @sm:px-4 bg-app-bg shrink-0">
       {/* Left: back / search */}
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         {!isFullscreen && (
           <Button
             variant="ghost"
@@ -165,7 +165,7 @@ export default function KitchenFilters({
 
       {/* Center: active / completed tabs */}
       {isChefView && (
-        <nav className="flex items-center bg-app-elevated/50 rounded-full p-0.5">
+        <nav className="flex min-w-0 items-center overflow-x-auto scrollbar-hide bg-app-elevated/50 rounded-full p-0.5">
           {(
             [
               { mode: 'active' as const, label: t('tabActive'), count: activeCount },
@@ -179,7 +179,7 @@ export default function KitchenFilters({
               onClick={() => onViewModeChange(mode)}
               className={cn(
                 // px-2.5 below @sm: at 375 px the fullscreen button was pushed off-screen.
-                'flex items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
+                'flex shrink-0 items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
                 viewMode === mode
                   ? 'bg-app-bg text-app-text shadow-sm'
                   : 'text-app-text-muted hover:text-app-text-secondary',
@@ -202,7 +202,7 @@ export default function KitchenFilters({
       )}
 
       {/* Right: date/time + fullscreen */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <div className="hidden @sm:flex items-center gap-3 text-xs text-app-text-muted tabular-nums">
           <span className="capitalize">{dateStr}</span>
           <span>{timeStr}</span>

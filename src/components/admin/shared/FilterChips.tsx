@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 
@@ -43,7 +44,9 @@ export function FilterChips<T extends string>({
 }: FilterChipsProps<T>) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <div className="min-w-0 overflow-x-auto scrollbar-hide">
+      {/* ScrollArea shadcn (barre visible): quand la barre laterale depliee reduit la
+          place, les puces defilent avec un indicateur au lieu d'etre coupees net. */}
+      <ScrollArea className="min-w-0">
         <ToggleGroup
           type="multiple"
           variant="outline"
@@ -70,7 +73,8 @@ export function FilterChips<T extends string>({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      </div>
+        <ScrollBar orientation="horizontal" />
+      </ScrollArea>
       {clearLabel && value.length > 0 && (
         <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onChange([])}>
           {clearLabel}
