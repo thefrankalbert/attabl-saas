@@ -17,6 +17,20 @@
 -- roles_lot3_b_fin_interim.test.sql joue ce fichier.
 
 SET LOCAL attabl.retour_l3b_en_transaction = 'on';
+-- Hors transaction (autocommit), SET LOCAL est sans effet. Deux blocs, comme
+-- MIG5 : le premier passe la SESSION en lecture seule (et reussit, donc le
+-- reglage tient : sans ON_ERROR_STOP, les instructions suivantes echouent
+-- toutes en lecture seule), le second leve l'exception (arret net sous
+-- ON_ERROR_STOP). Une exception dans le premier bloc annulerait aussi le
+-- passage en lecture seule. Prouve par scripts/__tests__/retour-l3b-transaction.test.sh.
+DO $transaction$
+BEGIN
+  IF coalesce(current_setting('attabl.retour_l3b_en_transaction', true), '') <> 'on' THEN
+    PERFORM pg_catalog.set_config('default_transaction_read_only', 'on', false);
+    RAISE WARNING 'REFUS : hors transaction, session passee en lecture seule, rien ne sera applique.';
+  END IF;
+END
+$transaction$;
 DO $garde$
 BEGIN
   IF coalesce(current_setting('attabl.retour_l3b_en_transaction', true), '') <> 'on' THEN
