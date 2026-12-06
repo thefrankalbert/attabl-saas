@@ -37,12 +37,12 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('e3333333-3333-3333-3333-333333333333', 'tenant-lot4-roles', 'Tenant Lot 4', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'e3333333-3333-3333-3333-333333333333',
-   'e1111111-1111-1111-1111-111111111111', 'gerant-lot4@test.local', 'manager', true),
+   'e1111111-1111-1111-1111-111111111111', 'gerant-lot4@test.local', array['manager'], true),
   (gen_random_uuid(), 'e3333333-3333-3333-3333-333333333333',
-   'e2222222-2222-2222-2222-222222222222', 'serveur-lot4@test.local', 'waiter', true);
+   'e2222222-2222-2222-2222-222222222222', 'serveur-lot4@test.local', array['waiter'], true);
 
 insert into public.categories (id, tenant_id, name, is_active)
 values ('e4444444-4444-4444-4444-444444444444', 'e3333333-3333-3333-3333-333333333333',

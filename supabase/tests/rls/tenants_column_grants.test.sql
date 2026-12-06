@@ -101,9 +101,9 @@ insert into public.tenants (id, slug, name, is_active, currency, subscription_st
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('e1170000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', 'owner-b117@exemple.test', 'x', now(), now());
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d1170000-0000-0000-0000-00000000000a', 'e1170000-0000-0000-0000-00000000000a',
-   'b1170000-0000-0000-0000-00000000000a', 'owner-b117@exemple.test', 'owner', true);
+   'b1170000-0000-0000-0000-00000000000a', 'owner-b117@exemple.test', array['owner'], true);
 
 set local role authenticated;
 set local "request.jwt.claims" = '{"sub":"e1170000-0000-0000-0000-00000000000a","role":"authenticated"}';

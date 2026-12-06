@@ -35,18 +35,18 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('bbbbbbbb-0000-0000-0000-000000000001', 'tenant-test-lot8', 'Tenant Test LOT8', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   ('cccccccc-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001',
-   'aaaaaaaa-0000-0000-0000-000000000001', 'patron@test.local', 'owner', true),
+   'aaaaaaaa-0000-0000-0000-000000000001', 'patron@test.local', array['owner'], true),
   ('cccccccc-0000-0000-0000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000001',
-   'aaaaaaaa-0000-0000-0000-000000000002', 'serveur@test.local', 'waiter', true);
+   'aaaaaaaa-0000-0000-0000-000000000002', 'serveur@test.local', array['waiter'], true);
 
 -- Ligne retiree par la plateforme (soft-delete): `deleted_at` + `is_active`.
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, deleted_at)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, deleted_at)
 values
   ('cccccccc-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000001',
-   'aaaaaaaa-0000-0000-0000-000000000003', 'victime@test.local', 'manager', false, now());
+   'aaaaaaaa-0000-0000-0000-000000000003', 'victime@test.local', array['manager'], false, now());
 
 -- ---------------------------------------------------------------------- setup
 -- On joue le SERVEUR, le role le moins privilegie du tenant: s il peut ecrire,
@@ -67,18 +67,18 @@ select is(
 --    C est la requete exacte du constat: le serveur se pose owner dans SON
 --    tenant, ou colle le compte auth d un tiers dans son equipe.
 select throws_ok(
-  $$insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+  $$insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
     values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001',
-            'aaaaaaaa-0000-0000-0000-000000000002', 'serveur@test.local', 'owner', true)$$,
+            'aaaaaaaa-0000-0000-0000-000000000002', 'serveur@test.local', array['owner'], true)$$,
   '42501',
   null,
   'LOT8 R1: INSERT direct dans admin_users refuse au role authenticated (42501)'
 );
 
 select throws_ok(
-  $$insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+  $$insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
     values (gen_random_uuid(), 'bbbbbbbb-0000-0000-0000-000000000001',
-            'aaaaaaaa-0000-0000-0000-000000000003', 'victime@test.local', 'manager', true)$$,
+            'aaaaaaaa-0000-0000-0000-000000000003', 'victime@test.local', array['manager'], true)$$,
   '42501',
   null,
   'LOT8 R1: rattacher le compte auth d un tiers est refuse (42501)'

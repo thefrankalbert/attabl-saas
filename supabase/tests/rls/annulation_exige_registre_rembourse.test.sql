@@ -29,11 +29,11 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('e7000000-0000-4000-8000-00000000000a', 'x23-a', 'X23 A', true, 'pro', 'active');
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('e7000000-0000-4000-8000-00000000000a', 'e7111111-1111-4111-8111-111111111111',
-        'caissier-x23@test.local', 'cashier', true),
+        'caissier-x23@test.local', array['cashier'], true),
        ('e7000000-0000-4000-8000-00000000000a', 'e7222222-2222-4222-8222-222222222222',
-        'gerant-x23@test.local', 'manager', true);
+        'gerant-x23@test.local', array['manager'], true);
 
 -- Du de 5000 chacune.
 -- 01 partial, 2000 au registre       02 paid, 5000 au registre

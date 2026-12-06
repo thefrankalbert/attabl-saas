@@ -39,23 +39,23 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('f5555555-5555-4555-8555-555555555555', 'tenant-orders-pay', 'Tenant Pay', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f1111111-1111-1111-1111-111111111111', 'serveur.pay@test.local', 'waiter', true, null),
+   'f1111111-1111-1111-1111-111111111111', 'serveur.pay@test.local', array['waiter'], true, null),
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f2222222-2222-2222-2222-222222222222', 'chef.pay@test.local', 'chef', true, null),
+   'f2222222-2222-2222-2222-222222222222', 'chef.pay@test.local', array['chef'], true, null),
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f3333333-3333-3333-3333-333333333333', 'caissier.pay@test.local', 'cashier', true, null),
+   'f3333333-3333-3333-3333-333333333333', 'caissier.pay@test.local', array['cashier'], true, null),
   -- Caissier a qui le proprietaire a RETIRE l'argent: la surcharge tranche.
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f4444444-4444-4444-4444-444444444444', 'caissier.retire@test.local', 'cashier', true,
+   'f4444444-4444-4444-4444-444444444444', 'caissier.retire@test.local', array['cashier'], true,
    '{"orders.pay": false, "orders.discount": false, "orders.refund": false}'::jsonb),
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f7777777-7777-7777-7777-777777777777', 'gerant.pay@test.local', 'manager', true, null),
+   'f7777777-7777-7777-7777-777777777777', 'gerant.pay@test.local', array['manager'], true, null),
   -- Gerant a qui le proprietaire a RETIRE l'argent: il garde orders.manage.
   (gen_random_uuid(), 'f5555555-5555-4555-8555-555555555555',
-   'f8888888-8888-8888-8888-888888888888', 'gerant.retire@test.local', 'manager', true,
+   'f8888888-8888-8888-8888-888888888888', 'gerant.retire@test.local', array['manager'], true,
    '{"orders.pay": false, "orders.discount": false, "orders.refund": false}'::jsonb);
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status)

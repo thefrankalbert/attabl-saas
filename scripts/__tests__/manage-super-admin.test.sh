@@ -36,8 +36,8 @@ function fakePg(ligne, { rowCount = 1, autres = 0 } = {}) {
     },
   };
 }
-const plateforme = { user_id: 'u1', role: 'super_admin', postes: [], is_super_admin: true };
-const proprietaire = { user_id: 'u2', role: 'owner', postes: ['owner'], is_super_admin: true };
+const plateforme = { user_id: 'u1', postes: [], is_super_admin: true };
+const proprietaire = { user_id: 'u2', postes: ['owner'], is_super_admin: true };
 const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
 
 (async () => {
@@ -69,10 +69,13 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
     }
   });
 
-  await check('revocation d une ligne de plateforme : drapeau et desactivation', async () => {
+  await check('revocation d une ligne de plateforme : drapeau, desactivation et deleted_at', async () => {
     const pg = fakePg(plateforme);
     await ops.revoquer(pg, 'a@b.c', 'resto');
-    assert.match(ecritures(pg)[0].text, /SET is_super_admin = false, is_active = false WHERE/);
+    assert.match(
+      ecritures(pg)[0].text,
+      /SET is_super_admin = false, is_active = false, deleted_at = now\(\) WHERE/,
+    );
   });
 
   await check('revocation d un proprietaire : le drapeau seul, jamais desactive', async () => {
@@ -140,7 +143,7 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
     const q = (text, params) => pg.query(text, params);
     const estSuper = async (userId) => {
       await q('BEGIN');
-      await q("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal1' })]);
+      await q("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: 'authenticated', aal: 'aal2' })]);
       await q("SELECT set_config('request.jwt.claim.sub', $1, true)", [userId]);
       const r = await q('SELECT public.is_super_admin() AS ok');
       await q('ROLLBACK');
@@ -155,19 +158,29 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
       await q("INSERT INTO public.tenants (id, slug, name) VALUES ($1,'msa-plateforme','P'),($2,'msa-resto','R')", [T1, T2]);
       await q('INSERT INTO auth.users (id, email) VALUES ($1,$3),($2,$4)', [UP, UO, MAIL, 'patron@essai.test']);
       // Le MEME email dans deux restaurants : une seule ligne doit etre touchee.
-      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, role, is_super_admin, is_active) VALUES
-                ($1,$3,$5,'super_admin',true,true), ($2,$4,'patron@essai.test','owner',true,true)`, [UP, UO, T1, T2, MAIL]);
+      // Ligne de plateforme : sans poste. `role` (colonne encore presente avant
+      // MIG5) est le seul moyen de l'inserer ; apres MIG5 il suffit de l'omettre.
+      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, role, is_super_admin, is_active)
+               VALUES ($1,$2,$3,'super_admin',true,true)`, [UP, T1, MAIL]);
+      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, postes, is_super_admin, is_active)
+               VALUES ($1,$2,'patron@essai.test',ARRAY['owner'],true,true)`, [UO, T2]);
       await q("INSERT INTO auth.users (id, email) VALUES ('bbbb0003-0000-0000-0000-000000000003','double@essai.test')");
-      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, role, is_active) VALUES
-                ('bbbb0003-0000-0000-0000-000000000003',$1,$2,'waiter',true)`, [T2, MAIL]);
+      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, postes, is_active) VALUES
+                ('bbbb0003-0000-0000-0000-000000000003',$1,$2,ARRAY['waiter'],true)`, [T2, MAIL]);
       await q('COMMIT');
 
       await check('banc : cycle revoquer, reactiver sur la ligne de plateforme', async () => {
         assert.strictEqual(await estSuper(UP), true);
         await ops.revoquer(pg, MAIL, 'msa-plateforme');
         assert.strictEqual(await estSuper(UP), false);
+        // Audit PR #570 M2 : la ligne revoquee est marquee supprimee (gelee pour
+        // le restaurant hote) ; l'activation efface la marque.
+        const r = await q('SELECT is_active, deleted_at IS NOT NULL AS supprimee FROM public.admin_users WHERE email = $1 AND tenant_id = $2', [MAIL, T1]);
+        assert.deepStrictEqual(r.rows[0], { is_active: false, supprimee: true });
         await ops.activer(pg, MAIL, 'msa-plateforme');
         assert.strictEqual(await estSuper(UP), true);
+        const a = await q('SELECT deleted_at FROM public.admin_users WHERE email = $1 AND tenant_id = $2', [MAIL, T1]);
+        assert.strictEqual(a.rows[0].deleted_at, null);
       });
 
       await check('banc : le reglage de session ne survit pas a la transaction', async () => {
@@ -191,8 +204,8 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
 
       await check('banc : meme email dans deux restaurants, une seule ligne touchee', async () => {
         await ops.revoquer(pg, MAIL, 'msa-plateforme');
-        const r = await q('SELECT is_active, role, postes FROM public.admin_users WHERE email = $1 AND tenant_id = $2', [MAIL, T2]);
-        assert.deepStrictEqual(r.rows[0], { is_active: true, role: 'waiter', postes: ['waiter'] });
+        const r = await q('SELECT is_active, postes FROM public.admin_users WHERE email = $1 AND tenant_id = $2', [MAIL, T2]);
+        assert.deepStrictEqual(r.rows[0], { is_active: true, postes: ['waiter'] });
         await ops.activer(pg, MAIL, 'msa-plateforme');
       });
 
@@ -201,8 +214,8 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
         assert.strictEqual(await estSuper(UO), false);
         await ops.activer(pg, 'patron@essai.test', 'msa-resto');
         assert.strictEqual(await estSuper(UO), true);
-        const r = await q("SELECT role, postes, is_active FROM public.admin_users WHERE email = 'patron@essai.test'");
-        assert.deepStrictEqual(r.rows[0], { role: 'owner', postes: ['owner'], is_active: true });
+        const r = await q("SELECT postes, is_active FROM public.admin_users WHERE email = 'patron@essai.test'");
+        assert.deepStrictEqual(r.rows[0], { postes: ['owner'], is_active: true });
         await assert.rejects(ops.supprimer(pg, 'patron@essai.test', 'msa-resto'), /proprietaire/);
       });
     } finally {

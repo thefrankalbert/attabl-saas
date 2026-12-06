@@ -5,6 +5,7 @@ import {
   pickHomeTenantSlug,
   postLoginDestination,
   type PostLoginMembership,
+  type RawMembershipRow,
   onboardingGateDestination,
   loginPageDestination,
 } from '../post-login-destination';
@@ -248,13 +249,21 @@ describe('robustesse du mappage (relecture du 2026-11-06)', () => {
     expect(postLoginDestination(rows)).toBe('/onboarding');
   });
 
-  it('reconnait un super admin historique porte par le role seul', () => {
-    // La garde de /admin/tenants accepte `role === 'super_admin'`; les deux
-    // endroits doivent en juger pareil.
-    const rows = mapMembershipRows([
-      { role: 'super_admin', is_super_admin: false, tenants: { slug: '__platform' } },
-    ]);
+  it('reconnait un super admin par le drapeau seul', () => {
+    const rows = mapMembershipRows([{ is_super_admin: true, tenants: { slug: '__platform' } }]);
     expect(postLoginDestination(rows)).toBe('/admin/platform');
+  });
+
+  it('ne reconnait plus une ligne sans drapeau, meme si elle porte encore un ancien role', () => {
+    // La ligne porte ENCORE `role: 'super_admin'` (avant MIG5) : l'ancien code
+    // la reconnaissait, le code de la PR C ne lit que le drapeau.
+    const ancienne = {
+      role: 'super_admin',
+      is_super_admin: false,
+      tenants: { slug: '__platform' },
+    } as RawMembershipRow;
+    const rows = mapMembershipRows([ancienne]);
+    expect(postLoginDestination(rows)).not.toBe('/admin/platform');
   });
 });
 

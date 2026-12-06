@@ -320,13 +320,12 @@ export function PlatformConsole({
                                       <span className="shrink-0">{userStatusBadge(u)}</span>
                                     </div>
                                     <span className="text-xs text-app-text-muted">
-                                      {/* Libelles des postes, pas leurs codes. Ligne de plateforme sans
-                                          poste: sa valeur technique `role`. */}
+                                      {/* Libelles des postes, pas leurs codes. */}
                                       {u.postes?.length
                                         ? toPostes(u.postes)
                                             .map((poste) => tu(posteLabelKey(poste)))
                                             .join(' + ')
-                                        : u.role}
+                                        : '-'}
                                     </span>
                                   </div>
                                   <div className="flex flex-wrap gap-2">

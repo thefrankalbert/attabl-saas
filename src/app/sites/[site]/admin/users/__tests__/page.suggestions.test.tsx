@@ -24,7 +24,7 @@ vi.mock('@/components/admin/TenantNotFound', () => ({ default: () => null }));
 
 function builder(table: string, cols = '') {
   const b: Record<string, unknown> = {};
-  for (const m of ['eq', 'is', 'not', 'order', 'range', 'limit']) b[m] = () => b;
+  for (const m of ['eq', 'is', 'not', 'neq', 'order', 'range', 'limit']) b[m] = () => b;
   b.select = (c: string) => builder(table, c);
   const resultat = () =>
     table === 'tenants' && cols.includes('taille_equipe')

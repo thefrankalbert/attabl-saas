@@ -65,8 +65,8 @@ declare
   v_ingr uuid := gen_random_uuid();
   v_coupon uuid := gen_random_uuid();
 begin
-  insert into public.admin_users (tenant_id, user_id, email, role, is_active)
-  values (p_tenant, p_user, p_email, 'owner', true) returning id into v_admin;
+  insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
+  values (p_tenant, p_user, p_email, array['owner'], true) returning id into v_admin;
   insert into public.categories (id, tenant_id, name) values (v_cat, p_tenant, 'Plats');
   insert into public.menu_items (id, tenant_id, category_id, name, price)
   values (v_item, p_tenant, v_cat, 'Poulet', 5000);
@@ -91,8 +91,8 @@ begin
   insert into public.coupon_redemptions (tenant_id, coupon_id, order_id) values (p_tenant, v_coupon, v_order);
   insert into public.settings (tenant_id, key, value) values (p_tenant, 'lx', '{}'::jsonb);
   insert into public.audit_log (tenant_id, action, entity_type) values (p_tenant, 'update', 'order');
-  insert into public.invitations (tenant_id, email, role, invited_by, token, expires_at)
-  values (p_tenant, 'invite-' || p_email, 'waiter', v_admin, gen_random_uuid()::text, now() + interval '1 day');
+  insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
+  values (p_tenant, 'invite-' || p_email, array['waiter'], v_admin, gen_random_uuid()::text, now() + interval '1 day');
   insert into public.user_sessions (user_id, tenant_id) values (v_admin, p_tenant);
 end;
 $$;

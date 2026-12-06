@@ -26,12 +26,12 @@ select ('5ec00000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid,
 from (values (1, 'patron@sec.test'), (2, 'serveur@sec.test'), (3, 'desactive@sec.test'),
              (4, 'retire@sec.test'), (5, 'patron-b@sec.test')) v(n, e);
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active, deleted_at) values
-  ('5ec00000-0000-4000-8000-000000000201', '5ec00000-0000-4000-8000-000000000101', '5ec00000-0000-4000-8000-00000000000a', 'patron@sec.test', 'owner', true, null),
-  ('5ec00000-0000-4000-8000-000000000202', '5ec00000-0000-4000-8000-000000000102', '5ec00000-0000-4000-8000-00000000000a', 'serveur@sec.test', 'waiter', true, null),
-  ('5ec00000-0000-4000-8000-000000000203', '5ec00000-0000-4000-8000-000000000103', '5ec00000-0000-4000-8000-00000000000a', 'desactive@sec.test', 'manager', false, null),
-  ('5ec00000-0000-4000-8000-000000000204', '5ec00000-0000-4000-8000-000000000104', '5ec00000-0000-4000-8000-00000000000a', 'retire@sec.test', 'manager', true, now()),
-  ('5ec00000-0000-4000-8000-000000000205', '5ec00000-0000-4000-8000-000000000105', '5ec00000-0000-4000-8000-00000000000b', 'patron-b@sec.test', 'owner', true, null);
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active, deleted_at) values
+  ('5ec00000-0000-4000-8000-000000000201', '5ec00000-0000-4000-8000-000000000101', '5ec00000-0000-4000-8000-00000000000a', 'patron@sec.test', array['owner'], true, null),
+  ('5ec00000-0000-4000-8000-000000000202', '5ec00000-0000-4000-8000-000000000102', '5ec00000-0000-4000-8000-00000000000a', 'serveur@sec.test', array['waiter'], true, null),
+  ('5ec00000-0000-4000-8000-000000000203', '5ec00000-0000-4000-8000-000000000103', '5ec00000-0000-4000-8000-00000000000a', 'desactive@sec.test', array['manager'], false, null),
+  ('5ec00000-0000-4000-8000-000000000204', '5ec00000-0000-4000-8000-000000000104', '5ec00000-0000-4000-8000-00000000000a', 'retire@sec.test', array['manager'], true, now()),
+  ('5ec00000-0000-4000-8000-000000000205', '5ec00000-0000-4000-8000-000000000105', '5ec00000-0000-4000-8000-00000000000b', 'patron-b@sec.test', array['owner'], true, null);
 
 insert into public.user_sessions (user_id, tenant_id, ip_address, user_agent) values
   ('5ec00000-0000-4000-8000-000000000201', '5ec00000-0000-4000-8000-00000000000a', '10.0.0.1', 'patron'),

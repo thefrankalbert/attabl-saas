@@ -84,11 +84,11 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
   ('eeee0002-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'a-et-c@exemple.test', 'x', now(), now()),
   ('eeee0003-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'seul-b@exemple.test', 'x', now(), now());
 
-insert into public.admin_users (id, user_id, tenant_id, email, full_name, phone, role, is_active) values
-  ('dddd0001-0000-0000-0000-00000000000a', 'eeee0001-0000-0000-0000-00000000000a', 'cccc0001-0000-0000-0000-00000000000a', 'seul-a@exemple.test', 'Seul A', '+22671000001', 'owner', true),
-  ('dddd0002-0000-0000-0000-00000000000b', 'eeee0002-0000-0000-0000-00000000000b', 'cccc0001-0000-0000-0000-00000000000a', 'a-et-c@exemple.test', 'A et C', '+22671000002', 'manager', true),
-  ('dddd0003-0000-0000-0000-00000000000c', 'eeee0002-0000-0000-0000-00000000000b', 'cccc0003-0000-0000-0000-00000000000c', 'a-et-c@exemple.test', 'A et C', '+22671000002', 'manager', true),
-  ('dddd0004-0000-0000-0000-00000000000d', 'eeee0003-0000-0000-0000-00000000000c', 'cccc0002-0000-0000-0000-00000000000b', 'seul-b@exemple.test', 'Seul B', '+22671000003', 'owner', true);
+insert into public.admin_users (id, user_id, tenant_id, email, full_name, phone, postes, is_active) values
+  ('dddd0001-0000-0000-0000-00000000000a', 'eeee0001-0000-0000-0000-00000000000a', 'cccc0001-0000-0000-0000-00000000000a', 'seul-a@exemple.test', 'Seul A', '+22671000001', array['owner'], true),
+  ('dddd0002-0000-0000-0000-00000000000b', 'eeee0002-0000-0000-0000-00000000000b', 'cccc0001-0000-0000-0000-00000000000a', 'a-et-c@exemple.test', 'A et C', '+22671000002', array['manager'], true),
+  ('dddd0003-0000-0000-0000-00000000000c', 'eeee0002-0000-0000-0000-00000000000b', 'cccc0003-0000-0000-0000-00000000000c', 'a-et-c@exemple.test', 'A et C', '+22671000002', array['manager'], true),
+  ('dddd0004-0000-0000-0000-00000000000d', 'eeee0003-0000-0000-0000-00000000000c', 'cccc0002-0000-0000-0000-00000000000b', 'seul-b@exemple.test', 'Seul B', '+22671000003', array['owner'], true);
 
 -- Super administrateur: ligne ordinaire dans le restaurant clos A, ligne
 -- super_admin dans le restaurant actif C. Le declencheur de garde laisse passer
@@ -101,9 +101,9 @@ insert into public.admin_users (id, user_id, tenant_id, email, full_name, role, 
   ('dddd0006-0000-0000-0000-00000000000f', 'eeee0004-0000-0000-0000-00000000000d', 'cccc0003-0000-0000-0000-00000000000c', 'super@exemple.test', 'Super', 'super_admin', true, true);
 set local request.jwt.claim.role = '';
 
-insert into public.invitations (tenant_id, email, role, invited_by, token, expires_at) values
-  ('cccc0001-0000-0000-0000-00000000000a', 'inv-a@exemple.test', 'waiter', 'dddd0001-0000-0000-0000-00000000000a', 'tok-purge-a', now() + interval '1 day'),
-  ('cccc0002-0000-0000-0000-00000000000b', 'inv-b@exemple.test', 'waiter', 'dddd0004-0000-0000-0000-00000000000d', 'tok-purge-b', now() + interval '1 day');
+insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at) values
+  ('cccc0001-0000-0000-0000-00000000000a', 'inv-a@exemple.test', array['waiter'], 'dddd0001-0000-0000-0000-00000000000a', 'tok-purge-a', now() + interval '1 day'),
+  ('cccc0002-0000-0000-0000-00000000000b', 'inv-b@exemple.test', array['waiter'], 'dddd0004-0000-0000-0000-00000000000d', 'tok-purge-b', now() + interval '1 day');
 
 insert into public.push_subscriptions (tenant_id, user_id, endpoint, p256dh, auth) values
   ('cccc0001-0000-0000-0000-00000000000a', 'eeee0001-0000-0000-0000-00000000000a', 'https://fcm.googleapis.com/a', 'p', 'a'),

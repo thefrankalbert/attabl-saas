@@ -30,7 +30,15 @@ vi.mock('@/lib/cache', () => ({ getTenant: (s: string) => getTenant(s) }));
  */
 class RedirectLogin extends Error {}
 class RedirectUnauthorized extends Error {}
+class RedirectMfa extends Error {
+  constructor(public next: string) {
+    super('mfa');
+  }
+}
 vi.mock('../redirect-to-main', () => ({
+  redirectToMfa: (next: string) => {
+    throw new RedirectMfa(next);
+  },
   redirectToLogin: () => {
     throw new RedirectLogin('login');
   },
@@ -44,10 +52,13 @@ const reponses: Record<string, unknown[]> = {};
 /** Filtres observes, pour verifier le scope des requetes. */
 let filtres: Array<{ table: string; col: string; val: unknown }> = [];
 const getUser = vi.fn();
+/** Niveau aal de la session (audit PR #570 F3 : passe-droit de plateforme en aal2 seulement). */
+let aal: 'aal1' | 'aal2' = 'aal2';
+const getClaims = vi.fn(async () => ({ data: { claims: { aal } }, error: null }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { getUser },
+    auth: { getUser, getClaims },
     from(table: string) {
       const builder = {
         select: () => builder,
@@ -93,6 +104,7 @@ beforeEach(() => {
   readTenantSlug.mockReturnValue({ slug: 'resto', trusted: true });
   getTenant.mockResolvedValue({ id: 'tenant-1' });
   getUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+  aal = 'aal2';
 });
 
 describe('requireAdminPermission', () => {
@@ -189,6 +201,44 @@ describe('requireAdminPermission', () => {
 
     expect(ctx.postes).toEqual(['owner']);
     expect(ctx.levels).toEqual(getEffectiveLevels({ postes: ['owner'] }));
+  });
+
+  it('F3 : le meme super admin non membre en session aal1 est envoye sur /auth/mfa, jamais admis', async () => {
+    aal = 'aal1';
+    reponses.admin_users = [{ data: null }, { data: { id: 'sa-1' } }];
+
+    const err = await requireAdminPermission('resto', 'reports.money').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RedirectMfa);
+    expect((err as RedirectMfa).next).toBe('/sites/resto/admin');
+  });
+
+  it('F3 : meme refus ferme sur requireAdminMember (aal1 -> /auth/mfa)', async () => {
+    aal = 'aal1';
+    reponses.admin_users = [{ data: null }, { data: { id: 'sa-1' } }];
+
+    await expect(requireAdminMember('resto')).rejects.toBeInstanceOf(RedirectMfa);
+  });
+
+  it('temoin negatif : un non super admin sans ligne en aal1 garde /unauthorized', async () => {
+    aal = 'aal1';
+    reponses.admin_users = [{ data: null }, { data: null }];
+
+    await expect(requireAdminPermission('resto', 'reports.money')).rejects.toBeInstanceOf(
+      RedirectUnauthorized,
+    );
+  });
+
+  it('temoin negatif : un non super admin sans ligne garde /unauthorized sur requireAdminMember', async () => {
+    reponses.admin_users = [{ data: null }, { data: null }];
+
+    await expect(requireAdminMember('resto')).rejects.toBeInstanceOf(RedirectUnauthorized);
+  });
+
+  it('temoin positif : le super admin aal2 entre (requireAdminMember)', async () => {
+    reponses.admin_users = [{ data: null }, { data: { id: 'sa-1' } }];
+
+    const ctx = await requireAdminMember('resto');
+    expect(ctx.postes).toEqual(['owner']);
   });
 
   it('ignore un membre suspendu et retombe sur la verification super admin', async () => {

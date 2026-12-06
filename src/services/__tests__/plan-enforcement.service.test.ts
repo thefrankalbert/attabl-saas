@@ -82,18 +82,16 @@ describe('canAddAdmin', () => {
   const firstChain = (supabase: SupabaseClient) =>
     (supabase.from as ReturnType<typeof vi.fn>).mock.results[0].value as Chain;
 
-  it("managerSeat 'staff' (defaut): owner et ancien role admin comptent, pas le gerant", async () => {
+  it("managerSeat 'staff' (defaut): seul owner compte, pas le gerant", async () => {
     const supabase = createMockSupabase({ admin_users: { count: 0, error: null } });
     await createPlanEnforcementService(supabase).canAddAdmin(makeTenant());
-    expect(firstChain(supabase).or).toHaveBeenCalledWith('postes.cs.{owner},role.eq.admin');
+    expect(firstChain(supabase).or).toHaveBeenCalledWith('postes.cs.{owner}');
   });
 
   it("managerSeat 'admin': le gerant compte aussi comme administrateur", async () => {
     const supabase = createMockSupabase({ admin_users: { count: 0, error: null } });
     await createPlanEnforcementService(supabase, 'admin').canAddAdmin(makeTenant());
-    expect(firstChain(supabase).or).toHaveBeenCalledWith(
-      'postes.cs.{owner},postes.cs.{manager},role.eq.admin',
-    );
+    expect(firstChain(supabase).or).toHaveBeenCalledWith('postes.cs.{owner},postes.cs.{manager}');
   });
 
   it("managerSeat 'admin': la limite d'administrateurs mord (starter = 1, count = 1)", async () => {
@@ -170,17 +168,16 @@ describe('canAddStaff', () => {
     );
   });
 
-  it("managerSeat 'staff' (defaut): compte tout sauf owner, ancien admin et plateforme, gerant INCLUS", async () => {
+  it("managerSeat 'staff' (defaut): compte tout sauf owner et plateforme, gerant INCLUS", async () => {
     const supabase = createMockSupabase({ admin_users: { count: 0, error: null } });
     await createPlanEnforcementService(supabase).canAddStaff(makeTenant());
     const chain = (supabase.from as ReturnType<typeof vi.fn>).mock.results[0].value as {
       not: ReturnType<typeof vi.fn>;
-      neq: ReturnType<typeof vi.fn>;
     };
-    expect(chain.not).toHaveBeenCalledTimes(1);
+    expect(chain.not).toHaveBeenCalledTimes(2);
     expect(chain.not).toHaveBeenCalledWith('postes', 'cs', '{owner}');
-    expect(chain.neq).toHaveBeenCalledWith('role', 'admin');
-    expect(chain.neq).toHaveBeenCalledWith('role', 'super_admin');
+    // une ligne de plateforme n'est pas du personnel (le drapeau remplace role)
+    expect(chain.not).toHaveBeenCalledWith('is_super_admin', 'is', true);
   });
 
   it("managerSeat 'admin': le gerant sort du compte du personnel", async () => {
@@ -354,16 +351,14 @@ describe('isAdminSeat', () => {
   });
 
   it("managerSeat 'admin': le gerant occupe un siege, le caissier non", () => {
-    expect(isAdminSeat(['manager'], null, 'admin')).toBe(true);
-    expect(isAdminSeat(['manager', 'cashier'], null, 'admin')).toBe(true);
-    expect(isAdminSeat(['cashier'], null, 'admin')).toBe(false);
+    expect(isAdminSeat(['manager'], 'admin')).toBe(true);
+    expect(isAdminSeat(['manager', 'cashier'], 'admin')).toBe(true);
+    expect(isAdminSeat(['cashier'], 'admin')).toBe(false);
   });
 
-  it("une ligne dont role vaut encore 'admin' occupe un siege dans les deux cas", () => {
-    expect(isAdminSeat(['waiter'], 'admin', 'staff')).toBe(true);
-    expect(isAdminSeat(['waiter'], 'admin', 'admin')).toBe(true);
-    // temoin: sans l'ancien role, le meme poste n'occupe aucun siege
-    expect(isAdminSeat(['waiter'], 'cashier', 'staff')).toBe(false);
+  it('un serveur n occupe aucun siege, dans les deux reglages', () => {
+    expect(isAdminSeat(['waiter'], 'staff')).toBe(false);
+    expect(isAdminSeat(['waiter'], 'admin')).toBe(false);
   });
 });
 

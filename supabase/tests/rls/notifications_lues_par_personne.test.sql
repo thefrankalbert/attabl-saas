@@ -31,13 +31,13 @@ insert into public.tenants (id, slug, name, is_active) values
   ('e5555555-5555-4555-8555-555555555555', 'tenant-notif-a', 'Resto A', true),
   ('e6666666-6666-4666-8666-666666666666', 'tenant-notif-b', 'Resto B', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active) values
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values
   (gen_random_uuid(), 'e5555555-5555-4555-8555-555555555555',
-   'e1111111-1111-1111-1111-111111111111', 'serveur.notif@test.local', 'waiter', true),
+   'e1111111-1111-1111-1111-111111111111', 'serveur.notif@test.local', array['waiter'], true),
   (gen_random_uuid(), 'e5555555-5555-4555-8555-555555555555',
-   'e2222222-2222-2222-2222-222222222222', 'patron.notif@test.local', 'owner', true),
+   'e2222222-2222-2222-2222-222222222222', 'patron.notif@test.local', array['owner'], true),
   (gen_random_uuid(), 'e6666666-6666-4666-8666-666666666666',
-   'e3333333-3333-3333-3333-333333333333', 'etranger.notif@test.local', 'owner', true);
+   'e3333333-3333-3333-3333-333333333333', 'etranger.notif@test.local', array['owner'], true);
 
 insert into public.notifications (id, tenant_id, user_id, type, title, read) values
   -- Diffusee a tout le restaurant A.

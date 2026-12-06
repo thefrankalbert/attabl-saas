@@ -47,12 +47,14 @@ begin;
 insert into public.tenants (id, slug, name, is_active, tax_rate)
 values ('d3333333-3333-3333-3333-333333333333', 'tenant-verif-rls', 'Verif RLS', true, 18);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+-- Par `postes` (lot 4 C) : valable avant MIG5 (le declencheur projette `role`)
+-- comme apres (la colonne `role` n'existe plus).
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'd3333333-3333-3333-3333-333333333333',
-   'd1111111-1111-1111-1111-111111111111', 'gerant@verif.local', 'manager', true),
+   'd1111111-1111-1111-1111-111111111111', 'gerant@verif.local', array['manager'], true),
   (gen_random_uuid(), 'd3333333-3333-3333-3333-333333333333',
-   'd2222222-2222-2222-2222-222222222222', 'serveur@verif.local', 'waiter', true);
+   'd2222222-2222-2222-2222-222222222222', 'serveur@verif.local', array['waiter'], true);
 
 insert into public.categories (id, tenant_id, name)
 values ('d8888888-8888-8888-8888-888888888888', 'd3333333-3333-3333-3333-333333333333', 'Cat');

@@ -43,18 +43,18 @@ values
   ('eeeeeeee-0000-0000-0000-00000000000a', 'tenant-refund-a', 'Restaurant A', true),
   ('eeeeeeee-0000-0000-0000-00000000000b', 'tenant-refund-b', 'Restaurant B', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   -- Restaurant A: un patron, un serveur, et un manager suspendu.
   ('ffffffff-0000-0000-0000-00000000000a', 'eeeeeeee-0000-0000-0000-00000000000a',
-   'dddddddd-0000-0000-0000-000000000001', 'patron-a@test.local', 'owner', true),
+   'dddddddd-0000-0000-0000-000000000001', 'patron-a@test.local', array['owner'], true),
   ('ffffffff-0000-0000-0000-00000000000c', 'eeeeeeee-0000-0000-0000-00000000000a',
-   'dddddddd-0000-0000-0000-000000000002', 'serveur-a@test.local', 'waiter', true),
+   'dddddddd-0000-0000-0000-000000000002', 'serveur-a@test.local', array['waiter'], true),
   ('ffffffff-0000-0000-0000-00000000000d', 'eeeeeeee-0000-0000-0000-00000000000a',
-   'dddddddd-0000-0000-0000-000000000004', 'suspendu-a@test.local', 'manager', false),
+   'dddddddd-0000-0000-0000-000000000004', 'suspendu-a@test.local', array['manager'], false),
   -- Restaurant B: son patron, qui n a rien a voir avec A.
   ('ffffffff-0000-0000-0000-00000000000b', 'eeeeeeee-0000-0000-0000-00000000000b',
-   'dddddddd-0000-0000-0000-000000000003', 'patron-b@test.local', 'owner', true);
+   'dddddddd-0000-0000-0000-000000000003', 'patron-b@test.local', array['owner'], true);
 
 -- UNE COMMANDE PAR GROUPE DE CAS, et c est deliberé. Avec une seule commande
 -- partagee, un appel illegitime qui PASSE (l etat d avant le correctif)

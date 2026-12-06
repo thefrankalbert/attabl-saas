@@ -28,13 +28,13 @@ values
   ('e51c0000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'gerant-b51@exemple.test', 'x', now(), now());
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d51a0000-0000-0000-0000-00000000000a', 'e51a0000-0000-0000-0000-00000000000a',
-   'b51a0000-0000-0000-0000-00000000000a', 'owner-b51@exemple.test', 'owner', true),
+   'b51a0000-0000-0000-0000-00000000000a', 'owner-b51@exemple.test', array['owner'], true),
   ('d51b0000-0000-0000-0000-00000000000b', 'e51b0000-0000-0000-0000-00000000000b',
-   'b51a0000-0000-0000-0000-00000000000a', 'serveur-b51@exemple.test', 'waiter', true),
+   'b51a0000-0000-0000-0000-00000000000a', 'serveur-b51@exemple.test', array['waiter'], true),
   ('d51c0000-0000-0000-0000-00000000000c', 'e51c0000-0000-0000-0000-00000000000c',
-   'b51a0000-0000-0000-0000-00000000000a', 'gerant-b51@exemple.test', 'manager', true);
+   'b51a0000-0000-0000-0000-00000000000a', 'gerant-b51@exemple.test', array['manager'], true);
 
 insert into public.categories (id, tenant_id, name) values
   ('c51a0000-0000-0000-0000-00000000000a', 'b51a0000-0000-0000-0000-00000000000a', 'Plats');

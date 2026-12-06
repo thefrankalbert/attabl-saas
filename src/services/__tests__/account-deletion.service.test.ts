@@ -35,8 +35,6 @@ function member(id: string, userId: string, tenantId: string, poste: string, ext
     user_id: userId,
     tenant_id: tenantId,
     postes: [poste],
-    // Colonne de transition: ne sert plus qu'a reconnaitre une ligne de plateforme.
-    role: null,
     email: `${userId}@example.com`,
     full_name: `Nom ${userId}`,
     phone: '+22670000000',
@@ -398,11 +396,23 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
     await expectServiceError(del(s), 'UNAUTHORIZED');
     expect(s.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at).toBeNull();
     expect(s.deleteUser).not.toHaveBeenCalled();
+  });
 
-    seed.admin_users[3] = { ...seed.admin_users[3], is_super_admin: false, role: 'super_admin' };
-    const s2 = setup(seed);
-    await expectServiceError(del(s2), 'UNAUTHORIZED');
-    expect(s2.deleteUser).not.toHaveBeenCalled();
+  it('a REVOKED operator (flag removed) is an ordinary account: deleted', async () => {
+    // Temoin inverse du cas precedent (audit PR #570, regressions M2) : ligne de
+    // plateforme revoquee, drapeau faux, `role` encore 'super_admin' avant MIG5.
+    seed.admin_users.push(
+      member('m-8', STAFF, 't-b', 'manager', {
+        postes: [],
+        role: 'super_admin',
+        is_super_admin: false,
+        is_active: false,
+        deleted_at: '2026-11-11T00:00:00.000Z',
+      }),
+    );
+    const s = setup(seed);
+    await del(s);
+    expect(s.deleteUser).toHaveBeenCalledWith(STAFF, true);
   });
 
   it('is idempotent: a retry after a failed auth deletion finishes the job', async () => {

@@ -24,11 +24,11 @@ values ('e3d00000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000
         'authenticated', 'authenticated', 'owner-ab@exemple.test', 'x', now(), now());
 
 -- Proprietaire des deux restaurants: c'est le seul cas qui contournait la garde.
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d3d0000a-0000-0000-0000-00000000000a', 'e3d00000-0000-0000-0000-00000000000a',
-   'd3a00000-0000-0000-0000-00000000000a', 'owner-ab@exemple.test', 'owner', true),
+   'd3a00000-0000-0000-0000-00000000000a', 'owner-ab@exemple.test', array['owner'], true),
   ('d3d0000b-0000-0000-0000-00000000000b', 'e3d00000-0000-0000-0000-00000000000a',
-   'd3b00000-0000-0000-0000-00000000000b', 'owner-ab@exemple.test', 'owner', true);
+   'd3b00000-0000-0000-0000-00000000000b', 'owner-ab@exemple.test', array['owner'], true);
 
 insert into public.venues (id, tenant_id, slug, name) values
   ('f3d0000a-0000-0000-0000-00000000000a', 'd3a00000-0000-0000-0000-00000000000a', 'salle-a', 'Salle A'),
@@ -123,9 +123,9 @@ select is(
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('e3d0000b-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', 'gerant-d3@exemple.test', 'x', now(), now());
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d3d0000c-0000-0000-0000-00000000000c', 'e3d0000b-0000-0000-0000-00000000000b',
-   'd3a00000-0000-0000-0000-00000000000a', 'gerant-d3@exemple.test', 'manager', true);
+   'd3a00000-0000-0000-0000-00000000000a', 'gerant-d3@exemple.test', array['manager'], true);
 insert into public.poste_permissions (tenant_id, poste, permissions)
 values ('d3a00000-0000-0000-0000-00000000000a', 'manager', '{"settings.edit": false}'::jsonb);
 
