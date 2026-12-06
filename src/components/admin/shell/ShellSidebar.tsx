@@ -128,10 +128,22 @@ export function ShellSidebar({
   const { itemLabel, sectionLabel, folderLabel } = useNavLabels(tenant.establishment_type);
   const leafLabel = (item: ShellNavItem, inFolder: boolean) =>
     inFolder && item.path === '/orders' ? t('navOrdersAll') : itemLabel(item.labelKey);
+
+  // Segment + permission visibility (same rules as the former flat list).
+  const { groupIds: hiddenGroupIds, itemPaths: hiddenItemPaths } = getHiddenNav(
+    tenant.establishment_type,
+  );
+  const sections = buildVisibleNav(SHELL_NAV_SECTIONS, {
+    hiddenGroupIds,
+    hiddenItemPaths,
+    levels: navPermissions,
+  });
+  const activePath = activeNavPath(pathname, basePath, sectionLeaves(sections));
+
   // "En cours" n'est pas une page: c'est la liste des commandes filtree par
   // l'adresse (`?status=active`, lu par OrdersClient). Les donnees du menu
   // restent une page = un lien; seul l'affichage du dossier ajoute ce raccourci.
-  const ordersInProgress = useSearchParams()?.get('status') === 'active';
+  const ordersInProgress = useSearchParams().get('status') === 'active';
   const folderLinks = (children: ShellNavItem[]) =>
     children.flatMap((child) => {
       const active = child.path === activePath;
@@ -163,17 +175,6 @@ export function ShellSidebar({
         },
       ];
     });
-
-  // Segment + permission visibility (same rules as the former flat list).
-  const { groupIds: hiddenGroupIds, itemPaths: hiddenItemPaths } = getHiddenNav(
-    tenant.establishment_type,
-  );
-  const sections = buildVisibleNav(SHELL_NAV_SECTIONS, {
-    hiddenGroupIds,
-    hiddenItemPaths,
-    levels: navPermissions,
-  });
-  const activePath = activeNavPath(pathname, basePath, sectionLeaves(sections));
 
   const initials =
     (userName || tenant.name)
