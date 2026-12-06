@@ -278,6 +278,8 @@ export default function TenantsPageClient({
         >
           <CenteredSkeleton />
         </div>
+        {/* Pendant la saisie du code, le chargement reste en cours: la boite doit exister ici aussi. */}
+        {reverificationDialog}
       </CommandCenterShell>
     );
   }
