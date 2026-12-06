@@ -12,6 +12,15 @@
  * Liste blanche : seulement l'ecriture de `account_deletion_log.role` (autre
  * table, gardee) par `tracer(` dans account-deletion.service.ts.
  *
+ * LIMITES ASSUMEES (heuristique par motifs, documentee ici et non cachee) :
+ * une cle ou une liste de colonnes DYNAMIQUE (`row[k]`, `select(COLS)` avec
+ * `COLS = 'role'`, `select(\`id, ${c}\`)`) et un objet `token` construit dans
+ * une AUTRE fonction ou un autre fichier que l'appel `.from('invitations')`
+ * echappent a toute garde par motifs. Le motif "objet construit" ne voit que
+ * l'objet litteral assigne a une variable dans un fichier qui parle de la
+ * table `invitations`. Le reste est couvert par le pre-vol et l'essai sur la
+ * base de test (voir plus haut), pas par ce test.
+ *
  * `.select('*')` n'est pas signale : lire toutes les colonnes ne casse pas
  * quand l'une disparait, et toute lecture de `role` sur le resultat est prise
  * par les motifs d'acces (`x.role`, `{ role } =`, `x['role']`).
@@ -26,12 +35,19 @@ const POSTES =
 /** `token` seul, jamais `token_hash` ni `tokenHash`. */
 const TOKEN = String.raw`\btoken\b(?!_)`;
 
-export const MOTIFS: { nom: string; re: RegExp }[] = [
+export const MOTIFS: { nom: string; re: RegExp; siFichier?: RegExp }[] = [
   { nom: 'filtre PostgREST role.eq', re: /\brole\.(eq|neq|in|is)\./ },
   { nom: 'filtre .eq("role")', re: /\.(eq|neq|in|is|not|match|order|filter)\(\s*['"`]role['"`]/ },
   { nom: 'colonne role dans un select', re: /\.select\(\s*['"`][^'"`]*\brole\b[^'"`]*['"`]/ },
-  // Tout acces `x.role` (lecture d'une ligne), sauf `auth.role()` et `request.jwt.claim.role`.
-  { nom: 'acces x.role', re: /\b(?!claim\b|auth\b)\w+\??\.role\b(?!\s*\()/ },
+  // Tout acces `x.role` (lecture d'une ligne), y compris apres `]` ou `)`
+  // (`data[0].role`, `fn().role`, `(await q).role`), sauf `auth.role()` et
+  // `request.jwt.claim.role`.
+  { nom: 'acces x.role', re: /(?:\b(?!claim\b|auth\b)\w+|[\])])\??\.role\b(?!\s*\()/ },
+  // `({ role }) =>` et `function f({ role }: Row)` : la ligne est lue par parametre.
+  {
+    nom: 'destructuration en parametre',
+    re: /\(\s*\{[^{}]*\brole\b[^{}]*\}\s*(?::[^)]*)?\)\s*(?::[^=;{]*)?(?:=>|\{)/,
+  },
   { nom: "acces x['role']", re: /\[\s*['"`]role['"`]\s*\]/ },
   { nom: 'destructuration { role } =', re: /\{[^{}]*\brole\b[^{}]*\}\s*=(?!=)/ },
   { nom: 'ecriture role: <poste>', re: new RegExp(`\\brole\\s*:\\s*['"\`](${POSTES})['"\`]`) },
@@ -64,6 +80,16 @@ export const MOTIFS: { nom: string; re: RegExp }[] = [
     re: new RegExp(String.raw`\.select\(\s*['"\`][^'"\`]*${TOKEN}[^'"\`]*['"\`]`),
   },
   { nom: 'filtre .eq("token")', re: /\.(eq|neq|in|is|not|match|order|filter)\(\s*['"`]token['"`]/ },
+  {
+    // Heuristique : objet litteral avec une cle `token` assigne a une variable,
+    // dans un fichier qui touche `invitations` (l'ecriture se fait plus bas par
+    // `.update(payload)`).
+    nom: 'ecriture token par objet construit (invitations)',
+    re: new RegExp(
+      String.raw`\b(?:const|let|var)\s+\w+\s*(?::[^=\n]+)?=\s*\{[^{}]*${TOKEN}\s*[:,}][^{}]*\}`,
+    ),
+    siFichier: /\.from\(\s*['"`]invitations['"`]\s*\)/,
+  },
   { nom: 'filtre PostgREST token.eq', re: /\btoken\.(eq|neq|in|is)\./ },
   {
     nom: 'SQL SELECT ... token ... FROM invitations',
@@ -176,7 +202,8 @@ export function sansCommentaires(fichier: string, texte: string): string {
 export function detecter(fichier: string, brut: string): string[] {
   const texte = sansCommentaires(fichier, brut);
   const trouves: string[] = [];
-  for (const { nom, re } of MOTIFS) {
+  for (const { nom, re, siFichier } of MOTIFS) {
+    if (siFichier && !siFichier.test(texte)) continue;
     const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
     for (const m of texte.matchAll(global)) {
       if (estTraceDeSuppression(fichier, texte, m.index ?? 0)) continue;
@@ -222,6 +249,11 @@ describe('garde : plus aucune lecture de role ni de ?token= (lot 4 PR C)', () =>
       ],
       ['colonne token dans un select', ".select('id, token, expires_at')"],
       ['filtre .eq("token")', ".eq('token', jeton)"],
+      [
+        'ecriture token par objet construit (invitations)',
+        "const payload = { token: null, expires_at: e };\nawait supabase.from('invitations').update(payload);",
+      ],
+      ['destructuration en parametre', 'rows.map(({ role }) => role)'],
       ['filtre PostgREST token.eq', ".or('token.eq.abc,token_hash.eq.def')"],
       [
         'SQL SELECT ... token ... FROM invitations',
@@ -233,6 +265,24 @@ describe('garde : plus aucune lecture de role ni de ?token= (lot 4 PR C)', () =>
     expect(parMotif.map(([nom]) => nom).sort()).toEqual([...noms].sort());
     for (const [nom, extrait] of parMotif) {
       expect(motifsTouches('extrait.ts', extrait), extrait).toContain(nom);
+    }
+    // Formes ratees avant la passe finale (contre-audit PR #570 C1).
+    for (const extrait of [
+      'const r = data[0].role;',
+      'const r = getRow().role;',
+      'const r = (await q).role;',
+      'const r = lignes?.[0]?.role;',
+    ]) {
+      expect(motifsTouches('extrait.ts', extrait), extrait).toContain('acces x.role');
+    }
+    for (const extrait of [
+      'function f({ role }: Row) { return 1; }',
+      'const g = ({ role, id }: Row): string => id;',
+      'export async function h({ id, role }: Row): Promise<void> {}',
+    ]) {
+      expect(motifsTouches('extrait.ts', extrait), extrait).toContain(
+        'destructuration en parametre',
+      );
     }
     // Les trois ecritures retirees par le lot 4 C (audit PR #570 M1) sont vues.
     expect(
@@ -260,6 +310,19 @@ describe('garde : plus aucune lecture de role ni de ?token= (lot 4 PR C)', () =>
       "const libelle = 'Role, poste et droits';",
       '-- `role` est retire par MIG5\nselect id from public.admin_users;',
     ];
+    legitime.push(
+      // Acces apres `]` / `)` sans `.role` : pas de faux positif.
+      'const r = data[0].id;',
+      'const r = fn().roleLabel;',
+      'const ok = auth.role();',
+      // Appel avec un objet litteral `{ role }`, jamais un parametre destructure.
+      "await ia.complete({ role: 'user', content: prompt });",
+      'tracerSansFichier({ role })',
+      // `token` construit mais hors d'un fichier qui touche `invitations`.
+      "const csrf = { token: 'x' };",
+      // Fichier qui touche `invitations`, objet SANS cle `token` (token_hash seul).
+      "const payload = { token_hash: h, expires_at: e };\nawait supabase.from('invitations').update(payload);",
+    );
     for (const extrait of legitime) {
       const fichier = extrait.startsWith('--') ? 'extrait.sql' : 'autre.ts';
       expect(detecter(fichier, extrait), extrait).toEqual([]);

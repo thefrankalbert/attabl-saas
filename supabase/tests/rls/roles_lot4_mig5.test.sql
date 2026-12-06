@@ -20,7 +20,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(63);
 
 -- ---------------------------------------------------------------------------
 -- Jeu d'essai (ancien format possible : `role` existe encore)
@@ -302,6 +302,112 @@ select set_config('request.jwt.claims',
 select is(public.delete_my_account(), 'deleted',
   'operateur revoque (drapeau faux) : compte ordinaire, suppression acceptee');
 select set_config('request.jwt.claims', '', true);
+
+-- ---------------------------------------------------------------------------
+-- C2 (contre-audit PR #570) : le RETOUR ARRIERE est joue par la CI.
+-- Ordre : MIG5 (deja appliquee ci-dessus) -> retour arriere -> MIG5 a nouveau,
+-- le tout dans la transaction de ce test (annulee a la fin). Le retour porte
+-- son propre controle d'empreintes et de transaction unique : s'il echoue, la
+-- transaction est en echec et TOUTES les assertions suivantes echouent, le plan
+-- n'est pas atteint (jamais un faux vert).
+-- ---------------------------------------------------------------------------
+select set_config('request.jwt.claims', '', true);
+select set_config('request.jwt.claim.role', '', true);
+
+-- Empreinte d'ensemble des onze corps posees par MIG5, pour comparer au second passage.
+select md5(string_agg(md5(p.prosrc), ',' order by s.ord)) as empreinte_post_mig5
+  from (values
+    (1, 'public.is_super_admin()'),
+    (2, 'public.prevent_super_admin_elevation()'),
+    (3, 'private.famille_siege(text[], boolean)'),
+    (4, 'private.admin_users_plafond_sieges()'),
+    (5, 'public.delete_my_account()'),
+    (6, 'public.delete_admin_user_atomic(uuid, uuid)'),
+    (7, 'public.anonymize_closed_tenants(timestamp with time zone)'),
+    (8, 'public.closed_tenant_auth_users(timestamp with time zone)'),
+    (9, 'public.request_account_deletion()'),
+    (10, 'public.provision_signup_tenant(text, text, text, uuid, text, text, text)'),
+    (11, 'public.provision_group_restaurant(uuid, uuid, text, text, text, text, text)')
+  ) as s(ord, sig)
+  join pg_catalog.pg_proc p on p.oid = to_regprocedure(s.sig) \gset
+
+\ir ../../retour-arriere/A_DATER_retrait_admin_et_colonne_role.sql
+
+-- Colonnes revenues
+select has_column('public', 'admin_users', 'role', 'retour : admin_users.role est revenue');
+select has_column('public', 'invitations', 'role', 'retour : invitations.role est revenue');
+select has_column('public', 'invitations', 'token', 'retour : invitations.token est revenue');
+select is((select count(*)::int from public.invitations where token is not null), 0,
+  'retour : invitations.token revient VIDE (les jetons en clair ne sont pas restaures)');
+
+-- Corps restaures par empreinte (les onze valeurs d'avant MIG5, gardes 0.d de MIG5)
+select is((select string_agg(a.s, ', ') from (values
+    ('public.is_super_admin()', '0a98446df06b5618b2008d6e84d012f7'),
+    ('public.prevent_super_admin_elevation()', '47d93cdf1696d288471aaca98d9167b3'),
+    ('private.famille_siege(text[], text)', '2c313847955b721ad2dd806f8dda2b91'),
+    ('private.admin_users_plafond_sieges()', '08933f2cef3c914f835f17085703224c'),
+    ('public.delete_my_account()', '61cd2983099172a28938e07062a90056'),
+    ('public.delete_admin_user_atomic(uuid, uuid)', '79ab4b87ae47d0e9e19c2304307cd710'),
+    ('public.anonymize_closed_tenants(timestamp with time zone)', 'c4e0c6bf0d51bd0caca5d12a5666e000'),
+    ('public.closed_tenant_auth_users(timestamp with time zone)', '1d62dcde483c002780ee8f5a50b4deed'),
+    ('public.request_account_deletion()', 'ebc3711efd11947a15407e8fa7c13f56'),
+    ('public.provision_signup_tenant(text, text, text, uuid, text, text, text)', 'af6b083f5aef66ed3ed4528178b143a7'),
+    ('public.provision_group_restaurant(uuid, uuid, text, text, text, text, text)', 'b8e08558fc2fa65229bf5340a13c4085')
+  ) as a(s, e)
+  where (select md5(prosrc) from pg_catalog.pg_proc where oid = to_regprocedure(a.s)) is distinct from a.e),
+  null::text, 'retour : les onze corps sont revenus a leur empreinte d avant MIG5');
+select has_function('private', 'famille_siege', array['text[]', 'text'],
+  'retour : famille_siege(postes, role) est revenue');
+select hasnt_function('private', 'famille_siege', array['text[]', 'boolean'],
+  'retour : famille_siege(postes, boolean) est retiree');
+
+-- Colonnes `role` recalculees depuis `postes`
+select is((select role from public.admin_users where id = 'd5000000-0000-4000-8000-000000000207'),
+  'cashier', 'retour : role recalcule depuis postes {cashier,waiter}');
+select is((select role from public.admin_users where id = 'd5000000-0000-4000-8000-000000000202'),
+  'manager', 'retour : l ancien admin revient gerant (l ancienne valeur admin ne revient pas)');
+select is((select role from public.admin_users where id = 'd5000000-0000-4000-8000-000000000204'),
+  'super_admin', 'retour : une ligne de plateforme sans poste revient super_admin');
+
+-- Droits et synchronisation
+select is(has_column_privilege('authenticated', 'public.invitations', 'role', 'SELECT'), true,
+  'retour : authenticated relit invitations.role (droit d origine)');
+select is(has_function_privilege('authenticated', 'public.prevent_super_admin_elevation()', 'EXECUTE'),
+  false, 'retour : authenticated ne peut pas executer prevent_super_admin_elevation');
+select is(has_function_privilege('service_role', 'public.prevent_super_admin_elevation()', 'EXECUTE'),
+  true, 'retour : service_role garde EXECUTE sur prevent_super_admin_elevation');
+select has_trigger('public', 'admin_users', 'aa_admin_users_sync_postes',
+  'retour : le declencheur de synchronisation admin_users est recree');
+
+-- MIG5 de nouveau : le cycle est rejouable et converge vers le meme etat
+\ir ../../migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql
+
+select hasnt_column('public', 'admin_users', 'role', 'MIG5 rejouee : admin_users.role absente');
+select hasnt_column('public', 'invitations', 'role', 'MIG5 rejouee : invitations.role absente');
+select hasnt_column('public', 'invitations', 'token', 'MIG5 rejouee : invitations.token absente');
+select is((select md5(string_agg(md5(p.prosrc), ',' order by s.ord))
+  from (values
+    (1, 'public.is_super_admin()'),
+    (2, 'public.prevent_super_admin_elevation()'),
+    (3, 'private.famille_siege(text[], boolean)'),
+    (4, 'private.admin_users_plafond_sieges()'),
+    (5, 'public.delete_my_account()'),
+    (6, 'public.delete_admin_user_atomic(uuid, uuid)'),
+    (7, 'public.anonymize_closed_tenants(timestamp with time zone)'),
+    (8, 'public.closed_tenant_auth_users(timestamp with time zone)'),
+    (9, 'public.request_account_deletion()'),
+    (10, 'public.provision_signup_tenant(text, text, text, uuid, text, text, text)'),
+    (11, 'public.provision_group_restaurant(uuid, uuid, text, text, text, text, text)')
+  ) as s(ord, sig)
+  join pg_catalog.pg_proc p on p.oid = to_regprocedure(s.sig)),
+  :'empreinte_post_mig5', 'MIG5 rejouee : les onze corps egalent ceux du premier passage');
+select hasnt_function('private', 'famille_siege', array['text[]', 'text'],
+  'MIG5 rejouee : famille_siege(postes, role) de nouveau supprimee');
+select is(has_function_privilege('authenticated', 'public.prevent_super_admin_elevation()', 'EXECUTE'),
+  false, 'MIG5 rejouee : authenticated sans EXECUTE sur prevent_super_admin_elevation');
+select is(has_function_privilege('service_role', 'public.prevent_super_admin_elevation()', 'EXECUTE'),
+  true, 'MIG5 rejouee : service_role garde EXECUTE');
+select has_column('public', 'invitations', 'token_hash', 'MIG5 rejouee : token_hash presente');
 
 select * from finish();
 rollback;

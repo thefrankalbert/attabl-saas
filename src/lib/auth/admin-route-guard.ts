@@ -21,8 +21,17 @@ export async function isAdminRouteDenied(
   tenantId: string,
   permission: PermissionRequirement,
 ): Promise<boolean> {
-  const { allowed } = await resolveAdminPermission(supabase, userId, tenantId, permission);
-  return !allowed;
+  const { allowed, needsMfa } = await resolveAdminPermission(
+    supabase,
+    userId,
+    tenantId,
+    permission,
+  );
+  // Super-admin en aal1 sans ligne ici: pas refuse par le proxy, qui ne sait
+  // que renvoyer vers /unauthorized. Le layout admin et les gardes de page
+  // (requireAdminPermission / requireAdminMember) le renvoient sur /auth/mfa et
+  // n'ouvrent RIEN sans aal2: l'acces reste ferme.
+  return !allowed && !needsMfa;
 }
 
 /**
@@ -38,6 +47,13 @@ export async function isAdminMemberDenied(
   userId: string,
   tenantId: string,
 ): Promise<boolean> {
-  const { postes } = await resolveAdminPermission(supabase, userId, tenantId, 'menu.view');
-  return !postes;
+  const { postes, needsMfa } = await resolveAdminPermission(
+    supabase,
+    userId,
+    tenantId,
+    'menu.view',
+  );
+  // Meme exception que isAdminRouteDenied: le super-admin en aal1 est invite a
+  // saisir son code (layout et gardes de page) au lieu d'un cul-de-sac.
+  return !postes && !needsMfa;
 }

@@ -172,7 +172,52 @@ describe('resolveAdminPermission - super administrateur', () => {
       't1',
       'team.manage',
     );
-    expect(r).toMatchObject({ allowed: false, postes: null, adminUserId: null });
+    expect(r).toMatchObject({
+      allowed: false,
+      postes: null,
+      adminUserId: null,
+      needsMfa: true,
+    });
+  });
+
+  it('non membre super admin vivant, niveau illisible: refuse SANS invite (echec ferme)', async () => {
+    const r = await resolveAdminPermission(
+      client(
+        [
+          { data: null, error: null },
+          { data: { id: 'au-super' }, error: null },
+        ],
+        undefined,
+        null,
+      ),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, needsMfa: false });
+  });
+
+  it('temoin negatif: non super admin en aal1, pas d invite (needsMfa faux)', async () => {
+    const r = await resolveAdminPermission(
+      client([], undefined, 'aal1'),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, needsMfa: false });
+  });
+
+  it('temoin positif: super admin aal2, admis, needsMfa faux', async () => {
+    const r = await resolveAdminPermission(
+      client([
+        { data: null, error: null },
+        { data: { id: 'au-super' }, error: null },
+      ]),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: true, needsMfa: false });
   });
 
   it('client de service sans session: le niveau vient de options.authClient', async () => {

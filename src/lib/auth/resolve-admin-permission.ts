@@ -67,6 +67,15 @@ export interface AdminPermissionResolution {
    * plateforme du super-admin). Sert aux cles etrangeres (`invited_by`).
    */
   adminUserId: string | null;
+  /**
+   * Vrai UNIQUEMENT pour un super-admin plateforme vivant, SANS ligne de membre
+   * dans ce restaurant, dont la session est LISIBLEMENT en aal1: il n'est pas
+   * refuse pour ce qu'il est mais parce qu'il n'a pas saisi son code. Les
+   * appelants l'envoient sur /auth/mfa au lieu de /unauthorized. L'acces reste
+   * refuse (`allowed` faux). Un niveau illisible n'allume PAS ce drapeau (echec
+   * ferme sans invite, pas de boucle de redirection).
+   */
+  needsMfa: boolean;
 }
 
 const OWNER_POSTES: Poste[] = ['owner'];
@@ -160,9 +169,31 @@ export async function resolveAdminPermission(
       .limit(1)
       .maybeSingle();
 
-    return superAdmin && (await platformSessionIsStrong(authClient))
-      ? { allowed: true, postes: OWNER_POSTES, levels: OWNER_LEVELS, adminUserId: superAdmin.id }
-      : { allowed: false, postes: null, levels: NO_LEVELS, adminUserId: null };
+    if (!superAdmin) {
+      return {
+        allowed: false,
+        postes: null,
+        levels: NO_LEVELS,
+        adminUserId: null,
+        needsMfa: false,
+      };
+    }
+    const level = await currentAssuranceLevel(authClient);
+    return level === 'aal2'
+      ? {
+          allowed: true,
+          postes: OWNER_POSTES,
+          levels: OWNER_LEVELS,
+          adminUserId: superAdmin.id,
+          needsMfa: false,
+        }
+      : {
+          allowed: false,
+          postes: null,
+          levels: NO_LEVELS,
+          adminUserId: null,
+          needsMfa: level === 'aal1',
+        };
   }
 
   if (member.isPlatformRow && (await platformSessionIsStrong(authClient))) {
@@ -171,6 +202,7 @@ export async function resolveAdminPermission(
       postes: OWNER_POSTES,
       levels: OWNER_LEVELS,
       adminUserId: member.adminUserId,
+      needsMfa: false,
     };
   }
 
@@ -179,5 +211,6 @@ export async function resolveAdminPermission(
     postes: member.postes,
     levels: member.levels,
     adminUserId: member.adminUserId,
+    needsMfa: false,
   };
 }

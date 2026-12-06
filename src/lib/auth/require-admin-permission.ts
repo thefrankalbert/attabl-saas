@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import type { PermissionLevels, PermissionRequirement } from '@/lib/permissions';
 import type { Poste } from '@/types/permission.types';
 
-import { redirectToLogin, redirectToUnauthorized } from './redirect-to-main';
+import { redirectToLogin, redirectToMfa, redirectToUnauthorized } from './redirect-to-main';
 import { resolveAdminPermission } from './resolve-admin-permission';
 
 export interface AdminPermissionContext {
@@ -54,6 +54,11 @@ async function resolvePageAccess(site: string, permission: PermissionRequirement
   }
 
   const resolution = await resolveAdminPermission(supabase, user.id, tenant.id, permission);
+  // Super-admin plateforme en aal1 sans ligne ici: l'invite de code, pas un
+  // refus (meme cible que le layout admin). L'acces reste ferme sans aal2.
+  if (resolution.needsMfa) {
+    redirectToMfa(`/sites/${tenantSlug}/admin`);
+  }
   return { tenantId: tenant.id, ...resolution };
 }
 
