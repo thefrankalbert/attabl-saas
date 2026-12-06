@@ -25,17 +25,30 @@ export function parseSidebarCollapsed(value: string | undefined): boolean | unde
   return undefined;
 }
 
+/**
+ * Valeurs du cookie de theme: `dark`/`light` = choix explicite de
+ * l'utilisateur; `system-dark`/`system-light` = preference du systeme relevee a
+ * la derniere visite (sans elle, un systeme sombre affichait un eclair clair a
+ * chaque chargement). Le navigateur la recontrole a chaque visite.
+ */
+
 /** `true` (sombre) / `false` (clair) si le cookie dit quelque chose, `undefined` sinon. */
 export function parseDarkTheme(value: string | undefined): boolean | undefined {
-  if (value === 'dark') return true;
-  if (value === 'light') return false;
+  if (value === 'dark' || value === 'system-dark') return true;
+  if (value === 'light' || value === 'system-light') return false;
   return undefined;
+}
+
+/** Le theme suit-il le systeme (aucun choix explicite memorise) ? */
+export function themeFollowsSystem(value: string | undefined): boolean {
+  return value !== 'dark' && value !== 'light';
 }
 
 /** Ecrit une preference (navigateur seulement). */
 export function writeShellPref(name: string, value: string): void {
   try {
-    document.cookie = `${name}=${value}; path=/; max-age=${UN_AN}; samesite=lax`;
+    const secure = window.location.protocol === 'https:' ? '; secure' : '';
+    document.cookie = `${name}=${value}; path=/; max-age=${UN_AN}; samesite=lax${secure}`;
   } catch {
     // cookies indisponibles: la preference vaut pour cette page seulement
   }

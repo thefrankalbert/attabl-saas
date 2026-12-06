@@ -41,6 +41,7 @@ import {
   THEME_COOKIE,
   parseDarkTheme,
   parseSidebarCollapsed,
+  themeFollowsSystem,
 } from '@/lib/admin-shell-prefs';
 
 export const dynamic = 'force-dynamic';
@@ -229,7 +230,9 @@ export default async function AdminLayout({
   // bon etat (barre repliee, theme), sans saut apres l'affichage.
   const cookieStore = await cookies();
   const initialSidebarCollapsed = parseSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value);
-  const initialDark = parseDarkTheme(cookieStore.get(THEME_COOKIE)?.value);
+  const themeCookie = cookieStore.get(THEME_COOKIE)?.value;
+  const initialDark = parseDarkTheme(themeCookie);
+  const followsSystemTheme = themeFollowsSystem(themeCookie);
 
   return (
     <NextIntlClientProvider>
@@ -282,6 +285,7 @@ export default async function AdminLayout({
                   appVersion={APP_VERSION}
                   initialSidebarCollapsed={initialSidebarCollapsed}
                   initialDark={initialDark}
+                  followsSystemTheme={followsSystemTheme}
                 >
                   <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
                   <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />

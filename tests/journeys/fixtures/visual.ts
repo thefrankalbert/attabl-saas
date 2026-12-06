@@ -74,7 +74,10 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
         // interligne serre (leading-none) depasse sa ligne de la hauteur des
         // jambages sans etre coupe ni chevaucher (faux positif mesure le
         // 2026-12-06 sur tous les titres de la vitrine).
-        const tolH = Math.max(2, parseFloat(fs.fontSize) * 0.2);
+        const taille = parseFloat(fs.fontSize);
+        const interligne = parseFloat(fs.lineHeight);
+        const serre = Number.isFinite(interligne) && interligne < taille * 1.15;
+        const tolH = serre ? Math.max(2, taille * 0.2) : 2;
         const sort =
           t.left < r.left - 2 ||
           t.right > r.right + 2 ||

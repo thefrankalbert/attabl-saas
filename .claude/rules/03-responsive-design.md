@@ -126,7 +126,14 @@ Le responsive design depend souvent de valeurs lues depuis `localStorage` ou `wi
 - JAMAIS lire `localStorage` ou `window.innerWidth` dans un `useState(() => ...)` initializer
 - Pattern correct : `useState(SERVER_DEFAULT)` + `useEffect(() => { readFromLocalStorage(); }, [])`
 - La valeur serveur par defaut doit etre la valeur la plus commune (ex: sidebar expanded = `false`)
-- Accepter un flash visuel rapide au mount plutot qu'un hydration mismatch
+- MIEUX, pour toute preference qui change la mise en page (barre laterale repliee, theme): la
+  garder dans un COOKIE que le Server Component lit, et la passer en prop initiale. Le serveur
+  dessine alors directement le bon etat: ni mismatch, ni saut. Patron en place dans le shell admin
+  (`src/lib/admin-shell-prefs.ts`, mecanisme documente par shadcn/ui pour sa sidebar). Lue apres
+  coup dans localStorage, la barre repliee faisait sauter les 34 pages admin a 768 px (CLS 0,25 a
+  0,96, mesure du 2026-12-06, parcours `tests/journeys/10-responsive-integral.spec.ts`).
+- Seule la toute premiere visite sur un appareil (aucun cookie) peut encore bouger une fois: le
+  serveur ne connait pas la largeur d'ecran (Safari n'envoie aucun indice client de largeur).
 
 ## Dev/Prod Responsive Parity
 
@@ -144,6 +151,9 @@ Turbopack (dev) et Webpack (prod) rendent differemment. Une page responsive en l
   - 1024px (iPad paysage)
   - 1440px (desktop standard)
 - Utiliser `pnpm test:e2e:responsive` pour les tests automatises
+- Audit complet (toutes les pages, 7 largeurs, clair et sombre, sauts au chargement et a
+  l'interaction, cibles tactiles): parcours `tests/journeys/10-responsive-integral.spec.ts`
+- Zone tactile de 44 px sans changer l'apparence: utilitaires `src/lib/ui/hit-area.ts`
 - OBLIGATOIRE pour les changements layout : `pnpm build && pnpm start` et tester en mode production
 
 ## Anti-Patterns a EVITER

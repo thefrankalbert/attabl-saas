@@ -54,8 +54,10 @@ interface AdminLayoutInnerProps {
   appVersion?: string;
   /** Barre repliee lue par le serveur dans le cookie (undefined: aucun choix memorise). */
   initialSidebarCollapsed?: boolean;
-  /** Theme sombre lu par le serveur dans le cookie (undefined: aucun choix memorise). */
+  /** Theme sombre lu par le serveur dans le cookie (undefined: rien de memorise). */
   initialDark?: boolean;
+  /** Aucun choix explicite de theme: on suit le systeme (recontrole a chaque visite). */
+  followsSystemTheme?: boolean;
 }
 
 function AdminLayoutInner({
@@ -73,6 +75,7 @@ function AdminLayoutInner({
   appVersion,
   initialSidebarCollapsed,
   initialDark,
+  followsSystemTheme = true,
 }: AdminLayoutInnerProps) {
   const { isMobile } = useDeviceContext();
   const commonT = useTranslations('common');
@@ -94,6 +97,7 @@ function AdminLayoutInner({
     try {
       const stored = localStorage.getItem(LEGACY_SIDEBAR_STORAGE_KEY);
       if (stored !== null) initial = stored === 'true';
+      localStorage.removeItem(LEGACY_SIDEBAR_STORAGE_KEY);
     } catch {
       // localStorage indisponible: decision par la largeur
     }
@@ -130,27 +134,29 @@ function AdminLayoutInner({
   // Admin-local light/dark theme. Independent of the convive (which stays
   // forced-light). The `dark` class is toggled on the .admin-shell root only,
   // so the oklch neutral tokens scoped under .admin-shell.dark take effect.
-  // Le serveur lit le choix memorise (cookie): pas d'eclair clair avant le sombre.
-  // Sans choix memorise: ancien choix localStorage, sinon preference du systeme.
+  // Le serveur lit le cookie: pas d'eclair clair avant le sombre. Sans choix
+  // explicite, le cookie garde la preference du systeme relevee a la visite
+  // precedente; on la recontrole ici et on ne corrige que si elle a change.
+  // Premiere visite (aucun cookie): ancien choix localStorage s'il existe.
   const [isDark, setIsDark] = useState(initialDark ?? false);
   useEffect(() => {
-    if (initialDark !== undefined) return;
-    let initial = false;
+    let legacy: string | null = null;
     try {
-      const stored = localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-      if (stored === 'dark' || stored === 'light') {
-        // Ancien choix explicite: memorise pour que le serveur le dessine ensuite.
-        initial = stored === 'dark';
-        writeShellPref(THEME_COOKIE, stored);
-      } else {
-        // Aucun choix: on suit le systeme, sans le memoriser.
-        initial = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
+      legacy = initialDark === undefined ? localStorage.getItem(LEGACY_THEME_STORAGE_KEY) : null;
+      localStorage.removeItem(LEGACY_THEME_STORAGE_KEY);
     } catch {
-      // localStorage / matchMedia indisponibles: clair
+      // localStorage indisponible
     }
-    queueMicrotask(() => setIsDark(initial));
-  }, [initialDark]);
+    if (legacy === 'dark' || legacy === 'light') {
+      writeShellPref(THEME_COOKIE, legacy);
+      queueMicrotask(() => setIsDark(legacy === 'dark'));
+      return;
+    }
+    if (!followsSystemTheme) return;
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    writeShellPref(THEME_COOKIE, systemDark ? 'system-dark' : 'system-light');
+    if (systemDark !== initialDark) queueMicrotask(() => setIsDark(systemDark));
+  }, [initialDark, followsSystemTheme]);
 
   const handleToggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -340,6 +346,7 @@ interface AdminLayoutClientProps {
   appVersion?: string;
   initialSidebarCollapsed?: boolean;
   initialDark?: boolean;
+  followsSystemTheme?: boolean;
 }
 
 export function AdminLayoutClient({
@@ -357,6 +364,7 @@ export function AdminLayoutClient({
   appVersion,
   initialSidebarCollapsed,
   initialDark,
+  followsSystemTheme,
 }: AdminLayoutClientProps) {
   return (
     <DeviceProvider>
@@ -375,6 +383,7 @@ export function AdminLayoutClient({
           appVersion={appVersion}
           initialSidebarCollapsed={initialSidebarCollapsed}
           initialDark={initialDark}
+          followsSystemTheme={followsSystemTheme}
         >
           {children}
         </AdminLayoutInner>

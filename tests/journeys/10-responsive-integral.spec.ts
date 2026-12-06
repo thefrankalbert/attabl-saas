@@ -15,18 +15,16 @@
  *  - axe-core (Deque) pour la regle WCAG 2.2 `target-size`.
  *  - mesures rendues partagees avec le parcours 09 (`fixtures/visual.ts`).
  *
- * Chaque page est mesuree a 360, 375, 390, 768, 1024, 1280 et 1440 px, en clair
- * et en sombre. Echecs "doux": une largeur en echec ne masque pas les autres.
- * RESP_REPORT=<fichier> ecrit en plus chaque mesure (JSON par ligne) pour
- * l'audit.
+ * Chaque page: 360, 375, 390, 768, 1024, 1280 et 1440 px, clair et sombre.
+ * Echecs "doux": une largeur en echec ne masque pas les autres.
+ * RESP_REPORT=<fichier>: chaque mesure en JSON par ligne, pour l'audit.
  */
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { appendFileSync } from 'node:fs';
-import { createClient } from '@supabase/supabase-js';
-import { createServerClient } from '@supabase/ssr';
 import { hasSeedEnv, journeyEnv } from './fixtures/env';
 import { OWNER } from './fixtures/personas';
+import { sessionProprietaire, type SessionCookies } from './fixtures/session-cookies';
 import {
   getAdmin,
   seedTenantWithMenu,
@@ -35,6 +33,15 @@ import {
   teardownTenantBySlug,
 } from './fixtures/seed';
 import { mesurerCasse, attendreContenu } from './fixtures/visual';
+import {
+  observerSauts,
+  lireSautsChargement,
+  parcourirPage,
+  doublesDefilements,
+  ciblesPetites,
+  sautsInteraction,
+} from './fixtures/stabilite';
+import { SIDEBAR_COOKIE, THEME_COOKIE } from '../../src/lib/admin-shell-prefs';
 
 const SLUG = journeyEnv.tenantSlug;
 const ADMIN = `/sites/${SLUG}/admin`;
@@ -119,7 +126,7 @@ const PAGES_ADMIN = [
   '/audit-logs',
 ].map((c) => `${ADMIN}${c}`);
 
-let session: { cookies: Array<Record<string, unknown>>; origins: [] } | undefined;
+let session: SessionCookies | undefined;
 
 interface Mesure {
   chemin: string;
@@ -138,50 +145,6 @@ interface Mesure {
 function rapporter(m: Mesure): void {
   const f = process.env.RESP_REPORT;
   if (f) appendFileSync(f, JSON.stringify(m) + '\n');
-}
-
-/**
- * Session du proprietaire posee en cookies, sans passer par /api/login (qui
- * exige Turnstile et une limite de debit Redis, absents d'un build de
- * production local). Les cookies sont produits par @supabase/ssr lui-meme:
- * meme nom, meme decoupage, meme encodage que ceux de l'application.
- */
-async function sessionProprietaire(): Promise<NonNullable<typeof session>> {
-  const url = journeyEnv.supabaseUrl;
-  const anon = journeyEnv.supabaseAnonKey;
-  const sb = createClient(url, anon, { auth: { persistSession: false } });
-  const { data, error } = await sb.auth.signInWithPassword({
-    email: OWNER.email ?? '',
-    password: OWNER.password ?? '',
-  });
-  if (error || !data.session) throw new Error(`connexion proprietaire: ${error?.message}`);
-  const poses: Array<{ name: string; value: string }> = [];
-  const ssr = createServerClient(url, anon, {
-    cookies: {
-      getAll: () => [],
-      setAll: (c) => {
-        for (const { name, value } of c) poses.push({ name, value });
-      },
-    },
-  });
-  await ssr.auth.setSession({
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token,
-  });
-  const host = new URL(journeyEnv.baseURL).hostname;
-  return {
-    cookies: poses.map(({ name, value }) => ({
-      name,
-      value,
-      domain: host,
-      path: '/',
-      expires: -1,
-      httpOnly: false,
-      secure: false,
-      sameSite: 'Lax',
-    })),
-    origins: [],
-  };
 }
 
 async function contexte(
@@ -205,48 +168,17 @@ async function contexte(
     // le serveur), comme apres sa premiere visite sur cet appareil.
     const domain = new URL(journeyEnv.baseURL).hostname;
     await ctx.addCookies([
-      { name: 'attabl-sidebar-collapsed', value: String(largeur < 1024), domain, path: '/' },
-      { name: 'attabl-admin-theme', value: theme, domain, path: '/' },
+      { name: SIDEBAR_COOKIE, value: String(largeur < 1024), domain, path: '/' },
+      { name: THEME_COOKIE, value: theme, domain, path: '/' },
     ]);
   }
+  await ctx.addInitScript(observerSauts);
   await ctx.addInitScript((t) => {
     try {
       localStorage.setItem('attabl-admin-theme', t);
       sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
     } catch {
       // stockage indisponible: valeurs par defaut
-    }
-    // Layout Instability API: tous les decalages, avec ou sans clic recent.
-    const w = window as unknown as {
-      __sauts: Array<{ v: number; input: boolean; src: string[] }>;
-    };
-    w.__sauts = [];
-    const decrire = (n: Node | null): string => {
-      if (!(n instanceof Element)) return n?.nodeName ?? '?';
-      const cls = [...n.classList].slice(0, 4).join('.');
-      return `${n.tagName.toLowerCase()}${n.id ? '#' + n.id : ''}${cls ? '.' + cls : ''}`;
-    };
-    try {
-      new PerformanceObserver((liste) => {
-        for (const e of liste.getEntries() as Array<
-          PerformanceEntry & {
-            value: number;
-            hadRecentInput: boolean;
-            sources?: Array<{ node: Node | null; previousRect: DOMRect; currentRect: DOMRect }>;
-          }
-        >) {
-          w.__sauts.push({
-            v: e.value,
-            input: e.hadRecentInput,
-            src: (e.sources ?? []).map(
-              (x) =>
-                `${decrire(x.node)} y${Math.round(x.previousRect.y)}->${Math.round(x.currentRect.y)} x${Math.round(x.previousRect.x)}->${Math.round(x.currentRect.x)} @${Math.round(e.startTime)}ms`,
-            ),
-          });
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    } catch {
-      // navigateur sans l'API: aucune mesure de saut
     }
     document.addEventListener('DOMContentLoaded', () => {
       const s = document.createElement('style');
@@ -262,157 +194,6 @@ async function attendreChargement(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
   await attendreContenu(page).catch(() => undefined);
   await page.waitForTimeout(600);
-}
-
-/**
- * Fait defiler toute la page puis revient en haut, comme un visiteur: les
- * apparitions au defilement (titres mot par mot, images differees) sont alors
- * dans leur etat final. Sans cela, un mot encore cache dans son masque
- * d'animation passait pour un texte coupe.
- */
-async function parcourirPage(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const sc =
-      document.getElementById('main-content') ??
-      [...document.querySelectorAll<HTMLElement>('body *')].find(
-        (el) =>
-          /(auto|scroll)/.test(getComputedStyle(el).overflowY) &&
-          el.scrollHeight > el.clientHeight + 1 &&
-          el.clientHeight > window.innerHeight * 0.6,
-      ) ??
-      document.scrollingElement;
-    if (!sc) return;
-    for (let y = 0; y <= sc.scrollHeight; y += sc.clientHeight * 0.7) {
-      sc.scrollTop = y;
-      await new Promise((r) => setTimeout(r, 120));
-    }
-    await new Promise((r) => setTimeout(r, 900));
-    sc.scrollTop = 0;
-    await new Promise((r) => setTimeout(r, 300));
-  });
-}
-
-/**
- * Double defilement: une zone qui defile DANS une autre zone qui defile (ou
- * dans le document qui defile). Une seule zone de defilement par page est le
- * contrat (regle 08); les listes explicitement defilantes portent
- * `data-defilement-voulu`.
- */
-async function doublesDefilements(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const defile = (el: Element): boolean => {
-      if (!(el instanceof HTMLElement)) return false;
-      if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) return false;
-      const r = el.getBoundingClientRect();
-      return r.height >= 120 && r.width >= 120 && el.scrollHeight > el.clientHeight + 1;
-    };
-    const doc = document.scrollingElement;
-    const docDefile = !!doc && doc.scrollHeight > window.innerHeight + 1;
-    const out: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
-      if (!defile(el)) continue;
-      if (el.closest('[role="dialog"], [role="listbox"], [role="menu"], [data-defilement-voulu]'))
-        continue;
-      let parent = el.parentElement;
-      let imbrique = docDefile;
-      while (parent && !imbrique) {
-        if (defile(parent)) imbrique = true;
-        parent = parent.parentElement;
-      }
-      if (!imbrique) continue;
-      const nom = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${[...el.classList].slice(0, 3).join('.')}`;
-      out.push(`${nom} (${Math.round(el.getBoundingClientRect().height)}px)`);
-    }
-    return out;
-  });
-}
-
-/** Cibles tactiles trop petites sur ecran tactile (regle 03 et WCAG 2.5.8). */
-async function ciblesPetites(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const out = new Set<string>();
-    const sel =
-      'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="menuitem"]';
-    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
-      const r = el.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
-      if (el.closest('.sr-only, [aria-hidden="true"], nextjs-portal')) continue;
-      // Lien dans une phrase (son parent porte aussi du texte): exempte par
-      // WCAG 2.5.8 (cible en ligne), comme les liens d'un texte courant.
-      const parent = el.parentElement;
-      if (
-        el.tagName === 'A' &&
-        parent &&
-        [...parent.childNodes].some(
-          (n) => n !== el && n.nodeType === 3 && (n.textContent ?? '').trim().length > 1,
-        )
-      )
-        continue;
-      // Case/radio natif masque derriere un libelle cliquable.
-      if (el instanceof HTMLInputElement && /checkbox|radio/.test(el.type) && el.labels?.length)
-        continue;
-      // 44 px pour un bouton, un champ ou un controle (regle 03, Apple/Google).
-      // Un simple lien texte (ni role bouton, ni composant Button) suit le
-      // critere WCAG 2.2 AA 2.5.8: 24 px.
-      const lienTexte = el.tagName === 'A' && !el.matches('[role="button"], [data-slot="button"]');
-      if (Math.min(r.width, r.height) >= (lienTexte ? 23.5 : 43.5)) continue;
-      const nom = (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName)
-        .trim()
-        .replace(/\s+/g, ' ')
-        .slice(0, 30);
-      out.add(`"${nom}" ${Math.round(r.width)}x${Math.round(r.height)}`);
-    }
-    return [...out];
-  });
-}
-
-/**
- * Saut a l'interaction (le defaut vu par le proprietaire): choisir une option
- * d'un formulaire ne doit pas deplacer ce qui SUIT (pied de page, bouton
- * principal). Onglets et filtres sont exclus: changer de contenu est leur role.
- * Mesure: position du pied de page (ou fin de page) avant et apres le choix.
- */
-async function sautsInteraction(page: Page): Promise<string[]> {
-  const cibles = page.locator(
-    'form [role="radio"][aria-checked="false"], [role="radiogroup"] [role="radio"][aria-checked="false"], form [role="checkbox"][aria-checked="false"], form input[type="radio"]:not(:checked), form input[type="checkbox"]:not(:checked)',
-  );
-  const n = Math.min(await cibles.count(), 6);
-  const out: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const c = cibles.nth(i);
-    if (!(await c.isVisible().catch(() => false))) continue;
-    const libelle = ((await c.textContent().catch(() => '')) ?? '').trim().slice(0, 30);
-    const avant = await repere(page);
-    await page.evaluate(() => {
-      (window as unknown as { __sauts: unknown[] }).__sauts = [];
-    });
-    await c.click({ timeout: 3000 }).catch(() => undefined);
-    await page.waitForTimeout(450);
-    const apres = await repere(page);
-    const decal = await page.evaluate(() =>
-      (window as unknown as { __sauts: Array<{ v: number }> }).__sauts.reduce((s, e) => s + e.v, 0),
-    );
-    const delta = Math.round(apres - avant);
-    if (Math.abs(delta) > 2) {
-      out.push(`"${libelle}": suite deplacee de ${delta}px, layout-shift ${decal.toFixed(3)}`);
-    }
-  }
-  return out;
-}
-
-/** Position (dans le document) du bas du dernier bloc visible: pied de page ou fin de page. */
-async function repere(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const pied = document.querySelector('footer');
-    const sc = document.getElementById('main-content') ?? document.scrollingElement;
-    if (pied) {
-      const r = pied.getBoundingClientRect();
-      return r.top + (sc?.scrollTop ?? 0);
-    }
-    return sc?.scrollHeight ?? 0;
-  });
 }
 
 async function mesurerPage(
@@ -433,19 +214,7 @@ async function mesurerPage(
     await attendreChargement(page);
     // Saut au chargement mesure AVANT le defilement (le CLS ignore le defilement,
     // mais une image differee qui pousse le texte en cours de lecture compte).
-    const sautsChargement = await page.evaluate(() =>
-      (window as unknown as { __sauts: Array<{ v: number; input: boolean }> }).__sauts
-        .filter((e) => !e.input)
-        .reduce((s, e) => s + e.v, 0),
-    );
-    const sourcesSauts = await page.evaluate(() =>
-      (
-        window as unknown as { __sauts: Array<{ v: number; input: boolean; src: string[] }> }
-      ).__sauts
-        .filter((e) => !e.input && e.v > 0.01)
-        .flatMap((e) => e.src)
-        .slice(0, 6),
-    );
+    const { cls: sautsChargement, sources: sourcesSauts } = await lireSautsChargement(page);
     await parcourirPage(page);
     const casse = await mesurerCasse(page);
     const m: Mesure = {
@@ -456,7 +225,7 @@ async function mesurerPage(
       libellesCoupes: casse.libellesCoupes,
       doubleDefilement: await doublesDefilements(page),
       ciblesPetites: largeur < 1024 ? await ciblesPetites(page) : [],
-      sautsChargement: Number(sautsChargement.toFixed(3)),
+      sautsChargement: sautsChargement,
       sourcesSauts,
       sautsInteraction: theme === 'light' ? await sautsInteraction(page) : [],
     };
@@ -491,7 +260,7 @@ test.describe('10 - Responsive integral et stabilite', () => {
       .update({ subscription_plan: 'business', subscription_status: 'active' })
       .eq('id', seeded.tenantId);
     if (plan.error) throw new Error(`seed abonnement: ${plan.error.message}`);
-    session = await sessionProprietaire();
+    session = await sessionProprietaire(OWNER);
   });
 
   test.afterAll(async () => {
@@ -525,6 +294,105 @@ test.describe('10 - Responsive integral et stabilite', () => {
         const res = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
         const ecarts = res.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')));
         expect.soft(ecarts, `${chemin}: target-size`).toEqual([]);
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
+  /**
+   * Temoins: une page fabriquee AVEC chaque defaut doit etre vue par chaque
+   * detecteur, et la meme page SANS defaut ne doit rien declencher. Un
+   * detecteur qui ne peut que dire "rien a signaler" ne verifie rien.
+   */
+  test('temoins: chaque detecteur voit le defaut fabrique, et rien sur une page saine', async ({
+    browser,
+  }) => {
+    const ctx = await contexte(browser, 375, 'light', false);
+    try {
+      const page = await ctx.newPage();
+      const pageTest = (defauts: boolean): string => `<!doctype html><html><body style="margin:0">
+        <p>Texte visible: seul un contenu peint compte comme saut.</p>
+        <div style="width:${defauts ? 900 : 300}px;height:20px"></div>
+        <div style="height:${defauts ? 2000 : 10}px"></div>
+        <div style="height:300px;width:300px;overflow-y:auto"><div style="height:${defauts ? 900 : 100}px"></div></div>
+        <button style="width:${defauts ? 20 : 44}px;height:${defauts ? 20 : 44}px">ok</button>
+        <form><label><input type="radio" name="r" onchange="document.getElementById('x').style.height='${defauts ? 200 : 0}px'"> A</label>
+        <div id="x"></div></form><footer>fin</footer>
+        </body></html>`;
+      // Saut au chargement: un bloc insere en haut apres l'affichage.
+      const sautCharge = `<script>setTimeout(()=>{const d=document.createElement('div');d.style.height='400px';document.body.prepend(d);},300)</script>`;
+
+      await page.goto(`data:text/html,${encodeURIComponent(pageTest(true) + sautCharge)}`);
+      await page.waitForTimeout(800);
+      expect((await mesurerCasse(page)).debordementX).toBeGreaterThan(0);
+      expect(await doublesDefilements(page)).not.toEqual([]);
+      expect(await ciblesPetites(page)).not.toEqual([]);
+      expect((await lireSautsChargement(page)).cls).toBeGreaterThan(0.1);
+      expect(await sautsInteraction(page)).not.toEqual([]);
+
+      await page.goto(`data:text/html,${encodeURIComponent(pageTest(false))}`);
+      await page.waitForTimeout(800);
+      expect((await mesurerCasse(page)).debordementX).toBe(0);
+      expect(await doublesDefilements(page)).toEqual([]);
+      expect(await ciblesPetites(page)).toEqual([]);
+      expect(await sautsInteraction(page)).toEqual([]);
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  /**
+   * Premiere visite sur un appareil (aucun cookie): le serveur ne connait pas la
+   * largeur de l'ecran avant le premier affichage (Safari ne transmet aucun
+   * indice client de largeur), donc la barre laterale peut se replier une fois
+   * a 768 px. On verifie que la decision est memorisee: des la visite suivante,
+   * aucun saut. Sur telephone et ordinateur, aucun saut des la premiere visite.
+   */
+  test('premiere visite: le choix est memorise et la visite suivante ne saute plus', async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    for (const largeur of [375, 768, 1280]) {
+      const ctx = await browser.newContext({
+        viewport: { width: largeur, height: HAUTEURS[largeur] },
+        hasTouch: largeur < 1024,
+        reducedMotion: 'reduce',
+        ...(session ? { storageState: session as never } : {}),
+      });
+      try {
+        await ctx.addInitScript(observerSauts);
+        await ctx.addInitScript(() => {
+          try {
+            sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
+          } catch {
+            // stockage indisponible
+          }
+        });
+        const page = await ctx.newPage();
+        await page.goto(ADMIN, { waitUntil: 'domcontentloaded' });
+        await attendreChargement(page);
+        const premiere = await lireSautsChargement(page);
+        const cookies = await ctx.cookies();
+        expect
+          .soft(
+            cookies.some((c) => c.name === SIDEBAR_COOKIE),
+            `${largeur}px: choix de barre memorise`,
+          )
+          .toBe(true);
+        expect
+          .soft(
+            cookies.some((c) => c.name === THEME_COOKIE),
+            `${largeur}px: theme memorise`,
+          )
+          .toBe(true);
+        if (largeur !== 768) {
+          expect.soft(premiere.cls, `${largeur}px: premiere visite`).toBeLessThanOrEqual(0.1);
+        }
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await attendreChargement(page);
+        const suivante = await lireSautsChargement(page);
+        expect.soft(suivante.cls, `${largeur}px: visite suivante`).toBeLessThanOrEqual(0.1);
       } finally {
         await ctx.close();
       }
