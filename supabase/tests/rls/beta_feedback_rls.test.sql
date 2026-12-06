@@ -27,10 +27,11 @@ values
 
 -- Un proprietaire par restaurant (index admin_users_un_proprietaire).
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+-- `postes` et non `role` : la colonne role sera retiree par MIG5 (refonte des roles).
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  ('fb000000-0000-4000-8000-0000000000c1', 'fb000000-0000-4000-8000-0000000000a1', 'beta-sa@test.local', 'owner', true, true),
-  ('fb000000-0000-4000-8000-0000000000c2', 'fb000000-0000-4000-8000-0000000000a2', 'beta-proprio@test.local', 'owner', true, false);
+  ('fb000000-0000-4000-8000-0000000000c1', 'fb000000-0000-4000-8000-0000000000a1', 'beta-sa@test.local', '{owner}', true, true),
+  ('fb000000-0000-4000-8000-0000000000c2', 'fb000000-0000-4000-8000-0000000000a2', 'beta-proprio@test.local', '{owner}', true, false);
 set local request.jwt.claim.role = '';
 
 -- Deux retours poses par le serveur (ici: le proprietaire de la base).
