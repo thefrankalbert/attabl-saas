@@ -15,7 +15,7 @@ mkdir -p "$t/bin"
 cat > "$t/bin/psql" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAUX/argv.log"
-printf 'PGPASSWORD=%s PGPORT=%s PGHOSTADDR=%s\n' "${PGPASSWORD:-}" "${PGPORT:-}" "${PGHOSTADDR:-}" >> "$FAUX/env.log"
+printf 'PGPASSWORD=%s PGPORT=%s PGHOSTADDR=%s PGOPTIONS=%s PGPASSFILE=%s PGSYSCONFDIR=%s PGCONNECT_TIMEOUT=%s PGAPPNAME=%s\n' "${PGPASSWORD:-}" "${PGPORT:-}" "${PGHOSTADDR:-}" "${PGOPTIONS:-}" "${PGPASSFILE:-}" "${PGSYSCONFDIR:-}" "${PGCONNECT_TIMEOUT:-}" "${PGAPPNAME:-}" >> "$FAUX/env.log"
 sql=""; fichier=""; deux=0
 while [ $# -gt 0 ]; do
   case "$1" in -c) sql="$2"; shift ;; -f) fichier="$2"; shift ;; esac
@@ -203,12 +203,32 @@ c=$(lancer . l3b); code_est "pooler en mode session (5432) de la prod -> accepte
 monde "postgresql://postgres.${REF}:${MDP}@localhost:5432/postgres"
 c=$(lancer . l3b); refuse "localhost avec la reference dans l'utilisateur" "ne vise la production" "$c"
 
-for q in "hostaddr=127.0.0.1" "hostaddr=10.0.0.5&sslmode=disable" "hostaddr=1.2.3.4;rm"; do
+for q in "hostaddr=127.0.0.1" "hostaddr=10.0.0.5&sslmode=disable" "hostaddr=1.2.3.4;rm" "host=127.0.0.1" "service=x" "options=-c%20x" "target_session_attrs=any" "connect_timeout=abc" "application_name=a%20b" "sslmode=require&hostaddr=127.0.0.1"; do
   monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?$q"
-  c=$(lancer . l3b); refuse "URL avec $q" "adresse de base illisible" "$c"
+  c=$(lancer . l3b); refuse "URL avec ?$q" "adresse de base illisible" "$c"
 done
-monde; c=$( cd "$FAUX/repo" && PGHOSTADDR=127.0.0.1 HOME="$t/home" PATH="$t/bin:$PATH" bash "$SCRIPT" l3b > "$FAUX/sortie" 2>&1; echo $? )
-refuse "PGHOSTADDR dans l'environnement" "PGHOSTADDR est defini" "$c"
+monde "postgresql://postgres:${MDP}@127.0.0.1,db.${REF}.supabase.co:5432/postgres"
+c=$(lancer . l3b); refuse "liste d'hotes dans l'URL" "adresse de base illisible" "$c"
+monde "postgresql://postgres.${REF}:${MDP}@evil.example.com:5432/postgres"
+c=$(lancer . l3b); refuse "hote quelconque avec la reference dans l'utilisateur" "ne vise la production" "$c"
+monde "postgresql://postgres.${REF}:${MDP}@db.${REF}.supabase.co:5432/postgres"
+c=$(lancer . l3b); refuse "hote direct avec un utilisateur de pooler" "ne vise la production" "$c"
+monde "postgresql://postgres:${MDP}@aws-0-eu.pooler.supabase.com:5432/postgres"
+c=$(lancer . l3b); refuse "pooler avec l'utilisateur postgres sans reference" "ne vise la production" "$c"
+monde "postgresql://postgres.${REF}:${MDP}@aws-x-eu.pooler.supabase.com:5432/postgres"
+c=$(lancer . l3b); refuse "hote pooler hors du motif aws-N-region" "ne vise la production" "$c"
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/autrebase"
+c=$(lancer . l3b); refuse "base autre que postgres" "adresse de base illisible" "$c"
+for v in PGSERVICE PGSERVICEFILE PGHOST PGHOSTADDR; do
+  monde; c=$( cd "$FAUX/repo" && env "$v=quelquechose" HOME="$t/home" PATH="$t/bin:$PATH" bash "$SCRIPT" l3b > "$FAUX/sortie" 2>&1; echo $? )
+  refuse "$v dans l'environnement" "$v est defini" "$c"
+done
+monde; c=$( cd "$FAUX/repo" && env PGOPTIONS=-cevil PGPASSFILE=/evil PGSYSCONFDIR=/evil HOME="$t/home" PATH="$t/bin:$PATH" bash "$SCRIPT" l3b > "$FAUX/sortie" 2>&1; echo $? )
+code_est "autres variables PG* ignorees -> applique" 0 "$c"
+! grep -q -E "PGOPTIONS=-cevil|PGPASSFILE=/evil|PGSYSCONFDIR=/evil" "$FAUX/env.log"; verdict "variables PG* retirees avant psql" $?
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?sslmode=require&connect_timeout=10&application_name=jour-j"
+c=$(lancer . l3b); code_est "parametres autorises (temoin positif) -> applique" 0 "$c"
+grep -q "PGCONNECT_TIMEOUT=10 PGAPPNAME=jour-j" "$FAUX/env.log"; verdict "connect_timeout et application_name transmis" $?
 for m in disable allow prefer; do
   monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?sslmode=$m"
   c=$(lancer . l3b); refuse "sslmode=$m" "sslmode inferieur a require" "$c"

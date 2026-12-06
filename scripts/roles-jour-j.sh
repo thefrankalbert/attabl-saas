@@ -45,6 +45,13 @@
 #      ligne TERMINE.
 # Sortie grep-friendly : lignes `jour-j: ...`.
 #
+# LISTE BLANCHE DE CONNEXION : un seul hote, db.<ref>.supabase.co (utilisateur
+# postgres) ou aws-N-<region>.pooler.supabase.com (utilisateur postgres.<ref>),
+# port 5432, base postgres ; parametres d'URL limites a sslmode (require ou plus),
+# connect_timeout et application_name. Le script refuse de demarrer si PGSERVICE,
+# PGSERVICEFILE, PGHOST ou PGHOSTADDR sont definis et retire toutes les autres
+# variables PG*.
+#
 # POOLER. MIG5 porte ses propres gardes (une seule transaction verifiee par
 # comparaison d'identifiant). Le pooler en mode SESSION (port 5432) garde une
 # connexion par session : il est accepte, car l'hote direct n'a qu'une adresse
@@ -148,11 +155,24 @@ case "$PUB" in
   *) refus "NEXT_PUBLIC_SUPABASE_URL de .env.local ne designe pas la production ($REF_PROD)" ;;
 esac
 
-PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""; ILLISIBLE=0; SSL_FAIBLE=0
-[ -z "${PGHOSTADDR:-}" ] || refus "PGHOSTADDR est defini dans l'environnement : il redirige la connexion, le retirer (unset PGHOSTADDR)"
-pg() { PGHOSTADDR="" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" psql -X "$@"; }
-analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
-  local u="$1" reste infos hote_port base requete
+# Environnement : ces variables redirigent la connexion en contournant l'URL de
+# .env.local (donc la liste blanche ci-dessous) : refus net si elles sont posees,
+# puis TOUTES les variables PG* sont retirees. Les seules valeurs transmises a
+# psql et pg_dump sont celles posees par poser_env, dans un sous-shell.
+for v in PGSERVICE PGSERVICEFILE PGHOST PGHOSTADDR; do
+  [ -z "${!v:-}" ] || refus "$v est defini dans l'environnement : il redirige la connexion, le retirer (unset $v)"
+done
+for v in $(env | sed -n 's/^\(PG[A-Za-z_]*\)=.*/\1/p'); do unset "$v"; done
+
+PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""; PGT=""; PGA=""; ILLISIBLE=0; SSL_FAIBLE=0
+poser_env() {
+  export PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS"
+  [ -z "$PGT" ] || export PGCONNECT_TIMEOUT="$PGT"
+  [ -z "$PGA" ] || export PGAPPNAME="$PGA"
+}
+pg() { ( poser_env; exec psql -X "$@" ); }
+analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS PGT PGA
+  local u="$1" reste infos hote_port base requete param cle val
   reste="${u#*://}"
   requete=""; case "$reste" in *\?*) requete="${reste#*\?}"; reste="${reste%%\?*}" ;; esac
   infos="${reste%@*}"; hote_port="${reste##*@}"
@@ -161,25 +181,43 @@ analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
   PGW="$(printf '%b' "$(printf '%s' "$PGW" | sed -e 's/\\/\\\\/g' -e 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')")"
   base="${hote_port#*/}"; [ "$base" = "$hote_port" ] && base="postgres"
   hote_port="${hote_port%%/*}"
+  # Un seul hote : une liste (h1,h2) laisserait libpq choisir un autre serveur.
+  case "$hote_port" in *,*) ILLISIBLE=1; return 1 ;; esac
   PGH="${hote_port%%:*}"; PGP="${hote_port#*:}"; [ "$PGP" = "$hote_port" ] && PGP=5432
   PGD="$base"
-  # hostaddr= (et PGHOSTADDR) redirige la connexion en contournant le nom d'hote :
-  # refuse net, sinon la garde "production seulement" ne prouve plus rien.
-  case "$requete" in *hostaddr=*) ILLISIBLE=1; return 1 ;; esac
-  PGS="require"; case "$requete" in *sslmode=*) PGS="$(printf '%s' "$requete" | sed -n 's/.*sslmode=\([a-z-]*\).*/\1/p')" ;; esac
+  [ "$PGD" = "postgres" ] || { ILLISIBLE=1; return 1; }
+  # Parametres d'URL : liste blanche stricte (host=, hostaddr=, service=, options=,
+  # target_session_attrs=... redirigent ou alterent la connexion : refuses).
+  PGS="require"; PGT=""; PGA=""
+  local IFS='&'
+  for param in $requete; do
+    cle="${param%%=*}"; val="${param#*=}"
+    case "$cle" in
+      sslmode) PGS="$val" ;;
+      connect_timeout) case "$val" in ""|*[!0-9]*) ILLISIBLE=1; return 1 ;; esac; PGT="$val" ;;
+      application_name) case "$val" in ""|*[!A-Za-z0-9_.-]*) ILLISIBLE=1; return 1 ;; esac; PGA="$val" ;;
+      *) ILLISIBLE=1; return 1 ;;
+    esac
+  done
   case "$PGS" in require|verify-ca|verify-full) ;; *) SSL_FAIBLE=1; return 1 ;; esac
   [ -n "$PGH" ] && [ -n "$PGU" ]
+}
+# Liste blanche : UN hote exactement, avec l'utilisateur qui va avec.
+#   direct : db.<ref>.supabase.co, utilisateur postgres
+#   pooler en mode session : aws-N-<region>.pooler.supabase.com, utilisateur postgres.<ref>
+hote_autorise() {
+  [ "$PGH" = "db.$REF_PROD.supabase.co" ] && [ "$PGU" = "postgres" ] && return 0
+  [[ "$PGH" =~ ^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$ ]] && [ "$PGU" = "postgres.$REF_PROD" ] && return 0
+  return 1
 }
 
 CONNECTE=0; POOLER_REFUSE=0; HORS_PROD=0; ERRCO="$(mktemp)"
 for c in "$(extract_env DATABASE_URL)" "$(extract_env DATABASE_URL_POOLED)"; do
   [ -z "$c" ] && continue
   analyser "$c" || continue
-  # Production seulement : la reference doit figurer dans l'hote ou l'utilisateur.
-  case "$PGH $PGU" in *"$REF_PROD"*) ;; *) HORS_PROD=1; continue ;; esac
-  case "$PGH" in 127.0.0.1|localhost|::1) HORS_PROD=1; continue ;; esac
-  if [ "$PGP" = "6543" ]; then POOLER_REFUSE=1; continue; fi
-  case "$PGH" in *pooler.supabase.com) [ "$PGP" = "5432" ] || { POOLER_REFUSE=1; continue; } ;; esac
+  hote_autorise || { HORS_PROD=1; continue; }
+  # Session (5432) seulement : 6543 (mode transaction) et tout autre port refuses.
+  if [ "$PGP" != "5432" ]; then POOLER_REFUSE=1; continue; fi
   if pg -At -c "select 1" >/dev/null 2>"$ERRCO"; then CONNECTE=1; break; fi
 done
 if [ "$CONNECTE" = 0 ]; then
@@ -251,7 +289,7 @@ B="$HOME/attabl-backup-$STAMP-schema.sql"
 BD="$HOME/attabl-backup-$STAMP-donnees-roles.sql"
 dump() { # $1 = fichier ; reste = options
   local out="$1"; shift
-  ( umask 077; PGHOSTADDR="" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
+  ( umask 077; poser_env; "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
     || { echo "jour-j: ECHEC SAUVEGARDE (pg_dump). Message :"; tail -3 "$out.err" | sed 's/^/  /'; exit 1; }
   chmod 600 "$out"; rm -f "$out.err"
 }
