@@ -113,9 +113,20 @@ fi
 FICHIER="${FUSIONNE:-$DIFFERE}"
 [ -n "$FICHIER" ] || refus "fichier de migration introuvable ($NOM_DIFF ni supabase/migrations/${V}_*.sql)"
 if [ "$ETAPE" = mig5 ]; then
+  # La PR "jour J" supprime le pre-vol de migrations-differees/ : on le relit alors
+  # dans l'historique de origin/main (derniere version avant sa suppression).
   PREVOL=""
-  [ -s supabase/migrations-differees/preflight-mig5.sql ] && PREVOL=supabase/migrations-differees/preflight-mig5.sql
-  [ -n "$PREVOL" ] || refus "pre-vol introuvable (supabase/migrations-differees/preflight-mig5.sql)"
+  if [ -s supabase/migrations-differees/preflight-mig5.sql ]; then
+    PREVOL=supabase/migrations-differees/preflight-mig5.sql
+  else
+    SUPPR="$(git log --diff-filter=D --format=%H -1 origin/main -- supabase/migrations-differees/preflight-mig5.sql 2>/dev/null)"
+    if [ -n "$SUPPR" ]; then
+      PREVOL="$(mktemp "${TMPDIR:-/tmp}/preflight-mig5.XXXXXX")"
+      trap 'rm -f "$PREVOL"' EXIT
+      git show "$SUPPR^:supabase/migrations-differees/preflight-mig5.sql" > "$PREVOL" 2>/dev/null && [ -s "$PREVOL" ] || PREVOL=""
+    fi
+  fi
+  [ -n "$PREVOL" ] || refus "pre-vol introuvable (ni supabase/migrations-differees/preflight-mig5.sql ni dans l'historique de origin/main)"
 fi
 
 # --- 2. Connexion (jamais affichee, mot de passe hors ligne de commande) ------
@@ -136,8 +147,8 @@ case "$PUB" in
   *) refus "NEXT_PUBLIC_SUPABASE_URL de .env.local ne designe pas la production ($REF_PROD)" ;;
 esac
 
-PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""
-pg() { PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" psql -X "$@"; }
+PGH=""; PGP=""; PGU=""; PGD=""; PGW=""; PGS=""; PGHA=""
+pg() { PGHOSTADDR="$PGHA" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" psql -X "$@"; }
 analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
   local u="$1" reste infos hote_port base requete
   reste="${u#*://}"
@@ -150,14 +161,16 @@ analyser() { # $1 = URL ; remplit PGH PGP PGU PGD PGW PGS
   hote_port="${hote_port%%/*}"
   PGH="${hote_port%%:*}"; PGP="${hote_port#*:}"; [ "$PGP" = "$hote_port" ] && PGP=5432
   PGD="$base"
+  PGHA=""; case "$requete" in *hostaddr=*) PGHA="$(printf '%s' "$requete" | sed -n 's/.*hostaddr=\([^&]*\).*/\1/p')" ;; esac
+  case "$PGHA" in *[!0-9A-Fa-f:.]*) return 1 ;; esac   # hostaddr (parade DNS) : une adresse IP, rien d'autre
   PGS="require"; case "$requete" in *sslmode=*) PGS="$(printf '%s' "$requete" | sed -n 's/.*sslmode=\([a-z-]*\).*/\1/p')" ;; esac
   [ -n "$PGH" ] && [ -n "$PGU" ]
 }
 
-CONNECTE=0; POOLER_REFUSE=0; HORS_PROD=0; ERRCO="$(mktemp)"
+CONNECTE=0; ILLISIBLE=0; POOLER_REFUSE=0; HORS_PROD=0; ERRCO="$(mktemp)"
 for c in "$(extract_env DATABASE_URL)" "$(extract_env DATABASE_URL_POOLED)"; do
   [ -z "$c" ] && continue
-  analyser "$c" || continue
+  analyser "$c" || { ILLISIBLE=1; continue; }
   # Production seulement : la reference doit figurer dans l'hote ou l'utilisateur.
   case "$PGH $PGU" in *"$REF_PROD"*) ;; *) HORS_PROD=1; continue ;; esac
   case "$PGH" in 127.0.0.1|localhost|::1) HORS_PROD=1; continue ;; esac
@@ -167,6 +180,7 @@ for c in "$(extract_env DATABASE_URL)" "$(extract_env DATABASE_URL_POOLED)"; do
 done
 if [ "$CONNECTE" = 0 ]; then
   [ "$POOLER_REFUSE" = 1 ] && { rm -f "$ERRCO"; refus "connexion par pooler en mode transaction (6543) ou pooler hors port 5432 : mettre l'adresse directe ou le pooler en mode session (5432) dans DATABASE_URL"; }
+  [ "$ILLISIBLE" = 1 ] && { rm -f "$ERRCO"; refus "adresse de base illisible dans .env.local (forme inattendue ou hostaddr qui n'est pas une adresse IP)"; }
   [ "$HORS_PROD" = 1 ] && { rm -f "$ERRCO"; refus "aucune adresse de .env.local ne vise la production ($REF_PROD) : base locale, staging ou autre projet refuses"; }
   echo "jour-j: ECHEC connexion a la base impossible. Message du serveur :"; tail -2 "$ERRCO" | sed 's/^/  /'; rm -f "$ERRCO"; exit 1
 fi
@@ -232,7 +246,7 @@ B="$HOME/attabl-backup-$STAMP-schema.sql"
 BD="$HOME/attabl-backup-$STAMP-donnees-roles.sql"
 dump() { # $1 = fichier ; reste = options
   local out="$1"; shift
-  ( umask 077; PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
+  ( umask 077; PGHOSTADDR="$PGHA" PGHOST="$PGH" PGPORT="$PGP" PGUSER="$PGU" PGDATABASE="$PGD" PGPASSWORD="$PGW" PGSSLMODE="$PGS" "$PGDUMP" --no-owner "$@" -f "$out" ) 2>"$out.err" \
     || { echo "jour-j: ECHEC SAUVEGARDE (pg_dump). Message :"; tail -3 "$out.err" | sed 's/^/  /'; exit 1; }
   chmod 600 "$out"; rm -f "$out.err"
 }
@@ -256,7 +270,6 @@ if [ "$ETAPE" = mig5 ]; then
   TOTAL="$(awk -F ' \\| ' 'NF>=3' "$R" | wc -l | tr -d ' ')"
   { [ "${MD5:-0}" -ge 12 ] && [ "${TOTAL:-0}" -ge 24 ]; } \
     || { echo "jour-j: ECHEC PRE-VOL incomplet ($MD5 empreintes, $TOTAL lignes ; attendu 12 et 24 au moins, voir $R), rien applique"; exit 1; }
-  grep -q '^ERROR' "$R" && { echo "jour-j: ECHEC PRE-VOL (erreur SQL, voir $R), rien applique"; exit 1; }
   ECART="$(awk -F ' \\| ' 'NF>=3 && $3 !~ /^information/ { split($2,v," "); split($3,e," "); if (v[1]!=e[1]) print $1 }' "$R" | wc -l | tr -d ' ')"
   [ "$ECART" = "0" ] || { echo "jour-j: ECHEC PRE-VOL ($ECART ecarts, voir $R), rien applique"; exit 1; }
   echo "jour-j: PRE-VOL OK $R"

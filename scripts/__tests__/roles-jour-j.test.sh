@@ -15,7 +15,7 @@ mkdir -p "$t/bin"
 cat > "$t/bin/psql" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAUX/argv.log"
-printf 'PGPASSWORD=%s PGPORT=%s\n' "${PGPASSWORD:-}" "${PGPORT:-}" >> "$FAUX/env.log"
+printf 'PGPASSWORD=%s PGPORT=%s PGHOSTADDR=%s\n' "${PGPASSWORD:-}" "${PGPORT:-}" "${PGHOSTADDR:-}" >> "$FAUX/env.log"
 sql=""; fichier=""; deux=0
 while [ $# -gt 0 ]; do
   case "$1" in -c) sql="$2"; shift ;; -f) fichier="$2"; shift ;; esac
@@ -74,6 +74,8 @@ case "$1" in
   fetch) exit 0 ;;
   rev-list) cat "$FAUX/retard" ;;
   status) cat "$FAUX/status_sortie" ;;
+  log) cat "$FAUX/log_hash" 2>/dev/null ;;
+  show) cat "$FAUX/preflight_histo" ;;
   diff) exit "$(cat "$FAUX/diff_code")" ;;
 esac
 SH
@@ -198,11 +200,23 @@ unset PUB
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:5432/postgres"
 c=$(lancer . l3b); code_est "pooler en mode session (5432) de la prod -> accepte" 0 "$c"
 
+monde "postgresql://postgres.${REF}:${MDP}@localhost:5432/postgres"
+c=$(lancer . l3b); refuse "localhost avec la reference dans l'utilisateur" "ne vise la production" "$c"
+
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?hostaddr=1.2.3.4"
+c=$(lancer . l3b); code_est "hostaddr transmis a libpq -> applique" 0 "$c"
+grep -q "PGHOSTADDR=1.2.3.4" "$FAUX/env.log"; verdict "PGHOSTADDR positionne depuis l'URL" $?
+
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:5432/postgres?hostaddr=1.2.3.4;rm"
+c=$(lancer . l3b); refuse "hostaddr qui n'est pas une adresse IP" "adresse de base illisible" "$c"
+
 # --- Pooler -----------------------------------------------------------------
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:6543/postgres"
 c=$(lancer . l3b); refuse "l3b sur pooler 6543" "pooler en mode transaction" "$c"
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:6543/postgres"; echo $MIG5 > "$FAUX/maintenant"; l3b_faite 20261208
 c=$(lancer . mig5); refuse "mig5 sur pooler 6543" "pooler en mode transaction" "$c"
+monde "postgresql://postgres:${MDP}@db.${REF}.supabase.co:6543/postgres"
+c=$(lancer . l3b); refuse "6543 sur un hote non pooler" "pooler en mode transaction" "$c"
 monde "postgresql://postgres.${REF}:${MDP}@aws-0-eu.pooler.supabase.com:5433/postgres"
 c=$(lancer . l3b); refuse "pooler sur un autre port" "pooler en mode transaction" "$c"
 
@@ -229,6 +243,11 @@ c=$(lancer . mig5); refuse "pre-vol vide" "PRE-VOL incomplet" "$c"
 
 monde; echo $MIG5 > "$FAUX/maintenant"; l3b_faite 20261208; printf '%s\n' BEGIN ROLLBACK > "$FAUX/preflight_sortie"
 c=$(lancer . mig5); refuse "pre-vol limite a BEGIN/ROLLBACK" "PRE-VOL incomplet" "$c"
+
+monde; echo $MIG5 > "$FAUX/maintenant"; l3b_faite 20261208; rm -f "$FAUX/repo/supabase/migrations-differees/preflight-mig5.sql"
+c=$(lancer . mig5); refuse "pre-vol supprime et absent de l'historique" "pre-vol introuvable" "$c"
+echo abc123 > "$FAUX/log_hash"; preflight_complet > "$FAUX/preflight_histo"
+c=$(lancer . mig5); code_est "pre-vol relu dans l'historique apres la PR jour J -> applique" 0 "$c"; contient "pre-vol historique OK" "PRE-VOL OK"
 
 # --- Application et verifications -------------------------------------------
 monde; echo "e8b2de97ab06ad6bd71dd232ad93d57c" > "$FAUX/empreinte_avant"
