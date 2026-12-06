@@ -109,7 +109,7 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
       </div>
 
       {/* Download Buttons */}
-      <div className="flex gap-2 justify-center p-3 border-t border-app-border">
+      <div className="flex flex-wrap gap-2 justify-center p-3 border-t border-app-border">
         <Button
           onClick={() => downloadAs('pdf')}
           disabled={downloading !== null}
