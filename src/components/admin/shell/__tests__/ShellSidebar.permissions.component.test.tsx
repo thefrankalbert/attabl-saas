@@ -9,7 +9,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels } from '@/lib/permissions';
 import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
-import type { Poste } from '@/types/permission.types';
+import type { PermissionMap, Poste } from '@/types/permission.types';
 import { ShellSidebar } from '../ShellSidebar';
 
 // Barre laterale en trois sections: memes liens que l'ancienne liste plate pour
@@ -38,15 +38,17 @@ function renderSidebar(options: {
   type?: string;
   pathname?: string;
   open?: boolean;
+  overrides?: PermissionMap;
 }) {
   const {
     poste = 'owner',
     type = 'restaurant',
     pathname = '/sites/demo/admin',
     open = true,
+    overrides = {},
   } = options;
   nav.pathname = pathname;
-  const levels = getEffectiveLevels({ postes: [poste] });
+  const levels = getEffectiveLevels({ postes: [poste], permission_overrides: overrides });
   return render(
     <NextIntlClientProvider locale="fr-FR" messages={fr}>
       <PermissionsProvider postes={[poste]} levels={levels}>
@@ -151,6 +153,16 @@ describe('ShellSidebar: Reglages suit la garde de la page /settings', () => {
   it.each(['owner', 'manager'] as const)('%s voit Reglages', (poste) => {
     renderSidebar({ poste });
     expect(reglages()).toBeInTheDocument();
+  });
+
+  it('un caissier a qui settings.edit est accorde par personne voit Reglages', () => {
+    renderSidebar({ poste: 'cashier', overrides: { 'settings.edit': true } });
+    expect(reglages()).toBeInTheDocument();
+  });
+
+  it('un gerant a qui settings.edit est retire ne voit pas Reglages', () => {
+    renderSidebar({ poste: 'manager', overrides: { 'settings.edit': false } });
+    expect(reglages()).toBeNull();
   });
 
   it.each(['cashier', 'waiter', 'cook'] as const)('%s ne voit pas Reglages', (poste) => {
