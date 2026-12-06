@@ -47,7 +47,7 @@ export default function AnalyseTabs() {
   return (
     // ScrollArea shadcn (barre visible): a 1024 px barre depliee, le dernier onglet
     // etait coupe net sans indice de defilement.
-    <ScrollArea className="border-b border-app-border pb-2 mb-1">
+    <ScrollArea type="auto" className="border-b border-app-border pb-3 mb-1">
       <div className="flex w-max items-center gap-1">
         {tabs.map(({ path, labelKey, icon }) => {
           const href = `${basePath}${path}`;

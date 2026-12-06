@@ -15,6 +15,7 @@ import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { KDSZoneFilter } from '@/types/admin.types';
 
@@ -165,40 +166,45 @@ export default function KitchenFilters({
 
       {/* Center: active / completed tabs */}
       {isChefView && (
-        <nav className="flex min-w-0 items-center overflow-x-auto scrollbar-hide bg-app-elevated/50 rounded-full p-0.5">
-          {(
-            [
-              { mode: 'active' as const, label: t('tabActive'), count: activeCount },
-              { mode: 'completed' as const, label: t('tabCompleted'), count: completedToday },
-            ] as const
-          ).map(({ mode, label, count }) => (
-            <Button
-              key={mode}
-              type="button"
-              variant="ghost"
-              onClick={() => onViewModeChange(mode)}
-              className={cn(
-                // px-2.5 below @sm: at 375 px the fullscreen button was pushed off-screen.
-                'flex shrink-0 items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
-                viewMode === mode
-                  ? 'bg-app-bg text-app-text shadow-sm'
-                  : 'text-app-text-muted hover:text-app-text-secondary',
-              )}
-            >
-              {label}
-              <span
+        // ScrollArea shadcn (barre visible si ca deborde): a 320 px les onglets defilent
+        // au lieu de pousser le bouton plein ecran hors de l'ecran.
+        <ScrollArea type="auto" className="min-w-0 py-2">
+          <nav className="flex w-max items-center bg-app-elevated/50 rounded-full p-0.5">
+            {(
+              [
+                { mode: 'active' as const, label: t('tabActive'), count: activeCount },
+                { mode: 'completed' as const, label: t('tabCompleted'), count: completedToday },
+              ] as const
+            ).map(({ mode, label, count }) => (
+              <Button
+                key={mode}
+                type="button"
+                variant="ghost"
+                onClick={() => onViewModeChange(mode)}
                 className={cn(
-                  'min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-bold tabular-nums',
+                  // px-2.5 below @sm: at 375 px the fullscreen button was pushed off-screen.
+                  'flex shrink-0 items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
                   viewMode === mode
-                    ? 'bg-accent text-accent-text'
-                    : 'bg-app-hover text-app-text-muted',
+                    ? 'bg-app-bg text-app-text shadow-sm'
+                    : 'text-app-text-muted hover:text-app-text-secondary',
                 )}
               >
-                {count}
-              </span>
-            </Button>
-          ))}
-        </nav>
+                {label}
+                <span
+                  className={cn(
+                    'min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-bold tabular-nums',
+                    viewMode === mode
+                      ? 'bg-accent text-accent-text'
+                      : 'bg-app-hover text-app-text-muted',
+                  )}
+                >
+                  {count}
+                </span>
+              </Button>
+            ))}
+          </nav>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       )}
 
       {/* Right: date/time + fullscreen */}

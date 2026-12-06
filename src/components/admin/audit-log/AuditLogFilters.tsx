@@ -73,7 +73,7 @@ export default function AuditLogFilters({
       </div>
 
       {/* ScrollArea shadcn (barre visible) au lieu d'un defilement sans indice. */}
-      <ScrollArea className="min-w-0 max-w-full">
+      <ScrollArea type="auto" className="min-w-0 max-w-full pb-3">
         <div className="flex w-max items-center gap-2">
           <span className="shrink-0 text-xs text-app-text-muted">{t('filterAction')}</span>
           <ToggleGroup

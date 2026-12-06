@@ -46,7 +46,7 @@ export function FilterChips<T extends string>({
     <div className="flex min-w-0 items-center gap-1">
       {/* ScrollArea shadcn (barre visible): quand la barre laterale depliee reduit la
           place, les puces defilent avec un indicateur au lieu d'etre coupees net. */}
-      <ScrollArea className="min-w-0">
+      <ScrollArea type="auto" className="min-w-0 pb-3">
         <ToggleGroup
           type="multiple"
           variant="outline"

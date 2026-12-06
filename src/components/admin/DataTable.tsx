@@ -118,8 +118,10 @@ export function DataTable<TData>({
           so THIS div is the single scroll container - nested scrollers let the
           inner wrapper get stuck scrolled-right on touch, clipping the first
           column (Nom) on tablets. Child-selector wins specificity over the
-          wrapper's own overflow-auto. */}
-      <div className="flex-1 min-h-0 overflow-auto scrollbar-hide [&>div]:overflow-visible">
+          wrapper's own overflow-auto. Barre fine et visible (scrollbar-width natif), pas
+          masquee: a 768 px barre depliee, les colonnes Total et Actions des commandes
+          etaient hors de vue sans aucun indice de defilement. */}
+      <div className="flex-1 min-h-0 overflow-auto [scrollbar-width:thin] [&>div]:overflow-visible">
         <Table className="text-sm min-w-0">
           {/* Sticky Header */}
           <TableHeader className="bg-app-elevated sticky top-0 z-10">

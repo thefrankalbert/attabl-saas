@@ -17,7 +17,7 @@ export function PeriodPills({ period, setPeriod }: PeriodPillsProps) {
   return (
     <Tabs value={period} onValueChange={(next) => setPeriod(next as Period)} className="max-w-full">
       {/* ScrollArea shadcn: a 768 px barre depliee, "90 derniers jours" etait coupe net. */}
-      <ScrollArea className="max-w-full">
+      <ScrollArea type="auto" className="max-w-full pb-3">
         <TabsList aria-label={t('periodGroupLabel')} className="w-max justify-start">
           {PERIOD_PILLS.map((pill) => (
             <TabsTrigger key={pill.value} value={pill.value}>

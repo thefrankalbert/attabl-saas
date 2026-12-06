@@ -51,11 +51,11 @@ export default function KDSTicketItem({
         item.modifiers!.map((mod, modIdx) => (
           <div key={modIdx} className="ml-5 flex items-start gap-1.5">
             <span className="text-xs text-app-text-muted tabular-nums shrink-0">1</span>
-            <span className="text-xs text-app-text-muted">{mod.name}</span>
+            <span className="min-w-0 break-words text-xs text-app-text-muted">{mod.name}</span>
           </div>
         ))}
       {hasNotes && (
-        <p className="text-xs italic text-[var(--warning)] ml-5 mt-0.5">
+        <p className="break-words text-xs italic text-[var(--warning)] ml-5 mt-0.5">
           {item.customer_notes || item.notes}
         </p>
       )}
