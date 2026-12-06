@@ -71,7 +71,15 @@ douce à la place (le compte disparaît des listes), ajoutez
 select public.revoke_user_sessions('ID_DU_COMPTE');
 ```
 
-Le chiffre rendu est le nombre de sessions fermées. Attention, ce que cette
+Le chiffre rendu est le nombre de sessions fermées. Vérifiez tout de suite qu'il
+n'en reste aucune :
+
+```sql
+select count(*) from auth.sessions where user_id = 'ID_DU_COMPTE';
+```
+
+Si le résultat n'est pas `0`, **refaites la fermeture des sessions** (la requête
+`revoke_user_sessions` ci-dessus) jusqu'à obtenir `0`. Attention, ce que cette
 étape ne fait pas :
 
 - le mot de passe et le code d'authentification ne sont pas touchés : quelqu'un
@@ -188,8 +196,9 @@ pourquoi la fermeture des sessions vient **en premier**, et **encore à la fin**
    reconnectez-vous : seule votre nouvelle session existe.
 
 La table `private.super_admin_facteurs_approuves` est créée par la migration
-`20261206120000`. Elle n'est lisible ni par l'application publique ni par les
-utilisateurs : seules la clé de service et le SQL Editor y accèdent.
+`20261205210000`. Elle n'est lisible ni par l'application publique ni par les
+utilisateurs : seul l'éditeur SQL du tableau de bord (rôle `postgres`) y accède.
+La clé de service n'y a pas accès.
 
 ## 5. Ajouter volontairement un facteur (clé d'accès, passkey, second téléphone)
 
@@ -231,14 +240,16 @@ fermées) :
 
 ```sql
 update public.admin_users
-   set is_active = true, banned_at = null, banned_by = null, ban_reason = null
+   set is_active = true,
+       banned_at = null, banned_by = null, ban_reason = null,
+       deleted_at = null, deleted_by = null
  where user_id = 'ID_DU_COMPTE'
-   and deleted_at is null
-   and banned_at is not null;
+   and (banned_at is not null or deleted_at is not null);
 ```
 
-Si vous aviez fait une suppression douce, remettez aussi `deleted_at = null` et
-`deleted_by = null`. Si vous aviez utilisé `ban_duration` côté Supabase Auth,
+Cette requête remet en service aussi bien un compte bloqué qu'un compte supprimé en
+douceur. Vérifiez qu'elle a touché la ligne (le client SQL affiche `UPDATE 1`, ou
+plus si le compte a plusieurs lignes). Si vous aviez utilisé `ban_duration` côté Supabase Auth,
 levez-le avec `{"ban_duration":"none"}` (section 3).
 
 Puis reconnectez-vous normalement et vérifiez que la console s'ouvre.
