@@ -104,7 +104,7 @@ export default function KitchenFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="bg-transparent text-base md:text-xs text-app-text placeholder:text-app-text-muted outline-none w-40 @sm:w-56 border-0 shadow-none focus-visible:ring-0 p-0 h-auto"
+              className="bg-transparent text-base md:text-xs text-app-text placeholder:text-app-text-muted outline-none w-28 @sm:w-56 border-0 shadow-none focus-visible:ring-0 p-0 h-auto"
               autoFocus
             />
             <Button
@@ -137,38 +137,49 @@ export default function KitchenFilters({
 
       {/* Zone filter (only when bar display is enabled) */}
       {barDisplayEnabled && onZoneFilterChange && (
-        <div className="flex items-center gap-0.5 bg-app-elevated rounded-md p-0.5">
-          {(
-            [
-              { key: 'all' as const, label: t('zoneAll'), icon: null },
-              { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHatIcon },
-              { key: 'bar' as const, label: t('zoneBar'), icon: DrinkIcon },
-            ] as const
-          ).map(({ key, label, icon: Icon }) => (
-            <Button
-              key={key}
-              type="button"
-              variant={zoneFilter === key ? 'default' : 'ghost'}
-              onClick={() => onZoneFilterChange(key)}
-              className={cn(
-                'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold tracking-wide h-auto',
-                zoneFilter === key
-                  ? 'bg-accent text-accent-text shadow-sm'
-                  : 'text-app-text-muted hover:text-app-text',
-              )}
-            >
-              {Icon && <HugeiconsIcon icon={Icon} size={12} strokeWidth={1.5} />}
-              {label}
-            </Button>
-          ))}
-        </div>
+        // Retrecissable et defilant comme les onglets. Sur petit ecran, masque pendant
+        // la recherche: a 320 px les deux rangees tombaient a 7 px.
+        <ScrollArea
+          type="auto"
+          className={cn('min-w-0 pt-2 pb-2.5', searchOpen && 'hidden @sm:block')}
+        >
+          <div className="flex w-max items-center gap-0.5 bg-app-elevated rounded-md p-0.5">
+            {(
+              [
+                { key: 'all' as const, label: t('zoneAll'), icon: null },
+                { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHatIcon },
+                { key: 'bar' as const, label: t('zoneBar'), icon: DrinkIcon },
+              ] as const
+            ).map(({ key, label, icon: Icon }) => (
+              <Button
+                key={key}
+                type="button"
+                variant={zoneFilter === key ? 'default' : 'ghost'}
+                onClick={() => onZoneFilterChange(key)}
+                className={cn(
+                  'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold tracking-wide h-auto',
+                  zoneFilter === key
+                    ? 'bg-accent text-accent-text shadow-sm'
+                    : 'text-app-text-muted hover:text-app-text',
+                )}
+              >
+                {Icon && <HugeiconsIcon icon={Icon} size={12} strokeWidth={1.5} />}
+                {label}
+              </Button>
+            ))}
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       )}
 
       {/* Center: active / completed tabs */}
       {isChefView && (
         // ScrollArea shadcn (barre visible si ca deborde): a 320 px les onglets defilent
         // au lieu de pousser le bouton plein ecran hors de l'ecran.
-        <ScrollArea type="auto" className="min-w-0 py-2">
+        <ScrollArea
+          type="auto"
+          className={cn('min-w-0 pt-2 pb-2.5', searchOpen && 'hidden @sm:block')}
+        >
           <nav className="flex w-max items-center bg-app-elevated/50 rounded-full p-0.5">
             {(
               [
