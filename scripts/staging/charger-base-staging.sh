@@ -3,6 +3,8 @@
 # Charge la base de TEST des previews Vercel (projet Supabase separe de la prod).
 #
 # Ce que fait ce script, dans l'ordre, sur une base VIDE:
+#   0. suspend les privileges par defaut de postgres pour anon et authenticated
+#      dans public (schema.sql remet ceux de la production a la fin);
 #   1. charge supabase/schema.sql (l'instantane de la production);
 #   2. applique, dans l'ordre, chaque migration de supabase/migrations dont le
 #      numero est STRICTEMENT superieur au marqueur SCHEMA_SNAPSHOT_MIGRATION
@@ -10,7 +12,9 @@
 #      (psql -X -q -1 -v ON_ERROR_STOP=1);
 #   3. enregistre les migrations dans supabase_migrations.schema_migrations
 #      (celles de l'instantane comprises, pour que `supabase migration list`
-#      ne les voie pas "en attente").
+#      ne les voie pas "en attente");
+#   4. verifie que authenticated ne modifie que les 5 colonnes de la liste
+#      blanche d'admin_users (sinon ECHEC).
 #
 # Il lit STAGING_DATABASE_URL dans `.env.staging` (fichier local, jamais
 # versionne). Le fichier n'est PAS source: on extrait la seule ligne utile, comme
@@ -165,6 +169,21 @@ create table if not exists supabase_migrations.schema_migrations (version text p
 fi
 
 if [ "$REPRENDRE" -eq 0 ]; then
+  # Privileges par defaut suspendus AVANT le chargement. Un projet Supabase neuf
+  # donne ALL a anon et authenticated sur toute table, sequence et fonction que
+  # postgres cree dans public. pg_dump n'ecrit que les GRANT de la production,
+  # jamais le retrait de ces droits par defaut : sans cette suspension, chaque
+  # objet de schema.sql recevrait ALL (UPDATE de toute la ligne admin_users,
+  # TRUNCATE, fonctions fermees a anon rouvertes). La fin de schema.sql remet
+  # les privileges par defaut de la production, que les migrations suivantes
+  # utilisent ensuite comme en production.
+  if ! sql "alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;" >/dev/null; then
+    echo "staging: ECHEC - impossible de suspendre les privileges par defaut de postgres (hote masque):"
+    tail -3 "$LOGDIR/sql.err" | nettoyer | sed 's/^/  /'
+    exit 4
+  fi
   echo "[1/2] chargement de supabase/schema.sql"
   # Pas d'ON_ERROR_STOP: `CREATE SCHEMA "public"` echoue toujours (le schema existe
   # deja), c'est la seule erreur attendue. On compte les autres.
@@ -194,6 +213,17 @@ for f in ${A_APPLIQUER[@]+"${A_APPLIQUER[@]}"}; do
   enregistrer "$f"
   APPLIQUEES=$((APPLIQUEES + 1))
 done
+
+# Controle des droits apres chargement: authenticated ne modifie que les 5
+# colonnes de la liste blanche d'admin_users. Un ecart signale des privileges
+# par defaut non suspendus (voir plus haut): la base est plus ouverte que la prod.
+COLONNES_ATTENDUES="full_name,last_login,last_login_at,login_count,phone"
+COLONNES="$(sql "select string_agg(a.attname::text, ',' order by a.attname) from pg_attribute a where a.attrelid = 'public.admin_users'::regclass and a.attnum > 0 and not a.attisdropped and has_column_privilege('authenticated', a.attrelid, a.attnum, 'UPDATE');" || true)"
+if [ "$COLONNES" != "$COLONNES_ATTENDUES" ]; then
+  echo "staging: ECHEC - authenticated peut modifier d'autres colonnes d'admin_users que la liste blanche ($COLONNES_ATTENDUES). Lu: ${COLONNES:-(rien)}."
+  echo "  Les privileges par defaut n'ont pas ete suspendus avant schema.sql: vider la base (voir docs/staging-previews.md) et relancer."
+  exit 4
+fi
 
 # Espaces de fichiers: absents d'un projet neuf, indispensables aux envois de photos.
 if ! psql_cible -X -q -1 -v ON_ERROR_STOP=1 -f scripts/staging/buckets-staging.sql >/dev/null 2>"$LOGDIR/buckets.err"; then

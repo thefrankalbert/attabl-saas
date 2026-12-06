@@ -3741,6 +3741,7 @@ export type Database = {
         Args: { p_max_age_minutes?: number };
         Returns: number;
       };
+      facteurs_plateforme_conformes: { Args: never; Returns: boolean };
       generate_menu_slug: {
         Args: { p_name: string; p_tenant_id: string };
         Returns: string;
