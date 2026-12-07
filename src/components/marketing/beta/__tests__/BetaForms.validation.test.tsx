@@ -10,7 +10,8 @@ import fr from '@/messages/fr-FR.json';
 vi.mock('framer-motion', () => {
   const strip = ({ children, ...rest }: Record<string, unknown>) => {
     const dom: Record<string, unknown> = {};
-    for (const k of ['className', 'id', 'tabIndex', 'role']) if (k in rest) dom[k] = rest[k];
+    for (const k of ['className', 'id', 'tabIndex', 'role', 'aria-hidden', 'inert'])
+      if (k in rest) dom[k] = rest[k];
     return React.createElement('div', dom, children as React.ReactNode);
   };
   return {

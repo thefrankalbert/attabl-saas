@@ -56,7 +56,7 @@ export default function CashSessionHistory({ tenantId, currency }: CashSessionHi
                   </p>
                   <p className="text-xs text-app-text-secondary">
                     {t('historyPeople', {
-                      opened: s.openedByName ?? '-',
+                      opened: s.openedByName ?? t('deletedAccount'),
                       counted: s.countedByName ?? '-',
                       closed: s.closedByName ?? '-',
                     })}

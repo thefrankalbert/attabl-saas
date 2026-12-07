@@ -119,7 +119,9 @@ describe('traiterConnexionReussie', () => {
       cookieAppareil: marquerAppareilConnu(undefined, 'u-1'),
     });
     await viderTaches();
-    expect(cookie).toBeNull();
+    // Le cookie est repose (echeance repoussee de 400 jours), sans alerte.
+    expect(cookie).not.toBeNull();
+    expect(estAppareilConnu(cookie as string, 'u-1')).toBe(true);
     expect(rpc).not.toHaveBeenCalled();
     expect(sendNewLoginEmail).not.toHaveBeenCalled();
   });

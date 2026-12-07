@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft01Icon,
@@ -21,8 +21,14 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { Progress } from '@/components/ui/progress';
 import { BetaHoneypot } from './BetaHoneypot';
-import { ExperienceStepBody, STEP_TITLE_ID } from './BetaExperienceSteps';
-import { EXPERIENCE_STEPS, canContinue, firstStepWithError, type BetaRecap } from './beta-config';
+import { ExperienceStepBody, stepTitleId } from './BetaExperienceSteps';
+import {
+  BETA_CARD,
+  EXPERIENCE_STEPS,
+  canContinue,
+  firstStepWithError,
+  type BetaRecap,
+} from './beta-config';
 import { useBetaSubmit } from './use-beta-submit';
 
 const LAST = EXPERIENCE_STEPS.length - 1;
@@ -45,7 +51,6 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
   const t = useTranslations('betaFeedback');
   const reduce = useReducedMotion();
   const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState(1);
   // Pot de miel : etat local, hors schema.
   const [siteWeb, setSiteWeb] = useState('');
   // Faux tant que la personne n'a pas change d'etape : le focus ne bouge pas a l'ouverture.
@@ -59,15 +64,14 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
   const key = EXPERIENCE_STEPS[step];
   const ok = canContinue(key, form.watch());
 
-  // Le titre de la NOUVELLE etape prend le focus quand il est monte (apres la sortie de
-  // l'ancienne, AnimatePresence "wait") : clavier et lecteur d'ecran suivent la question.
-  const focusTitle = useCallback((el: HTMLHeadingElement | null) => {
-    if (el && navigated.current) el.focus();
-  }, []);
+  // Le titre de la nouvelle etape prend le focus : clavier et lecteur d'ecran suivent la
+  // question. Pas a l'ouverture de la page (navigated faux).
+  useEffect(() => {
+    if (navigated.current) document.getElementById(stepTitleId(EXPERIENCE_STEPS[step]))?.focus();
+  }, [step]);
 
   function go(next: number) {
     navigated.current = true;
-    setDirection(next > step ? 1 : -1);
     setStep(next);
   }
 
@@ -100,92 +104,110 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
   }
 
   const progressLabel = t('progress', { current: step + 1, total: EXPERIENCE_STEPS.length });
-  const slide = reduce ? 0 : 28 * direction;
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <form onSubmit={onSubmit} noValidate>
         <BetaHoneypot value={siteWeb} onChange={setSiteWeb} />
-
-        <div className="flex flex-col gap-2">
-          <p className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
-            {progressLabel}
-          </p>
-          <Progress
-            value={((step + 1) / EXPERIENCE_STEPS.length) * 100}
-            aria-label={progressLabel}
-            className="h-1.5 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-zinc-900 dark:[&>div]:bg-zinc-50"
-          />
-          <p className="sr-only" aria-live="polite">
-            {progressLabel}
-          </p>
-        </div>
-
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={key}
-            initial={{ opacity: 0, x: slide }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -slide }}
-            transition={{ duration: reduce ? 0.1 : 0.22, ease: 'easeOut' }}
-            className="flex flex-col gap-5"
-          >
-            <div className="flex flex-col gap-1.5">
-              <h2
-                id={STEP_TITLE_ID}
-                ref={focusTitle}
-                tabIndex={-1}
-                className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-zinc-950 outline-none sm:text-2xl dark:text-zinc-50"
+        <p className="sr-only" aria-live="polite">
+          {progressLabel}
+        </p>
+        {/*
+          Une carte par etape, toutes montees et empilees dans la meme case de grille,
+          alignees en haut. La carte visible epouse son contenu (le bouton reste juste
+          sous la question) ; les cartes cachees, invisibles et inertes, reservent la
+          hauteur de la plus haute etape dessous : rien ne saute plus bas sur la page.
+        */}
+        <div className="grid items-start">
+          {EXPERIENCE_STEPS.map((s, i) => {
+            const active = i === step;
+            const label = t('progress', { current: i + 1, total: EXPERIENCE_STEPS.length });
+            return (
+              <motion.div
+                key={s}
+                initial={false}
+                animate={{ opacity: active ? 1 : 0 }}
+                transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
+                className={`${BETA_CARD} col-start-1 row-start-1 flex flex-col gap-6 ${active ? '' : 'pointer-events-none invisible'}`}
+                aria-hidden={!active}
+                inert={!active}
               >
-                {t(`steps.${key}.title`)}
-              </h2>
-              <p className="text-[15px] leading-[1.5] text-zinc-500 dark:text-zinc-400">
-                {t(`steps.${key}.hint`)}
-              </p>
-            </div>
-            <ExperienceStepBody step={key} />
-          </motion.div>
-        </AnimatePresence>
+                <div className="flex flex-col gap-2">
+                  <p className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+                    {label}
+                  </p>
+                  <Progress
+                    value={((i + 1) / EXPERIENCE_STEPS.length) * 100}
+                    aria-label={label}
+                    className="h-1.5 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-zinc-900 dark:[&>div]:bg-zinc-50"
+                  />
+                </div>
 
-        {formError && (
-          <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
-            {formError}
-          </p>
-        )}
+                <div className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-1.5">
+                    <h2
+                      id={stepTitleId(s)}
+                      tabIndex={-1}
+                      className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-zinc-950 outline-none sm:text-2xl dark:text-zinc-50"
+                    >
+                      {t(`steps.${s}.title`)}
+                    </h2>
+                    <p className="text-[15px] leading-[1.5] text-zinc-500 dark:text-zinc-400">
+                      {t(`steps.${s}.hint`)}
+                    </p>
+                  </div>
+                  <ExperienceStepBody step={s} />
+                </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => go(step - 1)}
-            disabled={step === 0 || sending}
-            className={`${BTN} text-zinc-600 dark:text-zinc-400 ${step === 0 ? 'invisible' : ''}`}
-          >
-            <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} />
-            {t('back')}
-          </Button>
-          <Button
-            type="submit"
-            disabled={!ok || sending}
-            className={`${BTN} min-w-0 whitespace-normal bg-zinc-900 px-4 text-zinc-50 hover:bg-zinc-800 sm:px-6 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`}
-          >
-            {step < LAST ? (
-              <>
-                {t('next')}
-                <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} />
-              </>
-            ) : sending ? (
-              <>
-                <HugeiconsIcon icon={Loading03Icon} strokeWidth={1.5} className="animate-spin" />
-                {t('submitting')}
-              </>
-            ) : (
-              <>
-                {t('submit')}
-                <HugeiconsIcon icon={SentIcon} strokeWidth={1.5} />
-              </>
-            )}
-          </Button>
+                {active && formError && (
+                  <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+                    {formError}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-3">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => go(i - 1)}
+                    disabled={i === 0 || sending}
+                    className={`${BTN} text-zinc-600 dark:text-zinc-400 ${i === 0 ? 'invisible' : ''}`}
+                  >
+                    <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={1.5} />
+                    {t('back')}
+                  </Button>
+                  {/* Seul le bouton de l'etape visible est un bouton d'envoi : la touche
+                      Entree vise toujours l'etape en cours. */}
+                  <Button
+                    type={active ? 'submit' : 'button'}
+                    disabled={!active || !ok || sending}
+                    className={`${BTN} min-w-0 whitespace-normal bg-zinc-900 px-4 text-zinc-50 hover:bg-zinc-800 sm:px-6 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`}
+                  >
+                    {i < LAST ? (
+                      <>
+                        {t('next')}
+                        <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={1.5} />
+                      </>
+                    ) : sending ? (
+                      <>
+                        <HugeiconsIcon
+                          icon={Loading03Icon}
+                          strokeWidth={1.5}
+                          className="animate-spin"
+                        />
+                        {t('submitting')}
+                      </>
+                    ) : (
+                      <>
+                        {t('submit')}
+                        <HugeiconsIcon icon={SentIcon} strokeWidth={1.5} />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
       </form>
     </Form>

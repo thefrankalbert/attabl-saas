@@ -69,6 +69,9 @@ export const acceptInvitationSchema = z.object({
   token: tokenSchema,
   full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caracteres').max(100).optional(),
   password: passwordSchema.optional(),
+  // Jeton Turnstile du formulaire, transmis tel quel au serveur Auth (l'application
+  // ne le valide pas: la connexion automatique est le seul appel qui l'exige).
+  captchaToken: z.string().max(2048).optional(),
 });
 
 // Verification au montage de la page (lecture seule, aucun compte cree). Sans

@@ -122,6 +122,7 @@ export default function TenantsPageClient({
     isChartLoading,
     isRefreshing,
     refresh,
+    reverificationDialog,
   } = useCommandCenterData(
     {
       baseTenants,
@@ -277,6 +278,8 @@ export default function TenantsPageClient({
         >
           <CenteredSkeleton />
         </div>
+        {/* Pendant la saisie du code, le chargement reste en cours: la boite doit exister ici aussi. */}
+        {reverificationDialog}
       </CommandCenterShell>
     );
   }
@@ -526,6 +529,8 @@ export default function TenantsPageClient({
         onOpenDashboard={handleOpenDashboard}
         onOpenMenu={handleOpenMenu}
       />
+
+      {reverificationDialog}
 
       {showWizard && (
         <AddRestaurantWizard

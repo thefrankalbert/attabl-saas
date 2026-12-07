@@ -270,7 +270,12 @@ describe('check, et rien d autre', () => {
     );
     expect(limiteurs.length).toBeGreaterThan(20);
     for (const [nom, limiteur] of limiteurs) {
-      expect(Object.keys(limiteur as object), nom).toEqual(['check']);
+      // Seules exceptions: le limiteur TOTP par session (remis a zero apres un
+      // code juste) et les deux limiteurs par compte de /api/login (remis a
+      // zero apres une connexion reussie). Tous les autres n'exposent QUE `check`.
+      const remisables = ['mfaSessionLimiter', 'loginCompteLimiter', 'loginAppareilLimiter'];
+      const attendu = remisables.includes(nom) ? ['check', 'resetUsedTokens'] : ['check'];
+      expect(Object.keys(limiteur as object), nom).toEqual(attendu);
     }
   });
 
