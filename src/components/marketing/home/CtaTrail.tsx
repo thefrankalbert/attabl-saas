@@ -1,15 +1,42 @@
 'use client';
 
 import Image from 'next/image';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import ImageTrail, { ImageTrailItem } from '@/components/shared/ImageTrail';
-import { MOSAIC_TILES } from './motion/motion-math';
+import { MOSAIC_TILES, MOTION_QUERY } from './motion/motion-math';
 
-/** Section du CTA final : trainee de photos au pointeur (Image Trail, Fancy Components). */
+const TEXT_MARGIN = 60;
+const FINE_POINTER = `${MOTION_QUERY} and (hover: hover) and (pointer: fine)`;
+
+/**
+ * Le mouvement n'atteint pas la trainee (donc aucune photo n'apparait) si le pointeur
+ * n'est pas fin ou s'il passe a moins de TEXT_MARGIN px du bloc [data-zone-texte] :
+ * jamais de photo sous le titre ni sous les boutons.
+ */
+function keepAwayFromText(event: MouseEvent<HTMLElement>) {
+  const text = event.currentTarget.querySelector('[data-zone-texte]');
+  if (!text || !window.matchMedia(FINE_POINTER).matches) {
+    event.stopPropagation();
+    return;
+  }
+  const box = text.getBoundingClientRect();
+  const { clientX: x, clientY: y } = event;
+  if (
+    x > box.left - TEXT_MARGIN &&
+    x < box.right + TEXT_MARGIN &&
+    y > box.top - TEXT_MARGIN &&
+    y < box.bottom + TEXT_MARGIN
+  ) {
+    event.stopPropagation();
+  }
+}
+
+/** Section du CTA final : trainee de photos au pointeur fin (Image Trail, Fancy Components). */
 export function CtaTrail({ children }: { children: ReactNode }) {
   return (
     <section
       className="relative isolate overflow-hidden bg-nuit text-white"
+      onMouseMoveCapture={keepAwayFromText}
       aria-labelledby="fin-titre"
     >
       <Image
@@ -23,7 +50,7 @@ export function CtaTrail({ children }: { children: ReactNode }) {
         aria-hidden="true"
         className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/55 to-black/10"
       />
-      {/* isolate : les z-index de la traînée (parfois négatifs) restent au-dessus de la photo */}
+      {/* isolate : la trainee reste dans son propre empilement, au-dessus de la photo de fond */}
       <ImageTrail
         className="isolate z-0"
         repeatChildren={1}

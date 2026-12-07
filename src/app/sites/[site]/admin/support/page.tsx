@@ -7,8 +7,12 @@ import { SupportGuides } from '@/components/admin/support/SupportGuides';
 import { SupportFAQ } from '@/components/admin/support/SupportFAQ';
 import { getTenant } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/server';
-import { supportPhoneLink, supportWhatsAppLink, toSupportContact } from '@/lib/support-contact';
-import { BURKINA_PHONE_DISPLAY } from '@/components/marketing/home/whatsapp';
+import {
+  OFFICIAL_SUPPORT_PHONE,
+  supportPhoneLink,
+  supportWhatsAppLink,
+  toSupportContact,
+} from '@/lib/support-contact';
 import { loadSupportContact } from '@/services/platform-settings.service';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
@@ -26,7 +30,7 @@ export default async function SupportPage({ params }: { params: Promise<{ site: 
     createClient().then(loadSupportContact),
   ]);
   // Le numero regle dans la console fait foi; sinon le numero officiel d'ATTABL.
-  const contact = saved ?? toSupportContact(BURKINA_PHONE_DISPLAY);
+  const contact = saved ?? toSupportContact(OFFICIAL_SUPPORT_PHONE);
   const whatsapp = supportWhatsAppLink(
     contact,
     t('whatsappMessage', { restaurant: tenant?.name ?? site }),

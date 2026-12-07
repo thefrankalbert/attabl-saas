@@ -65,15 +65,11 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
                   {perMonth != null ? (
                     <div className="mt-6">
                       <div className="flex flex-wrap items-baseline gap-x-1.5">
-                        <span className="font-titre text-[44px] leading-none">{fmt(perMonth)}</span>
+                        <span className="font-titre text-[44px] leading-none">
+                          {fmt(perDay as number)}
+                        </span>
                         <span className={cn('whitespace-nowrap text-sm', soft)}>{suffix}</span>
                       </div>
-                      <p className="mt-2 text-sm font-medium">
-                        {t('perDay', { amount: fmt(perDay as number) })}
-                      </p>
-                      <p className={cn('mt-0.5 text-xs', soft)}>
-                        {effectivePeriod === 'monthly' ? t('billedMonthly') : t('billedYearly')}
-                      </p>
                     </div>
                   ) : (
                     <div className="mt-6">

@@ -15,11 +15,11 @@ export async function FinalCta() {
     <RotationProvider>
       <CtaTrail>
         <div className="mx-auto flex min-h-[640px] max-w-[1440px] flex-col justify-end px-5 pt-40 pb-20 text-left lg:min-h-[760px] lg:px-8 lg:pb-24">
-          <div className="w-fit max-w-full">
+          <div data-zone-texte className="w-fit max-w-full">
             <h2
               data-mots
               id="fin-titre"
-              className="font-titre text-[clamp(22px,7.3vw,72px)] leading-[1.08] tracking-[-0.015em] whitespace-nowrap"
+              className="font-titre text-[clamp(22px,7.1vw,72px)] leading-[1.08] tracking-[-0.015em] whitespace-nowrap"
             >
               {lines.map((line) => {
                 const [before, after] = line.split('{type}');

@@ -6,8 +6,10 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Call02Icon, Cancel01Icon, Mail01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { BURKINA_PHONE_DIGITS, BURKINA_PHONE_DISPLAY } from '@/components/marketing/home/whatsapp';
+import { OFFICIAL_SUPPORT_PHONE, supportPhoneLink, toSupportContact } from '@/lib/support-contact';
 import { SettingsRow } from './SettingsPrimitives';
+
+const SUPPORT = toSupportContact(OFFICIAL_SUPPORT_PHONE);
 
 export function HelpModal({ tenantName, onClose }: { tenantName: string; onClose: () => void }) {
   const t = useTranslations('tenant');
@@ -86,10 +88,10 @@ export function HelpModal({ tenantName, onClose }: { tenantName: string; onClose
                 className="h-[18px] w-[18px]"
               />
             }
-            label={t('helpCallBurkinaLabel')}
-            subtitle={BURKINA_PHONE_DISPLAY}
+            label={t('helpCallSupportLabel')}
+            subtitle={SUPPORT.display}
             onClick={() => {
-              window.location.href = `tel:+${BURKINA_PHONE_DIGITS}`;
+              window.location.href = supportPhoneLink(SUPPORT);
               onClose();
             }}
           />
