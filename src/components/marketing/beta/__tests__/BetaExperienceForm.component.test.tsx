@@ -11,7 +11,8 @@ import fr from '@/messages/fr-FR.json';
 vi.mock('framer-motion', () => {
   const strip = ({ children, ...rest }: Record<string, unknown>) => {
     const dom: Record<string, unknown> = {};
-    for (const k of ['className', 'id', 'tabIndex', 'role']) if (k in rest) dom[k] = rest[k];
+    for (const k of ['className', 'id', 'tabIndex', 'role', 'aria-hidden', 'inert'])
+      if (k in rest) dom[k] = rest[k];
     return React.createElement('div', dom, children as React.ReactNode);
   };
   return {
@@ -86,14 +87,19 @@ describe('BetaExperienceForm : navigation par etapes', () => {
     expect(screen.getByRole('button', { name: fr.betaFeedback.submit })).toBeDisabled();
   });
 
-  it('la question d ecran n apparait que si un blocage est declare', async () => {
+  // Le champ reste monte (sa place est reservee, la carte ne change pas de hauteur) :
+  // sans blocage il est masque aux lecteurs d'ecran et inerte, donc injoignable.
+  it('la question d ecran n est atteignable que si un blocage est declare', async () => {
     const { user } = setup();
+    const screenField = () =>
+      screen.queryByRole('textbox', { name: fr.betaFeedback.blocage.screen });
     await user.click(screen.getByRole('radio', { name: '2 sur 5 : Moyen' }));
     for (let i = 0; i < 3; i += 1) await user.click(next());
-    expect(screen.queryByLabelText(fr.betaFeedback.blocage.screen)).not.toBeInTheDocument();
+    expect(screenField()).toBeNull();
+    expect(screen.getByLabelText(fr.betaFeedback.blocage.screen).closest('[inert]')).not.toBeNull();
     await user.click(screen.getByRole('radio', { name: /Bloquant/ }));
-    expect(screen.getByLabelText(fr.betaFeedback.blocage.screen)).toBeInTheDocument();
+    expect(screenField()).not.toBeNull();
     await user.click(screen.getByRole('radio', { name: /^Non/ }));
-    expect(screen.queryByLabelText(fr.betaFeedback.blocage.screen)).not.toBeInTheDocument();
+    expect(screenField()).toBeNull();
   });
 });

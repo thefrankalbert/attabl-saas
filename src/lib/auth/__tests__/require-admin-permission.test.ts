@@ -54,11 +54,15 @@ let filtres: Array<{ table: string; col: string; val: unknown }> = [];
 const getUser = vi.fn();
 /** Niveau aal de la session (audit PR #570 F3 : passe-droit de plateforme en aal2 seulement). */
 let aal: 'aal1' | 'aal2' = 'aal2';
-const getClaims = vi.fn(async () => ({ data: { claims: { aal } }, error: null }));
+const getClaims = vi.fn(async () => ({
+  data: { claims: aal === 'aal2' ? claimsAal2() : { aal } },
+  error: null,
+}));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser, getClaims },
+    rpc: async () => ({ data: true, error: null }),
     from(table: string) {
       const builder = {
         select: () => builder,
@@ -87,6 +91,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 import { getEffectiveLevels } from '@/lib/permissions';
+import { claimsAal2 } from './plateforme-fixtures';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

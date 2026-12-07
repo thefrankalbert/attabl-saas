@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { claimsAal2 } from './plateforme-fixtures';
 
 // ---------------------------------------------------------------------------
 // Mocks (hoisted)
@@ -13,7 +14,11 @@ const { mockGetUser, mockGetClaims, mockFrom, mockHeaderGet } = vi.hoisted(() =>
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(() =>
-    Promise.resolve({ auth: { getUser: mockGetUser, getClaims: mockGetClaims }, from: mockFrom }),
+    Promise.resolve({
+      auth: { getUser: mockGetUser, getClaims: mockGetClaims },
+      from: mockFrom,
+      rpc: async () => ({ data: true, error: null }),
+    }),
   ),
 }));
 
@@ -162,7 +167,7 @@ describe('getAuthenticatedUserWithTenant - tenant scoping', () => {
       data: { user: { ...USER, factors: [{ status: 'verified' }] } },
       error: null,
     });
-    mockGetClaims.mockResolvedValue({ data: { claims: { aal: 'aal2' } }, error: null });
+    mockGetClaims.mockResolvedValue({ data: { claims: claimsAal2() }, error: null });
     superAdminSurClientB();
 
     const res = await getAuthenticatedUserWithTenant();
@@ -171,6 +176,58 @@ describe('getAuthenticatedUserWithTenant - tenant scoping', () => {
     expect(res.postes).toEqual(['owner']);
     expect(res.levels).toEqual(getEffectiveLevels({ postes: ['owner'] }));
     expect(res.adminUserId).toBe('membership-super');
+    // Indicateur lu par /api/admin/reset pour exiger 15 min en proprietaire virtuel.
+    expect(res.estProprietaireVirtuel).toBe(true);
+  });
+
+  it('un membre ordinaire n est PAS un proprietaire virtuel (temoin negatif)', async () => {
+    mockHeaderGet.mockReturnValue('client-a');
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'tenants') return chain({ data: { id: 'tenant-A' } });
+      if (table === 'poste_permissions') return posteChain([]);
+      return chain({
+        data: {
+          id: 'membership-A',
+          tenant_id: 'tenant-A',
+          postes: ['owner'],
+          permission_overrides: null,
+        },
+      });
+    });
+    const res = await getAuthenticatedUserWithTenant();
+    expect(res.estProprietaireVirtuel).toBe(false);
+  });
+
+  describe('proprietaire virtuel: meme regle de preuve que la plateforme (M3)', () => {
+    const DOUZE_H = 12 * 3600;
+    beforeEach(() => {
+      mockGetUser.mockResolvedValue({
+        data: { user: { ...USER, factors: [{ status: 'verified' }] } },
+        error: null,
+      });
+      superAdminSurClientB();
+    });
+
+    it('dernier code juste dans les 12 h: admis', async () => {
+      mockGetClaims.mockResolvedValue({
+        data: { claims: claimsAal2(DOUZE_H - 60) },
+        error: null,
+      });
+      await expect(getAuthenticatedUserWithTenant()).resolves.toMatchObject({
+        estProprietaireVirtuel: true,
+      });
+    });
+
+    it('dernier code juste hors 12 h: 403 reverification_requise', async () => {
+      mockGetClaims.mockResolvedValue({
+        data: { claims: claimsAal2(DOUZE_H + 60) },
+        error: null,
+      });
+      await expect(getAuthenticatedUserWithTenant()).rejects.toMatchObject({
+        status: 403,
+        code: 'reverification_requise',
+      });
+    });
   });
 });
 

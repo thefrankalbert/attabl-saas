@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actionUpdateSupportContact } from '@/app/actions/platform-admin';
+import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
 
 interface PlatformSettingsPanelProps {
@@ -23,11 +24,12 @@ export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSett
   const router = useRouter();
   const [phone, setPhone] = useState(supportPhone);
   const [isPending, startTransition] = useTransition();
+  const { reverifiable, dialog } = useReverification();
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' });
 
   const save = () =>
     startTransition(async () => {
-      const res = await actionUpdateSupportContact(phone);
+      const res = await reverifiable(() => actionUpdateSupportContact(phone));
       if (res.error) {
         toast.error(res.error);
         return;
@@ -96,6 +98,7 @@ export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSett
           </Button>
         </Card>
       </section>
+      {dialog}
     </div>
   );
 }

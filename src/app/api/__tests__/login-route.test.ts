@@ -26,6 +26,15 @@ vi.mock('@/lib/rate-limit', () => ({
       return compteur.adresse;
     }),
   },
+  // Budgets par compte: libres ici, leurs branches sont testees dans login-compte.test.ts.
+  loginCompteLimiter: {
+    check: vi.fn(async () => ({ success: true, reset: 0 })),
+    resetUsedTokens: vi.fn(async () => undefined),
+  },
+  loginAppareilLimiter: {
+    check: vi.fn(async () => ({ success: true, reset: 0 })),
+    resetUsedTokens: vi.fn(async () => undefined),
+  },
   getClientIpBrute: vi.fn().mockReturnValue('127.0.0.1'),
   // Regroupement IPv6 /64: l identite en test, le comportement est teste a part.
   grouperAdresse: (ip: string) => ip,

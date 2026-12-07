@@ -34,9 +34,14 @@ const h = vi.hoisted(() => {
     reponse: { data: [] as unknown, error: null as unknown },
     /** Filtres observes, pour verifier le perimetre de la requete. */
     filtres: [] as Array<{ methode: string; col: string; val: unknown }>,
+    /** Revendications du jeton (aal, amr) et reponse de l'appel SQL des facteurs. */
+    claims: { data: null as unknown, error: null as unknown },
+    conformes: { data: true as boolean | null, error: null as unknown },
   };
+  const getClaims = vi.fn(async () => etat.claims);
   const client = {
-    auth: { getUser },
+    auth: { getUser, getClaims },
+    rpc: vi.fn(async () => etat.conformes),
     from(table: string) {
       const builder = {
         select: () => builder,
@@ -57,12 +62,10 @@ const h = vi.hoisted(() => {
 
 vi.mock('@/lib/logger', () => ({ logger: h.logger }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => h.client }));
-// Double authentification: session renforcee par defaut, refusee dans son test.
-const mfa = vi.hoisted(() => ({ hasStrongSession: vi.fn(async () => true) }));
-vi.mock('@/lib/auth/mfa-guard', () => mfa);
 
 import { isSuperAdmin, requireSuperAdmin } from '../require-super-admin';
 import { AuthError } from '../get-session';
+import { claimsAal2 } from './plateforme-fixtures';
 
 const { logger, getUser, etat, client } = h;
 type ClientSupabase = Parameters<typeof isSuperAdmin>[0];
@@ -73,7 +76,9 @@ beforeEach(() => {
   etat.filtres = [];
   etat.reponse = { data: [], error: null };
   getUser.mockResolvedValue({ data: { user: { id: 'u1', email: 'op@attabl.com' } }, error: null });
-  mfa.hasStrongSession.mockResolvedValue(true);
+  // Session de plateforme conforme par defaut: aal2, code saisi il y a 5 s.
+  etat.claims = { data: { claims: claimsAal2() }, error: null };
+  etat.conformes = { data: true, error: null };
 });
 
 describe('isSuperAdmin', () => {
@@ -153,13 +158,79 @@ describe('isSuperAdmin', () => {
 describe('requireSuperAdmin', () => {
   it('rejette en 403 un super admin sans double authentification (K6.13)', async () => {
     etat.reponse = { data: [{ is_super_admin: true }], error: null };
-    mfa.hasStrongSession.mockResolvedValue(false);
+    etat.claims = { data: { claims: { aal: 'aal1' } }, error: null };
 
-    await expect(requireSuperAdmin()).rejects.toMatchObject({ name: 'AuthError', status: 403 });
+    await expect(requireSuperAdmin()).rejects.toMatchObject({
+      name: 'AuthError',
+      status: 403,
+      code: undefined,
+    });
     expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('without MFA'),
-      expect.objectContaining({ userId: 'u1' }),
+      expect.stringContaining('refused'),
+      expect.objectContaining({ userId: 'u1', raison: 'mfa_requise' }),
     );
+  });
+
+  describe('preuve recente (fenetres 12 h / 15 min)', () => {
+    const DOUZE_H = 12 * 3600;
+    const QUINZE_MIN = 15 * 60;
+    beforeEach(() => {
+      etat.reponse = { data: [{ is_super_admin: true }], error: null };
+    });
+
+    it('12 h par defaut: code juste dedans, admis', async () => {
+      etat.claims = { data: { claims: claimsAal2(DOUZE_H - 60) }, error: null };
+      await expect(requireSuperAdmin()).resolves.toBeDefined();
+    });
+
+    it('12 h par defaut: code juste dehors, 403 reverification_requise', async () => {
+      etat.claims = { data: { claims: claimsAal2(DOUZE_H + 60) }, error: null };
+      await expect(requireSuperAdmin()).rejects.toMatchObject({
+        status: 403,
+        code: 'reverification_requise',
+      });
+    });
+
+    it('15 min: code juste dedans, admis', async () => {
+      etat.claims = { data: { claims: claimsAal2(QUINZE_MIN - 30) }, error: null };
+      await expect(requireSuperAdmin({ recentWithinSeconds: QUINZE_MIN })).resolves.toBeDefined();
+    });
+
+    it('15 min: code juste dehors (mais dans les 12 h), 403 reverification_requise', async () => {
+      etat.claims = { data: { claims: claimsAal2(QUINZE_MIN + 30) }, error: null };
+      await expect(requireSuperAdmin({ recentWithinSeconds: QUINZE_MIN })).rejects.toMatchObject({
+        status: 403,
+        code: 'reverification_requise',
+      });
+      // Temoin: la meme session passe sans l'option sensible.
+      await expect(requireSuperAdmin()).resolves.toBeDefined();
+    });
+
+    it('seule l entree totp compte: un mot de passe recent ne rajeunit pas la preuve', async () => {
+      const claims = claimsAal2(DOUZE_H + 60);
+      claims.amr = [
+        ...claims.amr,
+        { method: 'password', timestamp: Math.floor(Date.now() / 1000) },
+      ];
+      etat.claims = { data: { claims }, error: null };
+      await expect(requireSuperAdmin()).rejects.toMatchObject({ code: 'reverification_requise' });
+    });
+
+    it('facteur non approuve: 403 sans code de reverification', async () => {
+      etat.conformes = { data: false, error: null };
+      await expect(requireSuperAdmin()).rejects.toMatchObject({ status: 403, code: undefined });
+    });
+
+    it('erreur de l appel SQL: refuse (echec ferme) et le journalise', async () => {
+      etat.conformes = { data: null, error: { message: 'boom' } };
+      await expect(requireSuperAdmin()).rejects.toMatchObject({ status: 403 });
+      expect(logger.error).toHaveBeenCalled();
+    });
+
+    it('jeton illisible: refuse', async () => {
+      etat.claims = { data: null, error: { message: 'x' } };
+      await expect(requireSuperAdmin()).rejects.toMatchObject({ status: 403 });
+    });
   });
 
   it('rend l utilisateur et le client a un super admin', async () => {

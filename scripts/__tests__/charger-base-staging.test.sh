@@ -14,9 +14,11 @@ sandbox="$(mktemp -d)"
 trap 'rm -rf "$sandbox"' EXIT
 mkdir -p "$sandbox/scripts/staging" "$sandbox/bin" "$sandbox/supabase/migrations"
 cp scripts/staging/charger-base-staging.sh scripts/staging/lib-garde.sh scripts/staging/buckets-staging.sql "$sandbox/scripts/staging/"
+cp scripts/verifier-instantane.sh "$sandbox/scripts/"
 
 cat > "$sandbox/supabase/schema.sql" <<'SQL'
 -- SCHEMA_SNAPSHOT_MIGRATION=20260102000000
+-- SCHEMA_SNAPSHOT_FICHIERS=2
 select 1;
 SQL
 echo "select 1;" > "$sandbox/supabase/migrations/20260101000000_avant.sql"
@@ -38,6 +40,9 @@ case "$args" in
   *"to_regclass('auth.users')"*) echo "${STUB_AUTH:-t}" ;;
   *"to_regclass('public.tenants')"*) echo "${STUB_TENANTS:-f}" ;;
   *"select version from"*) printf '%s\n' ${STUB_DEJA:-} ;;
+  *"has_column_privilege('authenticated'"*) echo "${STUB_COLONNES-full_name,last_login,last_login_at,login_count,phone}" ;;
+  *"'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN'"*) echo "${STUB_LARGES-0}" ;;
+  *"has_function_privilege('anon'"*) echo "${STUB_ANON_EXEC-f}" ;;
 esac
 exit 0
 STUB
@@ -147,6 +152,51 @@ grep -q "schema_migrations" "$PSQL_CALLS" && grep -q "20260101000000" "$PSQL_CAL
   && grep -q "20260104000000" "$PSQL_CALLS" && r=0
 verdict "temoin: les versions sont enregistrees dans schema_migrations" "$r"
 
+# ------------------------------------- privileges par defaut et liste blanche
+lancer --confirmer
+r=1
+l_defauts="$(grep -n "alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated" "$PSQL_CALLS" | head -1 | cut -d: -f1 || true)"
+l_schema="$(grep -n -- "-f supabase/schema.sql" "$PSQL_CALLS" | head -1 | cut -d: -f1 || true)"
+[ "$code" = 0 ] && [ -n "$l_defauts" ] && [ -n "$l_schema" ] && [ "$l_defauts" -lt "$l_schema" ] \
+  && grep -q "revoke all on functions from anon, authenticated" "$PSQL_CALLS" \
+  && grep -q "revoke all on sequences from anon, authenticated" "$PSQL_CALLS" && r=0
+verdict "privileges par defaut de postgres suspendus (tables, sequences, fonctions) AVANT schema.sql" "$r"
+
+STUB_COLONNES="email,full_name,is_active,last_login,last_login_at,login_count,phone" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - authenticated peut modifier" \
+  && ! printf '%s' "$sortie" | grep -q '^staging: CHARGE' && no_fuite && r=0
+verdict "admin_users modifiable au-dela des 5 colonnes apres chargement: ECHEC" "$r"
+
+STUB_COLONNES="" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC" && r=0
+verdict "controle des colonnes illisible: ECHEC (jamais vert par defaut)" "$r"
+
+STUB_LARGES=70 lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - 70 table(s) de public donnent TRUNCATE" \
+  && ! printf '%s' "$sortie" | grep -q '^staging: CHARGE' && no_fuite && r=0
+verdict "tables avec TRUNCATE/REFERENCES/TRIGGER/MAINTAIN pour anon ou authenticated apres chargement: ECHEC" "$r"
+
+STUB_LARGES="" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - (lecture impossible)" && r=0
+verdict "controle des droits de table illisible: ECHEC (jamais vert par defaut)" "$r"
+
+STUB_ANON_EXEC=t lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - anon peut executer public.facteurs_plateforme_conformes" \
+  && ! printf '%s' "$sortie" | grep -q '^staging: CHARGE' && r=0
+verdict "anon peut executer facteurs_plateforme_conformes apres chargement: ECHEC" "$r"
+
+STUB_ANON_EXEC="" lancer --confirmer
+r=1; [ "$code" = 4 ] && printf '%s' "$sortie" | grep -q "^staging: ECHEC - anon peut executer" && r=0
+verdict "controle de la fonction illisible: ECHEC (jamais vert par defaut)" "$r"
+
+# Garde A-H1: une migration ajoutee SOUS le marqueur serait enregistree sans etre appliquee.
+echo "select 1;" > "$sandbox/supabase/migrations/20260101500000_sous_le_marqueur.sql"
+lancer --confirmer
+r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE - instantane incoherent' \
+  && ! a_applique "schema.sql" && ! grep -q "insert into supabase_migrations" "$PSQL_CALLS" && r=0
+verdict "migration ajoutee sous le marqueur: refus avant tout chargement ni enregistrement" "$r"
+rm "$sandbox/supabase/migrations/20260101500000_sous_le_marqueur.sql"
+
 # ----------------------------------------------------------- base non vide
 STUB_TENANTS=t lancer --confirmer
 r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && ! a_applique "schema.sql" && r=0
@@ -155,8 +205,9 @@ verdict "base non vide sans --reprendre: refus, schema jamais charge" "$r"
 STUB_TENANTS=t STUB_DEJA="20260101000000 20260103000000" lancer --confirmer --reprendre
 r=1
 [ "$code" = 0 ] && ! a_applique "schema.sql" && a_applique "migrations/20260104000000_apres_bis.sql" \
-  && ! a_applique "migrations/20260103000000_apres.sql" && r=0
-verdict "--reprendre: saute le schema et les migrations deja enregistrees" "$r"
+  && ! a_applique "migrations/20260103000000_apres.sql" \
+  && ! grep -q "alter default privileges" "$PSQL_CALLS" && r=0
+verdict "--reprendre: saute le schema, la suspension des privileges par defaut et les migrations deja enregistrees" "$r"
 
 lancer --confirmer --reprendre
 r=1; [ "$code" = 2 ] && printf '%s' "$sortie" | grep -q '^staging: REFUSE' && r=0

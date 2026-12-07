@@ -101,7 +101,13 @@ export function BetaContactFields() {
           )}
         />
 
-        {recontact && (
+        {/* Place reservee : le champ est masque, pas retire, pour que la carte ne change
+            pas de hauteur quand on coche ou decoche la case. */}
+        <div
+          className={recontact ? undefined : 'invisible'}
+          aria-hidden={!recontact}
+          inert={!recontact}
+        >
           <FormField
             control={form.control}
             name="whatsapp"
@@ -132,7 +138,7 @@ export function BetaContactFields() {
               </FormItem>
             )}
           />
-        )}
+        </div>
       </div>
     </div>
   );

@@ -12,6 +12,9 @@ import { getEffectiveLevels } from '@/lib/permissions';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import SettingsSecurity from '../SettingsSecurity';
 
+// Les actions serveur importees (via mfa.ts) chargent `server-only` : neutre en test.
+vi.mock('server-only', () => ({}));
+
 const toast = vi.fn();
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/supabase/client', () => ({
