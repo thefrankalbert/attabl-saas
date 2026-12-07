@@ -1,8 +1,9 @@
 import 'server-only';
 
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { redirectToMfa } from '@/lib/auth/redirect-to-main';
+import { redirectToMfa, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
 import { currentAssuranceLevel, decideMfaGate, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
+import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
 
 /**
  * Garde de double authentification des pages et layouts serveur.
@@ -29,13 +30,25 @@ export async function enforceMfa(
 }
 
 /**
- * Vrai si la session vaut une session renforcee: facteur verifie ET aal2.
- * Pour les operations "mode dieu" (actions et routes du super administrateur).
+ * Garde de PAGE du perimetre plateforme (super administrateur, y compris en
+ * proprietaire virtuel), a appeler apres `enforceMfa`. Meme verdict que les
+ * routes et actions (`verifierSessionPlateforme`, 12 h par defaut):
+ *   - code a saisir ou a resaisir -> /auth/mfa?next=..., qui montre le champ
+ *     du code meme en session aal2 quand la preuve est trop ancienne;
+ *   - facteur non approuve ou niveau illisible -> /unauthorized (pas de boucle:
+ *     /auth/mfa n'y renvoie jamais).
  */
-export async function hasStrongSession(
-  supabase: Pick<SupabaseClient, 'auth'>,
-  user: Pick<User, 'factors'>,
-): Promise<boolean> {
-  if (!hasVerifiedFactor(user)) return false;
-  return (await currentAssuranceLevel(supabase)) === 'aal2';
+export async function enforcePlateforme(
+  supabase: Pick<SupabaseClient, 'auth' | 'rpc'>,
+  user: Pick<User, 'id'>,
+  options: { next: string; recentWithinSeconds?: number },
+): Promise<void> {
+  const verdict = await verifierSessionPlateforme(supabase, user, {
+    recentWithinSeconds: options.recentWithinSeconds,
+  });
+  if (verdict.ok) return;
+  if (verdict.raison === 'mfa_requise' || verdict.raison === 'reverification_requise') {
+    redirectToMfa(options.next);
+  }
+  redirectToUnauthorized();
 }

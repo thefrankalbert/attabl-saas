@@ -3,8 +3,10 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { MfaStep } from '@/components/auth/MfaStep';
 import { createClient } from '@/lib/supabase/server';
 import { currentAssuranceLevel, decideMfaPage, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
-import { superAdminStatus } from '@/lib/auth/require-super-admin';
+import { isSuperAdmin, superAdminStatus } from '@/lib/auth/require-super-admin';
 import { resolveMfaNext } from '@/lib/auth/post-login-redirect';
+import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
+import { nextExigePreuvePlateforme } from '@/lib/auth/next-exige-plateforme';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,13 +31,32 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
   } = await supabase.auth.getUser();
 
   const hasFactor = hasVerifiedFactor(user);
+  const level = user && hasFactor ? await currentAssuranceLevel(supabase) : null;
+  // Compte de plateforme deja en aal2 mais dont le dernier code a plus de 12 h:
+  // il resaisit un code ici (les gestes a 15 min passent par la boite de dialogue,
+  // pas par cette page). Seule cette
+  // raison ouvre le formulaire; un facteur non approuve n'y est PAS renvoye
+  // (il n'obtiendrait jamais de preuve valide: boucle).
+  let reverification = false;
+  if (
+    user &&
+    level === 'aal2' &&
+    (await isSuperAdmin(supabase, user.id)) &&
+    // Pas de code inutile: un super administrateur membre direct de la page visee
+    // n'a pas besoin de la preuve de plateforme pour y entrer.
+    (await nextExigePreuvePlateforme(supabase, user.id, next))
+  ) {
+    const verdict = await verifierSessionPlateforme(supabase, user);
+    reverification = !verdict.ok && verdict.raison === 'reverification_requise';
+  }
   // Echec ferme: si la lecture du statut echoue, on exige l'enrolement comme pour un compte plateforme.
   const mustEnroll = !!user && !hasFactor && (await superAdminStatus(supabase, user.id)) !== 'non';
   const decision = decideMfaPage({
     signedIn: !!user,
     hasFactor,
-    level: user && hasFactor ? await currentAssuranceLevel(supabase) : null,
+    level,
     mustEnroll,
+    reverification,
   });
 
   if (decision === 'login') redirect('/login');

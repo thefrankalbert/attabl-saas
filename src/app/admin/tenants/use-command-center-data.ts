@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
+import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
+import { REVERIFICATION_CODE } from '@/lib/auth/reverification-code';
 import type {
   ChartDataPoint,
   ChartPeriod,
@@ -62,18 +64,30 @@ export interface CommandCenterData {
   isChartLoading: boolean;
   isRefreshing: boolean;
   refresh: () => Promise<void>;
+  /** Boite de saisie du code (preuve de plateforme trop ancienne), a rendre une fois. */
+  reverificationDialog: ReactElement;
 }
 
-async function fetchFromPlatformRoute<T>(body: unknown): Promise<T> {
+/** `code` = `reverification_requise` : le dernier code TOTP est trop ancien. */
+async function fetchFromPlatformRoute<T>(body: unknown): Promise<{ data?: T; code?: string }> {
   const res = await fetch('/api/admin/command-center', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`command-center route ${res.status}`);
+  if (!res.ok) {
+    const refus = (await res.json().catch(() => null)) as { code?: string } | null;
+    if (res.status === 403 && refus?.code === REVERIFICATION_CODE) {
+      return { code: REVERIFICATION_CODE };
+    }
+    throw new Error(`command-center route ${res.status}`);
+  }
   const json = (await res.json()) as { data: T };
-  return json.data;
+  return { data: json.data };
 }
+
+/** Code refuse dans la boite: le chargement s'arrete sans bruit (ni journal d'erreur). */
+class ReverificationDeclinedError extends Error {}
 
 export function useCommandCenterData(
   {
@@ -86,6 +100,15 @@ export function useCommandCenterData(
   currentPeriod: ChartPeriod,
 ): CommandCenterData {
   const supabase = useMemo(() => createClient(), []);
+  const { reverifiable, dialog: reverificationDialog, isOpen } = useReverification();
+  // Apres une annulation, plus aucune requete ni boite tant que l'utilisateur ne
+  // relance pas lui-meme (bouton Actualiser): pas de boite toutes les 60 s.
+  const declinedRef = useRef(false);
+  // Boite ouverte: le rafraichissement automatique s'abstient (pas d'attendants en plus).
+  const dialogOpenRef = useRef(false);
+  useEffect(() => {
+    dialogOpenRef.current = isOpen;
+  }, [isOpen]);
   const tAlerts = useTranslations('admin.tenants.commandCenter.alerts');
 
   // True platform totals (server-computed). Fall back to the loaded set when the
@@ -126,25 +149,44 @@ export function useCommandCenterData(
     [tAlerts],
   );
 
+  const callPlatformRoute = useCallback(
+    async <T>(body: unknown): Promise<T> => {
+      if (declinedRef.current) throw new ReverificationDeclinedError();
+      const res = await reverifiable(() => fetchFromPlatformRoute<T>(body));
+      if (res.data === undefined) {
+        declinedRef.current = true;
+        throw new ReverificationDeclinedError();
+      }
+      return res.data;
+    },
+    [reverifiable],
+  );
+
   const loadOverview = useCallback(
-    (todayStart: string, yesterdayStart: string): Promise<CommandCenterOverview> =>
-      superAdmin
-        ? fetchFromPlatformRoute<CommandCenterOverview>({
-            kind: 'overview',
-            tenantIds,
-            todayStart,
-            yesterdayStart,
-          })
-        : createCommandCenterService(supabase).loadOverview(tenantIds, todayStart, yesterdayStart),
-    [superAdmin, supabase, tenantIds],
+    async (todayStart: string, yesterdayStart: string): Promise<CommandCenterOverview> => {
+      if (!superAdmin) {
+        return createCommandCenterService(supabase).loadOverview(
+          tenantIds,
+          todayStart,
+          yesterdayStart,
+        );
+      }
+      return callPlatformRoute<CommandCenterOverview>({
+        kind: 'overview',
+        tenantIds,
+        todayStart,
+        yesterdayStart,
+      });
+    },
+    [superAdmin, supabase, tenantIds, callPlatformRoute],
   );
 
   const loadChart = useCallback(
-    (start: string): Promise<CommandCenterChart> =>
-      superAdmin
-        ? fetchFromPlatformRoute<CommandCenterChart>({ kind: 'chart', tenantIds, start })
-        : createCommandCenterService(supabase).loadChart(tenantIds, start),
-    [superAdmin, supabase, tenantIds],
+    async (start: string): Promise<CommandCenterChart> => {
+      if (!superAdmin) return createCommandCenterService(supabase).loadChart(tenantIds, start);
+      return callPlatformRoute<CommandCenterChart>({ kind: 'chart', tenantIds, start });
+    },
+    [superAdmin, supabase, tenantIds, callPlatformRoute],
   );
 
   const fetchAll = useCallback(async () => {
@@ -161,6 +203,11 @@ export function useCommandCenterData(
     try {
       overview = await loadOverview(startToday.toISOString(), startYesterday.toISOString());
     } catch (err) {
+      if (err instanceof ReverificationDeclinedError) {
+        setError(true);
+        setLoading(false);
+        return;
+      }
       logger.error('command-center fetch failed', err, {
         scope: 'fetchAll',
         tenantCount: tenantIds.length,
@@ -242,6 +289,11 @@ export function useCommandCenterData(
         chart = await loadChart(startDate.toISOString());
       } catch (err) {
         if (requestId !== chartRequestRef.current) return;
+        if (err instanceof ReverificationDeclinedError) {
+          setError(true);
+          setIsChartLoading(false);
+          return;
+        }
         logger.error('command-center fetch failed', err, {
           scope: 'fetchChart',
           tenantCount: tenantIds.length,
@@ -259,6 +311,8 @@ export function useCommandCenterData(
   );
 
   const refresh = useCallback(async () => {
+    // Relance voulue par l'utilisateur: la boite peut s'ouvrir a nouveau.
+    declinedRef.current = false;
     setIsRefreshing(true);
     try {
       await Promise.all([fetchAll(), fetchChartFor(currentPeriod)]);
@@ -284,7 +338,11 @@ export function useCommandCenterData(
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (
+        document.visibilityState === 'visible' &&
+        !declinedRef.current &&
+        !dialogOpenRef.current
+      ) {
         void fetchAllRef.current();
       }
     }, AUTO_REFRESH_MS);
@@ -302,5 +360,6 @@ export function useCommandCenterData(
     isChartLoading,
     isRefreshing,
     refresh,
+    reverificationDialog,
   };
 }

@@ -25,6 +25,7 @@ vi.mock('@/lib/auth/get-session', () => {
     constructor(
       message: string,
       public readonly status: number,
+      public readonly code?: string,
     ) {
       super(message);
     }
@@ -71,6 +72,16 @@ describe('POST /api/admin/command-center', () => {
     const res = await POST(req(overview));
     expect(res.status).toBe(403);
     expect(mockAdmin).not.toHaveBeenCalled();
+    expect(mockOverview).not.toHaveBeenCalled();
+  });
+
+  it('preuve trop ancienne: 403 avec le code reverification_requise, aucune lecture', async () => {
+    mockRequire.mockRejectedValue(
+      new AuthError('Reverification requise', 403, 'reverification_requise'),
+    );
+    const res = await POST(req(overview));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'reverification_requise' });
     expect(mockOverview).not.toHaveBeenCalled();
   });
 
