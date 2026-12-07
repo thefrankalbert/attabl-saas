@@ -107,6 +107,22 @@ describe('decideMfaPage', () => {
     ).toBe('enroll');
   });
 
+  it('compte de plateforme en aal2 avec preuve trop ancienne: formulaire de code, pas de redirection', () => {
+    expect(
+      decideMfaPage({
+        signedIn: true,
+        hasFactor: true,
+        level: 'aal2',
+        mustEnroll: false,
+        reverification: true,
+      }),
+    ).toBe('challenge');
+    // Temoin: sans le drapeau, la meme session continue.
+    expect(
+      decideMfaPage({ signedIn: true, hasFactor: true, level: 'aal2', mustEnroll: false }),
+    ).toBe('continue');
+  });
+
   it('facteur: code en aal1, continue en aal2', () => {
     expect(
       decideMfaPage({ signedIn: true, hasFactor: true, level: 'aal1', mustEnroll: false }),

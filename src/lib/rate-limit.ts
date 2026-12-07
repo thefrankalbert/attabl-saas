@@ -60,12 +60,33 @@ interface RateLimitResult {
 
 // --- Limiter factory ---
 
+type LimiterArg = ConstructorParameters<typeof Ratelimit>[0]['limiter'];
+type Limiteur = { check(identifier: string): Promise<RateLimitResult> };
+type LimiteurRemisable = Limiteur & { resetUsedTokens(identifier: string): Promise<void> };
+
+// `withReset` expose en plus `resetUsedTokens`, qui fait un balayage Redis
+// (SCAN): reserve au limiteur TOTP (apres un code juste) et aux deux limiteurs
+// par compte de /api/login (apres une connexion reussie). Les autres limiteurs
+// n'exposent QUE `check` (verrouille par rate-limit.test.ts).
 function createLimiter(
   prefix: string,
-  limiter: ConstructorParameters<typeof Ratelimit>[0]['limiter'],
+  limiter: LimiterArg,
+  failClosed?: boolean,
+  withReset?: false,
+): Limiteur;
+function createLimiter(
+  prefix: string,
+  limiter: LimiterArg,
+  failClosed: boolean,
+  withReset: true,
+): LimiteurRemisable;
+function createLimiter(
+  prefix: string,
+  limiter: LimiterArg,
   /** When true, Redis failure blocks the request instead of allowing it through */
   failClosed = false,
-) {
+  withReset = false,
+): Limiteur | LimiteurRemisable {
   const rl = redis
     ? new Ratelimit({
         redis,
@@ -74,7 +95,7 @@ function createLimiter(
       })
     : null;
 
-  return {
+  const limiteur: Limiteur = {
     async check(identifier: string): Promise<RateLimitResult> {
       if (!rl) {
         if (process.env.NODE_ENV === 'production') {
@@ -112,6 +133,22 @@ function createLimiter(
         // Non-critical endpoints: allow through to avoid blocking legitimate traffic
         logger.error('Rate limiter fetch failed, allowing request through', err, { prefix });
         return { success: true, limit: 0, remaining: 0, reset: 0 };
+      }
+    },
+  };
+  if (!withReset) return limiteur;
+  return {
+    ...limiteur,
+    /**
+     * Remet a zero le compteur d'un identifiant (apres un succes verifie).
+     * Meilleur effort: une panne Redis laisse simplement le compteur expirer.
+     */
+    async resetUsedTokens(identifier: string): Promise<void> {
+      if (!rl) return;
+      try {
+        await rl.resetUsedTokens(identifier);
+      } catch (err) {
+        logger.error('Rate limiter reset failed', err, { prefix });
       }
     },
   };
@@ -822,6 +859,68 @@ export const loginPaireLimiter = createLimiter(
 export const loginAdresseLimiter = createLimiter(
   'login-adresse',
   Ratelimit.slidingWindow(200, '15 m'),
+  true,
+);
+
+/**
+ * Par COMPTE, connexion (test d'intrusion super administrateur, H1): 20 par
+ * heure, cle `cleCompte(email)`. Consomme avant tout appel a Supabase.
+ * Budget epuise: seul un appareil qui porte la marque de ce compte passe (voir
+ * `limites-connexion.ts`), sous `loginAppareilLimiter`.
+ */
+export const loginCompteLimiter = createLimiter(
+  'login-compte',
+  Ratelimit.slidingWindow(20, '1 h'),
+  true,
+  true,
+);
+
+/**
+ * Budget d'un appareil habituel quand le budget du compte est epuise: 10 par
+ * heure, cle `cleCompte(email)` SEULE. Une cle liee au cookie se remettrait a
+ * zero en copiant le cookie sur un autre compte (V2-M1).
+ */
+export const loginAppareilLimiter = createLimiter(
+  'login-appareil',
+  Ratelimit.slidingWindow(10, '1 h'),
+  true,
+  true,
+);
+
+/**
+ * Codes TOTP, par (user.id, session_id): 5 par 15 minutes. Une session
+ * attaquante s'epuise seule; le proprietaire, avec sa propre session, garde
+ * son budget. Remis a zero apres un code juste.
+ */
+export const mfaSessionLimiter = createLimiter(
+  'mfa-session',
+  Ratelimit.slidingWindow(5, '15 m'),
+  true,
+  true,
+);
+
+/** Codes TOTP, par user.id: 30 par heure, borne absolue toutes sessions confondues. */
+export const mfaCompteLimiter = createLimiter(
+  'mfa-compte',
+  Ratelimit.slidingWindow(30, '1 h'),
+  true,
+);
+
+/**
+ * Deverrouillage de l'ecran, par (user.id, session_id): 10 par 15 minutes.
+ * Propre au deverrouillage: il ne consomme AUCUN budget de connexion. L'appelant
+ * a deja une session; la borne d'essais est celle de cette session.
+ */
+export const unlockSessionLimiter = createLimiter(
+  'unlock-session',
+  Ratelimit.slidingWindow(10, '15 m'),
+  true,
+);
+
+/** Deverrouillage, par user.id: 30 par heure, toutes sessions confondues. */
+export const unlockCompteLimiter = createLimiter(
+  'unlock-compte',
+  Ratelimit.slidingWindow(30, '1 h'),
   true,
 );
 

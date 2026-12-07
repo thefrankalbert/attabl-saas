@@ -66,7 +66,7 @@ export async function actionUpdateBetaFeedback(input: {
   id: string;
   statut: string;
   noteInterne?: string;
-}): Promise<{ success?: boolean; error?: string }> {
+}): Promise<{ success?: boolean; error?: string; code?: string }> {
   try {
     const { supabase } = await requireSuperAdmin();
     const parsed = betaFeedbackUpdateSchema.safeParse(input);
@@ -76,7 +76,8 @@ export async function actionUpdateBetaFeedback(input: {
     await createBetaFeedbackService(supabase).update(parsed.data);
     return { success: true };
   } catch (err) {
-    if (err instanceof AuthError || err instanceof ServiceError) return { error: err.message };
+    if (err instanceof AuthError) return { error: err.message, code: err.code };
+    if (err instanceof ServiceError) return { error: err.message };
     logger.error('Beta feedback update failed', undefined, {
       name: err instanceof Error ? err.name : typeof err,
     });

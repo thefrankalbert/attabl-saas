@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { requireSuperAdmin } from '@/lib/auth/require-super-admin';
 import { AuthError } from '@/lib/auth/get-session';
+import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { ServiceError } from '@/services/errors';
 import { createPlatformAdminService } from '@/services/platform-admin.service';
 import {
@@ -16,7 +17,8 @@ import { domainVerifySchema } from '@/lib/validations/domain.schema';
 import { CACHE_TAG_TENANT_CONFIG, CACHE_TAG_TENANT_DOMAIN } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
 
-type ActionResponse = { success?: boolean; error?: string };
+/** `code` = `reverification_requise` quand le dernier code TOTP est trop ancien. */
+type ActionResponse = { success?: boolean; error?: string; code?: string };
 type ImpersonateResponse = ActionResponse & { slug?: string };
 
 /**
@@ -29,12 +31,20 @@ type ImpersonateResponse = ActionResponse & { slug?: string };
  * design (platform-level, spans tenants).
  */
 
-function toMessage(err: unknown, fallback: string): string {
-  if (err instanceof AuthError) return err.message;
-  if (err instanceof ServiceError) return err.message;
+function toFailure(err: unknown, fallback: string): { error: string; code?: string } {
+  if (err instanceof AuthError) return { error: err.message, code: err.code };
+  if (err instanceof ServiceError) return { error: err.message };
   logger.error('platform-admin action failed', err);
-  return fallback;
+  return { error: fallback };
 }
+
+/**
+ * Ecritures de la plateforme: dernier code TOTP de moins de 15 minutes. Seuls
+ * `actionImpersonateTenant` (une trace d'audit, que l'adresse directe
+ * /sites/<slug>/admin contourne de toute facon) et `actionUpdateBetaFeedback`
+ * restent a la fenetre par defaut (12 h).
+ */
+const SENSIBLE = { recentWithinSeconds: FENETRE_SENSIBLE_SECONDES };
 
 /** Bust every tenant-config cache so convive/admin reflect the change at once. */
 function bustTenantCaches() {
@@ -50,7 +60,7 @@ export async function actionSuspendTenant(
   reason?: string,
 ): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -63,7 +73,7 @@ export async function actionSuspendTenant(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la suspension') };
+    return toFailure(err, 'Echec de la suspension');
   }
 }
 
@@ -77,7 +87,7 @@ export async function actionSetTenantCustomDomain(
   domain: string,
 ): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsedTenant = tenantActionSchema.safeParse({ tenantId });
     if (!parsedTenant.success) return { error: 'Donnees invalides' };
     const cleaned = domain.trim().toLowerCase();
@@ -95,13 +105,13 @@ export async function actionSetTenantCustomDomain(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, "Echec de l'enregistrement du domaine") };
+    return toFailure(err, "Echec de l'enregistrement du domaine");
   }
 }
 
 export async function actionUnsuspendTenant(tenantId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -110,7 +120,7 @@ export async function actionUnsuspendTenant(tenantId: string): Promise<ActionRes
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la reactivation') };
+    return toFailure(err, 'Echec de la reactivation');
   }
 }
 
@@ -119,7 +129,7 @@ export async function actionSoftDeleteTenant(
   reason?: string,
 ): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -132,13 +142,13 @@ export async function actionSoftDeleteTenant(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la suppression') };
+    return toFailure(err, 'Echec de la suppression');
   }
 }
 
 export async function actionRestoreTenant(tenantId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -147,7 +157,7 @@ export async function actionRestoreTenant(tenantId: string): Promise<ActionRespo
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la restauration') };
+    return toFailure(err, 'Echec de la restauration');
   }
 }
 
@@ -156,7 +166,7 @@ export async function actionBanAdminUser(
   reason?: string,
 ): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -169,13 +179,13 @@ export async function actionBanAdminUser(
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec du bannissement') };
+    return toFailure(err, 'Echec du bannissement');
   }
 }
 
 export async function actionUnbanAdminUser(adminUserId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -184,7 +194,7 @@ export async function actionUnbanAdminUser(adminUserId: string): Promise<ActionR
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec du debannissement') };
+    return toFailure(err, 'Echec du debannissement');
   }
 }
 
@@ -193,7 +203,7 @@ export async function actionSoftDeleteAdminUser(
   reason?: string,
 ): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -206,13 +216,13 @@ export async function actionSoftDeleteAdminUser(
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la suppression du compte') };
+    return toFailure(err, 'Echec de la suppression du compte');
   }
 }
 
 export async function actionRestoreAdminUser(adminUserId: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
@@ -221,7 +231,7 @@ export async function actionRestoreAdminUser(adminUserId: string): Promise<Actio
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Echec de la restauration du compte') };
+    return toFailure(err, 'Echec de la restauration du compte');
   }
 }
 
@@ -248,14 +258,14 @@ export async function actionImpersonateTenant(tenantId: string): Promise<Imperso
     if (slugError) return { error: "Echec de l'acces" };
     return { success: true, slug: data?.slug };
   } catch (err) {
-    return { error: toMessage(err, "Echec de l'acces") };
+    return toFailure(err, "Echec de l'acces");
   }
 }
 
 /** Numero du support affiche sur la page d'aide de tous les restaurants. */
 export async function actionUpdateSupportContact(phone: string): Promise<ActionResponse> {
   try {
-    const { user } = await requireSuperAdmin();
+    const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = supportContactSchema.safeParse({ phone });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Numero invalide' };
     await saveSupportContact(createAdminClient(), parsed.data.phone, {
@@ -265,6 +275,6 @@ export async function actionUpdateSupportContact(phone: string): Promise<ActionR
     revalidatePath('/admin/platform');
     return { success: true };
   } catch (err) {
-    return { error: toMessage(err, 'Enregistrement impossible') };
+    return toFailure(err, 'Enregistrement impossible');
   }
 }

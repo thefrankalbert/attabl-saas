@@ -2,14 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { redirectToMfa } = vi.hoisted(() => ({
+const { redirectToMfa, redirectToUnauthorized } = vi.hoisted(() => ({
   redirectToMfa: vi.fn((next: string): never => {
     throw new Error(`REDIRECT:${next}`);
   }),
+  redirectToUnauthorized: vi.fn((): never => {
+    throw new Error('UNAUTHORIZED');
+  }),
 }));
-vi.mock('@/lib/auth/redirect-to-main', () => ({ redirectToMfa }));
+vi.mock('@/lib/auth/redirect-to-main', () => ({ redirectToMfa, redirectToUnauthorized }));
+vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
-import { enforceMfa, hasStrongSession } from '../mfa-guard';
+import { enforceMfa, enforcePlateforme } from '../mfa-guard';
+import { claimsAal2, rpcConformes } from './plateforme-fixtures';
 
 type Client = Parameters<typeof enforceMfa>[0];
 
@@ -64,10 +69,52 @@ describe('enforceMfa', () => {
   });
 });
 
-describe('hasStrongSession', () => {
-  it('exige facteur ET aal2', async () => {
-    expect(await hasStrongSession(client('aal2').client, WITH_FACTOR)).toBe(true);
-    expect(await hasStrongSession(client('aal1').client, WITH_FACTOR)).toBe(false);
-    expect(await hasStrongSession(client('aal2').client, NO_FACTOR)).toBe(false);
+describe('enforcePlateforme', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  function session(claims: unknown, conformes: boolean | 'erreur' = true) {
+    return {
+      auth: {
+        getClaims: async () =>
+          claims ? { data: { claims }, error: null } : { data: null, error: { message: 'x' } },
+      },
+      rpc: rpcConformes(conformes),
+    } as unknown as Parameters<typeof enforcePlateforme>[0];
+  }
+  const USER = { id: 'u1' };
+
+  it('temoin positif: session conforme, aucune redirection', async () => {
+    await expect(
+      enforcePlateforme(session(claimsAal2()), USER, { next: '/admin/platform' }),
+    ).resolves.toBeUndefined();
+    expect(redirectToMfa).not.toHaveBeenCalled();
+  });
+
+  it('preuve de plus de 12 h: renvoye sur /auth/mfa avec sa destination', async () => {
+    await expect(
+      enforcePlateforme(session(claimsAal2(12 * 3600 + 60)), USER, { next: '/admin/platform' }),
+    ).rejects.toThrow('REDIRECT:/admin/platform');
+  });
+
+  it('la fenetre se regle (15 min): 20 min de preuve sont refusees', async () => {
+    await expect(
+      enforcePlateforme(session(claimsAal2(20 * 60)), USER, {
+        next: '/admin/platform',
+        recentWithinSeconds: 15 * 60,
+      }),
+    ).rejects.toThrow('REDIRECT:/admin/platform');
+  });
+
+  it('facteur non approuve: /unauthorized, jamais /auth/mfa (pas de boucle)', async () => {
+    await expect(
+      enforcePlateforme(session(claimsAal2(), false), USER, { next: '/admin/platform' }),
+    ).rejects.toThrow('UNAUTHORIZED');
+    expect(redirectToMfa).not.toHaveBeenCalled();
+  });
+
+  it('niveau illisible: /unauthorized (echec ferme)', async () => {
+    await expect(
+      enforcePlateforme(session(null), USER, { next: '/admin/platform' }),
+    ).rejects.toThrow('UNAUTHORIZED');
   });
 });
