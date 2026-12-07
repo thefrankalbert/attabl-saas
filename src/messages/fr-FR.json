@@ -3259,6 +3259,7 @@
     "tabSecurity": "Sécurité",
     "tabContact": "Contact",
     "tabReminders": "Rappels",
+    "tabsMenuLabel": "Section des réglages",
     "reminders": {
       "intro": "Un rappel part seulement s'il reste quelque chose à faire, et seulement à la personne qui peut agir. Il disparaît dès que c'est réglé. Chacun peut aussi couper un rappel pour lui-même, depuis sa cloche.",
       "after": "Après",

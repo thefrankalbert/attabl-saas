@@ -55,6 +55,15 @@ export default function SettingsEstablishmentDetails({
   } else if (type === 'hotel') {
     fields = (
       <>
+        <NumberStepper
+          label={t('roomCountLabel')}
+          value={form.watch('tableCount') ?? 1}
+          min={1}
+          max={500}
+          onChange={(val) =>
+            form.setValue('tableCount', val, { shouldDirty: true, shouldValidate: true })
+          }
+        />
         <div>
           <Label className="mb-2 block text-sm font-medium text-app-text-secondary">
             {t('starRating')}

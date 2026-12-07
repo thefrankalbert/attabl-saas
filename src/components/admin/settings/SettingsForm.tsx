@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -13,6 +13,14 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useSettingsData } from '@/hooks/useSettingsData';
 import type { SettingsTenant } from '@/hooks/useSettingsData';
 import { SoundSettings } from './SoundSettings';
@@ -69,18 +77,6 @@ export function SettingsForm({
   const activeTab = searchParams
     ? parseSettingsTab(searchParams.get('tab') ?? undefined)
     : initialTab;
-  const scrollRef = useRef<HTMLDivElement>(null);
-  // Telephone: la bande d'onglets defile de cote. Ouverte sur ?tab=contact (ou
-  // sons, securite...), elle laissait l'onglet actif hors cadre: on le centre.
-  const tabsListRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const list = tabsListRef.current;
-    const active = list?.querySelector<HTMLElement>('[data-state="active"]');
-    if (!list || !active) return;
-    // offsetLeft se mesure depuis l'ancetre positionne, pas depuis la liste.
-    list.scrollLeft =
-      active.offsetLeft - list.offsetLeft - (list.clientWidth - active.offsetWidth) / 2;
-  }, [activeTab]);
   // La page s'ouvre sur `settings.edit` (admin-route-permissions.ts) et le
   // formulaire est enveloppe par `RoleGuard permission="settings.edit"`: sans ce
   // droit il n'est jamais rendu, donc il n'a pas de mode lecture seule.
@@ -103,7 +99,6 @@ export function SettingsForm({
       // Router keeps useSearchParams in sync with history.pushState, and Back
       // still steps through the tabs.
       window.history.pushState(null, '', qs ? `${pathname}?${qs}` : pathname);
-      if (scrollRef.current) scrollRef.current.scrollTop = 0;
     },
     [pathname],
   );
@@ -123,12 +118,9 @@ export function SettingsForm({
 
   return (
     <RoleGuard permission="settings.edit">
-      <form
-        onSubmit={form.handleSubmit(onSubmit, onValidationError)}
-        className="flex flex-col h-full min-h-0"
-      >
+      <form onSubmit={form.handleSubmit(onSubmit, onValidationError)} className="flex flex-col">
         {/* Acces aux trois pages de gestion: une rangee compacte qui passe a la ligne quand la largeur manque. */}
-        <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 sm:mb-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
           <p className="mr-1 text-sm font-medium text-app-text">{t('management.title')}</p>
           <Button asChild variant="outline" size="sm">
             <Link href={`${pathname}/espaces`}>
@@ -152,32 +144,39 @@ export function SettingsForm({
           )}
         </div>
 
-        <Tabs
-          value={activeTab}
-          onValueChange={handleTabChange}
-          className="flex flex-col flex-1 min-h-0"
-        >
-          {/* Phone: the tabs scroll sideways; the right edge fades out so the hidden
-              ones (Sons, Securite, Contact) read as "more to swipe". */}
-          <TabsList
-            ref={tabsListRef}
-            className="flex-shrink-0 h-auto w-full justify-start gap-0 overflow-x-auto scrollbar-hide rounded-none border-b border-app-border bg-transparent p-0 [mask-image:linear-gradient(to_right,black_80%,transparent)] md:[mask-image:none]"
-          >
-            {TAB_CONFIG.map(({ key, labelKey }) => (
-              <TabsTrigger
-                key={key}
-                value={key}
-                className="whitespace-nowrap rounded-none border-b-2 border-transparent px-3 sm:px-4 md:px-3 lg:px-4 xl:px-6 py-3 min-h-[44px] text-xs sm:text-sm font-medium text-app-text-secondary transition-colors hover:text-app-text data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-app-text data-[state=active]:font-semibold data-[state=active]:shadow-none"
-              >
-                {t(labelKey)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col">
+          {/* Sous md, un Select pilote le meme onglet actif (8 onglets ne tiennent pas
+              sur un telephone). A partir de md, la rangee d'onglets est dans un ScrollArea
+              shadcn : quand la barre laterale depliee lui prend la place (768-912 px),
+              elle defile au lieu d'etre coupee. */}
+          <Select value={activeTab} onValueChange={handleTabChange}>
+            <SelectTrigger aria-label={t('tabsMenuLabel')} className="w-full md:hidden">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TAB_CONFIG.map(({ key, labelKey }) => (
+                <SelectItem key={key} value={key}>
+                  {t(labelKey)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <ScrollArea className="hidden md:block">
+            <TabsList className="flex h-auto w-max min-w-full justify-start gap-0 rounded-none border-b border-app-border bg-transparent p-0">
+              {TAB_CONFIG.map(({ key, labelKey }) => (
+                <TabsTrigger
+                  key={key}
+                  value={key}
+                  className="whitespace-nowrap rounded-none focus-visible:ring-inset focus-visible:ring-offset-0 border-b-2 border-transparent px-2 lg:px-3 xl:px-4 py-3 min-h-[44px] text-sm font-medium text-app-text-secondary transition-colors hover:text-app-text data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-app-text data-[state=active]:font-semibold data-[state=active]:shadow-none"
+                >
+                  {t(labelKey)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
 
-          <div
-            ref={scrollRef}
-            className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6"
-          >
+          <div className="mt-4 sm:mt-6">
             {/* Identity tab (includes domain + language) */}
             <SettingsIdentity
               form={form}
@@ -230,7 +229,7 @@ export function SettingsForm({
 
         {/* Actions - visible only when there are unsaved changes */}
         {(hasUnsavedChanges || saving) && (
-          <div className="shrink-0 flex justify-end gap-4 border-t border-app-border pt-4 mt-4">
+          <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-10 mt-4 flex justify-end gap-4 border-t border-app-border bg-app-bg pt-4 pb-4 md:bottom-0">
             <Button type="submit" size="sm" disabled={saving}>
               {saving ? (
                 <>
