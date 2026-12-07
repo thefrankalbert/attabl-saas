@@ -1365,7 +1365,7 @@
         "qsr": {
           "tag": "Restauration rapide",
           "mediaLabel": "Tableau de bord",
-          "title": "Le comptoir qui va vite.",
+          "title": "Le service rapide, sans ticket perdu.",
           "lead": "Commande et encaissement en quelques secondes. La cuisine enchaîne dans le bon ordre.",
           "points": {
             "p1": "Caisse rapide au comptoir",
@@ -1976,7 +1976,7 @@
       "loginTitle": "Votre établissement vous attend.",
       "loginSubtitle": "Commandes, stock, chiffre d'affaires. Tout est là.",
       "signupTitle": "Créez votre compte en 2 minutes. 14 jours gratuits.",
-      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte (mobile money : bientôt).",
+      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte.",
       "emailLabel": "Email",
       "emailPlaceholder": "vous@exemple.com",
       "passwordLabel": "Mot de passe",

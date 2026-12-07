@@ -1365,7 +1365,7 @@
         "qsr": {
           "tag": "Quick-service",
           "mediaLabel": "Dashboard",
-          "title": "The counter that moves fast.",
+          "title": "Fast service, no lost tickets.",
           "lead": "Order and payment in seconds. The kitchen keeps up in the right order.",
           "points": {
             "p1": "Fast counter register",
@@ -1976,7 +1976,7 @@
       "loginTitle": "Your venue is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No card during the trial. Then, pay by card (mobile money: coming soon).",
+      "signupSubtitle": "No card during the trial. Then, pay by card.",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
