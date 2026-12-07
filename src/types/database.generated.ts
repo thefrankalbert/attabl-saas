@@ -1,6 +1,23 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
   public: {
     Tables: {
       account_deletion_log: {
@@ -478,6 +495,86 @@ export type Database = {
           whatsapp?: string | null;
         };
         Relationships: [];
+      };
+      cash_sessions: {
+        Row: {
+          close_note: string | null;
+          closed_at: string | null;
+          closed_by: string | null;
+          counted_amount: number | null;
+          counted_at: string | null;
+          counted_by: string | null;
+          expected_amount: number | null;
+          id: string;
+          opened_at: string;
+          opened_by: string;
+          opening_float: number;
+          status: string;
+          tenant_id: string;
+          variance: number | null;
+        };
+        Insert: {
+          close_note?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          counted_amount?: number | null;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          expected_amount?: number | null;
+          id?: string;
+          opened_at?: string;
+          opened_by: string;
+          opening_float: number;
+          status?: string;
+          tenant_id: string;
+          variance?: number | null;
+        };
+        Update: {
+          close_note?: string | null;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          counted_amount?: number | null;
+          counted_at?: string | null;
+          counted_by?: string | null;
+          expected_amount?: number | null;
+          id?: string;
+          opened_at?: string;
+          opened_by?: string;
+          opening_float?: number;
+          status?: string;
+          tenant_id?: string;
+          variance?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cash_sessions_closed_by_fkey';
+            columns: ['closed_by'];
+            isOneToOne: false;
+            referencedRelation: 'admin_users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_sessions_counted_by_fkey';
+            columns: ['counted_by'];
+            isOneToOne: false;
+            referencedRelation: 'admin_users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_sessions_opened_by_fkey';
+            columns: ['opened_by'];
+            isOneToOne: false;
+            referencedRelation: 'admin_users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'cash_sessions_tenant_id_fkey';
+            columns: ['tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenants';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       categories: {
         Row: {
@@ -3605,7 +3702,16 @@ export type Database = {
         };
         Returns: number;
       };
+      annuler_commande: {
+        Args: {
+          p_autorisation?: string;
+          p_order_id: string;
+          p_tenant_id: string;
+        };
+        Returns: boolean;
+      };
       anonymize_closed_tenants: { Args: { p_cutoff: string }; Returns: number };
+      apercu_caisse: { Args: { p_session: string }; Returns: Json };
       assert_inventory_edit: {
         Args: { p_tenant_id: string };
         Returns: undefined;
@@ -3675,6 +3781,10 @@ export type Database = {
           auth_user_id: string;
         }[];
       };
+      cloturer_caisse: {
+        Args: { p_montant?: number; p_note?: string; p_session: string };
+        Returns: Json;
+      };
       commit_stock_count: {
         Args: {
           p_committed_by?: string;
@@ -3717,14 +3827,38 @@ export type Database = {
           trial_ends: string;
         }[];
       };
+      declarer_comptage: {
+        Args: { p_montant: number; p_session: string };
+        Returns: undefined;
+      };
+      definir_mon_code: {
+        Args: { p_code: string; p_tenant: string };
+        Returns: undefined;
+      };
       delete_admin_user_atomic: {
         Args: { p_admin_user_id: string; p_user_id: string };
         Returns: boolean;
       };
       delete_my_account: { Args: never; Returns: string };
+      demander_autorisation: {
+        Args: {
+          p_acte: string;
+          p_approbateur: string;
+          p_code: string;
+          p_coupon_id?: string;
+          p_montant?: number;
+          p_order_id?: string;
+          p_tenant: string;
+        };
+        Returns: Json;
+      };
       destock_order: {
         Args: { p_created_by?: string; p_order_id: string; p_tenant_id: string };
         Returns: number;
+      };
+      effacer_code_membre: {
+        Args: { p_admin_user_id: string; p_tenant: string };
+        Returns: boolean;
       };
       encaisser_commande: {
         Args: {
@@ -3741,6 +3875,7 @@ export type Database = {
         Args: { p_max_age_minutes?: number };
         Returns: number;
       };
+      facteurs_plateforme_conformes: { Args: never; Returns: boolean };
       generate_menu_slug: {
         Args: { p_name: string; p_tenant_id: string };
         Returns: string;
@@ -4122,13 +4257,24 @@ export type Database = {
       };
       is_tenant_name_taken: { Args: { p_name: string }; Returns: boolean };
       is_tenant_owner: { Args: { p_tenant: string }; Returns: boolean };
+      ma_caisse: { Args: { p_tenant: string }; Returns: Json };
       marquer_qr_reimprimes: { Args: { p_tenant_id: string }; Returns: boolean };
       mfa_satisfait: { Args: never; Returns: boolean };
+      mon_code_defini: { Args: { p_tenant: string }; Returns: boolean };
       mon_restaurant_a_le_stock: {
         Args: { p_tenant_id: string };
         Returns: boolean;
       };
       next_order_number: { Args: { p_tenant_id: string }; Returns: string };
+      offrir_commande: {
+        Args: {
+          p_autorisation?: string;
+          p_order_id: string;
+          p_reason: string;
+          p_tenant_id: string;
+        };
+        Returns: boolean;
+      };
       open_stock_count: {
         Args: {
           p_created_by?: string;
@@ -4136,6 +4282,10 @@ export type Database = {
           p_reference?: string;
           p_tenant_id: string;
         };
+        Returns: string;
+      };
+      ouvrir_caisse: {
+        Args: { p_fond?: number; p_tenant: string };
         Returns: string;
       };
       provision_group_restaurant: {
@@ -4199,6 +4349,7 @@ export type Database = {
       record_refund: {
         Args: {
           p_amount: number;
+          p_autorisation?: string;
           p_client_request_id?: string;
           p_created_by?: string;
           p_method: string;
@@ -4220,9 +4371,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      refaire_comptage: {
+        Args: { p_motif: string; p_session: string };
+        Returns: undefined;
+      };
       regenerate_auto_suggestions: {
         Args: { p_rows: Json; p_tenant_id: string };
         Returns: number;
+      };
+      regler_fond_caisse: {
+        Args: { p_fond: number; p_tenant: string };
+        Returns: undefined;
       };
       release_activation_event: {
         Args: { p_event_key: string; p_tenant_id: string };
@@ -4286,6 +4445,13 @@ export type Database = {
         Args: { p_reset_type: string; p_tenant_id: string };
         Returns: Json;
       };
+      responsables_pour: {
+        Args: { p_acte: string; p_tenant: string };
+        Returns: {
+          id: string;
+          nom: string;
+        }[];
+      };
       restock_order: {
         Args: { p_created_by?: string; p_order_id: string; p_tenant_id: string };
         Returns: number;
@@ -4294,6 +4460,24 @@ export type Database = {
       save_stock_count_lines: {
         Args: { p_count_id: string; p_lines: Json; p_tenant_id: string };
         Returns: undefined;
+      };
+      sessions_caisse: {
+        Args: { p_limite?: number; p_tenant: string };
+        Returns: {
+          close_note: string;
+          closed_at: string;
+          closed_by_nom: string;
+          counted_amount: number;
+          counted_at: string;
+          counted_by_nom: string;
+          expected_amount: number;
+          id: string;
+          opened_at: string;
+          opened_by_nom: string;
+          opening_float: number;
+          status: string;
+          variance: number;
+        }[];
       };
       set_opening_stock: {
         Args: {
@@ -4328,6 +4512,17 @@ export type Database = {
       };
       unclaim_coupon_usage: {
         Args: { p_coupon_id: string };
+        Returns: undefined;
+      };
+      utiliser_autorisation: {
+        Args: {
+          p_acte: string;
+          p_autorisation: string;
+          p_coupon_id?: string;
+          p_montant?: number;
+          p_order_id?: string;
+          p_tenant: string;
+        };
         Returns: undefined;
       };
       validate_qr_order: {
@@ -4466,6 +4661,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
