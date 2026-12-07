@@ -43,8 +43,9 @@ const HELPER_EXCEPTIONS: Record<string, string> = {
   'lib/supabase/middleware.ts': 'rafraichissement de session, aucune operation',
   // Gardes de PAGES admin: rendues sous le layout tenant, qui appelle enforceMfa.
   'lib/auth/require-admin-permission.ts': 'pages sous le layout admin (enforceMfa)',
-  // Super administrateur: exige deja une session renforcee (hasStrongSession).
-  'lib/auth/require-super-admin.ts': 'exige facteur + aal2 (hasStrongSession)',
+  // Super administrateur: exige deja une session de plateforme conforme
+  // (verifierSessionPlateforme: aal2, facteurs approuves, preuve recente).
+  'lib/auth/require-super-admin.ts': 'exige aal2 + facteurs approuves (verifierSessionPlateforme)',
   // Redirection vers l'espace du compte, ne lit ni n'ecrit rien d'autre.
   'lib/tenant-routing.ts': 'redirection seulement',
   // Lit l'identifiant de l'auteur sur le client deja authentifie de l'action

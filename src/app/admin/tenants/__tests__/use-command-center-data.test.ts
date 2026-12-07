@@ -17,6 +17,9 @@ vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({ from: browserFr
 
 import { useCommandCenterData } from '../use-command-center-data';
 
+// Les actions serveur importees (via mfa.ts) chargent `server-only` : neutre en test.
+vi.mock('server-only', () => ({}));
+
 const TENANT: Tenant = {
   id: '22222222-2222-4222-a222-222222222222',
   slug: 'resto',

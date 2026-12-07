@@ -37,6 +37,7 @@ vi.mock('@/lib/auth/get-session', () => ({
 
 import { POST } from '@/app/api/admin/reset/route';
 import { getEffectiveLevels } from '@/lib/permissions';
+import { claimsAal2, rpcConformes } from '@/lib/auth/__tests__/plateforme-fixtures';
 import type { PermissionMap, Poste } from '@/types/permission.types';
 
 function resetRequest(): Request {
@@ -144,5 +145,60 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
     expect(mockInsert).toHaveBeenCalledWith(
       expect.objectContaining({ metadata: expect.objectContaining({ phase: 'demandee' }) }),
     );
+  });
+});
+
+describe('POST /api/admin/reset - proprietaire VIRTUEL (super administrateur non membre)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRpc.mockResolvedValue({ data: { orders_deleted: 3 }, error: null });
+    mockInsert.mockResolvedValue({ error: null });
+  });
+
+  /** Super administrateur resolu en proprietaire virtuel, dernier code TOTP il y a `age` secondes. */
+  function virtuel(age: number, conformes: boolean = true): void {
+    const member = { postes: ['owner' as Poste], permission_overrides: null };
+    mockAuth.mockResolvedValue({
+      tenantId: 'tenant-1',
+      user: { id: 'super-1' },
+      postes: member.postes,
+      isOwner: true,
+      levels: getEffectiveLevels(member),
+      estProprietaireVirtuel: true,
+      supabase: {
+        auth: { getClaims: async () => ({ data: { claims: claimsAal2(age) }, error: null }) },
+        rpc: rpcConformes(conformes),
+      },
+    });
+  }
+
+  it('code de 14 min: la remise a zero passe (temoin positif)', async () => {
+    virtuel(14 * 60);
+    const res = await POST(resetRequest());
+    expect(res.status).toBe(200);
+    expect(mockRpc).toHaveBeenCalled();
+  });
+
+  it('code de 16 min (pourtant dans les 12 h): 403 reverification_requise, RIEN d efface', async () => {
+    virtuel(16 * 60);
+    const res = await POST(resetRequest());
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'reverification_requise' });
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
+  it('facteur non approuve: 403 sans code de reverification, rien d efface', async () => {
+    virtuel(10, false);
+    const res = await POST(resetRequest());
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBeUndefined();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('temoin negatif: un vrai proprietaire n est pas soumis a la fenetre de 15 min', async () => {
+    as('owner');
+    const res = await POST(resetRequest());
+    expect(res.status).toBe(200);
   });
 });

@@ -44,6 +44,7 @@ vi.mock('next/headers', () => ({
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/csrf', () => ({ verifyOrigin: () => null }));
+vi.mock('server-only', () => ({}));
 vi.mock('@/lib/rate-limit', () => {
   const ok = { check: vi.fn(async () => ({ success: true, reset: 0 })) };
   return {
@@ -51,6 +52,8 @@ vi.mock('@/lib/rate-limit', () => {
     signoutLimiter: ok,
     loginAdresseLimiter: ok,
     loginPaireLimiter: ok,
+    mfaSessionLimiter: ok,
+    mfaCompteLimiter: ok,
     getClientIp: () => '203.0.113.7',
     getClientIpFromHeaders: () => '203.0.113.7',
   };
