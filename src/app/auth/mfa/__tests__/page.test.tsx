@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**
- * Page /auth/mfa: un compte plateforme sans facteur DOIT s'enroler, et si la
- * lecture du statut echoue on exige l'enrolement aussi (echec ferme).
+ * Page /auth/mfa: un compte plateforme ('oui') sans facteur DOIT s'enroler; un
+ * compte ordinaire ('non') continue; si la lecture du statut echoue ('erreur'),
+ * message d'erreur reessayable, sans activation et sans passage (echec ferme).
  */
 const h = vi.hoisted(() => ({
   user: { id: 'u-1', factors: [] } as null | { id: string; factors: unknown[] },
@@ -18,6 +19,7 @@ vi.mock('@/components/auth/AuthShell', () => ({
   AuthShell: ({ children }: { children: unknown }) => children,
 }));
 vi.mock('@/components/auth/MfaStep', () => ({ MfaStep: () => null }));
+vi.mock('@/components/auth/MfaStatusError', () => ({ MfaStatusError: () => null }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: h.user } }) },
@@ -28,13 +30,15 @@ vi.mock('@/lib/auth/require-super-admin', () => ({
 }));
 
 import MfaPage from '../page';
+import { MfaStatusError } from '@/components/auth/MfaStatusError';
 
 async function rendre(): Promise<string> {
   try {
     const el = (await MfaPage({ searchParams: Promise.resolve({}) })) as {
-      props: { children: { props: { mode: string } } };
+      props: { children: { type: unknown; props: { mode?: string } } };
     };
-    return el.props.children.props.mode;
+    const enfant = el.props.children;
+    return enfant.props.mode ?? (enfant.type === MfaStatusError ? 'erreur' : 'inconnu');
   } catch (e) {
     return (e as Error).message;
   }
@@ -51,9 +55,9 @@ describe('/auth/mfa: enrolement force du compte plateforme', () => {
     expect(await rendre()).toBe('enroll');
   });
 
-  it('lecture du statut en echec: enrolement exige (echec ferme)', async () => {
+  it('lecture du statut en echec: message d erreur, ni activation ni redirection vers next', async () => {
     h.statut = 'erreur';
-    expect(await rendre()).toBe('enroll');
+    expect(await rendre()).toBe('erreur');
   });
 
   it('compte ordinaire sans facteur (temoin): on continue', async () => {

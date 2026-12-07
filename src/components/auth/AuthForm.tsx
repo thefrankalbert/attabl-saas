@@ -22,6 +22,7 @@ import { ConfirmationSentScreen } from './ConfirmationSentScreen';
 import { useAuthForm } from './useAuthForm';
 import { PasswordStrengthLine } from './PasswordRules';
 import { SecurityCheck } from './SecurityCheck';
+import { cleControleSupabase } from '@/lib/turnstile-client';
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
@@ -385,7 +386,8 @@ function AuthForm({ mode }: AuthFormProps) {
               />
               {isLogin && (
                 <SecurityCheck
-                  siteKey={turnstileSiteKey}
+                  siteKey={cleControleSupabase(turnstileSiteKey).siteKey}
+                  invisible={cleControleSupabase(turnstileSiteKey).invisible}
                   token={captchaToken}
                   onToken={setCaptchaToken}
                   widgetRef={widgetAuthRef}

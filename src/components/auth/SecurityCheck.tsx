@@ -15,6 +15,12 @@ interface SecurityCheckProps {
   silent?: boolean;
   /** Second controle: ne parle que si le premier ne dit deja rien (jeton du premier obtenu). */
   firstDone?: boolean;
+  /**
+   * Cle de type "Invisible": le controle ne s'affiche jamais. Ni "en cours" ni
+   * defi; on ne parle qu'en cas d'echec ou de lenteur, pour qu'un bouton grise
+   * ne reste jamais sans explication.
+   */
+  invisible?: boolean;
 }
 
 /** Au-dela, on dit au visiteur que la verification tarde (reseau lent, bloqueur). */
@@ -41,6 +47,7 @@ export function SecurityCheck({
   widgetRef,
   silent,
   firstDone,
+  invisible,
 }: SecurityCheckProps) {
   const t = useTranslations('auth.form');
   const [failed, setFailed] = useState(false);
@@ -66,13 +73,13 @@ export function SecurityCheck({
       ? t('securityCheckFailed')
       : slow
         ? t('securityCheckSlow')
-        : pendingShown
+        : pendingShown && !invisible
           ? t('securityCheckPending')
           : null;
 
   return (
     <>
-      {(!silent || firstDone) && (
+      {(!silent || firstDone || (failed && invisible)) && (
         <p
           aria-live="polite"
           className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}

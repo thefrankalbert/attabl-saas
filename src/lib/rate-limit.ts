@@ -65,8 +65,9 @@ type Limiteur = { check(identifier: string): Promise<RateLimitResult> };
 type LimiteurRemisable = Limiteur & { resetUsedTokens(identifier: string): Promise<void> };
 
 // `withReset` expose en plus `resetUsedTokens`, qui fait un balayage Redis
-// (SCAN): reserve au seul limiteur TOTP, appele apres un code juste. Les autres
-// limiteurs n'exposent QUE `check` (verrouille par rate-limit.test.ts).
+// (SCAN): reserve au limiteur TOTP (apres un code juste) et aux deux limiteurs
+// par compte de /api/login (apres une connexion reussie). Les autres limiteurs
+// n'exposent QUE `check` (verrouille par rate-limit.test.ts).
 function createLimiter(
   prefix: string,
   limiter: LimiterArg,
@@ -871,6 +872,7 @@ export const loginCompteLimiter = createLimiter(
   'login-compte',
   Ratelimit.slidingWindow(20, '1 h'),
   true,
+  true,
 );
 
 /**
@@ -881,6 +883,7 @@ export const loginCompteLimiter = createLimiter(
 export const loginAppareilLimiter = createLimiter(
   'login-appareil',
   Ratelimit.slidingWindow(10, '1 h'),
+  true,
   true,
 );
 
