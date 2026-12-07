@@ -8,6 +8,9 @@ import { getEffectiveLevels } from '@/lib/permissions';
 import type { Poste } from '@/types/permission.types';
 import SettingsDataReset from '../SettingsDataReset';
 
+// Les actions serveur importees (via mfa.ts) chargent `server-only` : neutre en test.
+vi.mock('server-only', () => ({}));
+
 // La zone dangereuse efface les commandes payees et l'historique des
 // paiements: reservee au proprietaire, comme /api/admin/reset.
 

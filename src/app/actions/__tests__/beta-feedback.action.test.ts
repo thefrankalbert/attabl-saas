@@ -184,6 +184,8 @@ describe('actionUpdateBetaFeedback', () => {
     requireSuperAdmin.mockResolvedValue({ supabase: { from: () => ({ update }) } });
     const r = await actionUpdateBetaFeedback({ id: ID, statut: 'traite', noteInterne: ' ok ' });
     expect(r).toEqual({ success: true });
+    // Temoin 12 h: la note des retours beta ne passe PAS a la fenetre de 15 min.
+    expect(requireSuperAdmin).toHaveBeenCalledWith();
     expect(updateSpy).toHaveBeenCalledTimes(1);
     // Temoin : plus de second argument (acteur), la base pose traite_par elle-meme.
     expect(updateSpy.mock.calls[0]).toHaveLength(1);
@@ -219,5 +221,13 @@ describe('actionUpdateBetaFeedback', () => {
     });
     expect(r.error).toBe('Acces refuse');
     expect(r.success).toBeUndefined();
+  });
+
+  it('une preuve trop ancienne remonte avec son code (la boite s ouvre)', async () => {
+    requireSuperAdmin.mockRejectedValue(
+      new AuthError('Reverification requise', 403, 'reverification_requise'),
+    );
+    const r = await actionUpdateBetaFeedback({ id: ID, statut: 'traite' });
+    expect(r).toEqual({ error: 'Reverification requise', code: 'reverification_requise' });
   });
 });

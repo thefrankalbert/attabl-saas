@@ -4,7 +4,8 @@ import { getAuthenticatedUser, AuthError } from '@/lib/auth/get-session';
 import { NextResponse } from 'next/server';
 import { revalidateMenuLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
-import { currentAssuranceLevel } from '@/lib/auth/mfa-assurance';
+import { isSuperAdmin } from '@/lib/auth/require-super-admin';
+import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
 
 export async function POST(request: Request) {
   const originErr = verifyOrigin(request);
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       .select('tenant_id')
       .eq('user_id', user.id)
       .eq('is_active', true)
+      .is('deleted_at', null)
       .limit(1)
       .maybeSingle();
     if (!anyMembership) {
@@ -69,18 +71,24 @@ export async function POST(request: Request) {
     }
     const { data: membership } = await supabase
       .from('admin_users')
-      .select('tenant_id, is_super_admin')
+      .select('tenant_id')
       .eq('user_id', user.id)
+      .eq('tenant_id', tenant.id)
       .eq('is_active', true)
-      .or(`tenant_id.eq.${tenant.id},is_super_admin.eq.true`)
+      .is('deleted_at', null)
       .limit(1)
       .maybeSingle();
-    if (!membership) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-    // Non membre = acces de super administrateur: il exige une session aal2,
-    // comme partout ailleurs (audit d'equipe du 2026-11-27).
-    if (membership.tenant_id !== tenant.id && (await currentAssuranceLevel(supabase)) !== 'aal2') {
+    // Non membre = acces de super administrateur: meme garde que partout
+    // (`isSuperAdmin` filtre is_active ET deleted_at, N3 du test d'intrusion),
+    // avec une session de plateforme conforme (aal2, facteurs approuves, code
+    // de moins de 12 h).
+    if (
+      !membership &&
+      !(
+        (await isSuperAdmin(supabase, user.id)) &&
+        (await verifierSessionPlateforme(supabase, user)).ok
+      )
+    ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
     revalidateTag(CACHE_TAG_MENUS, 'max');

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isSuperAdmin } from '@/lib/auth/require-super-admin';
-import { enforceMfa } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { logger } from '@/lib/logger';
 import { createBetaFeedbackService, type BetaFeedbackRow } from '@/services/beta-feedback.service';
 import { BetaFeedbackConsole } from '@/components/admin/platform/beta-feedback/BetaFeedbackConsole';
@@ -25,6 +25,7 @@ export default async function BetaFeedbackPage() {
     next: '/admin/platform/retours-beta',
     requireEnrollment: true,
   });
+  await enforcePlateforme(supabase, user, { next: '/admin/platform/retours-beta' });
 
   let rows: BetaFeedbackRow[] = [];
   let loadFailed = false;

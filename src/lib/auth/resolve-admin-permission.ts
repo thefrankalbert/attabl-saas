@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { currentAssuranceLevel } from '@/lib/auth/mfa-assurance';
+import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import {
   getEffectiveLevels,
@@ -42,10 +42,12 @@ import type { Poste } from '@/types/permission.types';
  *   1. membre VIVANT du tenant (`is_active`, pas de `deleted_at`) -> ses postes
  *      et son reglage par personne (`permission_overrides`) ;
  *   2. sinon super-admin plateforme VIVANT -> acces de proprietaire partout.
- *      Il est reconnu par le drapeau `is_super_admin` ET une session aal2,
- *      comme la fonction `is_super_admin()` de la base (audit PR #570 F3 :
- *      sans facteur, aucun droit de plateforme). Sans aal2, une ligne de
- *      plateforme qui porte aussi des postes garde les droits de ses postes ;
+ *      Il est reconnu par le drapeau `is_super_admin` ET une session de
+ *      plateforme conforme (`verifierSessionPlateforme`: aal2, facteurs
+ *      approuves, dernier code de moins de 12 h), comme la fonction
+ *      `is_super_admin()` de la base (audit PR #570 F3 : sans facteur, aucun
+ *      droit de plateforme). Sans cette preuve, une ligne de plateforme qui
+ *      porte aussi des postes garde les droits de ses postes ;
  *   3. sinon refuse.
  *
  * Puis la resolution de `permissionLevel` : proprietaire, reglage par personne,
@@ -69,8 +71,9 @@ export interface AdminPermissionResolution {
   adminUserId: string | null;
   /**
    * Vrai UNIQUEMENT pour un super-admin plateforme vivant, SANS ligne de membre
-   * dans ce restaurant, dont la session est LISIBLEMENT en aal1: il n'est pas
-   * refuse pour ce qu'il est mais parce qu'il n'a pas saisi son code. Les
+   * dans ce restaurant, dont la session est LISIBLEMENT en aal1 ou dont le
+   * dernier code est trop ancien: il n'est pas refuse pour ce qu'il est mais
+   * parce qu'il doit saisir (ou resaisir) son code. Les
    * appelants l'envoient sur /auth/mfa au lieu de /unauthorized. L'acces reste
    * refuse (`allowed` faux). Un niveau illisible n'allume PAS ce drapeau (echec
    * ferme sans invite, pas de boucle de redirection).
@@ -130,21 +133,13 @@ export async function resolveLiveMember(
   };
 }
 
-/**
- * Session renforcee (aal2, revendication verifiee) du client qui porte la
- * session de l'utilisateur. `null` ou aal1 : pas de droit de plateforme.
- */
-async function platformSessionIsStrong(authClient: Pick<SupabaseClient, 'auth'>): Promise<boolean> {
-  return (await currentAssuranceLevel(authClient)) === 'aal2';
-}
-
 export interface ResolveAdminPermissionOptions {
   /**
    * Client qui porte la SESSION de l'utilisateur, pour lire son niveau aal.
    * A passer quand `supabase` est le client de service (sans session) : sans
    * lui, le passe-droit de plateforme est refuse (echec ferme).
    */
-  authClient?: Pick<SupabaseClient, 'auth'>;
+  authClient?: Pick<SupabaseClient, 'auth' | 'rpc'>;
 }
 
 export async function resolveAdminPermission(
@@ -178,8 +173,8 @@ export async function resolveAdminPermission(
         needsMfa: false,
       };
     }
-    const level = await currentAssuranceLevel(authClient);
-    return level === 'aal2'
+    const verdict = await verifierSessionPlateforme(authClient, { id: userId });
+    return verdict.ok
       ? {
           allowed: true,
           postes: OWNER_POSTES,
@@ -192,11 +187,11 @@ export async function resolveAdminPermission(
           postes: null,
           levels: NO_LEVELS,
           adminUserId: null,
-          needsMfa: level === 'aal1',
+          needsMfa: verdict.raison === 'mfa_requise' || verdict.raison === 'reverification_requise',
         };
   }
 
-  if (member.isPlatformRow && (await platformSessionIsStrong(authClient))) {
+  if (member.isPlatformRow && (await verifierSessionPlateforme(authClient, { id: userId })).ok) {
     return {
       allowed: true,
       postes: OWNER_POSTES,
