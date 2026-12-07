@@ -739,7 +739,7 @@
           "title": "Menu & commandes",
           "desc": "Le client commande, la commande arrive. Sur place, à emporter, en livraison ou en chambre.",
           "offer": "Menu QR dès Starter - livraison et service en chambre avec Business",
-          "mediaAlt": "Liste des commandes par canal",
+          "mediaAlt": "Liste des commandes du service avec leur statut et leur table",
           "items": {
             "qr": {
               "title": "Menu en ligne par QR code",
@@ -1104,16 +1104,16 @@
         "title": "Voilà ce que vous aurez en main.",
         "note": "Captures de l'application sur un restaurant de démonstration.",
         "caisse": {
-          "alt": "Écran de caisse Attabl : la carte à gauche, le ticket en cours et les moyens de paiement à droite",
+          "alt": "Écran de caisse Attabl : la carte à gauche, le panier en cours et le bouton Encaisser à droite",
           "caption": "La caisse : un plat touché, un ticket, un paiement."
         },
         "cuisine": {
-          "alt": "Écran cuisine Attabl : les commandes en cours rangées en colonnes selon leur état",
+          "alt": "Écran cuisine Attabl : une carte par commande, avec les plats, le temps écoulé et l'état",
           "caption": "La cuisine voit chaque commande arriver, en temps réel."
         },
         "rapport": {
-          "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes et répartition par moyen de paiement",
-          "caption": "Le rapport : ce que vous avez vendu, et comment on a payé."
+          "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes, panier moyen, évolution des revenus et top 5 des produits",
+          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos plats les plus vendus."
         }
       }
     },
@@ -1272,7 +1272,7 @@
           "i1": "Vue consolidée tous sites",
           "i2": "Comparaison site à site",
           "i3": "Filtre par période et par canal",
-          "mediaAlt": "Tableau de bord : revenus par canal de vente"
+          "mediaAlt": "Rapport par espace : chiffre d'affaires, part du CA, commandes et ticket moyen de la salle, de la terrasse et du salon VIP"
         },
         "r4": {
           "title": "Déstockage automatique par recette",
