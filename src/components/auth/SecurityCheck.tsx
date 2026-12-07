@@ -79,7 +79,7 @@ export function SecurityCheck({
 
   return (
     <>
-      {(!silent || firstDone || failed) && (
+      {(!silent || firstDone || (failed && invisible)) && (
         <p
           aria-live="polite"
           className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}

@@ -92,4 +92,14 @@ describe('SecurityCheck', () => {
     act(() => turnstile.props?.onError());
     expect(screen.getByText(fr.auth.form.securityCheckFailed)).toBeInTheDocument();
   });
+
+  it('sans cle invisible, second controle silencieux en echec: aucune ligne (pas de doublon rouge)', () => {
+    render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="" onToken={vi.fn()} silent />
+      </NextIntlClientProvider>,
+    );
+    act(() => turnstile.props?.onError());
+    expect(screen.queryByText(fr.auth.form.securityCheckFailed)).not.toBeInTheDocument();
+  });
 });
