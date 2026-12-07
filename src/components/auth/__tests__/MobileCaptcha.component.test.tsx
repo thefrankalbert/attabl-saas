@@ -7,10 +7,14 @@ import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr-FR.json';
 import { hasNativeCaptchaChannel, sendCaptchaTokenToApp } from '../mobile-captcha-bridge';
 
-const turnstile = vi.hoisted(() => ({ onSuccess: null as null | ((t: string) => void) }));
+const turnstile = vi.hoisted(() => ({
+  onSuccess: null as null | ((t: string) => void),
+  siteKey: '',
+}));
 vi.mock('@marsidev/react-turnstile', () => ({
-  Turnstile: (props: { onSuccess: (t: string) => void }) => {
+  Turnstile: (props: { onSuccess: (t: string) => void; siteKey: string }) => {
     turnstile.onSuccess = props.onSuccess;
+    turnstile.siteKey = props.siteKey;
     return null;
   },
 }));
@@ -24,6 +28,7 @@ function installChannel(postMessage: (t: string) => void): void {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
   delete (window as Win).webkit;
 });
@@ -69,5 +74,20 @@ describe('MobileCaptcha', () => {
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith('jeton-turnstile');
     expect(screen.getByText(fr.auth.mobileCaptcha.done)).toBeInTheDocument();
+  });
+
+  it('cle Invisible quand elle existe, sinon la cle du site', async () => {
+    installChannel(vi.fn());
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'cle-site');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY_INVISIBLE', 'cle-invisible');
+    renderPage();
+    await screen.findByText(fr.auth.mobileCaptcha.body);
+    expect(turnstile.siteKey).toBe('cle-invisible');
+    cleanup();
+
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY_INVISIBLE', '');
+    renderPage();
+    await screen.findByText(fr.auth.mobileCaptcha.body);
+    expect(turnstile.siteKey).toBe('cle-site');
   });
 });
