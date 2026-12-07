@@ -60,14 +60,6 @@ export interface OptionsSessionPlateforme {
   nowSeconds?: number;
 }
 
-/**
- * Type local strict de l'appel SQL : la fonction vient de la PR A et n'est pas
- * encore dans `database.generated.ts`. A supprimer au regeneration des types.
- */
-interface ClientFacteursConformes {
-  rpc(fn: 'facteurs_plateforme_conformes'): PromiseLike<{ data: boolean | null; error: unknown }>;
-}
-
 export async function verifierSessionPlateforme(
   supabase: Pick<SupabaseClient, 'auth' | 'rpc'>,
   user: Pick<User, 'id'>,
@@ -90,9 +82,7 @@ export async function verifierSessionPlateforme(
   if (aal !== 'aal2') return { ok: false, raison: 'niveau_illisible' };
 
   try {
-    const { data, error } = await (supabase as unknown as ClientFacteursConformes).rpc(
-      'facteurs_plateforme_conformes',
-    );
+    const { data, error } = await supabase.rpc('facteurs_plateforme_conformes');
     if (error || data !== true) {
       if (error)
         logger.error('facteurs_plateforme_conformes: appel impossible', error, {
