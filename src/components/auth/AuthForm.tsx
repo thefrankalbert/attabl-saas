@@ -22,6 +22,7 @@ import { ConfirmationSentScreen } from './ConfirmationSentScreen';
 import { useAuthForm } from './useAuthForm';
 import { PasswordStrengthLine } from './PasswordRules';
 import { SecurityCheck } from './SecurityCheck';
+import { cleControleSupabase } from '@/lib/turnstile-client';
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
@@ -60,6 +61,10 @@ function AuthForm({ mode }: AuthFormProps) {
     honeypotRef,
     cfToken,
     setCfToken,
+    captchaToken,
+    setCaptchaToken,
+    widgetRef,
+    widgetAuthRef,
     turnstileSiteKey,
     handleOAuthLogin,
     handleSubmit,
@@ -348,7 +353,7 @@ function AuthForm({ mode }: AuthFormProps) {
           <Button
             type="submit"
             className="auth-btn-primary"
-            disabled={loading || (!!turnstileSiteKey && !cfToken)}
+            disabled={loading || (!!turnstileSiteKey && (!cfToken || (isLogin && !captchaToken)))}
           >
             {loading ? (
               <>
@@ -372,7 +377,25 @@ function AuthForm({ mode }: AuthFormProps) {
               plupart des visiteurs et ne s'ouvre que si Cloudflare doute. Place au-dessus,
               son apparition tardive poussait le bouton (CLS 0,12 mesure par Lighthouse). */}
           {turnstileSiteKey && (
-            <SecurityCheck siteKey={turnstileSiteKey} token={cfToken} onToken={setCfToken} />
+            <>
+              <SecurityCheck
+                siteKey={turnstileSiteKey}
+                token={cfToken}
+                onToken={setCfToken}
+                widgetRef={widgetRef}
+              />
+              {isLogin && (
+                <SecurityCheck
+                  siteKey={cleControleSupabase(turnstileSiteKey).siteKey}
+                  invisible={cleControleSupabase(turnstileSiteKey).invisible}
+                  token={captchaToken}
+                  onToken={setCaptchaToken}
+                  widgetRef={widgetAuthRef}
+                  silent
+                  firstDone={!!cfToken}
+                />
+              )}
+            </>
           )}
 
           {/* Remplace l'ancienne ligne "14 jours gratuits": deja dit par le titre, et la

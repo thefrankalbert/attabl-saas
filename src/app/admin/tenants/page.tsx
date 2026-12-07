@@ -6,7 +6,7 @@ import TenantsPageClient from './tenants-page-client';
 import { APP_VERSION } from '@/lib/app-version';
 import { mapMembershipRows, pickHomeTenantSlug } from '@/lib/auth/post-login-destination';
 import { toPostes } from '@/lib/permissions';
-import { enforceMfa } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +66,9 @@ export default async function TenantsPage() {
   // Double authentification (K6.13): obligatoire pour le super administrateur;
   // pour un proprietaire qui l'a activee, une session aal1 ne suffit pas.
   await enforceMfa(supabase, user, { next: '/admin/tenants', requireEnrollment: isSuperAdmin });
+  // Le super administrateur n'entre qu'avec une session de plateforme conforme:
+  // facteurs approuves, dernier code de moins de 12 h.
+  if (isSuperAdmin) await enforcePlateforme(supabase, user, { next: '/admin/tenants' });
 
   // Server-side data fetching - never let the client query tenants directly
   const userName = adminUsers?.[0]?.full_name || user.email?.split('@')[0] || '';

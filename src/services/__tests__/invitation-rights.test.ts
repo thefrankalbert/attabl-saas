@@ -86,6 +86,22 @@ describe('inviterStillAllows - controle de l invitant a l acceptation (M7)', () 
     expect(await inviterStillAllows(client(null), invitation(['waiter']))).toBe('denied');
   });
 
+  it('invitant efface (invited_by NULL apres suppression de son compte) : refus, sans lecture', async () => {
+    const orpheline = { ...invitation(['waiter']), invited_by: null };
+    // Temoin : meme un gerant intact en base ne rend pas 'allowed' ; et une panne
+    // de lecture ne transforme pas le refus en 'unknown' (aucune lecture faite).
+    expect(await inviterStillAllows(client({ postes: ['manager'] }), orpheline)).toBe('denied');
+    expect(
+      await inviterStillAllows(
+        client({ postes: ['manager'] }, [], { inviterError: true }),
+        orpheline,
+      ),
+    ).toBe('denied');
+    expect(await inviterStillAllows(client({ postes: ['manager'] }), invitation(['waiter']))).toBe(
+      'allowed',
+    );
+  });
+
   it('gerant prive de team.manage : refus', async () => {
     expect(
       await inviterStillAllows(

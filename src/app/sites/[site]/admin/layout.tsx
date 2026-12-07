@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
-import { enforceMfa } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -141,6 +141,11 @@ export default async function AdminLayout({
     next: `/sites/${tenantSlug}/admin`,
     requireEnrollment: viaSuperAdmin,
   });
+  // Le proprietaire virtuel n'entre qu'avec une session de plateforme conforme:
+  // facteurs approuves et dernier code de moins de 12 h (sinon /auth/mfa).
+  if (viaSuperAdmin) {
+    await enforcePlateforme(supabase, user, { next: `/sites/${tenantSlug}/admin` });
+  }
 
   // Fetch all tenants managed by this user (for tenant switcher). Exclude
   // banned / soft-deleted memberships so a locked-out link never shows.

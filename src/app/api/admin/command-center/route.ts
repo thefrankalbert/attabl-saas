@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ data });
   } catch (err) {
     if (err instanceof AuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
     }
     if (err instanceof ServiceError) {
       logger.error('command-center route: lecture impossible', err);

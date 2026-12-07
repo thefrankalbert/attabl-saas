@@ -19,6 +19,7 @@ import RoleGuard from '@/components/admin/RoleGuard';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { SettingRow } from '@/components/admin/shared/SettingRow';
+import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 
 // --- Types ----------------------------------------------
 
@@ -33,6 +34,7 @@ const RESET_TYPES: ResetType[] = ['statistics', 'orders', 'all'];
 
 export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }) {
   const t = useTranslations('settings');
+  const { reverifiable, dialog: reverificationDialog } = useReverification();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<ResetType | null>(null);
@@ -54,26 +56,31 @@ export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }
     setResult(null);
 
     try {
-      const response = await fetch('/api/admin/reset', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-tenant-slug': tenantSlug,
-        },
-        body: JSON.stringify({
-          resetType: selectedType,
-          confirmationText: confirmText.trim(),
-        }),
+      // Super administrateur (proprietaire virtuel): 403 `reverification_requise`
+      // si le dernier code a plus de 15 min; la boite de saisie s'ouvre et la
+      // demande est rejouee une fois le code accepte.
+      const { ok, data } = await reverifiable(async () => {
+        const response = await fetch('/api/admin/reset', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-tenant-slug': tenantSlug,
+          },
+          body: JSON.stringify({
+            resetType: selectedType,
+            confirmationText: confirmText.trim(),
+          }),
+        });
+        const body = (await response.json()) as { error?: string; message?: string; code?: string };
+        return { ok: response.ok, data: body, code: body.code };
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
+      if (!ok) {
         setResult({ success: false, message: data.error || t('resetError') });
         return;
       }
 
-      setResult({ success: true, message: data.message });
+      setResult({ success: true, message: data.message ?? '' });
       setConfirmText('');
     } catch (err) {
       logger.error('Reset request failed', err);
@@ -208,6 +215,7 @@ export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {reverificationDialog}
     </RoleGuard>
   );
 }
