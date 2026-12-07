@@ -115,8 +115,9 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
         {crumbs.map((crumb) => (
           <Fragment key={crumb.href}>
             <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbLink asChild className="hover:text-[var(--foreground)]">
+            {/* min-w-0 + truncate: a 320 px le libelle etait coupe net par la liste. */}
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbLink asChild className="truncate hover:text-[var(--foreground)]">
                 <Link href={crumb.href}>{crumb.label}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>

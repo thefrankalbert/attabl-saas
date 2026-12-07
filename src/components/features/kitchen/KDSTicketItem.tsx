@@ -40,7 +40,7 @@ export default function KDSTicketItem({
         </span>
         <span
           className={cn(
-            'text-sm text-app-text leading-tight',
+            'min-w-0 break-words text-sm text-app-text leading-tight',
             isItemReady && 'line-through text-app-text-muted',
           )}
         >
@@ -51,11 +51,11 @@ export default function KDSTicketItem({
         item.modifiers!.map((mod, modIdx) => (
           <div key={modIdx} className="ml-5 flex items-start gap-1.5">
             <span className="text-xs text-app-text-muted tabular-nums shrink-0">1</span>
-            <span className="text-xs text-app-text-muted">{mod.name}</span>
+            <span className="min-w-0 break-words text-xs text-app-text-muted">{mod.name}</span>
           </div>
         ))}
       {hasNotes && (
-        <p className="text-xs italic text-[var(--warning)] ml-5 mt-0.5">
+        <p className="break-words text-xs italic text-[var(--warning)] ml-5 mt-0.5">
           {item.customer_notes || item.notes}
         </p>
       )}
@@ -76,7 +76,8 @@ export default function KDSTicketItem({
         onUpdateItemStatus?.(orderId, item.id, isItemReady ? 'pending' : 'ready', items);
       }}
       className={cn(
-        'flex h-auto w-full min-h-[44px] flex-col items-start gap-0 rounded-md px-1.5 py-1 text-left',
+        // whitespace-normal: le Button est nowrap par defaut, un nom long etait coupe net.
+        'flex h-auto w-full min-h-[44px] flex-col items-start gap-0 whitespace-normal rounded-md px-1.5 py-1 text-left',
         isItemReady ? 'opacity-70' : 'hover:bg-app-elevated',
         item.held && 'opacity-40',
       )}

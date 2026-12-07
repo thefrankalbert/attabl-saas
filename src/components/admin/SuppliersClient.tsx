@@ -172,7 +172,7 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                   clearLabel={t('clearFilters')}
                 />
 
-                <div className="ml-auto flex items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center gap-2">
                   <Button asChild variant="outline" size="sm" className="shrink-0">
                     <a href="/api/supplier-import" download>
                       <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />

@@ -76,23 +76,26 @@ export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
           />
         </Button>
       )}
-      <div className="flex-1 min-w-0">
-        <p className="truncate font-medium text-app-text text-sm">{cat.name}</p>
-      </div>
-      {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
-        <Badge variant="outline" className="shrink-0 gap-1">
-          <HugeiconsIcon
-            size={14}
-            icon={cat.preparation_zone === 'bar' ? DrinkIcon : ShuffleIcon}
-            strokeWidth={1.5}
-          />
-          {cat.preparation_zone === 'bar' ? t('zoneBar') : t('zoneBoth')}
+      {/* Sous 640 px, les pastilles passent sous le nom: sinon le nom tombait a 30 px. */}
+      <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <p className="basis-full truncate font-medium text-app-text text-sm sm:basis-0 sm:flex-1 sm:min-w-0">
+          {cat.name}
+        </p>
+        {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
+          <Badge variant="outline" className="shrink-0 gap-1">
+            <HugeiconsIcon
+              size={14}
+              icon={cat.preparation_zone === 'bar' ? DrinkIcon : ShuffleIcon}
+              strokeWidth={1.5}
+            />
+            {cat.preparation_zone === 'bar' ? t('zoneBar') : t('zoneBoth')}
+          </Badge>
+        )}
+        <Badge variant="muted" className="shrink-0 gap-1 tabular-nums">
+          <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
+          {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
         </Badge>
-      )}
-      <Badge variant="muted" className="shrink-0 gap-1 tabular-nums">
-        <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
-        {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
-      </Badge>
+      </div>
       {canEdit && (
         <div className="flex items-center gap-1 shrink-0">
           <Button
