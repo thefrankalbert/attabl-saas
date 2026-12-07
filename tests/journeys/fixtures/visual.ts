@@ -70,11 +70,19 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
         const fs = getComputedStyle(f);
         // Sort de la boite du controle sur un des quatre cotes (un texte qui
         // deborde en hauteur avec overflow visible chevauche ce qui suit).
+        // En hauteur, tolerance de 20 % de la taille de police: un titre en
+        // interligne serre (leading-none) depasse sa ligne de la hauteur des
+        // jambages sans etre coupe ni chevaucher (faux positif mesure le
+        // 2026-12-06 sur tous les titres de la vitrine).
+        const taille = parseFloat(fs.fontSize);
+        const interligne = parseFloat(fs.lineHeight);
+        const serre = Number.isFinite(interligne) && interligne < taille * 1.15;
+        const tolH = serre ? Math.max(2, taille * 0.2) : 2;
         const sort =
           t.left < r.left - 2 ||
           t.right > r.right + 2 ||
-          t.top < r.top - 2 ||
-          t.bottom > r.bottom + 2;
+          t.top < r.top - tolH ||
+          t.bottom > r.bottom + tolH;
         const coupeLargeur =
           f instanceof HTMLElement &&
           f.scrollWidth > f.clientWidth + 1 &&
