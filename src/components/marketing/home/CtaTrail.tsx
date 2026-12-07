@@ -5,13 +5,15 @@ import type { MouseEvent, ReactNode } from 'react';
 import ImageTrail, { ImageTrailItem } from '@/components/shared/ImageTrail';
 import { MOSAIC_TILES, MOTION_QUERY } from './motion/motion-math';
 
-const TEXT_MARGIN = 60;
+// Marge autour du texte : 60 px, plus la demi-taille d'une photo (160 x 200), centree sur le pointeur.
+const MARGIN_X = 60 + 80;
+const MARGIN_Y = 60 + 100;
 const FINE_POINTER = `${MOTION_QUERY} and (hover: hover) and (pointer: fine)`;
 
 /**
  * Le mouvement n'atteint pas la trainee (donc aucune photo n'apparait) si le pointeur
- * n'est pas fin ou s'il passe a moins de TEXT_MARGIN px du bloc [data-zone-texte] :
- * jamais de photo sous le titre ni sous les boutons.
+ * n'est pas fin ou si une photo centree sur lui toucherait la marge de 60 px autour du
+ * bloc [data-zone-texte] : jamais de photo sous le titre ni sous les boutons.
  */
 function keepAwayFromText(event: MouseEvent<HTMLElement>) {
   const text = event.currentTarget.querySelector('[data-zone-texte]');
@@ -22,10 +24,10 @@ function keepAwayFromText(event: MouseEvent<HTMLElement>) {
   const box = text.getBoundingClientRect();
   const { clientX: x, clientY: y } = event;
   if (
-    x > box.left - TEXT_MARGIN &&
-    x < box.right + TEXT_MARGIN &&
-    y > box.top - TEXT_MARGIN &&
-    y < box.bottom + TEXT_MARGIN
+    x > box.left - MARGIN_X &&
+    x < box.right + MARGIN_X &&
+    y > box.top - MARGIN_Y &&
+    y < box.bottom + MARGIN_Y
   ) {
     event.stopPropagation();
   }
@@ -54,6 +56,7 @@ export function CtaTrail({ children }: { children: ReactNode }) {
       <ImageTrail
         className="isolate z-0"
         repeatChildren={1}
+        intensity={1}
         threshold={140}
         keyframes={{ opacity: [0, 1, 1, 0], scale: [0.85, 1, 1, 0.95] }}
         keyframesOptions={{

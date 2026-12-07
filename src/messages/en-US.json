@@ -360,7 +360,7 @@
         "yearlyDiscount": "about -15%",
         "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA/day excl. tax",
+      "priceSuffix": "FCFA / day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -392,7 +392,7 @@
             "f5": "Recipes (cost of ingredients)",
             "f6": "Supplier tracking",
             "f7": "Tips and multi-currency display",
-            "f8": "Sales reports and best-sellers",
+            "f8": "Sales reports and top sellers",
             "f9": "Team management (roles, permissions)",
             "f10": "2 establishments, 2 admins, 15 staff",
             "f11": "QR customization (colors, logo, templates)"
@@ -451,7 +451,7 @@
             "title": "Checkout",
             "features": {
               "pos": "Register (cash, card, mobile money recorded)",
-              "multiCurrency": "Multi-currency display (XAF, EUR, USD)",
+              "multiCurrency": "Multi-currency display (FCFA, EUR, USD)",
               "tips": "Built-in tips"
             }
           },
@@ -1275,8 +1275,8 @@
         },
         "r3": {
           "title": "Multi-venue reports",
-          "body": "Compare your rooms and your venues in a single view: revenue, share of the total, orders and average ticket.",
-          "i1": "Consolidated view of all venues",
+          "body": "Compare the areas of your venue in one view: revenue, share of the total, orders and average ticket.",
+          "i1": "Overview of all your areas",
           "i2": "Comparison by area: dining room, terrace, lounge",
           "i3": "Period filter, from today to 90 days",
           "mediaAlt": "Report by area: revenue, share of revenue, orders and average ticket for the main dining room, the VIP lounge and the terrace"
@@ -1353,12 +1353,12 @@
           "tag": "Hotel",
           "mediaLabel": "Inventory",
           "title": "Room service, without the phone call.",
-          "lead": "Guests order from their room. Restaurant, bar and room service in one console, with the stock of every outlet in view.",
+          "lead": "Guests order from their room. Restaurant, bar and room service in one console, with your stock in view.",
           "points": {
             "p1": "Ordering from the room by QR code",
             "p2": "Multiple points of sale (restaurant, bar)",
             "p3": "Up to 10 establishments in one account",
-            "p4": "Delivery with tracking"
+            "p4": "Delivery orders"
           },
           "offerWhy": "Room service, delivery and multi-venue come with the Business plan."
         },
@@ -2726,8 +2726,8 @@
       "featureUnlimitedMenu": "Unlimited digital menu",
       "featureEmailSupport": "Email and WhatsApp support",
       "featureHdPhotos": "HD photos",
-      "featureTables": "Table management and server assignment",
-      "featureSalesReports": "Sales reports and best-sellers",
+      "featureTables": "Table management and waiter assignment",
+      "featureSalesReports": "Sales reports and top sellers",
       "statusActive": "Active",
       "statusTrial": "Free trial",
       "statusPastDue": "Past due",
@@ -6238,7 +6238,7 @@
     "labelCompany": "Your venue",
     "placeholderCompany": "Le Jardin, Ouagadougou",
     "labelEmail": "Work email",
-    "placeholderEmail": "jean@hotel-plaza.com",
+    "placeholderEmail": "john@hotel-plaza.com",
     "labelMessage": "Your message",
     "placeholderMessage": "Tell us about your establishment and your needs...",
     "submitting": "Sending...",

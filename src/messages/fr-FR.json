@@ -360,7 +360,7 @@
         "yearlyDiscount": "environ -15%",
         "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
-      "priceSuffix": "FCFA HT/jour",
+      "priceSuffix": "FCFA HT / jour",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -392,7 +392,7 @@
             "f5": "Fiches techniques (coût matière)",
             "f6": "Suivi fournisseurs",
             "f7": "Pourboires et affichage multi-devises",
-            "f8": "Rapports de vente et best-sellers",
+            "f8": "Rapports de vente et meilleures ventes",
             "f9": "Gestion équipe (rôles, permissions)",
             "f10": "2 établissements, 2 admins, 15 employés",
             "f11": "Personnalisation du QR (couleurs, logo, modèles)"
@@ -1275,8 +1275,8 @@
         },
         "r3": {
           "title": "Rapports multi-établissements",
-          "body": "Comparez vos salles et vos établissements dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen.",
-          "i1": "Vue consolidée de tous les établissements",
+          "body": "Comparez les espaces de votre établissement dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen.",
+          "i1": "Vue d'ensemble de tous vos espaces",
           "i2": "Comparaison par espace : salle, terrasse, salon",
           "i3": "Filtre par période, d'aujourd'hui à 90 jours",
           "mediaAlt": "Rapport par espace : chiffre d'affaires, part du CA, commandes et ticket moyen de la salle principale, du salon VIP et de la terrasse"
@@ -1353,12 +1353,12 @@
           "tag": "Hôtel",
           "mediaLabel": "Inventaire",
           "title": "Le service en chambre, sans coup de fil.",
-          "lead": "Le client commande depuis sa chambre. Restaurant, bar et service en chambre dans une seule console, avec le stock de chaque point de vente sous les yeux.",
+          "lead": "Le client commande depuis sa chambre. Restaurant, bar et service en chambre dans une seule console, avec votre stock sous les yeux.",
           "points": {
             "p1": "Commande depuis la chambre par QR code",
             "p2": "Plusieurs points de vente (resto, bar)",
             "p3": "Jusqu'à 10 établissements dans un seul compte",
-            "p4": "Livraison avec suivi"
+            "p4": "Commandes en livraison"
           },
           "offerWhy": "Service en chambre, livraison et multi-établissements arrivent avec l'offre Business."
         },
@@ -2727,7 +2727,7 @@
       "featureEmailSupport": "Support par e-mail et WhatsApp",
       "featureHdPhotos": "Photos HD",
       "featureTables": "Gestion des tables et serveurs assignés",
-      "featureSalesReports": "Rapports de vente et best-sellers",
+      "featureSalesReports": "Rapports de vente et meilleures ventes",
       "statusActive": "Actif",
       "statusTrial": "Essai gratuit",
       "statusPastDue": "Paiement en retard",
