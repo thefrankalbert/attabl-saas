@@ -3,7 +3,7 @@ import { AuthShell } from '@/components/auth/AuthShell';
 import { MfaStep } from '@/components/auth/MfaStep';
 import { createClient } from '@/lib/supabase/server';
 import { currentAssuranceLevel, decideMfaPage, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
-import { isSuperAdmin } from '@/lib/auth/require-super-admin';
+import { superAdminStatus } from '@/lib/auth/require-super-admin';
 import { resolveMfaNext } from '@/lib/auth/post-login-redirect';
 
 export const dynamic = 'force-dynamic';
@@ -29,11 +29,13 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
   } = await supabase.auth.getUser();
 
   const hasFactor = hasVerifiedFactor(user);
+  // Echec ferme: si la lecture du statut echoue, on exige l'enrolement comme pour un compte plateforme.
+  const mustEnroll = !!user && !hasFactor && (await superAdminStatus(supabase, user.id)) !== 'non';
   const decision = decideMfaPage({
     signedIn: !!user,
     hasFactor,
     level: user && hasFactor ? await currentAssuranceLevel(supabase) : null,
-    mustEnroll: !!user && !hasFactor && (await isSuperAdmin(supabase, user.id)),
+    mustEnroll,
   });
 
   if (decision === 'login') redirect('/login');

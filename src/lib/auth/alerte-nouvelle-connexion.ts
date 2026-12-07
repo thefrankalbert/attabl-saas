@@ -34,6 +34,11 @@ export interface ConnexionReussie {
   compteCreeLe: string | undefined;
   cookieAppareil: string | undefined;
   methode: NewLoginEmailData['methode'];
+  /**
+   * `cleCompte(email)` de l'adresse saisie (connexion par mot de passe): pose
+   * la marque d'adresse du cookie, que la limite par compte relit. Absent pour OAuth.
+   */
+  cleAdresse?: string;
 }
 
 function libelleDate(maintenant: Date): string {
@@ -52,13 +57,17 @@ function libelleDate(maintenant: Date): string {
 export async function traiterConnexionReussie(c: ConnexionReussie): Promise<string | null> {
   const maintenant = new Date();
   let cookie: string;
+  let appareilConnu: boolean;
   try {
-    if (estAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime())) return null;
-    cookie = marquerAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime());
+    appareilConnu = estAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime());
+    cookie = marquerAppareilConnu(c.cookieAppareil, c.userId, maintenant.getTime(), c.cleAdresse);
   } catch (err) {
     logger.warn('New-login alert: device cookie unavailable', { error: String(err) });
     return null;
   }
+  // Appareil deja connu (marque d'adresse manquante ou non): on repose le cookie,
+  // ce qui repousse l'echeance de 400 jours, sans alerte.
+  if (appareilConnu) return cookie;
 
   const creeLe = c.compteCreeLe ? Date.parse(c.compteCreeLe) : NaN;
   const compteRecent = Number.isFinite(creeLe) && maintenant.getTime() - creeLe < COMPTE_RECENT_MS;

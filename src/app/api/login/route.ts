@@ -22,6 +22,7 @@ import {
 } from '@/lib/auth/appareil-connu';
 import { traiterConnexionReussie } from '@/lib/auth/alerte-nouvelle-connexion';
 import { hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
+import { decisionCompte } from '@/lib/auth/limites-connexion';
 
 export async function POST(request: Request) {
   try {
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: t('invalidLoginFields') }, { status: 400 });
     }
 
-    const { email, password } = parseResult.data;
+    const { email, password, captchaToken } = parseResult.data;
 
     // 1.7 LA GARDE QUI BORNE REELLEMENT LES ESSAIS, sur le couple
     // (compte, adresse), consommee ATOMIQUEMENT avant d'authentifier.
@@ -109,11 +110,35 @@ export async function POST(request: Request) {
     const etatPaire = await loginPaireLimiter.check(`${compte}:${adresse}`);
     if (!etatPaire.success) return refus(etatPaire);
 
-    // 2. Authenticate with Supabase
+    // 1.8 LIMITE PAR COMPTE (test d'intrusion super administrateur, H1),
+    // decidee AVANT tout appel a Supabase: budget epuise et appareil sans la
+    // marque de cette adresse = 429 immediat, aucun mot de passe teste, aucun
+    // cookie, aucun effet de bord. Decider apres l'authentification ferait de
+    // la reponse un oracle de mot de passe.
+    const cookieAppareilRecu = cookieAppareilDeLaRequete(request);
+    const decision = await decisionCompte(email, cookieAppareilRecu);
+    if (!decision.autorise) {
+      if (decision.motif === 'appareil') return refus(decision);
+      return NextResponse.json(
+        { error: t('loginRestricted') },
+        {
+          status: 429,
+          headers: {
+            'Retry-After': String(Math.max(60, minutesAvantLiberation(decision.reset) * 60)),
+          },
+        },
+      );
+    }
+
+    // 2. Authenticate with Supabase. Le second jeton Turnstile (`captchaToken`,
+    // distinct de `cfToken` que l'application vient de valider: un jeton ne sert
+    // qu'une fois) est transmis tel quel au serveur Auth, qui l'ignore tant que
+    // son captcha est coupe et l'exige une fois active.
     const supabase = await createClient();
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
     });
 
     if (authError) {
@@ -196,8 +221,9 @@ export async function POST(request: Request) {
       userId: authData.user.id,
       email: authData.user.email,
       compteCreeLe: authData.user.created_at,
-      cookieAppareil: cookieAppareilDeLaRequete(request),
+      cookieAppareil: cookieAppareilRecu,
       methode: 'mot_de_passe',
+      cleAdresse: compte,
     });
     if (cookieAppareil) {
       response.cookies.set(APPAREIL_CONNU_COOKIE, cookieAppareil, optionsCookieAppareil());

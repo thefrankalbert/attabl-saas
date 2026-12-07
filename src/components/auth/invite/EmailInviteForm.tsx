@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   CheckmarkCircle02Icon,
@@ -16,6 +17,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useTranslations } from 'next-intl';
 import { passwordIssueMessage } from '@/lib/validations/password-rules';
 import { PasswordRulesList, usePasswordIssueText } from '@/components/auth/PasswordRules';
+import { SecurityCheck } from '@/components/auth/SecurityCheck';
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 /**
  * Invitation par E-MAIL : creation du compte (nom + mot de passe) ou adhesion
@@ -46,6 +50,10 @@ export function EmailInviteForm({ token }: { token: string }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Jeton Turnstile transmis au serveur Auth par la connexion automatique qui
+  // suit la creation du compte. Il ne sert qu'une fois: remis a zero a chaque reponse.
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
 
   // Success state
   if (success) {
@@ -131,13 +139,25 @@ export function EmailInviteForm({ token }: { token: string }) {
       const res = await fetch('/api/invitations/accept', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, full_name: fullName, password }),
+        body: JSON.stringify({ token, full_name: fullName, password, captchaToken }),
       });
 
-      const data: { success?: boolean; tenantSlug?: string; error?: string } = await res.json();
+      const data: {
+        success?: boolean;
+        tenantSlug?: string;
+        error?: string;
+        captchaFailed?: boolean;
+      } = await res.json();
 
       if (!res.ok) {
         setError(data.error || t('acceptError'));
+        return;
+      }
+
+      // Compte cree, mais le serveur Auth a refuse le jeton de verification: pas de
+      // session. On le dit au lieu d'envoyer vers un espace qui renvoie a la connexion.
+      if (data.captchaFailed) {
+        setError(t('captchaRetry'));
         return;
       }
 
@@ -153,6 +173,8 @@ export function EmailInviteForm({ token }: { token: string }) {
       setError(t('serverError'));
     } finally {
       setLoading(false);
+      setCaptchaToken('');
+      widgetRef.current?.reset();
     }
   };
 
@@ -335,6 +357,14 @@ export function EmailInviteForm({ token }: { token: string }) {
               t('submit')
             )}
           </Button>
+          {TURNSTILE_SITE_KEY && (
+            <SecurityCheck
+              siteKey={TURNSTILE_SITE_KEY}
+              token={captchaToken}
+              onToken={setCaptchaToken}
+              widgetRef={widgetRef}
+            />
+          )}
         </form>
 
         {/* Divider */}

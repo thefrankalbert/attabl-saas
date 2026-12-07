@@ -21,6 +21,17 @@ export async function isSuperAdmin(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
 ): Promise<boolean> {
+  return (await superAdminStatus(supabase, userId)) === 'oui';
+}
+
+/**
+ * Variante a trois etats pour les gardes qui doivent REFUSER en cas de doute:
+ * 'erreur' quand la lecture echoue (isSuperAdmin rend alors false).
+ */
+export async function superAdminStatus(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<'oui' | 'non' | 'erreur'> {
   const { data, error } = await supabase
     .from('admin_users')
     .select('is_super_admin')
@@ -32,10 +43,10 @@ export async function isSuperAdmin(
 
   if (error) {
     logger.error('isSuperAdmin: lookup failed', error, { userId });
-    return false;
+    return 'erreur';
   }
 
-  return (data ?? []).some((row) => row.is_super_admin === true);
+  return (data ?? []).some((row) => row.is_super_admin === true) ? 'oui' : 'non';
 }
 
 /**

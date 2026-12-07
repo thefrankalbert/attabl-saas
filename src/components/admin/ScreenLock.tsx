@@ -1,12 +1,17 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SecurityCheck } from '@/components/auth/SecurityCheck';
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 interface ScreenLockProps {
   mode: 'overlay' | 'password';
@@ -46,11 +51,17 @@ export function ScreenLock({
   const t = useTranslations('screenLock');
   const locale = useLocale();
   const now = useClock(isLocked);
+  const pathname = usePathname();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [sessionExpired, setSessionExpired] = useState(false);
+  // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
+  // Il ne sert qu'une fois: remis a zero apres chaque reponse.
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
 
   const supabase = createClient();
 
@@ -87,22 +98,40 @@ export function ScreenLock({
     setError('');
 
     try {
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: userEmail,
-        password,
+      // Route serveur: budgets propres au deverrouillage (aucun budget de connexion
+      // consomme), et la session en cours (aal2) n'est jamais remplacee,
+      // contrairement a un appel direct a Supabase.
+      const response = await fetch('/api/screen-unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, captchaToken }),
       });
 
-      if (authError) {
-        setError(t('wrongPassword'));
-        setPassword('');
-      } else {
+      if (response.ok) {
         setPassword('');
         onUnlock();
+      } else {
+        const data = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+        };
+        if (data.code === 'session_expiree') {
+          setSessionExpired(true);
+        } else if (data.code === 'captcha_failed') {
+          setError(t('captchaRetry'));
+        } else if (response.status === 401) {
+          setError(t('wrongPassword'));
+        } else {
+          setError(data.error || t('connectionError'));
+        }
+        setPassword('');
       }
     } catch {
       setError(t('connectionError'));
     } finally {
       setLoading(false);
+      setCaptchaToken('');
+      widgetRef.current?.reset();
     }
   };
 
@@ -211,13 +240,33 @@ export function ScreenLock({
 
                   {error && <p className="text-left text-sm text-status-error">{error}</p>}
 
+                  {sessionExpired && (
+                    <div className="space-y-2 text-left">
+                      <p className="text-sm text-status-error">{t('sessionExpired')}</p>
+                      <Button asChild variant="outline" className="h-12 w-full rounded-xl">
+                        {/* Chemin interne uniquement: le parametre `redirect` est revalide a la connexion. */}
+                        <a href={`/login?redirect=${encodeURIComponent(pathname || '/')}`}>
+                          {t('signInAgain')}
+                        </a>
+                      </Button>
+                    </div>
+                  )}
+
                   <Button
                     type="submit"
-                    disabled={loading || !password}
+                    disabled={loading || !password || sessionExpired}
                     className="h-12 w-full rounded-xl font-semibold"
                   >
                     {loading ? t('verifying') : t('unlock')}
                   </Button>
+                  {TURNSTILE_SITE_KEY && (
+                    <SecurityCheck
+                      siteKey={TURNSTILE_SITE_KEY}
+                      token={captchaToken}
+                      onToken={setCaptchaToken}
+                      widgetRef={widgetRef}
+                    />
+                  )}
                 </form>
               )}
             </motion.div>

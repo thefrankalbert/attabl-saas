@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Turnstile } from '@marsidev/react-turnstile';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
+import type { Ref } from 'react';
 
 interface SecurityCheckProps {
   siteKey: string;
   token: string;
   onToken: (token: string) => void;
+  /** Pour remettre le controle a zero apres chaque reponse (un jeton ne sert qu'une fois). */
+  widgetRef?: Ref<TurnstileInstance | undefined>;
+  /** Second controle d'un meme formulaire: pas de second message d'etat. */
+  silent?: boolean;
+  /** Second controle: ne parle que si le premier ne dit deja rien (jeton du premier obtenu). */
+  firstDone?: boolean;
 }
 
 /** Au-dela, on dit au visiteur que la verification tarde (reseau lent, bloqueur). */
@@ -27,7 +34,14 @@ const PENDING_AFTER_MS = 1500;
  * Cloudflare ne se chargeait pas (audit d'equipe du 2026-11-27, onboarding C4).
  * Le message vit sous le bouton, dans une region `aria-live`.
  */
-export function SecurityCheck({ siteKey, token, onToken }: SecurityCheckProps) {
+export function SecurityCheck({
+  siteKey,
+  token,
+  onToken,
+  widgetRef,
+  silent,
+  firstDone,
+}: SecurityCheckProps) {
   const t = useTranslations('auth.form');
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -35,6 +49,9 @@ export function SecurityCheck({ siteKey, token, onToken }: SecurityCheckProps) {
 
   useEffect(() => {
     if (token) return;
+    // Apres une remise a zero, "en cours" ne doit pas reapparaitre d'un coup.
+    setPendingShown(false);
+    setSlow(false);
     const pendingTimer = setTimeout(() => setPendingShown(true), PENDING_AFTER_MS);
     const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     return () => {
@@ -55,13 +72,16 @@ export function SecurityCheck({ siteKey, token, onToken }: SecurityCheckProps) {
 
   return (
     <>
-      <p
-        aria-live="polite"
-        className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}
-      >
-        {message}
-      </p>
+      {(!silent || firstDone) && (
+        <p
+          aria-live="polite"
+          className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}
+        >
+          {message}
+        </p>
+      )}
       <Turnstile
+        ref={widgetRef}
         siteKey={siteKey}
         onSuccess={(value) => {
           setFailed(false);
