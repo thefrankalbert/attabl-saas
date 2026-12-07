@@ -17,7 +17,7 @@ function Stat({ icon, label, value }: { icon: IconSvgElement; label: string; val
     <Card className="flex min-w-0 items-center gap-3 p-4">
       <IconTile icon={icon} size="sm" />
       <div className="min-w-0">
-        <p className="truncate text-xs text-app-text-muted">{label}</p>
+        <p className="break-words text-xs text-app-text-muted">{label}</p>
         <p className="text-xl font-semibold leading-tight tabular-nums">{value}</p>
       </div>
     </Card>
