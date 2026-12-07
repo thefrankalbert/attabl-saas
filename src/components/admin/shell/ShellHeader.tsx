@@ -4,12 +4,16 @@ import { Moon02Icon, Search01Icon, SidebarLeftIcon, Sun03Icon } from '@hugeicons
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { useSidebar } from '@/components/ui/sidebar';
 import { TopbarSearch } from '../topbar/TopbarSearch';
 import { HeaderDateFilter } from './HeaderDateFilter';
 import { useNavLabels } from '@/hooks/useNavLabels';
 import { usePermissions } from '@/hooks/usePermissions';
+import { initialsOf } from '@/lib/initials';
+import { cn } from '@/lib/utils';
 
 interface ShellHeaderProps {
   onToggleSidebar: () => void;
@@ -20,6 +24,9 @@ interface ShellHeaderProps {
   title?: React.ReactNode;
   /** Type d'etablissement: le libelle du tableau de bord suit le metier. */
   establishmentType?: string;
+  /** Nom et logo du restaurant: visibles ici quand la barre laterale ne les montre pas (mobile, barre repliee). */
+  tenantName?: string;
+  tenantLogoUrl?: string;
   notifications?: React.ReactNode;
 }
 
@@ -29,8 +36,13 @@ export function ShellHeader({
   onToggleTheme,
   title,
   establishmentType,
+  tenantName,
+  tenantLogoUrl,
   notifications,
 }: ShellHeaderProps) {
+  // Etat lu du cookie cote serveur: meme rendu serveur et client. Le mobile se
+  // gere en CSS (md:hidden), sans attendre le JS, donc sans saut au chargement.
+  const collapsed = useSidebar().state === 'collapsed';
   const t = useTranslations('common');
   const tShortcuts = useTranslations('shortcuts');
   // Le selecteur de periode n'agit que sur le tableau de bord: affiche sur les
@@ -57,12 +69,57 @@ export function ShellHeader({
         <HugeiconsIcon icon={SidebarLeftIcon} size={16} strokeWidth={1.5} />
       </Button>
       <Separator orientation="vertical" className="mx-1 h-4 md:hidden" />
-      <div className="min-w-0 max-w-[45%] shrink truncate pr-2 text-sm font-medium text-[var(--foreground)] md:max-w-[40%]">
-        {onDashboard ? (
-          <h1 className="truncate text-base font-medium">{itemLabel('navDashboard')}</h1>
-        ) : (
-          title
+      <div
+        className={cn(
+          'flex min-w-0 max-w-[45%] shrink items-center gap-2 pr-2 md:max-w-[40%]',
+          collapsed && 'md:max-w-[55%]',
         )}
+      >
+        {tenantName ? (
+          <Avatar className={cn('size-6 shrink-0 rounded-md', !collapsed && 'md:hidden')}>
+            {tenantLogoUrl ? (
+              <AvatarImage src={tenantLogoUrl} alt="" className="object-cover" />
+            ) : null}
+            <AvatarFallback className="rounded-md bg-primary text-[10px] font-semibold text-primary-foreground">
+              {initialsOf(tenantName)}
+            </AvatarFallback>
+          </Avatar>
+        ) : null}
+        <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-2">
+          {tenantName ? (
+            <span
+              data-troncature-voulue=""
+              title={tenantName}
+              className={cn(
+                'truncate text-sm font-semibold leading-tight text-[var(--foreground)]',
+                !collapsed && 'md:hidden',
+              )}
+            >
+              {tenantName}
+            </span>
+          ) : null}
+          <div
+            className={cn(
+              'min-w-0 truncate font-medium text-[var(--foreground)] md:text-sm',
+              tenantName
+                ? 'text-xs leading-tight text-muted-foreground md:text-[var(--foreground)]'
+                : 'text-sm',
+            )}
+          >
+            {onDashboard ? (
+              <h1
+                className={cn(
+                  'truncate font-medium md:text-base',
+                  tenantName ? 'text-xs' : 'text-base',
+                )}
+              >
+                {itemLabel('navDashboard')}
+              </h1>
+            ) : (
+              title
+            )}
+          </div>
+        </div>
       </div>
 
       <TopbarSearch />

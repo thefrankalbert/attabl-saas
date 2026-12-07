@@ -7,6 +7,7 @@ import { render, screen } from '@testing-library/react';
 const nav = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
+vi.mock('@/components/ui/sidebar', () => ({ useSidebar: () => ({ state: 'expanded' }) }));
 vi.mock('../../topbar/TopbarSearch', () => ({ TopbarSearch: () => null }));
 vi.mock('../HeaderDateFilter', () => ({ HeaderDateFilter: () => null }));
 
