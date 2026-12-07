@@ -2150,6 +2150,12 @@
         "cancelled": "No access was created. Ask for a new link if needed.",
         "oneTime": "This link works once, for 24 hours."
       }
+    },
+    "mobileCaptcha": {
+      "title": "Security check",
+      "body": "One moment, we are checking that you are a real person.",
+      "done": "All set. Going back to the app.",
+      "noApp": "This page opens from the ATFoods app. Open the app to sign in."
     }
   },
   "admin": {
@@ -3915,7 +3921,7 @@
     "roleSales": "Sales",
     "roleProduction": "Production",
     "noUsers": "No users",
-    "emptyState": "No one here yet. Invite your first team member.",
+    "emptyState": "No team members yet",
     "confirmDelete": "Are you sure you want to delete this user?",
     "userAdded": "User added",
     "userUpdated": "User updated",
@@ -4000,7 +4006,6 @@
     "linkPendingLabel": "WhatsApp link",
     "linkNew": "New link",
     "contactOnWhatsApp": "Message {phone} on WhatsApp",
-    "emptyState": "No team members yet",
     "emptyStateDesc": "Invite your first teammate: they get an email to set up their access.",
     "colMember": "Member",
     "colPostes": "Positions",

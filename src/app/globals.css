@@ -24,6 +24,7 @@
 @source "./unauthorized";
 @source "./unsubscribe";
 @source "./offline";
+@source "./mobile";
 @source "./layout.tsx";
 @source "./error.tsx";
 @source "./global-error.tsx";
