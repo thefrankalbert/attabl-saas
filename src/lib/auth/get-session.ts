@@ -1,11 +1,12 @@
 import { headers } from 'next/headers';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { readTenantSlug } from '@/lib/auth/tenant-header';
+import { isMfaSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
 import {
-  currentAssuranceLevel,
-  isMfaSatisfied,
-  MFA_REQUIRED_MESSAGE,
-} from '@/lib/auth/mfa-assurance';
+  refusPlateforme,
+  verifierSessionPlateforme,
+  type RaisonRefusPlateforme,
+} from '@/lib/auth/session-plateforme';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
@@ -48,6 +49,12 @@ export interface AuthenticatedUserWithTenant extends AuthenticatedUser {
    * user id (`user.id` == `admin_users.user_id`).
    */
   adminUserId: string;
+  /**
+   * Vrai quand l'acces vient du statut de super administrateur (proprietaire
+   * virtuel d'un restaurant dont il n'est pas membre). Les gestes sensibles
+   * l'utilisent pour exiger une preuve plus recente (15 min).
+   */
+  estProprietaireVirtuel: boolean;
 }
 
 /**
@@ -103,6 +110,7 @@ async function resolveMembership(
     isOwner: isOwner(member),
     levels,
     adminUserId: row.id,
+    estProprietaireVirtuel: virtualOwnerOf !== undefined,
     supabase,
   };
 }
@@ -205,20 +213,18 @@ export async function getAuthenticatedUserWithTenant(
       ? (tenant?.id ?? (await (await import('@/lib/cache')).getTenant(tenantSlug))?.id)
       : undefined;
     if (superRow && superTenantId) {
-      // Mode dieu = session renforcee (facteur verifie ET aal2), comme
-      // `requireSuperAdmin` et comme la base (`is_super_admin()` exige aal2,
-      // migration 20261127210000). Sans ce controle, un super administrateur
-      // SANS facteur, avec son seul mot de passe, operait sur n'importe quel
-      // restaurant par les routes API et les Server Actions (audit d'equipe du
-      // 2026-11-27, contre-audit du lot 1): `assertMfaSatisfied` laisse passer
-      // un compte sans facteur, et `/api/admin/reset` appelle ensuite la base
-      // en service_role, que la RLS ne voit pas.
-      // Le jeton aal2 n'est delivre qu'apres un code TOTP verifie: il suffit a
-      // prouver le facteur (`user` ici ne porte plus `factors`).
-      const strong = (await currentAssuranceLevel(supabase)) === 'aal2';
-      if (!strong) {
-        throw new AuthError(MFA_REQUIRED_MESSAGE, 403);
-      }
+      // Mode dieu = session de plateforme conforme (voir
+      // `verifierSessionPlateforme`): aal2, facteurs approuves, dernier code
+      // de moins de 12 h. Comme `requireSuperAdmin` et comme la base
+      // (`is_super_admin()` exige aal2, migration 20261127210000). Sans ce
+      // controle, un super administrateur SANS facteur, avec son seul mot de
+      // passe, operait sur n'importe quel restaurant par les routes API et les
+      // Server Actions (audit d'equipe du 2026-11-27, contre-audit du lot 1):
+      // `assertMfaSatisfied` laisse passer un compte sans facteur, et
+      // `/api/admin/reset` appelle ensuite la base en service_role, que la RLS
+      // ne voit pas.
+      const verdict = await verifierSessionPlateforme(supabase, user);
+      if (!verdict.ok) throw await authErrorFromRaison(verdict.raison);
       // Proprietaire virtuel SUR LE TENANT DU HEADER, comme le layout: l'operateur
       // opere bien sur l'etablissement qu'il regarde.
       return resolveMembership(
@@ -339,10 +345,23 @@ async function assertMfaSatisfied(
  */
 export class AuthError extends Error {
   public readonly status: number;
+  /** Code stable lisible par les interfaces (ex: `reverification_requise`). */
+  public readonly code?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = 'AuthError';
     this.status = status;
+    this.code = code;
   }
+}
+
+/**
+ * Refus 403 d'une session de plateforme. `reverification_requise` porte un
+ * code pour que l'interface ouvre la boite de saisie du code; les autres
+ * raisons restent le refus habituel de double authentification.
+ */
+export async function authErrorFromRaison(raison: RaisonRefusPlateforme): Promise<AuthError> {
+  const { error, code } = await refusPlateforme(raison);
+  return new AuthError(error, 403, code);
 }

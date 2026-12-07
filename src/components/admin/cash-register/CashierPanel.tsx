@@ -128,7 +128,7 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
           <div className="space-y-3">
             <p className="text-sm text-app-text">
               {t('openedBy', {
-                name: view.session.openedByName,
+                name: view.session.openedByName ?? t('deletedAccount'),
                 time: new Date(view.session.openedAt).toLocaleTimeString(locale, {
                   hour: '2-digit',
                   minute: '2-digit',

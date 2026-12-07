@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isAdminMemberDenied, isAdminRouteDenied } from '../admin-route-guard';
+import { claimsAal2, rpcConformes } from './plateforme-fixtures';
 
 type Reply = { data: unknown; error: unknown };
 
@@ -10,8 +11,11 @@ function client(admin: Reply[], aal: 'aal1' | 'aal2' | null): SupabaseClient {
   return {
     auth: {
       getClaims: async () =>
-        aal ? { data: { claims: { aal } }, error: null } : { data: null, error: { message: 'x' } },
+        aal
+          ? { data: { claims: aal === 'aal2' ? claimsAal2() : { aal } }, error: null }
+          : { data: null, error: { message: 'x' } },
     },
+    rpc: rpcConformes(true),
     from: () => {
       const chain: Record<string, unknown> = {};
       for (const m of ['select', 'eq', 'is', 'limit', 'in']) chain[m] = () => chain;

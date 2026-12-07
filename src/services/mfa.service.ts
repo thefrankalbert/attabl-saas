@@ -16,7 +16,13 @@ import { hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
  * (`MfaErrorCode`), traduit cote interface.
  */
 export type MfaErrorCode =
-  'invalidCode' | 'expired' | 'unavailable' | 'alreadyEnabled' | 'noFactor' | 'failed';
+  | 'invalidCode'
+  | 'expired'
+  | 'unavailable'
+  | 'alreadyEnabled'
+  | 'noFactor'
+  | 'platformAccount'
+  | 'failed';
 
 export interface MfaEnrollment {
   factorId: string;
@@ -112,10 +118,19 @@ export function createMfaService(supabase: Pick<SupabaseClient, 'auth'>) {
      * prouve la possession de l'application et porte la session en aal2, que
      * le serveur Auth demande pour retirer un facteur verifie.
      */
-    async disable(user: Pick<User, 'factors'>, code: string): Promise<void> {
+    async disable(
+      user: Pick<User, 'factors'>,
+      code: string,
+      /**
+       * Refus eventuel, evalue APRES la verification du code: avant, un refus
+       * dit "ce compte est un compte plateforme" a qui n'a pas le code (N1).
+       */
+      refuseApresCode?: () => Promise<void>,
+    ): Promise<void> {
       const verified = totpFactors(user).filter((f) => f.status === 'verified');
       if (verified.length === 0) fail('noFactor', 'NOT_FOUND');
       await challengeAndVerify(verified[0].id, code);
+      await refuseApresCode?.();
       for (const factor of verified) {
         const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
         if (error) fail(reasonFromAuthError(error), 'INTERNAL');
@@ -125,7 +140,13 @@ export function createMfaService(supabase: Pick<SupabaseClient, 'auth'>) {
 }
 
 export function isMfaErrorCode(value: string): value is MfaErrorCode {
-  return ['invalidCode', 'expired', 'unavailable', 'alreadyEnabled', 'noFactor', 'failed'].includes(
-    value,
-  );
+  return [
+    'invalidCode',
+    'expired',
+    'unavailable',
+    'alreadyEnabled',
+    'noFactor',
+    'platformAccount',
+    'failed',
+  ].includes(value);
 }

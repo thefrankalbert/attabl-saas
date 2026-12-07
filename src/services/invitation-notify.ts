@@ -9,8 +9,8 @@ interface MemberJoined {
   memberName: string;
   memberEmail: string;
   postes: readonly string[];
-  /** `admin_users.id` de l'invitant. */
-  invitedBy: string;
+  /** `admin_users.id` de l'invitant ; nul si son compte a ete supprime. */
+  invitedBy: string | null;
 }
 
 /**
@@ -60,7 +60,9 @@ async function notifyOwner(supabase: SupabaseClient, joined: MemberJoined): Prom
     .select('id, user_id, full_name, postes')
     .eq('tenant_id', joined.tenantId)
     .is('deleted_at', null)
-    .or(`id.eq.${joined.invitedBy},postes.cs.{owner}`);
+    // Invitant efface : on ne lit que le proprietaire (`id.eq.null` casserait
+    // le filtre) et la notification le nomme "un membre de l equipe".
+    .or(joined.invitedBy ? `id.eq.${joined.invitedBy},postes.cs.{owner}` : 'postes.cs.{owner}');
   if (readError) {
     logger.warn('Invitation: proprietaire non lu, notification non envoyee', {
       tenantId: joined.tenantId,

@@ -7,7 +7,7 @@ import { BookOpen01Icon, Tick02Icon, WhatsappIcon, Wrench01Icon } from '@hugeico
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { BetaIconTile } from './BetaIconTile';
-import { NOTE_ICONS, type BetaRecap } from './beta-config';
+import { NOTE_ICONS, type BetaRecap, BETA_CARD } from './beta-config';
 
 const NEXT_STEPS: { key: 'read' | 'build' | 'tell'; icon: IconSvgElement }[] = [
   { key: 'read', icon: BookOpen01Icon },
@@ -41,7 +41,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
         };
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className={`${BETA_CARD} flex flex-col gap-7`}>
       <motion.div {...appear(0)} className="flex flex-col items-center gap-4 text-center">
         <motion.div
           initial={reduce ? false : { scale: 0.5, opacity: 0 }}

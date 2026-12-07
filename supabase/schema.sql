@@ -92,11 +92,41 @@
 -- delete_my_account n'est plus executable par authenticated (K7.13) et la
 -- migration du lot 4 efface le numero de contact des invitations acceptees.
 --
+-- 2026-12-06 : migrations 20261205170000 (deja comprise, marqueur pose sans
+-- entree), 20261205190000, 20261205190100, 20261205190200, 20261205200000
+-- (arrivees sur main) et 20261205210000 (test d'intrusion super administrateur,
+-- PR A, numerotee AVANT L3-B 20261206010000 et MIG5 20261206020000 pour que
+-- ces deux migrations restent au-dessus du marqueur et soient rejouees : retrait de TRUNCATE, REFERENCES, TRIGGER, MAINTAIN a anon et
+-- authenticated sur les tables et dans les privileges par defaut de postgres,
+-- platform_audit_log et stripe_events fermees aux cles publiques, table
+-- private.super_admin_facteurs_approuves et fonction
+-- facteurs_plateforme_conformes). Methode: base locale jetable PG17 chargee avec
+-- bootstrap.sql, l'instantane precedent (marqueur 20261205170000) puis ces
+-- migrations, pg_dump 17 -s des schemas public et private
+-- (--quote-all-identifiers), lignes \restrict retirees, annexes conservees.
+-- Trois contraintes CHECK de beta_feedback ressortent du premier dump avec des
+-- parentheses en plus (BETWEEN deplie) : le corps retenu est celui du dump de la
+-- base rechargee avec ce fichier seul, et ce fichier recharge seul redonne un
+-- pg_dump identique (aucune difference). Les privileges par defaut de la fin du
+-- fichier sont donc ceux de la production APRES 20261205210000 ; ceux de
+-- supabase_admin restent inchanges (non modifiables par postgres). La liste
+-- approuvee est vide dans la base de construction (aucun super administrateur) :
+-- les donnees ne font de toute facon pas partie de l'instantane. ATTENTION:
+-- ces migrations ne sont pas forcement appliquees en production au moment ou ce
+-- fichier est lu.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
 -- les rejouer casserait la base de test. A mettre a jour a chaque regeneration.
--- SCHEMA_SNAPSHOT_MIGRATION=20261205170000
+-- SCHEMA_SNAPSHOT_FICHIERS = nombre de fichiers de supabase/migrations dont le
+-- numero est inferieur ou egal au marqueur, au moment de la regeneration.
+-- scripts/verifier-instantane.sh echoue si ce nombre change : une migration
+-- ajoutee (ou renumerotee) SOUS le marqueur ne serait jamais rejouee par les
+-- tests ni par le staging (constat A-H1), une migration retiree ou renumerotee
+-- au-dessus serait rejouee alors qu'elle est deja comprise. A mettre a jour avec le marqueur.
+-- SCHEMA_SNAPSHOT_MIGRATION=20261205210000
+-- SCHEMA_SNAPSHOT_FICHIERS=307
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -163,6 +193,73 @@ $$;
 
 
 ALTER FUNCTION "private"."account_deletion_log_ajout_seul"() OWNER TO "postgres";
+
+--
+-- Name: admin_users_plafond_sieges(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."admin_users_plafond_sieges"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_famille  text := private.famille_siege(NEW.postes, NEW.role);
+  v_plan     text;
+  v_max      int;
+  v_count    int;
+  v_jeton    text;
+BEGIN
+  IF NEW.tenant_id IS NULL OR v_famille IS NULL
+     OR NEW.is_active IS NOT TRUE OR NEW.deleted_at IS NOT NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND OLD.is_active IS TRUE AND OLD.deleted_at IS NULL
+     AND OLD.tenant_id IS NOT DISTINCT FROM NEW.tenant_id
+     AND private.famille_siege(OLD.postes, OLD.role) IS NOT DISTINCT FROM v_famille THEN
+    RETURN NULL;  -- aucune nouvelle prise de siege
+  END IF;
+
+  -- Session sans jeton (psql en role postgres) : hors perimetre, voir l'en-tete.
+  v_jeton := coalesce(nullif(current_setting('request.jwt.claims', true), ''),
+                      nullif(current_setting('request.jwt.claim.role', true), ''));
+  IF v_jeton IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('admin_seat_cap:' || NEW.tenant_id::text));
+
+  v_plan := public.tenant_effective_plan(NEW.tenant_id);
+  v_max := CASE
+    WHEN v_famille = 'admin' AND v_plan = 'starter' THEN 1
+    WHEN v_famille = 'admin' AND v_plan = 'pro'     THEN 2
+    WHEN v_famille = 'staff' AND v_plan = 'starter' THEN 5
+    WHEN v_famille = 'staff' AND v_plan = 'pro'     THEN 15
+    ELSE NULL  -- business, enterprise : illimite
+  END;
+  IF v_max IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_count
+    FROM public.admin_users AS a
+   WHERE a.tenant_id = NEW.tenant_id
+     AND a.is_active IS TRUE
+     AND a.deleted_at IS NULL
+     AND private.famille_siege(a.postes, a.role) = v_famille;
+
+  IF v_count > v_max THEN
+    RAISE EXCEPTION 'Seat limit reached (%) for plan %', v_famille, v_plan
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."admin_users_plafond_sieges"() OWNER TO "postgres";
 
 --
 -- Name: autorisation_de_la_transaction("text", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -450,6 +547,24 @@ $$;
 
 
 ALTER FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", "p_tenant_id" "uuid") OWNER TO "postgres";
+
+--
+-- Name: famille_siege("text"[], "text"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_role" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT CASE
+    WHEN 'owner' = ANY (coalesce(p_postes, '{}'::text[])) OR p_role = 'admin' THEN 'admin'
+    WHEN p_role IS NOT DISTINCT FROM 'super_admin' THEN NULL
+    ELSE 'staff'
+  END;
+$$;
+
+
+ALTER FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_role" "text") OWNER TO "postgres";
 
 --
 -- Name: fin_journee_service("uuid", timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
@@ -969,6 +1084,67 @@ $$;
 
 
 ALTER FUNCTION "private"."postes_normalises"("p" "text"[]) OWNER TO "postgres";
+
+--
+-- Name: push_subscriptions_plafond_appareils(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."push_subscriptions_plafond_appareils"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  c_max constant int := 5;  -- = MAX_APPAREILS_PAR_PERSONNE
+  v_count int;
+BEGIN
+  PERFORM pg_advisory_xact_lock(
+    hashtext('push_cap:' || NEW.tenant_id::text || ':' || NEW.user_id::text));
+
+  IF EXISTS (SELECT 1 FROM public.push_subscriptions AS p
+              WHERE p.tenant_id = NEW.tenant_id AND p.user_id = NEW.user_id
+                AND p.endpoint = NEW.endpoint) THEN
+    RETURN NEW;  -- appareil deja connu : mise a jour, pas d'eviction
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.push_subscriptions AS p
+   WHERE p.tenant_id = NEW.tenant_id AND p.user_id = NEW.user_id;
+
+  IF v_count >= c_max THEN
+    DELETE FROM public.push_subscriptions AS p
+     WHERE p.id IN (
+       SELECT o.id FROM public.push_subscriptions AS o
+        WHERE o.tenant_id = NEW.tenant_id AND o.user_id = NEW.user_id
+        ORDER BY o.last_used_at ASC NULLS FIRST, o.id ASC
+        LIMIT v_count - c_max + 1);
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."push_subscriptions_plafond_appareils"() OWNER TO "postgres";
+
+--
+-- Name: push_subscriptions_proprietaire_fige(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."push_subscriptions_proprietaire_fige"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.tenant_id IS DISTINCT FROM OLD.tenant_id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+    RAISE EXCEPTION 'push subscription owner (tenant_id, user_id) cannot change'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."push_subscriptions_proprietaire_fige"() OWNER TO "postgres";
 
 --
 -- Name: recalculer_reglement("uuid", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -1981,6 +2157,32 @@ $$;
 
 
 ALTER FUNCTION "public"."auto_create_user_preferences"() OWNER TO "postgres";
+
+--
+-- Name: beta_feedback_traitement(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."beta_feedback_traitement"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.statut IN ('traite', 'ecarte') THEN
+    IF OLD.statut NOT IN ('traite', 'ecarte') THEN
+      NEW.traite_le := now();
+      NEW.traite_par := auth.uid();
+    END IF;
+    NEW.whatsapp := NULL;
+  ELSE
+    NEW.traite_le := NULL;
+    NEW.traite_par := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."beta_feedback_traitement"() OWNER TO "postgres";
 
 --
 -- Name: borner_zones_depart(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -4055,6 +4257,41 @@ $$;
 
 
 ALTER FUNCTION "public"."expire_stale_payment_sessions"("p_max_age_minutes" integer) OWNER TO "postgres";
+
+--
+-- Name: facteurs_plateforme_conformes(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."facteurs_plateforme_conformes"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT EXISTS (
+           SELECT 1
+             FROM auth.mfa_factors f
+            WHERE f.user_id = (SELECT auth.uid())
+              AND f.status = 'verified')
+     AND NOT EXISTS (
+           SELECT 1
+             FROM auth.mfa_factors f
+            WHERE f.user_id = (SELECT auth.uid())
+              AND f.status = 'verified'
+              AND NOT EXISTS (
+                SELECT 1
+                  FROM private.super_admin_facteurs_approuves a
+                 WHERE a.factor_id = f.id
+                   AND a.user_id = f.user_id));
+$$;
+
+
+ALTER FUNCTION "public"."facteurs_plateforme_conformes"() OWNER TO "postgres";
+
+--
+-- Name: FUNCTION "facteurs_plateforme_conformes"(); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION "public"."facteurs_plateforme_conformes"() IS 'Vrai si l appelant a au moins un facteur MFA verifie et aucun facteur verifie absent de private.super_admin_facteurs_approuves. Ne lit pas admin_users.role.';
+
 
 --
 -- Name: garder_ecriture_registre_paiements(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -6513,90 +6750,82 @@ ALTER FUNCTION "public"."owner_trial_ledger_sync_confirmation"() OWNER TO "postg
 
 CREATE FUNCTION "public"."prevent_super_admin_elevation"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO ''
     AS $$
-  DECLARE
-    caller_is_super_admin boolean := false;
-    service_role_call boolean := false;
+DECLARE
+  caller_is_super_admin boolean := false;
+  service_role_call boolean := false;
+BEGIN
   BEGIN
-    BEGIN
-      service_role_call := coalesce(
-        current_setting('request.jwt.claim.role', true) = 'service_role',
-        false
-      );
-    EXCEPTION WHEN OTHERS THEN
-      service_role_call := false;
-    END;
-
-    IF service_role_call THEN
-      RETURN NEW;
-    END IF;
-
-    -- INSERT path
-    IF TG_OP = 'INSERT' THEN
-      IF NEW.role = 'super_admin' OR NEW.is_super_admin = true THEN
-        SELECT coalesce(
-          (SELECT au.is_super_admin
-             FROM admin_users au
-             WHERE au.user_id = auth.uid()
-             LIMIT 1),
-          false
-        ) INTO caller_is_super_admin;
-
-        IF NOT caller_is_super_admin THEN
-          RAISE EXCEPTION
-            'Only super_admin users can create a super_admin row'
-            USING ERRCODE = '42501';
-        END IF;
-      END IF;
-      RETURN NEW;
-    END IF;
-
-    -- UPDATE path
-    IF (OLD.role IS NOT DISTINCT FROM NEW.role)
-       AND (OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin) THEN
-      RETURN NEW;
-    END IF;
-
-    IF (NEW.role = 'super_admin' AND OLD.role IS DISTINCT FROM 'super_admin')
-       OR (NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true) THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can grant super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    IF (OLD.role = 'super_admin' AND NEW.role IS DISTINCT FROM 'super_admin')
-       OR (OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true) THEN
-
-      SELECT coalesce(
-        (SELECT au.is_super_admin
-           FROM admin_users au
-           WHERE au.user_id = auth.uid()
-           LIMIT 1),
-        false
-      ) INTO caller_is_super_admin;
-
-      IF NOT caller_is_super_admin THEN
-        RAISE EXCEPTION
-          'Only super_admin users can revoke super_admin privileges'
-          USING ERRCODE = '42501';
-      END IF;
-    END IF;
-
-    RETURN NEW;
+    service_role_call := coalesce(
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role',
+      false
+    ) OR coalesce(
+      current_setting('request.jwt.claim.role', true) = 'service_role',
+      false
+    );
+  EXCEPTION WHEN OTHERS THEN
+    service_role_call := false;
   END;
-  $$;
+
+  IF service_role_call THEN
+    RETURN NEW;
+  END IF;
+
+  -- Sorties rapides : rien ne touche au drapeau.
+  IF TG_OP = 'INSERT' THEN
+    -- IS NOT TRUE et non NOT : role NULL donnerait NOT NULL = NULL, donc pas
+    -- de sortie, et un refus 42501 a la place de l'erreur NOT NULL attendue.
+    IF (NEW.role = 'super_admin' OR NEW.is_super_admin = true) IS NOT TRUE THEN
+      RETURN NEW;
+    END IF;
+  ELSIF (OLD.role IS NOT DISTINCT FROM NEW.role)
+        AND (OLD.is_super_admin IS NOT DISTINCT FROM NEW.is_super_admin) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Appelant super_admin : une ligne ACTIVE et VIVANTE suffit (toutes ses
+  -- lignes sont considerees, pas une au hasard).
+  caller_is_super_admin := EXISTS (
+    SELECT 1
+      FROM public.admin_users AS au
+     WHERE au.user_id = auth.uid()
+       AND au.is_super_admin = true
+       AND au.is_active IS TRUE
+       AND au.deleted_at IS NULL
+  );
+
+  -- INSERT : semer une ligne super_admin exige un appelant super_admin actif.
+  IF TG_OP = 'INSERT' THEN
+    IF NOT caller_is_super_admin THEN
+      RAISE EXCEPTION
+        'Only super_admin users can create a super_admin row'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  -- Octroi.
+  IF ((NEW.role = 'super_admin' AND OLD.role IS DISTINCT FROM 'super_admin')
+      OR (NEW.is_super_admin = true AND OLD.is_super_admin IS DISTINCT FROM true))
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can grant super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Retrait.
+  IF ((OLD.role = 'super_admin' AND NEW.role IS DISTINCT FROM 'super_admin')
+      OR (OLD.is_super_admin = true AND NEW.is_super_admin IS DISTINCT FROM true))
+     AND NOT caller_is_super_admin THEN
+    RAISE EXCEPTION
+      'Only super_admin users can revoke super_admin privileges'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 
 ALTER FUNCTION "public"."prevent_super_admin_elevation"() OWNER TO "postgres";
@@ -6605,8 +6834,7 @@ ALTER FUNCTION "public"."prevent_super_admin_elevation"() OWNER TO "postgres";
 -- Name: FUNCTION "prevent_super_admin_elevation"(); Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON FUNCTION "public"."prevent_super_admin_elevation"() IS 'Blocks non-super_admin callers from granting or revoking super_admin
-     role/is_super_admin flag via UPDATE. Service role bypasses.';
+COMMENT ON FUNCTION "public"."prevent_super_admin_elevation"() IS 'Blocks callers that are not an ACTIVE, non deleted super_admin from seeding, granting or revoking super_admin (role or is_super_admin) on admin_users. service_role (request.jwt.claims role, or legacy request.jwt.claim.role) bypasses. B116, 20261205190100.';
 
 
 --
@@ -9197,6 +9425,26 @@ CREATE TABLE "private"."reglages_caisse" (
 ALTER TABLE "private"."reglages_caisse" OWNER TO "postgres";
 
 --
+-- Name: super_admin_facteurs_approuves; Type: TABLE; Schema: private; Owner: postgres
+--
+
+CREATE TABLE "private"."super_admin_facteurs_approuves" (
+    "factor_id" "uuid" NOT NULL,
+    "user_id" "uuid" NOT NULL,
+    "approuve_le" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+ALTER TABLE "private"."super_admin_facteurs_approuves" OWNER TO "postgres";
+
+--
+-- Name: TABLE "super_admin_facteurs_approuves"; Type: COMMENT; Schema: private; Owner: postgres
+--
+
+COMMENT ON TABLE "private"."super_admin_facteurs_approuves" IS 'Facteurs MFA approuves pour les comptes plateforme. Un facteur verifie absent de cette liste rend public.facteurs_plateforme_conformes() faux. Approbation par SQL en role postgres uniquement (editeur SQL du tableau de bord).';
+
+
+--
 -- Name: account_deletion_log; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -9412,6 +9660,62 @@ CREATE TABLE "public"."audit_log" (
 
 
 ALTER TABLE "public"."audit_log" OWNER TO "postgres";
+
+--
+-- Name: beta_feedback; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."beta_feedback" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "prenom" "text" NOT NULL,
+    "type_commerce" "text" NOT NULL,
+    "type_retour" "text" NOT NULL,
+    "note_globale" smallint,
+    "fonctions_testees" "text"[] DEFAULT '{}'::"text"[] NOT NULL,
+    "appareil" "text",
+    "ce_qui_plait" "text",
+    "ce_qui_coince" "text",
+    "gravite" "text",
+    "ecran" "text",
+    "titre" "text",
+    "description" "text",
+    "importance" "text",
+    "recontact" boolean DEFAULT false NOT NULL,
+    "whatsapp" "text",
+    "statut" "text" DEFAULT 'nouveau'::"text" NOT NULL,
+    "note_interne" "text",
+    "traite_le" timestamp with time zone,
+    "traite_par" "uuid",
+    CONSTRAINT "beta_feedback_appareil_check" CHECK ((("appareil" IS NULL) OR ("appareil" = ANY (ARRAY['iphone'::"text", 'android'::"text", 'ordinateur'::"text", 'tablette'::"text"])))),
+    CONSTRAINT "beta_feedback_ce_qui_coince_check" CHECK ((("ce_qui_coince" IS NULL) OR (("char_length"("ce_qui_coince") <= 2000) AND ("ce_qui_coince" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
+    CONSTRAINT "beta_feedback_ce_qui_plait_check" CHECK ((("ce_qui_plait" IS NULL) OR (("char_length"("ce_qui_plait") <= 2000) AND ("ce_qui_plait" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
+    CONSTRAINT "beta_feedback_champs_par_sorte" CHECK (((("type_retour" = 'experience'::"text") AND ("note_globale" IS NOT NULL) AND ("appareil" IS NOT NULL) AND ("titre" IS NULL) AND ("description" IS NULL) AND ("importance" IS NULL)) OR (("type_retour" = 'fonctionnalite'::"text") AND ("titre" IS NOT NULL) AND ("description" IS NOT NULL) AND ("importance" IS NOT NULL) AND ("note_globale" IS NULL) AND ("appareil" IS NULL) AND ("fonctions_testees" = '{}'::"text"[]) AND ("ce_qui_plait" IS NULL) AND ("ce_qui_coince" IS NULL) AND ("gravite" IS NULL) AND ("ecran" IS NULL)))),
+    CONSTRAINT "beta_feedback_description_check" CHECK ((("description" IS NULL) OR (("char_length"("btrim"("description")) >= 10) AND ("char_length"("btrim"("description")) <= 4000) AND ("description" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
+    CONSTRAINT "beta_feedback_ecran_check" CHECK ((("ecran" IS NULL) OR (("char_length"("ecran") <= 120) AND ("ecran" !~ '[[:cntrl:]]'::"text")))),
+    CONSTRAINT "beta_feedback_fonctions_testees_check" CHECK (("fonctions_testees" <@ ARRAY['menu_qr'::"text", 'commandes'::"text", 'caisse'::"text", 'cuisine'::"text", 'stock'::"text", 'rapports'::"text", 'equipe'::"text", 'reglages'::"text"])),
+    CONSTRAINT "beta_feedback_gravite_check" CHECK ((("gravite" IS NULL) OR ("gravite" = ANY (ARRAY['bloquant'::"text", 'genant'::"text", 'mineur'::"text"])))),
+    CONSTRAINT "beta_feedback_importance_check" CHECK ((("importance" IS NULL) OR ("importance" = ANY (ARRAY['indispensable'::"text", 'utile'::"text", 'bonus'::"text"])))),
+    CONSTRAINT "beta_feedback_note_globale_check" CHECK ((("note_globale" IS NULL) OR (("note_globale" >= 1) AND ("note_globale" <= 5)))),
+    CONSTRAINT "beta_feedback_note_interne_check" CHECK ((("note_interne" IS NULL) OR ("char_length"("note_interne") <= 4000))),
+    CONSTRAINT "beta_feedback_prenom_check" CHECK ((("char_length"("btrim"("prenom")) >= 1) AND ("char_length"("btrim"("prenom")) <= 60) AND ("prenom" !~ '[[:cntrl:]]'::"text"))),
+    CONSTRAINT "beta_feedback_statut_check" CHECK (("statut" = ANY (ARRAY['nouveau'::"text", 'en_cours'::"text", 'traite'::"text", 'ecarte'::"text"]))),
+    CONSTRAINT "beta_feedback_titre_check" CHECK ((("titre" IS NULL) OR (("char_length"("btrim"("titre")) >= 3) AND ("char_length"("btrim"("titre")) <= 120) AND ("titre" !~ '[[:cntrl:]]'::"text")))),
+    CONSTRAINT "beta_feedback_type_commerce_check" CHECK (("type_commerce" = ANY (ARRAY['restaurant'::"text", 'hotel'::"text", 'bar_cafe'::"text", 'boulangerie'::"text", 'autre'::"text"]))),
+    CONSTRAINT "beta_feedback_type_retour_check" CHECK (("type_retour" = ANY (ARRAY['experience'::"text", 'fonctionnalite'::"text"]))),
+    CONSTRAINT "beta_feedback_whatsapp_check" CHECK ((("whatsapp" IS NULL) OR ("whatsapp" ~ '^\+[0-9][0-9 ]{5,19}$'::"text"))),
+    CONSTRAINT "beta_feedback_whatsapp_si_recontact" CHECK ((("whatsapp" IS NULL) OR "recontact"))
+);
+
+
+ALTER TABLE "public"."beta_feedback" OWNER TO "postgres";
+
+--
+-- Name: TABLE "beta_feedback"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE "public"."beta_feedback" IS 'Retours des testeurs de la beta. Insertion par le serveur seulement (service_role apres limite de debit et validation). Lecture et traitement: super administrateur aal2.';
+
 
 --
 -- Name: cash_sessions; Type: TABLE; Schema: public; Owner: postgres
@@ -10936,6 +11240,14 @@ ALTER TABLE ONLY "private"."reglages_caisse"
 
 
 --
+-- Name: super_admin_facteurs_approuves super_admin_facteurs_approuves_pkey; Type: CONSTRAINT; Schema: private; Owner: postgres
+--
+
+ALTER TABLE ONLY "private"."super_admin_facteurs_approuves"
+    ADD CONSTRAINT "super_admin_facteurs_approuves_pkey" PRIMARY KEY ("factor_id");
+
+
+--
 -- Name: account_deletion_log account_deletion_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -11013,6 +11325,14 @@ ALTER TABLE ONLY "public"."announcements"
 
 ALTER TABLE ONLY "public"."audit_log"
     ADD CONSTRAINT "audit_log_pkey" PRIMARY KEY ("id");
+
+
+--
+-- Name: beta_feedback beta_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."beta_feedback"
+    ADD CONSTRAINT "beta_feedback_pkey" PRIMARY KEY ("id");
 
 
 --
@@ -11659,6 +11979,13 @@ CREATE INDEX "codes_responsables_tenant_id_idx" ON "private"."codes_responsables
 
 
 --
+-- Name: super_admin_facteurs_approuves_user_id_idx; Type: INDEX; Schema: private; Owner: postgres
+--
+
+CREATE INDEX "super_admin_facteurs_approuves_user_id_idx" ON "private"."super_admin_facteurs_approuves" USING "btree" ("user_id");
+
+
+--
 -- Name: admin_users_tenant_user_vivant; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -11838,6 +12165,34 @@ CREATE INDEX "idx_audit_log_tenant" ON "public"."audit_log" USING "btree" ("tena
 --
 
 CREATE INDEX "idx_audit_log_user" ON "public"."audit_log" USING "btree" ("user_id", "created_at" DESC);
+
+
+--
+-- Name: idx_beta_feedback_created_at; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_beta_feedback_created_at" ON "public"."beta_feedback" USING "btree" ("created_at" DESC);
+
+
+--
+-- Name: idx_beta_feedback_statut; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_beta_feedback_statut" ON "public"."beta_feedback" USING "btree" ("statut");
+
+
+--
+-- Name: idx_beta_feedback_traite_par; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_beta_feedback_traite_par" ON "public"."beta_feedback" USING "btree" ("traite_par");
+
+
+--
+-- Name: idx_beta_feedback_type_retour; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_beta_feedback_type_retour" ON "public"."beta_feedback" USING "btree" ("type_retour");
 
 
 --
@@ -13115,6 +13470,13 @@ CREATE TRIGGER "account_deletion_log_sans_vidage" BEFORE TRUNCATE ON "public"."a
 
 
 --
+-- Name: beta_feedback beta_feedback_traitement; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "beta_feedback_traitement" BEFORE UPDATE OF "statut" ON "public"."beta_feedback" FOR EACH ROW EXECUTE FUNCTION "public"."beta_feedback_traitement"();
+
+
+--
 -- Name: categories categories_menu_same_tenant; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -13189,6 +13551,20 @@ CREATE TRIGGER "menus_tenant_move_keeps_children" BEFORE UPDATE OF "tenant_id" O
 --
 
 CREATE TRIGGER "prevent_super_admin_elevation_trg" BEFORE INSERT OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "public"."prevent_super_admin_elevation"();
+
+
+--
+-- Name: push_subscriptions push_subscriptions_plafond_appareils; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "push_subscriptions_plafond_appareils" BEFORE INSERT ON "public"."push_subscriptions" FOR EACH ROW EXECUTE FUNCTION "private"."push_subscriptions_plafond_appareils"();
+
+
+--
+-- Name: push_subscriptions push_subscriptions_proprietaire_fige; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "push_subscriptions_proprietaire_fige" BEFORE UPDATE OF "tenant_id", "user_id" ON "public"."push_subscriptions" FOR EACH ROW EXECUTE FUNCTION "private"."push_subscriptions_proprietaire_fige"();
 
 
 --
@@ -13654,6 +14030,13 @@ CREATE TRIGGER "venues_tenant_move_keeps_menus" BEFORE UPDATE OF "tenant_id" ON 
 
 
 --
+-- Name: admin_users zz_admin_users_plafond_sieges; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "zz_admin_users_plafond_sieges" AFTER INSERT OR UPDATE ON "public"."admin_users" FOR EACH ROW EXECUTE FUNCTION "private"."admin_users_plafond_sieges"();
+
+
+--
 -- Name: autorisations autorisations_approbateur_id_fkey; Type: FK CONSTRAINT; Schema: private; Owner: postgres
 --
 
@@ -13827,6 +14210,14 @@ ALTER TABLE ONLY "public"."audit_log"
 
 ALTER TABLE ONLY "public"."audit_log"
     ADD CONSTRAINT "audit_log_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
+
+
+--
+-- Name: beta_feedback beta_feedback_traite_par_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."beta_feedback"
+    ADD CONSTRAINT "beta_feedback_traite_par_fkey" FOREIGN KEY ("traite_par") REFERENCES "auth"."users"("id") ON DELETE SET NULL;
 
 
 --
@@ -14732,6 +15123,12 @@ ALTER TABLE "private"."essais_code_employes" ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE "private"."reglages_caisse" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: super_admin_facteurs_approuves; Type: ROW SECURITY; Schema: private; Owner: postgres
+--
+
+ALTER TABLE "private"."super_admin_facteurs_approuves" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: audit_log Admins can read audit logs; Type: POLICY; Schema: public; Owner: postgres
@@ -15731,6 +16128,13 @@ CREATE POLICY "Super admin: ajout des reglages plateforme" ON "public"."platform
 
 
 --
+-- Name: beta_feedback Super admin: lecture des retours beta; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Super admin: lecture des retours beta" ON "public"."beta_feedback" FOR SELECT TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+
+--
 -- Name: platform_settings Super admin: modification des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
@@ -15742,6 +16146,20 @@ CREATE POLICY "Super admin: modification des reglages plateforme" ON "public"."p
 --
 
 CREATE POLICY "Super admin: suppression des reglages plateforme" ON "public"."platform_settings" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+
+--
+-- Name: beta_feedback Super admin: suppression des retours beta; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Super admin: suppression des retours beta" ON "public"."beta_feedback" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+
+
+--
+-- Name: beta_feedback Super admin: traitement des retours beta; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "Super admin: traitement des retours beta" ON "public"."beta_feedback" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin")) WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
 
 
 --
@@ -15903,6 +16321,12 @@ CREATE POLICY "atfood_insert_menu_items" ON "public"."menu_items" FOR INSERT TO 
 --
 
 ALTER TABLE "public"."audit_log" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: beta_feedback; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."beta_feedback" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: cash_sessions; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -16602,6 +17026,13 @@ REVOKE ALL ON FUNCTION "private"."account_deletion_log_ajout_seul"() FROM PUBLIC
 
 
 --
+-- Name: FUNCTION "admin_users_plafond_sieges"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."admin_users_plafond_sieges"() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "autorisation_de_la_transaction"("p_acte" "text", "p_order_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -16701,6 +17132,13 @@ REVOKE ALL ON FUNCTION "private"."especes_nettes"("p_tenant" "uuid", "p_depuis" 
 REVOKE ALL ON FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", "p_tenant_id" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", "p_tenant_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "private"."est_ma_ligne_membre"("p_admin_user_id" "uuid", "p_tenant_id" "uuid") TO "service_role";
+
+
+--
+-- Name: FUNCTION "famille_siege"("p_postes" "text"[], "p_role" "text"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."famille_siege"("p_postes" "text"[], "p_role" "text") FROM PUBLIC;
 
 
 --
@@ -16865,6 +17303,20 @@ REVOKE ALL ON FUNCTION "private"."postes_depuis_role"("p_role" "text") FROM PUBL
 --
 
 REVOKE ALL ON FUNCTION "private"."postes_normalises"("p" "text"[]) FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "push_subscriptions_plafond_appareils"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."push_subscriptions_plafond_appareils"() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "push_subscriptions_proprietaire_fige"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."push_subscriptions_proprietaire_fige"() FROM PUBLIC;
 
 
 --
@@ -17128,6 +17580,14 @@ GRANT ALL ON FUNCTION "public"."audit_personal_keys"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."auto_create_user_preferences"() TO "anon";
 GRANT ALL ON FUNCTION "public"."auto_create_user_preferences"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."auto_create_user_preferences"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "beta_feedback_traitement"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."beta_feedback_traitement"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."beta_feedback_traitement"() TO "service_role";
 
 
 --
@@ -17458,6 +17918,15 @@ REVOKE ALL ON FUNCTION "public"."exiger_registre_rembourse_pour_annuler"() FROM 
 
 REVOKE ALL ON FUNCTION "public"."expire_stale_payment_sessions"("p_max_age_minutes" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."expire_stale_payment_sessions"("p_max_age_minutes" integer) TO "service_role";
+
+
+--
+-- Name: FUNCTION "facteurs_plateforme_conformes"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."facteurs_plateforme_conformes"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."facteurs_plateforme_conformes"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."facteurs_plateforme_conformes"() TO "service_role";
 
 
 --
@@ -18583,8 +19052,8 @@ GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
 -- Name: TABLE "admin_users"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."admin_users" TO "anon";
-GRANT SELECT,MAINTAIN ON TABLE "public"."admin_users" TO "authenticated";
+GRANT SELECT ON TABLE "public"."admin_users" TO "anon";
+GRANT SELECT ON TABLE "public"."admin_users" TO "authenticated";
 GRANT ALL ON TABLE "public"."admin_users" TO "service_role";
 
 
@@ -18634,7 +19103,7 @@ GRANT ALL ON TABLE "public"."adresses_email_bloquees" TO "service_role";
 -- Name: TABLE "ads"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."ads" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ads" TO "authenticated";
 GRANT ALL ON TABLE "public"."ads" TO "service_role";
 
 
@@ -18642,8 +19111,8 @@ GRANT ALL ON TABLE "public"."ads" TO "service_role";
 -- Name: TABLE "ai_credits_ledger"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."ai_credits_ledger" TO "anon";
-GRANT ALL ON TABLE "public"."ai_credits_ledger" TO "authenticated";
+GRANT SELECT ON TABLE "public"."ai_credits_ledger" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ai_credits_ledger" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_credits_ledger" TO "service_role";
 
 
@@ -18651,8 +19120,8 @@ GRANT ALL ON TABLE "public"."ai_credits_ledger" TO "service_role";
 -- Name: TABLE "ai_photo_credits"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."ai_photo_credits" TO "anon";
-GRANT ALL ON TABLE "public"."ai_photo_credits" TO "authenticated";
+GRANT SELECT ON TABLE "public"."ai_photo_credits" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ai_photo_credits" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_photo_credits" TO "service_role";
 
 
@@ -18667,8 +19136,8 @@ GRANT ALL ON TABLE "public"."alertes_nouvelle_connexion" TO "service_role";
 -- Name: TABLE "announcements"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."announcements" TO "anon";
-GRANT ALL ON TABLE "public"."announcements" TO "authenticated";
+GRANT SELECT ON TABLE "public"."announcements" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."announcements" TO "authenticated";
 GRANT ALL ON TABLE "public"."announcements" TO "service_role";
 
 
@@ -18676,16 +19145,38 @@ GRANT ALL ON TABLE "public"."announcements" TO "service_role";
 -- Name: TABLE "audit_log"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."audit_log" TO "anon";
-GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."audit_log" TO "authenticated";
+GRANT SELECT ON TABLE "public"."audit_log" TO "anon";
+GRANT SELECT ON TABLE "public"."audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."audit_log" TO "service_role";
+
+
+--
+-- Name: TABLE "beta_feedback"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON TABLE "public"."beta_feedback" TO "service_role";
+GRANT SELECT,DELETE ON TABLE "public"."beta_feedback" TO "authenticated";
+
+
+--
+-- Name: COLUMN "beta_feedback"."statut"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("statut") ON TABLE "public"."beta_feedback" TO "authenticated";
+
+
+--
+-- Name: COLUMN "beta_feedback"."note_interne"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE("note_interne") ON TABLE "public"."beta_feedback" TO "authenticated";
 
 
 --
 -- Name: TABLE "cash_sessions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."cash_sessions" TO "authenticated";
+GRANT SELECT ON TABLE "public"."cash_sessions" TO "authenticated";
 GRANT ALL ON TABLE "public"."cash_sessions" TO "service_role";
 
 
@@ -18693,8 +19184,8 @@ GRANT ALL ON TABLE "public"."cash_sessions" TO "service_role";
 -- Name: TABLE "categories"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."categories" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."categories" TO "authenticated";
+GRANT SELECT ON TABLE "public"."categories" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."categories" TO "service_role";
 
 
@@ -18702,8 +19193,8 @@ GRANT ALL ON TABLE "public"."categories" TO "service_role";
 -- Name: TABLE "coupon_redemptions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."coupon_redemptions" TO "anon";
-GRANT ALL ON TABLE "public"."coupon_redemptions" TO "authenticated";
+GRANT SELECT ON TABLE "public"."coupon_redemptions" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."coupon_redemptions" TO "authenticated";
 GRANT ALL ON TABLE "public"."coupon_redemptions" TO "service_role";
 
 
@@ -18711,7 +19202,7 @@ GRANT ALL ON TABLE "public"."coupon_redemptions" TO "service_role";
 -- Name: TABLE "coupons"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."coupons" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."coupons" TO "authenticated";
 GRANT ALL ON TABLE "public"."coupons" TO "service_role";
 
 
@@ -18726,8 +19217,8 @@ GRANT ALL ON TABLE "public"."cron_heartbeats" TO "service_role";
 -- Name: TABLE "dish_photo_drafts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."dish_photo_drafts" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN ON TABLE "public"."dish_photo_drafts" TO "authenticated";
+GRANT SELECT ON TABLE "public"."dish_photo_drafts" TO "anon";
+GRANT SELECT,INSERT,DELETE ON TABLE "public"."dish_photo_drafts" TO "authenticated";
 GRANT ALL ON TABLE "public"."dish_photo_drafts" TO "service_role";
 
 
@@ -18791,8 +19282,8 @@ GRANT SELECT,INSERT,DELETE ON TABLE "public"."email_unsubscribes" TO "service_ro
 -- Name: TABLE "house_accounts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."house_accounts" TO "anon";
-GRANT ALL ON TABLE "public"."house_accounts" TO "authenticated";
+GRANT SELECT ON TABLE "public"."house_accounts" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."house_accounts" TO "authenticated";
 GRANT ALL ON TABLE "public"."house_accounts" TO "service_role";
 
 
@@ -18800,8 +19291,8 @@ GRANT ALL ON TABLE "public"."house_accounts" TO "service_role";
 -- Name: TABLE "ingredients"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."ingredients" TO "anon";
-GRANT ALL ON TABLE "public"."ingredients" TO "authenticated";
+GRANT SELECT ON TABLE "public"."ingredients" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ingredients" TO "authenticated";
 GRANT ALL ON TABLE "public"."ingredients" TO "service_role";
 
 
@@ -18900,8 +19391,8 @@ GRANT SELECT("accepted_user_id") ON TABLE "public"."invitations" TO "authenticat
 -- Name: TABLE "item_modifiers"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."item_modifiers" TO "anon";
-GRANT ALL ON TABLE "public"."item_modifiers" TO "authenticated";
+GRANT SELECT ON TABLE "public"."item_modifiers" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."item_modifiers" TO "authenticated";
 GRANT ALL ON TABLE "public"."item_modifiers" TO "service_role";
 
 
@@ -18909,8 +19400,8 @@ GRANT ALL ON TABLE "public"."item_modifiers" TO "service_role";
 -- Name: TABLE "item_options"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."item_options" TO "anon";
-GRANT ALL ON TABLE "public"."item_options" TO "authenticated";
+GRANT SELECT ON TABLE "public"."item_options" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."item_options" TO "authenticated";
 GRANT ALL ON TABLE "public"."item_options" TO "service_role";
 
 
@@ -18918,8 +19409,8 @@ GRANT ALL ON TABLE "public"."item_options" TO "service_role";
 -- Name: TABLE "item_price_variants"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."item_price_variants" TO "anon";
-GRANT ALL ON TABLE "public"."item_price_variants" TO "authenticated";
+GRANT SELECT ON TABLE "public"."item_price_variants" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."item_price_variants" TO "authenticated";
 GRANT ALL ON TABLE "public"."item_price_variants" TO "service_role";
 
 
@@ -18927,8 +19418,8 @@ GRANT ALL ON TABLE "public"."item_price_variants" TO "service_role";
 -- Name: TABLE "item_suggestions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."item_suggestions" TO "anon";
-GRANT ALL ON TABLE "public"."item_suggestions" TO "authenticated";
+GRANT SELECT ON TABLE "public"."item_suggestions" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."item_suggestions" TO "authenticated";
 GRANT ALL ON TABLE "public"."item_suggestions" TO "service_role";
 
 
@@ -18936,8 +19427,7 @@ GRANT ALL ON TABLE "public"."item_suggestions" TO "service_role";
 -- Name: TABLE "order_items"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT MAINTAIN ON TABLE "public"."order_items" TO "anon";
-GRANT ALL ON TABLE "public"."order_items" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_items" TO "service_role";
 
 
@@ -19043,8 +19533,7 @@ GRANT SELECT("selected_variant") ON TABLE "public"."order_items" TO "anon";
 -- Name: TABLE "orders"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT MAINTAIN ON TABLE "public"."orders" TO "anon";
-GRANT ALL ON TABLE "public"."orders" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."orders" TO "authenticated";
 GRANT ALL ON TABLE "public"."orders" TO "service_role";
 
 
@@ -19278,8 +19767,7 @@ GRANT UPDATE("served_at") ON TABLE "public"."kitchen_orders" TO "authenticated";
 -- Name: TABLE "menu_items"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT MAINTAIN ON TABLE "public"."menu_items" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,DELETE,TRIGGER,MAINTAIN,UPDATE ON TABLE "public"."menu_items" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."menu_items" TO "authenticated";
 GRANT ALL ON TABLE "public"."menu_items" TO "service_role";
 
 
@@ -19490,8 +19978,8 @@ GRANT SELECT("masque_par_stock") ON TABLE "public"."menu_items" TO "anon";
 -- Name: TABLE "menus"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."menus" TO "anon";
-GRANT ALL ON TABLE "public"."menus" TO "authenticated";
+GRANT SELECT ON TABLE "public"."menus" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."menus" TO "authenticated";
 GRANT ALL ON TABLE "public"."menus" TO "service_role";
 
 
@@ -19508,8 +19996,8 @@ GRANT SELECT ON TABLE "public"."mobile_app_config" TO "authenticated";
 -- Name: TABLE "newsletter_subscriber"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."newsletter_subscriber" TO "anon";
-GRANT SELECT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE "public"."newsletter_subscriber" TO "authenticated";
+GRANT SELECT ON TABLE "public"."newsletter_subscriber" TO "anon";
+GRANT SELECT,DELETE,UPDATE ON TABLE "public"."newsletter_subscriber" TO "authenticated";
 GRANT ALL ON TABLE "public"."newsletter_subscriber" TO "service_role";
 
 
@@ -19517,7 +20005,7 @@ GRANT ALL ON TABLE "public"."newsletter_subscriber" TO "service_role";
 -- Name: TABLE "notification_reads"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."notification_reads" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."notification_reads" TO "authenticated";
 GRANT ALL ON TABLE "public"."notification_reads" TO "service_role";
 
 
@@ -19525,8 +20013,8 @@ GRANT ALL ON TABLE "public"."notification_reads" TO "service_role";
 -- Name: TABLE "notifications"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."notifications" TO "anon";
-GRANT ALL ON TABLE "public"."notifications" TO "authenticated";
+GRANT SELECT ON TABLE "public"."notifications" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."notifications" TO "service_role";
 
 
@@ -19534,8 +20022,8 @@ GRANT ALL ON TABLE "public"."notifications" TO "service_role";
 -- Name: TABLE "onboarding_progress"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."onboarding_progress" TO "anon";
-GRANT ALL ON TABLE "public"."onboarding_progress" TO "authenticated";
+GRANT SELECT ON TABLE "public"."onboarding_progress" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."onboarding_progress" TO "authenticated";
 GRANT ALL ON TABLE "public"."onboarding_progress" TO "service_role";
 
 
@@ -19543,8 +20031,8 @@ GRANT ALL ON TABLE "public"."onboarding_progress" TO "service_role";
 -- Name: TABLE "orange_money_events"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."orange_money_events" TO "anon";
-GRANT ALL ON TABLE "public"."orange_money_events" TO "authenticated";
+GRANT SELECT ON TABLE "public"."orange_money_events" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."orange_money_events" TO "authenticated";
 GRANT ALL ON TABLE "public"."orange_money_events" TO "service_role";
 
 
@@ -19552,8 +20040,8 @@ GRANT ALL ON TABLE "public"."orange_money_events" TO "service_role";
 -- Name: TABLE "order_mutation_requests"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."order_mutation_requests" TO "anon";
-GRANT ALL ON TABLE "public"."order_mutation_requests" TO "authenticated";
+GRANT SELECT ON TABLE "public"."order_mutation_requests" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_mutation_requests" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_mutation_requests" TO "service_role";
 
 
@@ -19561,8 +20049,8 @@ GRANT ALL ON TABLE "public"."order_mutation_requests" TO "service_role";
 -- Name: TABLE "order_notes"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."order_notes" TO "anon";
-GRANT ALL ON TABLE "public"."order_notes" TO "authenticated";
+GRANT SELECT ON TABLE "public"."order_notes" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_notes" TO "service_role";
 
 
@@ -19584,8 +20072,8 @@ GRANT ALL ON TABLE "public"."owner_trial_ledger" TO "service_role";
 -- Name: TABLE "payments"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."payments" TO "anon";
-GRANT ALL ON TABLE "public"."payments" TO "authenticated";
+GRANT SELECT ON TABLE "public"."payments" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."payments" TO "authenticated";
 GRANT ALL ON TABLE "public"."payments" TO "service_role";
 
 
@@ -19593,8 +20081,6 @@ GRANT ALL ON TABLE "public"."payments" TO "service_role";
 -- Name: TABLE "platform_audit_log"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."platform_audit_log" TO "anon";
-GRANT ALL ON TABLE "public"."platform_audit_log" TO "authenticated";
 GRANT ALL ON TABLE "public"."platform_audit_log" TO "service_role";
 
 
@@ -19618,7 +20104,7 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."poste_permissions" TO "auth
 -- Name: TABLE "push_subscriptions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,INSERT,DELETE,MAINTAIN,UPDATE ON TABLE "public"."push_subscriptions" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."push_subscriptions" TO "authenticated";
 GRANT ALL ON TABLE "public"."push_subscriptions" TO "service_role";
 
 
@@ -19626,8 +20112,8 @@ GRANT ALL ON TABLE "public"."push_subscriptions" TO "service_role";
 -- Name: TABLE "qr_designs"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."qr_designs" TO "anon";
-GRANT ALL ON TABLE "public"."qr_designs" TO "authenticated";
+GRANT SELECT ON TABLE "public"."qr_designs" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."qr_designs" TO "authenticated";
 GRANT ALL ON TABLE "public"."qr_designs" TO "service_role";
 
 
@@ -19635,8 +20121,8 @@ GRANT ALL ON TABLE "public"."qr_designs" TO "service_role";
 -- Name: TABLE "recipes"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."recipes" TO "anon";
-GRANT ALL ON TABLE "public"."recipes" TO "authenticated";
+GRANT SELECT ON TABLE "public"."recipes" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."recipes" TO "authenticated";
 GRANT ALL ON TABLE "public"."recipes" TO "service_role";
 
 
@@ -19644,7 +20130,7 @@ GRANT ALL ON TABLE "public"."recipes" TO "service_role";
 -- Name: TABLE "reminder_preferences"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."reminder_preferences" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."reminder_preferences" TO "authenticated";
 GRANT ALL ON TABLE "public"."reminder_preferences" TO "service_role";
 
 
@@ -19652,7 +20138,7 @@ GRANT ALL ON TABLE "public"."reminder_preferences" TO "service_role";
 -- Name: TABLE "reminder_settings"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."reminder_settings" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."reminder_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."reminder_settings" TO "service_role";
 
 
@@ -19660,7 +20146,7 @@ GRANT ALL ON TABLE "public"."reminder_settings" TO "service_role";
 -- Name: TABLE "reminders"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."reminders" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."reminders" TO "authenticated";
 GRANT ALL ON TABLE "public"."reminders" TO "service_role";
 
 
@@ -19668,8 +20154,8 @@ GRANT ALL ON TABLE "public"."reminders" TO "service_role";
 -- Name: TABLE "restaurant_groups"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."restaurant_groups" TO "anon";
-GRANT ALL ON TABLE "public"."restaurant_groups" TO "authenticated";
+GRANT SELECT ON TABLE "public"."restaurant_groups" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."restaurant_groups" TO "authenticated";
 GRANT ALL ON TABLE "public"."restaurant_groups" TO "service_role";
 
 
@@ -19677,8 +20163,8 @@ GRANT ALL ON TABLE "public"."restaurant_groups" TO "service_role";
 -- Name: TABLE "settings"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."settings" TO "anon";
-GRANT ALL ON TABLE "public"."settings" TO "authenticated";
+GRANT SELECT ON TABLE "public"."settings" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."settings" TO "service_role";
 
 
@@ -19686,8 +20172,8 @@ GRANT ALL ON TABLE "public"."settings" TO "service_role";
 -- Name: TABLE "stock_alert_notifications"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."stock_alert_notifications" TO "anon";
-GRANT ALL ON TABLE "public"."stock_alert_notifications" TO "authenticated";
+GRANT SELECT ON TABLE "public"."stock_alert_notifications" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_alert_notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_alert_notifications" TO "service_role";
 
 
@@ -19695,8 +20181,8 @@ GRANT ALL ON TABLE "public"."stock_alert_notifications" TO "service_role";
 -- Name: TABLE "stock_count_lines"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."stock_count_lines" TO "anon";
-GRANT ALL ON TABLE "public"."stock_count_lines" TO "authenticated";
+GRANT SELECT ON TABLE "public"."stock_count_lines" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_count_lines" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_count_lines" TO "service_role";
 
 
@@ -19704,8 +20190,8 @@ GRANT ALL ON TABLE "public"."stock_count_lines" TO "service_role";
 -- Name: TABLE "stock_counts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."stock_counts" TO "anon";
-GRANT ALL ON TABLE "public"."stock_counts" TO "authenticated";
+GRANT SELECT ON TABLE "public"."stock_counts" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_counts" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_counts" TO "service_role";
 
 
@@ -19713,8 +20199,8 @@ GRANT ALL ON TABLE "public"."stock_counts" TO "service_role";
 -- Name: TABLE "stock_movements"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."stock_movements" TO "anon";
-GRANT SELECT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."stock_movements" TO "authenticated";
+GRANT SELECT ON TABLE "public"."stock_movements" TO "anon";
+GRANT SELECT ON TABLE "public"."stock_movements" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_movements" TO "service_role";
 
 
@@ -19722,8 +20208,6 @@ GRANT ALL ON TABLE "public"."stock_movements" TO "service_role";
 -- Name: TABLE "stripe_events"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."stripe_events" TO "anon";
-GRANT ALL ON TABLE "public"."stripe_events" TO "authenticated";
 GRANT ALL ON TABLE "public"."stripe_events" TO "service_role";
 
 
@@ -19731,8 +20215,8 @@ GRANT ALL ON TABLE "public"."stripe_events" TO "service_role";
 -- Name: TABLE "suppliers"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."suppliers" TO "anon";
-GRANT ALL ON TABLE "public"."suppliers" TO "authenticated";
+GRANT SELECT ON TABLE "public"."suppliers" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "authenticated";
 GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
 
 
@@ -19740,8 +20224,8 @@ GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
 -- Name: TABLE "table_assignments"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."table_assignments" TO "anon";
-GRANT ALL ON TABLE "public"."table_assignments" TO "authenticated";
+GRANT SELECT ON TABLE "public"."table_assignments" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."table_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."table_assignments" TO "service_role";
 
 
@@ -19749,8 +20233,8 @@ GRANT ALL ON TABLE "public"."table_assignments" TO "service_role";
 -- Name: TABLE "table_sessions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."table_sessions" TO "anon";
-GRANT ALL ON TABLE "public"."table_sessions" TO "authenticated";
+GRANT SELECT ON TABLE "public"."table_sessions" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."table_sessions" TO "authenticated";
 GRANT ALL ON TABLE "public"."table_sessions" TO "service_role";
 
 
@@ -19758,8 +20242,8 @@ GRANT ALL ON TABLE "public"."table_sessions" TO "service_role";
 -- Name: TABLE "tables"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."tables" TO "anon";
-GRANT ALL ON TABLE "public"."tables" TO "authenticated";
+GRANT SELECT ON TABLE "public"."tables" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."tables" TO "authenticated";
 GRANT ALL ON TABLE "public"."tables" TO "service_role";
 
 
@@ -19767,8 +20251,8 @@ GRANT ALL ON TABLE "public"."tables" TO "service_role";
 -- Name: TABLE "tenant_supports"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."tenant_supports" TO "anon";
-GRANT ALL ON TABLE "public"."tenant_supports" TO "authenticated";
+GRANT SELECT ON TABLE "public"."tenant_supports" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."tenant_supports" TO "authenticated";
 GRANT ALL ON TABLE "public"."tenant_supports" TO "service_role";
 
 
@@ -19783,7 +20267,7 @@ GRANT ALL ON TABLE "public"."tenant_tables_initialisees" TO "service_role";
 -- Name: TABLE "tenants"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT INSERT,REFERENCES,DELETE,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."tenants" TO "authenticated";
+GRANT INSERT,DELETE ON TABLE "public"."tenants" TO "authenticated";
 GRANT ALL ON TABLE "public"."tenants" TO "service_role";
 
 
@@ -20232,8 +20716,8 @@ GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants
 -- Name: TABLE "user_preferences"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."user_preferences" TO "anon";
-GRANT ALL ON TABLE "public"."user_preferences" TO "authenticated";
+GRANT SELECT ON TABLE "public"."user_preferences" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_preferences" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_preferences" TO "service_role";
 
 
@@ -20241,8 +20725,8 @@ GRANT ALL ON TABLE "public"."user_preferences" TO "service_role";
 -- Name: TABLE "user_sessions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."user_sessions" TO "anon";
-GRANT ALL ON TABLE "public"."user_sessions" TO "authenticated";
+GRANT SELECT ON TABLE "public"."user_sessions" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_sessions" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_sessions" TO "service_role";
 
 
@@ -20250,8 +20734,8 @@ GRANT ALL ON TABLE "public"."user_sessions" TO "service_role";
 -- Name: TABLE "venues"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."venues" TO "anon";
-GRANT ALL ON TABLE "public"."venues" TO "authenticated";
+GRANT SELECT ON TABLE "public"."venues" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."venues" TO "authenticated";
 GRANT ALL ON TABLE "public"."venues" TO "service_role";
 
 
@@ -20259,8 +20743,8 @@ GRANT ALL ON TABLE "public"."venues" TO "service_role";
 -- Name: TABLE "wave_events"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT,MAINTAIN ON TABLE "public"."wave_events" TO "anon";
-GRANT ALL ON TABLE "public"."wave_events" TO "authenticated";
+GRANT SELECT ON TABLE "public"."wave_events" TO "anon";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."wave_events" TO "authenticated";
 GRANT ALL ON TABLE "public"."wave_events" TO "service_role";
 
 
@@ -20268,7 +20752,7 @@ GRANT ALL ON TABLE "public"."wave_events" TO "service_role";
 -- Name: TABLE "zones"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT ALL ON TABLE "public"."zones" TO "authenticated";
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."zones" TO "authenticated";
 GRANT ALL ON TABLE "public"."zones" TO "service_role";
 
 
@@ -20317,8 +20801,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL 
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,MAINTAIN ON TABLES TO "anon";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT ON TABLES TO "anon";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 
 

@@ -35,12 +35,31 @@ function marqueDuCompte(userId: string): string {
   return userId.replace(/-/g, '').slice(0, 16);
 }
 
-function lireMarques(cookie: string | undefined, maintenant: number): string[] {
-  if (!cookie) return [];
+interface Marques {
+  /** Marques de comptes (identifiant), pour l'alerte de nouvelle connexion. */
+  m: string[];
+  /** Marques d'adresses saisies (empreinte `cleCompte`), pour la limite par compte. */
+  a: string[];
+}
+
+function chaines(valeur: unknown): string[] {
+  return Array.isArray(valeur) ? valeur.filter((m): m is string => typeof m === 'string') : [];
+}
+
+function lireMarques(cookie: string | undefined, maintenant: number): Marques {
+  if (!cookie) return { m: [], a: [] };
   // Seul ce cookie (400 jours) garde la longue fenetre de l'ancienne signature (C5).
   const claims = verifyPayload(LABEL, cookie, maintenant, LEGACY_SIGNATURE_ACCEPTED_UNTIL);
-  const marques = claims?.m;
-  return Array.isArray(marques) ? marques.filter((m): m is string => typeof m === 'string') : [];
+  return { m: chaines(claims?.m), a: chaines(claims?.a) };
+}
+
+/**
+ * Marque d'une ADRESSE saisie a la connexion: les 16 premiers caracteres de
+ * `cleCompte(email)`. Champ separe de `m` et borne a 5, pour que remplir l'un
+ * n'efface pas l'autre (limite par compte du test d'intrusion, H1).
+ */
+function marqueAdresse(cleAdresse: string): string {
+  return cleAdresse.slice(0, 16);
 }
 
 /** Leve si le secret de signature manque (l'appelant decide). */
@@ -49,19 +68,43 @@ export function estAppareilConnu(
   userId: string,
   maintenant: number = Date.now(),
 ): boolean {
-  return lireMarques(cookie, maintenant).includes(marqueDuCompte(userId));
+  return lireMarques(cookie, maintenant).m.includes(marqueDuCompte(userId));
 }
 
-/** Nouvelle valeur du cookie, avec ce compte en tete. Leve si le secret manque. */
+/** Vrai si ce navigateur a deja ouvert une session avec cette adresse. Leve si le secret manque. */
+export function estAdresseConnue(
+  cookie: string | undefined,
+  cleAdresse: string,
+  maintenant: number = Date.now(),
+): boolean {
+  return lireMarques(cookie, maintenant).a.includes(marqueAdresse(cleAdresse));
+}
+
+/**
+ * Nouvelle valeur du cookie, avec ce compte en tete (et l'adresse saisie si
+ * fournie). L'autre champ est conserve tel quel. Leve si le secret manque.
+ */
 export function marquerAppareilConnu(
   cookie: string | undefined,
   userId: string,
   maintenant: number = Date.now(),
+  cleAdresse?: string,
 ): string {
   const marque = marqueDuCompte(userId);
-  const autres = lireMarques(cookie, maintenant).filter((m) => m !== marque);
-  const marques = [marque, ...autres].slice(0, COMPTES_MAX);
-  return signPayload(LABEL, { m: marques }, APPAREIL_CONNU_TTL_SECONDS * 1000, maintenant);
+  const { m, a } = lireMarques(cookie, maintenant);
+  const comptes = [marque, ...m.filter((x) => x !== marque)].slice(0, COMPTES_MAX);
+  const adresses = cleAdresse
+    ? [marqueAdresse(cleAdresse), ...a.filter((x) => x !== marqueAdresse(cleAdresse))].slice(
+        0,
+        COMPTES_MAX,
+      )
+    : a;
+  return signPayload(
+    LABEL,
+    { m: comptes, a: adresses },
+    APPAREIL_CONNU_TTL_SECONDS * 1000,
+    maintenant,
+  );
 }
 
 /** Valeur du cookie d'appareil dans la requete (routes qui recoivent un `Request`). */
