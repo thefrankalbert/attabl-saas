@@ -111,7 +111,7 @@ export const featureCategories: { key: CategoryKey; features: FeatureRow[] }[] =
       { labelKey: 'email', starter: true, pro: true, business: true, enterprise: true },
       {
         labelKey: 'whatsapp',
-        starter: false,
+        starter: true,
         pro: { kind: 'text', value: 'whatsappPro' },
         business: { kind: 'text', value: 'whatsappBusiness' },
         enterprise: { kind: 'text', value: 'whatsappEnterprise' },

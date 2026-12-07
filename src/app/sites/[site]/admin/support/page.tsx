@@ -7,7 +7,12 @@ import { SupportGuides } from '@/components/admin/support/SupportGuides';
 import { SupportFAQ } from '@/components/admin/support/SupportFAQ';
 import { getTenant } from '@/lib/cache';
 import { createClient } from '@/lib/supabase/server';
-import { supportPhoneLink, supportWhatsAppLink } from '@/lib/support-contact';
+import {
+  OFFICIAL_SUPPORT_PHONE,
+  supportPhoneLink,
+  supportWhatsAppLink,
+  toSupportContact,
+} from '@/lib/support-contact';
 import { loadSupportContact } from '@/services/platform-settings.service';
 import { requireAdminMember } from '@/lib/auth/require-admin-permission';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
@@ -20,13 +25,16 @@ export default async function SupportPage({ params }: { params: Promise<{ site: 
   const { site } = await params;
   await requireAdminMember(site);
   const t = await getTranslations('adminSupport');
-  const [tenant, contact] = await Promise.all([
+  const [tenant, saved] = await Promise.all([
     getTenant(site),
     createClient().then(loadSupportContact),
   ]);
-  const whatsapp = contact
-    ? supportWhatsAppLink(contact, t('whatsappMessage', { restaurant: tenant?.name ?? site }))
-    : null;
+  // Le numero regle dans la console fait foi; sinon le numero officiel d'ATTABL.
+  const contact = saved ?? toSupportContact(OFFICIAL_SUPPORT_PHONE);
+  const whatsapp = supportWhatsAppLink(
+    contact,
+    t('whatsappMessage', { restaurant: tenant?.name ?? site }),
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
@@ -36,7 +44,7 @@ export default async function SupportPage({ params }: { params: Promise<{ site: 
       <SupportContactCard
         contact={contact}
         whatsappHref={whatsapp}
-        phoneHref={contact ? supportPhoneLink(contact) : null}
+        phoneHref={supportPhoneLink(contact)}
       />
 
       <SectionCard icon={BookOpen01Icon} title={t('guidesTitle')} headingLevel="h2">

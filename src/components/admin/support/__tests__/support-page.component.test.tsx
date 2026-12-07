@@ -19,19 +19,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('SupportContactCard', () => {
-  it("sans numero enregistre: ni WhatsApp ni appel, l'e-mail reste propose", () => {
-    render(<SupportContactCard contact={null} whatsappHref={null} phoneHref={null} />, {
-      wrapper,
-    });
-    expect(screen.queryByText('Écrire sur WhatsApp')).not.toBeInTheDocument();
-    expect(screen.queryByText('Copier le numéro')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Écrire un e-mail' })).toHaveAttribute(
-      'href',
-      'mailto:support@attabl.com',
-    );
-  });
-
-  it('avec un numero: lien WhatsApp vers ce numero, et numero copiable', async () => {
+  it("lien WhatsApp vers le numero, numero copiable, et l'e-mail reste propose", async () => {
     const contact = toSupportContact('+226 70 11 22 33');
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -49,6 +37,10 @@ describe('SupportContactCard', () => {
     expect(screen.getByRole('link', { name: 'Écrire sur WhatsApp' })).toHaveAttribute(
       'href',
       'https://wa.me/22670112233?text=Bonjour',
+    );
+    expect(screen.getByRole('link', { name: 'Écrire un e-mail' })).toHaveAttribute(
+      'href',
+      'mailto:support@attabl.com',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Copier le numéro' }));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('+226 70 11 22 33'));

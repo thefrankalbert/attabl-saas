@@ -107,6 +107,11 @@ describe('pricing <-> PLAN_LIMITS parity', () => {
     });
   }
 
+  it('WhatsApp support is advertised on every plan', () => {
+    const row = allRows.find((r) => r.labelKey === 'whatsapp');
+    for (const plan of PLANS) expect(row?.[plan], plan).toBeTruthy();
+  });
+
   it('every boolean enforcement flag is covered by a pricing line or a documented exception', () => {
     const starter = limitsFor('starter');
     const booleanFlags = (Object.keys(starter) as FeatureKey[]).filter(

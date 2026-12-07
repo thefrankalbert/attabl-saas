@@ -52,7 +52,7 @@ describe('CurrentPlanPanel - essai', () => {
       { wrapper },
     );
     expect(
-      screen.getByText(/^Prochain paiement : 79\s000 F\/mois, le 1 décembre 2026\.$/),
+      screen.getByText(/^Prochain paiement : 79\s000 F HT\/mois, le 1 décembre 2026\.$/),
     ).toBeInTheDocument();
     expect(screen.getByText(messages.admin.subscription.prorataNote)).toBeInTheDocument();
   });
