@@ -7,6 +7,8 @@
 -- Migration 20261205220000_suppression_utilisateurs_auth.sql. Correction de
 -- l audit (C1) : un proprietaire AVEC equipe (membres crees par lui, invitations
 -- envoyees, caisse tenue) bloquait encore par des cles vers admin_users.
+-- Depuis 20261205230000, le restaurant du proprietaire unique est ferme en
+-- douceur (detail dans fermeture_restaurant_sans_proprietaire.test.sql).
 --
 -- TEMOINS NEGATIFS. La garde ne doit s'ouvrir QUE pour la cascade venant
 -- d'auth.users : un DELETE direct de la ligne du proprietaire dans admin_users,
@@ -118,9 +120,10 @@ select lives_ok(
 select is(
   (select count(*)::int from auth.users where id = 'a9000000-0000-4000-8000-000000000101')
   || '/' || (select count(*)::int from public.admin_users where user_id = 'a9000000-0000-4000-8000-000000000101')
-  || '/' || (select count(*)::int from public.tenants where id = 'a9000000-0000-4000-8000-00000000000a' and deleted_at is null)
+  || '/' || (select count(*)::int from public.tenants where id = 'a9000000-0000-4000-8000-00000000000a'
+               and deleted_at is not null and not is_active)
   || '/' || (select count(*)::int from public.admin_users where tenant_id = 'a9000000-0000-4000-8000-00000000000a'),
-  '0/0/1/2', 'compte: le compte et sa ligne partent, le restaurant et ses 2 autres membres restent');
+  '0/0/1/2', 'compte: le compte et sa ligne partent, le restaurant est ferme en douceur (20261205230000), ses 2 autres membres restent');
 select is(
   (select count(*)::int from public.admin_users
     where id in ('a9000000-0000-4000-8000-000000000202', 'a9000000-0000-4000-8000-000000000203')

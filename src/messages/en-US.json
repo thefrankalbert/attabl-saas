@@ -2150,6 +2150,12 @@
         "cancelled": "No access was created. Ask for a new link if needed.",
         "oneTime": "This link works once, for 24 hours."
       }
+    },
+    "mobileCaptcha": {
+      "title": "Security check",
+      "body": "One moment, we are checking that you are a real person.",
+      "done": "All set. Going back to the app.",
+      "noApp": "This page opens from the ATFoods app. Open the app to sign in."
     }
   },
   "admin": {
