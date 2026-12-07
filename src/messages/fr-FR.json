@@ -179,11 +179,11 @@
       "monthlyOption": "Mensuel",
       "yearlyOption": "Annuel",
       "savings": "-{pct} %",
-      "perMonthAmount": "{amount} F / mois",
+      "perMonthAmount": "{amount} F HT / mois",
       "summary": "Récapitulatif",
       "lineItem": "ATTABL {plan}",
-      "billedMonthly": "Facturé chaque mois",
-      "billedYearly": "Facturé chaque année",
+      "billedMonthly": "Facturé chaque mois, prix hors taxes",
+      "billedYearly": "Facturé chaque année, prix hors taxes",
       "trialUntil": "Votre essai gratuit continue jusqu'au {date}.",
       "dueToday": "Total dû aujourd'hui",
       "thenCharged": "Puis {amount} {period}, à partir du {date}.",
@@ -348,7 +348,7 @@
   "marketing": {
     "pricing": {
       "metaTitle": "Tarifs simples pour la restauration",
-      "metaDescription": "Des prix clairs pour chaque établissement. Starter, Pro, Business ou Enterprise. Essai gratuit 14 jours avec toutes les fonctionnalités.",
+      "metaDescription": "Des prix clairs hors taxes pour chaque établissement. Starter, Pro, Business ou Enterprise. Essai gratuit 14 jours avec toutes les fonctionnalités.",
       "hero": {
         "title": "Un prix clair. Pas de surprise.",
         "subtitle": "14 jours d'essai gratuit, quel que soit le plan choisi. Pendant l'essai, vous avez tout : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre.",
@@ -358,9 +358,9 @@
         "monthly": "Mensuel",
         "yearly": "Annuel",
         "yearlyDiscount": "environ -15%",
-        "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire."
+        "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
-      "priceSuffix": "FCFA/mois",
+      "priceSuffix": "FCFA HT/mois",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -374,7 +374,8 @@
             "f2": "Commandes sur place et à emporter",
             "f3": "POS cash et carte bancaire",
             "f4": "Dashboard (CA, commandes)",
-            "f5": "1 établissement, 1 admin, 5 employés"
+            "f5": "1 établissement, 1 admin, 5 employés",
+            "f6": "Support e-mail et WhatsApp"
           }
         },
         "pro": {
@@ -393,7 +394,8 @@
             "f7": "Pourboires et multi-devises",
             "f8": "Rapports de vente et best-sellers",
             "f9": "Gestion équipe (rôles, permissions)",
-            "f10": "2 établissements, 2 admins, 15 employés"
+            "f10": "2 établissements, 2 admins, 15 employés",
+            "f11": "Personnalisation du QR (couleurs, logo, modèles)"
           }
         },
         "business": {
@@ -408,7 +410,9 @@
             "f2": "Room service digital",
             "f3": "Commandes delivery",
             "f4": "Jusqu'à 10 établissements",
-            "f5": "Admins et employés illimités"
+            "f5": "Admins et employés illimités",
+            "f6": "Rapports avancés et par espace",
+            "f7": "Suggestions automatiques (IA)"
           }
         },
         "enterprise": {
@@ -516,7 +520,7 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire, ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
@@ -532,7 +536,7 @@
           },
           "q5": {
             "question": "Comment je paie ?",
-            "answer": "Par carte bancaire (Visa, Mastercard), sur une page de paiement sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix."
+            "answer": "Par carte bancaire (Visa, Mastercard), sur une page de paiement sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix. Les prix sont hors taxes. Le paiement par mobile money (Orange Money, MTN MoMo, Moov, Wave) arrive bientôt."
           },
           "q6": {
             "question": "Je dois acheter du matériel ?",
@@ -540,10 +544,10 @@
           }
         }
       },
-      "priceNote": "Prix par mois, en FCFA. Le montant total est prélevé en une fois selon la période choisie.",
+      "priceNote": "Prix hors taxes (HT), par mois, en FCFA. Le montant total est prélevé en une fois selon la période choisie.",
       "billedMonthly": "facturé au mois",
       "billedYearly": "facturé à l'année",
-      "perDay": "Ça ne coûte que {amount} FCFA par jour",
+      "perDay": "Ça ne coûte que {amount} FCFA HT par jour",
       "essai": {
         "title": "Pendant 14 jours, vous testez tout.",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
@@ -553,13 +557,13 @@
         "f4": "Plan de tables",
         "t1": "Changement d'offre à tout moment",
         "t2": "Vos données restent les vôtres",
-        "t3": "Support e-mail sur toutes les offres"
+        "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
       "costPerDay": {
-        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA par jour.",
+        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA HT par jour.",
         "body": "Fait ici, facturé en francs CFA. Pas de licence importée ni de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
-        "attablSub": "FCFA par jour, tout compris.",
+        "attablSub": "FCFA HT par jour.",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -569,7 +573,7 @@
         "rivalP1": "Prix en devise étrangère",
         "rivalP2": "Support à l'étranger",
         "rivalP3": "Pensé pour un autre marché",
-        "disclaimer": "Prix Attabl : offre Pro annuelle, soit {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
+        "disclaimer": "Prix Attabl hors taxes : offre Pro annuelle, soit {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
         "title": "Compris dans toutes les offres.",
@@ -1028,9 +1032,9 @@
       "pricing": {
         "eyebrow": "Tarifs",
         "title": "Un prix clair. Sans engagement.",
-        "trial": "14 jours d'essai gratuit. Sans carte bancaire.",
-        "perMonth": "FCFA / mois",
-        "perDay": "soit environ {perDay} par jour",
+        "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
+        "perMonth": "FCFA HT / mois",
+        "perDay": "soit environ {perDay} HT par jour",
         "cta": "Essayer gratuitement",
         "plans": {
           "starter": {
@@ -1057,7 +1061,7 @@
             "desc": "Hôtel, chaîne ou plusieurs sites.",
             "badge": "Essai 14 jours",
             "points": {
-              "p1": "Tout Pro, plus room service et livraison.",
+              "p1": "Tout Pro, plus room service, livraison et rapports avancés.",
               "p2": "Jusqu'à 10 établissements.",
               "p3": "Admins et employés illimités."
             },
@@ -1224,7 +1228,7 @@
       "section2Body": "L'accès à ATTABL nécessite la création d'un compte utilisateur. L'utilisateur s'engage à fournir des informations exactes et à jour lors de son inscription.",
       "section3Title": "3. Abonnements et tarifs",
       "section3Body": "ATTABL propose des plans d'abonnement mensuels et annuels. Les tarifs en vigueur sont disponibles sur la page",
-      "section3BodyCont": ". Toute modification tarifaire sera communiquée 30 jours à l'avance.",
+      "section3BodyCont": ". Les prix des abonnements sont indiqués hors taxes. L'abonnement se paie par carte bancaire. Le paiement par mobile money (Orange Money, MTN MoMo, Moov, Wave) arrive bientôt. Toute modification tarifaire sera communiquée 30 jours à l'avance.",
       "section3Link": "Tarifs",
       "section4Title": "4. Résiliation et remboursement",
       "section4Body": "Vous pouvez résilier votre abonnement à tout moment, depuis votre tableau de bord ou en nous écrivant. La résiliation prend effet à la fin de la période déjà payée (fin du mois ou de l'année). Aucun remboursement au prorata n'est fait pour la période en cours, sauf erreur de facturation de notre part : dans ce cas, écrivez-nous et nous corrigeons.",
@@ -1808,7 +1812,7 @@
         },
         "pricing": {
           "title": "Tarifs",
-          "description": "Des prix clairs en FCFA. Starter, Pro, Business et Enterprise. Essai gratuit 14 jours, sans carte bancaire."
+          "description": "Des prix clairs en FCFA, hors taxes. Starter, Pro, Business et Enterprise. Essai gratuit 14 jours, sans carte bancaire."
         },
         "materiel": {
           "title": "Matériel",
@@ -1977,7 +1981,7 @@
       "loginTitle": "Votre établissement vous attend.",
       "loginSubtitle": "Commandes, stock, chiffre d'affaires. Tout est là.",
       "signupTitle": "Créez votre compte en 2 minutes. 14 jours gratuits.",
-      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte.",
+      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte (mobile money : bientôt).",
       "emailLabel": "Email",
       "emailPlaceholder": "vous@exemple.com",
       "passwordLabel": "Mot de passe",
@@ -2717,18 +2721,18 @@
       "yearly": "Annuel",
       "popularPlan": "Le plus populaire",
       "trialDaysLeft": "{count, plural, =0 {Dernier jour} one {# jour restant} other {# jours restants}}",
-      "perMonth": "F/mois",
-      "perYear": "F/an",
+      "perMonth": "F HT/mois",
+      "perYear": "F HT/an",
       "enterpriseTitle": "Besoin de plus ?",
       "enterpriseDesc": "Plusieurs établissements, gros volumes, besoins particuliers. On construit l'offre avec vous.",
       "enterpriseCta": "Parlons-en",
-      "billedYearly": "Facturé {total} F/an",
+      "billedYearly": "Facturé {total} F HT/an",
       "feature1Space": "1 espace",
       "featureUnlimitedMenu": "Menu digital illimité",
-      "featureEmailSupport": "Support par email",
+      "featureEmailSupport": "Support par e-mail et WhatsApp",
       "featureHdPhotos": "Photos HD",
-      "featureTableOrder": "Commande à table",
-      "featureAdvancedStats": "Statistiques avancées",
+      "featureTables": "Gestion des tables et serveurs assignés",
+      "featureSalesReports": "Rapports de vente et best-sellers",
       "statusActive": "Actif",
       "statusTrial": "Essai gratuit",
       "statusPastDue": "Paiement en retard",
@@ -2737,10 +2741,10 @@
       "loading": "Chargement...",
       "choosePlan": "Choisir ce plan",
       "paymentError": "Une erreur est survenue lors de l'initialisation du paiement.",
-      "featureBasicPOS": "Point de vente basique",
-      "featureFullPOS": "Point de vente complet",
+      "featureBasicPOS": "Caisse (POS)",
+      "featureTipsCurrencies": "Pourboires et multi-devises",
       "featureKDS": "Écran de préparation (KDS)",
-      "featureInventory": "Gestion de stock",
+      "featureInventory": "Stock, fiches techniques et fournisseurs",
       "feature10Spaces": "10 espaces inclus",
       "featureRoomService": "Service en chambre",
       "featureDelivery": "Livraison",
@@ -2752,24 +2756,26 @@
       "renewalLine": "Renouvellement le {date}.",
       "prorataNote": "Si vous changez de formule en cours de mois, vous ne payez que la différence pour les jours restants. Rien n'est facturé deux fois.",
       "starterTagline": "Pour lancer votre menu digital et prendre vos premières commandes.",
-      "proTagline": "Pour ceux qui encaissent, gèrent la préparation et le stock.",
+      "proTagline": "Pour ceux qui gèrent la salle, la préparation et le stock.",
       "businessTagline": "Pour les hôtels, les groupes et les grands établissements.",
       "includes": "Ce qui est inclus",
       "everythingIn": "Tout {plan}, plus :",
       "switchTo": "Passer à {plan}",
       "yourCurrentPlan": "Votre formule actuelle",
       "subscribeTo": "S'abonner à {plan}",
-      "trialCardNotice": "À la fin des 14 jours, vous payez par carte bancaire.",
-      "cardHint": "Paiement par carte bancaire (Visa, Mastercard) sur une page sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix.",
+      "trialCardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt.",
+      "cardHint": "Paiement par carte bancaire (Visa, Mastercard) sur une page sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix. Prix hors taxes. Mobile money : bientôt.",
       "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes.",
       "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
-      "frozenBody": "Choisissez votre plan et payez par carte : vos commandes reprennent tout de suite.",
+      "frozenBody": "Choisissez votre plan et payez par carte : vos commandes reprennent tout de suite. Mobile money : bientôt.",
       "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
       "exportOrders": "Télécharger mes commandes (CSV)",
       "exportMenu": "Télécharger ma carte (CSV)",
       "exportFailed": "Le téléchargement a échoué. Réessayez dans quelques minutes.",
       "billingIntervalLabel": "Facturation mensuelle ou annuelle",
-      "savingsBadge": "-{pct} %"
+      "savingsBadge": "-{pct} %",
+      "featureQrCustomization": "Personnalisation du QR",
+      "featureAdvancedReports": "Rapports avancés et par espace"
     },
     "topbar": {
       "mySpaces": "Mes espaces",
@@ -3685,7 +3691,7 @@
     "planLabel": "Plan {plan}",
     "planCardTitle": "Plan actuel",
     "planCardCta": "Passer au {plan}",
-    "planCardUpsellPro": "Débloquez la caisse, l'écran de préparation et le stock.",
+    "planCardUpsellPro": "Débloquez l'écran de préparation, les tables, le stock et les rapports.",
     "planTrial": "Essai",
     "planCardTrial": "Pendant l'essai, tout est ouvert. Choisissez votre plan avant la fin.",
     "planCardTrialCta": "Choisir mon plan",
@@ -4458,7 +4464,7 @@
     "expired": "Votre essai est terminé. Choisissez un plan pour continuer.",
     "seePlans": "Voir les plans",
     "menuVisibleDaysLeft": "Votre carte reste visible encore {count, plural, one {# jour} other {# jours}}. Choisissez un plan pour reprendre les commandes.",
-    "cardNotice": "À la fin des 14 jours, vous payez par carte bancaire."
+    "cardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt."
   },
   "ads": {
     "confirmDelete": "Supprimer cette publicité ?",
@@ -5538,9 +5544,7 @@
     "helpModalTitle": "Aide et assistance",
     "helpEmailLabel": "Envoyer un mail au support",
     "helpEmailSubtitle": "Réponse sous 24h",
-    "helpCallBurkinaLabel": "Appeler (Burkina Faso)",
-    "helpCallChadLabel": "Appeler (Tchad)",
-    "helpCallChadSubtitle": "+235 64 94 03 72",
+    "helpCallBurkinaLabel": "Appeler le support",
     "privacySubtitle": "Vos données",
     "aboutSubtitle": "Informations app",
     "poweredBy": "Propulsé par ATTABL",
@@ -6267,18 +6271,15 @@
     "cities": {
       "yaounde": {
         "name": "Yaoundé",
-        "country": "Cameroun",
-        "phone": "+237 6 58 65 10 50"
+        "country": "Cameroun"
       },
       "ouaga": {
         "name": "Ouagadougou",
-        "country": "Burkina Faso",
-        "phone": "+226 65 56 54 11"
+        "country": "Burkina Faso"
       },
       "ndjamena": {
         "name": "N'Djamena",
-        "country": "Tchad",
-        "phone": "+235 64 94 03 72"
+        "country": "Tchad"
       }
     },
     "faqTitle": "Questions fréquentes.",
@@ -6295,7 +6296,8 @@
         "q": "Vous êtes où exactement ?",
         "a": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena. On connaît votre marché."
       }
-    }
+    },
+    "supportPhone": "Support : {phone}"
   },
   "errors": {
     "notAuthenticated": "Non authentifié",

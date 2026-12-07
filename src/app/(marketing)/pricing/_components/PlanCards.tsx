@@ -18,9 +18,9 @@ const PLANS: {
   href: string;
   dark: boolean;
 }[] = [
-  { key: 'starter', featCount: 5, cta: 'button', href: '/signup', dark: false },
-  { key: 'pro', featCount: 10, cta: 'button', href: '/signup', dark: true },
-  { key: 'business', featCount: 5, cta: 'primaryButton', href: '/signup', dark: false },
+  { key: 'starter', featCount: 6, cta: 'button', href: '/signup', dark: false },
+  { key: 'pro', featCount: 11, cta: 'button', href: '/signup', dark: true },
+  { key: 'business', featCount: 7, cta: 'primaryButton', href: '/signup', dark: false },
   { key: 'enterprise', featCount: 6, cta: 'button', href: '/contact', dark: false },
 ];
 

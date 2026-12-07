@@ -179,11 +179,11 @@
       "monthlyOption": "Monthly",
       "yearlyOption": "Yearly",
       "savings": "-{pct}%",
-      "perMonthAmount": "{amount} F / month",
+      "perMonthAmount": "{amount} F / month excl. tax",
       "summary": "Summary",
       "lineItem": "ATTABL {plan}",
-      "billedMonthly": "Billed every month",
-      "billedYearly": "Billed every year",
+      "billedMonthly": "Billed every month, taxes excluded",
+      "billedYearly": "Billed every year, taxes excluded",
       "trialUntil": "Your free trial continues until {date}.",
       "dueToday": "Total due today",
       "thenCharged": "Then {amount} {period}, starting {date}.",
@@ -348,7 +348,7 @@
   "marketing": {
     "pricing": {
       "metaTitle": "Simple pricing for hospitality",
-      "metaDescription": "Clear pricing for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
+      "metaDescription": "Clear pricing, excluding taxes, for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
       "hero": {
         "title": "Clear pricing. No surprises.",
         "subtitle": "14-day free trial, whatever plan you pick. During the trial you get everything: register, kitchen screen, stock, tables, reports, delivery, room service.",
@@ -358,9 +358,9 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "about -15%",
-        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card."
+        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA/mo",
+      "priceSuffix": "FCFA/mo excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -374,7 +374,8 @@
             "f2": "Dine-in and takeaway orders",
             "f3": "Cash and card POS",
             "f4": "Dashboard (revenue, orders)",
-            "f5": "1 establishment, 1 admin, 5 staff"
+            "f5": "1 establishment, 1 admin, 5 staff",
+            "f6": "Email and WhatsApp support"
           }
         },
         "pro": {
@@ -393,7 +394,8 @@
             "f7": "Tips and multi-currency",
             "f8": "Sales reports and best-sellers",
             "f9": "Team management (roles, permissions)",
-            "f10": "2 establishments, 2 admins, 15 staff"
+            "f10": "2 establishments, 2 admins, 15 staff",
+            "f11": "QR customization (colors, logo, templates)"
           }
         },
         "business": {
@@ -408,7 +410,9 @@
             "f2": "Digital room service",
             "f3": "Delivery orders",
             "f4": "Up to 10 establishments",
-            "f5": "Unlimited admins and staff"
+            "f5": "Unlimited admins and staff",
+            "f6": "Advanced and per-area reports",
+            "f7": "Automatic suggestions (AI)"
           }
         },
         "enterprise": {
@@ -516,7 +520,7 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card, or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
@@ -532,7 +536,7 @@
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose."
+            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose. Prices exclude taxes. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -540,10 +544,10 @@
           }
         }
       },
-      "priceNote": "Price per month, in FCFA. The total is charged once, based on the chosen period.",
+      "priceNote": "Prices exclude taxes. Price per month, in FCFA. The total is charged once, based on the chosen period.",
       "billedMonthly": "billed monthly",
       "billedYearly": "billed yearly",
-      "perDay": "It only costs {amount} FCFA per day",
+      "perDay": "It only costs {amount} FCFA per day, excl. tax",
       "essai": {
         "title": "For 14 days, you test everything.",
         "body": "Every feature is open, no credit card. You judge on your own service.",
@@ -553,13 +557,13 @@
         "f4": "Table plan",
         "t1": "Change plan any time",
         "t2": "Your data stays yours",
-        "t3": "Email support on all plans"
+        "t3": "Email and WhatsApp support on all plans"
       },
       "costPerDay": {
-        "title": "Attabl Pro (yearly) only costs {perDay} FCFA per day.",
+        "title": "Attabl Pro (yearly) only costs {perDay} FCFA per day, excl. tax.",
         "body": "Built here, billed in CFA francs. No imported license, no exchange rate inflating the bill.",
         "attablLabel": "Attabl Pro - yearly",
-        "attablSub": "FCFA per day, all in.",
+        "attablSub": "FCFA per day, excl. tax.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
@@ -569,7 +573,7 @@
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "Attabl price: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "Attabl price, excluding taxes: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
@@ -1028,9 +1032,9 @@
       "pricing": {
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
-        "trial": "14-day free trial. No credit card.",
-        "perMonth": "FCFA / month",
-        "perDay": "about {perDay} per day",
+        "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
+        "perMonth": "FCFA / month excl. tax",
+        "perDay": "about {perDay} per day excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {
@@ -1057,7 +1061,7 @@
             "desc": "Hotel, chain or multiple sites.",
             "badge": "14-day trial",
             "points": {
-              "p1": "Everything in Pro, plus room service and delivery.",
+              "p1": "Everything in Pro, plus room service, delivery and advanced reports.",
               "p2": "Up to 10 venues.",
               "p3": "Unlimited admins and staff."
             },
@@ -1224,7 +1228,7 @@
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
       "section3Body": "ATTABL offers monthly and annual subscription plans. Current pricing is available on the",
-      "section3BodyCont": " page. Any pricing change will be communicated 30 days in advance.",
+      "section3BodyCont": " page. Subscription prices are shown excluding taxes. The subscription is paid by bank card. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon. Any pricing change will be communicated 30 days in advance.",
       "section3Link": "Pricing",
       "section4Title": "4. Cancellation and refunds",
       "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
@@ -1808,7 +1812,7 @@
         },
         "pricing": {
           "title": "Pricing",
-          "description": "Clear prices in FCFA. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
+          "description": "Clear prices in FCFA, excluding taxes. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
         },
         "materiel": {
           "title": "Hardware",
@@ -1977,7 +1981,7 @@
       "loginTitle": "Your venue is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No card during the trial. Then, pay by card.",
+      "signupSubtitle": "No card during the trial. Then, pay by card (mobile money: coming soon).",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
@@ -2717,18 +2721,18 @@
       "yearly": "Yearly",
       "popularPlan": "Most popular",
       "trialDaysLeft": "{count, plural, =0 {Last day} one {# day left} other {# days left}}",
-      "perMonth": "F/month",
-      "perYear": "F/year",
+      "perMonth": "F/month excl. tax",
+      "perYear": "F/year excl. tax",
       "enterpriseTitle": "Need more?",
       "enterpriseDesc": "Multiple venues, high volume, custom needs. We build the plan with you.",
       "enterpriseCta": "Let's talk",
-      "billedYearly": "Billed {total} F/year",
+      "billedYearly": "Billed {total} F/year excl. tax",
       "feature1Space": "1 space",
       "featureUnlimitedMenu": "Unlimited digital menu",
-      "featureEmailSupport": "Email support",
+      "featureEmailSupport": "Email and WhatsApp support",
       "featureHdPhotos": "HD photos",
-      "featureTableOrder": "Table ordering",
-      "featureAdvancedStats": "Advanced analytics",
+      "featureTables": "Table management and server assignment",
+      "featureSalesReports": "Sales reports and best-sellers",
       "statusActive": "Active",
       "statusTrial": "Free trial",
       "statusPastDue": "Past due",
@@ -2737,10 +2741,10 @@
       "loading": "Loading...",
       "choosePlan": "Choose this plan",
       "paymentError": "An error occurred while initializing the payment.",
-      "featureBasicPOS": "Basic POS",
-      "featureFullPOS": "Full POS",
+      "featureBasicPOS": "Point of sale (POS)",
+      "featureTipsCurrencies": "Tips and multi-currency",
       "featureKDS": "Preparation display (KDS)",
-      "featureInventory": "Inventory management",
+      "featureInventory": "Stock, recipes and suppliers",
       "feature10Spaces": "10 spaces included",
       "featureRoomService": "Room service",
       "featureDelivery": "Delivery",
@@ -2752,24 +2756,26 @@
       "renewalLine": "Renews on {date}.",
       "prorataNote": "If you switch plans mid-month, you only pay the difference for the days left. Nothing is charged twice.",
       "starterTagline": "To launch your digital menu and take your first orders.",
-      "proTagline": "For those who take payments and run preparation and stock.",
+      "proTagline": "For those who run the floor, preparation and stock.",
       "businessTagline": "For hotels, groups and high-volume venues.",
       "includes": "What's included",
       "everythingIn": "Everything in {plan}, plus:",
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
       "subscribeTo": "Subscribe to {plan}",
-      "trialCardNotice": "At the end of the 14 days, you pay by bank card.",
-      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose.",
+      "trialCardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon.",
+      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose. Prices exclude taxes. Mobile money: coming soon.",
       "frozenTrialTitle": "Your trial has ended. Your data is safe.",
       "frozenTitle": "Your access is paused. Your data is safe.",
-      "frozenBody": "Pick your plan and pay by card: orders start again right away.",
+      "frozenBody": "Pick your plan and pay by card: orders start again right away. Mobile money: coming soon.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders (CSV)",
       "exportMenu": "Download my menu (CSV)",
       "exportFailed": "The download failed. Try again in a few minutes.",
       "billingIntervalLabel": "Monthly or yearly billing",
-      "savingsBadge": "-{pct}%"
+      "savingsBadge": "-{pct}%",
+      "featureQrCustomization": "QR customization",
+      "featureAdvancedReports": "Advanced and per-area reports"
     },
     "topbar": {
       "mySpaces": "My spaces",
@@ -3685,7 +3691,7 @@
     "planLabel": "{plan} plan",
     "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
-    "planCardUpsellPro": "Unlock the POS, the preparation display and inventory.",
+    "planCardUpsellPro": "Unlock the preparation display, tables, stock and reports.",
     "planTrial": "Trial",
     "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
     "planCardTrialCta": "Choose my plan",
@@ -4458,7 +4464,7 @@
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
     "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
-    "cardNotice": "At the end of the 14 days, you pay by bank card."
+    "cardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",
@@ -5534,9 +5540,7 @@
     "helpModalTitle": "Help & Support",
     "helpEmailLabel": "Email support",
     "helpEmailSubtitle": "Reply within 24h",
-    "helpCallBurkinaLabel": "Call (Burkina Faso)",
-    "helpCallChadLabel": "Call (Chad)",
-    "helpCallChadSubtitle": "+235 64 94 03 72",
+    "helpCallBurkinaLabel": "Call support",
     "privacySubtitle": "Your data",
     "aboutSubtitle": "App info",
     "poweredBy": "Powered by ATTABL",
@@ -6267,18 +6271,15 @@
     "cities": {
       "yaounde": {
         "name": "Yaounde",
-        "country": "Cameroon",
-        "phone": "+237 6 58 65 10 50"
+        "country": "Cameroon"
       },
       "ouaga": {
         "name": "Ouagadougou",
-        "country": "Burkina Faso",
-        "phone": "+226 65 56 54 11"
+        "country": "Burkina Faso"
       },
       "ndjamena": {
         "name": "N'Djamena",
-        "country": "Chad",
-        "phone": "+235 64 94 03 72"
+        "country": "Chad"
       }
     },
     "faqTitle": "Frequently asked.",
@@ -6295,7 +6296,8 @@
         "q": "Where are you exactly?",
         "a": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We know your market."
       }
-    }
+    },
+    "supportPhone": "Support: {phone}"
   },
   "errors": {
     "notAuthenticated": "Not authenticated",

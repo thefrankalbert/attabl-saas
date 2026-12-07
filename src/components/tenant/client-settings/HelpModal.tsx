@@ -93,22 +93,6 @@ export function HelpModal({ tenantName, onClose }: { tenantName: string; onClose
               onClose();
             }}
           />
-          <SettingsRow
-            icon={
-              <HugeiconsIcon
-                icon={Call02Icon}
-                size={18}
-                strokeWidth={1.5}
-                className="h-[18px] w-[18px]"
-              />
-            }
-            label={t('helpCallChadLabel')}
-            subtitle={t('helpCallChadSubtitle')}
-            onClick={() => {
-              window.location.href = 'tel:+23564940372';
-              onClose();
-            }}
-          />
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@
  *
  * Le numero se regle dans la console de la plateforme (onglet Reglages), sans
  * redeployer: table platform_settings, cle 'support_contact'. Tant qu'aucun
- * numero n'y est enregistre, il n'y en a pas (voir loadSupportContact).
+ * numero n'y est enregistre, la page Support affiche le numero officiel.
  */
 
 export interface SupportContact {

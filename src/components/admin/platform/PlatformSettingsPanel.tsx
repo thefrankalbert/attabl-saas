@@ -90,7 +90,7 @@ export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSett
               inputMode="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+226 70 00 00 00"
+              placeholder="+226 65 56 54 11"
             />
           </div>
           <Button onClick={save} disabled={isPending || phone.trim() === supportPhone}>
