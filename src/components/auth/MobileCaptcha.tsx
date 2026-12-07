@@ -2,23 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { cleControleSupabase } from '@/lib/turnstile-client';
 import { SecurityCheck } from '@/components/auth/SecurityCheck';
 import {
   hasNativeCaptchaChannel,
   sendCaptchaTokenToApp,
 } from '@/components/auth/mobile-captcha-bridge';
-
-/**
- * Cle de type "Invisible" quand elle existe (son secret est celui de Supabase), sinon la cle du site.
- * Lectures litterales: Next ne remplace que `process.env.NEXT_PUBLIC_X` ecrit tel quel.
- */
-function turnstileSiteKey(): string {
-  return (
-    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY_INVISIBLE ||
-    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
-    ''
-  );
-}
 
 /**
  * Page ouverte par l'application ATFoods dans une WKWebView: elle obtient un
@@ -27,6 +16,8 @@ function turnstileSiteKey(): string {
  */
 export function MobileCaptcha() {
   const t = useTranslations('auth.mobileCaptcha');
+  // Meme choix de cle que /login: la cle Invisible quand elle existe (son secret est celui de Supabase).
+  const controle = cleControleSupabase(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '');
   const [token, setToken] = useState('');
   // Faux au rendu serveur et au premier rendu client: pas de decalage d'hydratation.
   const [native, setNative] = useState(false);
@@ -46,7 +37,14 @@ export function MobileCaptcha() {
         <p className="mt-2 mb-6 text-[14px] leading-snug text-[var(--muted)]">
           {native ? (token ? t('done') : t('body')) : t('noApp')}
         </p>
-        {native && <SecurityCheck siteKey={turnstileSiteKey()} token={token} onToken={setToken} />}
+        {native && (
+          <SecurityCheck
+            siteKey={controle.siteKey}
+            invisible={controle.invisible}
+            token={token}
+            onToken={setToken}
+          />
+        )}
       </main>
     </div>
   );
