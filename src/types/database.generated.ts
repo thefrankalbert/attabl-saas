@@ -507,7 +507,7 @@ export type Database = {
           expected_amount: number | null;
           id: string;
           opened_at: string;
-          opened_by: string;
+          opened_by: string | null;
           opening_float: number;
           status: string;
           tenant_id: string;
@@ -523,7 +523,7 @@ export type Database = {
           expected_amount?: number | null;
           id?: string;
           opened_at?: string;
-          opened_by: string;
+          opened_by?: string | null;
           opening_float: number;
           status?: string;
           tenant_id: string;
@@ -539,7 +539,7 @@ export type Database = {
           expected_amount?: number | null;
           id?: string;
           opened_at?: string;
-          opened_by?: string;
+          opened_by?: string | null;
           opening_float?: number;
           status?: string;
           tenant_id?: string;
@@ -976,7 +976,7 @@ export type Database = {
           email: string | null;
           expires_at: string;
           id: string;
-          invited_by: string;
+          invited_by: string | null;
           permission_overrides: Json | null;
           postes: string[];
           prenom_prevu: string | null;
@@ -995,7 +995,7 @@ export type Database = {
           email?: string | null;
           expires_at: string;
           id?: string;
-          invited_by: string;
+          invited_by?: string | null;
           permission_overrides?: Json | null;
           postes?: string[];
           prenom_prevu?: string | null;
@@ -1014,7 +1014,7 @@ export type Database = {
           email?: string | null;
           expires_at?: string;
           id?: string;
-          invited_by?: string;
+          invited_by?: string | null;
           permission_overrides?: Json | null;
           postes?: string[];
           prenom_prevu?: string | null;

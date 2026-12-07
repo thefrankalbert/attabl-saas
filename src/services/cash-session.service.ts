@@ -17,7 +17,8 @@ export interface CashierView {
     id: string;
     status: 'open' | 'counted';
     openedAt: string;
-    openedByName: string;
+    /** Nul quand le compte de l'ouvreur a ete supprime (opened_by a NULL). */
+    openedByName: string | null;
     openingFloat: number;
     counted: boolean;
   } | null;
@@ -104,7 +105,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
               id: raw.session.id,
               status: raw.session.status,
               openedAt: raw.session.opened_at,
-              openedByName: raw.session.opened_by_nom ?? '',
+              openedByName: raw.session.opened_by_nom ?? null,
               openingFloat: Number(raw.session.opening_float),
               counted: raw.session.compte === true,
             }
