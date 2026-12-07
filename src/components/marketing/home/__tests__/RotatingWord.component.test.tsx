@@ -4,91 +4,72 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { RotatingWord, RotationProvider, RotationToggle } from '../RotatingWord';
 
 const WORDS = ['restaurant', 'bistro', 'hotel'];
+const env = { inView: true, reduced: false };
 
-function etats(): string[] {
-  return [...document.querySelectorAll('[data-etat]')].map(
-    (n) => n.getAttribute('data-etat') ?? '',
+vi.mock('framer-motion', async () => {
+  const React = await import('react');
+  return {
+    useInView: () => env.inView,
+    useReducedMotion: () => env.reduced,
+    AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
+    motion: {
+      span: ({ children }: { children: React.ReactNode }) =>
+        React.createElement('span', { 'data-mot-actif': true }, children),
+    },
+  };
+});
+
+const actif = () => document.querySelector('[data-mot-actif]')?.textContent;
+const tick = (n = 1) => act(() => vi.advanceTimersByTime(2400 * n));
+
+function monter() {
+  vi.useFakeTimers();
+  return render(
+    <RotationProvider>
+      <RotatingWord words={WORDS} />
+      <RotationToggle pause="Pause" play="Lecture" />
+    </RotationProvider>,
   );
-}
-
-function stubReducedMotion(reduced: boolean) {
-  vi.stubGlobal('IntersectionObserver', undefined); // happy-dom en fournit un qui ne notifie jamais
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('reduced') && reduced,
-  }));
 }
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
+  env.inView = true;
+  env.reduced = false;
 });
 
 describe('RotatingWord', () => {
-  it('fait defiler les mots en boucle', () => {
-    vi.useFakeTimers();
-    stubReducedMotion(false);
-    render(<RotatingWord words={WORDS} />);
-    expect(etats()).toEqual(['now', 'wait', 'out']);
-    act(() => vi.advanceTimersByTime(2400));
-    expect(etats()).toEqual(['out', 'now', 'wait']);
-    act(() => vi.advanceTimersByTime(2400 * 2));
-    expect(etats()).toEqual(['now', 'wait', 'out']);
-  });
-
-  it('continue en boucle et s arrete avec le bouton pause', () => {
-    vi.useFakeTimers();
-    stubReducedMotion(false);
-    const { getByRole } = render(
-      <RotationProvider>
-        <RotatingWord words={WORDS} />
-        <RotationToggle pause="Pause" play="Lecture" />
-      </RotationProvider>,
-    );
-    act(() => vi.advanceTimersByTime(2400 * 7));
-    expect(etats()).toEqual(['out', 'now', 'wait']);
+  it('tourne en boucle et s arrete avec le bouton pause', () => {
+    const { getByRole } = monter();
+    tick();
+    expect(actif()).toBe('bistro');
+    tick(3);
+    expect(actif()).toBe('bistro');
     fireEvent.click(getByRole('button', { name: 'Pause' }));
-    act(() => vi.advanceTimersByTime(2400 * 5));
-    expect(etats()).toEqual(['out', 'now', 'wait']);
+    tick(4);
+    expect(actif()).toBe('bistro');
     fireEvent.click(getByRole('button', { name: 'Lecture' }));
-    act(() => vi.advanceTimersByTime(2400));
-    expect(etats()).toEqual(['wait', 'out', 'now']);
+    tick();
+    expect(actif()).toBe('hotel');
   });
 
-  it('reste sur le premier mot si le mouvement est reduit', () => {
-    vi.useFakeTimers();
-    stubReducedMotion(true);
-    render(<RotatingWord words={WORDS} />);
-    act(() => vi.advanceTimersByTime(10000));
-    expect(etats()).toEqual(['now', 'wait', 'out']);
+  it('reste fixe si le mouvement est reduit ou hors ecran', () => {
+    env.reduced = true;
+    monter();
+    tick(3);
+    expect(actif()).toBe('restaurant');
+    cleanup();
+    env.reduced = false;
+    env.inView = false;
+    monter();
+    tick(3);
+    expect(actif()).toBe('restaurant');
   });
 
-  it('ne demarre que quand le mot entre a l ecran', () => {
-    vi.useFakeTimers();
-    stubReducedMotion(false);
-    let notify: (e: { isIntersecting: boolean }[]) => void = () => {};
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(cb: typeof notify) {
-          notify = cb;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-    render(<RotatingWord words={WORDS} />);
-    act(() => vi.advanceTimersByTime(5000));
-    expect(etats()).toEqual(['now', 'wait', 'out']);
-    act(() => notify([{ isIntersecting: true }]));
-    act(() => vi.advanceTimersByTime(2400));
-    expect(etats()).toEqual(['out', 'now', 'wait']);
-  });
-
-  it('expose seulement le premier mot aux lecteurs d ecran', () => {
-    stubReducedMotion(false);
-    const { container } = render(<RotatingWord words={WORDS} />);
+  it('reserve la place de tous les mots et n en lit qu un', () => {
+    const { container } = monter();
+    expect(container.querySelectorAll('.invisible')).toHaveLength(3);
     expect(container.querySelector('.sr-only')?.textContent).toBe('restaurant');
-    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
   });
 });

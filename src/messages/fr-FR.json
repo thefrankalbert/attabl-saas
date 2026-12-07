@@ -1092,7 +1092,7 @@
         }
       },
       "finalCta": {
-        "title": "Votre {type} mérite mieux qu'un carnet et une calculette.",
+        "title": "Votre {type}\nmérite mieux qu'un\ncarnet et une calculette.",
         "pause": "Mettre le texte animé en pause",
         "play": "Relancer le texte animé",
         "types": {

@@ -166,34 +166,6 @@
   will-change: transform;
 }
 
-/* Le mot qui defile a sa propre ligne : aucun trou quand il est court */
-.home-ligne-mot,
-.home-ligne-mot > .home-mot,
-.home-ligne-mot .home-roulette {
-  display: grid;
-  justify-items: center;
-}
-
-/* Mot qui defile : tous les mots sont empiles dans la meme cellule (largeur du plus long) */
-.home-roulette {
-  display: inline-grid;
-  vertical-align: top;
-  overflow: hidden;
-  padding: 0.14em 0;
-  margin: -0.14em 0;
-}
-.home-roulette-mot {
-  grid-area: 1 / 1;
-  transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.home-roulette-mot[data-etat='out'] {
-  transform: translateY(-120%);
-}
-.home-roulette-mot[data-etat='wait'] {
-  transform: translateY(120%);
-  transition: none;
-}
-
 /* Scene : le media du hero devient une tuile. Meme condition que SCENE_QUERY. */
 @media (prefers-reduced-motion: no-preference) and (min-height: 644px) and (scripting: enabled) {
   /*
@@ -460,18 +432,6 @@
     opacity: 1;
     transition: none;
   }
-}
-
-/* Trainee du CTA final */
-.home-trainee {
-  position: absolute;
-  z-index: 0;
-  width: 132px;
-  height: 132px;
-  margin: -66px 0 0 -66px;
-  border-radius: 20px;
-  object-fit: cover;
-  pointer-events: none;
 }
 
 /* Au clavier, ce qui recoit le focus est lisible tout de suite, meme en pleine montee */
