@@ -34,20 +34,46 @@
 -- alphabetique). Aucune fonction controlee par MIG5 n'est touchee. La fonction
 -- ne lit pas admin_users.role.
 --
--- AUTRES CLES VERS auth.users (schema.sql au marqueur 20261205210000) : les 14
--- autres sont deja CASCADE ou SET NULL, sur des colonnes nullables pour SET
--- NULL. Hors perimetre et laisse tel quel, volontairement :
--- cash_sessions.opened_by/closed_by -> admin_users sans ON DELETE. Une personne
--- qui a ouvert ou ferme une caisse garde sa ligne (trace financiere) ; elle se
--- retire par suppression logique, pas physique.
+--   - Cles vers admin_users sans ON DELETE, atteintes par la cascade
+--     auth.users -> admin_users (audit adversarial, constat C1) :
+--       admin_users_created_by_fkey : SET NULL (colonne nullable). C'est ce que
+--         delete_admin_user_atomic et delete_my_account font deja a la main.
+--       invitations_invited_by_fkey : DROP NOT NULL puis SET NULL. Une
+--         invitation sans invitant est REFUSEE a l'acceptation : en base,
+--         private.invitation_dans_les_droits_de_l_invitant rend false (aucune
+--         ligne admin_users d'id NULL), accept_invitation_membership et
+--         accept_link_invitation l'annulent avec INVITER_NOT_ALLOWED ; dans
+--         l'application, inviterStillAllows rend 'denied' sans lecture. Le
+--         renvoi (resendInvitation) ne change pas invited_by, l'acceptation
+--         reste refusee. On garde l'historique, on perd seulement l'invitant.
+--       cash_sessions_opened_by_fkey (DROP NOT NULL), counted_by, closed_by :
+--         SET NULL. CHOIX : la trace financiere d'une caisse, ce sont ses
+--         montants, dates et ecart, qui restent ; le lien vers la personne
+--         suit la regle deja retenue pour orders.cashier_id, orders.comped_by,
+--         payments.created_by et house_accounts.settled_by (SET NULL). Bloquer
+--         rendait insupprimable tout proprietaire ayant tenu la caisse une
+--         fois, ce qui annulait la correction. Aucune ecriture applicative :
+--         l'insertion passe par une fonction qui pose toujours opened_by, et
+--         l'affichage lit private.nom_membre, qui rend NULL (deja gere).
 --
--- ORDRE DE MISE EN PRODUCTION. Migration seule, aucun code applicatif a deployer
--- avant ou apres : elle ne retire aucun acces, elle relache une garde et trois
--- contraintes. Ordre :
+-- INVENTAIRE COMPLET (schema.sql au marqueur 20261205210000, 17 cles vers
+-- auth.users, 24 vers admin_users) : apres cette migration, aucune n'est en NO
+-- ACTION ni RESTRICT. Les tables videes en cascade (autorisations,
+-- codes_responsables, essais_code_employes, reminder_preferences, reminders,
+-- table_assignments, user_preferences, user_sessions, account_deletion_requests,
+-- alertes_nouvelle_connexion, notification_reads, restaurant_groups) ne sont
+-- referencees que par tenants.group_id, en SET NULL.
+--
+-- ORDRE DE MISE EN PRODUCTION. Indifferent vis-a-vis du code : elle ne retire
+-- aucun acces, elle relache une garde et huit contraintes. La garde applicative
+-- de la meme PR (inviterStillAllows, invited_by NULL -> 'denied') n'est qu'un
+-- confort : sans elle, une invitation orpheline est refusee quand meme (lecture
+-- en erreur -> refus "reessayez", et la base la refuse de toute facon). Ordre :
 --   1. lancer les requetes de lecture du rapport (etat avant) ;
 --   2. appliquer ce fichier (transactionnel : tout ou rien). Les ADD CONSTRAINT
---      posent un verrou bref sur auth.users, menu_items, dish_photo_drafts et
---      ai_credits_ledger, le temps de valider des tables petites ;
+--      posent un verrou bref sur auth.users, admin_users, invitations,
+--      cash_sessions, menu_items, dish_photo_drafts et ai_credits_ledger, le
+--      temps de valider des tables petites ;
 --      lock_timeout borne l'attente a 5 s, rejouer si elle expire ;
 --   3. relancer les requetes de lecture (etat apres), puis supprimer un compte
 --      de test depuis le tableau de bord.
@@ -74,6 +100,32 @@ ALTER TABLE public.dish_photo_drafts
   DROP CONSTRAINT IF EXISTS dish_photo_drafts_created_by_fkey,
   ADD CONSTRAINT dish_photo_drafts_created_by_fkey
     FOREIGN KEY (created_by) REFERENCES auth.users (id) ON DELETE CASCADE;
+
+-- ---------------------------------------------------------------------------
+-- 1 bis. Cles vers admin_users atteintes par la cascade (meme nom)
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.admin_users
+  DROP CONSTRAINT IF EXISTS admin_users_created_by_fkey,
+  ADD CONSTRAINT admin_users_created_by_fkey
+    FOREIGN KEY (created_by) REFERENCES public.admin_users (id) ON DELETE SET NULL;
+
+ALTER TABLE public.invitations
+  ALTER COLUMN invited_by DROP NOT NULL,
+  DROP CONSTRAINT IF EXISTS invitations_invited_by_fkey,
+  ADD CONSTRAINT invitations_invited_by_fkey
+    FOREIGN KEY (invited_by) REFERENCES public.admin_users (id) ON DELETE SET NULL;
+
+ALTER TABLE public.cash_sessions
+  ALTER COLUMN opened_by DROP NOT NULL,
+  DROP CONSTRAINT IF EXISTS cash_sessions_opened_by_fkey,
+  ADD CONSTRAINT cash_sessions_opened_by_fkey
+    FOREIGN KEY (opened_by) REFERENCES public.admin_users (id) ON DELETE SET NULL,
+  DROP CONSTRAINT IF EXISTS cash_sessions_counted_by_fkey,
+  ADD CONSTRAINT cash_sessions_counted_by_fkey
+    FOREIGN KEY (counted_by) REFERENCES public.admin_users (id) ON DELETE SET NULL,
+  DROP CONSTRAINT IF EXISTS cash_sessions_closed_by_fkey,
+  ADD CONSTRAINT cash_sessions_closed_by_fkey
+    FOREIGN KEY (closed_by) REFERENCES public.admin_users (id) ON DELETE SET NULL;
 
 -- ---------------------------------------------------------------------------
 -- 2. Garde du proprietaire : la cascade d'une suppression de compte passe
