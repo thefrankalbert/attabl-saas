@@ -6660,6 +6660,7 @@
     "opened": "Caisse ouverte.",
     "openError": "La caisse n'a pas pu s'ouvrir",
     "openedBy": "Ouverte par {name} à {time}",
+    "deletedAccount": "un compte supprimé",
     "openingFloat": "Fond de départ : {amount}",
     "countLabel": "Ce que vous comptez dans le tiroir",
     "countPlaceholder": "Montant compté",

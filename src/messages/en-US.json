@@ -6660,6 +6660,7 @@
     "opened": "Drawer opened.",
     "openError": "The drawer could not be opened",
     "openedBy": "Opened by {name} at {time}",
+    "deletedAccount": "a deleted account",
     "openingFloat": "Starting float: {amount}",
     "countLabel": "What you count in the drawer",
     "countPlaceholder": "Counted amount",
