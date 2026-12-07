@@ -16,9 +16,10 @@ import { ShellSidebar } from '../ShellSidebar';
 // chaque poste et type d'etablissement, dossiers qui s'ouvrent sur la page active,
 // marqueur de troncature voulue seulement en mode icone.
 
-const nav = vi.hoisted(() => ({ pathname: '/sites/demo/admin' }));
+const nav = vi.hoisted(() => ({ pathname: '/sites/demo/admin', search: '' }));
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
@@ -37,6 +38,7 @@ function renderSidebar(options: {
   poste?: Poste;
   type?: string;
   pathname?: string;
+  search?: string;
   open?: boolean;
   overrides?: PermissionMap;
 }) {
@@ -44,10 +46,12 @@ function renderSidebar(options: {
     poste = 'owner',
     type = 'restaurant',
     pathname = '/sites/demo/admin',
+    search = '',
     open = true,
     overrides = {},
   } = options;
   nav.pathname = pathname;
+  nav.search = search;
   const levels = getEffectiveLevels({ postes: [poste], permission_overrides: overrides });
   return render(
     <NextIntlClientProvider locale="fr-FR" messages={fr}>
@@ -109,6 +113,21 @@ describe('ShellSidebar: sections et permissions', () => {
     expect(ardoises).toHaveAttribute('data-active', 'true');
     // Un autre dossier reste ferme.
     expect(link('Annonces')).toBeNull();
+  });
+
+  it('Commandes > En cours: lien filtre, actif seulement avec ?status=active', () => {
+    renderSidebar({ pathname: '/sites/demo/admin/orders' });
+    const all = link('Toutes les commandes');
+    const inProgress = link('En cours');
+    expect(inProgress).toHaveAttribute('href', '/sites/demo/admin/orders?status=active');
+    expect(all).toHaveAttribute('data-active', 'true');
+    expect(inProgress).toHaveAttribute('data-active', 'false');
+  });
+
+  it('Commandes > En cours est actif quand l adresse porte le filtre', () => {
+    renderSidebar({ pathname: '/sites/demo/admin/orders', search: 'status=active' });
+    expect(link('En cours')).toHaveAttribute('data-active', 'true');
+    expect(link('Toutes les commandes')).toHaveAttribute('data-active', 'false');
   });
 
   it('cuisinier: ni caisse, ni commandes, ni rapports, ni bouton Nouvelle commande', () => {
