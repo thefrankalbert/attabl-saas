@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { MfaStep } from '@/components/auth/MfaStep';
+import { MfaStatusError } from '@/components/auth/MfaStatusError';
 import { createClient } from '@/lib/supabase/server';
 import { currentAssuranceLevel, decideMfaPage, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
 import { isSuperAdmin, superAdminStatus } from '@/lib/auth/require-super-admin';
@@ -49,8 +50,19 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
     const verdict = await verifierSessionPlateforme(supabase, user);
     reverification = !verdict.ok && verdict.raison === 'reverification_requise';
   }
-  // Echec ferme: si la lecture du statut echoue, on exige l'enrolement comme pour un compte plateforme.
-  const mustEnroll = !!user && !hasFactor && (await superAdminStatus(supabase, user.id)) !== 'non';
+  // Activation exigee seulement pour un compte plateforme ('oui'). Si la lecture
+  // du statut ECHOUE, on ne montre PAS l'activation (un compte ordinaire la
+  // verrait a tort) et on ne laisse pas passer non plus: message d'erreur avec
+  // "Reessayer".
+  const statut = user && !hasFactor ? await superAdminStatus(supabase, user.id) : 'non';
+  if (statut === 'erreur') {
+    return (
+      <AuthShell scene="confirm">
+        <MfaStatusError />
+      </AuthShell>
+    );
+  }
+  const mustEnroll = statut === 'oui';
   const decision = decideMfaPage({
     signedIn: !!user,
     hasFactor,

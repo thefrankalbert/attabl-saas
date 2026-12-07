@@ -21,6 +21,21 @@ import { estAdresseConnue } from './appareil-connu';
 export type DecisionCompte =
   { autorise: true } | { autorise: false; motif: 'restreint' | 'appareil'; reset: number };
 
+/**
+ * Apres une connexion REUSSIE (mot de passe juste): remet a zero le budget du
+ * compte et celui de l'appareil. Le budget est consomme AVANT Supabase (c'est
+ * ce qui borne les rafales), donc sans cette remise une connexion reussie
+ * coutait un essai et un utilisateur honnete finissait refuse. Les echecs ne
+ * remettent rien a zero: ils epuisent toujours le budget.
+ */
+export async function remettreAZeroCompte(email: string): Promise<void> {
+  const cle = cleCompte(email);
+  await Promise.all([
+    loginCompteLimiter.resetUsedTokens(cle),
+    loginAppareilLimiter.resetUsedTokens(cle),
+  ]);
+}
+
 export async function decisionCompte(
   email: string,
   cookieAppareil: string | undefined,

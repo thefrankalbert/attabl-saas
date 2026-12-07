@@ -71,4 +71,25 @@ describe('SecurityCheck', () => {
     wrap('jeton-ok');
     expect(screen.queryByText(fr.auth.form.securityCheckPending)).not.toBeInTheDocument();
   });
+
+  it('cle invisible: jamais de message "en cours", meme apres le delai (temoin: cle normale le montre)', () => {
+    vi.useFakeTimers();
+    render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="" onToken={vi.fn()} invisible />
+      </NextIntlClientProvider>,
+    );
+    act(() => vi.advanceTimersByTime(1500));
+    expect(screen.queryByText(fr.auth.form.securityCheckPending)).not.toBeInTheDocument();
+  });
+
+  it('cle invisible en echec: message clair, meme en mode silencieux avant le premier controle', () => {
+    render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="" onToken={vi.fn()} invisible silent />
+      </NextIntlClientProvider>,
+    );
+    act(() => turnstile.props?.onError());
+    expect(screen.getByText(fr.auth.form.securityCheckFailed)).toBeInTheDocument();
+  });
 });

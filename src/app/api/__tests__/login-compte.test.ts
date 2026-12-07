@@ -12,6 +12,11 @@ const h = vi.hoisted(() => ({
   appareil: { success: true, reset: 0 },
   clesCompte: [] as string[],
   clesAppareil: [] as string[],
+  // Compteur REEL (fenetre de 20) quand `reel` est vrai: consomme au check,
+  // remis a zero par resetUsedTokens, comme le limiteur de production.
+  reel: false,
+  n: 0,
+  remises: [] as string[],
 }));
 
 vi.mock('@/lib/csrf', () => ({ verifyOrigin: vi.fn().mockReturnValue(null) }));
@@ -21,7 +26,15 @@ vi.mock('@/lib/rate-limit', () => ({
   loginCompteLimiter: {
     check: vi.fn(async (cle: string) => {
       h.clesCompte.push(cle);
+      if (h.reel) {
+        h.n += 1;
+        return { success: h.n <= 20, reset: 0 };
+      }
       return h.compte;
+    }),
+    resetUsedTokens: vi.fn(async (cle: string) => {
+      h.remises.push(`compte:${cle}`);
+      h.n = 0;
     }),
   },
   loginAppareilLimiter: {
@@ -29,7 +42,9 @@ vi.mock('@/lib/rate-limit', () => ({
       h.clesAppareil.push(cle);
       return h.appareil;
     }),
-    resetUsedTokens: vi.fn(),
+    resetUsedTokens: vi.fn(async (cle: string) => {
+      h.remises.push(`appareil:${cle}`);
+    }),
   },
   getClientIpBrute: vi.fn().mockReturnValue('127.0.0.1'),
   grouperAdresse: (ip: string) => ip,
@@ -100,6 +115,9 @@ describe('POST /api/login - limite par compte', () => {
     h.appareil = { success: true, reset: 0 };
     h.clesCompte = [];
     h.clesAppareil = [];
+    h.reel = false;
+    h.n = 0;
+    h.remises = [];
   });
 
   it('budget disponible (temoin): la connexion suit son cours', async () => {
@@ -208,5 +226,58 @@ describe('POST /api/login - limite par compte', () => {
     });
     await POST(requete(VICTIME));
     expect(signIn).toHaveBeenLastCalledWith({ email: VICTIME, password: 'motdepasse' });
+  });
+
+  describe('budget remis a zero apres une connexion reussie', () => {
+    function supabaseQuiEchoue(delaiMs = 0) {
+      const signInWithPassword = vi.fn(async () => {
+        if (delaiMs) await new Promise((r) => setTimeout(r, delaiMs));
+        return { data: { user: null }, error: { code: 'invalid_credentials' } };
+      });
+      vi.mocked(createClient).mockResolvedValue({ auth: { signInWithPassword } } as never);
+      return signInWithPassword;
+    }
+
+    it('25 connexions REUSSIES de suite: toutes 200, y compris la 21e (temoin positif)', async () => {
+      h.reel = true;
+      const signIn = supabaseSimule();
+      for (let i = 0; i < 25; i++) {
+        const res = await POST(requete(VICTIME));
+        expect(res.status, `connexion ${i + 1}`).toBe(200);
+      }
+      expect(signIn).toHaveBeenCalledTimes(25);
+      expect(h.remises).toContain(`compte:${cleCompte(VICTIME)}`);
+      expect(h.remises).toContain(`appareil:${cleCompte(VICTIME)}`);
+    });
+
+    it('echecs: le budget s epuise toujours, la 21e tentative est refusee sans appel a Supabase (temoin negatif)', async () => {
+      h.reel = true;
+      const signIn = supabaseQuiEchoue();
+      for (let i = 0; i < 20; i++) {
+        expect((await POST(requete(VICTIME))).status).toBe(401);
+      }
+      const res = await POST(requete(VICTIME));
+      expect(res.status).toBe(429);
+      expect(signIn).toHaveBeenCalledTimes(20);
+      expect(h.remises).toEqual([]);
+    });
+
+    it('echecs puis une reussite: la reussite remet le budget a zero', async () => {
+      h.reel = true;
+      supabaseQuiEchoue();
+      for (let i = 0; i < 19; i++) await POST(requete(VICTIME));
+      expect(h.n).toBe(19);
+      supabaseSimule();
+      expect((await POST(requete(VICTIME))).status).toBe(200);
+      expect(h.n).toBe(0);
+    });
+
+    it('course de 40 connexions simultanees (echec lent): au plus 20 atteignent Supabase', async () => {
+      h.reel = true;
+      const signIn = supabaseQuiEchoue(15);
+      const reponses = await Promise.all(Array.from({ length: 40 }, () => POST(requete(VICTIME))));
+      expect(signIn).toHaveBeenCalledTimes(20);
+      expect(reponses.filter((r) => r.status === 429)).toHaveLength(20);
+    });
   });
 });

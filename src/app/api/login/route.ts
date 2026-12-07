@@ -22,7 +22,7 @@ import {
 } from '@/lib/auth/appareil-connu';
 import { traiterConnexionReussie } from '@/lib/auth/alerte-nouvelle-connexion';
 import { hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
-import { decisionCompte } from '@/lib/auth/limites-connexion';
+import { decisionCompte, remettreAZeroCompte } from '@/lib/auth/limites-connexion';
 
 export async function POST(request: Request) {
   try {
@@ -167,6 +167,10 @@ export async function POST(request: Request) {
       logger.error('Login failed', authError);
       return NextResponse.json({ error: t('loginError') }, { status: 401 });
     }
+
+    // Connexion reussie: le budget par compte ne sert qu'a borner les essais
+    // (consomme avant Supabase), il ne doit pas punir un utilisateur honnete.
+    await remettreAZeroCompte(email);
 
     // 3. Query admin_users for routing info.
     //

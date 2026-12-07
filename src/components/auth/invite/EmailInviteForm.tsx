@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl';
 import { passwordIssueMessage } from '@/lib/validations/password-rules';
 import { PasswordRulesList, usePasswordIssueText } from '@/components/auth/PasswordRules';
 import { SecurityCheck } from '@/components/auth/SecurityCheck';
+import { cleControleSupabase } from '@/lib/turnstile-client';
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -359,7 +360,8 @@ export function EmailInviteForm({ token }: { token: string }) {
           </Button>
           {TURNSTILE_SITE_KEY && (
             <SecurityCheck
-              siteKey={TURNSTILE_SITE_KEY}
+              siteKey={cleControleSupabase(TURNSTILE_SITE_KEY).siteKey}
+              invisible={cleControleSupabase(TURNSTILE_SITE_KEY).invisible}
               token={captchaToken}
               onToken={setCaptchaToken}
               widgetRef={widgetRef}
