@@ -2,7 +2,7 @@ interface NativeCaptchaWindow {
   webkit?: { messageHandlers?: { attablCaptcha?: { postMessage?: (token: string) => void } } };
 }
 
-/** Vrai si la page est ouverte dans l'application native (WKWebView d'ATFoods). */
+/** Vrai si la page est ouverte dans l'application native (WKWebView d'Atfood). */
 export function hasNativeCaptchaChannel(
   win: NativeCaptchaWindow = window as NativeCaptchaWindow,
 ): boolean {

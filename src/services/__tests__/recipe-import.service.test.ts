@@ -170,7 +170,7 @@ describe('recipe-import.service importFromExcel', () => {
     expect(Buffer.isBuffer(buf)).toBe(true);
     const aoa = await readFirstSheetRows(toArrayBuffer(buf));
     // Styled workbook adds a branded title band + subtitle before the header row.
-    const headerRow = aoa.find((r) => (r as string[])?.includes('Plat')) as string[] | undefined;
-    expect(headerRow).toEqual(['Catégorie', 'Plat', 'Ingrédient', 'Unité', 'Quantité', 'Notes']);
+    const headerRow = aoa.find((r) => (r as string[])?.includes('Article')) as string[] | undefined;
+    expect(headerRow).toEqual(['Catégorie', 'Article', 'Ingrédient', 'Unité', 'Quantité', 'Notes']);
   });
 });

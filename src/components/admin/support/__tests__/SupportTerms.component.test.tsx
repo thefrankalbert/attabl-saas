@@ -50,8 +50,8 @@ describe('aide: les mots du metier suivent le segment, aucune cle brute ne s aff
     });
   }
 
-  it('temoin: un restaurant garde ses plats', () => {
+  it('temoin: un restaurant dit articles', () => {
     establishment.current = 'restaurant';
-    expect(renderHelp('fr-FR')).toContain('Plats');
+    expect(renderHelp('fr-FR')).toContain('Articles');
   });
 });

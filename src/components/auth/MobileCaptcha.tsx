@@ -10,7 +10,7 @@ import {
 } from '@/components/auth/mobile-captcha-bridge';
 
 /**
- * Page ouverte par l'application ATFoods dans une WKWebView: elle obtient un
+ * Page ouverte par l'application Atfood dans une WKWebView: elle obtient un
  * jeton Turnstile et le remet a l'application. Aucune route serveur: la page ne
  * fait que rendre le widget, le jeton est verifie par Supabase a la connexion.
  */

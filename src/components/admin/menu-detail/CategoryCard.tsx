@@ -14,6 +14,7 @@ import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { AddItemToCategoryButton } from '@/components/admin/items/AddItemToCategoryButton';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types/admin.types';
 import type { MenuDetailVM } from './use-menu-detail';
@@ -36,6 +37,7 @@ export function CategoryCard({ vm, cat }: Props) {
     handleDeleteCategory,
     getItemsForCategory,
     canEdit,
+    addItem,
   } = vm;
 
   const catItems = getItemsForCategory(cat.id);
@@ -70,6 +72,10 @@ export function CategoryCard({ vm, cat }: Props) {
           <Badge variant="muted">{t('dishBadge', { count: catItems.length, ...itemTerms })}</Badge>
           {canEdit && (
             <>
+              <AddItemToCategoryButton
+                categoryName={cat.name}
+                onClick={() => addItem.openFor(cat.id)}
+              />
               <Button
                 variant="ghost"
                 size="icon"
