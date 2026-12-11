@@ -178,12 +178,16 @@ select is(:'etat_rejoue'::text, 'refuse'::text, 'operation : rejouee une seconde
 -- ===========================================================================
 -- 3. Pre-vol MIG5, controle 9 : `__platform` ignore, et lui seul
 -- ===========================================================================
-\set q9 `sed -n '/^-- 9\./,/;$/p' supabase/migrations-differees/preflight-mig5.sql | grep -v '^--' | tr -d ';'`
+-- Chemin depuis la racine du depot (git), pas depuis le dossier courant.
+\set q9 `sed -n '/^-- 9\./,/;$/p' "$(git rev-parse --show-toplevel)/supabase/migrations-differees/preflight-mig5.sql" | grep -v '^--' | tr -d ';'`
+-- __platform est d'abord retire (transaction annulee a la fin) : la mesure de
+-- reference se prend SANS lui, et l'insertion ci-dessous l'ajoute vraiment.
+-- Sinon, s'il existait deja, le temoin positif ne prouverait rien.
+delete from public.tenants where slug = '__platform';
 create temp table c9_avant on commit drop as
   select c.valeur::int as n from (:q9) as c(nom, valeur, attendu);
 insert into public.tenants (slug, name, subscription_plan, subscription_status, is_active, onboarding_completed)
-values ('__platform', 'Platform', 'enterprise', 'frozen', false, false)
-on conflict (slug) do nothing;
+values ('__platform', 'Platform', 'enterprise', 'frozen', false, false);
 select is((select c.valeur::int from (:q9) as c(nom, valeur, attendu)), (select n from c9_avant),
   'pre-vol controle 9 (temoin positif) : __platform sans proprietaire n est pas compte');
 insert into public.tenants (id, slug, name, is_active) values

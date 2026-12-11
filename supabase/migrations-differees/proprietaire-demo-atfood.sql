@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- OPERATION DE DONNEES PONCTUELLE (production), PAS une migration : ce dossier
--- n'est lu par aucun outil de migration. Lancee par
---   bash scripts/roles-jour-j.sh proprietaire-demo
+-- n'est lu par aucun outil de migration. Lancee, depuis le checkout principal, par
+--   cd "$(git rev-parse --show-toplevel)" && bash scripts/roles-jour-j.sh proprietaire-demo
 -- dans la MEME transaction que 20261205235000_octroi_proprietaire_par_operateur
 -- (ou apres elle si elle est deja en place). Pas de BEGIN/COMMIT ici.
 -- ===========================================================================

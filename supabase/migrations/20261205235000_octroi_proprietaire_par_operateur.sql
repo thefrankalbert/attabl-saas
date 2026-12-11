@@ -38,7 +38,23 @@
 -- figees de L3-B (20261206010000) et de MIG5 (20261206020000) : MIG5 doit rester
 -- superieure a tout numero present sur origin/main le jour ou elle est deplacee.
 --
--- MISE EN PRODUCTION. Par `bash scripts/roles-jour-j.sh proprietaire-demo`,
+-- PROCEDURE PERMANENTE D'OPERATEUR. La porte reste en place apres usage, et
+-- apres MIG5 : c'est la procedure normale pour redonner un proprietaire a un
+-- restaurant vivant qui n'en a plus. Qui : seul un operateur connecte
+-- directement a la base en postgres (psql, sans jeton d'API). Comment : dans
+-- UNE transaction, `select set_config('attabl.octroi_proprietaire',
+-- '<id de la ligne admin_users>', true);` puis l'UPDATE de postes vers
+-- '{owner}', puis remettre le reglage a ''. Sur le modele de
+-- supabase/migrations-differees/proprietaire-demo-atfood.sql, qui verifie
+-- l'etat de depart avant d'ecrire. Pourquoi le risque est nul : ce role peut
+-- deja desactiver le declencheur ou ecrire n'importe quelle ligne ; la porte
+-- ne lui donne rien de plus, et elle reste fermee a l'application, a
+-- PostgREST et a service_role (toujours porteurs d'un jeton). Elle ne sert
+-- qu'a un restaurant sans aucun proprietaire vivant, et le retrait reste
+-- refuse a tous.
+--
+-- MISE EN PRODUCTION. Depuis le checkout principal a jour :
+-- `cd "$(git rev-parse --show-toplevel)" && bash scripts/roles-jour-j.sh proprietaire-demo`,
 -- qui enregistre cette version, applique ce fichier et
 -- supabase/migrations-differees/proprietaire-demo-atfood.sql dans UNE
 -- transaction, apres sauvegarde, puis verifie. Pas de BEGIN/COMMIT ici : un
