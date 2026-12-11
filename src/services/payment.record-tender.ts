@@ -30,7 +30,7 @@ interface RecordTenderCall {
   /**
    * Transaction reference typed from the phone (mobile money) or the card
    * terminal. Required by the database for every method except cash, ignored
-   * for cash (migration 20261205233000).
+   * for cash (migration 20261211120000).
    */
   reference?: string | null;
 }
@@ -62,7 +62,7 @@ export function paymentReferenceServiceError(
 }
 
 /**
- * Calls `record_tender` (migrations 20261204130100 and 20261205233000): ledger
+ * Calls `record_tender` (migrations 20261204130100 and 20261211120000): ledger
  * row with its transaction reference, payment status,
  * paid_at, payment method and table release in ONE transaction, under the order
  * lock. The only tender path of the app (fiche commande, caisse, ardoises).

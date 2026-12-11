@@ -10,7 +10,7 @@ import { isMerchantMethod, MERCHANT_METHOD_IDS } from '../methods';
 describe('moyens du compte marchand : parite application / base', () => {
   const sql = readFileSync(
     // Derniere definition de la fonction (ajout de Moov Money, ordre 2026-12-05).
-    'supabase/migrations/20261205233000_reference_paiement_mobile_money.sql',
+    'supabase/migrations/20261211120000_reference_paiement_mobile_money.sql',
     'utf8',
   );
   const body = sql.slice(sql.indexOf('FUNCTION private.moyens_compte_marchand()'));
