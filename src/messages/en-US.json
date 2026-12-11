@@ -5063,7 +5063,6 @@
     "dropServerHint": "Drop a server here",
     "cleaningHint": "Bus / cleaning",
     "reservedHint": "By reservation",
-    "sinceSince": "since",
     "occupiedSummary": "occupied",
     "freeSummary": "free",
     "reservedSummary": "reserved",
@@ -5077,8 +5076,6 @@
     "coversSub": "Covers on occupied tables",
     "filteredByServer": "{name}'s tables",
     "clearFilter": "Clear",
-    "planSelectZone": "Select a room to show the 2D plan.",
-    "roomPlanLabel": "Plan",
     "editLayout": "Edit layout",
     "exitEditLayout": "Done",
     "resetLayout": "Reset positions",
@@ -5119,7 +5116,13 @@
     "reassignConfirm": "Move",
     "reassignMoving": "Moving...",
     "reassignSuccess": "Order moved",
-    "reassignError": "Move failed"
+    "reassignError": "Move failed",
+    "sinceMinutes": "for {min} min",
+    "tableAria": "Table {name}",
+    "roomsAria": "Rooms",
+    "viewAria": "View",
+    "statusFilterAria": "Filter by status",
+    "detailDescription": "Details of the selected table"
   },
   "stockHistory": {
     "title": "Movement history",

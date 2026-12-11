@@ -1,6 +1,13 @@
-// Pure presentational component - no hooks, no handlers. Dropping 'use client'
-// lets Next inline it in the parent bundle without a separate boundary.
-import { cn } from '@/lib/utils';
+// Composant de presentation pur: pas de hook, pas de gestionnaire.
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Clock01Icon,
+  DashboardSquare01Icon,
+  PercentIcon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
 import type { ServiceTableVM } from './service.types';
 
 interface Props {
@@ -23,45 +30,33 @@ interface Props {
   };
 }
 
-function Tile({
-  label,
+function Indicator({
+  icon,
+  title,
   value,
   unit,
-  sub,
-  barPct,
-  className,
+  note,
 }: {
-  label: string;
+  icon: IconSvgElement;
+  title: string;
   value: string;
   unit?: string;
-  sub?: string;
-  barPct?: number;
-  className?: string;
+  note: React.ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        'flex min-w-0 flex-1 flex-col gap-1 border-r border-app-border/50 px-5 py-3.5 last:border-r-0',
-        className,
-      )}
-    >
-      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[1.2px] text-app-text-muted">
-        {label}
-      </div>
-      <div className="font-mono text-[22px] font-medium leading-[1.1] tracking-tight text-app-text">
-        {value}
-        {unit && <span className="ml-1 text-[13px] text-app-text-muted">{unit}</span>}
-      </div>
-      {sub && <div className="text-[11px] text-app-text-muted">{sub}</div>}
-      {typeof barPct === 'number' && (
-        <div className="mt-1.5 h-[3px] overflow-hidden rounded-sm bg-app-elevated">
-          <div
-            className="h-full bg-accent transition-[width] duration-300"
-            style={{ width: `${Math.min(100, Math.max(0, barPct))}%` }}
-          />
-        </div>
-      )}
-    </div>
+    <Card className="min-w-0">
+      <CardHeader className="flex-row items-center gap-2 space-y-0 pb-1">
+        <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} className="text-app-text-muted" />
+        <CardTitle className="truncate text-sm font-medium text-app-text-muted">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <p className="text-2xl font-semibold tabular-nums text-app-text">
+          {value}
+          {unit && <span className="ml-1 text-sm font-normal text-app-text-muted">{unit}</span>}
+        </p>
+        {note}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -76,39 +71,44 @@ export function ServiceMetricsBar({ tables, avgDurationMin, assignmentsCount, la
   const occupiedCovers = tables
     .filter((t) => t.status === 'occupied')
     .reduce((sum, vm) => sum + (vm.table.capacity || 0), 0);
+  const note = (text: string) => <p className="text-xs text-app-text-muted">{text}</p>;
 
   return (
-    <div className="flex items-stretch border-b border-app-border/50 bg-app-bg">
-      <Tile
-        label={labels.occupationRate}
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Indicator
+        icon={PercentIcon}
+        title={labels.occupationRate}
         value={String(occPct)}
         unit="%"
-        sub={`${occ} ${labels.occupiedSummary} - ${free} ${labels.freeSummary}${reserved > 0 ? ` - ${reserved} ${labels.reservedSummary}` : ''}${cleaning > 0 ? ` - ${cleaning} ${labels.cleaningSummary}` : ''}`}
-        barPct={occPct}
+        note={
+          <>
+            <Progress value={occPct} />
+            {note(
+              `${occ} ${labels.occupiedSummary} - ${free} ${labels.freeSummary}${reserved > 0 ? ` - ${reserved} ${labels.reservedSummary}` : ''}${cleaning > 0 ? ` - ${cleaning} ${labels.cleaningSummary}` : ''}`,
+            )}
+          </>
+        }
       />
-      <Tile
-        // Last visible tile on phones (the next two are hidden there).
-        className="max-sm:border-r-0"
-        label={labels.waitTime}
+      <Indicator
+        icon={Clock01Icon}
+        title={labels.waitTime}
         value={String(avgDurationMin)}
         unit={labels.minShort}
         // Same population as the average above: assignments, not occupied tables.
-        sub={`${assignmentsCount} ${labels.activeAssignments}`}
+        note={note(`${assignmentsCount} ${labels.activeAssignments}`)}
       />
-      {/* Covers and table count restate the occupancy tile: hidden on phones,
-          where four tiles in one row squeezed the labels into each other. */}
-      <Tile
-        className="hidden sm:flex"
-        label={labels.coversLabel}
+      <Indicator
+        icon={UserGroupIcon}
+        title={labels.coversLabel}
         value={String(occupiedCovers)}
         unit={`/${totalCovers}`}
-        sub={labels.coversSub}
+        note={note(labels.coversSub)}
       />
-      <Tile
-        className="hidden sm:flex"
-        label={labels.tablesTotal}
+      <Indicator
+        icon={DashboardSquare01Icon}
+        title={labels.tablesTotal}
         value={String(total)}
-        sub={`${occ} ${labels.occupiedSummary} / ${total} ${labels.tablesTotal.toLowerCase()}`}
+        note={note(`${occ} ${labels.occupiedSummary}`)}
       />
     </div>
   );

@@ -1,31 +1,41 @@
 'use client';
 
-import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
+import type { DragEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import {
+  Clock01Icon,
+  DoorOpenIcon,
+  UserAdd01Icon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor } from '@/hooks/usePermissions';
-import { formatTimeHHMM } from './service-status';
-import type { ServiceServerVM, ServiceTableStatus, ServiceTableVM } from './service.types';
+import { ServiceServerAvatar } from './ServiceServerAvatar';
+import { ServiceStatusBadge } from './ServiceStatusBadge';
+import { getElapsedMinutes } from './service-status';
+import type { ServiceStatusLabels } from './service-status-meta';
+import type { ServiceServerVM, ServiceTableVM } from './service.types';
+
+export interface ServiceTableCardLabels extends ServiceStatusLabels {
+  seatsShort: string;
+  dropServerHint: string;
+  noServerAssigned: string;
+  release: string;
+  releaseAria: string;
+  tableAria: (name: string) => string;
+  sinceMinutes: (min: number) => string;
+}
 
 interface Props {
   vm: ServiceTableVM;
+  /** Horodatage courant (ms), rafraichi chaque minute par le gestionnaire. */
+  now: number;
   selected: boolean;
   dragOver: boolean;
   serverVM: ServiceServerVM | undefined;
-  labels: {
-    free: string;
-    occupied: string;
-    reserved: string;
-    cleaning: string;
-    seatsShort: string;
-    emptyServerDropHint: string;
-    emptyServerCleaningHint: string;
-    emptyServerReserved: string;
-    sinceSince: string;
-    releaseAria: string;
-  };
+  labels: ServiceTableCardLabels;
   onSelect: (tableId: string) => void;
   onRelease: (assignmentId: string) => void;
   onDragOver: (tableId: string) => void;
@@ -33,35 +43,15 @@ interface Props {
   onDrop: (tableId: string, serverId: string) => void;
 }
 
-const STRIPE_CLASS: Record<ServiceTableStatus, string> = {
-  free: 'bg-status-success',
-  occupied: 'bg-status-info',
-  reserved: 'bg-status-warning',
-  cleaning: 'bg-status-error',
-};
-
-const STATUS_TEXT_CLASS: Record<ServiceTableStatus, string> = {
-  free: 'text-status-success',
-  occupied: 'text-status-info',
-  reserved: 'text-status-warning',
-  cleaning: 'text-status-error',
-};
-
-function statusLabel(status: ServiceTableStatus, labels: Props['labels']): string {
-  switch (status) {
-    case 'free':
-      return labels.free;
-    case 'occupied':
-      return labels.occupied;
-    case 'reserved':
-      return labels.reserved;
-    case 'cleaning':
-      return labels.cleaning;
-  }
-}
-
+/**
+ * Carte d'une table (vue Grille). Le titre est un vrai Button dont le
+ * pseudo-element couvre toute la carte (toucher n'importe ou ouvre le detail);
+ * "Liberer" est un Button frere, jamais imbrique. La carte est la zone de depot
+ * d'un serveur glisse depuis le panneau lateral.
+ */
 export function ServiceTableCard({
   vm,
+  now,
   selected,
   dragOver,
   serverVM,
@@ -75,16 +65,12 @@ export function ServiceTableCard({
   const { table, status, assignment, since } = vm;
   const canAssign = useCanManageFloor();
   const displayId = table.display_name || table.table_number;
-  const sinceLabel =
-    since && status === 'occupied'
-      ? `${labels.occupied} - ${labels.sinceSince} ${formatTimeHHMM(since)}`
-      : statusLabel(status, labels);
+  const serverName = serverVM?.server.full_name ?? null;
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     onDragOver(table.id);
   };
-  const handleDragLeave = () => onDragLeave(table.id);
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const serverId = e.dataTransfer.getData('text/server-id');
@@ -92,112 +78,75 @@ export function ServiceTableCard({
     if (serverId && canAssign) onDrop(table.id, serverId);
   };
 
-  const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect(table.id);
-    }
-  };
-
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      onClick={() => onSelect(table.id)}
-      onKeyDown={handleKey}
+    <Card
       onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
+      onDragLeave={() => onDragLeave(table.id)}
       onDrop={handleDrop}
       className={cn(
-        'group relative flex flex-col justify-between min-h-[88px] px-4 py-3 pl-4',
-        'bg-app-card border rounded transition-colors cursor-pointer overflow-hidden',
-        'hover:bg-app-hover hover:border-app-border/80',
-        'focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent',
-        selected
-          ? 'border-accent bg-app-elevated ring-1 ring-accent ring-inset'
-          : 'border-app-border',
-        dragOver && 'border-accent bg-accent-muted/30',
+        'relative flex min-w-0 flex-col transition-colors',
+        selected && 'ring-2 ring-ring',
+        dragOver && 'border-status-info bg-status-info-bg',
       )}
     >
-      {/* Left status stripe */}
-      <span
-        aria-hidden
-        className={cn('absolute left-0 top-0 bottom-0 w-[3px]', STRIPE_CLASS[status])}
-      />
+      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-4 pb-2">
+        <CardTitle className="min-w-0 text-base">
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label={labels.tableAria(displayId)}
+            aria-pressed={selected}
+            onClick={() => onSelect(table.id)}
+            className="h-auto min-h-11 max-w-full justify-start rounded-lg px-0 py-0 text-base font-semibold text-app-text hover:bg-transparent after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            <span className="truncate">{displayId}</span>
+          </Button>
+        </CardTitle>
+        <ServiceStatusBadge status={status} labels={labels} />
+      </CardHeader>
 
-      {/* Head: id + seats + quick release */}
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-[13px] font-semibold tracking-tight text-app-text">
-          {displayId}
-        </span>
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono text-[10px] tracking-wide text-app-text-muted">
-            {table.capacity} {labels.seatsShort}
-          </span>
+      <CardContent className="space-y-2 p-4 pt-0">
+        <p className="flex items-center gap-1.5 text-sm text-app-text-muted">
+          <HugeiconsIcon icon={UserGroupIcon} size={16} strokeWidth={1.5} />
+          {table.capacity} {labels.seatsShort}
+        </p>
+        {serverVM ? (
+          <p className="flex min-w-0 items-center gap-2 text-sm text-app-text">
+            <ServiceServerAvatar name={serverName} />
+            <span className="truncate">{serverName ?? '-'}</span>
+          </p>
+        ) : canAssign ? (
+          <div className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-app-border px-2 text-sm text-app-text-muted">
+            <HugeiconsIcon icon={UserAdd01Icon} size={16} strokeWidth={1.5} />
+            <span className="truncate">{labels.dropServerHint}</span>
+          </div>
+        ) : (
+          <p className="text-sm text-app-text-muted">{labels.noServerAssigned}</p>
+        )}
+      </CardContent>
+
+      {(since && status === 'occupied') || (assignment && canAssign) ? (
+        <CardFooter className="mt-auto flex-col items-stretch gap-2 p-4 pt-0">
+          {since && status === 'occupied' && (
+            <span className="flex items-center gap-1.5 text-xs text-app-text-muted">
+              <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />
+              {labels.sinceMinutes(getElapsedMinutes(since, now))}
+            </span>
+          )}
           {assignment && canAssign && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               aria-label={labels.releaseAria}
-              onClick={(e: MouseEvent<HTMLButtonElement>) => {
-                e.stopPropagation();
-                onRelease(assignment.id);
-              }}
-              className="h-5 w-5 shrink-0 p-0 grid place-items-center rounded text-app-text-muted opacity-0 transition-opacity hover:bg-status-error/10 hover:text-status-error group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={() => onRelease(assignment.id)}
+              className="relative z-10 h-11 w-full"
             >
-              <HugeiconsIcon size={12} icon={Cancel01Icon} strokeWidth={1.5} />
+              <HugeiconsIcon icon={DoorOpenIcon} size={16} strokeWidth={1.5} />
+              {labels.release}
             </Button>
           )}
-        </div>
-      </div>
-
-      {/* Status line */}
-      <div className={cn('mt-0.5 text-[11px] font-medium', STATUS_TEXT_CLASS[status])}>
-        {sinceLabel}
-      </div>
-
-      {/* Meta: server or placeholder + time */}
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary">
-        {status === 'free' || status === 'cleaning' || !assignment ? (
-          <span className="text-[10px] italic text-app-text-muted">
-            {status === 'cleaning'
-              ? labels.emptyServerCleaningHint
-              : status === 'reserved'
-                ? labels.emptyServerReserved
-                : labels.emptyServerDropHint}
-          </span>
-        ) : (
-          <ServerMini vm={serverVM} />
-        )}
-        {since && status === 'occupied' && (
-          <span className="shrink-0 font-mono text-[10px] text-app-text-muted">
-            {formatTimeHHMM(since)}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ServerMini({ vm }: { vm: ServiceServerVM | undefined }) {
-  if (!vm) {
-    return <span className="text-[10px] italic text-app-text-muted">-</span>;
-  }
-  const firstName = (vm.server.full_name ?? '').split(' ')[0] || '-';
-  const initials =
-    (vm.server.full_name ?? '')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || '?';
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-      <div className="grid h-4 w-4 shrink-0 place-items-center rounded-full border border-app-border bg-app-elevated text-[10px] font-semibold text-app-text-secondary">
-        {initials}
-      </div>
-      <span className="truncate text-app-text-secondary">{firstName}</span>
-    </div>
+        </CardFooter>
+      ) : null}
+    </Card>
   );
 }

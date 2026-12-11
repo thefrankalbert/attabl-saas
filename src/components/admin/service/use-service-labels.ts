@@ -3,19 +3,24 @@
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { getPostesConfig } from '@/lib/role-config';
+import type { ServiceFloorLabels } from './ServiceFloorPlan';
+import type { ServiceSidePanelLabels } from './ServiceSidePanel';
+import type { ServiceTableDetailLabels } from './ServiceTableDetail';
 
 // Builds the memoized label bundles handed down to the Service dashboard
-// sub-components (floor plan, metrics bar, right panel, table detail).
-// Extracted verbatim from ServiceManager to keep the orchestrator small;
-// no logic or i18n keys changed.
+// sub-components (floor, metrics bar, side panel, mobile orders, table detail).
+// Every visible text goes through next-intl (fr-FR and en-US).
 export function useServiceLabels() {
   const t = useTranslations('service');
   const tc = useTranslations('common');
   const tu = useTranslations('users');
 
-  const floorLabels = useMemo(
+  const floorLabels = useMemo<ServiceFloorLabels>(
     () => ({
       allTab: tc('all'),
+      roomsAria: t('roomsAria'),
+      viewAria: t('viewAria'),
+      statusFilterAria: t('statusFilterAria'),
       gridMode: t('gridMode'),
       planMode: t('planMode'),
       searchPlaceholder: t('searchPlaceholder'),
@@ -25,18 +30,18 @@ export function useServiceLabels() {
       cleaning: t('statusOccupied'),
       noTablesMatch: t('noTablesMatch'),
       seatsShort: t('seatsShort'),
-      emptyServerDropHint: t('dropServerHint'),
-      emptyServerCleaningHint: t('dropServerHint'),
-      emptyServerReserved: t('dropServerHint'),
-      sinceSince: t('sinceSince'),
+      minShort: t('minShort'),
+      dropServerHint: t('dropServerHint'),
+      noServerAssigned: t('noServerAssigned'),
+      release: t('release'),
+      releaseAria: t('releaseAssignment'),
+      tableAria: (name: string) => t('tableAria', { name }),
+      sinceMinutes: (min: number) => t('sinceMinutes', { min }),
       occupiedSummary: t('occupiedSummary'),
       freeSummary: t('freeSummary'),
       reservedSummary: t('reservedSummary'),
-      releaseAria: t('releaseAssignment'),
       filteredByServerLabel: (name: string) => t('filteredByServer', { name }),
       clearFilterAria: t('clearFilter'),
-      planSelectZone: t('planSelectZone'),
-      roomPlanLabel: t('roomPlanLabel'),
       editLayout: t('editLayout'),
       exitEditLayout: t('exitEditLayout'),
       resetLayout: t('resetLayout'),
@@ -62,7 +67,7 @@ export function useServiceLabels() {
     [t],
   );
 
-  const panelLabels = useMemo(
+  const panelLabels = useMemo<ServiceSidePanelLabels>(
     () => ({
       tabServers: t('tabServers'),
       tabOrders: t('tabOrders'),
@@ -71,7 +76,6 @@ export function useServiceLabels() {
       onBreak: t('onBreak'),
       availableStateEmpty: t('availableEmpty'),
       inServiceEmpty: t('inServiceEmpty'),
-      ordersTitle: t('ordersActiveTitle'),
       ordersEmpty: t('ordersEmpty'),
       dragHint: t('dragHint'),
       markDelivered: t('markDelivered'),
@@ -85,14 +89,27 @@ export function useServiceLabels() {
           .join(', '),
       availableStatus: t('availableStatus'),
       tablesPlural: (n: number) => t('tablesPlural', { count: n }),
+      filteredByServerLabel: (name: string) => t('filteredByServer', { name }),
     }),
     [t, tu],
   );
 
-  const detailLabels = useMemo(
+  const mobileOrdersLabels = useMemo(
     () => ({
-      closeAria: tc('close'),
+      title: t('ordersActiveTitle'),
+      empty: t('ordersEmpty'),
+      markDelivered: t('markDelivered'),
+      tableShort: t('tableShort'),
+      minutesAgoShort: (min: number) => t('minutesAgoShort', { min }),
+      itemsCount: (n: number) => t('itemsCount', { count: n }),
+    }),
+    [t],
+  );
+
+  const detailLabels = useMemo<ServiceTableDetailLabels>(
+    () => ({
       tableLabel: t('tableLabel'),
+      detailDescription: t('detailDescription'),
       seatsLabel: t('seatsLabel'),
       statusFree: t('statusFree'),
       statusOccupied: t('statusOccupied'),
@@ -126,5 +143,5 @@ export function useServiceLabels() {
     [t, tc, tu],
   );
 
-  return { floorLabels, metricsLabels, panelLabels, detailLabels };
+  return { floorLabels, metricsLabels, panelLabels, mobileOrdersLabels, detailLabels };
 }

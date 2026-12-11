@@ -1,26 +1,37 @@
-// Loading placeholder for the Service dashboard: metrics-bar stub, table
-// grid stub and right-panel stub. Extracted verbatim from ServiceManager's
-// loading branch; markup and classes unchanged.
+// Loading placeholder for the Service dashboard, same layout as the loaded page:
+// four indicator cards, the toolbar, a grid of table cards and the side panel.
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+
 export function ServiceManagerSkeleton() {
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex items-stretch border-b border-app-border/50 bg-app-bg">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="flex-1 border-r border-app-border/50 px-5 py-3.5 last:border-r-0">
-            <div className="mb-2 h-3 w-24 animate-pulse rounded bg-app-elevated" />
-            <div className="h-6 w-16 animate-pulse rounded bg-app-elevated" />
-          </div>
+    <div className="flex min-w-0 flex-col gap-4" aria-busy="true">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i}>
+            <CardHeader className="pb-1">
+              <Skeleton className="h-4 w-24 bg-app-elevated" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-7 w-16 bg-app-elevated" />
+              <Skeleton className="h-3 w-28 bg-app-elevated" />
+            </CardContent>
+          </Card>
         ))}
       </div>
-      <div className="flex flex-1 min-h-0">
-        <div className="flex-1 p-4">
-          <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(168px,1fr))]">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-10 w-64 max-w-full bg-app-elevated" />
+            <Skeleton className="ml-auto h-8 w-32 bg-app-elevated" />
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-[88px] animate-pulse rounded bg-app-elevated" />
+              <Skeleton key={i} className="h-32 rounded-xl bg-app-elevated" />
             ))}
           </div>
         </div>
-        <div className="hidden w-[280px] shrink-0 border-l border-app-border/50 bg-app-card lg:block xl:w-[320px]" />
+        <Skeleton className="hidden h-80 rounded-xl bg-app-elevated lg:block" />
       </div>
     </div>
   );

@@ -1,33 +1,25 @@
 'use client';
 
-import { releaseStaleTablesThrottled } from '@/lib/pos/release-stale-tables';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { createClient } from '@/lib/supabase/client';
-import { createOrderService } from '@/services/order.service';
-import {
-  createServiceManagerService,
-  type OpenTableSession,
-} from '@/services/service-manager.service';
 import { actionUpdateOrderStatus } from '@/app/actions/orders';
 import { useAssignments } from '@/hooks/queries/useAssignments';
 import { useAssignServer, useReleaseAssignment } from '@/hooks/mutations/useAssignment';
-import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import type { ShortcutDefinition } from '@/hooks/useKeyboardShortcuts';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { ServiceMetricsBar } from './service/ServiceMetricsBar';
 import { ServiceFloorPlan } from './service/ServiceFloorPlan';
-import { ServiceRightPanel } from './service/ServiceRightPanel';
+import { ServiceSidePanel } from './service/ServiceSidePanel';
 import { ServiceTableDetail } from './service/ServiceTableDetail';
 import { ServiceMobileOrders } from './service/ServiceMobileOrders';
-import { usePlanPositions } from './service/use-plan-positions';
+import type { ServiceViewMode } from './service/ServiceToolbar';
+import { useServiceData } from './service/use-service-data';
 import { useServiceLabels } from './service/use-service-labels';
 import { ServiceManagerSkeleton } from './service/ServiceManagerSkeleton';
 import { buildServerVMs, buildTableVMs, getElapsedMinutes } from './service/service-status';
-import type { ServiceServerVM, ServiceTableStatus, ZoneWithTables } from './service/service.types';
-import type { FloorServer, Order } from '@/types/admin.types';
+import type { ServiceServerVM, ServiceTableStatus } from './service/service.types';
 
 interface Props {
   tenantId: string;
@@ -38,27 +30,28 @@ interface Props {
 export default function ServiceManager({ tenantId, currency }: Props) {
   const t = useTranslations('service');
   const tc = useTranslations('common');
-
-  const [zones, setZones] = useState<ZoneWithTables[]>([]);
-  const [servers, setServers] = useState<FloorServer[]>([]);
-  const [readyOrders, setReadyOrders] = useState<Order[]>([]);
-  const [openSessions, setOpenSessions] = useState<OpenTableSession[]>([]);
-  const [loading, setLoading] = useState(true);
+  const ts = useTranslations('shortcuts');
 
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
-  const [statusFilters, setStatusFilters] = useState<Set<ServiceTableStatus>>(new Set());
+  const [statusFilters, setStatusFilters] = useState<ServiceTableStatus[]>([]);
   const [search, setSearch] = useState('');
-  const [viewMode, setViewMode] = useState<'grid' | 'plan'>('grid');
+  const [viewMode, setViewMode] = useState<ServiceViewMode>('grid');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [highlightServerId, setHighlightServerId] = useState<string | null>(null);
   const [planEditMode, setPlanEditMode] = useState(false);
-  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
+
   const {
-    positions: planPositions,
-    setPosition: setPlanPosition,
-    reset: resetPlanPositions,
-  } = usePlanPositions(tenantId, activeZoneId);
+    zones,
+    servers,
+    readyOrders,
+    setReadyOrders,
+    openSessions,
+    loading,
+    currentOrder,
+    loadReadyOrders,
+    loadOpenSessions,
+  } = useServiceData(tenantId, selectedId);
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -71,77 +64,13 @@ export default function ServiceManager({ tenantId, currency }: Props) {
   const assignServer = useAssignServer(tenantId);
   const releaseAssignment = useReleaseAssignment(tenantId);
 
-  const loadReadyOrders = useCallback(async () => {
-    try {
-      const orderService = createOrderService(createClient());
-      const data = await orderService.listReadyOrdersToday(tenantId);
-      setReadyOrders(data as Order[]);
-    } catch (error) {
-      logger.error('Failed to load ready orders', error);
-    }
-  }, [tenantId]);
-
-  const loadOpenSessions = useCallback(async () => {
-    try {
-      // Paid tables never marked served free themselves after a delay.
-      await releaseStaleTablesThrottled();
-      const svc = createServiceManagerService(createClient());
-      setOpenSessions(await svc.listOpenSessions(tenantId));
-    } catch (error) {
-      logger.error('Failed to load open table sessions', error);
-    }
-  }, [tenantId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function fetchData() {
-      try {
-        const svc = createServiceManagerService(createClient());
-        const { zones, servers, readyOrders, openSessions } = await svc.loadDashboard(tenantId);
-        if (cancelled) return;
-        setZones(zones as ZoneWithTables[]);
-        setServers(servers);
-        setReadyOrders(readyOrders as Order[]);
-        setOpenSessions(openSessions);
-      } catch (error) {
-        if (!cancelled) logger.error('Failed to load service dashboard', error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void fetchData();
-    return () => {
-      cancelled = true;
-    };
-  }, [tenantId]);
-
-  useRealtimeSubscription<Record<string, unknown>>({
-    channelName: `service_orders_${tenantId}`,
-    table: 'orders',
-    filter: `tenant_id=eq.${tenantId}`,
-    // An order change moves both the ready-to-serve list AND table occupancy:
-    // a new dine-in order opens a table session, settling it closes the session.
-    onInsert: () => {
-      void loadReadyOrders();
-      void loadOpenSessions();
-    },
-    onUpdate: () => {
-      void loadReadyOrders();
-      void loadOpenSessions();
-    },
-    onDelete: () => {
-      void loadReadyOrders();
-      void loadOpenSessions();
-    },
-  });
-
   const tableVMs = useMemo(
     () => buildTableVMs(zones, assignments, openSessions),
     [zones, assignments, openSessions],
   );
 
   const allTables = useMemo(
-    () => zones.flatMap((z) => z.tables.filter((t) => t.is_active)),
+    () => zones.flatMap((z) => z.tables.filter((tbl) => tbl.is_active)),
     [zones],
   );
 
@@ -181,58 +110,6 @@ export default function ServiceManager({ tenantId, currency }: Props) {
     [tableVMs, selectedId],
   );
 
-  // Load current open order for the selected table.
-  // The "set to null when selectedId becomes null" branch intentionally uses
-  // setState in an effect (ESLint's `react-hooks/set-state-in-effect` is
-  // overly strict for this reset-on-key pattern; deriving the order purely
-  // via useMemo would require a non-blocking fetch primitive not available).
-  useEffect(() => {
-    let cancelled = false;
-    if (!selectedId) {
-      setCurrentOrder(null);
-      return;
-    }
-    void (async () => {
-      try {
-        const orderService = createOrderService(createClient());
-        const data = await orderService.getCurrentOrderForTable(tenantId, selectedId);
-        if (cancelled) return;
-        if (!data) {
-          setCurrentOrder(null);
-          return;
-        }
-        const raw = data as Record<string, unknown>;
-        const orderItems = (raw.order_items ?? []) as Array<Record<string, unknown>>;
-        const transformed: Order = {
-          ...(raw as unknown as Order),
-          items: orderItems.map((oi) => ({
-            id: (oi.id as string) ?? '',
-            name: (oi.item_name as string) || 'Item',
-            quantity: (oi.quantity as number) || 0,
-            price: (oi.price_at_order as number) || 0,
-          })),
-        };
-        setCurrentOrder(transformed);
-      } catch (error) {
-        if (cancelled) return;
-        logger.error('Failed to load current order for table', error);
-        setCurrentOrder(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedId, tenantId]);
-
-  const handleToggleStatusFilter = useCallback((s: ServiceTableStatus) => {
-    setStatusFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(s)) next.delete(s);
-      else next.add(s);
-      return next;
-    });
-  }, []);
-
   const handleMarkDelivered = useCallback(
     async (orderId: string) => {
       setReadyOrders((prev) => prev.filter((o) => o.id !== orderId));
@@ -246,17 +123,11 @@ export default function ServiceManager({ tenantId, currency }: Props) {
         void loadReadyOrders();
       }
     },
-    [tenantId, loadReadyOrders, toast, tc, t],
+    [tenantId, loadReadyOrders, setReadyOrders, toast, tc, t],
   );
 
-  const handleDrop = useCallback(
-    (tableId: string, serverId: string) => {
-      assignServer.mutate({ tableId, serverId });
-    },
-    [assignServer],
-  );
-
-  const handleAssignFromDetail = useCallback(
+  // Drop on a table card or plan table, and the Select in the detail sheet: same assignment.
+  const handleAssign = useCallback(
     (tableId: string, serverId: string) => {
       assignServer.mutate({ tableId, serverId });
     },
@@ -274,7 +145,6 @@ export default function ServiceManager({ tenantId, currency }: Props) {
   );
 
   // -- Keyboard shortcuts ------------------------------------
-  const ts = useTranslations('shortcuts');
   const shortcuts = useMemo<ShortcutDefinition[]>(
     () => [
       {
@@ -316,17 +186,17 @@ export default function ServiceManager({ tenantId, currency }: Props) {
   );
   useContextualShortcuts(shortcuts);
 
-  const { floorLabels, metricsLabels, panelLabels, detailLabels } = useServiceLabels();
+  const { floorLabels, metricsLabels, panelLabels, mobileOrdersLabels, detailLabels } =
+    useServiceLabels();
 
   if (loading) {
     return <ServiceManagerSkeleton />;
   }
 
   return (
-    // Fixed-height split view from lg only. Below it (the waiter's phone) the
-    // page flows and main#main-content scrolls: the nested scroll areas left
-    // room for a single table, with the ready orders pushed to the bottom.
-    <div className="flex flex-col lg:h-full lg:overflow-hidden">
+    // Le shell admin n'a qu'un conteneur defilant (main#main-content): la page
+    // s'ecoule normalement, sans hauteur fixe ni defilement interne.
+    <div className="flex min-w-0 flex-col gap-4">
       <ServiceMetricsBar
         tables={tableVMs}
         avgDurationMin={avgDurationMin}
@@ -338,21 +208,16 @@ export default function ServiceManager({ tenantId, currency }: Props) {
       <ServiceMobileOrders
         readyOrders={readyOrders}
         now={now}
-        labels={{
-          title: t('ordersActiveTitle'),
-          empty: t('ordersEmpty'),
-          markDelivered: t('markDelivered'),
-          tableShort: t('tableShort'),
-          minutesAgoShort: (min: number) => t('minutesAgoShort', { min }),
-          itemsCount: (n: number) => t('itemsCount', { count: n }),
-        }}
+        labels={mobileOrdersLabels}
         onMarkDelivered={handleMarkDelivered}
       />
 
-      <div className="flex lg:flex-1 lg:min-h-0">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ServiceFloorPlan
+          tenantId={tenantId}
           zones={zones}
           tables={tableVMs}
+          now={now}
           serverById={serverById}
           activeZoneId={activeZoneId}
           statusFilters={statusFilters}
@@ -360,37 +225,46 @@ export default function ServiceManager({ tenantId, currency }: Props) {
           viewMode={viewMode}
           selectedId={selectedId}
           dragOverId={dragOverId}
+          highlightServerId={highlightServerId}
+          planEditMode={planEditMode}
           labels={floorLabels}
           onZoneChange={setActiveZoneId}
-          onToggleStatusFilter={handleToggleStatusFilter}
+          onStatusFilters={setStatusFilters}
           onSearch={setSearch}
           onViewMode={setViewMode}
           onSelect={setSelectedId}
           onRelease={handleRelease}
           onDragOver={setDragOverId}
           onDragLeave={(id) => setDragOverId((cur) => (cur === id ? null : cur))}
-          onDrop={handleDrop}
-          highlightServerId={highlightServerId}
+          onDrop={handleAssign}
           onClearHighlight={() => setHighlightServerId(null)}
-          planEditMode={planEditMode}
-          planPositions={planPositions}
           onTogglePlanEdit={() => setPlanEditMode((v) => !v)}
-          onPlanPositionChange={setPlanPosition}
-          onPlanResetPositions={resetPlanPositions}
         />
 
-        <div className="hidden lg:flex">
-          <ServiceRightPanel
-            servers={serverVMs}
-            readyOrders={readyOrders}
-            now={now}
-            highlightServerId={highlightServerId}
-            labels={panelLabels}
-            onDragStartServer={() => {}}
-            onDragEndServer={() => {}}
-            onHighlightServer={setHighlightServerId}
-            onMarkDelivered={handleMarkDelivered}
-          />
+        <div className="min-w-0">
+          <div className="hidden lg:block">
+            <ServiceSidePanel
+              servers={serverVMs}
+              readyOrders={readyOrders}
+              now={now}
+              highlightServerId={highlightServerId}
+              labels={panelLabels}
+              onHighlightServer={setHighlightServerId}
+              onMarkDelivered={handleMarkDelivered}
+            />
+          </div>
+          <div className="lg:hidden">
+            <ServiceSidePanel
+              withOrders={false}
+              servers={serverVMs}
+              readyOrders={readyOrders}
+              now={now}
+              highlightServerId={highlightServerId}
+              labels={panelLabels}
+              onHighlightServer={setHighlightServerId}
+              onMarkDelivered={handleMarkDelivered}
+            />
+          </div>
         </div>
       </div>
 
@@ -401,11 +275,11 @@ export default function ServiceManager({ tenantId, currency }: Props) {
         currency={currency}
         freeTables={freeTables}
         onClose={() => setSelectedId(null)}
-        onAssignServer={handleAssignFromDetail}
+        onAssignServer={handleAssign}
         onRelease={handleRelease}
         onReassigned={() => {
-          loadOpenSessions();
-          loadReadyOrders();
+          void loadOpenSessions();
+          void loadReadyOrders();
           setSelectedId(null);
         }}
         labels={detailLabels}

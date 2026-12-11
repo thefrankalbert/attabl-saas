@@ -19,8 +19,9 @@ export function AdminContentWrapper({ children, chrome }: AdminContentWrapperPro
   // Check if this is the home/dashboard page (path ends with /admin or /admin/)
   const isHome = /\/admin\/?$/.test(pathname ?? '');
   // Full-bleed pages need minimal padding and NO centered max-width column
-  // (service floor plan, chevalet/supports editor - both are edge-to-edge canvases).
-  const isFullBleed = pathname?.includes('/admin/service') || pathname?.includes('/admin/supports');
+  // (chevalet/supports editor: an edge-to-edge canvas). The service page is now made of
+  // cards like the dashboard, so it uses the canonical padded column.
+  const isFullBleed = pathname?.includes('/admin/supports');
 
   // Immersive pages (KDS/POS) - no padding, no animation, and no `chrome`:
   // these full-screen staff surfaces own their whole height. The frozen /
