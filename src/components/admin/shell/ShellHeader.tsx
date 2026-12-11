@@ -101,8 +101,9 @@ export function ShellHeader({
           <div
             className={cn(
               'min-w-0 truncate font-medium text-[var(--foreground)] md:text-sm',
+              // Le titre garde sa largeur: c'est le nom du restaurant qui cede la place.
               tenantName
-                ? 'text-xs leading-tight text-muted-foreground md:text-[var(--foreground)]'
+                ? 'max-w-full shrink-0 text-xs leading-tight text-muted-foreground md:text-[var(--foreground)]'
                 : 'text-sm',
             )}
           >
