@@ -100,4 +100,19 @@ describe('MobileCaptcha', () => {
     expect(screen.getByText(fr.auth.form.securityCheckFailedNative)).toBeInTheDocument();
     expect(screen.queryByText(fr.auth.form.securityCheckFailed)).not.toBeInTheDocument();
   });
+
+  it('lenteur dans l application: message Reessayer, jamais "rechargez la page"', () => {
+    vi.useFakeTimers();
+    try {
+      installChannel(vi.fn());
+      renderPage();
+      act(() => {
+        vi.advanceTimersByTime(8000);
+      });
+      expect(screen.getByText(fr.auth.form.securityCheckSlowNative)).toBeInTheDocument();
+      expect(screen.queryByText(fr.auth.form.securityCheckSlow)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
