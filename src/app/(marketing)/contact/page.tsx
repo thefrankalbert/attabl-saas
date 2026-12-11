@@ -8,7 +8,11 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
+import {
+  BURKINA_PHONE_DIGITS,
+  BURKINA_PHONE_DISPLAY,
+  WHATSAPP_LINK,
+} from '@/components/marketing/home/whatsapp';
 import {
   CTA_LINK,
   MUTED,
@@ -20,11 +24,6 @@ import { cn } from '@/lib/utils';
 import { ContactForm } from './ContactForm';
 
 const CITY_KEYS = ['yaounde', 'ouaga', 'ndjamena'] as const;
-const CITY_TEL: Record<(typeof CITY_KEYS)[number], string> = {
-  yaounde: '+237658651050',
-  ouaga: '+22665565411',
-  ndjamena: '+23564940372',
-};
 const FAQ_KEYS = ['q1', 'q2', 'q3'] as const;
 
 const CANAL = 'flex items-start gap-3 py-5 text-encre dark:text-white';
@@ -77,21 +76,22 @@ export default function ContactPage() {
               <p className={cn('mt-1 text-[14px] leading-[1.5]', MUTED)}>{t('citiesSubtitle')}</p>
               <ul className="mt-4 divide-y divide-trait border-t border-trait">
                 {CITY_KEYS.map((c) => (
-                  <li key={c}>
-                    <a href={`tel:${CITY_TEL[c]}`} className="block py-3">
-                      <span className="block text-[15px] font-medium text-encre dark:text-white">
-                        {t(`cities.${c}.name`)}{' '}
-                        <span className="font-normal text-encre/60 dark:text-white/60">
-                          - {t(`cities.${c}.country`)}
-                        </span>
+                  <li key={c} className="py-3">
+                    <span className="block text-[15px] font-medium text-encre dark:text-white">
+                      {t(`cities.${c}.name`)}{' '}
+                      <span className="font-normal text-encre/60 dark:text-white/60">
+                        - {t(`cities.${c}.country`)}
                       </span>
-                      <span className={cn('mt-0.5 block text-[14px]', MUTED)}>
-                        {t(`cities.${c}.phone`)}
-                      </span>
-                    </a>
+                    </span>
                   </li>
                 ))}
               </ul>
+              <a
+                href={`tel:+${BURKINA_PHONE_DIGITS}`}
+                className="mt-4 block text-[15px] font-medium text-encre dark:text-white"
+              >
+                {t('supportPhone', { phone: BURKINA_PHONE_DISPLAY })}
+              </a>
             </div>
             <div className="py-5">
               <p className="text-[16px] font-medium text-encre dark:text-white">
