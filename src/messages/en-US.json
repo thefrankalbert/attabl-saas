@@ -1988,6 +1988,8 @@
       "securityCheckPending": "Security check in progress, one moment.",
       "securityCheckSlow": "The check is taking a while. Check your connection, or reload the page.",
       "securityCheckFailed": "The security check could not run. Reload the page. If an ad blocker is on, allow attabl.com.",
+      "securityCheckFailedNative": "The security check could not run. Tap Try again at the top of the screen, or Cancel.",
+      "securityCheckSlowNative": "The check is taking a while. Tap Try again if it keeps going.",
       "submitLogin": "Sign in",
       "submitSignup": "Get started",
       "submittingLogin": "Signing in...",

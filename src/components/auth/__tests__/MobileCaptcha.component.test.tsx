@@ -9,11 +9,13 @@ import { hasNativeCaptchaChannel, sendCaptchaTokenToApp } from '../mobile-captch
 
 const turnstile = vi.hoisted(() => ({
   onSuccess: null as null | ((t: string) => void),
+  onError: null as null | (() => void),
   siteKey: '',
 }));
 vi.mock('@marsidev/react-turnstile', () => ({
-  Turnstile: (props: { onSuccess: (t: string) => void; siteKey: string }) => {
+  Turnstile: (props: { onSuccess: (t: string) => void; onError: () => void; siteKey: string }) => {
     turnstile.onSuccess = props.onSuccess;
+    turnstile.onError = props.onError;
     turnstile.siteKey = props.siteKey;
     return null;
   },
@@ -89,5 +91,13 @@ describe('MobileCaptcha', () => {
     renderPage();
     await screen.findByText(fr.auth.mobileCaptcha.body);
     expect(turnstile.siteKey).toBe('cle-site');
+  });
+
+  it('echec du controle dans l application: message Reessayer, jamais "Rechargez la page"', () => {
+    installChannel(vi.fn());
+    renderPage();
+    act(() => turnstile.onError?.());
+    expect(screen.getByText(fr.auth.form.securityCheckFailedNative)).toBeInTheDocument();
+    expect(screen.queryByText(fr.auth.form.securityCheckFailed)).not.toBeInTheDocument();
   });
 });
