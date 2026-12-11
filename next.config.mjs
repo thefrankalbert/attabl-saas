@@ -38,6 +38,12 @@ const nextConfig = {
   // No "X-Powered-By: Next.js" header: it told an attacker which framework and
   // which known flaws to try first (OWASP ZAP scan of 2026-11-20, rule 10037).
   poweredByHeader: false,
+  // 2026-12-11: exceljs est charge par Node au lieu d'etre empaquete. La borne
+  // unzipper >=0.12.5 (avis HAUT GHSA-2756-j7rr-9464, voir pnpm-workspace.yaml)
+  // apporte un require('@aws-sdk/client-s3') que Turbopack veut resoudre au build
+  // alors qu'il n'est execute que pour une lecture S3, jamais utilisee ici.
+  // exceljs ne sert que cote serveur (routes d'import, exports Excel).
+  serverExternalPackages: ['exceljs'],
   images: {
     remotePatterns: [
       {
