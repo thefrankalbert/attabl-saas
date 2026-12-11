@@ -55,12 +55,20 @@
 -- carte ou mobile money de l'ancien code est refuse avec un message clair
 -- (especes inchangees) jusqu'au deploiement du nouveau code.
 --
--- Retour arriere : supabase/retour-arriere/20261205173000_reference_paiement_mobile_money.sql
+-- Retour arriere : supabase/retour-arriere/20261205233000_reference_paiement_mobile_money.sql
 -- (dans cet ordre : nouvelles fonctions supprimees, anciennes recreees depuis
 -- supabase/schema.sql, listes remises a six moyens, colonne `payments.reference`
 -- supprimee ; a ne jouer qu'apres retour du code precedent. Le script retire
 -- `moov_money` des restaurants et refuse de tourner si une commande ou un
 -- versement `moov_money` existe).
+--
+-- Numerotation : d'abord 20261205173000, renumerotee le 2026-12-11 en
+-- 20261205233000, au-dessus de la derniere migration de main (20261205230000)
+-- et du marqueur de l'instantane, sous L3-B (20261206010000) et MIG5
+-- (20261206020000). Les cinq fonctions recopiees ici ont ete comparees a leur
+-- derniere definition sur main (instantane 20261205210000, aucune migration
+-- posterieure ne les redefinit) : seuls les changements decrits plus bas
+-- different.
 
 BEGIN;
 
@@ -128,7 +136,7 @@ LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
   SELECT ARRAY['wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money']::text[];
 $$;
 
--- Corps recopies de supabase/schema.sql (instantane 20261205150000), seule la
+-- Corps recopies de supabase/schema.sql (instantane 20261205210000, identiques depuis 20261205150000), seule la
 -- liste des moyens change (ajout de 'moov_money').
 CREATE OR REPLACE FUNCTION "private"."recalculer_reglement"("p_order_id" "uuid", "p_tenant_id" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -311,7 +319,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 3. record_tender avec la reference
 -- ---------------------------------------------------------------------------
--- Corps de l'instantane 20261205150000, modifie seulement pour : la liste des
+-- Corps de l'instantane 20261205210000, identiques depuis 20261205150000, modifie seulement pour : la liste des
 -- moyens (moov_money), la normalisation et la validation de la reference
 -- (entrees), le refus d'un doublon (apres le plafond, sous verrou consultatif)
 -- et l'ecriture de la reference.
@@ -538,7 +546,7 @@ GRANT EXECUTE ON FUNCTION public.record_tender(uuid, uuid, bigint, text, uuid, u
 -- ---------------------------------------------------------------------------
 -- 4. encaisser_commande transmet la reference
 -- ---------------------------------------------------------------------------
--- Corps de l'instantane 20261205150000, seul l'appel a record_tender change.
+-- Corps de l'instantane 20261205210000, identiques depuis 20261205150000, seul l'appel a record_tender change.
 DROP FUNCTION IF EXISTS public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid);
 
 CREATE OR REPLACE FUNCTION public.encaisser_commande(

@@ -1,4 +1,4 @@
--- Retour arriere de 20261205173000_reference_paiement_mobile_money.sql.
+-- Retour arriere de 20261205233000_reference_paiement_mobile_money.sql.
 -- A n'appliquer qu'apres le retour du code precedent (il appelle record_tender
 -- et encaisser_commande SANS p_reference).
 -- Moov Money : le script REFUSE de tourner si une commande ou un versement
@@ -7,7 +7,7 @@
 -- que lui retombe sur les especes), sinon toute mise a jour ulterieure de ces
 -- restaurants buterait sur la contrainte remise a six moyens.
 -- Les references saisies sont perdues (colonne supprimee).
--- Corps d'origine recopies de supabase/schema.sql (instantane 20261205150000).
+-- Corps d'origine recopies de supabase/schema.sql (instantane 20261205210000, identiques depuis 20261205150000).
 BEGIN;
 
 DO $$

@@ -427,7 +427,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         method: string;
         /**
          * Transaction reference from the phone or the card terminal, required
-         * by the database for every method but cash (migration 20261205173000).
+         * by the database for every method but cash (migration 20261205233000).
          */
         reference?: string | null;
         tipAmount?: number;

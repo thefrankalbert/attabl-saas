@@ -1,7 +1,7 @@
 -- Ordre du proprietaire 2026-12-05-1730 : le paiement mobile money ou carte se
 -- fait HORS d'ATTABL ; la caisse choisit le portefeuille et recopie le numero
 -- de reference genere par le telephone ou le terminal (migration
--- 20261205173000_reference_paiement_mobile_money.sql).
+-- 20261205233000_reference_paiement_mobile_money.sql).
 -- Ordre 2026-12-05-1925 : une reference ne revient jamais (unicite permanente,
 -- par restaurant et par moyen, remboursement ou session de table n'y changent rien).
 -- Chaque regle a un temoin positif ET un temoin negatif.
