@@ -328,6 +328,22 @@ describe('SignupService: messages Postgres retenus au journal (B66)', () => {
     expect((err as ServiceError).message).not.toContain('Admin insert failed');
   });
 
+  it('createAdminUser: ecrit le poste owner et aucune cle role (lot 4 C)', async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const supabase = { from: vi.fn(() => ({ insert })) } as unknown as Parameters<
+      typeof createSignupService
+    >[0];
+    await createSignupService(supabase).createAdminUser({
+      tenantId: 't-1',
+      userId: 'u-1',
+      email: 'a@b.c',
+      fullName: 'A',
+    });
+    const payload = insert.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload.postes).toEqual(['owner']);
+    expect(payload).not.toHaveProperty('role');
+  });
+
   it('createDefaultVenue: le message renvoye ne contient pas le texte Postgres', async () => {
     const supabase = createMockSupabase();
     vi.mocked(supabase.from).mockImplementation(

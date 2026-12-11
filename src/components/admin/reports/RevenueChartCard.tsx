@@ -39,7 +39,7 @@ export function RevenueChartCard({
     <SectionCard
       icon={TradeUpIcon}
       title={t('revenueEvolution')}
-      className="lg:col-span-2"
+      className="xl:col-span-2"
       action={
         <Badge variant="outline" className="font-normal text-app-text-muted">
           {periodDisplayLabel}

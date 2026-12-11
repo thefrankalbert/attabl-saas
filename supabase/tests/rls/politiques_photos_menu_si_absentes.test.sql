@@ -42,9 +42,9 @@ values ('e8111111-1111-4111-8111-111111111111', '00000000-0000-0000-0000-0000000
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('e8000000-0000-4000-8000-00000000000a', 'photos-a', 'Photos A', true, 'pro', 'active'),
        ('e8000000-0000-4000-8000-00000000000b', 'photos-b', 'Photos B', true, 'pro', 'active');
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('e8000000-0000-4000-8000-00000000000a', 'e8111111-1111-4111-8111-111111111111',
-        'gerant-photos@test.local', 'manager', true);
+        'gerant-photos@test.local', array['manager'], true);
 insert into storage.objects (bucket_id, name)
 values ('menu-items', 'e8000000-0000-4000-8000-00000000000a/plat-a.jpg'),
        ('menu-items', 'e8000000-0000-4000-8000-00000000000b/plat-b.jpg');

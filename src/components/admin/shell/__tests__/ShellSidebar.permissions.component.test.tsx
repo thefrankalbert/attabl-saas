@@ -8,16 +8,18 @@ import fr from '@/messages/fr-FR.json';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels } from '@/lib/permissions';
-import type { Poste } from '@/types/permission.types';
+import { canOpenAdminSubPath } from '@/lib/auth/admin-route-permissions';
+import type { PermissionMap, Poste } from '@/types/permission.types';
 import { ShellSidebar } from '../ShellSidebar';
 
 // Barre laterale en trois sections: memes liens que l'ancienne liste plate pour
 // chaque poste et type d'etablissement, dossiers qui s'ouvrent sur la page active,
 // marqueur de troncature voulue seulement en mode icone.
 
-const nav = vi.hoisted(() => ({ pathname: '/sites/demo/admin' }));
+const nav = vi.hoisted(() => ({ pathname: '/sites/demo/admin', search: '' }));
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
@@ -36,16 +38,21 @@ function renderSidebar(options: {
   poste?: Poste;
   type?: string;
   pathname?: string;
+  search?: string;
   open?: boolean;
+  overrides?: PermissionMap;
 }) {
   const {
     poste = 'owner',
     type = 'restaurant',
     pathname = '/sites/demo/admin',
+    search = '',
     open = true,
+    overrides = {},
   } = options;
   nav.pathname = pathname;
-  const levels = getEffectiveLevels({ postes: [poste] });
+  nav.search = search;
+  const levels = getEffectiveLevels({ postes: [poste], permission_overrides: overrides });
   return render(
     <NextIntlClientProvider locale="fr-FR" messages={fr}>
       <PermissionsProvider postes={[poste]} levels={levels}>
@@ -108,6 +115,21 @@ describe('ShellSidebar: sections et permissions', () => {
     expect(link('Annonces')).toBeNull();
   });
 
+  it('Commandes > En cours: lien filtre, actif seulement avec ?status=active', () => {
+    renderSidebar({ pathname: '/sites/demo/admin/orders' });
+    const all = link('Toutes les commandes');
+    const inProgress = link('En cours');
+    expect(inProgress).toHaveAttribute('href', '/sites/demo/admin/orders?status=active');
+    expect(all).toHaveAttribute('data-active', 'true');
+    expect(inProgress).toHaveAttribute('data-active', 'false');
+  });
+
+  it('Commandes > En cours est actif quand l adresse porte le filtre', () => {
+    renderSidebar({ pathname: '/sites/demo/admin/orders', search: 'status=active' });
+    expect(link('En cours')).toHaveAttribute('data-active', 'true');
+    expect(link('Toutes les commandes')).toHaveAttribute('data-active', 'false');
+  });
+
   it('cuisinier: ni caisse, ni commandes, ni rapports, ni bouton Nouvelle commande', () => {
     renderSidebar({ poste: 'cook' });
     expect(link('Cuisine')).toBeInTheDocument();
@@ -142,6 +164,46 @@ describe('ShellSidebar: sections et permissions', () => {
     expect(screen.getByRole('button', { name: 'Stock et compositions' })).toBeInTheDocument();
     expect(link('Cuisine')).toBeNull();
   });
+});
+
+describe('ShellSidebar: Reglages suit la garde de la page /settings', () => {
+  const reglages = () => screen.queryByRole('button', { name: 'Réglages' });
+
+  it.each(['owner', 'manager'] as const)('%s voit Reglages', (poste) => {
+    renderSidebar({ poste });
+    expect(reglages()).toBeInTheDocument();
+  });
+
+  it('un caissier a qui settings.edit est accorde par personne voit Reglages', () => {
+    renderSidebar({ poste: 'cashier', overrides: { 'settings.edit': true } });
+    expect(reglages()).toBeInTheDocument();
+  });
+
+  it('un gerant a qui settings.edit est retire ne voit pas Reglages', () => {
+    renderSidebar({ poste: 'manager', overrides: { 'settings.edit': false } });
+    expect(reglages()).toBeNull();
+  });
+
+  it.each(['cashier', 'waiter', 'cook'] as const)('%s ne voit pas Reglages', (poste) => {
+    renderSidebar({ poste });
+    expect(reglages()).toBeNull();
+  });
+
+  it.each(['owner', 'manager', 'cashier', 'waiter', 'cook'] as const)(
+    '%s: aucun lien visible ne mene a une page refusee',
+    (poste) => {
+      renderSidebar({ poste });
+      const levels = getEffectiveLevels({ postes: [poste] });
+      const hrefs = screen
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href') ?? '')
+        .filter((h) => h.startsWith('/sites/demo/admin'));
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        expect(canOpenAdminSubPath(href.replace('/sites/demo/admin', ''), levels)).toBe(true);
+      }
+    },
+  );
 });
 
 describe('ShellSidebar: troncature voulue seulement en mode icone', () => {

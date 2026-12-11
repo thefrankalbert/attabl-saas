@@ -392,7 +392,7 @@ export async function seedInvitation(
       email: opts.email ?? `invitee-${tenantId.slice(0, 8)}@journey.test`,
       postes: opts.postes ?? ['waiter'],
       invited_by: invitedByAdminId,
-      token: randomBytes(32).toString('hex'),
+      token_hash: randomBytes(32).toString('hex'),
       expires_at: expiresAt,
       status: 'pending',
     })

@@ -40,12 +40,12 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('c3333333-3333-3333-3333-333333333333', 'tenant-lot3-roles', 'Tenant Lot 3', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   (gen_random_uuid(), 'c3333333-3333-3333-3333-333333333333',
-   'c1111111-1111-1111-1111-111111111111', 'gerant-lot3@test.local', 'manager', true),
+   'c1111111-1111-1111-1111-111111111111', 'gerant-lot3@test.local', array['manager'], true),
   (gen_random_uuid(), 'c3333333-3333-3333-3333-333333333333',
-   'c2222222-2222-2222-2222-222222222222', 'serveur-lot3@test.local', 'waiter', true);
+   'c2222222-2222-2222-2222-222222222222', 'serveur-lot3@test.local', array['waiter'], true);
 
 -- menu.edit
 insert into public.coupons (id, tenant_id, code, discount_type, discount_value)

@@ -80,7 +80,7 @@ export default function SettingsSecurity({
                   value={String(idleMinutes)}
                   onValueChange={(v) => setValue('idleTimeoutMinutes', Number(v))}
                 >
-                  <SelectTrigger aria-label={t('lockAfterLabel')} className="w-full sm:w-40">
+                  <SelectTrigger aria-label={t('lockAfterLabel')} className="w-full lg:w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

@@ -38,11 +38,11 @@ values
   ('eeee2222-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000',
    'authenticated', 'authenticated', 'attaquant@exemple.test', 'x', now(), now());
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('dddd1111-0000-0000-0000-00000000000a', 'eeee1111-0000-0000-0000-00000000000a',
-   'cccc1111-0000-0000-0000-00000000000a', 'membre@exemple.test', 'owner', true),
+   'cccc1111-0000-0000-0000-00000000000a', 'membre@exemple.test', array['owner'], true),
   ('dddd2222-0000-0000-0000-00000000000b', 'eeee2222-0000-0000-0000-00000000000b',
-   'cccc2222-0000-0000-0000-00000000000b', 'attaquant@exemple.test', 'owner', true);
+   'cccc2222-0000-0000-0000-00000000000b', 'attaquant@exemple.test', array['owner'], true);
 
 -- ===========================================================================
 -- La policy existe et contraint bien le restaurant

@@ -26,6 +26,7 @@ const resolveAdminPermission = vi.fn(async () => ({ allowed: true }));
 vi.mock('@/lib/auth/resolve-admin-permission', () => ({
   resolveAdminPermission: () => resolveAdminPermission(),
 }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: {} }) }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({

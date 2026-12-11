@@ -65,7 +65,9 @@ export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstSteps
         aria-label={t('progressLabel', { done: doneCount, total: steps.length })}
         className="mt-3 h-1.5"
       />
-      <ul className="mt-3 grid gap-2 md:grid-cols-3">
+      {/* auto-fit natif: la largeur utile depend de la barre laterale (depliee a 768 px,
+          trois colonnes tombaient a 130 px). */}
+      <ul className="mt-3 grid gap-2 grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
         {steps.map((step) => (
           <li key={step.key}>
             <Button

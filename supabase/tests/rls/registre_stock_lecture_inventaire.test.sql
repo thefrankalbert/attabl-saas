@@ -37,15 +37,15 @@ insert into public.tenants (id, slug, name, is_active, subscription_plan, subscr
 values ('f5000000-0000-4000-8000-00000000000a', 'rs-a', 'RS A', true, 'business', 'active'),
        ('f5000000-0000-4000-8000-00000000000b', 'rs-b', 'RS B', true, 'business', 'active');
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a1', 'proprio-rs@test.local', 'owner', true, null),
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a2', 'gerant-rs@test.local', 'manager', true, null),
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a3', 'caissier-rs@test.local', 'cashier', true, null),
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a4', 'serveur-rs@test.local', 'waiter', true, null),
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a5', 'chef-rs@test.local', 'chef', true, null),
-  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a6', 'serveur-delegue-rs@test.local', 'waiter', true, '{"inventory.view": true}'::jsonb),
-  ('f5000000-0000-4000-8000-00000000000b', 'f5000000-0000-4000-8000-0000000000b1', 'proprio-b-rs@test.local', 'owner', true, null);
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a1', 'proprio-rs@test.local', array['owner'], true, null),
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a2', 'gerant-rs@test.local', array['manager'], true, null),
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a3', 'caissier-rs@test.local', array['cashier'], true, null),
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a4', 'serveur-rs@test.local', array['waiter'], true, null),
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a5', 'chef-rs@test.local', array['chef'], true, null),
+  ('f5000000-0000-4000-8000-00000000000a', 'f5000000-0000-4000-8000-0000000000a6', 'serveur-delegue-rs@test.local', array['waiter'], true, '{"inventory.view": true}'::jsonb),
+  ('f5000000-0000-4000-8000-00000000000b', 'f5000000-0000-4000-8000-0000000000b1', 'proprio-b-rs@test.local', array['owner'], true, null);
 
 -- Donnees du restaurant A, ecrites par le proprietaire de la base (hors RLS).
 -- 101 sert a A, 102 et 103 au scenario C, 104 au temoin "sans vente".

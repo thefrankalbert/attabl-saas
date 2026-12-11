@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
-import { enforceMfa } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -35,6 +35,14 @@ import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/l
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { cookies } from 'next/headers';
+import {
+  SIDEBAR_COOKIE,
+  THEME_COOKIE,
+  parseDarkTheme,
+  parseSidebarCollapsed,
+  themeFollowsSystem,
+} from '@/lib/admin-shell-prefs';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,9 +118,7 @@ export default async function AdminLayout({
         .from('admin_users')
         .select('id, user_id, tenant_id, full_name')
         .eq('user_id', user.id)
-        // Le drapeau OU la valeur historique `role = 'super_admin'`, comme la
-        // fonction `is_super_admin()` de la base.
-        .or('is_super_admin.eq.true,role.eq.super_admin')
+        .eq('is_super_admin', true)
         .eq('is_active', true)
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
@@ -143,6 +149,11 @@ export default async function AdminLayout({
     next: `/sites/${tenantSlug}/admin`,
     requireEnrollment: viaSuperAdmin,
   });
+  // Le proprietaire virtuel n'entre qu'avec une session de plateforme conforme:
+  // facteurs approuves et dernier code de moins de 12 h (sinon /auth/mfa).
+  if (viaSuperAdmin) {
+    await enforcePlateforme(supabase, user, { next: `/sites/${tenantSlug}/admin` });
+  }
 
   // Fetch all tenants managed by this user (for tenant switcher). Exclude
   // banned / soft-deleted memberships so a locked-out link never shows.
@@ -220,6 +231,14 @@ export default async function AdminLayout({
       })
     : NO_LEVELS;
 
+  // Preferences d'affichage memorisees: le shell est dessine directement dans le
+  // bon etat (barre repliee, theme), sans saut apres l'affichage.
+  const cookieStore = await cookies();
+  const initialSidebarCollapsed = parseSidebarCollapsed(cookieStore.get(SIDEBAR_COOKIE)?.value);
+  const themeCookie = cookieStore.get(THEME_COOKIE)?.value;
+  const initialDark = parseDarkTheme(themeCookie);
+  const followsSystemTheme = themeFollowsSystem(themeCookie);
+
   return (
     <NextIntlClientProvider>
       <div>
@@ -269,6 +288,9 @@ export default async function AdminLayout({
                   }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
+                  initialSidebarCollapsed={initialSidebarCollapsed}
+                  initialDark={initialDark}
+                  followsSystemTheme={followsSystemTheme}
                 >
                   <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
                   <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />

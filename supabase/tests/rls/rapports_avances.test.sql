@@ -50,18 +50,18 @@ values
   -- Essai actif, plan choisi Pro: l'essai donne Business.
   ('f1200000-0000-4000-8000-000000000004', 'av-essai', 'Essai', true, 'pro', 'trial', now() + interval '5 days');
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values
   ('f1300000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000001',
-   'f1100000-0000-4000-8000-000000000001', 'av-biz@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000001', 'av-biz@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000002', 'f1200000-0000-4000-8000-000000000002',
-   'f1100000-0000-4000-8000-000000000002', 'av-pro@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000002', 'av-pro@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000003', 'f1200000-0000-4000-8000-000000000003',
-   'f1100000-0000-4000-8000-000000000003', 'av-starter@test.local', 'owner', true),
+   'f1100000-0000-4000-8000-000000000003', 'av-starter@test.local', array['owner'], true),
   ('f1300000-0000-4000-8000-000000000004', 'f1200000-0000-4000-8000-000000000001',
-   'f1100000-0000-4000-8000-000000000004', 'av-serveur@test.local', 'waiter', true),
+   'f1100000-0000-4000-8000-000000000004', 'av-serveur@test.local', array['waiter'], true),
   ('f1300000-0000-4000-8000-000000000005', 'f1200000-0000-4000-8000-000000000004',
-   'f1100000-0000-4000-8000-000000000005', 'av-essai@test.local', 'owner', true);
+   'f1100000-0000-4000-8000-000000000005', 'av-essai@test.local', array['owner'], true);
 
 insert into public.categories (id, tenant_id, name)
 values ('f1400000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000001', 'Plats');
@@ -102,13 +102,19 @@ insert into public.orders (id, tenant_id, order_number, subtotal, total, discoun
 values ('f1700000-0000-4000-8000-000000000005', 'f1200000-0000-4000-8000-000000000001', 'AV-5', 5000, 4000, 1000,
         'served', 'paid', '2026-01-14 11:30+00', '2026-01-14 11:00+00');
 -- P1, au milieu de la periode precedente de la comparaison 'week' (Douala):
--- debut de la semaine precedente + la moitie du temps ecoule depuis lundi.
+-- debut de la semaine de SERVICE precedente + la moitie du temps ecoule depuis
+-- son debut. La semaine de service commence le lundi a l'heure de bascule du
+-- restaurant (get_period_comparison) : partir du lundi du calendrier placait la
+-- commande AVANT la periode le lundi matin, et le test echouait selon l'heure.
 insert into public.orders (id, tenant_id, order_number, subtotal, total, tip_amount, status, payment_status, paid_at, created_at)
 select 'f1700000-0000-4000-8000-000000000006', 'f1200000-0000-4000-8000-000000000001', 'AV-6', 700, 700, 77,
        'served', 'paid', d, d
-  from (select (lundi - interval '1 week' + (now() at time zone 'Africa/Douala' - lundi) / 2)
+  from (select (debut - interval '1 week' + (now() at time zone 'Africa/Douala' - debut) / 2)
                at time zone 'Africa/Douala' as d
-          from (select date_trunc('week', now() at time zone 'Africa/Douala') as lundi) w) x;
+          from (select date_trunc('week', (now() at time zone 'Africa/Douala') - b.bascule) + b.bascule as debut
+                  from (select make_interval(hours => t.service_day_start_hour) as bascule
+                          from public.tenants t
+                         where t.id = 'f1200000-0000-4000-8000-000000000001') b) w) x;
 -- C7: 3 plats a 1 000, remise de 1 000, le mercredi suivant (hors des autres periodes).
 insert into public.orders (id, tenant_id, order_number, subtotal, total, discount_amount, status, payment_status, paid_at, created_at)
 values ('f1700000-0000-4000-8000-000000000007', 'f1200000-0000-4000-8000-000000000001', 'AV-7', 3000, 2000, 1000,

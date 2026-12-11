@@ -98,6 +98,8 @@ select throws_ok(
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', '{owner}', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (nouveau format) est refuse');
 select throws_ok(
+  -- Ancien format GARDE jusqu'au jour J (MIG5 retire `role`) : le chemin
+  -- `role` seul reste vivant tant que MIG5 n'est pas appliquee (audit PR #570).
   $$insert into public.admin_users (tenant_id, user_id, email, role, is_active)
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', 'owner', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (ancien format, role seul) est refuse');
@@ -112,12 +114,12 @@ select throws_ok(
 
 -- Invitation : owner n'est jamais invitable.
 select throws_ok(
-  $$insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+  $$insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
     values ('a8000000-0000-4000-8000-00000000000a', 'futur@test.local', '{owner}',
             'a8000000-0000-4000-8000-000000000201', 'jeton-owner', now() + interval '1 day')$$,
   '23514', null, 'invitation: le poste owner est refuse par le CHECK');
 select lives_ok(
-  $$insert into public.invitations (tenant_id, email, postes, invited_by, token, expires_at)
+  $$insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at)
     values ('a8000000-0000-4000-8000-00000000000a', 'futur@test.local', '{manager}',
             'a8000000-0000-4000-8000-000000000201', 'jeton-manager', now() + interval '1 day')$$,
   'temoin: la meme invitation passe pour un gerant');
@@ -177,11 +179,17 @@ select throws_ok(
   'suppression: delete_admin_user_atomic sur un proprietaire accompagne est refuse');
 reset role;
 
--- Suppression physique du compte auth.users : la cascade atteint la ligne.
+-- Suppression physique du compte auth.users : depuis la migration
+-- 20261205220000, la cascade venant d'auth.users PASSE (geste de la plateforme,
+-- prouve dans suppression_utilisateurs_auth.test.sql). Ce qui reste interdit :
+-- qu'un compte connecte touche auth.users, meme le sien.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a8000000-0000-4000-8000-000000000101","role":"authenticated"}';
 select throws_ok(
   $$delete from auth.users where id = 'a8000000-0000-4000-8000-000000000101'$$,
-  '42501', 'the owner of a live restaurant cannot be removed',
-  'suppression: effacer le compte auth.users du proprietaire d un restaurant ouvert est refuse');
+  '42501', null,
+  'suppression: un compte connecte ne peut pas effacer son compte auth.users de proprietaire');
+reset role;
 select is(
   (select count(*)::int from public.tenants where id = 'a8000000-0000-4000-8000-00000000000a')
   || '/' || (select count(*)::int from public.admin_users where tenant_id = 'a8000000-0000-4000-8000-00000000000a')

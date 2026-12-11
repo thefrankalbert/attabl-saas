@@ -43,7 +43,7 @@ function exigerUneLigne(res) {
 
 async function lireLigne(pg, email, slug) {
   const res = await pg.query(
-    `SELECT au.id, au.user_id, au.email, au.role, au.postes, au.is_super_admin,
+    `SELECT au.id, au.user_id, au.email, au.postes, au.is_super_admin,
             au.is_active, au.deleted_at, t.slug AS tenant_slug
        FROM admin_users au JOIN tenants t ON t.id = au.tenant_id
       WHERE au.email = $1 AND t.slug = $2`,
@@ -57,21 +57,25 @@ async function lireLigne(pg, email, slug) {
   return res.rows[0];
 }
 
-/** Ligne de plateforme pure : aucun poste de restaurant. */
-const estLignePlateforme = (ligne) => ligne.role === 'super_admin';
+/** Ligne de plateforme pure : aucun poste de restaurant (vivante ou revoquee). */
+const estLignePlateforme = (ligne) => (ligne.postes || []).length === 0;
 
 /**
- * Revocation. Ligne de plateforme : le drapeau tombe et la ligne est
- * desactivee. Membre ordinaire qui portait le drapeau (un proprietaire, par
- * exemple) : seul le drapeau tombe, il reste membre actif. `deleted_at` n'est
- * pas touche, la reactivation reste un simple retour.
+ * Revocation. Ligne de plateforme : le drapeau tombe, la ligne est desactivee
+ * ET marquee supprimee (`deleted_at`) : les actions d'equipe du restaurant hote
+ * ne la voient plus (filtre `deleted_at IS NULL`) et la politique "Platform-
+ * removed admin rows are frozen for tenants" la gele (audit PR #570 M2 : sans
+ * cela, une equipe pouvait reactiver un operateur revoque). `activer` efface
+ * `deleted_at` : la reactivation reste un simple retour. Membre ordinaire qui
+ * portait le drapeau (un proprietaire, par exemple) : seul le drapeau tombe,
+ * il reste membre actif.
  */
 async function revoquer(pg, email, slug) {
   return transaction(pg, async () => {
     const ligne = await lireLigne(pg, email, slug);
     const res = await pg.query(
       estLignePlateforme(ligne)
-        ? `UPDATE admin_users SET is_super_admin = false, is_active = false WHERE ${CIBLE}`
+        ? `UPDATE admin_users SET is_super_admin = false, is_active = false, deleted_at = now() WHERE ${CIBLE}`
         : `UPDATE admin_users SET is_super_admin = false WHERE ${CIBLE}`,
       [email, slug],
     );

@@ -45,18 +45,18 @@ values
 -- e1..1 owner Biz, ..2 owner Pro, ..3 owner Starter, ..4 owner essai, ..5 owner
 -- Ent, ..6 owner gele, ..7 owner essai fini, ..8 serveur Biz, ..9 caissier Biz
 -- a qui le proprietaire a donne les rapports.
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 select ('e3000000-0000-4000-8000-00000000000' || n)::uuid,
        ('e2000000-0000-4000-8000-00000000000' || least(n, 7))::uuid,
        ('e1000000-0000-4000-8000-00000000000' || n)::uuid,
-       'esp' || n || '@test.local', 'owner', true, null::jsonb
+       'esp' || n || '@test.local', array['owner'], true, null::jsonb
 from generate_series(1, 7) n;
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   ('e3000000-0000-4000-8000-000000000008', 'e2000000-0000-4000-8000-000000000001',
-   'e1000000-0000-4000-8000-000000000008', 'esp8@test.local', 'waiter', true, null),
+   'e1000000-0000-4000-8000-000000000008', 'esp8@test.local', array['waiter'], true, null),
   ('e3000000-0000-4000-8000-000000000009', 'e2000000-0000-4000-8000-000000000001',
-   'e1000000-0000-4000-8000-000000000009', 'esp9@test.local', 'cashier', true, '{"reports.money": true, "reports.menu": true}');
+   'e1000000-0000-4000-8000-000000000009', 'esp9@test.local', array['cashier'], true, '{"reports.money": true, "reports.menu": true}');
 
 insert into public.venues (id, tenant_id, slug, name, is_active)
 values

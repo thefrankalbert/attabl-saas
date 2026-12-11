@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSuperAdmin } from '@/lib/auth/require-super-admin';
-import { enforceMfa } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { PlatformConsole } from '@/components/admin/platform/PlatformConsole';
 import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
@@ -35,6 +35,7 @@ export default async function PlatformConsolePage() {
   // Double authentification OBLIGATOIRE pour le super administrateur (K6.13):
   // sans facteur -> activation, facteur en session aal1 -> code.
   await enforceMfa(supabase, user, { next: '/admin/platform', requireEnrollment: true });
+  await enforcePlateforme(supabase, user, { next: '/admin/platform' });
 
   const admin = createAdminClient();
 
@@ -51,7 +52,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('admin_users')
       .select(
-        'id, email, full_name, role, postes, tenant_id, is_active, banned_at, ban_reason, deleted_at',
+        'id, email, full_name, postes, tenant_id, is_active, banned_at, ban_reason, deleted_at',
       )
       // Never list platform super-admin operator accounts as manageable staff.
       .not('is_super_admin', 'is', true),

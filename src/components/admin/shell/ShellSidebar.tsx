@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { SidebarLeftIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
@@ -140,6 +140,42 @@ export function ShellSidebar({
   });
   const activePath = activeNavPath(pathname, basePath, sectionLeaves(sections));
 
+  // "En cours" n'est pas une page: c'est la liste des commandes filtree par
+  // l'adresse (`?status=active`, lu par OrdersClient). Les donnees du menu
+  // restent une page = un lien; seul l'affichage du dossier ajoute ce raccourci.
+  const ordersInProgress = useSearchParams().get('status') === 'active';
+  const folderLinks = (children: ShellNavItem[]) =>
+    children.flatMap((child) => {
+      const active = child.path === activePath;
+      if (child.path !== '/orders') {
+        return [
+          {
+            key: child.path,
+            href: child.path,
+            icon: child.icon,
+            label: leafLabel(child, true),
+            active,
+          },
+        ];
+      }
+      return [
+        {
+          key: child.path,
+          href: child.path,
+          icon: child.icon,
+          label: leafLabel(child, true),
+          active: active && !ordersInProgress,
+        },
+        {
+          key: `${child.path}?status=active`,
+          href: `${child.path}?status=active`,
+          icon: child.icon,
+          label: t('navOrdersInProgress'),
+          active: active && ordersInProgress,
+        },
+      ];
+    });
+
   const initials =
     (userName || tenant.name)
       .trim()
@@ -252,10 +288,10 @@ export function ShellSidebar({
                       basePath={basePath}
                       isDark={isDark}
                       labelProps={labelProps}
-                      items={entry.children.map((child) => ({
-                        path: child.path,
-                        icon: child.icon,
-                        label: leafLabel(child, true),
+                      items={folderLinks(entry.children).map((l) => ({
+                        path: l.href,
+                        icon: l.icon,
+                        label: l.label,
                       }))}
                     />
                   ) : (
@@ -266,11 +302,11 @@ export function ShellSidebar({
                       containsActive={containsActive}
                     >
                       <SidebarMenuSub>
-                        {entry.children.map((child) => (
-                          <SidebarMenuSubItem key={child.path}>
-                            <SidebarMenuSubButton asChild isActive={child.path === activePath}>
-                              <Link href={`${basePath}${child.path}`} prefetch={false}>
-                                <span>{leafLabel(child, true)}</span>
+                        {folderLinks(entry.children).map((l) => (
+                          <SidebarMenuSubItem key={l.key}>
+                            <SidebarMenuSubButton asChild isActive={l.active}>
+                              <Link href={`${basePath}${l.href}`} prefetch={false}>
+                                <span>{l.label}</span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -281,7 +317,7 @@ export function ShellSidebar({
                 }
 
                 if (entry.kind === 'settings') {
-                  if (!onOpenSettings && !canOpen('/settings')) return null;
+                  if (!canOpen('/settings')) return null;
                   return (
                     <SettingsEntry
                       key="settings"

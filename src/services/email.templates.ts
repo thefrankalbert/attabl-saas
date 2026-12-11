@@ -370,15 +370,15 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
       : `Votre essai gratuit se termine dans ${data.daysLeft} jours.`;
   const subject = `${data.restaurantName} - ${title}`;
   const html = wrap(
-    'A la fin des 14 jours, vous payez par carte bancaire.',
+    'A la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot).',
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">A la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">A la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot). Choisissez votre plan maintenant : vos commandes continuent sans coupure.</p>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.</p>
           ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire. Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\nSans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot). Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\nSans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }

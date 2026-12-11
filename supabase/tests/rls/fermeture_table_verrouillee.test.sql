@@ -28,11 +28,11 @@ values
   ('fa000000-0000-4000-8000-000000000001', 'ferme-a', 'Ferme A', true),
   ('fb000000-0000-4000-8000-000000000002', 'ferme-b', 'Ferme B', true);
 
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values
-  ('fa000000-0000-4000-8000-000000000001', 'f1111111-1111-4111-8111-111111111111', 'serveur@ferme.local', 'cashier', true),
-  ('fa000000-0000-4000-8000-000000000001', 'f3333333-3333-4333-8333-333333333333', 'cuisine@ferme.local', 'chef', true),
-  ('fb000000-0000-4000-8000-000000000002', 'f2222222-2222-4222-8222-222222222222', 'autre@ferme.local', 'owner', true);
+  ('fa000000-0000-4000-8000-000000000001', 'f1111111-1111-4111-8111-111111111111', 'serveur@ferme.local', array['cashier'], true),
+  ('fa000000-0000-4000-8000-000000000001', 'f3333333-3333-4333-8333-333333333333', 'cuisine@ferme.local', array['chef'], true),
+  ('fb000000-0000-4000-8000-000000000002', 'f2222222-2222-4222-8222-222222222222', 'autre@ferme.local', array['owner'], true);
 
 -- Six tables ouvertes du restaurant A, une par cas.
 insert into public.table_sessions (id, tenant_id, table_number)

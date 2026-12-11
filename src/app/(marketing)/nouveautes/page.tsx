@@ -33,7 +33,7 @@ const RELEASES: {
     v: 'v2.6',
     date: '2026-06-16',
     type: 'new',
-    media: { src: '/marketing/sc-dashboard.png', w: 2401, h: 1617 },
+    media: { src: '/marketing/sc-reports-venues.png', w: 2400, h: 1616 },
   },
   { id: 'r4', v: 'v2.5', date: '2026-06-02', type: 'improvement' },
   {

@@ -10,7 +10,15 @@ import fr from '@/messages/fr-FR.json';
  * Lot 4 : page d'acceptation d'un lien WhatsApp (conception A.2, A.3, H3).
  */
 const h = vi.hoisted(() => ({ search: '', signInWithOAuth: vi.fn() }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
+// Objet STABLE par valeur, comme dans Next : un nouvel objet a chaque rendu
+// relancerait l'effet de la page en boucle.
+const paramsCache = vi.hoisted(() => new Map<string, URLSearchParams>());
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => {
+    if (!paramsCache.has(h.search)) paramsCache.set(h.search, new URLSearchParams(h.search));
+    return paramsCache.get(h.search) as URLSearchParams;
+  },
+}));
 vi.mock('@/components/auth/AuthFrame', () => ({
   AuthFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -81,14 +89,23 @@ describe('page d invitation : lien WhatsApp', () => {
     ).toBeInTheDocument();
   });
 
-  it('lit encore ?token= pour les e-mails partis avant le lot 4', async () => {
-    window.history.replaceState(null, '', '/auth/accept-invite');
+  it('ne lit plus ?token= : un ancien lien est annonce EXPIRE et retire de l adresse', async () => {
+    window.history.replaceState(null, '', `/auth/accept-invite?token=${TOKEN}`);
     h.search = `token=${TOKEN}`;
     route(null);
     renderPage();
-    await screen.findByText('Bonjour Awa');
-    const [, init] = calls('/api/invitations/validate')[0];
-    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ token: TOKEN });
+    await screen.findByText(/Ce lien d'invitation a expiré/);
+    expect(calls('/api/invitations/validate')).toHaveLength(0);
+    expect(screen.queryByText('Bonjour Awa')).not.toBeInTheDocument();
+    expect(window.location.search).toBe('');
+  });
+
+  it('temoin : sans jeton ni ancien parametre, le lien est INVALIDE (pas expire)', async () => {
+    window.history.replaceState(null, '', '/auth/accept-invite');
+    route(null);
+    renderPage();
+    await screen.findByText(/Lien d'invitation invalide/);
+    expect(screen.queryByText(/Ce lien d'invitation a expiré/)).not.toBeInTheDocument();
   });
 
   it('sans session : Google ou e-mail ; Google pose d abord le cookie signe', async () => {

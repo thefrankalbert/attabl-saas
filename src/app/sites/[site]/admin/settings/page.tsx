@@ -95,7 +95,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col w-full">
+    <div className="flex flex-col w-full">
       <AdminSrTitle label={tTitle('navSettings')} />
       <SettingsForm
         initialTab={initialTab}

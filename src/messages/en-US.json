@@ -179,11 +179,11 @@
       "monthlyOption": "Monthly",
       "yearlyOption": "Yearly",
       "savings": "-{pct}%",
-      "perMonthAmount": "{amount} F / month",
+      "perMonthAmount": "{amount} F / month excl. tax",
       "summary": "Summary",
       "lineItem": "ATTABL {plan}",
-      "billedMonthly": "Billed every month",
-      "billedYearly": "Billed every year",
+      "billedMonthly": "Billed every month, taxes excluded",
+      "billedYearly": "Billed every year, taxes excluded",
       "trialUntil": "Your free trial continues until {date}.",
       "dueToday": "Total due today",
       "thenCharged": "Then {amount} {period}, starting {date}.",
@@ -348,19 +348,19 @@
   "marketing": {
     "pricing": {
       "metaTitle": "Simple pricing for hospitality",
-      "metaDescription": "Clear pricing for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
+      "metaDescription": "Clear pricing, excluding taxes, for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
       "hero": {
         "title": "Clear pricing. No surprises.",
-        "subtitle": "14-day free trial, whatever plan you pick. During the trial you get everything: register, kitchen screen, stock, tables, reports, delivery, room service.",
+        "subtitle": "14-day free trial, whatever plan you pick. During the trial you get everything: register, preparation screen, stock, tables, reports, delivery, room service.",
         "eyebrow": "Pricing"
       },
       "billing": {
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "about -15%",
-        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card."
+        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA/mo",
+      "priceSuffix": "FCFA / day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -372,9 +372,10 @@
           "features": {
             "f1": "Bilingual digital QR menu",
             "f2": "Dine-in and takeaway orders",
-            "f3": "Cash and card POS",
+            "f3": "Register: cash, card and mobile money recorded",
             "f4": "Dashboard (revenue, orders)",
-            "f5": "1 establishment, 1 admin, 5 staff"
+            "f5": "1 establishment, 1 admin, 5 staff",
+            "f6": "Email and WhatsApp support"
           }
         },
         "pro": {
@@ -385,15 +386,16 @@
           "featuresTitle": "Included in PRO",
           "features": {
             "f1": "Everything in STARTER",
-            "f2": "KDS (kitchen display)",
-            "f3": "Table management and server assignment",
+            "f2": "Preparation screen (KDS)",
+            "f3": "Table plan and assigned waiters",
             "f4": "Stock management and alerts",
             "f5": "Recipes (cost of ingredients)",
             "f6": "Supplier tracking",
-            "f7": "Tips and multi-currency",
-            "f8": "Sales reports and best-sellers",
+            "f7": "Tips and multi-currency display",
+            "f8": "Sales reports and top sellers",
             "f9": "Team management (roles, permissions)",
-            "f10": "2 establishments, 2 admins, 15 staff"
+            "f10": "2 establishments, 2 admins, 15 staff",
+            "f11": "QR customization (colors, logo, templates)"
           }
         },
         "business": {
@@ -408,7 +410,9 @@
             "f2": "Digital room service",
             "f3": "Delivery orders",
             "f4": "Up to 10 establishments",
-            "f5": "Unlimited admins and staff"
+            "f5": "Unlimited admins and staff",
+            "f6": "Advanced and per-area reports",
+            "f7": "Automatic suggestions (AI)"
           }
         },
         "enterprise": {
@@ -420,10 +424,10 @@
           "features": {
             "f1": "Everything in BUSINESS",
             "f2": "Unlimited establishments",
-            "f3": "99.9% SLA",
+            "f3": "Guaranteed uptime (99.9% SLA)",
             "f4": "Account manager",
             "f5": "API integrations to fit your needs",
-            "f6": "Priority 1h phone support"
+            "f6": "Priority phone support, 1 h response"
           }
         }
       },
@@ -446,17 +450,17 @@
           "checkout": {
             "title": "Checkout",
             "features": {
-              "pos": "POS (cash + card)",
-              "multiCurrency": "Multi-currency (XAF, EUR, USD)",
+              "pos": "Register (cash, card, mobile money recorded)",
+              "multiCurrency": "Multi-currency display (FCFA, EUR, USD)",
               "tips": "Built-in tips"
             }
           },
           "kitchen": {
-            "title": "Kitchen & Production",
+            "title": "Kitchen & preparation",
             "features": {
-              "kds": "KDS (kitchen display)",
-              "tables": "Table management",
-              "assignments": "Server assignment"
+              "kds": "Preparation screen (KDS)",
+              "tables": "Table plan",
+              "assignments": "Waiters assigned to tables"
             }
           },
           "stock": {
@@ -473,7 +477,7 @@
             "features": {
               "dashboard": "Dashboard (revenue, orders)",
               "salesReports": "Sales reports",
-              "bestSellers": "Best-sellers",
+              "bestSellers": "Best sellers",
               "advancedReports": "Advanced reports (margin per dish, busy hours, comparison, payments, losses)",
               "venueReports": "Reports by space (terrace, bar, poolside...)",
               "aiSuggestions": "Automatic suggestions (AI)"
@@ -516,23 +520,23 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card, or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
-            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. You can always pay. For 3 days, you can also download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
+            "answer": "New orders stop and your dashboard takes you to choosing a plan. For 3 days, you can still download your orders and your menu. Your customers see your menu for 7 days, without being able to order. Your data stays intact: pick a plan and everything restarts."
           },
           "q3": {
             "question": "Can I change plans?",
-            "answer": "Yes, at any time. Upgrades are immediate. Downgrades apply at the end of the current period."
+            "answer": "Yes, at any time. Moving up to a higher plan is immediate. Moving down takes effect at the end of the current period."
           },
           "q4": {
             "question": "Is there a commitment?",
-            "answer": "Monthly = no commitment. Yearly = about -15%."
+            "answer": "No. Monthly stops whenever you want. Yearly costs about 15% less per day."
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose."
+            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose. Prices exclude taxes. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -540,27 +544,23 @@
           }
         }
       },
-      "priceNote": "Price per month, in FCFA. The total is charged once, based on the chosen period.",
-      "billedMonthly": "billed monthly",
-      "billedTotal": "{total} FCFA total",
-      "perDay": "about ~{amount} FCFA per day",
+      "priceNote": "Prices exclude taxes, in FCFA, per day. Pay monthly or yearly: yearly, the daily price drops.",
       "essai": {
         "title": "For 14 days, you test everything.",
         "body": "Every feature is open, no credit card. You judge on your own service.",
-        "f1": "Kitchen display",
+        "f1": "Preparation screen",
         "f2": "Register",
         "f3": "Stock and recipes",
         "f4": "Table plan",
         "t1": "Change plan any time",
         "t2": "Your data stays yours",
-        "t3": "Email support on all plans"
+        "t3": "Email and WhatsApp support on all plans"
       },
-      "cost3y": {
-        "title": "Over three years, Attabl Pro (yearly) costs about 2.4M FCFA.",
-        "body": "Built here, billed in CFA francs. No imported license, no exchange rate inflating the bill.",
+      "costPerDay": {
+        "title": "Attabl Pro (yearly) only costs {perDay} FCFA per day, excl. tax.",
+        "body": "Built here, priced in FCFA. No imported license, no exchange rate inflating the bill.",
         "attablLabel": "Attabl Pro - yearly",
-        "attablPrice": "~ 2.4M",
-        "attablSub": "FCFA over 3 years, all in.",
+        "attablSub": "FCFA per day, excl. tax.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
@@ -570,7 +570,7 @@
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "Attabl price: 804,000 FCFA per year on the yearly Pro plan, or 2,412,000 FCFA over 3 years. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "Attabl price, excluding taxes: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
@@ -580,7 +580,7 @@
         "c2b": "You leave with it, if you leave.",
         "c3t": "Updates included",
         "c3b": "New features arrive at no extra cost.",
-        "c4t": "A team here",
+        "c4t": "A team close to you",
         "c4b": "Yaounde, Ouagadougou, N'Djamena."
       },
       "whichPlan": {
@@ -590,9 +590,9 @@
         "p1title": "Counter, cafe, takeaway",
         "p1body": "A simple register, an online menu, the daily total right. Without complicating your life.",
         "p1cta": "Start on Starter",
-        "p2tag": "Most chosen",
-        "p2title": "Table restaurant, 50+ covers",
-        "p2body": "Kitchen display, table plan, stock, tips, reports. Built for the bistro rush.",
+        "p2tag": "For the dining room",
+        "p2title": "Table-service restaurant, 50+ covers",
+        "p2body": "Preparation screen, table plan, stock, tips, reports. Built for the bistro rush.",
         "p2cta": "Take Pro",
         "p3tag": "Growing",
         "p3title": "Hotel, several venues",
@@ -717,6 +717,7 @@
       "retentionAccounting": "Payments, invoices and payment events: never erased before the legal retention period for accounting records ends.",
       "retentionBackups": "Database backups: encrypted, kept {days} days, then deleted. Data deleted from the database disappears from the backups at most {days} days later.",
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
+      "retentionBeta": "Feedback sent through the beta form (first name, business type, device, rating, features tested, idea title, message): kept for the duration of the beta, only to fix the app. Your WhatsApp number, if you gave it, is used only to reply about that feedback and is deleted as soon as the feedback is handled or dismissed. You can ask us to delete your feedback at any time.",
       "section9Title": "9. Atfood mobile app",
       "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, servers in the European Union in Germany) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
@@ -738,7 +739,7 @@
           "title": "Menu & orders",
           "desc": "The guest orders, the order arrives. Dine-in, takeaway, delivery or room.",
           "offer": "QR menu from Starter - delivery and room service with Business",
-          "mediaAlt": "Orders by channel",
+          "mediaAlt": "List of the service orders with their status and table",
           "items": {
             "qr": {
               "title": "Online QR menu",
@@ -750,7 +751,7 @@
             },
             "dine": {
               "title": "Dine-in orders",
-              "desc": "Service takes and tracks each table."
+              "desc": "The waiter takes the order and follows each table."
             },
             "bag": {
               "title": "Takeaway orders",
@@ -773,7 +774,7 @@
           "items": {
             "card": {
               "title": "Register",
-              "desc": "Log every order, every receipt traced."
+              "desc": "Every order recorded, every ticket traced."
             },
             "coins": {
               "title": "Multi-currency display",
@@ -794,13 +795,13 @@
           }
         },
         "cuisine": {
-          "title": "Kitchen & prep",
+          "title": "Kitchen & preparation",
           "desc": "The kitchen sees everything, cooks in the right order, never loses a ticket.",
           "offer": "Included from the Pro plan",
-          "mediaAlt": "Kitchen display: digital tickets per table",
+          "mediaAlt": "Preparation screen: digital tickets per table",
           "items": {
             "kds": {
-              "title": "Kitchen display",
+              "title": "Preparation screen",
               "desc": "Digital tickets per table, with a timer."
             },
             "tables": {
@@ -809,7 +810,7 @@
             },
             "staff": {
               "title": "Staff assignment",
-              "desc": "Who serves what, who cashes what."
+              "desc": "Who serves which tables, who takes payment."
             },
             "recipes": {
               "title": "Recipe sheets",
@@ -837,7 +838,7 @@
             },
             "cost": {
               "title": "Food cost",
-              "desc": "Real margin per dish and per recipe."
+              "desc": "The real margin on every dish."
             }
           }
         },
@@ -924,19 +925,19 @@
       "range": {
         "eyebrow": "The Attabl range",
         "title": "A setup that fits you.",
-        "intro": "One tablet at the counter, one in each server's hand, one in the kitchen, and the owner's office. Everything stays in sync, even offline.",
+        "intro": "A tablet at the counter, one in each waiter's hand, one in the kitchen, and the boss's office. Everything stays in sync, and the register keeps going if the internet drops.",
         "cards": {
           "comptoir": {
             "name": "Attabl Comptoir",
             "title": "The register that holds the rush.",
-            "body": "Order taking, cash or card payment, printed ticket. On the iPad or tablet you already own.",
+            "body": "You take the order, record the payment (cash, card or mobile money) and the receipt prints. On the iPad or tablet you already have.",
             "points": {
               "p1": "Dine-in, takeaway, delivery and room orders in a single queue",
               "p2": "Receipts and bills printed at the counter",
               "p3": "Keeps selling when the internet drops"
             },
             "cta": "Discover Attabl Comptoir",
-            "imageAlt": "A hand rings up an order on the Attabl tablet at the counter, next to the ticket printer"
+            "imageAlt": "A hand touches the Attabl tablet on its stand at the counter, next to the receipt printer"
           },
           "service": {
             "name": "Attabl Service",
@@ -960,7 +961,7 @@
               "p3": "The floor is notified when the dish is ready"
             },
             "cta": "Discover Attabl Cuisine",
-            "imageAlt": "Chef saucing a Nile perch on attieke, the Attabl Cuisine tablet at the pass"
+            "imageAlt": "A chef spoons sauce over a fish fillet, an order tablet mounted on the wall behind him"
           },
           "bureau": {
             "name": "Attabl Bureau",
@@ -1016,7 +1017,7 @@
           "hotels": {
             "title": "Hotels",
             "body": "Restaurant, bar and room service. Each outlet has its own register, one dashboard to run it all.",
-            "imageAlt": "Bartender at the bar of a grand hotel"
+            "imageAlt": "Barmaid at her tablet in a large hotel bar"
           },
           "bars": {
             "title": "Bars and cafes",
@@ -1028,9 +1029,8 @@
       "pricing": {
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
-        "trial": "14-day free trial. No credit card.",
-        "perMonth": "FCFA / month",
-        "perDay": "about {perDay} per day",
+        "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
+        "perDay": "FCFA / day, excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {
@@ -1039,8 +1039,7 @@
             "badge": "14-day trial",
             "points": {
               "p1": "Till, QR menu, dine-in and takeaway orders.",
-              "p2": "1 admin and 5 staff.",
-              "p3": "No kitchen screen, tables, stock or reports. Those come with Pro."
+              "p2": "1 admin and 5 staff."
             }
           },
           "pro": {
@@ -1048,7 +1047,7 @@
             "badge": "14-day trial",
             "desc": "For more than 50 covers a day.",
             "points": {
-              "p1": "Kitchen screen, tables and assigned waiters.",
+              "p1": "Preparation screen, tables and assigned waiters.",
               "p2": "Stock, recipe costing and sales reports.",
               "p3": "2 venues, 2 admins, 15 staff."
             }
@@ -1058,11 +1057,10 @@
             "desc": "Hotel, chain or multiple sites.",
             "badge": "14-day trial",
             "points": {
-              "p1": "Everything in Pro, plus room service and delivery.",
+              "p1": "Everything in Pro, plus room service, delivery and advanced reports.",
               "p2": "Up to 10 venues.",
               "p3": "Unlimited admins and staff."
-            },
-            "note": "one dashboard to run it all"
+            }
           }
         },
         "enterprise": {
@@ -1093,7 +1091,17 @@
         }
       },
       "finalCta": {
-        "title": "Your business deserves better than a notebook and a calculator.",
+        "title": "Your {type}\ndeserves better than\na notebook and a calculator.",
+        "pause": "Pause the animated text",
+        "play": "Resume the animated text",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hotel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast food"
+        },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
         "whatsapp": "Contact sales"
@@ -1103,16 +1111,16 @@
         "title": "This is what you will hold in your hands.",
         "note": "Screenshots of the app on a demo restaurant.",
         "caisse": {
-          "alt": "Attabl till screen: the menu on the left, the current ticket and payment methods on the right",
+          "alt": "Attabl till screen: the menu on the left, the current basket and the Collect payment button on the right",
           "caption": "The till: tap a dish, get a ticket, take payment."
         },
         "cuisine": {
-          "alt": "Attabl kitchen screen: current orders laid out in columns by status",
+          "alt": "Attabl preparation screen: one card per order, with its dishes, elapsed time and status",
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
-          "alt": "Attabl sales report: revenue, number of orders and breakdown by payment method",
-          "caption": "The report: what you sold, and how people paid."
+          "alt": "Attabl sales report: revenue, number of orders, average basket, revenue trend and top 5 products",
+          "caption": "The report: what you sold, day by day, and your best-selling dishes."
         }
       }
     },
@@ -1145,7 +1153,7 @@
       "fcat": {
         "menu": "Menu & orders",
         "checkout": "Register & payment",
-        "kitchen": "Kitchen & prep",
+        "kitchen": "Kitchen & preparation",
         "stock": "Stock & suppliers",
         "reports": "Reports & analytics",
         "team": "Team & staff"
@@ -1154,7 +1162,7 @@
       "searchLabel": "Search"
     },
     "footer": {
-      "tagline": "The modern tool\nfor hospitality",
+      "tagline": "Your service, from the order\nto the evening report.",
       "copyright": "© {year} Attabl. All rights reserved.",
       "columns": {
         "product": {
@@ -1180,7 +1188,8 @@
             "about": "About",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support"
+            "support": "Support",
+            "betaFeedback": "Share feedback (beta)"
           }
         },
         "legal": {
@@ -1195,9 +1204,9 @@
       "metaTitle": "About",
       "metaDescription": "ATTABL helps restaurants, hotels and bars across Africa digitise their menu, orders and management. Our story.",
       "heading": "About ATTABL",
-      "intro": "ATTABL is a tool that digitizes the management of restaurants, hotels and dining venues. Our mission: simplify operators' daily work with modern, intuitive tools.",
+      "intro": "ATTABL helps restaurants, hotels and bars run their service: QR code menu, orders, register, kitchen, stock and reports. Our mission: lighten restaurateurs' daily work with simple tools.",
       "visionTitle": "Our vision",
-      "visionBody": "We believe every venue, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together a QR code menu, real-time orders, a touch POS, a kitchen display (KDS) and analytics - all in one place.",
+      "visionBody": "We believe every venue, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together, in one place, the QR code menu, real-time orders, the touch register, the preparation screen (KDS) and reports.",
       "techTitle": "On every device",
       "techBody": "ATTABL opens in the browser of your phone, tablet or computer. You can also add it to your home screen, like an app. Nothing to install from an app store.",
       "contactButton": "Contact us",
@@ -1214,7 +1223,7 @@
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
       "section3Body": "ATTABL offers monthly and annual subscription plans. Current pricing is available on the",
-      "section3BodyCont": " page. Any pricing change will be communicated 30 days in advance.",
+      "section3BodyCont": " page. Subscription prices are shown excluding taxes. The subscription is paid by bank card. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon. Any pricing change will be communicated 30 days in advance.",
       "section3Link": "Pricing",
       "section4Title": "4. Cancellation and refunds",
       "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
@@ -1266,11 +1275,11 @@
         },
         "r3": {
           "title": "Multi-venue reports",
-          "body": "Compare your sites in one view: sales, average ticket, best sellers, per venue or consolidated.",
-          "i1": "Consolidated view across sites",
-          "i2": "Site-to-site comparison",
-          "i3": "Filter by period and channel",
-          "mediaAlt": "Dashboard: revenue by sales channel"
+          "body": "Compare the areas of your venue in one view: revenue, share of the total, orders and average ticket.",
+          "i1": "Overview of all your areas",
+          "i2": "Comparison by area: dining room, terrace, lounge",
+          "i3": "Period filter, from today to 90 days",
+          "mediaAlt": "Report by area: revenue, share of revenue, orders and average ticket for the main dining room, the VIP lounge and the terrace"
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
@@ -1280,12 +1289,12 @@
           "i3": "Food cost updated in real time"
         },
         "r5": {
-          "title": "Kitchen display fixes",
-          "body": "Several fixes on the kitchen display for big services.",
+          "title": "Preparation screen fixes",
+          "body": "Several fixes on the preparation screen for big services.",
           "i1": "Ticket order stabilized",
           "i2": "More accurate timer",
           "i3": "Kitchen notes display fixed",
-          "mediaAlt": "Kitchen display: digital tickets per table"
+          "mediaAlt": "Preparation screen: digital tickets per table"
         },
         "r6": {
           "title": "Custom QR code with your branding",
@@ -1335,36 +1344,36 @@
           "points": {
             "p1": "Online QR menu (FR/EN)",
             "p2": "Table plan and assignments",
-            "p3": "Live kitchen display",
+            "p3": "Live preparation screen",
             "p4": "Reports and best sellers"
           },
-          "offerWhy": "Kitchen display, table plan and stock are included from the Pro plan."
+          "offerWhy": "Preparation screen, table plan and stock are included from the Pro plan."
         },
         "hotel": {
           "tag": "Hotel",
           "mediaLabel": "Inventory",
-          "title": "Room service, digitized.",
-          "lead": "Guests order from their room. Restaurant, bar and room service in one console.",
+          "title": "Room service, without the phone call.",
+          "lead": "Guests order from their room. Restaurant, bar and room service in one console, with your stock in view.",
           "points": {
-            "p1": "Room service from the room",
+            "p1": "Ordering from the room by QR code",
             "p2": "Multiple points of sale (restaurant, bar)",
             "p3": "Up to 10 establishments in one account",
-            "p4": "Built-in delivery"
+            "p4": "Delivery orders"
           },
           "offerWhy": "Room service, delivery and multi-venue come with the Business plan."
         },
         "qsr": {
           "tag": "Quick-service",
-          "mediaLabel": "Orders",
-          "title": "Fast service, no queue.",
+          "mediaLabel": "Dashboard",
+          "title": "Fast service, no lost tickets.",
           "lead": "Order and payment in seconds. The kitchen keeps up in the right order.",
           "points": {
             "p1": "Fast counter register",
             "p2": "Dine-in and takeaway",
-            "p3": "Prioritized kitchen display",
+            "p3": "Live preparation screen",
             "p4": "Offline register mode"
           },
-          "offerWhy": "Register, QR menu and dashboard from Starter. The kitchen display comes with Pro."
+          "offerWhy": "Register, QR menu and dashboard from Starter. The preparation screen comes with Pro."
         },
         "bar": {
           "tag": "Bar & Cafe",
@@ -1418,8 +1427,8 @@
         }
       },
       "cta": {
-        "title": "We set Attabl up for your venue.",
-        "subtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We set it up with you.",
+        "title": "We set Attabl up with you.",
+        "subtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena supports you.",
         "primary": "Start for free",
         "secondary": "See pricing"
       }
@@ -1570,8 +1579,8 @@
                   "text": "Guests order from their table. Less waiting, fewer order-taking mistakes, and your waiters can focus on service."
                 },
                 "i4": {
-                  "lead": "Automatic multilingual menu",
-                  "text": "For hotels and tourist restaurants, offer the menu in French, English and other languages with no extra effort."
+                  "lead": "French and English",
+                  "text": "For hotels and restaurants that welcome tourists, the menu is shown in French and English."
                 }
               }
             },
@@ -1585,7 +1594,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "ATTABL automatically generates a unique QR code for your restaurant. Print it and put it on every table, at the counter or at the entrance. Your guests just scan it to open your menu, even on a limited internet connection."
+              "text": "ATTABL generates a QR code for each table. Print them and place them on the tables, at the counter or at the entrance. Your customers just scan to open your menu."
             },
             "b09": {
               "type": "h2",
@@ -1593,7 +1602,7 @@
             },
             "b10": {
               "type": "p",
-              "text": "The cost of a QR code menu is tiny compared with regularly reprinting paper menus. But the real gain is elsewhere: restaurants that switch to a digital menu can see their average order grow thanks to dish photos, automatic suggestions and easy ordering."
+              "text": "The cost of a QR code menu is tiny compared with regularly reprinting paper menus. But the real gain is elsewhere: dish photos whet the appetite and ordering becomes easy, which can raise the average ticket."
             },
             "b11": {
               "type": "p",
@@ -1618,7 +1627,7 @@
           "body": {
             "b01": {
               "type": "p",
-              "text": "In Africa, payment habits are very different from the rest of the world. Cash still dominates, but mobile money is booming, with more than 600 million active accounts on the continent. For merchants, offering several ways to pay is no longer a bonus, it is a necessity."
+              "text": "In Africa, payment habits differ from other regions. Cash still dominates, but mobile money is growing fast, with hundreds of millions of accounts across the continent. For merchants, offering several payment methods is no longer a bonus, it is a necessity."
             },
             "b02": {
               "type": "h2",
@@ -1710,11 +1719,11 @@
         },
         "drawer": {
           "title": "Cash drawer",
-          "body": "Connects to the printer and opens on every cash payment."
+          "body": "The drawer connected to your receipt printer holds your cash. You record each payment in Attabl."
         },
         "terminal": {
-          "title": "Card terminal",
-          "body": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
+          "title": "Payment methods",
+          "body": "Cash, card, Wave, Orange Money or MTN MoMo: you record how the customer paid."
         },
         "scanner": {
           "title": "Barcode scanner",
@@ -1739,7 +1748,7 @@
             "name": "Restaurant kit",
             "for": "For table service, kitchen included.",
             "i1": "A tablet at the register",
-            "i2": "Kitchen screen on a tablet",
+            "i2": "Preparation screen on a tablet",
             "i3": "Receipt printer + drawer",
             "i4": "Servers' phones"
           },
@@ -1748,7 +1757,7 @@
             "name": "Multi-point kit",
             "for": "For restaurant, bar and room service.",
             "i1": "One tablet per point of sale",
-            "i2": "Dedicated kitchen screen",
+            "i2": "Dedicated preparation screen",
             "i3": "Printers per station",
             "i4": "In-room QR codes"
           }
@@ -1794,11 +1803,11 @@
         },
         "features": {
           "title": "Features",
-          "description": "QR code menu, checkout, kitchen display, stock, reports and team. Orders, tickets and payments."
+          "description": "QR code menu, checkout, preparation screen, stock, reports and team. Orders, tickets and payments."
         },
         "pricing": {
           "title": "Pricing",
-          "description": "Clear prices in FCFA. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
+          "description": "Clear prices in FCFA, excluding taxes. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
         },
         "materiel": {
           "title": "Hardware",
@@ -1833,7 +1842,7 @@
           "description": "Personal data protection, cookies and your rights over your data."
         },
         "blogStock": {
-          "title": "Stock management in Africa: the guide",
+          "title": "Stock management in restaurants: the practical guide",
           "description": "Track your stock to avoid running out and order at the right time. Inventory, losses, suppliers."
         },
         "blogQrCode": {
@@ -1862,7 +1871,7 @@
         },
         "pos": {
           "title": "Register and orders",
-          "body": "Take payments, manage tables, the kitchen screen and channels."
+          "body": "Take payments, manage tables, the preparation screen and channels."
         },
         "stock": {
           "title": "Stock and recipes",
@@ -1900,7 +1909,7 @@
           },
           "q4": {
             "q": "How are payments taken?",
-            "a": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
+            "a": "Cash, card, Wave, Orange Money, MTN MoMo: you record how the customer paid."
           },
           "q5": {
             "q": "Can I manage several locations?",
@@ -2107,6 +2116,7 @@
       "successTitle": "Invitation accepted!",
       "successRedirect": "Redirecting to the dashboard...",
       "acceptError": "The invitation could not be accepted.",
+      "captchaRetry": "Your account is created, but the security check failed. Sign in with your password.",
       "serverError": "Cannot reach the server. Try again.",
       "passwordMismatch": "The passwords do not match.",
       "title": "You have been invited!",
@@ -2147,6 +2157,12 @@
         "cancelled": "No access was created. Ask for a new link if needed.",
         "oneTime": "This link works once, for 24 hours."
       }
+    },
+    "mobileCaptcha": {
+      "title": "Security check",
+      "body": "One moment, we are checking that you are a real person.",
+      "done": "All set. Going back to the app.",
+      "noApp": "This page opens from the ATFoods app. Open the app to sign in."
     }
   },
   "admin": {
@@ -2254,12 +2270,118 @@
         "lastRun": "Last run: {date} ({ms} ms)",
         "expected": "Expected schedule (UTC): {schedule}",
         "supportTitle": "Support number",
-        "supportIntro": "The WhatsApp and phone number shown on the help page of every restaurant.",
+        "supportIntro": "The WhatsApp and phone number shown on the help page of every restaurant. Left empty, it shows ATTABL's official number (+226 65 56 54 11).",
         "supportLabel": "Number with country code",
         "save": "Save",
         "saving": "Saving...",
         "saved": "Support number saved"
-      }
+      },
+      "betaFeedback": {
+        "title": "Beta feedback",
+        "subtitle": "What testers say",
+        "back": "Platform console",
+        "tabs": {
+          "experiences": "Experiences",
+          "ideas": "Ideas"
+        },
+        "newInTab": "{count} new",
+        "stats": {
+          "average": "Average rating",
+          "noAverage": "No rating yet",
+          "experiences": "Experience reports",
+          "blocked": "With a blocker",
+          "new": "New"
+        },
+        "searchPlaceholder": "Search a name, a screen, a word",
+        "filterNote": "Rating",
+        "filterBlocage": "Blocker",
+        "filterStatus": "Status",
+        "filterImportance": "Importance",
+        "all": "All",
+        "allOption": "{label}: {value}",
+        "noteOption": "{note} out of 5",
+        "noteAria": "Rating {note} out of 5",
+        "blocageNone": "None",
+        "open": "Open",
+        "openFor": "Open {name}'s feedback",
+        "results": "{count} of {total} items",
+        "emptyExperiences": "No experience reports yet. The first ones will arrive when testers finish their trial.",
+        "emptyIdeas": "No ideas yet. Testers can suggest some from the feedback page.",
+        "emptyFiltered": "Nothing matches these filters.",
+        "loadFailed": "Could not load the feedback. Reload the page.",
+        "colActions": "Actions",
+        "colDate": "Date",
+        "colName": "First name",
+        "colNote": "Rating",
+        "colFunctions": "Features tested",
+        "colBlocage": "Blocker",
+        "colScreen": "Screen",
+        "colDevice": "Device",
+        "colStatus": "Status",
+        "colTitle": "Idea",
+        "colImportance": "Importance",
+        "noFunctions": "None",
+        "moreFunctions": "+{count}",
+        "severities": {
+          "bloquant": "Blocking",
+          "genant": "Annoying",
+          "mineur": "Minor"
+        },
+        "importances": {
+          "indispensable": "Essential",
+          "utile": "Useful",
+          "bonus": "A bonus"
+        },
+        "statuses": {
+          "nouveau": "New",
+          "en_cours": "In progress",
+          "traite": "Handled",
+          "ecarte": "Dismissed"
+        },
+        "functions": {
+          "menu_qr": "QR menu",
+          "commandes": "Orders",
+          "caisse": "Register",
+          "cuisine": "Kitchen",
+          "stock": "Stock",
+          "rapports": "Reports",
+          "equipe": "Team",
+          "reglages": "Settings"
+        },
+        "devices": {
+          "iphone": "iPhone",
+          "android": "Android",
+          "ordinateur": "Computer",
+          "tablette": "Tablet"
+        },
+        "businessTypes": {
+          "restaurant": "Restaurant",
+          "hotel": "Hotel",
+          "bar_cafe": "Bar or cafe",
+          "boulangerie": "Bakery",
+          "autre": "Other"
+        },
+        "detailTitle": "Feedback from {name}",
+        "detailExperience": "Experience report",
+        "detailIdea": "Feature idea",
+        "business": "Business",
+        "whatPleased": "What they liked",
+        "whatStuck": "What got stuck",
+        "ideaDescription": "Idea description",
+        "noText": "Nothing written",
+        "noScreen": "Not specified",
+        "contact": "WhatsApp contact",
+        "noContact": "Did not ask to be contacted",
+        "contactNoNumber": "Contact accepted, no number",
+        "contactNumberErased": "Number erased when handled",
+        "status": "Status",
+        "note": "Internal note",
+        "notePlaceholder": "What we decided, what we fixed",
+        "save": "Save",
+        "saving": "Saving",
+        "saved": "Feedback updated."
+      },
+      "betaFeedbackLink": "Beta feedback"
     },
     "tenants": {
       "commandCenter": {
@@ -2594,18 +2716,18 @@
       "yearly": "Yearly",
       "popularPlan": "Most popular",
       "trialDaysLeft": "{count, plural, =0 {Last day} one {# day left} other {# days left}}",
-      "perMonth": "F/month",
-      "perYear": "F/year",
+      "perMonth": "F/month excl. tax",
+      "perYear": "F/year excl. tax",
       "enterpriseTitle": "Need more?",
       "enterpriseDesc": "Multiple venues, high volume, custom needs. We build the plan with you.",
       "enterpriseCta": "Let's talk",
-      "billedYearly": "Billed {total} F/year",
+      "billedYearly": "Billed {total} F/year excl. tax",
       "feature1Space": "1 space",
       "featureUnlimitedMenu": "Unlimited digital menu",
-      "featureEmailSupport": "Email support",
+      "featureEmailSupport": "Email and WhatsApp support",
       "featureHdPhotos": "HD photos",
-      "featureTableOrder": "Table ordering",
-      "featureAdvancedStats": "Advanced analytics",
+      "featureTables": "Table management and waiter assignment",
+      "featureSalesReports": "Sales reports and top sellers",
       "statusActive": "Active",
       "statusTrial": "Free trial",
       "statusPastDue": "Past due",
@@ -2614,10 +2736,10 @@
       "loading": "Loading...",
       "choosePlan": "Choose this plan",
       "paymentError": "An error occurred while initializing the payment.",
-      "featureBasicPOS": "Basic POS",
-      "featureFullPOS": "Full POS",
+      "featureBasicPOS": "Point of sale (POS)",
+      "featureTipsCurrencies": "Tips and multi-currency",
       "featureKDS": "Preparation display (KDS)",
-      "featureInventory": "Inventory management",
+      "featureInventory": "Stock, recipes and suppliers",
       "feature10Spaces": "10 spaces included",
       "featureRoomService": "Room service",
       "featureDelivery": "Delivery",
@@ -2629,24 +2751,26 @@
       "renewalLine": "Renews on {date}.",
       "prorataNote": "If you switch plans mid-month, you only pay the difference for the days left. Nothing is charged twice.",
       "starterTagline": "To launch your digital menu and take your first orders.",
-      "proTagline": "For those who take payments and run preparation and stock.",
+      "proTagline": "For those who run the floor, preparation and stock.",
       "businessTagline": "For hotels, groups and high-volume venues.",
       "includes": "What's included",
       "everythingIn": "Everything in {plan}, plus:",
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
       "subscribeTo": "Subscribe to {plan}",
-      "trialCardNotice": "At the end of the 14 days, you pay by bank card.",
-      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose.",
+      "trialCardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon.",
+      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose. Prices exclude taxes. Mobile money: coming soon.",
       "frozenTrialTitle": "Your trial has ended. Your data is safe.",
       "frozenTitle": "Your access is paused. Your data is safe.",
-      "frozenBody": "Pick your plan and pay by card: orders start again right away.",
+      "frozenBody": "Pick your plan and pay by card: orders start again right away. Mobile money: coming soon.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders (CSV)",
       "exportMenu": "Download my menu (CSV)",
       "exportFailed": "The download failed. Try again in a few minutes.",
       "billingIntervalLabel": "Monthly or yearly billing",
-      "savingsBadge": "-{pct}%"
+      "savingsBadge": "-{pct}%",
+      "featureQrCustomization": "QR customization",
+      "featureAdvancedReports": "Advanced and per-area reports"
     },
     "topbar": {
       "mySpaces": "My spaces",
@@ -3154,6 +3278,7 @@
     "tabSecurity": "Security",
     "tabContact": "Contact",
     "tabReminders": "Reminders",
+    "tabsMenuLabel": "Settings section",
     "reminders": {
       "intro": "A reminder goes out only when something is still left to do, and only to the person who can act. It disappears as soon as it is handled. Anyone can also mute a reminder for themselves, from their bell.",
       "after": "After",
@@ -3349,7 +3474,6 @@
     "intro": "A guide for each everyday task. And if you are stuck, someone from the team answers you.",
     "contactTitle": "Talk to someone on the team",
     "contactBodyPhone": "Message us on WhatsApp at {phone}. We usually reply within 24 hours, Monday to Friday.",
-    "contactBodyEmail": "Write to support@attabl.com. We usually reply within 24 hours, Monday to Friday.",
     "whatsappCta": "Write on WhatsApp",
     "whatsappMessage": "Hello ATTABL, I need help with {restaurant}.",
     "copyNumber": "Copy the number",
@@ -3538,6 +3662,7 @@
     "navSettings": "Settings",
     "navSubscription": "Subscription",
     "navSupport": "Support",
+    "navBetaFeedback": "Share feedback (beta)",
     "navTheme": "Dark / Light mode",
     "navInvoices": "Invoices",
     "navAuditLogs": "Audit Log",
@@ -3564,7 +3689,7 @@
     "planLabel": "{plan} plan",
     "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
-    "planCardUpsellPro": "Unlock the POS, the preparation display and inventory.",
+    "planCardUpsellPro": "Unlock the preparation display, tables, stock and reports.",
     "planTrial": "Trial",
     "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
     "planCardTrialCta": "Choose my plan",
@@ -3612,6 +3737,7 @@
     "navMySales": "My sales",
     "sectionService": "Service",
     "navOrdersAll": "All orders",
+    "navOrdersInProgress": "In progress",
     "navHouseAccounts": "House accounts",
     "navStockFolderNoRecipes": "Stock",
     "navSettingsShort": "Settings",
@@ -3807,7 +3933,7 @@
     "roleSales": "Sales",
     "roleProduction": "Production",
     "noUsers": "No users",
-    "emptyState": "No one here yet. Invite your first team member.",
+    "emptyState": "No team members yet",
     "confirmDelete": "Are you sure you want to delete this user?",
     "userAdded": "User added",
     "userUpdated": "User updated",
@@ -3892,7 +4018,6 @@
     "linkPendingLabel": "WhatsApp link",
     "linkNew": "New link",
     "contactOnWhatsApp": "Message {phone} on WhatsApp",
-    "emptyState": "No team members yet",
     "emptyStateDesc": "Invite your first teammate: they get an email to set up their access.",
     "colMember": "Member",
     "colPostes": "Positions",
@@ -4336,7 +4461,7 @@
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
     "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
-    "cardNotice": "At the end of the 14 days, you pay by bank card."
+    "cardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",
@@ -5064,6 +5189,9 @@
     "clickToUnlock": "Tap the screen or press a key to continue",
     "password": "Password",
     "wrongPassword": "Incorrect password",
+    "sessionExpired": "Your session has expired. Sign in again to continue.",
+    "signInAgain": "Sign in again",
+    "captchaRetry": "The security check failed. Please try again.",
     "connectionError": "Connection error",
     "verifying": "Verifying...",
     "unlock": "Unlock",
@@ -5416,9 +5544,7 @@
     "helpModalTitle": "Help & Support",
     "helpEmailLabel": "Email support",
     "helpEmailSubtitle": "Reply within 24h",
-    "helpCallBurkinaLabel": "Call (Burkina Faso)",
-    "helpCallChadLabel": "Call (Chad)",
-    "helpCallChadSubtitle": "+235 64 94 03 72",
+    "helpCallSupportLabel": "Call support",
     "privacySubtitle": "Your data",
     "aboutSubtitle": "App info",
     "poweredBy": "Powered by ATTABL",
@@ -6122,7 +6248,7 @@
     "placeholderName": "John Smith",
     "labelCompany": "Your venue",
     "placeholderCompany": "Le Jardin, Ouagadougou",
-    "labelEmail": "Business email",
+    "labelEmail": "Work email",
     "placeholderEmail": "john@hotel-plaza.com",
     "labelMessage": "Your message",
     "placeholderMessage": "Tell us about your establishment and your needs...",
@@ -6149,18 +6275,15 @@
     "cities": {
       "yaounde": {
         "name": "Yaounde",
-        "country": "Cameroon",
-        "phone": "+237 6 58 65 10 50"
+        "country": "Cameroon"
       },
       "ouaga": {
         "name": "Ouagadougou",
-        "country": "Burkina Faso",
-        "phone": "+226 65 56 54 11"
+        "country": "Burkina Faso"
       },
       "ndjamena": {
         "name": "N'Djamena",
-        "country": "Chad",
-        "phone": "+235 64 94 03 72"
+        "country": "Chad"
       }
     },
     "faqTitle": "Frequently asked.",
@@ -6177,7 +6300,8 @@
         "q": "Where are you exactly?",
         "a": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We know your market."
       }
-    }
+    },
+    "supportPhone": "Support: {phone}"
   },
   "errors": {
     "notAuthenticated": "Not authenticated",
@@ -6216,6 +6340,8 @@
     "loginError": "Login failed. Please try again.",
     "noEstablishment": "No establishment linked to this account",
     "invalidLoginFields": "Invalid email or password.",
+    "mfaRequired": "Confirm your two-factor authentication code first.",
+    "loginRestricted": "Too many attempts on this account. Sign in from your usual device or with Google.",
     "signupConfirmation": "A confirmation email has been sent. Please check your inbox.",
     "restaurantNameTaken": "This name is already used by another account. Please choose a different name.",
     "captchaFailed": "Bot verification failed. Reload the page and try again.",
@@ -6471,8 +6597,15 @@
     "challengeSubmit": "Confirm and enter",
     "checking": "Checking...",
     "otherAccount": "Use another account",
+    "statusErrorTitle": "We could not check your account",
+    "statusErrorSub": "Checking your account failed, most likely a brief outage. Nothing was changed. Try again in a moment.",
+    "statusErrorRetry": "Try again",
     "requiredTitle": "Protect the console",
     "requiredSub": "The platform console requires two-factor authentication. Turn it on once, it takes a minute.",
+    "reverificationTitle": "A fresh code, for safety",
+    "reverificationSub": "To continue, open your authenticator app and enter the 6-digit code shown for ATTABL.",
+    "reverificationRequired": "For your security, confirm your code again: reload the page.",
+    "reverificationSubmit": "Confirm code",
     "requiredStart": "Get started",
     "errors": {
       "invalidCode": "This code does not work. Wait for the next one and try again.",
@@ -6480,6 +6613,7 @@
       "unavailable": "Two-factor authentication is not available right now. Contact support.",
       "alreadyEnabled": "Two-factor authentication is already on for this account.",
       "noFactor": "No authenticator app is linked to this account.",
+      "platformAccount": "This account manages every ATTABL restaurant: two-factor authentication stays on.",
       "failed": "That did not work. Try again in a moment.",
       "rateLimited": "Too many attempts. Wait 15 minutes before trying again.",
       "invalidInput": "Type the 6 digits of the code.",
@@ -6551,6 +6685,7 @@
     "opened": "Drawer opened.",
     "openError": "The drawer could not be opened",
     "openedBy": "Opened by {name} at {time}",
+    "deletedAccount": "a deleted account",
     "openingFloat": "Starting float: {amount}",
     "countLabel": "What you count in the drawer",
     "countPlaceholder": "Counted amount",
@@ -6598,5 +6733,165 @@
     "codeChange": "Change my code",
     "codeSaved": "Code saved.",
     "codeError": "The code was not saved"
+  },
+  "betaFeedback": {
+    "eyebrow": "Attabl beta",
+    "title": "You tried Attabl.",
+    "titleCta": "Tell us about it.",
+    "subtitle": "Your trial is wrapping up? Tell us what worked, what got stuck, what is missing. We read everything, and it really changes what we build.",
+    "tabs": {
+      "experience": "My experience",
+      "idea": "Suggest a feature"
+    },
+    "progress": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Continue",
+    "noteHint": "Tap the face that looks like you",
+    "noteAria": "{note} out of 5: {word}",
+    "notes": {
+      "1": "Disappointing",
+      "2": "So-so",
+      "3": "Fine",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "functions": {
+      "menu_qr": "QR menu",
+      "commandes": "Orders",
+      "caisse": "Register",
+      "cuisine": "Kitchen",
+      "stock": "Stock",
+      "rapports": "Reports",
+      "equipe": "Team",
+      "reglages": "Settings"
+    },
+    "steps": {
+      "note": {
+        "title": "How did your trial go?",
+        "hint": "One overall rating, no need to think too long."
+      },
+      "fonctions": {
+        "title": "What did you try?",
+        "hint": "Tick everything you opened. You can continue without ticking anything."
+      },
+      "plait": {
+        "title": "What did you like?",
+        "hint": "Optional. Tell us what saved you time or what you enjoyed.",
+        "placeholder": "What you liked, in your own words.",
+        "suggestionsLabel": "To get started, tap a sentence:",
+        "suggestions": {
+          "simple": "It is easy to get started.",
+          "qr": "The QR menu looks great and is clear.",
+          "caisse": "The register is fast.",
+          "rapports": "The reports are easy to read."
+        }
+      },
+      "coince": {
+        "title": "What got stuck?",
+        "hint": "Optional. A button you could not find, a confusing message, something that does not work.",
+        "placeholder": "What you did, what you expected, what happened."
+      },
+      "appareil": {
+        "title": "Which device did you test on?",
+        "hint": "The one you used the most."
+      },
+      "vous": {
+        "title": "And who are you?",
+        "hint": "So we know who to thank, and can reply to you."
+      }
+    },
+    "blocage": {
+      "question": "Were you blocked?",
+      "options": {
+        "non": "No",
+        "mineur": "A little annoying",
+        "genant": "Annoying",
+        "bloquant": "Blocking"
+      },
+      "hints": {
+        "non": "Everything worked",
+        "mineur": "A detail",
+        "genant": "I work around it",
+        "bloquant": "I could not go on"
+      },
+      "screen": "On which screen?",
+      "screenPlaceholder": "E.g. Register, Customer menu"
+    },
+    "devices": {
+      "iphone": "iPhone",
+      "android": "Android",
+      "ordinateur": "Computer",
+      "tablette": "Tablet"
+    },
+    "firstName": "What's your name?",
+    "firstNamePlaceholder": "Your first name",
+    "business": "What do you run?",
+    "businessPlaceholder": "Pick your business",
+    "businessTypes": {
+      "restaurant": "Restaurant",
+      "hotel": "Hotel",
+      "bar_cafe": "Bar or cafe",
+      "boulangerie": "Bakery",
+      "autre": "Other"
+    },
+    "recontact": "You can contact me on WhatsApp",
+    "whatsapp": "Your WhatsApp number (optional)",
+    "whatsappPlaceholder": "+226 70 00 00 00",
+    "whatsappInfo": "We only use this number to reply about this feedback. It is erased once the feedback is handled. <privacy>Privacy</privacy>",
+    "idea": {
+      "title": "An idea for Attabl?",
+      "hint": "What you miss day to day. The more concrete, the better we understand.",
+      "titleLabel": "Your idea in one sentence",
+      "titlePlaceholder": "E.g. Print kitchen tickets in two languages",
+      "descriptionLabel": "Tell us more",
+      "descriptionPlaceholder": "In which situation you need it, and how you manage today.",
+      "importanceLabel": "How much would it help you?",
+      "importances": {
+        "indispensable": "Essential",
+        "utile": "Useful",
+        "bonus": "A bonus"
+      },
+      "importanceHints": {
+        "indispensable": "Without it, I am stuck",
+        "utile": "It would save me time",
+        "bonus": "Nice to have"
+      },
+      "submit": "Send my idea"
+    },
+    "submit": "Send my feedback",
+    "submitting": "Sending",
+    "note": "No account needed. Your feedback goes straight to the team.",
+    "errors": {
+      "rateLimited": "Too many sends at once. Try again in a few minutes.",
+      "invalid": "Some fields are not right. Check and try again.",
+      "failed": "Your feedback didn't go through. Try again in a moment.",
+      "network": "No network. Check your connection and try again."
+    },
+    "thanks": {
+      "title": "Thank you {name}, got it.",
+      "text": "Your opinion matters. It goes straight to the team, who read it in full.",
+      "recapTitle": "What you told us",
+      "recapNote": "Your rating: {note} out of 5 ({word})",
+      "recapFunctions": "Tried: {list}",
+      "recapIdea": "Your idea: {title}",
+      "nextTitle": "What happens now",
+      "next": {
+        "read": {
+          "title": "We read every piece of feedback",
+          "text": "One by one, unfiltered."
+        },
+        "build": {
+          "title": "We fix and we build",
+          "text": "What you tell us decides what we do first."
+        },
+        "tell": {
+          "title": "We keep you posted",
+          "text": "News lands in the beta WhatsApp group."
+        }
+      },
+      "proposeIdea": "Suggest a feature",
+      "tellExperience": "Tell my experience",
+      "another": "Tell us something else"
+    }
   }
 }

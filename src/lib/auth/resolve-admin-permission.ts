@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import {
   getEffectiveLevels,
@@ -41,8 +42,12 @@ import type { Poste } from '@/types/permission.types';
  *   1. membre VIVANT du tenant (`is_active`, pas de `deleted_at`) -> ses postes
  *      et son reglage par personne (`permission_overrides`) ;
  *   2. sinon super-admin plateforme VIVANT -> acces de proprietaire partout.
- *      Il est reconnu par `is_super_admin` OU par `role = 'super_admin'`, comme
- *      la fonction `is_super_admin()` de la base ;
+ *      Il est reconnu par le drapeau `is_super_admin` ET une session de
+ *      plateforme conforme (`verifierSessionPlateforme`: aal2, facteurs
+ *      approuves, dernier code de moins de 12 h), comme la fonction
+ *      `is_super_admin()` de la base (audit PR #570 F3 : sans facteur, aucun
+ *      droit de plateforme). Sans cette preuve, une ligne de plateforme qui
+ *      porte aussi des postes garde les droits de ses postes ;
  *   3. sinon refuse.
  *
  * Puis la resolution de `permissionLevel` : proprietaire, reglage par personne,
@@ -64,6 +69,16 @@ export interface AdminPermissionResolution {
    * plateforme du super-admin). Sert aux cles etrangeres (`invited_by`).
    */
   adminUserId: string | null;
+  /**
+   * Vrai UNIQUEMENT pour un super-admin plateforme vivant, SANS ligne de membre
+   * dans ce restaurant, dont la session est LISIBLEMENT en aal1 ou dont le
+   * dernier code est trop ancien: il n'est pas refuse pour ce qu'il est mais
+   * parce qu'il doit saisir (ou resaisir) son code. Les
+   * appelants l'envoient sur /auth/mfa au lieu de /unauthorized. L'acces reste
+   * refuse (`allowed` faux). Un niveau illisible n'allume PAS ce drapeau (echec
+   * ferme sans invite, pas de boucle de redirection).
+   */
+  needsMfa: boolean;
 }
 
 const OWNER_POSTES: Poste[] = ['owner'];
@@ -76,7 +91,7 @@ export interface LiveMember {
   postes: Poste[];
   isOwner: boolean;
   levels: PermissionLevels;
-  /** Ligne de plateforme (`is_super_admin` ou `role = 'super_admin'`). */
+  /** Ligne de plateforme (drapeau `is_super_admin`). */
   isPlatformRow: boolean;
 }
 
@@ -95,7 +110,7 @@ export async function resolveLiveMember(
   // ou supprime en douceur (deleted_at) doit etre refuse.
   const { data: adminData } = await supabase
     .from('admin_users')
-    .select('id, postes, permission_overrides, is_super_admin, role')
+    .select('id, postes, permission_overrides, is_super_admin')
     .eq('user_id', userId)
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
@@ -114,9 +129,17 @@ export async function resolveLiveMember(
     postes,
     isOwner: postes.includes('owner'),
     levels,
-    // Transition: `role` ne sert plus qu'a reconnaitre la ligne de plateforme.
-    isPlatformRow: adminData.is_super_admin === true || adminData.role === 'super_admin',
+    isPlatformRow: adminData.is_super_admin === true,
   };
+}
+
+export interface ResolveAdminPermissionOptions {
+  /**
+   * Client qui porte la SESSION de l'utilisateur, pour lire son niveau aal.
+   * A passer quand `supabase` est le client de service (sans session) : sans
+   * lui, le passe-droit de plateforme est refuse (echec ferme).
+   */
+  authClient?: Pick<SupabaseClient, 'auth' | 'rpc'>;
 }
 
 export async function resolveAdminPermission(
@@ -124,7 +147,9 @@ export async function resolveAdminPermission(
   userId: string,
   tenantId: string,
   requirement: PermissionRequirement,
+  options: ResolveAdminPermissionOptions = {},
 ): Promise<AdminPermissionResolution> {
+  const authClient = options.authClient ?? supabase;
   const member = await resolveLiveMember(supabase, userId, tenantId);
 
   if (!member) {
@@ -133,23 +158,46 @@ export async function resolveAdminPermission(
       .from('admin_users')
       .select('id')
       .eq('user_id', userId)
-      .or('is_super_admin.eq.true,role.eq.super_admin')
+      .eq('is_super_admin', true)
       .eq('is_active', true)
       .is('deleted_at', null)
       .limit(1)
       .maybeSingle();
 
-    return superAdmin
-      ? { allowed: true, postes: OWNER_POSTES, levels: OWNER_LEVELS, adminUserId: superAdmin.id }
-      : { allowed: false, postes: null, levels: NO_LEVELS, adminUserId: null };
+    if (!superAdmin) {
+      return {
+        allowed: false,
+        postes: null,
+        levels: NO_LEVELS,
+        adminUserId: null,
+        needsMfa: false,
+      };
+    }
+    const verdict = await verifierSessionPlateforme(authClient, { id: userId });
+    return verdict.ok
+      ? {
+          allowed: true,
+          postes: OWNER_POSTES,
+          levels: OWNER_LEVELS,
+          adminUserId: superAdmin.id,
+          needsMfa: false,
+        }
+      : {
+          allowed: false,
+          postes: null,
+          levels: NO_LEVELS,
+          adminUserId: null,
+          needsMfa: verdict.raison === 'mfa_requise' || verdict.raison === 'reverification_requise',
+        };
   }
 
-  if (member.isPlatformRow) {
+  if (member.isPlatformRow && (await verifierSessionPlateforme(authClient, { id: userId })).ok) {
     return {
       allowed: true,
       postes: OWNER_POSTES,
       levels: OWNER_LEVELS,
       adminUserId: member.adminUserId,
+      needsMfa: false,
     };
   }
 
@@ -158,5 +206,6 @@ export async function resolveAdminPermission(
     postes: member.postes,
     levels: member.levels,
     adminUserId: member.adminUserId,
+    needsMfa: false,
   };
 }

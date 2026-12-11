@@ -31,7 +31,7 @@ values ('ad000000-0000-4000-8000-000000000001', 'tenant-eleve', 'Tenant Eleve', 
 insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values
   ('ad000000-0000-4000-8000-000000000201', 'ad000000-0000-4000-8000-000000000001', 'ad000000-0000-4000-8000-000000000101', 'eleve1@test.local', '{owner}', true),
   ('ad000000-0000-4000-8000-000000000202', 'ad000000-0000-4000-8000-000000000001', 'ad000000-0000-4000-8000-000000000102', 'eleve2@test.local', '{waiter}', true);
-insert into public.invitations (id, tenant_id, email, postes, invited_by, token, expires_at)
+insert into public.invitations (id, tenant_id, email, postes, invited_by, token_hash, expires_at)
 values ('ad000000-0000-4000-8000-000000000301', 'ad000000-0000-4000-8000-000000000001', 'eleve2@test.local', '{waiter}',
         'ad000000-0000-4000-8000-000000000201', 'jeton-eleve', now() + interval '1 day');
 

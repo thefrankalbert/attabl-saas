@@ -44,11 +44,13 @@ export function TopbarMinimal({
   return (
     <header
       className={cn(
-        'flex h-14 shrink-0 items-center gap-[14px] border-b border-[var(--cc-border)] px-8',
+        // Sous 640 px, marges et ecarts reduits, libelles textuels masques: a 375 px le
+        // compte et la deconnexion sortaient de l'ecran.
+        'flex h-14 shrink-0 items-center gap-2 border-b border-[var(--cc-border)] px-3 sm:gap-[14px] sm:px-8',
       )}
       style={{ color: 'var(--cc-text)' }}
     >
-      <div className="flex items-center gap-2.5 whitespace-nowrap text-sm font-medium tracking-tight">
+      <div className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-sm font-medium tracking-tight">
         <div
           className="grid size-[22px] place-items-center rounded-md text-xs font-semibold"
           style={{
@@ -59,15 +61,17 @@ export function TopbarMinimal({
         >
           A
         </div>
-        <span>Attabl</span>
+        <span className="hidden sm:inline">Attabl</span>
       </div>
 
       <div
-        className="flex items-center gap-2.5 whitespace-nowrap text-[13px]"
+        className="flex min-w-0 items-center gap-2.5 whitespace-nowrap text-[13px]"
         style={{ color: 'var(--cc-text-3)' }}
       >
-        <span className="opacity-60">/</span>
-        <span style={{ color: 'var(--cc-text-2)' }}>{crumb}</span>
+        <span className="hidden opacity-60 sm:inline">/</span>
+        <span className="truncate" style={{ color: 'var(--cc-text-2)' }}>
+          {crumb}
+        </span>
       </div>
 
       <div className="flex-1" />
@@ -132,10 +136,11 @@ export function TopbarMinimal({
       </Button>
 
       <div
-        className="inline-flex items-center gap-2.5 whitespace-nowrap text-[13px]"
+        className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[13px]"
         style={{ color: 'var(--cc-text-2)' }}
       >
         <div
+          title={userName}
           className="grid size-6 place-items-center rounded-full text-xs font-semibold"
           style={{
             background: 'linear-gradient(135deg, var(--cc-accent), var(--cc-accent-hover))',
@@ -145,7 +150,8 @@ export function TopbarMinimal({
         >
           {userInitials}
         </div>
-        <span className="flex flex-col leading-tight">
+        {/* sr-only sous 640 px: le nom reste lu par les lecteurs d'ecran. */}
+        <span className="sr-only flex-col leading-tight sm:not-sr-only sm:flex">
           <span
             className="text-xs font-medium uppercase tracking-[0.08em]"
             style={{ color: 'var(--cc-text-3)' }}

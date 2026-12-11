@@ -17,6 +17,7 @@ import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.
 import type { ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { ReminderStatsPanel } from './ReminderStatsPanel';
 import { PlatformSettingsPanel } from './PlatformSettingsPanel';
+import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
 import {
   actionSuspendTenant,
@@ -41,7 +42,7 @@ interface PlatformConsoleProps {
   supportPhone: string;
 }
 
-type ActionResult = { success?: boolean; error?: string };
+type ActionResult = { success?: boolean; error?: string; code?: string };
 // Quatre onglets tiennent a 375 px seulement en partageant la largeur.
 const TAB_TRIGGER = 'flex-1 px-2 sm:flex-none sm:px-3';
 type ConsoleTab = 'active' | 'trash' | 'reminders' | 'settings';
@@ -58,6 +59,7 @@ export function PlatformConsole({
   const tu = useTranslations('users');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { reverifiable, dialog } = useReverification();
 
   const [tab, setTab] = useState<ConsoleTab>('active');
   const [query, setQuery] = useState('');
@@ -87,7 +89,7 @@ export function PlatformConsole({
   /** Run a server action, surface the outcome, refresh server data on success. */
   function run(fn: () => Promise<ActionResult>) {
     startTransition(async () => {
-      const res = await fn();
+      const res = await reverifiable(fn);
       if (res.error) {
         toast.error(res.error);
       } else {
@@ -100,7 +102,7 @@ export function PlatformConsole({
 
   function impersonate(tenantId: string) {
     startTransition(async () => {
-      const res = await actionImpersonateTenant(tenantId);
+      const res = await reverifiable(() => actionImpersonateTenant(tenantId));
       if (res.error || !res.slug) {
         toast.error(res.error ?? t('done'));
         return;
@@ -135,8 +137,14 @@ export function PlatformConsole({
           <h1 className="text-lg font-semibold sm:text-xl">{t('title')}</h1>
           <p className="text-sm text-app-text-secondary">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {appVersion && <UpdateAvailableBanner currentVersion={appVersion} collapsed />}
+          <Link
+            href="/admin/platform/retours-beta"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-app-border px-4 text-sm text-app-text-secondary transition-colors hover:bg-app-hover"
+          >
+            {t('betaFeedbackLink')}
+          </Link>
           <Link
             href="/admin/tenants"
             className="inline-flex min-h-[44px] items-center rounded-lg border border-app-border px-4 text-sm text-app-text-secondary transition-colors hover:bg-app-hover"
@@ -314,13 +322,12 @@ export function PlatformConsole({
                                       <span className="shrink-0">{userStatusBadge(u)}</span>
                                     </div>
                                     <span className="text-xs text-app-text-muted">
-                                      {/* Libelles des postes, pas leurs codes. Ligne de plateforme sans
-                                          poste: sa valeur technique `role`. */}
+                                      {/* Libelles des postes, pas leurs codes. */}
                                       {u.postes?.length
                                         ? toPostes(u.postes)
                                             .map((poste) => tu(posteLabelKey(poste)))
                                             .join(' + ')
-                                        : u.role}
+                                        : '-'}
                                     </span>
                                   </div>
                                   <div className="flex flex-wrap gap-2">
@@ -450,6 +457,7 @@ export function PlatformConsole({
       </main>
 
       <ConfirmActionDialog state={confirm} onClose={() => setConfirm(null)} pending={isPending} />
+      {dialog}
     </div>
   );
 }

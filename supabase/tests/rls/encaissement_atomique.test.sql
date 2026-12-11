@@ -29,18 +29,18 @@ insert into public.tenants (id, slug, name, is_active, subscription_plan, subscr
 values ('ea000000-0000-4000-8000-00000000000a', 'atomique-a', 'Atomique A', true, 'pro', 'active'),
        ('ea000000-0000-4000-8000-00000000000b', 'atomique-b', 'Atomique B', true, 'pro', 'active');
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values ('eb000000-0000-4000-8000-000000000001', 'ea000000-0000-4000-8000-00000000000a',
-        'e1111111-1111-1111-1111-111111111111', 'caissier-atomique@test.local', 'cashier', true, null),
+        'e1111111-1111-1111-1111-111111111111', 'caissier-atomique@test.local', array['cashier'], true, null),
        ('eb000000-0000-4000-8000-000000000002', 'ea000000-0000-4000-8000-00000000000a',
-        'e2222222-2222-2222-2222-222222222222', 'serveur-atomique@test.local', 'waiter', true, null),
+        'e2222222-2222-2222-2222-222222222222', 'serveur-atomique@test.local', array['waiter'], true, null),
        ('eb000000-0000-4000-8000-000000000003', 'ea000000-0000-4000-8000-00000000000a',
-        'e3333333-3333-3333-3333-333333333333', 'proprio-atomique@test.local', 'owner', true, null),
+        'e3333333-3333-3333-3333-333333333333', 'proprio-atomique@test.local', array['owner'], true, null),
        ('eb000000-0000-4000-8000-000000000004', 'ea000000-0000-4000-8000-00000000000a',
-        'e4444444-4444-4444-4444-444444444444', 'gerant-atomique@test.local', 'manager', true, null),
+        'e4444444-4444-4444-4444-444444444444', 'gerant-atomique@test.local', array['manager'], true, null),
        -- Serveur a qui le proprietaire a delegue l'encaissement.
        ('eb000000-0000-4000-8000-000000000005', 'ea000000-0000-4000-8000-00000000000a',
-        'e5555555-5555-5555-5555-555555555555', 'serveur-delegue@test.local', 'waiter', true,
+        'e5555555-5555-5555-5555-555555555555', 'serveur-delegue@test.local', array['waiter'], true,
         '{"orders.pay": true}'::jsonb);
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status, tip_amount)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveAdminPermission, resolveLiveMember } from '../resolve-admin-permission';
 import { getEffectiveLevels } from '@/lib/permissions';
+import { claimsAal2, rpcConformes } from './plateforme-fixtures';
 
 type Reply = { data: unknown; error: unknown };
 
@@ -10,9 +11,25 @@ type Reply = { data: unknown; error: unknown };
  * 2e appel = recherche super admin). `poste_permissions`: select().eq().in()
  * rend un TABLEAU de lignes.
  */
-function client(admin: Reply[], poste: Reply = { data: [], error: null }): SupabaseClient {
+function client(
+  admin: Reply[],
+  poste: Reply = { data: [], error: null },
+  aal: 'aal1' | 'aal2' | null = 'aal2',
+  plateforme: { ageSeconds?: number; conformes?: boolean | 'erreur' } = {},
+): SupabaseClient {
   const queue = [...admin];
   return {
+    // Niveau de la session (revendication `aal` verifiee par getClaims).
+    auth: {
+      getClaims: async () =>
+        aal
+          ? {
+              data: { claims: aal === 'aal2' ? claimsAal2(plateforme.ageSeconds) : { aal } },
+              error: null,
+            }
+          : { data: null, error: { message: 'x' } },
+    },
+    rpc: rpcConformes(plateforme.conformes ?? true),
     from: (table: string) => {
       if (table === 'poste_permissions') {
         const c: Record<string, unknown> = {};
@@ -34,7 +51,6 @@ const member = (over: Record<string, unknown> = {}): Reply => ({
     postes: ['cashier'],
     permission_overrides: null,
     is_super_admin: false,
-    role: 'cashier',
     ...over,
   },
   error: null,
@@ -71,7 +87,7 @@ describe('resolveAdminPermission - reglages du restaurant', () => {
 
   it('la panne ne ferme rien a ceux dont la reponse ne depend pas des reglages', async () => {
     const proprietaire = await resolveAdminPermission(
-      client([member({ postes: ['owner'], role: 'owner' })], panne),
+      client([member({ postes: ['owner'] })], panne),
       'u1',
       't1',
       'orders.pay',
@@ -103,14 +119,14 @@ describe('resolveAdminPermission - super administrateur', () => {
     expect(r.levels).toEqual(owner);
   });
 
-  it('reconnu par role = super_admin sur la ligne de membre', async () => {
+  it('ne reconnait PAS un ancien role = super_admin sans drapeau', async () => {
     const r = await resolveAdminPermission(
       client([member({ postes: ['waiter'], role: 'super_admin' })]),
       'u1',
       't1',
       'team.manage',
     );
-    expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
+    expect(r.allowed).toBe(false);
   });
 
   it('temoin: la meme ligne sans marque de plateforme reste refusee', async () => {
@@ -134,6 +150,158 @@ describe('resolveAdminPermission - super administrateur', () => {
       'team.manage',
     );
     expect(r).toMatchObject({ allowed: true, postes: ['owner'], adminUserId: 'au-super' });
+  });
+
+  // Audit PR #570 F3 : comme is_super_admin() de la base, aal2 obligatoire.
+  it.each([
+    ['aal1', 'aal1' as const],
+    ['niveau illisible', null],
+  ])('ligne de membre drapeau, session %s: droits de ses postes seulement', async (_n, aal) => {
+    const r = await resolveAdminPermission(
+      client([member({ postes: ['waiter'], is_super_admin: true })], undefined, aal),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, postes: ['waiter'] });
+  });
+
+  it('non membre super admin vivant en session aal1: refuse', async () => {
+    const r = await resolveAdminPermission(
+      client(
+        [
+          { data: null, error: null },
+          { data: { id: 'au-super' }, error: null },
+        ],
+        undefined,
+        'aal1',
+      ),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({
+      allowed: false,
+      postes: null,
+      adminUserId: null,
+      needsMfa: true,
+    });
+  });
+
+  it('non membre super admin vivant, niveau illisible: refuse SANS invite (echec ferme)', async () => {
+    const r = await resolveAdminPermission(
+      client(
+        [
+          { data: null, error: null },
+          { data: { id: 'au-super' }, error: null },
+        ],
+        undefined,
+        null,
+      ),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, needsMfa: false });
+  });
+
+  it('temoin negatif: non super admin en aal1, pas d invite (needsMfa faux)', async () => {
+    const r = await resolveAdminPermission(
+      client([], undefined, 'aal1'),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: false, needsMfa: false });
+  });
+
+  it('temoin positif: super admin aal2, admis, needsMfa faux', async () => {
+    const r = await resolveAdminPermission(
+      client([
+        { data: null, error: null },
+        { data: { id: 'au-super' }, error: null },
+      ]),
+      'u1',
+      't1',
+      'team.manage',
+    );
+    expect(r).toMatchObject({ allowed: true, needsMfa: false });
+  });
+
+  it('client de service sans session: le niveau vient de options.authClient', async () => {
+    const service = client(
+      [
+        { data: null, error: null },
+        { data: { id: 'au-super' }, error: null },
+      ],
+      undefined,
+      null,
+    );
+    const session = client([], undefined, 'aal2');
+    const r = await resolveAdminPermission(service, 'u1', 't1', 'team.manage', {
+      authClient: session,
+    });
+    expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
+  });
+
+  describe('preuve de plateforme (12 h, facteurs approuves)', () => {
+    const nonMembreSuper: Reply[] = [
+      { data: null, error: null },
+      { data: { id: 'au-super' }, error: null },
+    ];
+    const DOUZE_H = 12 * 3600;
+
+    it('dernier code juste dans la fenetre de 12 h: admis', async () => {
+      const r = await resolveAdminPermission(
+        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: DOUZE_H - 60 }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: true, needsMfa: false });
+    });
+
+    it('dernier code juste hors fenetre: refuse AVEC invite (needsMfa), pas de passe-droit', async () => {
+      const r = await resolveAdminPermission(
+        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: DOUZE_H + 60 }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: false, postes: null, needsMfa: true });
+    });
+
+    it('facteur non approuve: refuse SANS invite (la saisie d un code n y changerait rien)', async () => {
+      const r = await resolveAdminPermission(
+        client(nonMembreSuper, undefined, 'aal2', { conformes: false }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: false, postes: null, needsMfa: false });
+    });
+
+    it('erreur de l appel SQL: refuse (echec ferme)', async () => {
+      const r = await resolveAdminPermission(
+        client(nonMembreSuper, undefined, 'aal2', { conformes: 'erreur' }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: false, needsMfa: false });
+    });
+
+    it('ligne de membre drapeau, preuve trop ancienne: droits de ses postes seulement', async () => {
+      const r = await resolveAdminPermission(
+        client([member({ postes: ['waiter'], is_super_admin: true })], undefined, 'aal2', {
+          ageSeconds: DOUZE_H + 60,
+        }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: false, postes: ['waiter'] });
+    });
   });
 
   it('non membre et pas super admin: refuse, sans poste', async () => {

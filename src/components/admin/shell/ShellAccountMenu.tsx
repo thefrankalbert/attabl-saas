@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { getMainAppPath } from '@/lib/app-url';
 import {
   CreditCardIcon,
   HelpCircleIcon,
+  Idea01Icon,
   Logout01Icon,
   SlidersHorizontalIcon,
   UnfoldMoreIcon,
@@ -221,10 +223,12 @@ export function ShellAccountMenu({
                 <HugeiconsIcon icon={UserCircleIcon} size={16} strokeWidth={1.5} />
                 {t('accountMenu')}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onOpenSettings('etablissement')}>
-                <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
-                {t('navSettingsShort')}
-              </DropdownMenuItem>
+              {canOpen('/settings') && (
+                <DropdownMenuItem onClick={() => onOpenSettings('etablissement')}>
+                  <HugeiconsIcon icon={SlidersHorizontalIcon} size={16} strokeWidth={1.5} />
+                  {t('navSettingsShort')}
+                </DropdownMenuItem>
+              )}
             </>
           ) : (
             canOpen('/settings') && (
@@ -262,6 +266,14 @@ export function ShellAccountMenu({
             <Link href={`${basePath}/support`} prefetch={false}>
               <HugeiconsIcon icon={HelpCircleIcon} size={16} strokeWidth={1.5} />
               {t('navSupport')}
+            </Link>
+          </DropdownMenuItem>
+          {/* Beta : formulaire de retours des testeurs, sur le site principal (le tableau
+              de bord vit sur le sous-domaine du restaurant). A retirer apres la beta. */}
+          <DropdownMenuItem asChild>
+            <Link href={getMainAppPath('/beta/retours')} target="_blank" rel="noopener">
+              <HugeiconsIcon icon={Idea01Icon} size={16} strokeWidth={1.5} />
+              {t('navBetaFeedback')}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />

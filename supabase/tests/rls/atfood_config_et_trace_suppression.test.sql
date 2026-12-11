@@ -50,16 +50,16 @@ values
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('f9000000-0000-4000-8000-00000000000a', 'trace-a', 'Trace A', true, 'pro', 'active'),
        ('f9000000-0000-4000-8000-00000000000c', 'trace-c', 'Trace Plateforme', true, 'pro', 'active');
-insert into public.admin_users (tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('f9000000-0000-4000-8000-00000000000a', 'f9111111-1111-4111-8111-111111111111',
-        'trace-proprio@test.local', 'owner', true),
+        'trace-proprio@test.local', array['owner'], true),
        ('f9000000-0000-4000-8000-00000000000a', 'f9222222-2222-4222-8222-222222222222',
-        'trace-equipier@test.local', 'manager', true);
+        'trace-equipier@test.local', array['manager'], true);
 -- Une ligne de plateforme ne se cree que sous service_role (prevent_super_admin_elevation).
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin)
 values ('f9000000-0000-4000-8000-00000000000c', 'f9333333-3333-4333-8333-333333333333',
-        'trace-plateforme@test.local', 'owner', true, true);
+        'trace-plateforme@test.local', array['owner'], true, true);
 set local request.jwt.claim.role = '';
 
 -- ------------------------------------------------- 3. trace, ajout seul

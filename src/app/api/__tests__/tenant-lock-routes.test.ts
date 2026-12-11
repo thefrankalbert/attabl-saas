@@ -306,6 +306,8 @@ describe('classement de toutes les routes API', () => {
     'auth/[...supabase]',
     'auth/signout',
     'login',
+    // Verifie le mot de passe de la session en cours (deverrouillage de l'ecran), aucune ecriture.
+    'screen-unlock',
     'signup',
     'forgot-password',
     'reset-password',

@@ -22,9 +22,9 @@ insert into auth.users (id, instance_id, aud, role, email, encrypted_password, c
 values ('e24a0000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', 'owner-a@exemple.test', 'x', now(), now());
 
-insert into public.admin_users (id, user_id, tenant_id, email, role, is_active) values
+insert into public.admin_users (id, user_id, tenant_id, email, postes, is_active) values
   ('d24a0000-0000-0000-0000-00000000000a', 'e24a0000-0000-0000-0000-00000000000a',
-   'a24a0000-0000-0000-0000-00000000000a', 'owner-a@exemple.test', 'owner', true);
+   'a24a0000-0000-0000-0000-00000000000a', 'owner-a@exemple.test', array['owner'], true);
 
 insert into public.venues (id, tenant_id, slug, name) values
   ('f24a0000-0000-0000-0000-00000000000a', 'a24a0000-0000-0000-0000-00000000000a', 'salle-a', 'Salle A'),

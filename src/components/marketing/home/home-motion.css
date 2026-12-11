@@ -434,18 +434,6 @@
   }
 }
 
-/* Trainee du CTA final */
-.home-trainee {
-  position: absolute;
-  z-index: 0;
-  width: 132px;
-  height: 132px;
-  margin: -66px 0 0 -66px;
-  border-radius: 20px;
-  object-fit: cover;
-  pointer-events: none;
-}
-
 /* Au clavier, ce qui recoit le focus est lisible tout de suite, meme en pleine montee */
 [data-monte]:has(:focus-visible),
 [data-revele]:has(:focus-visible) {

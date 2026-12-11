@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -128,7 +129,9 @@ export default function OrdersToolbar({
           >
             {t('tabAll')}
           </Button>
-          <div className="min-w-0 overflow-x-auto scrollbar-hide">
+          {/* ScrollArea shadcn (barre visible): a 768 px barre depliee, Terminees etait
+              coupe net contre En cours. */}
+          <ScrollArea type="auto" className="min-w-0 pb-3">
             <ToggleGroup
               type="multiple"
               variant="outline"
@@ -150,7 +153,8 @@ export default function OrdersToolbar({
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
-          </div>
+            <ScrollBar orientation="horizontal" />
+          </ScrollArea>
           <Button
             variant="outline"
             size="sm"

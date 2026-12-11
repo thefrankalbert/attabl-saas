@@ -90,7 +90,7 @@ beforeAll(async () => {
     authIds.push(u.user.id);
     const { data: au, error: aErr } = await db
       .from('admin_users')
-      .insert({ tenant_id: tenantId, user_id: u.user.id, email, role, is_active: true })
+      .insert({ tenant_id: tenantId, user_id: u.user.id, email, postes: [role], is_active: true })
       .select('id')
       .single();
     if (aErr || !au) throw new Error(`admin_user: ${aErr?.message}`);
@@ -338,7 +338,13 @@ describe('moteur de rappels (base reelle)', () => {
     authIds.push(u.user!.id);
     const { data: chefB } = await db
       .from('admin_users')
-      .insert({ tenant_id: other!.id, user_id: u.user!.id, email, role: 'chef', is_active: true })
+      .insert({
+        tenant_id: other!.id,
+        user_id: u.user!.id,
+        email,
+        postes: ['chef'],
+        is_active: true,
+      })
       .select('id')
       .single();
     const t = at(40);

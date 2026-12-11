@@ -31,14 +31,14 @@ values
 insert into public.tenants (id, slug, name, is_active)
 values ('e3333333-3333-4333-8333-333333333333', 'tenant-bornes', 'Tenant Bornes', true);
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, permission_overrides)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, permission_overrides)
 values
   ('ea000000-0000-4000-8000-000000000002', 'e3333333-3333-4333-8333-333333333333',
-   'e2222222-2222-4222-8222-222222222222', 'gerant-bornes@test.local', 'manager', true, null),
+   'e2222222-2222-4222-8222-222222222222', 'gerant-bornes@test.local', array['manager'], true, null),
   ('ea000000-0000-4000-8000-000000000003', 'e3333333-3333-4333-8333-333333333333',
-   'e2999999-9999-4999-8999-999999999999', 'patron-bornes@test.local', 'owner', true, null),
+   'e2999999-9999-4999-8999-999999999999', 'patron-bornes@test.local', array['owner'], true, null),
   ('ea000000-0000-4000-8000-000000000004', 'e3333333-3333-4333-8333-333333333333',
-   'e2888888-8888-4888-8888-888888888888', 'caissier-bornes@test.local', 'cashier', true, null);
+   'e2888888-8888-4888-8888-888888888888', 'caissier-bornes@test.local', array['cashier'], true, null);
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, tip_amount, status, payment_status)
 values
