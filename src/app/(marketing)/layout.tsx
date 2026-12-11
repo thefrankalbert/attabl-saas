@@ -5,6 +5,7 @@ import { MARKETING_CLIENT_NAMESPACES, pickMessages } from '@/i18n/client-message
 import Header from '@/components/marketing/Header';
 import Footer from '@/components/marketing/Footer';
 import { InAppMode } from '@/components/marketing/InAppMode';
+import { dmSerifDisplayTitres } from '@/app/fonts-titres';
 
 export const revalidate = 3600; // ISR: regenerate every hour
 
@@ -45,7 +46,9 @@ export default async function MarketingLayout({ children }: { children: React.Re
 
   return (
     <NextIntlClientProvider messages={messages}>
-      <div className="marketing-shell overflow-x-clip bg-white font-[family-name:var(--font-geist-sans)] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50">
+      <div
+        className={`${dmSerifDisplayTitres.variable} marketing-shell overflow-x-clip bg-white font-[family-name:var(--font-geist-sans)] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
+      >
         <script
           type="application/ld+json"
           // Static, app-controlled data - safe to inline (not user-generated).

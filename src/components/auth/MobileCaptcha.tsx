@@ -41,6 +41,7 @@ export function MobileCaptcha() {
           <SecurityCheck
             siteKey={controle.siteKey}
             invisible={controle.invisible}
+            native
             token={token}
             onToken={setToken}
           />
