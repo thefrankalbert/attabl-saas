@@ -68,6 +68,13 @@ overrides:
   # Borne haute <8: la 8.0.0 est une majeure, hors besoin du correctif.
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8'
   glob: '>=14.0.2'
+  # 2026-12-08: unzipper <=0.12.3 (avis HAUT GHSA-2756-j7rr-9464, Zip Slip par
+  # prefixe de dossier voisin). Tire par exceljs, qui demande encore ^0.10 et
+  # est deja en derniere version. exceljs ne s'en sert que pour son lecteur en
+  # flux (WorkbookReader), que le projet n'utilise pas : la lecture passe par
+  # xlsx.load (JSZip). Verifie par les tests d'aller-retour Excel. Borne haute
+  # <0.13 pour ne pas suivre une future version incompatible.
+  unzipper: '>=0.12.5 <0.13'
   # nanoid: GHSA-2v37-7h3g-55p8, avis publie apres le lot dependances du 05/08.
   # Tire par next>postcss>nanoid, donc dependance de PRODUCTION: l'audit --prod
   # echoue tant que la borne n'est pas posee. Corrige a partir de 3.3.17.
@@ -112,12 +119,6 @@ overrides:
   # source-map-js: DoS de la boucle d'evenements via une recherche indexee de
   # source. Tire par postcss, donc present dans le graphe de production.
   source-map-js: '>=1.2.2'
-
-# cross-spawn: tous les correctifs (7.1.0 a 7.1.2) ont moins de 7 jours au 2026-12-03,
-# ce qui bloque l'install sous minimum-release-age=10080 (.npmrc). Exception ciblee sur
-# la version corrigee de la ligne 7, pour un avis CRITIQUE. A retirer apres le 2026-12-05.
-minimumReleaseAgeExclude:
-  - cross-spawn@7.1.2
 
 auditConfig:
   ignoreGhsas:
