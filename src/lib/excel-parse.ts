@@ -19,6 +19,7 @@ export interface ImportRowError {
  * Normalizes a column header for tolerant matching:
  * - Lowercases
  * - Strips accents (NFD normalization)
+ * - Removes straight and typographic apostrophes
  * - Removes all whitespace
  */
 export function normalizeHeader(header: string): string {
