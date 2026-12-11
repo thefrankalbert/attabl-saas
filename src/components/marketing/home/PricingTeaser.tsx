@@ -30,7 +30,7 @@ export async function PricingTeaser() {
         <p className="mt-4 text-[17px] text-white/70">{t('trial')}</p>
         <div className="mt-14 grid gap-10 md:grid-cols-3 md:gap-0">
           {PLAN_KEYS.map((k) => {
-            const perDay = approxPricePerDay(PLAN_AMOUNTS[k].monthly);
+            const monthly = PLAN_AMOUNTS[k].monthly;
             return (
               <div key={k} data-monte className="border-white/20 md:border-l md:px-8">
                 <div className="flex items-center gap-3">
@@ -41,8 +41,11 @@ export async function PricingTeaser() {
                 </div>
                 <p className="mt-2 text-[15px] text-white/60">{t(`plans.${k}.desc`)}</p>
                 <p className="mt-8 font-titre text-[48px] leading-none">
-                  {fmt.format(perDay)}
-                  <span className="ml-2 font-sans text-[16px] text-white/60">{t('perDay')}</span>
+                  {fmt.format(monthly)}
+                  <span className="ml-2 font-sans text-[16px] text-white/60">{t('perMonth')}</span>
+                </p>
+                <p className="mt-2 text-[14px] text-white/50">
+                  {t('perDay', { perDay: `${fmt.format(approxPricePerDay(monthly))} FCFA` })}
                 </p>
                 <ul className="mt-6 space-y-2 text-[15px] text-white/75">
                   {POINT_KEYS.filter((n) => t.has(`plans.${k}.points.${n}`)).map((n) => (

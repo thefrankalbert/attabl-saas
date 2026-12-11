@@ -360,7 +360,8 @@
         "yearlyDiscount": "about -15%",
         "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA / day, excl. tax",
+      "priceSuffix": "FCFA / month, excl. tax",
+      "perDay": "It only costs {amount} FCFA per day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -544,7 +545,7 @@
           }
         }
       },
-      "priceNote": "Prices exclude taxes, in FCFA, per day. Pay monthly or yearly: yearly, the daily price drops.",
+      "priceNote": "Prices exclude taxes, per month, in FCFA.",
       "essai": {
         "title": "For 14 days, you test everything.",
         "body": "Every feature is open, no credit card. You judge on your own service.",
@@ -1030,7 +1031,8 @@
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
         "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
-        "perDay": "FCFA / day, excl. tax",
+        "perMonth": "FCFA / month, excl. tax",
+        "perDay": "about {perDay} per day, excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {

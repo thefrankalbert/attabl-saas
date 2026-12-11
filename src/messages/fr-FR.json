@@ -360,7 +360,8 @@
         "yearlyDiscount": "environ -15%",
         "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
-      "priceSuffix": "FCFA HT / jour",
+      "priceSuffix": "FCFA HT / mois",
+      "perDay": "Ça ne coûte que {amount} FCFA HT par jour",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -544,7 +545,7 @@
           }
         }
       },
-      "priceNote": "Prix hors taxes (HT), en FCFA, par jour. Payez au mois ou à l'année : à l'année, le prix par jour baisse.",
+      "priceNote": "Prix hors taxes (HT), par mois, en FCFA.",
       "essai": {
         "title": "Pendant 14 jours, vous testez tout.",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
@@ -1030,7 +1031,8 @@
         "eyebrow": "Tarifs",
         "title": "Un prix clair. Sans engagement.",
         "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
-        "perDay": "FCFA HT / jour",
+        "perMonth": "FCFA HT / mois",
+        "perDay": "soit environ {perDay} HT par jour",
         "cta": "Essayer gratuitement",
         "plans": {
           "starter": {
