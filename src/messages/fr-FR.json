@@ -659,7 +659,7 @@
         },
         "cloudflare": {
           "name": "Cloudflare Turnstile",
-          "role": "Anti-robot sur la connexion et l'inscription",
+          "role": "Anti-robot sur la connexion et l'inscription, parfois sans aucun signe visible. Voir l'addendum de confidentialité Turnstile de Cloudflare : cloudflare.com/turnstile-privacy-policy",
           "country": "Réseau mondial (société américaine)"
         },
         "stripe": {
