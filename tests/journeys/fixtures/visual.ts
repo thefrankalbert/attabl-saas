@@ -46,7 +46,7 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
     );
     const libellesCoupes: string[] = [];
     const cibles = document.querySelectorAll(
-      'button, a, [role="tab"], [role="radio"], h1, h2, h3, th, td',
+      'button, a, [aria-current="page"], [role="tab"], [role="radio"], h1, h2, h3, th, td',
     );
     for (const el of cibles) {
       if (ignore(el)) continue;
