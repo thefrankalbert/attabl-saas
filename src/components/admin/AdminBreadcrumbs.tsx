@@ -21,7 +21,7 @@ import {
  * Map of URL segments to sidebar i18n keys.
  * Uses the same keys as navigation-config.ts labelKey values.
  */
-const SEGMENT_LABEL_MAP: Record<string, string> = {
+export const SEGMENT_LABEL_MAP: Record<string, string> = {
   orders: 'navOrders',
   menus: 'navMenus',
   categories: 'navCategories',
@@ -50,6 +50,12 @@ const SEGMENT_LABEL_MAP: Record<string, string> = {
   subscription: 'navSubscription',
   permissions: 'navPermissions',
   tables: 'navTables',
+  invoices: 'navInvoices',
+  'audit-logs': 'navAuditLogs',
+  support: 'navSupport',
+  supports: 'navSupports',
+  'house-accounts': 'navHouseAccounts',
+  espaces: 'navSpaces',
 };
 
 /** decodeURIComponent throws URIError on malformed input (e.g. "%E0"); fall back to the raw segment. */
@@ -104,7 +110,7 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
     <Breadcrumb className="min-w-0 overflow-hidden">
       {/* Gris du theme admin (clair et sombre): text-neutral-500 du composant
           restait a 4.2:1 sur le fond sombre. */}
-      <BreadcrumbList className="flex-nowrap overflow-hidden text-[var(--muted-foreground)]">
+      <BreadcrumbList className="flex-nowrap overflow-hidden text-xs text-[var(--muted-foreground)] md:text-sm">
         {/* Accueil seulement a partir de la profondeur 2: seul, il ne porte aucune navigation. */}
         {segments.length >= 2 && (
           <BreadcrumbItem className={ancestorOnly}>
