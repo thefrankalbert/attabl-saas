@@ -44,20 +44,28 @@ export default async function CategoriesPage({
 
   const supabase = await createClient();
 
-  const [{ data: categories, count }, { data: menus }] = await Promise.all([
-    supabase
-      .from('categories')
-      .select('*, menu_items(id)', { count: 'exact' })
-      .eq('tenant_id', tenant.id)
-      .order('display_order', { ascending: true })
-      .range(from, to),
-    supabase
-      .from('menus')
-      .select('id, name')
-      .eq('tenant_id', tenant.id)
-      .eq('is_active', true)
-      .order('display_order', { ascending: true }),
-  ]);
+  const [{ data: categories, count }, { data: menus }, { data: allCategories }] = await Promise.all(
+    [
+      supabase
+        .from('categories')
+        .select('*, menu_items(id)', { count: 'exact' })
+        .eq('tenant_id', tenant.id)
+        .order('display_order', { ascending: true })
+        .range(from, to),
+      supabase
+        .from('menus')
+        .select('id, name')
+        .eq('tenant_id', tenant.id)
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
+      // Toutes les categories du restaurant: le formulaire d'ajout d'article en liste le choix complet.
+      supabase
+        .from('categories')
+        .select('*')
+        .eq('tenant_id', tenant.id)
+        .order('display_order', { ascending: true }),
+    ],
+  );
 
   const formatted = (categories || []).map(
     (cat: Record<string, unknown>) =>
@@ -79,6 +87,7 @@ export default async function CategoriesPage({
         tenantId={tenant.id}
         tenantSlug={tenantSlug}
         initialCategories={formatted}
+        allCategories={(allCategories || []) as Category[]}
         menus={(menus || []) as Pick<Menu, 'id' | 'name'>[]}
         serverListPagination={serverListPagination}
       />

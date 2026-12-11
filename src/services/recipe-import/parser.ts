@@ -21,7 +21,7 @@ const RECIPE_ALIASES: Record<string, string[]> = {
     'dishname',
     'plat',
     'nomduplat',
-    "nomdel'article",
+    'nomdelarticle',
     'nomplat',
     'recette',
     'menuitem',

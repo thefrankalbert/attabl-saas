@@ -266,6 +266,9 @@ describe('parseExcelBuffer - colonnes en desordre', () => {
     feuille([['Plats', 'Poulet', 1200]], ['Catégorie', "Nom de l'article", 'Prix']);
     expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
 
+    feuille([['Plats', 'Poulet', 1200]], ['Catégorie', 'Nom de l\u2019article', 'Prix']);
+    expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
+
     feuille([['Plats', 'Poulet', 1200]], ['Catégorie', 'Nom du plat', 'Prix']);
     expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
   });

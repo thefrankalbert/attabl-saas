@@ -22,11 +22,15 @@ export interface ImportRowError {
  * - Removes all whitespace
  */
 export function normalizeHeader(header: string): string {
-  return header
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '');
+  return (
+    header
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      // Apostrophes droite et typographique (LibreOffice remplace l'une par l'autre en francais).
+      .replace(/['\u2019]/g, '')
+      .replace(/\s+/g, '')
+  );
 }
 
 /**

@@ -17,7 +17,7 @@ export const COLUMN_ALIASES: Record<string, string[]> = {
     'nom',
     'nomfr',
     'nomduplat',
-    "nomdel'article",
+    'nomdelarticle',
     'nomarticle',
     'article',
     'nomfrancais',
@@ -29,7 +29,7 @@ export const COLUMN_ALIASES: Record<string, string[]> = {
   ],
   nameEn: [
     'nomduplaten',
-    "nomdel'articleen",
+    'nomdelarticleen',
     'articleen',
     'dishnameen',
     'dishnamefrenglish',

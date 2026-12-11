@@ -45,6 +45,8 @@ interface CategoriesClientProps {
   tenantId: string;
   tenantSlug: string;
   initialCategories: Category[];
+  /** Toutes les categories (la liste est paginee cote serveur), pour le formulaire d'ajout d'article. */
+  allCategories: Category[];
   menus: Pick<Menu, 'id' | 'name'>[];
   serverListPagination?: ServerListPagination;
 }
@@ -53,6 +55,7 @@ export default function CategoriesClient({
   tenantId,
   tenantSlug,
   initialCategories,
+  allCategories,
   menus,
   serverListPagination,
 }: CategoriesClientProps) {
@@ -159,7 +162,7 @@ export default function CategoriesClient({
   const addItem = useAddItemToCategory({
     tenantId,
     tenantSlug,
-    categories,
+    categories: allCategories,
     onSaved: loadCategories,
   });
 

@@ -4559,7 +4559,7 @@
     "noItemsFilter": "No items match these filters",
     "noItemsFilterDesc": "Change category or stock status, or reset filters",
     "addItem": "Add an item",
-    "addInCategory": "{addItem} in {name}",
+    "addInCategory": "{addItem} to {name}",
     "editItemTitle": "Edit item",
     "newItemTitle": "New item",
     "nameFr": "Name *",

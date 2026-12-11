@@ -4751,7 +4751,7 @@
     "wizardItemPrice": "Prix ({currency})",
     "wizardItemDescription": "Description (optionnel)",
     "wizardItemAdded": "{name} ajouté",
-    "wizardAddItemsButton": "Ajouter articles",
+    "wizardAddItemsButton": "Ajouter des articles",
     "chooseFile": "Choisir un fichier",
     "importMenu": "Importer",
     "activeSwitch": "Carte active : {name}",
