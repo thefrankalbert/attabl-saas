@@ -3,35 +3,74 @@
 // testeur pour l'atelier local (~/agents/attabl-standard/fiches), au format de
 // ~/agents/attabl-standard/CLAUDE.md, section "Format d'une fiche testeur".
 //
-// Lecture seule en base : ne change aucun statut. Un curseur (date du dernier
-// retour exporte) evite les doublons : fiches/.formulaire-curseur.
-// Jamais de numero de telephone dans une fiche (regle de l'atelier).
+// Passe par la route /api/beta-feedback/export, protegee par un jeton DEDIE (aucun
+// autre droit) : ni cle service_role ni fichier .env sur ce poste. Deux temps :
+//   1. GET  : les retours encore "nouveau" (jamais le numero WhatsApp) ;
+//   2. POST : accuse de reception des fiches ecrites, ces retours passent "en cours".
+// Si le script tombe entre les deux, le retour reviendra au passage suivant, et la
+// fiche, nommee par l'id, ne sera pas ecrite deux fois (drapeau 'wx').
 //
-// Usage (rien n'est ecrit sans --ecrire) :
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/exporter-retours-beta.mjs
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/exporter-retours-beta.mjs --ecrire
-// Option : --dossier <chemin> (defaut ~/agents/attabl-standard/fiches).
+// Le journal ne contient que des comptes : aucun prenom, aucun texte, aucun numero.
+// Autonome (Node 18+, fetch natif, aucune dependance) : il est copie tel quel dans
+// ~/agents/formulaire-export.mjs et lance par launchd (com.attabl.formulaire).
+//
+// Usage (rien n'est ecrit ni marque sans --ecrire) :
+//   node exporter-retours-beta.mjs [--ecrire] [--dossier <chemin>] [--url <origine>]
+//                                  [--jeton-fichier <chemin>]
+// Defauts : dossier ~/agents/attabl-standard/fiches, url https://attabl.com,
+// jeton ~/.config/attabl/formulaire-token (fichier en 600, jamais affiche, hors de ~/agents :
+// l'atelier, qui lit ~/agents et traite des textes non fiables, ne doit pas l'atteindre).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 
 const args = process.argv.slice(2);
 const ecrire = args.includes('--ecrire');
-const iDossier = args.indexOf('--dossier');
-if (iDossier >= 0 && (!args[iDossier + 1] || args[iDossier + 1].startsWith('--'))) {
-  console.error('--dossier demande un chemin : --dossier <chemin>');
+
+/** Valeur d'une option, ou le defaut ; une option sans valeur arrete le script. */
+function option(nom, defaut) {
+  const i = args.indexOf(nom);
+  if (i < 0) return defaut;
+  const v = args[i + 1];
+  if (!v || v.startsWith('--')) {
+    console.error(`${nom} demande une valeur.`);
+    process.exit(1);
+  }
+  return v;
+}
+
+const dossier = option('--dossier', path.join(os.homedir(), 'agents/attabl-standard/fiches'));
+const origine = option('--url', 'https://attabl.com').replace(/\/+$/, '');
+// Le jeton ne voyage qu'en HTTPS (http seulement en local, pour les essais).
+if (!/^https:\/\//.test(origine) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origine)) {
+  console.error('--url doit etre en https.');
   process.exit(1);
 }
-const dossier =
-  iDossier >= 0 ? args[iDossier + 1] : path.join(os.homedir(), 'agents/attabl-standard/fiches');
-const curseurFichier = path.join(dossier, '.formulaire-curseur');
+const jetonFichier = option(
+  '--jeton-fichier',
+  path.join(os.homedir(), '.config/attabl/formulaire-token'),
+);
 
-const url = process.env.SUPABASE_URL;
-const cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!url || !cle) {
-  console.error('SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont requis.');
-  process.exit(1);
+/** Jeton lu dans son fichier ; absent ou vide : rien a faire, sortie propre. */
+function lireJeton() {
+  try {
+    const st = fs.statSync(jetonFichier);
+    // Un jeton lisible par d'autres comptes du poste n'est pas utilise.
+    if ((st.mode & 0o077) !== 0) {
+      console.error(`jeton refuse : ${jetonFichier} doit etre en 600 (chmod 600).`);
+      process.exit(1);
+    }
+    return fs.readFileSync(jetonFichier, 'utf8').trim();
+  } catch (e) {
+    if (e.code === 'ENOENT') return '';
+    throw e;
+  }
+}
+
+const jeton = lireJeton();
+if (!jeton) {
+  console.log('jeton absent : rien a faire.');
+  process.exit(0);
 }
 
 const APPAREIL = {
@@ -78,7 +117,7 @@ function yaml(texte) {
 
 /** Retire tout ce qui ressemble a un numero de telephone d'un texte libre. */
 function sansNumero(texte) {
-  return texte.replace(/\+?\d[\d .-]{6,}\d/g, '[numero retire]');
+  return texte.replace(/\+?\d[\d .\-/_,()]{6,}\d/g, '[numero retire]');
 }
 
 function horodatage(iso) {
@@ -148,58 +187,88 @@ aucune
 `;
 }
 
-/** Lecture directe (pas de test d'existence avant) : evite une course entre test et lecture. */
-function lireCurseur() {
-  try {
-    return fs.readFileSync(curseurFichier, 'utf8').trim();
-  } catch (e) {
-    if (e.code === 'ENOENT') return '';
-    throw e;
+/** Vrai si une fiche de ce retour existe deja, a traiter, traitee ou en attente. */
+function dejaPrise(id8) {
+  const racine = path.dirname(dossier);
+  for (const sous of [dossier, path.join(racine, 'traites'), path.join(racine, 'attente')]) {
+    let noms = [];
+    try {
+      noms = fs.readdirSync(sous);
+    } catch (e) {
+      if (e.code !== 'ENOENT') throw e;
+    }
+    if (noms.some((n) => n.endsWith(`-${id8}.md`))) return true;
   }
-}
-const curseur = lireCurseur();
-const supabase = createClient(url, cle, { auth: { persistSession: false } });
-let requete = supabase
-  .from('beta_feedback')
-  .select(
-    'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact',
-  )
-  .order('created_at', { ascending: true })
-  .limit(500);
-if (curseur) requete = requete.gt('created_at', curseur);
-const { data, error } = await requete;
-if (error) {
-  console.error('Lecture impossible :', error.message);
-  process.exit(1);
+  return false;
 }
 
-if (!data.length) {
+async function appeler(methode, corps) {
+  let res;
+  try {
+    res = await fetch(`${origine}/api/beta-feedback/export`, {
+      method: methode,
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        Authorization: `Bearer ${jeton}`,
+        ...(corps ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: corps ? JSON.stringify(corps) : undefined,
+    });
+  } catch (e) {
+    // Panne reseau ou delai depasse : une ligne, pas une pile d'appels.
+    console.error(
+      `${methode} impossible : ${e.name === 'TimeoutError' ? 'delai depasse' : 'connexion impossible'}`,
+    );
+    process.exit(1);
+  }
+  if (!res.ok) {
+    // Le statut seul : jamais le corps (il pourrait contenir des donnees de testeur).
+    console.error(`${methode} refuse : HTTP ${res.status}`);
+    process.exit(1);
+  }
+  return res.json();
+}
+
+const { retours } = await appeler('GET');
+if (!Array.isArray(retours) || retours.length === 0) {
   console.log('Aucun nouveau retour.');
   process.exit(0);
 }
 
-for (const r of data) {
+const prets = [];
+let ecrits = 0;
+for (const r of retours) {
   // L'id (8 premiers caracteres) rend le nom stable : une relance saute les fiches deja ecrites.
-  const nom = `${horodatage(r.created_at)}-${motCle(contenu(r).motCle || r.type_retour)}-${r.id.slice(0, 8)}.md`;
+  const id8 = r.id.slice(0, 8);
+  // Le mot-cle vient d'un texte libre : sans numero, comme le contenu de la fiche.
+  const nom = `${horodatage(r.created_at)}-${motCle(sansNumero(contenu(r).motCle || r.type_retour))}-${id8}.md`;
   const cible = path.join(dossier, nom);
-  if (ecrire) {
-    fs.mkdirSync(dossier, { recursive: true });
-    // 'wx' cree le fichier seulement s'il n'existe pas, en une seule operation :
-    // pas de test d'existence separe (course possible), une fiche deja ecrite est sautee.
-    try {
-      fs.writeFileSync(cible, fiche(r), { flag: 'wx' });
-      console.log(`ecrit : ${cible}`);
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      console.log(`deja ecrit : ${cible}`);
-    }
-  } else {
-    console.log(`a ecrire : ${cible}`);
+  if (!ecrire) continue;
+  // L'atelier deplace chaque fiche traitee vers traites/ ou attente/ : si l'accuse de
+  // reception avait echoue, la reecrire la ferait traiter une seconde fois.
+  if (dejaPrise(id8)) {
+    prets.push(r.id);
+    continue;
   }
-  // Curseur apres chaque fiche : une execution interrompue reprend au bon endroit.
-  if (ecrire) fs.writeFileSync(curseurFichier, r.created_at);
+  fs.mkdirSync(dossier, { recursive: true });
+  // 'wx' cree le fichier seulement s'il n'existe pas, en une seule operation :
+  // pas de test d'existence separe (course possible), une fiche deja ecrite est sautee.
+  try {
+    fs.writeFileSync(cible, fiche(r), { flag: 'wx', mode: 0o600 });
+    ecrits += 1;
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
+  // Ecrite maintenant ou lors d'un passage interrompu : dans les deux cas, la fiche existe.
+  prets.push(r.id);
 }
 
+if (!ecrire) {
+  console.log(`${retours.length} retour(s) a exporter. Rien ecrit (ajoutez --ecrire).`);
+  process.exit(0);
+}
+
+const { marques } = await appeler('POST', { ids: prets });
 console.log(
-  `${data.length} retour(s). ${ecrire ? 'Curseur mis a jour.' : 'Rien ecrit (ajoutez --ecrire).'}`,
+  `${retours.length} retour(s) : ${ecrits} fiche(s) ecrite(s), ${marques} marque(s) en cours.`,
 );

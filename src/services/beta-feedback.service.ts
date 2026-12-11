@@ -41,6 +41,15 @@ export interface BetaFeedbackRow {
 const COLONNES =
   'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact, whatsapp, statut, note_interne, traite_le';
 
+/** Ce que recoit l'atelier local : tout sauf le numero et le suivi interne. */
+export type BetaFeedbackExportRow = Omit<
+  BetaFeedbackRow,
+  'whatsapp' | 'statut' | 'note_interne' | 'traite_le'
+>;
+
+const EXPORT_COLONNES =
+  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact';
+
 /** Colonnes propres a chaque sorte ; la base refuse celles de l'autre sorte. */
 function colonnesParSorte(input: BetaFeedbackInput) {
   if (input.typeRetour === 'experience') {
@@ -90,6 +99,37 @@ export function createBetaFeedbackService(supabase: SupabaseClient) {
         .limit(2000);
       if (error) throw new ServiceError('Lecture des retours impossible', 'INTERNAL', error);
       return (data as BetaFeedbackRow[] | null) ?? [];
+    },
+
+    /**
+     * Export vers l'atelier local : les retours encore "nouveau", du plus ancien au plus
+     * recent. JAMAIS le numero WhatsApp (minimisation : l'atelier n'en a pas besoin).
+     */
+    async listForExport(limit: number): Promise<BetaFeedbackExportRow[]> {
+      const { data, error } = await supabase
+        .from('beta_feedback')
+        .select(EXPORT_COLONNES)
+        .eq('statut', 'nouveau')
+        .order('created_at', { ascending: true })
+        .limit(limit);
+      if (error) throw new ServiceError('Lecture des retours impossible', 'INTERNAL', error);
+      return (data as BetaFeedbackExportRow[] | null) ?? [];
+    },
+
+    /**
+     * Accuse de reception de l'atelier : les retours dont la fiche est ecrite passent
+     * "en cours". Seuls ceux encore "nouveau" changent : un statut pose a la main par
+     * le super administrateur n'est jamais ecrase. Renvoie le nombre de lignes passees.
+     */
+    async markExported(ids: string[]): Promise<number> {
+      if (ids.length === 0) return 0;
+      const { error, count } = await supabase
+        .from('beta_feedback')
+        .update({ statut: 'en_cours' }, { count: 'exact' })
+        .in('id', ids)
+        .eq('statut', 'nouveau');
+      if (error) throw new ServiceError('Marquage des retours impossible', 'INTERNAL', error);
+      return count ?? 0;
     },
 
     /**
