@@ -7,6 +7,22 @@
 #   bash scripts/roles-jour-j.sh mig5   a partir du 2026-12-09 01:30 UTC, jamais
 #                                       le meme jour UTC que L3-B, et seulement
 #                                       si L3-B est deja enregistree
+#   bash scripts/roles-jour-j.sh proprietaire-demo
+#                                       AVANT mig5 : donne le poste owner a
+#                                       l'unique membre de atfood-demo-apple
+#                                       (decision du proprietaire du 2026-12-11)
+#
+# PROPRIETAIRE-DEMO. Enregistre 20261205235000 et applique, dans UNE
+# transaction, supabase/migrations/20261205235000_octroi_proprietaire_par_operateur.sql
+# (porte d'octroi par operateur dans garder_proprietaire) puis
+# supabase/migrations-differees/proprietaire-demo-atfood.sql (l'octroi). Si la
+# migration est deja en place ET enregistree, seule l'operation est jouee.
+# Refus si MIG5 est enregistree, si l'etat de depart n'est pas EXACTEMENT celui
+# mesure (ligne 9c910202 active, {manager}, atfood-demo-apple vivant, aucun
+# proprietaire), ou si le corps de garder_proprietaire n'est ni celui d'avant
+# ni celui d'apres. Deja fait : le dit et sort en 0, sans rien ecrire. Pas de
+# seuil de date. Retour arriere : aucun par l'application (le retrait du poste
+# owner est refuse a tous) ; dernier recours, les sauvegardes.
 #
 # A LANCER depuis la RACINE du checkout principal, juste apres `git pull` :
 # le script refuse hors de la racine du depot, si la branche courante est en
@@ -76,17 +92,23 @@ MD5_L3B_AVANT=f73382354098a6cb8c7993325d585439
 MD5_L3B_APRES=e8b2de97ab06ad6bd71dd232ad93d57c
 V_L3B=20261206010000
 V_MIG5=20261206020000
+# proprietaire-demo : version de la porte d'octroi, empreintes md5 du corps de
+# private.garder_proprietaire() avant (20261205230000) et apres (20261205235000).
+V_DEMO=20261205235000
+MD5_GARDE_AVANT=352e04ff301967fcb1ab9fca996572a8
+MD5_GARDE_APRES=05cf8f77d2954033bc194a6c08d48ae7
+ID_DEMO=9c910202-be7e-456f-a486-c3a3391f27a8
 
 FORCER=0
 ETAPE=""
 for a in "$@"; do
   case "$a" in
     --forcer-date) FORCER=1 ;;
-    l3b|mig5) ETAPE="$a" ;;
-    *) echo "usage: bash scripts/roles-jour-j.sh [--forcer-date] l3b|mig5"; exit 2 ;;
+    l3b|mig5|proprietaire-demo) ETAPE="$a" ;;
+    *) echo "usage: bash scripts/roles-jour-j.sh [--forcer-date] l3b|mig5|proprietaire-demo"; exit 2 ;;
   esac
 done
-[ -n "$ETAPE" ] || { echo "usage: bash scripts/roles-jour-j.sh [--forcer-date] l3b|mig5"; exit 2; }
+[ -n "$ETAPE" ] || { echo "usage: bash scripts/roles-jour-j.sh [--forcer-date] l3b|mig5|proprietaire-demo"; exit 2; }
 
 refuse_ssl() { refus "sslmode inferieur a require dans .env.local (disable, allow, prefer refuses) : chiffrement obligatoire"; }
 refus() { echo "jour-j: REFUS $*"; exit 1; }
@@ -104,17 +126,23 @@ DOSSIERS=(supabase/migrations-differees supabase/migrations)
 git diff --quiet origin/main -- "${DOSSIERS[@]}" \
   || refus "supabase/migrations*/ differe de origin/main (commit local ou modification) : les fichiers lus doivent etre ceux de origin/main"
 
+OPERATION=""
 if [ "$ETAPE" = l3b ]; then
   V="$V_L3B"; NOM_DIFF="A_DATER_roles_lot3_b_fin_interim.sql"; NOMMIG="roles_lot3_b"
-else
+elif [ "$ETAPE" = mig5 ]; then
   V="$V_MIG5"; NOM_DIFF="A_DATER_retrait_admin_et_colonne_role.sql"; NOMMIG="roles_lot4_mig5"
+else
+  # Migration deja rangee dans supabase/migrations/ (pas de fichier differe).
+  V="$V_DEMO"; NOM_DIFF=""; NOMMIG="octroi_proprietaire_demo"
+  OPERATION=supabase/migrations-differees/proprietaire-demo-atfood.sql
+  [ -s "$OPERATION" ] || refus "operation introuvable ($OPERATION)"
 fi
 
 # Le fichier fusionne (supabase/migrations/<V>_*.sql) prime ; si les deux
 # existent et different, refus.
 FUSIONNE=""
 for f in supabase/migrations/"$V"_*.sql; do [ -s "$f" ] && FUSIONNE="$f"; done
-DIFFERE=""; [ -s "supabase/migrations-differees/$NOM_DIFF" ] && DIFFERE="supabase/migrations-differees/$NOM_DIFF"
+DIFFERE=""; [ -n "$NOM_DIFF" ] && [ -s "supabase/migrations-differees/$NOM_DIFF" ] && DIFFERE="supabase/migrations-differees/$NOM_DIFF"
 if [ -n "$FUSIONNE" ] && [ -n "$DIFFERE" ]; then
   cmp -s "$FUSIONNE" "$DIFFERE" || refus "$FUSIONNE et $DIFFERE existent et different : en garder un seul"
 fi
@@ -257,7 +285,28 @@ fi
 
 registree() { pg -At -c "select count(*) from supabase_migrations.schema_migrations where version='$1'" 2>/dev/null; }
 DEJA="$(registree "$V")"
-[ "$DEJA" = "0" ] || refus "$ETAPE deja enregistree ($V) ou historique illisible : rien fait"
+if [ "$ETAPE" = proprietaire-demo ]; then
+  [ "$(registree "$V_MIG5")" = "0" ] || refus "MIG5 ($V_MIG5) est deja enregistree : proprietaire-demo se lance AVANT mig5, rien fait"
+  # Etat de la ligne et du restaurant, puis corps de la garde : un seul champ par ligne.
+  ETAT_DEMO="$(pg -At -c "select coalesce((select a.postes::text || ' actif=' || coalesce(a.is_active::text, 'null') || ' supprime=' || (a.deleted_at is not null)::text || ' drapeau=' || coalesce(a.is_super_admin, false)::text || ' restaurant=' || t.slug || ' ferme=' || (t.deleted_at is not null)::text || ' proprietaires=' || (select count(*) from public.admin_users o where o.tenant_id = a.tenant_id and 'owner' = any (o.postes) and o.deleted_at is null) from public.admin_users a join public.tenants t on t.id = a.tenant_id where a.id = '$ID_DEMO'), 'absente') as etat_demo" 2>/dev/null)"
+  SUITE_DEMO="actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false"
+  if [ "$ETAT_DEMO" = "{owner} $SUITE_DEMO proprietaires=1" ]; then
+    echo "jour-j: proprietaire-demo DEJA FAIT (ligne $ID_DEMO proprietaire de atfood-demo-apple), rien ecrit"
+    echo "jour-j: TERMINE"; exit 0
+  fi
+  [ "$ETAT_DEMO" = "{manager} $SUITE_DEMO proprietaires=0" ] \
+    || refus "etat de depart inattendu pour $ID_DEMO (lu '$ETAT_DEMO', attendu '{manager} $SUITE_DEMO proprietaires=0') : rien fait"
+  GARDE="$(pg -At -c "select coalesce((select md5(prosrc) from pg_proc where oid = to_regprocedure('private.garder_proprietaire()')), '') as empreinte_garde" 2>/dev/null)"
+  if [ "$GARDE" = "$MD5_GARDE_AVANT" ] && [ "$DEJA" = "0" ]; then
+    AVEC_MIGRATION=1
+  elif [ "$GARDE" = "$MD5_GARDE_APRES" ] && [ "$DEJA" = "1" ]; then
+    AVEC_MIGRATION=0; echo "jour-j: porte d'octroi deja en place ($V), seule l'operation sera jouee"
+  else
+    refus "corps de garder_proprietaire inattendu ou historique incoherent (empreinte '$GARDE', version $V enregistree : '$DEJA') : rien fait"
+  fi
+else
+  [ "$DEJA" = "0" ] || refus "$ETAPE deja enregistree ($V) ou historique illisible : rien fait"
+fi
 
 if [ "$ETAPE" = mig5 ]; then
   [ "$(registree "$V_L3B")" = "1" ] || refus "L3-B ($V_L3B) n'est pas enregistree : appliquer l3b d'abord"
@@ -323,7 +372,14 @@ fi
 
 # --- 6. Application : un seul appel, tout ou rien ----------------------------
 ENREG="insert into supabase_migrations.schema_migrations (version, name) values ('$V', '$NOMMIG applique ' || to_char(now() at time zone 'utc','YYYYMMDD\"T\"HH24MI'))"
-if pg -q -1 -v ON_ERROR_STOP=1 -c "$ENREG" -f "$FICHIER"; then
+if [ "$ETAPE" = proprietaire-demo ] && [ "$AVEC_MIGRATION" = 0 ]; then
+  APPEL=(-f "$OPERATION")
+elif [ "$ETAPE" = proprietaire-demo ]; then
+  APPEL=(-c "$ENREG" -f "$FICHIER" -f "$OPERATION")
+else
+  APPEL=(-c "$ENREG" -f "$FICHIER")
+fi
+if pg -q -1 -v ON_ERROR_STOP=1 "${APPEL[@]}"; then
   echo "jour-j: $ETAPE APPLIQUEE ($V)"
 else
   echo "jour-j: ECHEC $ETAPE, transaction annulee (migration ET enregistrement), base inchangee"; exit 1
@@ -340,6 +396,11 @@ if [ "$ETAPE" = mig5 ]; then
     0\|0\|[1-9]*) echo "jour-j: verification OK (colonne role: 0, colonne token: 0, super admins vivants: ${RES##*|})" ;;
     *) echo "jour-j: ECHEC VERIFICATION apres application (lu '$RES', attendu '${ATTENDU}N' avec N >= 1). La migration EST appliquee : voir le retour arriere en tete du script"; exit 1 ;;
   esac
+elif [ "$ETAPE" = proprietaire-demo ]; then
+  RES="$(pg -At -v ON_ERROR_STOP=1 -c "select coalesce((select md5(prosrc) from pg_proc where oid = to_regprocedure('private.garder_proprietaire()')), '') || '|' || coalesce((select a.postes::text || ' actif=' || coalesce(a.is_active::text, 'null') || ' supprime=' || (a.deleted_at is not null)::text from public.admin_users a where a.id = '$ID_DEMO'), 'absente') || '|' || (select count(*) from public.admin_users o join public.tenants t on t.id = o.tenant_id where t.slug = 'atfood-demo-apple' and 'owner' = any (o.postes) and o.is_active is true and o.deleted_at is null) || '|' || (select count(*) from supabase_migrations.schema_migrations where version = '$V') as verif_demo" 2>/dev/null)"
+  ATTENDU="$MD5_GARDE_APRES|{owner} actif=true supprime=false|1|1"
+  [ "$RES" = "$ATTENDU" ] || { echo "jour-j: ECHEC VERIFICATION apres application (lu '$RES', attendu '$ATTENDU'). L'octroi EST applique si la transaction a abouti : comparer a la main"; exit 1; }
+  echo "jour-j: verification OK ($ID_DEMO proprietaire de atfood-demo-apple, porte d'octroi en place, $V enregistree)"
 else
   RES="$(pg -At -v ON_ERROR_STOP=1 -c "select coalesce((select md5(prosrc) from pg_proc where proname='refuser_argent_sans_orders_pay' limit 1),'') as verif_l3b" 2>/dev/null)"
   [ "$RES" = "$MD5_L3B_APRES" ] || { echo "jour-j: ECHEC VERIFICATION apres application (empreinte de refuser_argent_sans_orders_pay lue '$RES', attendue $MD5_L3B_APRES). La migration EST appliquee : voir le retour arriere en tete du script"; exit 1; }
