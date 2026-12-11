@@ -164,6 +164,8 @@ export async function ciblesPetites(page: Page): Promise<string[]> {
       for (const pseudo of ['::before', '::after']) {
         const ps = getComputedStyle(el, pseudo);
         if (ps.content === 'none' || ps.position !== 'absolute') continue;
+        // Le navigateur rend la taille reelle du pseudo-element, decalages
+        // (-inset-y-[5px]) et bordure de l'element compris.
         w = Math.max(w, parseFloat(ps.width) || 0);
         h = Math.max(h, parseFloat(ps.height) || 0);
       }

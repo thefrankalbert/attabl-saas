@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { HIT_AREA_ICON } from '@/lib/ui/hit-area';
 
 /**
  * FR/EN switch. The site i18n is cookie-driven (NEXT_LOCALE, no URL prefix), so we
@@ -31,6 +32,7 @@ export function LocaleToggle({ className, label }: { className?: string; label?:
       disabled={pending}
       aria-label={next.startsWith('en') ? t('switchToEnglish') : t('switchToFrench')}
       className={cn(
+        HIT_AREA_ICON,
         'h-auto rounded-lg border-zinc-200 bg-transparent px-2.5 py-[5px] text-[13px] font-semibold text-zinc-600 shadow-none hover:border-zinc-300 hover:bg-transparent hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-50',
         className,
       )}

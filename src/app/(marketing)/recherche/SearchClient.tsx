@@ -53,7 +53,7 @@ export function SearchClient({
           placeholder={placeholder}
           aria-label={label}
           autoFocus={initialQuery === ''}
-          className="h-auto rounded-none border-0 border-b border-trait bg-transparent px-0 pb-4 pl-[46px] pt-1.5 font-titre text-[26px] text-encre shadow-none focus-visible:border-encre focus-visible:ring-0 sm:text-[32px] dark:text-white dark:focus-visible:border-white"
+          className="h-auto min-h-11 rounded-none border-0 border-b border-trait bg-transparent px-0 pb-4 pl-[46px] pt-1.5 font-titre text-[26px] text-encre shadow-none focus-visible:border-encre focus-visible:ring-0 sm:text-[32px] dark:text-white dark:focus-visible:border-white"
         />
       </div>
 
