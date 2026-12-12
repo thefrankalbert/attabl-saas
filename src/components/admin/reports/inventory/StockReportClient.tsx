@@ -100,7 +100,8 @@ export function StockReportClient({
           model === 'count-sheet'
             ? [tPdf('countedBy'), tPdf('date'), tPdf('signature')]
             : undefined,
-        emphasize: (_col, text) => text === labels.low,
+        emphasize: (col, text) =>
+          col === pdfTable.columns.findIndex((c) => c.key === 'status') && text === labels.low,
         restaurantName: tenant.name,
         meta: [subtitle],
         columns: pdfTable.columns,

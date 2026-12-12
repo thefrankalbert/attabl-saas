@@ -71,6 +71,17 @@ describe('StockReportClient: export', () => {
     expect(pdf.save.mock.calls[0][0]).toMatch(/^stock-detailed-\d{8}\.pdf$/);
   });
 
+  it('gras "Bas" limite a la colonne Statut (une categorie nommee "Bas" reste normale)', async () => {
+    pdf.build.mockResolvedValue({ save: pdf.save });
+    renderClient();
+    fireEvent.click(screen.getByRole('button', { name: /\(PDF\)/ }));
+    await waitFor(() => expect(pdf.save).toHaveBeenCalledTimes(1));
+    const { emphasize } = pdf.build.mock.calls[0][0];
+    expect(emphasize(7, 'Bas')).toBe(true); // colonne Statut
+    expect(emphasize(1, 'Bas')).toBe(false); // colonne Categorie
+    expect(emphasize(7, 'OK')).toBe(false);
+  });
+
   it('CSV inchange: fichier stock-<modele>.csv, aucun PDF construit (temoin)', () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();

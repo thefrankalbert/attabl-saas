@@ -108,4 +108,14 @@ describe('buildStockReport', () => {
     expect(stockCells('fr-FR')).toEqual(['3,50', '1,25']);
     expect(stockCells('en-US')).toEqual(['3.50', '1.25']);
   });
+
+  it('quantites entieres: milliers a la langue pour le PDF, brutes sans locale', () => {
+    const big = [{ ...rows[0], current_stock: 1500, min_stock_alert: 12 }];
+    const cells = (locale?: string) =>
+      buildStockReport(big, 'simple', 'XAF', LABELS, locale).rows[0].slice(2, 4);
+    const norm = (a: string[]) => a.map((x) => x.replace(/\s/g, ' '));
+    expect(cells()).toEqual(['1500', '12']);
+    expect(norm(cells('fr-FR'))).toEqual(['1 500', '12']);
+    expect(cells('en-US')).toEqual(['1,500', '12']);
+  });
 });

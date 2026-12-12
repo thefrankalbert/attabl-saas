@@ -24,19 +24,19 @@ export interface ReportTable {
   totals?: string[];
 }
 
-/** Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("3,50" en fr). */
+/** Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("1 500", "3,50" en fr). */
 function fmtQty(n: number, locale?: string): string {
-  if (Number.isInteger(n)) return String(n);
-  return locale
-    ? new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-        n,
-      )
-    : n.toFixed(2);
+  if (!locale) return Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const digits = Number.isInteger(n) ? 0 : 2;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
 }
 
 /**
  * @param labels caller-provided i18n column labels (keeps this file locale-free)
- * @param locale quand fourni (PDF), les quantites decimales suivent la langue
+ * @param locale quand fourni (PDF), les quantites (milliers, decimales) suivent la langue
  */
 export function buildStockReport(
   rows: StockStatus[],
