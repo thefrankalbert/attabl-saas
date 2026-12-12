@@ -153,7 +153,7 @@ export default function MenuImportExcel({
   };
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-5">
       {/* Download template link */}
       <a
         href="/api/menu-import"
