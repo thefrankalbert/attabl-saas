@@ -73,7 +73,7 @@ export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstSteps
             <Button
               asChild
               variant="ghost"
-              className="h-auto min-h-[56px] w-full items-start justify-start gap-3 whitespace-normal rounded-lg border border-[var(--border)] p-3 text-left"
+              className="h-full min-h-[56px] w-full items-start justify-start gap-3 whitespace-normal rounded-lg border border-[var(--border)] p-3 text-left"
             >
               <Link href={step.href}>
                 <span

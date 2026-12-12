@@ -12,11 +12,13 @@ import { OWNER, loginPersona, newApiContext } from './fixtures/personas';
 import {
   authUserExists,
   ensureAuthUser,
+  getOwnerTenantSlug,
   getTenantBilling,
   seedTenantWithMenu,
   teardownTenantBySlug,
 } from './fixtures/seed';
 import {
+  archiveTestPrices,
   buildCheckoutCompletedEvent,
   createCustomerOnClock,
   createSubscription,
@@ -27,13 +29,14 @@ import {
   postWebhookEventBadSignature,
 } from './fixtures/stripe';
 
-// Slug REEL du restaurant cree par le signup (C-001): le nom 'Journey Test
-// Bistro' donne un slug derive, pas journeyEnv.tenantSlug. Le checkout cherche
-// le restaurant designe par x-tenant-slug (PR #345): viser le slug d'env
-// renvoyait 404 et bloquait les 2 tests suivants.
-let ownerTenantSlug = journeyEnv.tenantSlug;
+// Le checkout cherche le restaurant designe par x-tenant-slug (PR #345): son slug
+// est celui que le signup a REELLEMENT cree, lu en base (getOwnerTenantSlug).
 
 test.describe.serial('01 - Signup & Billing', () => {
+  test.afterAll(async () => {
+    if (hasStripeTestEnv()) await archiveTestPrices();
+  });
+
   test('le proprietaire cree son compte (signup)', async () => {
     const ctx = await newApiContext();
     // Payload VALIDE au sens de signupSchema (restaurantName/email/password). En dev
@@ -51,10 +54,6 @@ test.describe.serial('01 - Signup & Billing', () => {
     expect([200, 201, 409], `signup statut ${res.status()} - ${await res.text()}`).toContain(
       res.status(),
     );
-    if ([200, 201].includes(res.status())) {
-      const created = (await res.json()) as { slug?: string };
-      if (created.slug) ownerTenantSlug = created.slug;
-    }
 
     // Verification positive: si le compte vient d'etre cree, l'utilisateur auth doit
     // exister reellement (un 2xx qui ne cree rien serait un faux succes). On ne peut
@@ -83,6 +82,8 @@ test.describe.serial('01 - Signup & Billing', () => {
 
   test('checkout du plan (Stripe mode test)', async () => {
     test.skip(!hasStripeTestEnv(), 'JOURNEY_STRIPE_SECRET_KEY (sk_test_) non fourni.');
+    // Le signup ne renvoie plus de slug: on lit le restaurant reellement cree.
+    const ownerTenantSlug = await getOwnerTenantSlug(OWNER.email!);
     const ctx = await loginPersona(OWNER);
     const res = await ctx.post('/api/create-checkout-session', {
       data: { plan: 'starter', billingInterval: 'monthly' },
