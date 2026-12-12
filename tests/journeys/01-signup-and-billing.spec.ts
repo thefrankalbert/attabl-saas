@@ -18,6 +18,7 @@ import {
   teardownTenantBySlug,
 } from './fixtures/seed';
 import {
+  archiveTestPrices,
   buildCheckoutCompletedEvent,
   createCustomerOnClock,
   createSubscription,
@@ -32,6 +33,10 @@ import {
 // est celui que le signup a REELLEMENT cree, lu en base (getOwnerTenantSlug).
 
 test.describe.serial('01 - Signup & Billing', () => {
+  test.afterAll(async () => {
+    if (hasStripeTestEnv()) await archiveTestPrices();
+  });
+
   test('le proprietaire cree son compte (signup)', async () => {
     const ctx = await newApiContext();
     // Payload VALIDE au sens de signupSchema (restaurantName/email/password). En dev
