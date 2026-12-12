@@ -204,11 +204,17 @@ export default function POSProductBrowser({
     };
     const userEvents = ['wheel', 'touchmove', 'pointerdown'] as const;
     userEvents.forEach((e) => container.addEventListener(e, releaseClickLock, { passive: true }));
+    const SCROLL_KEYS = new Set(['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', ' ', 'Home', 'End']);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(e.key)) clickLock.current = false;
+    };
+    container.addEventListener('keydown', onKeyDown);
 
     return () => {
       observer.disconnect();
       container.removeEventListener('scroll', onScroll);
       userEvents.forEach((e) => container.removeEventListener(e, releaseClickLock));
+      container.removeEventListener('keydown', onKeyDown);
     };
   }, [groupedItems, setSelectedCategory]);
 

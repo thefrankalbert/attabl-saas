@@ -183,4 +183,22 @@ describe('CategoriesClient reordonnancement (liste paginee cote serveur)', () =>
     rerender(byIds(['a', 'b', 'c', 'd']));
     expect(names()).toEqual(['A', 'B', 'C', 'D']);
   });
+
+  it('un reordonnancement par un autre admin n est pas masque (un seul rafraichissement en vol)', async () => {
+    const view = mount();
+    await drag('d', 'a'); // D A B C
+    const byIds = (ids: string[]) => ids.map((id) => INITIAL.find((c) => c.id === id)!);
+    // l'autre admin a aussi deplace: le serveur renvoie un autre ordre, avec les memes categories
+    view.rerender(
+      <CategoriesClient
+        tenantId="t1"
+        tenantSlug="demo"
+        initialCategories={byIds(['b', 'a', 'd', 'c'])}
+        allCategories={INITIAL}
+        menus={[]}
+        serverListPagination={{ page: 1, pageSize: 25, total: 4 }}
+      />,
+    );
+    expect(names()).toEqual(['B', 'A', 'D', 'C']);
+  });
 });

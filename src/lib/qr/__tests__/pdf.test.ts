@@ -17,19 +17,30 @@ describe('pdf QR compresse', () => {
     expect(addImage).toHaveBeenCalledWith('data', 'PNG', 1, 2, 3, 4, undefined, 'FAST');
   });
 
-  // Les 4 chemins d'export (carte, planche A4, lot, onboarding) passent par le meme helper:
-  // aucun `new jsPDF(` direct ne doit revenir dans le code QR.
-  it('aucun chemin QR ne cree un jsPDF sans passer par createQrPdf', () => {
+  // Tout le code QR (lib/qr et components/qr, hors tests) passe par createQrPdf:
+  // ni `new jsPDF(`, ni alias/renommage de l'import (`jsPDF as X`, `const X = jsPDF`,
+  // `.default`) hors du helper. Les usages jsPDF hors QR (rapports, recus) restent permis.
+  it('aucun fichier QR ne cree un jsPDF sans passer par createQrPdf', () => {
     const root = path.resolve(__dirname, '../../..');
+    const walk = (d: string): string[] =>
+      fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) return e.name === '__tests__' ? [] : walk(p);
+        return /\.(ts|tsx)$/.test(e.name) ? [p] : [];
+      });
     const files = [
-      'components/qr/QRExportBar.tsx',
-      'components/qr/QRExportPanel.tsx',
-      'components/qr/LaunchQR.tsx',
-      'lib/qr/export-card.ts',
-    ];
-    for (const f of files) {
-      const src = fs.readFileSync(path.join(root, f), 'utf8');
-      expect(src, f).not.toMatch(/new jsPDF\(/);
+      ...walk(path.join(root, 'lib/qr')),
+      ...walk(path.join(root, 'components/qr')),
+    ].filter((f) => !f.endsWith(path.join('lib', 'qr', 'pdf.ts')));
+    expect(files.length).toBeGreaterThan(10);
+    const usesJsPdf = files.filter((f) => /jspdf/i.test(fs.readFileSync(f, 'utf8')));
+    expect(usesJsPdf.length).toBeGreaterThanOrEqual(4);
+    for (const f of usesJsPdf) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src, f).not.toMatch(/new\s+\w*jsPDF\w*\s*\(/i);
+      expect(src, f).not.toMatch(/jsPDF\s+as\s+\w+/);
+      expect(src, f).not.toMatch(/=\s*jsPDF\s*;/);
+      expect(src, f).not.toMatch(/new\s+\(?\s*\w*\.default/);
       expect(src, f).toContain('createQrPdf');
     }
   });

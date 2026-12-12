@@ -93,10 +93,20 @@ export default function CategoriesClient({
   // Apres un deplacement reussi, l'ordre local la remplace jusqu'a l'arrivee de la nouvelle prop.
   const [serverCategories, setServerCategories] = useState(initialCategories);
   const [localOrder, setLocalOrder] = useState<CategoryWithCount[] | null>(null);
+  const [pendingRefreshes, setPendingRefreshes] = useState(0);
   if (serverCategories !== initialCategories) {
     setServerCategories(initialCategories);
-    if (!localOrder || !isStaleOrder(initialCategories as CategoryWithCount[], localOrder)) {
+    // La garde ne vaut que tant qu'un AUTRE de mes rafraichissements est encore en vol:
+    // la derniere reponse est toujours acceptee, meme si un autre admin a reordonne.
+    if (
+      localOrder &&
+      pendingRefreshes > 1 &&
+      isStaleOrder(initialCategories as CategoryWithCount[], localOrder)
+    ) {
+      setPendingRefreshes(pendingRefreshes - 1);
+    } else {
       setLocalOrder(null);
+      setPendingRefreshes(0);
     }
   }
   const categories = useServerPagination
@@ -226,7 +236,10 @@ export default function CategoriesClient({
           toast({ title: tc('updateError'), variant: 'destructive' });
         } else {
           revalidateMenuCache(tenantSlug);
-          if (useServerPagination) router.refresh();
+          if (useServerPagination) {
+            setPendingRefreshes((n) => n + 1);
+            router.refresh();
+          }
         }
       } catch (err: unknown) {
         // Rollback on error

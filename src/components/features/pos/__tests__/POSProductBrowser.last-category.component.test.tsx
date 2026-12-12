@@ -108,4 +108,17 @@ describe('POSProductBrowser - derniere categorie', () => {
     setScroll(container, 500);
     expect(setSelectedCategory).toHaveBeenLastCalledWith('c3');
   });
+
+  it('un defilement au clavier (PageDown) leve aussi le verrou du clic', () => {
+    vi.useFakeTimers();
+    const { container, setSelectedCategory, view } = mount();
+    (view.container.querySelector('section') as HTMLElement).scrollIntoView = vi.fn();
+    captured.filtersProps!.onCategoryClick('c1');
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    setSelectedCategory.mockClear();
+    fireEvent.keyDown(container, { key: 'PageDown' });
+    setScroll(container, 500);
+    expect(setSelectedCategory).toHaveBeenLastCalledWith('c3');
+  });
 });
