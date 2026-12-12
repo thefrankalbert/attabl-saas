@@ -159,7 +159,7 @@ export default function SettingsBilling({
                 );
                 if (changed) handleSupportedCurrencyToggle(changed as CurrencyCode);
               }}
-              className="flex-wrap justify-start gap-1.5"
+              className="flex-wrap justify-start gap-1.5 data-[variant=outline]:shadow-none"
             >
               {ALL_CURRENCIES.map(({ code, labelKey }) => (
                 <ToggleGroupItem
@@ -167,7 +167,7 @@ export default function SettingsBilling({
                   value={code}
                   aria-label={t(labelKey)}
                   disabled={code === watchCurrency}
-                  className="px-3 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+                  className="rounded-md first:rounded-md last:rounded-md data-[variant=outline]:border-l flex-none px-3 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
                 >
                   {code}
                   {code === watchCurrency && (
