@@ -2837,23 +2837,23 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "Le client paie avec Wave, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
+          "desc": "Le client paie avec Wave, l'argent arrive sur votre compte marchand. Vous notez le moyen et la référence en caisse."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "Le client paie avec Orange Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
+          "desc": "Le client paie avec Orange Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la référence en caisse."
         },
         "moov_money": {
           "label": "Moov Money",
-          "desc": "Le client paie avec Moov Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la reference en caisse."
+          "desc": "Le client paie avec Moov Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la référence en caisse."
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "Le client paie avec MTN Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
+          "desc": "Le client paie avec MTN Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la référence en caisse."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "Le client paie avec Free Money, l'argent arrive sur votre compte marchand. Vous notez le moyen en caisse."
+          "desc": "Le client paie avec Free Money, l'argent arrive sur votre compte marchand. Vous notez le moyen et la référence en caisse."
         }
       }
     },
@@ -3854,6 +3854,9 @@
     "toSettleTruncated": "Seules les {count} commandes les plus récentes sont affichées.",
     "paymentNotRecorded": "Paiement non enregistré",
     "paymentNotRecordedDesc": "La commande est envoyée, mais l'argent n'est pas noté. Encaissez-la depuis \"À encaisser\".",
+    "paymentReferenceMissing": "Le numéro de référence de la transaction manque.",
+    "paymentReferenceInvalid": "Le numéro de référence est invalide : 4 à 64 caractères, lettres, chiffres et - _ / .",
+    "paymentReferenceUsed": "Ce numéro de référence a déjà servi pour un autre encaissement.",
     "totalDiffers": "Le total enregistré a changé",
     "totalDiffersDesc": "Un prix a été modifié. Montant enregistré : {amount}.",
     "applyCoupon": "Appliquer le code promo",
@@ -4828,13 +4831,13 @@
     "compError": "Impossible d'offrir la commande",
     "paymentQueued": "Encaissement en attente de réseau",
     "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau.",
-    "referenceLabel": "Numero de reference de la transaction",
-    "referenceHelp": "Entrez le numero de reference recu sur le telephone ou le terminal.",
+    "referenceLabel": "Numéro de référence de la transaction",
+    "referenceHelp": "Entrez le numéro de référence reçu sur le téléphone ou le terminal.",
     "referencePlaceholder": "Ex. MP261205.1730.12345678",
-    "referenceOff": "Ce numero ne ressemble pas au format habituel de ce moyen. Verifiez-le avant de valider : {example}.",
-    "referenceInvalid": "4 a 64 caracteres : lettres, chiffres et - _ / .",
-    "chooseMethod": "Choisissez le moyen de paiement : especes, carte ou le portefeuille utilise.",
-    "tenderReference": "Ref. {reference}"
+    "referenceOff": "Ce numéro ne ressemble pas au format habituel de ce moyen. Vérifiez-le avant de valider : {example}.",
+    "referenceInvalid": "4 à 64 caractères : lettres, chiffres et - _ / .",
+    "chooseMethod": "Choisissez le moyen de paiement : espèces, carte ou le portefeuille utilisé.",
+    "tenderReference": "Réf. {reference}"
   },
   "orderNote": {
     "title": "Notes du gérant",

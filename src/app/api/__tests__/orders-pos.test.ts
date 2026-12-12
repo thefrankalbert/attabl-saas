@@ -442,9 +442,8 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     const { status, body } = await parseResponse(response);
     expect(status).toBe(200);
     expect(body.paid).toBe(false);
-    expect(body.paymentError).toBe(
-      'Entrez le numero de reference recu sur le telephone ou le terminal.',
-    );
+    expect(body.paymentErrorCode).toBe('reference_missing');
+    expect(body).not.toHaveProperty('paymentError');
     expect(mockCreateOrderWithItems).toHaveBeenCalled();
     expect(mockRpc).not.toHaveBeenCalledWith('record_tender', expect.anything());
   });
@@ -494,7 +493,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     const { status, body } = await parseResponse(response);
     expect(status).toBe(200);
     expect(body.paid).toBe(false);
-    expect(body.paymentError).toMatch(/deja servi/);
+    expect(body.paymentErrorCode).toBe('reference_used');
   });
 
   /**

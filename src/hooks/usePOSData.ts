@@ -24,6 +24,14 @@ import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
 import { fromMinorUnits } from '@/lib/utils/money';
 import type { ServiceType, PricingBreakdown } from '@/types/admin.types';
+import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
+
+/** Translated text of each refusal code of the transaction reference. */
+const REFERENCE_ERROR_KEYS = {
+  reference_missing: 'paymentReferenceMissing',
+  reference_invalid: 'paymentReferenceInvalid',
+  reference_used: 'paymentReferenceUsed',
+} as const satisfies Record<PaymentReferenceErrorCode, string>;
 
 export type { AppliedCoupon } from '@/hooks/usePosCoupon';
 export type { CartItem } from '@/hooks/usePosCartState';
@@ -319,9 +327,10 @@ export function usePOSData(
         // must know before handing back change (audit caisse 2026-11-15).
         toast({
           title: t('paymentNotRecorded'),
-          // The server says why (reference already used, missing...): show it.
-          description: order.paymentError
-            ? `${order.paymentError} ${t('paymentNotRecordedDesc')}`
+          // The server says why with a code (reference already used,
+          // missing...): translated here, never its French message.
+          description: order.paymentErrorCode
+            ? `${t(REFERENCE_ERROR_KEYS[order.paymentErrorCode])} ${t('paymentNotRecordedDesc')}`
             : t('paymentNotRecordedDesc'),
           variant: 'destructive',
         });

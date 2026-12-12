@@ -172,9 +172,11 @@ export const createPOSOrderSchema = z
     // in silence while the cashier was told the sale was recorded.
     payment_method: z.enum(ALL_PAYMENT_METHOD_IDS as [string, ...string[]]).optional(),
     // Ordre 2026-12-05 : numero de reference de la transaction (telephone ou
-    // terminal). La regle "obligatoire hors especes, jamais sans moyen" est
-    // appliquee par la route APRES les droits du poste et AVANT la creation de
-    // la commande : sinon la vente partait en cuisine non payee.
+    // terminal). La regle fine est appliquee par la route, APRES les droits du
+    // poste : une reference sans moyen est refusee (400, aucune commande) ; un
+    // moyen sans reference valide ne fait pas perdre la vente : la commande est
+    // creee et part en cuisine NON payee, avec la raison, puis s'encaisse
+    // depuis "A encaisser" (pos/route.ts).
     payment_reference: paymentReferenceField,
     tip_amount: z.number().min(0).max(MAX_TIP_AMOUNT).optional(),
     notes: z.string().max(500).optional(),

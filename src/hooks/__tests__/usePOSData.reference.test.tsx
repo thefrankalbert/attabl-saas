@@ -92,7 +92,7 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
       orderNumber: '1',
       total: 1000,
       paid: false,
-      paymentError: 'Numero de reference deja servi.',
+      paymentErrorCode: 'reference_used',
     });
     const { result } = renderHook(() => usePOSData('t1'));
     await act(() =>
@@ -103,7 +103,7 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'paymentNotRecorded',
-        description: expect.stringContaining('Numero de reference deja servi.'),
+        description: expect.stringContaining('paymentReferenceUsed'),
         variant: 'destructive',
       }),
     );

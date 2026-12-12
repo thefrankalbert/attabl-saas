@@ -44,7 +44,7 @@ const sentMethod = () => (submitOrder.mock.calls[0][0] as { body: { method: stri
 const sentReference = () =>
   (submitOrder.mock.calls[0][0] as { body: { reference?: string } }).body.reference;
 const referenceField = () =>
-  screen.getByRole('textbox', { name: 'Numero de reference de la transaction' });
+  screen.getByRole('textbox', { name: 'Numéro de référence de la transaction' });
 
 describe('PaymentModal - moyen de paiement', () => {
   beforeEach(() => {
@@ -81,11 +81,11 @@ describe('PaymentModal - moyen de paiement', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Moov Money' }));
     const validate = screen.getByRole('button', { name: /Valider/ });
     expect(
-      screen.getByText('Entrez le numero de reference recu sur le telephone ou le terminal.'),
+      screen.getByText('Entrez le numéro de référence reçu sur le téléphone ou le terminal.'),
     ).toBeInTheDocument();
     fireEvent.change(referenceField(), { target: { value: 'AB' } });
     expect(
-      screen.getByText('4 a 64 caracteres : lettres, chiffres et - _ / .'),
+      screen.getByText('4 à 64 caractères : lettres, chiffres et - _ / .'),
     ).toBeInTheDocument();
     expect(referenceField()).toHaveAttribute('aria-invalid', 'true');
     expect(validate).toBeDisabled();
@@ -101,7 +101,7 @@ describe('PaymentModal - moyen de paiement', () => {
     renderModal();
     await screen.findByRole('button', { name: /Valider/ });
     expect(
-      screen.queryByRole('textbox', { name: 'Numero de reference de la transaction' }),
+      screen.queryByRole('textbox', { name: 'Numéro de référence de la transaction' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Montant exact/ }));
     fireEvent.click(screen.getByRole('button', { name: /Valider/ }));

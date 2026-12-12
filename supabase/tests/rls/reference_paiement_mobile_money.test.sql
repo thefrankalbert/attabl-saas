@@ -3,13 +3,15 @@
 -- de reference genere par le telephone ou le terminal (migration
 -- 20261211120000_reference_paiement_mobile_money.sql).
 -- Ordre 2026-12-05-1925 : une reference ne revient jamais (unicite permanente,
--- par restaurant et par moyen, remboursement ou session de table n'y changent rien).
+-- par restaurant et par moyen ; un remboursement n'y change rien). Exception,
+-- decision ecrite du proprietaire du 2026-12-11 ("Meme table autorisee") :
+-- les AUTRES commandes de la MEME session de table peuvent la reprendre.
 -- Chaque regle a un temoin positif ET un temoin negatif.
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(42);
+select plan(47);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -28,23 +30,30 @@ values ('f3000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-0000000
        ('f3000000-0000-4000-8000-000000000002', 'f2000000-0000-4000-8000-00000000000a',
         'f1000000-0000-4000-8000-000000000002', 'chef-ref@test.local', 'chef', true);
 
-insert into public.table_sessions (id, tenant_id, table_number)
-values ('f5000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 'T7');
+-- Session 1 : la table T7 aujourd'hui. Session 2 : la meme table un autre jour.
+insert into public.table_sessions (id, tenant_id, table_number, status, opened_at, closed_at)
+values ('f5000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 'T7',
+        'open', now(), null),
+       ('f5000000-0000-4000-8000-000000000002', 'f2000000-0000-4000-8000-00000000000a', 'T7',
+        'closed', now() - interval '1 day', now() - interval '1 day' + interval '2 hours');
 
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status,
                            tip_amount, session_id, table_number)
 select ('f4000000-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid,
        'f2000000-0000-4000-8000-00000000000a', 'REF-' || g, 2000, 2000, 'served', 'pending', 0,
-       case when g in (20, 21) then 'f5000000-0000-4000-8000-000000000001'::uuid end,
-       case when g in (20, 21) then 'T7' end
-  from generate_series(1, 21) g;
+       case when g in (20, 21, 23, 24) then 'f5000000-0000-4000-8000-000000000001'::uuid
+            when g = 22 then 'f5000000-0000-4000-8000-000000000002'::uuid end,
+       case when g between 20 and 24 then 'T7' end
+  from generate_series(1, 24) g;
 -- Restaurant B : meme reference permise (une reference est propre a un restaurant).
 insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
 values ('f3000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-00000000000b',
         'f1000000-0000-4000-8000-000000000001', 'proprio-ref@test.local', 'owner', true);
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status, tip_amount)
 values ('f4000000-0000-4000-8000-0000000000b1', 'f2000000-0000-4000-8000-00000000000b',
-        'REF-B1', 2000, 2000, 'served', 'pending', 0);
+        'REF-B1', 2000, 2000, 'served', 'pending', 0),
+       ('f4000000-0000-4000-8000-0000000000b2', 'f2000000-0000-4000-8000-00000000000b',
+        'REF-B2', 2000, 2000, 'served', 'pending', 0);
 
 -- ---------------------------------------------------------------------------
 -- Schema : colonne, contrainte de format, Moov Money dans les listes
@@ -155,17 +164,32 @@ select is((public.record_tender('f4000000-0000-4000-8000-0000000000b1', 'f200000
              1000, 'wave', p_reference => 'MP-2412.05/A1_x') ->> 'inserted')::boolean, true,
   'temoin : meme reference dans un AUTRE restaurant : acceptee');
 
--- Plus d'exception de session de table : la reference reste unique.
+-- "Meme table autorisee" (2026-12-11) : une table qui a commande en plusieurs
+-- fois et paie en UN transfert reprend la reference sur ses autres commandes de
+-- la MEME session ; partout ailleurs la reference reste unique.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000020', 'f2000000-0000-4000-8000-00000000000a',
              null, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
   'table T7, commande 1 : encaissee');
+select is((public.record_tender('f4000000-0000-4000-8000-000000000021', 'f2000000-0000-4000-8000-00000000000a',
+             null, 'wave', p_reference => 'table-t7-01') ->> 'inserted')::boolean, true,
+  'temoin positif : table T7, commande 2 de la MEME session, meme reference : acceptee');
+select is((public.record_tender('f4000000-0000-4000-8000-000000000023', 'f2000000-0000-4000-8000-00000000000a',
+             1000, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
+  'table T7, commande 3 de la meme session : acceptee');
 select throws_ok(
-  $$ select public.record_tender('f4000000-0000-4000-8000-000000000021', 'f2000000-0000-4000-8000-00000000000a', null, 'wave', p_reference => 'TABLE-T7-01') $$,
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000023', 'f2000000-0000-4000-8000-00000000000a', 500, 'wave', p_reference => 'TABLE-T7-01') $$,
   '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
-  'table T7, commande 2, meme reference : refusee (meme session de table)');
+  'meme session mais MEME commande, deuxieme versement avec la reference : refuse');
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000022', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'TABLE-T7-01') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'meme table T7, AUTRE session (un autre jour) : refusee');
 select throws_ok(
   $$ select public.record_tender('f4000000-0000-4000-8000-000000000006', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'TABLE-T7-01') $$,
-  '23505', null, 'la reference de la table T7 sur une commande hors session : refusee');
+  '23505', null, 'la reference de la table T7 sur une commande SANS session : refusee');
+select is((public.record_tender('f4000000-0000-4000-8000-0000000000b2', 'f2000000-0000-4000-8000-00000000000b',
+             1000, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
+  'temoin : la reference de la table T7 dans un AUTRE restaurant : acceptee');
 
 -- Rejeu : la meme cle ne bute jamais sur sa propre reference.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000007', 'f2000000-0000-4000-8000-00000000000a',
@@ -209,10 +233,14 @@ select lives_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000011', 500, 'wave', 'completed', 'DIRECT-0011') $$,
   'temoin positif : insertion directe Wave avec reference acceptee');
+select lives_ok(
+  $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
+     values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000024', 500, 'wave', 'completed', 'TABLE-T7-01') $$,
+  'insertion directe, autre commande de la meme session de table : acceptee');
 select throws_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000012', 500, 'wave', 'completed', 'direct-0011') $$,
-  '23505', null, 'insertion directe d''une reference deja saisie (casse differente) : refusee par l''index unique');
+  '23505', null, 'insertion directe d''une reference deja saisie (casse differente) : refusee par le declencheur');
 select lives_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000012', 500, 'cash', 'completed') $$,

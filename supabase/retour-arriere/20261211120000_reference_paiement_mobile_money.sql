@@ -6,7 +6,11 @@
 -- `moov_money` des moyens actives des restaurants (un restaurant qui n'avait
 -- que lui retombe sur les especes), sinon toute mise a jour ulterieure de ces
 -- restaurants buterait sur la contrainte remise a six moyens.
--- Les references saisies sont perdues (colonne supprimee).
+-- References saisies : AVANT la suppression de la colonne, le script les copie
+-- (id du versement + reference) dans la table de sauvegarde datee
+-- private.sauvegarde_references_paiement_20261211, hors API et fermee aux cles
+-- publiques. Donnees de rapprochement comptable : ne la supprimer qu'apres
+-- export et accord ecrit du proprietaire.
 -- Corps d'origine recopies de supabase/schema.sql (instantane 20261205210000, identiques depuis 20261205150000).
 BEGIN;
 
@@ -444,7 +448,28 @@ ALTER TABLE public.orders
   ADD CONSTRAINT orders_payment_method_check
   CHECK (payment_method::text = ANY (ARRAY['cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money']));
 
-DROP INDEX IF EXISTS public.idx_payments_tenant_method_reference;
+-- Sauvegarde des references avant le DROP COLUMN (voir l'en-tete).
+-- Dans un bloc conditionnel : rejoue apres coup (colonne deja supprimee), le
+-- script ne doit ni echouer ni ecraser la sauvegarde existante.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'payments'
+               AND column_name = 'reference')
+     AND to_regclass('private.sauvegarde_references_paiement_20261211') IS NULL THEN
+    CREATE TABLE private.sauvegarde_references_paiement_20261211 AS
+      SELECT id AS payment_id, reference
+      FROM public.payments
+      WHERE reference IS NOT NULL;
+    REVOKE ALL ON TABLE private.sauvegarde_references_paiement_20261211
+      FROM PUBLIC, anon, authenticated;
+  END IF;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_payments_reference_unique ON public.payments;
+DROP FUNCTION IF EXISTS private.garder_reference_paiement_unique();
+DROP INDEX IF EXISTS public.idx_payments_tenant_method_reference_order;
 ALTER TABLE public.payments DROP CONSTRAINT IF EXISTS payments_reference_required;
 ALTER TABLE public.payments DROP CONSTRAINT IF EXISTS payments_reference_format;
 ALTER TABLE public.payments DROP COLUMN IF EXISTS reference;

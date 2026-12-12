@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   PAYMENT_REFERENCE_INVALID_MESSAGE,
   PAYMENT_REFERENCE_REQUIRED_MESSAGE,
+  PAYMENT_REFERENCE_USED_MESSAGE,
   PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE,
+  paymentReferenceErrorCode,
   paymentReferenceField,
   paymentReferenceFor,
   paymentReferenceIssue,
@@ -50,5 +52,17 @@ describe('reference de la transaction : regle moyen / reference (ordre 2026-12-0
     expect(paymentReferenceField.safeParse(undefined).success).toBe(true);
     expect(paymentReferenceField.safeParse('A'.repeat(200)).success).toBe(true);
     expect(paymentReferenceField.safeParse('A'.repeat(201)).success).toBe(false);
+  });
+});
+
+describe('code de refus de reference, traduit par la caisse', () => {
+  it('chaque message de refus a son code', () => {
+    expect(paymentReferenceErrorCode(PAYMENT_REFERENCE_REQUIRED_MESSAGE)).toBe('reference_missing');
+    expect(paymentReferenceErrorCode(PAYMENT_REFERENCE_INVALID_MESSAGE)).toBe('reference_invalid');
+    expect(paymentReferenceErrorCode(PAYMENT_REFERENCE_USED_MESSAGE)).toBe('reference_used');
+  });
+
+  it('un autre message ne donne aucun code', () => {
+    expect(paymentReferenceErrorCode('Impossible d encaisser une commande annulee')).toBeNull();
   });
 });

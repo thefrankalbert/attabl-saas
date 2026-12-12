@@ -2837,11 +2837,11 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method and the reference at the till."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method and the reference at the till."
         },
         "moov_money": {
           "label": "Moov Money",
@@ -2849,11 +2849,11 @@
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "The customer pays with MTN Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with MTN Money, the money goes to your merchant account. You record the method and the reference at the till."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method and the reference at the till."
         }
       }
     },
@@ -3854,6 +3854,9 @@
     "toSettleTruncated": "Only the {count} most recent orders are shown.",
     "paymentNotRecorded": "Payment not recorded",
     "paymentNotRecordedDesc": "The order was sent, but the money is not booked. Settle it from \"To settle\".",
+    "paymentReferenceMissing": "The transaction reference number is missing.",
+    "paymentReferenceInvalid": "The reference number is invalid: 4 to 64 characters, letters, digits and - _ / .",
+    "paymentReferenceUsed": "This reference number was already used for another payment.",
     "totalDiffers": "The recorded total changed",
     "totalDiffersDesc": "A price was changed. Amount recorded: {amount}.",
     "applyCoupon": "Apply promo code",

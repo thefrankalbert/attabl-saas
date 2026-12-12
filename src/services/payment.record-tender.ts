@@ -4,6 +4,7 @@ import { MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
 import {
   PAYMENT_REFERENCE_INVALID_MESSAGE,
   PAYMENT_REFERENCE_REQUIRED_MESSAGE,
+  PAYMENT_REFERENCE_USED_MESSAGE,
 } from '@/lib/validations/payment-reference.schema';
 
 /** Answer of the `record_tender` database function. */
@@ -52,11 +53,7 @@ export function paymentReferenceServiceError(
     return new ServiceError(PAYMENT_REFERENCE_INVALID_MESSAGE, 'VALIDATION', cause);
   }
   if (hint === 'reference_deja_utilisee') {
-    return new ServiceError(
-      'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone ou le terminal.',
-      'CONFLICT',
-      cause,
-    );
+    return new ServiceError(PAYMENT_REFERENCE_USED_MESSAGE, 'CONFLICT', cause);
   }
   return null;
 }

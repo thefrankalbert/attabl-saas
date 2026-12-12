@@ -16,6 +16,7 @@ import { applyPosPayment, type PosPaymentResult } from './apply-pos-payment';
 import {
   paymentReferenceFor,
   paymentReferenceIssue,
+  paymentReferenceErrorCode,
 } from '@/lib/validations/payment-reference.schema';
 import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
@@ -35,6 +36,7 @@ function orderResponse(
   body: { orderId: string; orderNumber: string; total: number; deduplicated?: boolean },
   payment: PosPaymentResult | undefined,
 ) {
+  const paymentErrorCode = payment?.reason ? paymentReferenceErrorCode(payment.reason) : null;
   if (payment?.outcome === 'failed') {
     return NextResponse.json(
       { error: "Le paiement n'a pas pu etre enregistre, nouvel essai automatique", ...body },
@@ -45,9 +47,10 @@ function orderResponse(
     success: true,
     ...body,
     ...(payment !== undefined ? { paid: payment.outcome === 'paid' } : {}),
-    // Refus definitif (reference deja servie, commande annulee...) : la caisse
-    // dit pourquoi la vente est partie en cuisine sans etre payee.
-    ...(payment?.reason ? { paymentError: payment.reason } : {}),
+    // Refus definitif de la reference (deja servie, manquante, invalide) : un
+    // CODE, que la caisse traduit pour dire pourquoi la vente est partie en
+    // cuisine sans etre payee. Jamais le message francais du serveur.
+    ...(paymentErrorCode ? { paymentErrorCode } : {}),
   });
 }
 

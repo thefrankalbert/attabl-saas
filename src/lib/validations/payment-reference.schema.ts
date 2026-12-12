@@ -20,6 +20,22 @@ export const PAYMENT_REFERENCE_REQUIRED_MESSAGE =
 export const PAYMENT_REFERENCE_INVALID_MESSAGE =
   'Numero de reference invalide : 4 a 64 caracteres, lettres, chiffres et - _ / .';
 export const PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE = 'Choisissez d abord le moyen de paiement.';
+export const PAYMENT_REFERENCE_USED_MESSAGE =
+  'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone ou le terminal.';
+
+/**
+ * Code stable d'un refus de reference, traduit par la caisse (les messages
+ * ci-dessus sont en francais : jamais colles tels quels dans un texte traduit).
+ */
+export type PaymentReferenceErrorCode =
+  'reference_missing' | 'reference_invalid' | 'reference_used';
+
+export function paymentReferenceErrorCode(message: string): PaymentReferenceErrorCode | null {
+  if (message === PAYMENT_REFERENCE_REQUIRED_MESSAGE) return 'reference_missing';
+  if (message === PAYMENT_REFERENCE_INVALID_MESSAGE) return 'reference_invalid';
+  if (message === PAYMENT_REFERENCE_USED_MESSAGE) return 'reference_used';
+  return null;
+}
 
 /**
  * Champ brut, optionnel. Borne large (la regle fine est dans

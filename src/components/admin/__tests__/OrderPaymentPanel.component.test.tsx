@@ -125,7 +125,7 @@ describe('OrderPaymentPanel', () => {
     const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
     expect(recordButton).toBeDisabled();
     fireEvent.change(
-      screen.getByRole('textbox', { name: 'Numero de reference de la transaction' }),
+      screen.getByRole('textbox', { name: 'Numéro de référence de la transaction' }),
       { target: { value: ' TPE-4242 ' } },
     );
     expect(recordButton).toBeEnabled();
@@ -138,7 +138,7 @@ describe('OrderPaymentPanel', () => {
   it('affiche la reference d un versement dans l historique', async () => {
     renderPanel();
     const history = await screen.findByRole('list');
-    expect(within(history).getByText('Ref. MP241109.1000')).toBeInTheDocument();
+    expect(within(history).getByText('Réf. MP241109.1000')).toBeInTheDocument();
   });
 
   it('renders the remaining amount with its value, not the raw key', async () => {

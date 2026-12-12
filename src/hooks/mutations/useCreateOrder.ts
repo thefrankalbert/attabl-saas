@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { submitOrder } from '@/lib/offline/submit-order';
+import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
 
 interface CreateOrderInput {
   tenant_id?: string; // Deprecated: tenant_id is now derived server-side from session
@@ -48,8 +49,8 @@ interface POSOrderResponse {
   queued?: boolean;
   /** Present when a payment was sent: whether the server really booked it. */
   paid?: boolean;
-  /** Definitive reason the payment was refused (e.g. reference already used). */
-  paymentError?: string;
+  /** Code of a definitive refusal of the transaction reference, translated by the till. */
+  paymentErrorCode?: PaymentReferenceErrorCode;
 }
 
 /**
