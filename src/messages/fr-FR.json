@@ -1110,6 +1110,14 @@
         "eyebrow": "Le vrai produit",
         "title": "Voilà ce que vous aurez en main.",
         "note": "Captures de l'application sur un restaurant de démonstration.",
+        "tableau": {
+          "alt": "Tableau de bord Attabl : chiffre d'affaires du jour, commandes, ticket moyen, tables occupées et ventes de la semaine",
+          "caption": "Le tableau de bord : votre journée en un coup d'œil."
+        },
+        "salle": {
+          "alt": "Plan de salle Attabl : les tables libres et occupées, le serveur et l'heure d'arrivée sur chaque table",
+          "caption": "Le plan de salle : qui est libre, qui est occupé, et quel serveur s'en charge."
+        },
         "caisse": {
           "alt": "Écran de caisse Attabl : la carte à gauche, le panier en cours et le bouton Encaisser à droite",
           "caption": "La caisse : un plat touché, un ticket, un paiement."
