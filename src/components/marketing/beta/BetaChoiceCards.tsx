@@ -65,10 +65,12 @@ export function BetaChoiceCards<T extends string>({
             <RadioGroupItem id={id} value={o.value} className="sr-only" />
             <BetaIconTile
               icon={o.icon}
-              className="size-8 group-has-[[data-state=checked]]:border-zinc-900 group-has-[[data-state=checked]]:bg-zinc-900 group-has-[[data-state=checked]]:from-zinc-900 group-has-[[data-state=checked]]:to-zinc-800 group-has-[[data-state=checked]]:text-zinc-50 dark:group-has-[[data-state=checked]]:border-zinc-50 dark:group-has-[[data-state=checked]]:from-zinc-50 dark:group-has-[[data-state=checked]]:to-zinc-200 dark:group-has-[[data-state=checked]]:text-zinc-900"
+              className="size-8 max-[419px]:hidden group-has-[[data-state=checked]]:border-zinc-900 group-has-[[data-state=checked]]:bg-zinc-900 group-has-[[data-state=checked]]:from-zinc-900 group-has-[[data-state=checked]]:to-zinc-800 group-has-[[data-state=checked]]:text-zinc-50 dark:group-has-[[data-state=checked]]:border-zinc-50 dark:group-has-[[data-state=checked]]:from-zinc-50 dark:group-has-[[data-state=checked]]:to-zinc-200 dark:group-has-[[data-state=checked]]:text-zinc-900"
             />
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="break-words text-sm font-semibold leading-tight">{o.label}</span>
+              <span className="whitespace-nowrap text-sm font-semibold leading-tight">
+                {o.label}
+              </span>
               {o.hint && (
                 <span className="hidden break-words text-xs font-normal leading-snug sm:block text-zinc-500 dark:text-zinc-400">
                   {o.hint}

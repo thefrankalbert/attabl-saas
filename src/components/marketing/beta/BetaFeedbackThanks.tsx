@@ -122,7 +122,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
         <Button
           type="button"
           onClick={onOther}
-          className="h-auto min-h-[44px] flex-1 rounded-[10px] bg-zinc-900 px-6 py-2 text-[15px] font-semibold text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="h-auto min-h-[44px] flex-1 rounded-[10px] max-sm:flex-none bg-zinc-900 px-6 py-2 text-[15px] font-semibold text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           {isExperience ? t('thanks.proposeIdea') : t('thanks.tellExperience')}
         </Button>
@@ -130,7 +130,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
           type="button"
           variant="outline"
           onClick={onAnother}
-          className="h-auto min-h-[44px] flex-1 rounded-[10px] border-zinc-200 px-6 py-2 text-[15px] font-semibold dark:border-zinc-800"
+          className="h-auto min-h-[44px] flex-1 rounded-[10px] max-sm:flex-none border-zinc-200 px-6 py-2 text-[15px] font-semibold dark:border-zinc-800"
         >
           {t('thanks.another')}
         </Button>

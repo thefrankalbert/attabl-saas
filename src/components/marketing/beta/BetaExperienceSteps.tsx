@@ -27,7 +27,6 @@ import {
 export function stepTitleId(step: ExperienceStep): string {
   return `beta-step-title-${step}`;
 }
-const PLAIT_SUGGESTIONS = ['simple', 'qr', 'caisse', 'rapports'] as const;
 
 function useExperienceForm() {
   return useFormContext<ExperienceFormValues>();
@@ -79,8 +78,6 @@ function StepPlait() {
         }
         max={2000}
         placeholder={t('steps.plait.placeholder')}
-        suggestionsLabel={t('steps.plait.suggestionsLabel')}
-        suggestions={PLAIT_SUGGESTIONS.map((k) => t(`steps.plait.suggestions.${k}`))}
       />
       <TextError name="ceQuiPlait" />
     </div>
@@ -119,7 +116,7 @@ function StepCoince() {
           labelledBy="beta-blocage-label"
           value={blocage}
           onChange={chooseBlocage}
-          className="grid-cols-2"
+          className="grid-cols-[repeat(2,auto)] sm:grid-cols-2"
           options={BLOCAGES.map((b) => ({
             value: b,
             label: t(`blocage.options.${b}`),

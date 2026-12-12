@@ -86,8 +86,8 @@ export function BetaContactFields() {
           name="recontact"
           render={({ field }) => (
             <FormItem className="flex min-h-[44px] flex-row items-center gap-3 space-y-0">
-              <BetaIconTile icon={WhatsappIcon} />
-              <FormLabel className="flex-1 cursor-pointer text-[15px] font-medium leading-snug text-zinc-950 dark:text-zinc-50">
+              <BetaIconTile icon={WhatsappIcon} className="max-sm:hidden" />
+              <FormLabel className="flex-1 cursor-pointer whitespace-nowrap text-sm sm:text-[15px] font-medium leading-snug text-zinc-950 dark:text-zinc-50">
                 {t('recontact')}
               </FormLabel>
               <FormControl>

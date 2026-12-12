@@ -13,7 +13,7 @@ import type { BetaRecap } from './beta-config';
 type Tab = 'experience' | 'fonctionnalite';
 
 const TRIGGER =
-  'h-auto min-h-[44px] min-w-0 gap-2 whitespace-normal rounded-lg px-2 py-1 text-center text-[13px] leading-tight font-semibold sm:text-[15px] text-zinc-600 data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs dark:text-zinc-400 dark:data-[state=active]:bg-zinc-950 dark:data-[state=active]:text-zinc-50 [&_svg]:size-4';
+  'h-auto min-h-[44px] flex-auto gap-2 whitespace-nowrap rounded-lg px-1.5 py-1 text-center text-[13px] leading-tight font-semibold max-[359px]:text-xs sm:text-[15px] text-zinc-600 data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs dark:text-zinc-400 dark:data-[state=active]:bg-zinc-950 dark:data-[state=active]:text-zinc-50 max-sm:[&_svg]:hidden [&_svg]:size-4';
 
 /** Retours : deux onglets (experience, idee) puis remerciement. L'en-tete est dans la page. */
 export function BetaFeedbackTabs() {
@@ -41,7 +41,7 @@ export function BetaFeedbackTabs() {
         {recap ? t('thanks.title', { name: recap.prenom }) : ''}
       </p>
       <TabsList
-        className={`grid h-auto w-full grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${recap ? 'invisible' : ''}`}
+        className={`flex h-auto w-full gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${recap ? 'invisible' : ''}`}
         aria-hidden={recap !== null}
         inert={recap !== null}
       >

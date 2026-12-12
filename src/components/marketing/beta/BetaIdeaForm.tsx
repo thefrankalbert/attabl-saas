@@ -38,7 +38,7 @@ import { useBetaSubmit } from './use-beta-submit';
 type IdeaOutput = z.output<typeof fonctionnaliteFormSchema>;
 
 const BTN =
-  'h-auto min-h-[44px] min-w-0 whitespace-normal rounded-[10px] px-5 py-2 text-[15px] font-semibold [&_svg]:size-4';
+  'h-auto min-h-[44px] rounded-[10px] px-5 py-2 text-[15px] font-semibold max-sm:px-3 max-[359px]:[&_svg]:hidden [&_svg]:size-4';
 const PRIMARY = `${BTN} bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`;
 /** Carte d'une etape : les deux sont empilees, la cachee reserve sa hauteur. */
 const STEP = 'col-start-1 row-start-1 flex min-w-0 flex-col gap-3';
@@ -158,7 +158,7 @@ export function BetaIdeaForm({ onSent }: { onSent: (recap: BetaRecap) => void })
                       labelledBy="beta-importance-label"
                       value={field.value}
                       onChange={field.onChange}
-                      className="grid-cols-3 max-sm:[&>label]:flex-col max-sm:[&>label]:justify-center max-sm:[&>label]:px-1 max-sm:[&>label]:text-center max-sm:[&>label>div]:hidden max-sm:[&_span]:text-xs"
+                      className="grid-cols-[repeat(3,auto)] sm:grid-cols-3 max-sm:[&>label]:justify-center max-sm:[&>label]:px-1 max-sm:[&>label>div]:hidden max-sm:[&_span]:text-xs"
                       options={IMPORTANCES.map((v) => ({
                         value: v,
                         label: t(`idea.importances.${v}`),

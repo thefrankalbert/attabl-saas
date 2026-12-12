@@ -6827,14 +6827,7 @@
       "plait": {
         "title": "Qu'est-ce qui vous a plu ?",
         "hint": "Facultatif. Dites-nous ce qui vous a fait gagner du temps ou ce que vous avez aimé.",
-        "placeholder": "Ce que vous avez aimé, avec vos mots.",
-        "suggestionsLabel": "Pour démarrer, touchez une phrase :",
-        "suggestions": {
-          "simple": "C'est simple à prendre en main.",
-          "qr": "Le menu QR est beau et clair.",
-          "caisse": "La caisse est rapide.",
-          "rapports": "Les rapports sont faciles à lire."
-        }
+        "placeholder": "Ce que vous avez aimé, avec vos mots."
       },
       "coince": {
         "title": "Qu'est-ce qui a coincé ?",
@@ -6884,7 +6877,7 @@
       "boulangerie": "Boulangerie",
       "autre": "Autre"
     },
-    "recontact": "On peut vous recontacter sur WhatsApp",
+    "recontact": "Me recontacter sur WhatsApp",
     "whatsapp": "Votre numéro WhatsApp (facultatif)",
     "whatsappPlaceholder": "+226 70 00 00 00",
     "whatsappInfo": "On utilise ce numéro pour vous écrire au sujet de votre retour et de la bêta. <privacy>Confidentialité</privacy>",

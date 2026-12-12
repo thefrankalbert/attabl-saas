@@ -33,9 +33,11 @@ export function BetaFonctionsPicker({ labelledBy, value, onChange }: BetaFonctio
         >
           <BetaIconTile
             icon={FONCTION_ICONS[f]}
-            className="size-8 group-data-[state=on]:border-zinc-900 group-data-[state=on]:from-zinc-900 group-data-[state=on]:to-zinc-800 group-data-[state=on]:text-zinc-50 dark:group-data-[state=on]:border-zinc-50 dark:group-data-[state=on]:from-zinc-50 dark:group-data-[state=on]:to-zinc-200 dark:group-data-[state=on]:text-zinc-900"
+            className="size-8 max-[359px]:hidden group-data-[state=on]:border-zinc-900 group-data-[state=on]:from-zinc-900 group-data-[state=on]:to-zinc-800 group-data-[state=on]:text-zinc-50 dark:group-data-[state=on]:border-zinc-50 dark:group-data-[state=on]:from-zinc-50 dark:group-data-[state=on]:to-zinc-200 dark:group-data-[state=on]:text-zinc-900"
           />
-          <span className="min-w-0 flex-1 break-words leading-tight">{t(`functions.${f}`)}</span>
+          <span className="min-w-0 flex-1 whitespace-nowrap leading-tight">
+            {t(`functions.${f}`)}
+          </span>
           <HugeiconsIcon
             icon={Tick02Icon}
             size={16}

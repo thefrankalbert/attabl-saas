@@ -44,7 +44,8 @@ const DEFAULTS: Partial<ExperienceFormValues> = {
   whatsapp: '',
 };
 
-const BTN = 'h-auto min-h-[44px] rounded-[10px] px-6 py-2 text-[15px] font-semibold [&_svg]:size-4';
+const BTN =
+  'h-auto min-h-[44px] rounded-[10px] px-6 py-2 text-[15px] font-semibold max-sm:px-3 max-[359px]:[&_svg]:hidden [&_svg]:size-4';
 
 /** Parcours "Mon experience" : une question par ecran, progression en haut. */
 export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => void }) {
@@ -181,7 +182,7 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
                   <Button
                     type={active ? 'submit' : 'button'}
                     disabled={!active || !ok || sending}
-                    className={`${BTN} min-w-0 whitespace-normal bg-zinc-900 px-4 text-zinc-50 hover:bg-zinc-800 sm:px-6 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`}
+                    className={`${BTN} bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200`}
                   >
                     {i < LAST ? (
                       <>

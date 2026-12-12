@@ -6827,14 +6827,7 @@
       "plait": {
         "title": "What did you like?",
         "hint": "Optional. Tell us what saved you time or what you enjoyed.",
-        "placeholder": "What you liked, in your own words.",
-        "suggestionsLabel": "To get started, tap a sentence:",
-        "suggestions": {
-          "simple": "It is easy to get started.",
-          "qr": "The QR menu looks great and is clear.",
-          "caisse": "The register is fast.",
-          "rapports": "The reports are easy to read."
-        }
+        "placeholder": "What you liked, in your own words."
       },
       "coince": {
         "title": "What got stuck?",
@@ -6884,7 +6877,7 @@
       "boulangerie": "Bakery",
       "autre": "Other"
     },
-    "recontact": "You can contact me on WhatsApp",
+    "recontact": "Contact me on WhatsApp",
     "whatsapp": "Your WhatsApp number (optional)",
     "whatsappPlaceholder": "+226 70 00 00 00",
     "whatsappInfo": "We use this number to message you about your feedback and the beta. <privacy>Privacy</privacy>",
