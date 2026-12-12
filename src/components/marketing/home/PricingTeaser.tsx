@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { getLocale, getTranslations } from 'next-intl/server';
-import { PLAN_AMOUNTS, approxPricePerDay } from '@/lib/billing/pricing';
+import { getTranslations } from 'next-intl/server';
+import { PlanPrice } from '@/components/marketing/PlanPrice';
+import { PLAN_AMOUNTS } from '@/lib/billing/pricing';
 import { cn } from '@/lib/utils';
 import { AnimatedWords } from './AnimatedWords';
 
@@ -13,8 +14,7 @@ const CTA_SOLID =
   'mt-8 inline-flex h-11 items-center rounded-full bg-white px-6 text-[15px] font-medium text-encre hover:bg-white/90';
 
 export async function PricingTeaser() {
-  const [t, locale] = await Promise.all([getTranslations('marketing.home.pricing'), getLocale()]);
-  const fmt = new Intl.NumberFormat(locale);
+  const t = await getTranslations('marketing.home.pricing');
 
   return (
     <section className="bg-nuit text-white" aria-labelledby="prix-titre">
@@ -28,28 +28,33 @@ export async function PricingTeaser() {
           <AnimatedWords text={t('title')} masked />
         </h2>
         <p className="mt-4 text-[17px] text-white/70">{t('trial')}</p>
-        <div className="mt-14 grid gap-10 md:grid-cols-3 md:gap-0">
+        <div className="mt-14 grid md:grid-cols-3">
           {PLAN_KEYS.map((k) => {
-            const perDay = approxPricePerDay(PLAN_AMOUNTS[k].monthly);
             return (
-              <div key={k} data-monte className="border-white/20 md:border-l md:px-8">
-                <div className="flex items-center gap-3">
+              <div
+                key={k}
+                data-monte
+                className="row-span-5 grid grid-rows-subgrid border-white/20 max-md:not-first:mt-10 md:border-l md:px-4 lg:px-8"
+              >
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:max-lg:flex-col md:max-lg:items-start">
                   <h3 className="text-[20px] font-medium">{t(`plans.${k}.name`)}</h3>
-                  <span className="surtitre rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
+                  <span className="surtitre whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
                     {t(`plans.${k}.badge`)}
                   </span>
                 </div>
                 <p className="mt-2 text-[15px] text-white/60">{t(`plans.${k}.desc`)}</p>
-                <p className="mt-8 font-titre text-[48px] leading-none">
-                  {fmt.format(perDay)}
-                  <span className="ml-2 font-sans text-[16px] text-white/60">{t('perDay')}</span>
-                </p>
-                <ul className="mt-6 space-y-2 text-[15px] text-white/75">
+                <div className="mt-8">
+                  <PlanPrice monthly={PLAN_AMOUNTS[k].monthly} />
+                </div>
+                <ul className="mt-6 space-y-2 self-start text-[15px] text-white/75">
                   {POINT_KEYS.filter((n) => t.has(`plans.${k}.points.${n}`)).map((n) => (
                     <li key={n}>{t(`plans.${k}.points.${n}`)}</li>
                   ))}
                 </ul>
-                <Link href="/signup" className={cn(k === 'pro' ? CTA_SOLID : CTA_OUTLINE)}>
+                <Link
+                  href="/signup"
+                  className={cn('justify-self-start', k === 'pro' ? CTA_SOLID : CTA_OUTLINE)}
+                >
                   {t('cta')}
                 </Link>
               </div>

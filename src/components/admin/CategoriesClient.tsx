@@ -15,7 +15,7 @@ import {
   DragOverlay,
 } from '@dnd-kit/core';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCategories } from '@/hooks/queries';
 import { useToast } from '@/components/ui/use-toast';
@@ -38,6 +38,7 @@ import { useAddItemToCategory } from '@/components/admin/items/useAddItemToCateg
 import { CategoryFormModal } from '@/components/admin/categories/CategoryFormModal';
 import { CategoryDeleteDialog } from '@/components/admin/categories/CategoryDeleteDialog';
 import { useCategoryForm } from '@/components/admin/categories/useCategoryForm';
+import { moveCategory, isStaleOrder } from '@/components/admin/categories/reorder';
 
 const LIST_PAGE_SIZE = 25;
 
@@ -88,8 +89,28 @@ export default function CategoriesClient({
   // TanStack Query for categories with item count
   const { data: queryCategories = initialCategories as CategoryWithCount[], isLoading } =
     useCategories(tenantId, { withItemCount: true, enabled: !useServerPagination });
+  // Liste paginee cote serveur: la prop ne change qu'apres un rafraichissement.
+  // Apres un deplacement reussi, l'ordre local la remplace jusqu'a l'arrivee de la nouvelle prop.
+  const [serverCategories, setServerCategories] = useState(initialCategories);
+  const [localOrder, setLocalOrder] = useState<CategoryWithCount[] | null>(null);
+  const [pendingRefreshes, setPendingRefreshes] = useState(0);
+  if (serverCategories !== initialCategories) {
+    setServerCategories(initialCategories);
+    // La garde ne vaut que tant qu'un AUTRE de mes rafraichissements est encore en vol:
+    // la derniere reponse est toujours acceptee, meme si un autre admin a reordonne.
+    if (
+      localOrder &&
+      pendingRefreshes > 1 &&
+      isStaleOrder(initialCategories as CategoryWithCount[], localOrder)
+    ) {
+      setPendingRefreshes(pendingRefreshes - 1);
+    } else {
+      setLocalOrder(null);
+      setPendingRefreshes(0);
+    }
+  }
   const categories = useServerPagination
-    ? (initialCategories as CategoryWithCount[])
+    ? (localOrder ?? (initialCategories as CategoryWithCount[]))
     : queryCategories;
   const loading = !useServerPagination && isLoading && categories.length === 0;
 
@@ -189,37 +210,57 @@ export default function CategoriesClient({
       }
 
       const previous = categories;
-      const reordered = arrayMove(categories, oldIndex, newIndex);
+      const { reordered, updates } = moveCategory(categories, oldIndex, newIndex);
 
       // Optimistic update
-      queryClient.setQueryData(['categories', tenantId, true], reordered);
+      if (useServerPagination) {
+        setLocalOrder(reordered);
+      } else {
+        queryClient.setQueryData(['categories', tenantId, true], reordered);
+      }
+      const rollback = () => {
+        if (useServerPagination) {
+          setLocalOrder(previous);
+        } else {
+          queryClient.setQueryData(['categories', tenantId, true], previous);
+        }
+      };
 
       // Persist to database
       setIsReordering(true);
       try {
-        const previousIndexMap = new Map(previous.map((c, i) => [c.id, i]));
-        const updates = reordered
-          .map((cat, i) => ({ id: cat.id, display_order: i, idx: i }))
-          .filter((u) => previousIndexMap.get(u.id) !== u.idx)
-          .map(({ id, display_order }) => ({ id, display_order }));
         const result = await actionReorderCategories(tenantId, updates);
         if (result.error) {
-          queryClient.setQueryData(['categories', tenantId, true], previous);
+          rollback();
           logger.error('Failed to reorder categories', result.error);
           toast({ title: tc('updateError'), variant: 'destructive' });
         } else {
           revalidateMenuCache(tenantSlug);
+          if (useServerPagination) {
+            setPendingRefreshes((n) => n + 1);
+            router.refresh();
+          }
         }
       } catch (err: unknown) {
         // Rollback on error
-        queryClient.setQueryData(['categories', tenantId, true], previous);
+        rollback();
         logger.error('Failed to reorder categories', err);
         toast({ title: tc('updateError'), variant: 'destructive' });
       } finally {
         setIsReordering(false);
       }
     },
-    [categories, tenantId, tenantSlug, queryClient, toast, tc, isReordering],
+    [
+      categories,
+      tenantId,
+      tenantSlug,
+      queryClient,
+      toast,
+      tc,
+      isReordering,
+      useServerPagination,
+      router,
+    ],
   );
 
   const handleDelete = async (cat: CategoryWithCount) => {

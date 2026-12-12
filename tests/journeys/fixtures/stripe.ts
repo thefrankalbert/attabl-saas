@@ -86,16 +86,37 @@ export async function deleteTestClock(clockId: string): Promise<void> {
   }
 }
 
+// Produits et prix crees par CE processus de test: les seuls que archiveTestPrices
+// touche (jamais les produits ATTABL Starter/Pro/Business du compte).
+const createdProducts: string[] = [];
+const createdPrices: string[] = [];
+
 /** Cree un produit + prix mensuel recurrent de test. Retourne l'id du prix. */
 export async function createTestPrice(): Promise<string> {
   const product = await stripePost('/products', { name: 'ATTABL Journey Plan' });
+  createdProducts.push(product.id as string);
   const price = await stripePost('/prices', {
     product: product.id as string,
     unit_amount: '5000',
     currency: 'xof',
     'recurring[interval]': 'month',
   });
+  createdPrices.push(price.id as string);
   return price.id as string;
+}
+
+/**
+ * Archive les prix puis les produits crees par createTestPrice (Stripe ne permet
+ * pas de supprimer un prix: on le desactive). A appeler en afterAll, meme apres un
+ * echec. Best-effort (ne throw pas).
+ */
+export async function archiveTestPrices(): Promise<void> {
+  for (const id of createdPrices.splice(0)) {
+    await stripePost(`/prices/${id}`, { active: 'false' }).catch(() => undefined);
+  }
+  for (const id of createdProducts.splice(0)) {
+    await stripePost(`/products/${id}`, { active: 'false' }).catch(() => undefined);
+  }
 }
 
 /**

@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
+import { createQrPdf, addQrPng } from '@/lib/qr/pdf';
 import { captureElementToCanvas } from '@/lib/qr/capture-template';
 import type { QRDesignConfig } from '@/types/qr-design.types';
 
@@ -74,13 +75,13 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
       const pdfWidth = config.templateWidth;
       const pdfHeight = config.templateHeight;
 
-      const pdf = new jsPDF({
+      const pdf = createQrPdf(jsPDF, {
         orientation: pdfWidth > pdfHeight ? 'landscape' : 'portrait',
         unit: 'mm',
         format: [pdfWidth, pdfHeight],
       });
 
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      addQrPng(pdf, imgData, 0, 0, pdfWidth, pdfHeight);
       pdf.save(buildFilename(tenantSlug, 'pdf'));
       onExported?.();
     } catch (err) {

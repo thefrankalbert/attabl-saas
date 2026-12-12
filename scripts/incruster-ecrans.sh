@@ -9,12 +9,17 @@ home="$(cd "$(dirname "$0")/.." && pwd)/public/marketing/home"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# nom, puis les 4 coins de l'ecran dans la photo 1400x1400 : HG HD BD BG
+# Les photos sources (ecran d'origine) sont relues dans git : on peut relancer le
+# script sans incruster par-dessus une incrustation precedente.
+source_commit=a4453d5d
+
+# nom source, nom publie, puis les 4 coins de l'ecran dans la photo 1400x1400 : HG HD BD BG
 incruster() {
-  local nom="$1" x1="$2" y1="$3" x2="$4" y2="$5" x3="$6" y3="$7" x4="$8" y4="$9"
+  local nom="$1" publie="$2" x1="$3" y1="$4" x2="$5" y2="$6" x3="$7" y3="$8" x4="$9" y4="${10}"
   local w h
   read -r w h < <(magick identify -format '%w %h\n' "$shots/ecran-$nom.png")
-  magick "$home/$nom.webp" "$tmp/photo.png"
+  git -C "$home" show "$source_commit:public/marketing/home/$nom.webp" >"$tmp/source.webp"
+  magick "$tmp/source.webp" "$tmp/photo.png"
   # capture deformee sur les 4 coins, legerement assombrie comme un ecran en salle
   magick "$shots/ecran-$nom.png" -modulate 96 -alpha set -virtual-pixel transparent \
     -set option:distort:viewport 1400x1400+0+0 -distort Perspective \
@@ -27,9 +32,9 @@ incruster() {
     -blur 0x0.6 "$tmp/masque.png"
   magick "$tmp/ecran.png" -alpha off "$tmp/masque.png" -compose CopyOpacity -composite "$tmp/calque.png"
   magick "$tmp/photo.png" "$tmp/calque.png" -compose Over -composite "$tmp/final.png"
-  cwebp -quiet -q 82 "$tmp/final.png" -o "$home/$nom.webp"
-  cwebp -quiet -q 80 -resize 360 360 "$tmp/final.png" -o "$home/mosaique/$nom.webp"
+  cwebp -quiet -q 82 "$tmp/final.png" -o "$home/$publie.webp"
+  cwebp -quiet -q 80 -resize 360 360 "$tmp/final.png" -o "$home/mosaique/$publie.webp"
 }
 
-incruster comptoir 305 475 916 405 1024 835 421 976
-incruster bureau 848 476 1355 458 1321 894 819 855
+incruster comptoir comptoir-caisse 305 475 916 405 1024 835 421 976
+incruster bureau bureau-tableau 848 476 1355 458 1321 894 819 855

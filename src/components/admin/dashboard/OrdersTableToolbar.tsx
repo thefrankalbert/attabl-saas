@@ -54,10 +54,10 @@ export function OrdersTableToolbar({
             variant="ghost"
             onClick={() => onChangeTab(key)}
             className={cn(
-              'h-auto gap-1.5 rounded-[0.4rem] px-2.5 py-1 text-[13px] font-normal hover:bg-transparent',
+              'h-auto gap-1.5 rounded-[0.4rem] px-2.5 py-1 text-[13px] font-normal',
               tab === key
-                ? 'bg-[var(--background)] font-medium text-[var(--foreground)] shadow-[0_1px_2px_rgb(0_0_0/0.06)]'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
+                ? 'bg-[var(--background)] font-medium text-[var(--foreground)] shadow-[0_1px_2px_rgb(0_0_0/0.06)] hover:bg-[var(--background)] hover:text-[var(--foreground)]'
+                : 'text-[var(--muted-foreground)] hover:bg-transparent hover:text-[var(--foreground)]',
             )}
           >
             {label}
@@ -65,7 +65,7 @@ export function OrdersTableToolbar({
               className={cn(
                 'grid h-4 min-w-[18px] place-items-center rounded-full px-[5px] text-[11px]',
                 tab === key
-                  ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)]'
+                  ? 'bg-[var(--foreground)] text-[var(--background)]'
                   : 'bg-[var(--muted-foreground)] text-[var(--background)]',
               )}
             >

@@ -95,13 +95,13 @@ export function AddTablesDialog({
             onValueChange={(next) => {
               if (next) onTableCapacityChange(Number(next));
             }}
-            className="gap-1.5"
+            className="gap-1.5 data-[variant=outline]:shadow-none"
           >
             {CAPACITY_SHORTCUTS.map((n) => (
               <ToggleGroupItem
                 key={n}
                 value={String(n)}
-                className="min-w-9 px-2 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+                className="rounded-md first:rounded-md last:rounded-md data-[variant=outline]:border-l min-w-9 px-2 data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
               >
                 {n}
               </ToggleGroupItem>

@@ -76,7 +76,7 @@ export default function KitchenFilters({
   });
 
   return (
-    <header className="h-12 border-b border-app-border flex items-center justify-between gap-1 px-2 @sm:px-4 bg-app-bg shrink-0">
+    <header className="min-h-12 @sm:h-12 border-b border-app-border flex flex-wrap @sm:flex-nowrap items-center justify-between gap-1 px-2 @sm:px-4 bg-app-bg shrink-0">
       {/* Left: back / search */}
       <div className="flex shrink-0 items-center gap-1">
         {!isFullscreen && (
@@ -176,11 +176,15 @@ export default function KitchenFilters({
       {isChefView && (
         // ScrollArea shadcn (barre visible si ca deborde): a 320 px les onglets defilent
         // au lieu de pousser le bouton plein ecran hors de l'ecran.
+        // Sous @sm ils passent sur leur propre ligne: a 375 px "TERMINEES" etait coupe.
         <ScrollArea
           type="auto"
-          className={cn('min-w-0 pt-2 pb-2.5', searchOpen && 'hidden @sm:block')}
+          className={cn(
+            'min-w-0 pt-2 pb-2.5 order-last basis-full @sm:order-none @sm:basis-auto',
+            searchOpen && 'hidden @sm:block',
+          )}
         >
-          <nav className="flex w-max items-center bg-app-elevated/50 rounded-full p-0.5">
+          <nav className="mx-auto flex w-max items-center bg-app-elevated/50 rounded-full p-0.5">
             {(
               [
                 { mode: 'active' as const, label: t('tabActive'), count: activeCount },

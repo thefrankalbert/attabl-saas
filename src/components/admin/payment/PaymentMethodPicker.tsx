@@ -81,7 +81,7 @@ export function PaymentMethodPicker({
       }}
       disabled={disabled}
       aria-label={t('paymentMethod')}
-      className="w-full shrink-0 flex-wrap"
+      className="grid w-full shrink-0 auto-rows-fr grid-cols-2 gap-2 data-[variant=outline]:shadow-none"
     >
       {choices.map((id) => (
         // Choix actif aux couleurs des pastilles de l'admin (ReportsSummaryHeader,
@@ -92,7 +92,7 @@ export function PaymentMethodPicker({
         <ToggleGroupItem
           key={id}
           value={id}
-          className="h-auto min-h-[44px] min-w-[40%] flex-1 whitespace-normal py-1.5 text-center text-sm leading-tight font-bold data-[state=on]:border-app-text data-[state=on]:bg-app-text data-[state=on]:text-app-bg"
+          className="h-auto min-h-[44px] whitespace-normal rounded-md py-1.5 first:rounded-md last:rounded-md data-[variant=outline]:border-l text-center text-sm leading-tight font-bold data-[state=on]:border-app-text data-[state=on]:bg-app-text data-[state=on]:text-app-bg"
         >
           {label(id)}
         </ToggleGroupItem>

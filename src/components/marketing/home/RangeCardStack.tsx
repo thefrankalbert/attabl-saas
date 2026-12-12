@@ -28,8 +28,13 @@ const IMAGE_CLASS: Record<string, string> = {
   service: 'object-[50%_30%]',
 };
 // Photo de chaque carte (la carte Service reprend la photo de la serveuse).
+// Les photos dont l'ecran a ete retouche changent de nom : l'optimiseur d'images
+// garde en cache une image par adresse, un nouveau nom force la nouvelle version.
 const IMAGE_FILE: Record<string, string> = {
   service: 'serveuse',
+  comptoir: 'comptoir-caisse',
+  cuisine: 'cuisine-ecran',
+  bureau: 'bureau-tableau',
 };
 
 const LG_QUERY = '(min-width: 1024px)';

@@ -360,7 +360,8 @@
         "yearlyDiscount": "about 15% off",
         "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA / day, excl. tax",
+      "priceSuffix": "FCFA / month, excl. tax",
+      "perDay": "{amount} FCFA per day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -412,7 +413,7 @@
             "f4": "Up to 10 establishments",
             "f5": "Unlimited admins and staff",
             "f6": "Advanced and per-area reports",
-            "f7": "Automatic suggestions (AI)"
+            "f7": "Automatic suggestions"
           }
         },
         "enterprise": {
@@ -426,8 +427,7 @@
             "f2": "Unlimited establishments",
             "f3": "Guaranteed uptime (99.9% SLA)",
             "f4": "Account manager",
-            "f5": "API integrations to fit your needs",
-            "f6": "Priority phone support, 1 h response"
+            "f5": "Priority phone support, 1 h response"
           }
         }
       },
@@ -478,9 +478,9 @@
               "dashboard": "Dashboard (revenue, orders)",
               "salesReports": "Sales reports",
               "bestSellers": "Best sellers",
-              "advancedReports": "Advanced reports (margin per dish, busy hours, comparison, payments, losses)",
+              "advancedReports": "Advanced reports (margin per item, busy hours, comparison, payments, losses)",
               "venueReports": "Reports by space (terrace, bar, poolside...)",
-              "aiSuggestions": "Automatic suggestions (AI)"
+              "aiSuggestions": "Automatic suggestions"
             }
           },
           "team": {
@@ -520,7 +520,7 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and automatic suggestions. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
@@ -528,7 +528,7 @@
           },
           "q3": {
             "question": "Can I change plans?",
-            "answer": "Yes, at any time. Moving up to a higher plan is immediate. Moving down takes effect at the end of the current period."
+            "answer": "Yes, at any time. The change is immediate."
           },
           "q4": {
             "question": "Is there a commitment?",
@@ -544,7 +544,7 @@
           }
         }
       },
-      "priceNote": "Prices exclude taxes, in FCFA, per day. Pay monthly or yearly: yearly, the daily price drops.",
+      "priceNote": "Prices exclude taxes, per month, in FCFA.",
       "essai": {
         "title": "For 14 days, you test everything.",
         "body": "Every feature is open, no credit card. Judge it on your own service.",
@@ -557,10 +557,9 @@
         "t3": "Email and WhatsApp support on all plans"
       },
       "costPerDay": {
-        "title": "ATTABL Pro (yearly) only costs {perDay} FCFA per day, excl. tax.",
+        "title": "A price set in CFA francs.",
         "body": "Built here, priced in FCFA. No imported license, no exchange rate inflating the bill.",
         "attablLabel": "ATTABL Pro - yearly",
-        "attablSub": "FCFA per day, excl. tax.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
@@ -570,7 +569,7 @@
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "ATTABL price, excluding taxes: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "ATTABL price, excluding taxes: yearly Pro plan. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
@@ -610,12 +609,14 @@
       "heading": "Privacy Policy",
       "lastUpdate": "Last updated: December 12, 2026",
       "section1Title": "1. Who is responsible for your data",
-      "section1Body": "ATTABL is the data controller for its website and for the accounts of restaurant and hotel owners (account, subscription, login). For a restaurant's customers (name, phone, delivery address on an order) and for a restaurant's team, the restaurant decides how the data is used. ATTABL then acts on its behalf, as a processor.",
+      "section1Body": "JEUX DE MAIN (JDM), which operates ATTABL, is the data controller for its website and for the accounts of restaurant and hotel owners (account, subscription, login). For a restaurant's customers (name, phone, delivery address on an order) and for a restaurant's team, the restaurant decides how the data is used. ATTABL then acts on its behalf, as a processor.",
       "companyHeading": "Company details",
       "companyLegalName": "Company name",
       "companyLegalForm": "Legal form",
       "companyRccm": "RCCM",
-      "companyNiu": "NIU",
+      "companyNiu": "NIF",
+      "companyLegalFormValue": "Sole proprietorship",
+      "companyHeadOfficeValue": "Quartier Paris Congo, N'Djamena, Chad",
       "companyHeadOffice": "Head office",
       "companyBurkinaAddress": "Establishment in Burkina Faso",
       "section2Title": "2. Data we collect",
@@ -719,7 +720,7 @@
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
       "retentionBeta": "Feedback sent through the beta form (first name, business type, device, rating, features tested, idea title, message): kept for the duration of the beta, only to fix the app. Your WhatsApp number, if you gave it, is used to message you about your feedback and the beta. You can ask us to delete your feedback at any time.",
       "section9Title": "9. Atfood mobile app",
-      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, hosted in Germany, in the European Union) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
+      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph items, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, hosted in Germany, in the European Union) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
     },
     "features": {
@@ -743,7 +744,7 @@
           "items": {
             "qr": {
               "title": "Online QR menu",
-              "desc": "Your dishes in photos, in French and English, on your guests' phones."
+              "desc": "Your items in photos, in French and English, on your guests' phones."
             },
             "brand": {
               "title": "Custom QR code",
@@ -814,7 +815,7 @@
             },
             "recipes": {
               "title": "Recipe sheets",
-              "desc": "The real food cost of each dish."
+              "desc": "The real food cost of each item."
             }
           }
         },
@@ -838,7 +839,7 @@
             },
             "cost": {
               "title": "Food cost",
-              "desc": "The real margin on every dish."
+              "desc": "The real margin on every item."
             }
           }
         },
@@ -968,8 +969,8 @@
             "title": "Your business, at a glance.",
             "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several establishments.",
             "points": {
-              "p1": "Sales reports and best-selling dishes",
-              "p2": "Stock, recipe cards and food cost per dish",
+              "p1": "Sales reports and best-selling items",
+              "p2": "Stock, recipe cards and food cost per item",
               "p3": "Team, roles and access for everyone"
             },
             "cta": "Discover Attabl Bureau",
@@ -1030,7 +1031,6 @@
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
         "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
-        "perDay": "FCFA / day, excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {
@@ -1120,15 +1120,15 @@
         },
         "caisse": {
           "alt": "ATTABL register screen: the menu on the left, the current order and the Collect payment button on the right",
-          "caption": "The register: tap a dish, get a ticket, take payment."
+          "caption": "The register: tap an item, get a ticket, take payment."
         },
         "cuisine": {
-          "alt": "ATTABL preparation screen: one card per order, with its dishes, elapsed time and status",
+          "alt": "ATTABL preparation screen: one card per order, with its items, elapsed time and status",
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
           "alt": "ATTABL sales report: revenue, number of orders, average ticket, revenue trend and top 5 products",
-          "caption": "The report: what you sold, day by day, and your best-selling dishes."
+          "caption": "The report: what you sold, day by day, and your best-selling items."
         }
       }
     },
@@ -1196,8 +1196,7 @@
             "about": "About",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support",
-            "betaFeedback": "Share feedback (beta)"
+            "support": "Support"
           }
         },
         "legal": {
@@ -1224,9 +1223,9 @@
       "metaTitle": "Terms of Service",
       "metaDescription": "Terms of service for ATTABL.",
       "heading": "Terms of Service",
-      "lastUpdate": "Last updated: December 4, 2026",
+      "lastUpdate": "Last updated: December 12, 2026",
       "section1Title": "1. Purpose",
-      "section1Body": "These Terms of Service (ToS) govern access to and use of ATTABL, a SaaS service for digital restaurant and hospitality management.",
+      "section1Body": "These Terms of Service (ToS) govern access to and use of ATTABL, a SaaS service for digital restaurant and hospitality management, operated by JEUX DE MAIN (JDM).",
       "section2Title": "2. Access to the service",
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
@@ -1242,7 +1241,7 @@
       "section7Title": "7. Contact",
       "section7Body": "For any question regarding these ToS, contact us at",
       "section8Title": "8. Site publisher",
-      "section8Body": "ATTABL, a company under Cameroonian law currently being registered. Its trade register (RCCM) and tax (NIU) numbers will be published here as soon as they are issued.\nRegistered office: Cameroon.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: the legal representative of ATTABL.\nContact: contact@attabl.com",
+      "section8Body": "ATTABL is operated by JEUX DE MAIN (JDM), a sole proprietorship under Chadian law.\nATTABL is developed by ODC Agence Support, its communication, digital solutions and digital transformation unit.\nTrade register (RCCM): TD-NDJ-01-2023-A11-00440. Tax ID (NIF): 9046124 O.\nRegistered office: Quartier Paris Congo, N'Djamena, Chad.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: FEGUEMA Jean Didier.\nContact: contact@attabl.com",
       "section9Title": "9. Hosting",
       "section9Body": "Website and application: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States.\nDatabase: Supabase Inc., data stored in the European Union (Ireland).",
       "section10Title": "10. Personal data and processing",
@@ -1291,7 +1290,7 @@
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
-          "body": "For each dish sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
+          "body": "For each item sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
           "i1": "Recipe and stock linked",
           "i2": "Thresholds recalculated",
           "i3": "Food cost updated in real time"
@@ -1427,7 +1426,7 @@
         },
         "s2": {
           "title": "Build your menu",
-          "body": "Your dishes, your photos, your prices in FCFA. Each table's QR code is created for you."
+          "body": "Your items, your photos, your prices in FCFA. Each table's QR code is created for you."
         },
         "s3": {
           "title": "Start the service",
@@ -1941,7 +1940,7 @@
           "g2": {
             "time": "15 min",
             "title": "Build your menu and your QR codes",
-            "body": "Your dishes, your photos, one QR code per table."
+            "body": "Your items, your photos, one QR code per table."
           },
           "g3": {
             "time": "10 min",
@@ -1951,7 +1950,7 @@
           "g4": {
             "time": "10 min",
             "title": "Track your stock and recipes",
-            "body": "Add your ingredients and link them to your dishes: stock goes down with every sale and an alert comes before you run out. Available with Pro."
+            "body": "Add your ingredients and link them to your items: stock goes down with every sale and an alert comes before you run out. Available with Pro."
           }
         },
         "perks": {
@@ -2655,6 +2654,9 @@
     "bulkStatus": "Change status",
     "bulkCancel": "Cancel",
     "bulkExport": "Export",
+    "ordersPdfTitle": "Orders",
+    "ordersPdfMeta": "{count, plural, one {# order} other {# orders}} - generated on {date}",
+    "ordersPdfError": "PDF export failed. Try again.",
     "rowView": "View order",
     "rowMenuLabel": "Actions",
     "periodLabel": "Period",
@@ -2753,7 +2755,7 @@
       "feature10Spaces": "10 establishments included",
       "featureRoomService": "Room service",
       "featureDelivery": "Delivery",
-      "featureAIAnalytics": "AI Analytics",
+      "featureAIAnalytics": "Automatic suggestions",
       "featureUnlimitedStaff": "Unlimited staff",
       "yourPlan": "Your plan",
       "trialLine": "Your free trial ends on {date}.",
@@ -2774,8 +2776,8 @@
       "frozenTitle": "Your access is paused. Your data is safe.",
       "frozenBody": "Pick your plan and pay by card: orders start again right away. Mobile money: coming soon.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
-      "exportOrders": "Download my orders (CSV)",
-      "exportMenu": "Download my menu (CSV)",
+      "exportOrders": "Download my orders",
+      "exportMenu": "Download my menu",
       "exportFailed": "The download failed. Try again in a few minutes.",
       "billingIntervalLabel": "Monthly or yearly billing",
       "savingsBadge": "-{pct}%",
@@ -2830,7 +2832,7 @@
       "paymentMethodsAtLeastOne": "Keep at least one payment method on.",
       "paymentMethodsError": "Error saving payment methods",
       "exportTitle": "Export my data",
-      "exportDesc": "Your menu and your orders in a file you can open with Excel. You can do it whenever you want. Each file holds at most 20,000 rows, the most recent ones for orders.",
+      "exportDesc": "Your menu and your orders as a PDF, or as a CSV file you can open with Excel. You can do it whenever you want. Each file holds at most 20,000 rows, the most recent ones for orders.",
       "exportMenu": "Export my menu",
       "exportOrders": "Export my orders",
       "exportError": "Export failed. Try again in a moment.",
@@ -3672,7 +3674,6 @@
     "navSettings": "Settings",
     "navSubscription": "Subscription",
     "navSupport": "Support",
-    "navBetaFeedback": "Share feedback (beta)",
     "navTheme": "Dark / Light mode",
     "navInvoices": "Invoices",
     "navAuditLogs": "Audit Log",
@@ -4038,6 +4039,37 @@
     "colLastLogin": "Last sign-in",
     "noPendingInvitationsDesc": "Invited people appear here until they accept."
   },
+  "pdfExport": {
+    "footer": "Generated with ATTABL",
+    "total": "Total",
+    "countedBy": "Counted by",
+    "date": "Date",
+    "signature": "Signature"
+  },
+  "billingExport": {
+    "ordersTitle": "My orders",
+    "menuTitle": "My menu",
+    "generatedOn": "Generated on {date}",
+    "count": "{count, plural, one {# row} other {# rows}}",
+    "truncatedOrders": "Export truncated: only the most recent orders are included.",
+    "truncatedMenu": "Export truncated: only the first items, in alphabetical order, are included.",
+    "pdfTooLarge": "Too many rows for a PDF (2,000 at most). Use the CSV: it holds the whole history.",
+    "yes": "Yes",
+    "no": "No",
+    "col_order": "Order",
+    "col_date": "Date",
+    "col_status": "Status",
+    "col_payment": "Payment",
+    "col_method": "Payment method",
+    "col_subtotal": "Subtotal",
+    "col_tip": "Tip",
+    "col_total": "Total",
+    "col_item": "Item",
+    "col_category": "Category",
+    "col_description": "Description",
+    "col_price": "Price",
+    "col_available": "Available"
+  },
   "reports": {
     "advanced": {
       "title": "Advanced reports",
@@ -4161,7 +4193,6 @@
     "orders": "Orders",
     "averageOrder": "Average ticket",
     "topDishes": "Best-selling items",
-    "exportCsv": "Export CSV",
     "exportPdf": "Export PDF",
     "noData": "No data available",
     "selectPeriod": "Select a period",
@@ -6187,7 +6218,7 @@
     "adOpen": "Open the offer",
     "featured": "Popular",
     "seeAll": "See all",
-    "platDuJour": "Dish of the day",
+    "platDuJour": "Today's special",
     "dispoHeure": "UNTIL 10PM",
     "suggestionChef": "Chef's suggestion",
     "commander": "Order now",

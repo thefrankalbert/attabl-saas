@@ -24,18 +24,26 @@ export interface ReportTable {
   totals?: string[];
 }
 
-function fmtQty(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(2);
+/** Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("1 500", "3,50" en fr). */
+function fmtQty(n: number, locale?: string): string {
+  if (!locale) return Number.isInteger(n) ? String(n) : n.toFixed(2);
+  const digits = Number.isInteger(n) ? 0 : 2;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
 }
 
 /**
  * @param labels caller-provided i18n column labels (keeps this file locale-free)
+ * @param locale quand fourni (PDF), les quantites (milliers, decimales) suivent la langue
  */
 export function buildStockReport(
   rows: StockStatus[],
   model: StockReportModel,
   currency: CurrencyCode,
   labels: Record<string, string>,
+  locale?: string,
 ): ReportTable {
   const money = (value: number) => formatCurrency(value, currency);
 
@@ -48,7 +56,7 @@ export function buildStockReport(
         { key: 'counted', label: labels.counted, align: 'right' },
         { key: 'gap', label: labels.gap, align: 'right' },
       ],
-      rows: rows.map((r) => [r.name, r.unit, fmtQty(r.current_stock), '', '']),
+      rows: rows.map((r) => [r.name, r.unit, fmtQty(r.current_stock, locale), '', '']),
     };
   }
 
@@ -61,8 +69,8 @@ export function buildStockReport(
         r.name,
         r.category ?? '-',
         r.unit,
-        fmtQty(r.current_stock),
-        fmtQty(r.min_stock_alert),
+        fmtQty(r.current_stock, locale),
+        fmtQty(r.min_stock_alert, locale),
         money(r.cost_per_unit),
         money(value),
         r.is_low ? labels.low : labels.ok,
@@ -96,8 +104,8 @@ export function buildStockReport(
     rows: rows.map((r) => [
       r.name,
       r.unit,
-      fmtQty(r.current_stock),
-      fmtQty(r.min_stock_alert),
+      fmtQty(r.current_stock, locale),
+      fmtQty(r.min_stock_alert, locale),
       r.is_low ? labels.low : labels.ok,
     ]),
   };

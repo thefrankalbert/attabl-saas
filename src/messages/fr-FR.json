@@ -360,7 +360,8 @@
         "yearlyDiscount": "environ 15 % d'économie",
         "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
-      "priceSuffix": "FCFA HT / jour",
+      "priceSuffix": "FCFA HT / mois",
+      "perDay": "{amount} FCFA HT par jour",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -412,7 +413,7 @@
             "f4": "Jusqu'à 10 établissements",
             "f5": "Admins et employés illimités",
             "f6": "Rapports avancés et par espace",
-            "f7": "Suggestions automatiques (IA)"
+            "f7": "Suggestions automatiques"
           }
         },
         "enterprise": {
@@ -426,8 +427,7 @@
             "f2": "Établissements illimités",
             "f3": "Disponibilité garantie à 99,9 %",
             "f4": "Un interlocuteur dédié",
-            "f5": "Intégrations API selon vos besoins",
-            "f6": "Support téléphone prioritaire, réponse en 1 h"
+            "f5": "Support téléphone prioritaire, réponse en 1 h"
           }
         }
       },
@@ -478,9 +478,9 @@
               "dashboard": "Tableau de bord (chiffre d'affaires, commandes)",
               "salesReports": "Rapports de vente",
               "bestSellers": "Meilleures ventes",
-              "advancedReports": "Rapports avancés (marge par plat, heures fortes, comparaison, paiements, pertes)",
+              "advancedReports": "Rapports avancés (marge par article, heures fortes, comparaison, paiements, pertes)",
               "venueReports": "Rapports par espace (terrasse, bar, bord de piscine...)",
-              "aiSuggestions": "Suggestions automatiques (IA)"
+              "aiSuggestions": "Suggestions automatiques"
             }
           },
           "team": {
@@ -520,7 +520,7 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et suggestions automatiques. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
@@ -528,7 +528,7 @@
           },
           "q3": {
             "question": "Puis-je changer d'offre ?",
-            "answer": "Oui, à tout moment. Pour passer à une offre supérieure, c'est immédiat. Pour redescendre, le changement prend effet à la fin de la période en cours."
+            "answer": "Oui, à tout moment. Le changement est immédiat."
           },
           "q4": {
             "question": "Y a-t-il un engagement ?",
@@ -544,7 +544,7 @@
           }
         }
       },
-      "priceNote": "Prix hors taxes (HT), en FCFA, par jour. Payez au mois ou à l'année : à l'année, le prix par jour baisse.",
+      "priceNote": "Prix hors taxes (HT), par mois, en FCFA.",
       "essai": {
         "title": "Pendant 14 jours, vous testez tout.",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
@@ -557,10 +557,9 @@
         "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
       "costPerDay": {
-        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA HT par jour.",
+        "title": "Un prix pensé en francs CFA.",
         "body": "Pensé ici, affiché en FCFA. Pas de licence importée, pas de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
-        "attablSub": "FCFA HT par jour.",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -570,7 +569,7 @@
         "rivalP1": "Prix en devise étrangère",
         "rivalP2": "Support à l'étranger",
         "rivalP3": "Pensé pour un autre marché",
-        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle : {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
+        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
         "title": "Compris dans toutes les offres.",
@@ -610,12 +609,14 @@
       "heading": "Politique de confidentialité",
       "lastUpdate": "Dernière mise à jour : 12 décembre 2026",
       "section1Title": "1. Qui est responsable de vos données",
-      "section1Body": "ATTABL est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
+      "section1Body": "JEUX DE MAIN (JDM), qui exploite ATTABL, est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
       "companyHeading": "Identité de l'entreprise",
       "companyLegalName": "Raison sociale",
       "companyLegalForm": "Forme juridique",
       "companyRccm": "RCCM",
-      "companyNiu": "NIU",
+      "companyNiu": "NIF",
+      "companyLegalFormValue": "Entreprise individuelle",
+      "companyHeadOfficeValue": "Quartier Paris Congo, N'Djamena, Tchad",
       "companyHeadOffice": "Siège social",
       "companyBurkinaAddress": "Établissement au Burkina Faso",
       "section2Title": "2. Données collectées",
@@ -719,7 +720,7 @@
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
       "retentionBeta": "Retours envoyés par le formulaire de la bêta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la bêta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert à vous écrire au sujet de votre retour et de la bêta. Vous pouvez demander la suppression de votre retour à tout moment.",
       "section9Title": "9. Application mobile Atfood",
-      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
+      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les articles, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
     },
     "features": {
@@ -743,7 +744,7 @@
           "items": {
             "qr": {
               "title": "Menu en ligne par QR code",
-              "desc": "Vos plats en photo, en français et en anglais, sur le téléphone du client."
+              "desc": "Vos articles en photo, en français et en anglais, sur le téléphone du client."
             },
             "brand": {
               "title": "QR code personnalisé",
@@ -814,7 +815,7 @@
             },
             "recipes": {
               "title": "Fiches techniques",
-              "desc": "Le coût matière réel de chaque plat."
+              "desc": "Le coût matière réel de chaque article."
             }
           }
         },
@@ -838,7 +839,7 @@
             },
             "cost": {
               "title": "Coût matière",
-              "desc": "La marge réelle de chaque plat."
+              "desc": "La marge réelle de chaque article."
             }
           }
         },
@@ -968,8 +969,8 @@
             "title": "Votre activité, d'un coup d'œil.",
             "body": "Le chiffre du jour, le ticket moyen, le stock et les fournisseurs. Sur l'ordinateur du bureau, pour un ou plusieurs établissements.",
             "points": {
-              "p1": "Rapports de vente et meilleurs plats",
-              "p2": "Stock, fiches techniques et coût matière par plat",
+              "p1": "Rapports de vente et meilleurs articles",
+              "p2": "Stock, fiches techniques et coût matière par article",
               "p3": "Équipe, rôles et accès de chacun"
             },
             "cta": "Découvrir Attabl Bureau",
@@ -1030,7 +1031,6 @@
         "eyebrow": "Tarifs",
         "title": "Un prix clair. Sans engagement.",
         "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
-        "perDay": "FCFA HT / jour",
         "cta": "Essayer gratuitement",
         "plans": {
           "starter": {
@@ -1120,15 +1120,15 @@
         },
         "caisse": {
           "alt": "Écran de caisse Attabl : la carte à gauche, le panier en cours et le bouton Encaisser à droite",
-          "caption": "La caisse : un plat touché, un ticket, un paiement."
+          "caption": "La caisse : un article touché, un ticket, un paiement."
         },
         "cuisine": {
-          "alt": "Écran cuisine Attabl : une carte par commande, avec les plats, le temps écoulé et l'état",
+          "alt": "Écran cuisine Attabl : une carte par commande, avec les articles, le temps écoulé et l'état",
           "caption": "La cuisine voit chaque commande arriver, en temps réel."
         },
         "rapport": {
           "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes, ticket moyen, évolution des revenus et top 5 des produits",
-          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos plats les plus vendus."
+          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos articles les plus vendus."
         }
       }
     },
@@ -1196,8 +1196,7 @@
             "about": "À propos",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support",
-            "betaFeedback": "Donner mon avis (bêta)"
+            "support": "Support"
           }
         },
         "legal": {
@@ -1224,9 +1223,9 @@
       "metaTitle": "Conditions générales d'utilisation",
       "metaDescription": "Conditions générales d'utilisation du service ATTABL.",
       "heading": "Conditions générales d'utilisation",
-      "lastUpdate": "Dernière mise à jour : 4 décembre 2026",
+      "lastUpdate": "Dernière mise à jour : 12 décembre 2026",
       "section1Title": "1. Objet",
-      "section1Body": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation du service ATTABL, un service SaaS de gestion digitale pour la restauration et l'hôtellerie.",
+      "section1Body": "Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et l'utilisation du service ATTABL, un service SaaS de gestion digitale pour la restauration et l'hôtellerie, exploité par JEUX DE MAIN (JDM).",
       "section2Title": "2. Accès au service",
       "section2Body": "L'accès à ATTABL nécessite la création d'un compte utilisateur. L'utilisateur s'engage à fournir des informations exactes et à jour lors de son inscription.",
       "section3Title": "3. Abonnements et tarifs",
@@ -1242,7 +1241,7 @@
       "section7Title": "7. Contact",
       "section7Body": "Pour toute question relative aux présentes CGU, contactez-nous à",
       "section8Title": "8. Éditeur du site",
-      "section8Body": "ATTABL, société de droit camerounais en cours d'immatriculation. Ses numéros d'immatriculation (RCCM) et d'identification fiscale (NIU) seront publiés ici dès leur délivrance.\nSiège social : Cameroun.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : le représentant légal d'ATTABL.\nContact : contact@attabl.com",
+      "section8Body": "ATTABL est exploité par JEUX DE MAIN (JDM), entreprise individuelle de droit tchadien.\nATTABL est développé par ODC Agence Support, sa cellule de communication, de solutions numériques et de transformation digitale.\nRCCM : TD-NDJ-01-2023-A11-00440. NIF : 9046124 O.\nSiège : Quartier Paris Congo, N'Djamena, Tchad.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : FEGUEMA Jean Didier.\nContact : contact@attabl.com",
       "section9Title": "9. Hébergement",
       "section9Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande).",
       "section10Title": "10. Données personnelles et sous-traitance",
@@ -1291,7 +1290,7 @@
         },
         "r4": {
           "title": "Déstockage automatique par recette",
-          "body": "À chaque plat vendu, les ingrédients de la fiche technique sont retirés du stock. Vos niveaux restent justes sans saisie.",
+          "body": "À chaque article vendu, les ingrédients de la fiche technique sont retirés du stock. Vos niveaux restent justes sans saisie.",
           "i1": "Lien fiche technique et stock",
           "i2": "Alertes de seuil recalculées",
           "i3": "Coût matière à jour en temps réel"
@@ -1427,7 +1426,7 @@
         },
         "s2": {
           "title": "Montez votre carte",
-          "body": "Vos plats, vos photos, vos prix en FCFA. Le QR de chaque table se génère tout seul."
+          "body": "Vos articles, vos photos, vos prix en FCFA. Le QR de chaque table se génère tout seul."
         },
         "s3": {
           "title": "Lancez le service",
@@ -1941,7 +1940,7 @@
           "g2": {
             "time": "15 min",
             "title": "Monter votre carte et vos QR codes",
-            "body": "Vos plats, vos photos, un QR code par table."
+            "body": "Vos articles, vos photos, un QR code par table."
           },
           "g3": {
             "time": "10 min",
@@ -1951,7 +1950,7 @@
           "g4": {
             "time": "10 min",
             "title": "Suivre votre stock et vos recettes",
-            "body": "Ajoutez vos ingrédients et liez-les à vos plats : le stock baisse à chaque vente et une alerte arrive avant la rupture. Disponible avec Pro."
+            "body": "Ajoutez vos ingrédients et liez-les à vos articles : le stock baisse à chaque vente et une alerte arrive avant la rupture. Disponible avec Pro."
           }
         },
         "perks": {
@@ -2655,6 +2654,9 @@
     "bulkStatus": "Changer le statut",
     "bulkCancel": "Annuler",
     "bulkExport": "Exporter",
+    "ordersPdfTitle": "Commandes",
+    "ordersPdfMeta": "{count, plural, one {# commande} other {# commandes}} - généré le {date}",
+    "ordersPdfError": "L'export PDF a échoué. Réessayez.",
     "rowView": "Voir la commande",
     "rowMenuLabel": "Actions",
     "periodLabel": "Période",
@@ -2753,7 +2755,7 @@
       "feature10Spaces": "10 établissements inclus",
       "featureRoomService": "Service en chambre",
       "featureDelivery": "Livraison",
-      "featureAIAnalytics": "Analyses IA",
+      "featureAIAnalytics": "Suggestions automatiques",
       "featureUnlimitedStaff": "Personnel illimité",
       "yourPlan": "Votre offre",
       "trialLine": "Votre essai gratuit se termine le {date}.",
@@ -2774,8 +2776,8 @@
       "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
       "frozenBody": "Choisissez votre offre et payez par carte : vos commandes reprennent tout de suite. Mobile money : bientôt.",
       "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
-      "exportOrders": "Télécharger mes commandes (CSV)",
-      "exportMenu": "Télécharger ma carte (CSV)",
+      "exportOrders": "Télécharger mes commandes",
+      "exportMenu": "Télécharger ma carte",
       "exportFailed": "Le téléchargement a échoué. Réessayez dans quelques minutes.",
       "billingIntervalLabel": "Facturation mensuelle ou annuelle",
       "savingsBadge": "-{pct} %",
@@ -2830,7 +2832,7 @@
       "paymentMethodsAtLeastOne": "Gardez au moins un moyen de paiement actif.",
       "paymentMethodsError": "Erreur lors de l'enregistrement des moyens de paiement",
       "exportTitle": "Exporter mes données",
-      "exportDesc": "Votre carte et vos commandes dans un fichier que vous ouvrez avec Excel. Vous pouvez le faire quand vous voulez. Chaque fichier contient au plus 20 000 lignes, les plus récentes pour les commandes.",
+      "exportDesc": "Votre carte et vos commandes en PDF, ou dans un fichier CSV que vous ouvrez avec Excel. Vous pouvez le faire quand vous voulez. Chaque fichier contient au plus 20 000 lignes, les plus récentes pour les commandes.",
       "exportMenu": "Exporter ma carte",
       "exportOrders": "Exporter mes commandes",
       "exportError": "Export impossible. Réessayez dans un instant.",
@@ -3672,7 +3674,6 @@
     "navSettings": "Paramètres",
     "navSubscription": "Abonnement",
     "navSupport": "Support",
-    "navBetaFeedback": "Donner mon avis (bêta)",
     "navTheme": "Mode sombre / clair",
     "navInvoices": "Factures",
     "navAuditLogs": "Journal d'audit",
@@ -4038,6 +4039,37 @@
     "colLastLogin": "Dernière connexion",
     "noPendingInvitationsDesc": "Les personnes invitées apparaissent ici jusqu'à ce qu'elles acceptent."
   },
+  "pdfExport": {
+    "footer": "Généré avec ATTABL",
+    "total": "Total",
+    "countedBy": "Compté par",
+    "date": "Date",
+    "signature": "Signature"
+  },
+  "billingExport": {
+    "ordersTitle": "Mes commandes",
+    "menuTitle": "Ma carte",
+    "generatedOn": "Généré le {date}",
+    "count": "{count, plural, one {# ligne} other {# lignes}}",
+    "truncatedOrders": "Export tronqué : seules les commandes les plus récentes sont incluses.",
+    "truncatedMenu": "Export tronqué : seuls les premiers articles, par ordre alphabétique, sont inclus.",
+    "pdfTooLarge": "Trop de lignes pour un PDF (2 000 au plus). Prenez le CSV : il contient tout l'historique.",
+    "yes": "Oui",
+    "no": "Non",
+    "col_order": "Commande",
+    "col_date": "Date",
+    "col_status": "Statut",
+    "col_payment": "Paiement",
+    "col_method": "Moyen de paiement",
+    "col_subtotal": "Sous-total",
+    "col_tip": "Pourboire",
+    "col_total": "Total",
+    "col_item": "Article",
+    "col_category": "Catégorie",
+    "col_description": "Description",
+    "col_price": "Prix",
+    "col_available": "Disponible"
+  },
   "reports": {
     "advanced": {
       "title": "Rapports avancés",
@@ -4161,7 +4193,6 @@
     "orders": "Commandes",
     "averageOrder": "Ticket moyen",
     "topDishes": "Articles les plus vendus",
-    "exportCsv": "Exporter en CSV",
     "exportPdf": "Exporter en PDF",
     "noData": "Aucune donnée disponible",
     "selectPeriod": "Sélectionner une période",
@@ -6187,7 +6218,7 @@
     "adOpen": "Ouvrir l'offre",
     "featured": "Populaire",
     "seeAll": "Tout voir",
-    "platDuJour": "Plat du jour",
+    "platDuJour": "Suggestion du jour",
     "dispoHeure": "JUSQU'À 22 H",
     "suggestionChef": "Suggestion du chef",
     "commander": "Commander",

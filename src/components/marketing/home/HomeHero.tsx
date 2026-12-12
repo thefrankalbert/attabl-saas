@@ -49,7 +49,7 @@ export async function HomeHero() {
         <div className="mx-auto max-w-[920px] text-center">
           <h1
             id="hero-titre"
-            className="font-titre text-[48px] leading-[1] tracking-[-0.02em] sm:text-[72px] lg:text-[88px]"
+            className="font-titre text-[48px] leading-[1] tracking-[-0.02em] max-[359px]:text-[44px] sm:text-[72px] lg:text-[88px]"
           >
             {titleLines.map((line, i) => (
               <Fragment key={line}>
@@ -90,7 +90,9 @@ export async function HomeHero() {
           data-sort="preuve"
           className="mt-14 flex flex-col items-center gap-3 border-t border-white/20 pt-6 sm:flex-row sm:justify-center sm:gap-6"
         >
-          <span className="surtitre text-white/60">{t('proof')}</span>
+          <span className="surtitre text-[11px] tracking-[0.06em] text-white/60 sm:text-[13px] sm:tracking-[0.12em]">
+            {t('proof')}
+          </span>
           <Image
             src="/marketing/clients/radisson-blu-ndjamena-blanc.svg"
             alt={t('clientLogoAlt')}

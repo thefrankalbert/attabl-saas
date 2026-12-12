@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import { AnimatedWords } from './AnimatedWords';
-import { MOSAIC_TILES, NARROW, WIDE, tileCenters } from './motion/motion-math';
+import { MOSAIC_TILES, NARROW, WIDE, mosaicSrc, tileCenters } from './motion/motion-math';
 
 // Positions posees en variables CSS : la scene est en place des le rendu serveur.
 const wide = tileCenters(WIDE);
@@ -32,7 +32,7 @@ export async function HomeMosaic() {
         {TILES.map(({ key, position }) => (
           <li key={key} data-tuile className="home-tuile" style={position}>
             <Image
-              src={`/marketing/home/mosaique/${key}.webp`}
+              src={mosaicSrc(key)}
               alt={t(`images.${key}`)}
               width={360}
               height={360}

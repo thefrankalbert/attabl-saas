@@ -19,6 +19,7 @@ import {
   buildInvoicePaymentFailedEvent,
   buildSubscriptionDeletedEvent,
   buildSubscriptionUpdatedEvent,
+  archiveTestPrices,
   cancelSubscription,
   createCustomerOnClock,
   createSubscription,
@@ -44,6 +45,10 @@ function periodEnd(sub: StripeSubscription): number {
 }
 
 test.describe.serial('06 - Cycle de vie abonnement', () => {
+  test.afterAll(async () => {
+    if (hasStripeTestEnv()) await archiveTestPrices();
+  });
+
   let priceId = '';
 
   test.beforeAll(() => {

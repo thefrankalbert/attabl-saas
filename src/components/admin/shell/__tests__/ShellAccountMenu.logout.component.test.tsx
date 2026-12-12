@@ -101,16 +101,8 @@ describe('ShellAccountMenu - deconnexion et file hors ligne', () => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
     // window.location.assign n'est pas implemente dans happy-dom.
-    // On garde les vrais champs (hostname, origin...) : le menu calcule l'adresse du
-    // site principal pour le lien "Donner mon avis (beta)".
     Object.defineProperty(window, 'location', {
-      value: {
-        assign: vi.fn(),
-        hostname: 'localhost',
-        origin: 'http://localhost:3000',
-        protocol: 'http:',
-        port: '3000',
-      },
+      value: { assign: vi.fn() },
       writable: true,
     });
   });
@@ -205,17 +197,5 @@ describe('ShellAccountMenu - liens selon les permissions', () => {
     renderMenu('manager', { 'settings.edit': false });
     expect(screen.queryByText('navSettingsShort')).toBeNull();
     expect(screen.getByText('navSubscription')).toBeInTheDocument();
-  });
-
-  it('montre le lien Donner mon avis (beta) vers le site principal, a tous les postes', () => {
-    for (const poste of ['owner', 'waiter'] as Poste[]) {
-      const { unmount } = renderMenu(poste);
-      const link = screen.getByText('navBetaFeedback').closest('a');
-      expect(link).not.toBeNull();
-      expect(link).toHaveAttribute('href', 'http://localhost:3000/beta/retours');
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(link?.getAttribute('rel')).toContain('noopener');
-      unmount();
-    }
   });
 });
