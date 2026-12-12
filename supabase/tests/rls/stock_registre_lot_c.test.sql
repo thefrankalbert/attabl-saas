@@ -16,7 +16,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(35);
+select plan(49);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('f9000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated',
@@ -212,6 +212,63 @@ select lives_ok(
   'Voie temoin: le registre de B, nomme et trace, s''efface');
 select pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
 
+-- Le drapeau seul ne suffit pas : sans la ligne d'audit ecrite par la voie
+-- tracee dans la meme transaction, l'effacement reste refuse.
+select pg_catalog.set_config('attabl.effacement_registre_stock', 'f9000000-0000-4000-8000-00000000000d', true);
+select throws_ok(
+  $$delete from public.stock_movements where tenant_id = 'f9000000-0000-4000-8000-00000000000d'$$,
+  '42501', null, 'Voie: poser le drapeau a la main, sans trace, ne permet pas d''effacer');
+select pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
+
+select ok(not has_function_privilege('authenticated', 'public.registre_stock_mouvements_immuables()', 'EXECUTE')
+          and not has_function_privilege('service_role', 'public.registre_stock_mouvements_immuables()', 'EXECUTE')
+          and not has_function_privilege('anon', 'public.registre_stock_mouvements_immuables()', 'EXECUTE'),
+  'N2: la fonction de garde n''est executable ni par anon, ni par authenticated, ni par service_role');
+
+-- ===========================================================================
+-- Cout d'achat a 4 decimales (controle PR #618) : 385 F/kg = 0,385 F/g
+-- ===========================================================================
+select col_type_is('public', 'ingredients', 'cost_per_unit', 'numeric(12,4)',
+  'Cout: cost_per_unit garde 4 decimales, comme stock_movements.unit_cost');
+insert into public.ingredients (id, tenant_id, name, unit, current_stock) values
+  ('f9100000-0000-4000-8000-000000000202', 'f9000000-0000-4000-8000-00000000000b', 'Riz sac', 'g', 0),
+  ('f9100000-0000-4000-8000-000000000203', 'f9000000-0000-4000-8000-00000000000b', 'Epice', 'g', 0);
+set local request.jwt.claims = '{"role":"service_role"}';
+select public.adjust_ingredient_stock_tx('f9000000-0000-4000-8000-00000000000b',
+  'f9100000-0000-4000-8000-000000000202', 25000, 'manual_add', null, null, null, 0.385);
+select public.adjust_ingredient_stock_tx('f9000000-0000-4000-8000-00000000000b',
+  'f9100000-0000-4000-8000-000000000203', 1000, 'manual_add', null, null, null, 0.004);
+select is((select cost_per_unit from public.ingredients where id = 'f9100000-0000-4000-8000-000000000202'),
+  0.3850::numeric, 'Cout: un sac de 25 kg a 385 F/kg coute 0,385 F/g (pas 0,39)');
+select is((select current_stock * cost_per_unit from public.ingredients where id = 'f9100000-0000-4000-8000-000000000202'),
+  9625::numeric, 'Cout: la valeur du sac est 9 625 F (pas 9 750)');
+select is((select cost_per_unit from public.ingredients where id = 'f9100000-0000-4000-8000-000000000203'),
+  0.0040::numeric, 'Cout: une epice a 4 F/kg garde son cout (pas 0)');
+select public.adjust_ingredient_stock_tx('f9000000-0000-4000-8000-00000000000b',
+  'f9100000-0000-4000-8000-000000000202', 25000, 'manual_add', null, null, null, 0.4);
+select is((select cost_per_unit from public.ingredients where id = 'f9100000-0000-4000-8000-000000000202'),
+  0.3925::numeric, 'Cout: moyenne ponderee a 4 decimales ((0,385 + 0,4) / 2)');
+reset request.jwt.claims;
+
+-- ===========================================================================
+-- Recettes : un produit utilise dans une recette ne se supprime pas
+-- ===========================================================================
+insert into public.categories (id, tenant_id, name)
+values ('f9600000-0000-4000-8000-000000000001', 'f9000000-0000-4000-8000-00000000000b', 'Plats');
+insert into public.menu_items (id, tenant_id, category_id, name, price)
+values ('f9700000-0000-4000-8000-000000000001', 'f9000000-0000-4000-8000-00000000000b',
+        'f9600000-0000-4000-8000-000000000001', 'Riz sauce', 2000);
+insert into public.ingredients (id, tenant_id, name, unit, current_stock)
+values ('f9100000-0000-4000-8000-000000000204', 'f9000000-0000-4000-8000-00000000000b', 'Sel recette', 'g', 0);
+insert into public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+values ('f9000000-0000-4000-8000-00000000000b', 'f9700000-0000-4000-8000-000000000001',
+        'f9100000-0000-4000-8000-000000000204', 5);
+select throws_ok(
+  $$delete from public.ingredients where id = 'f9100000-0000-4000-8000-000000000204'$$,
+  '23503', null, 'Recettes: supprimer un produit utilise dans une recette est refuse (plus d''effacement silencieux)');
+select is((select count(*)::int from public.recipes where ingredient_id = 'f9100000-0000-4000-8000-000000000204'), 1,
+  'Recettes: la ligne de recette est toujours la');
+
 -- ===========================================================================
 -- Effacement d'un restaurant (scripts/effacer-tenants-test) : tout part avec lui
 -- ===========================================================================
@@ -220,6 +277,27 @@ select lives_ok(
   'Effacement: supprimer un restaurant avec produits et mouvements passe (cascade)');
 select is((select count(*)::int from public.stock_movements where tenant_id = 'f9000000-0000-4000-8000-00000000000c'), 0,
   'Effacement: son registre est parti avec lui');
+select is((select count(*)::int from public.platform_audit_log
+            where action = 'stock_ledger.erased_with_tenant' and target_type = 'tenant'
+              and target_id = 'f9000000-0000-4000-8000-00000000000c'
+              and (metadata->>'mouvements')::int = 1 and metadata->>'slug' = 'lotc-c'
+              and metadata ? 'role'), 1,
+  'Effacement: la suppression du restaurant laisse une trace (qui, quand, combien, quel restaurant)');
+
+-- Restaurant B, avec produits, recette et registre : la voie tracee puis la
+-- suppression. Une seule trace (celle de la voie), pas de doublon.
+select public.autoriser_effacement_registre_stock(array['f9000000-0000-4000-8000-00000000000b']::uuid[], 'test lot C fin');
+select lives_ok(
+  $$delete from public.tenants where id = 'f9000000-0000-4000-8000-00000000000b'$$,
+  'Effacement: un restaurant avec produits, recettes et registre se supprime (cles RESTRICT comprises)');
+select is((select count(*)::int from public.platform_audit_log
+            where target_id = 'f9000000-0000-4000-8000-00000000000b' and action = 'stock_ledger.erased_with_tenant'), 0,
+  'Effacement: deja trace par la voie explicite, pas de seconde ligne');
+select is((select count(*)::int from public.recipes where tenant_id = 'f9000000-0000-4000-8000-00000000000b'), 0,
+  'Effacement: ses recettes sont parties avec lui');
+select is((select count(*)::int from public.platform_audit_log
+            where target_id = 'f9000000-0000-4000-8000-00000000000a' and action = 'stock_ledger.erased_with_tenant'), 0,
+  'Effacement temoin: aucun restaurant vivant n''est trace comme efface');
 
 select * from finish();
 rollback;

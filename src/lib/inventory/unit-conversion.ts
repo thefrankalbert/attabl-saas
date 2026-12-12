@@ -19,14 +19,18 @@ import type { IngredientUnit } from '@/types/inventory.types';
 // quantity q expressed in unit A to unit B (same dimension) is:
 //   q * FACTOR[A] / FACTOR[B]
 // e.g. 500 g -> kg: 500 * 1 / 1000 = 0.5.
+// Keys are lower case: the purchase unit is free text ("Kg", "l").
 const SI_FACTORS: Record<string, { dimension: 'mass' | 'volume'; perBase: number }> = {
   // mass, base = g
   g: { dimension: 'mass', perBase: 1 },
   kg: { dimension: 'mass', perBase: 1000 },
   // volume, base = cl
   cl: { dimension: 'volume', perBase: 1 },
-  L: { dimension: 'volume', perBase: 100 },
+  l: { dimension: 'volume', perBase: 100 },
 };
+
+const unitKey = (u: string) => u.trim().toLowerCase();
+const siFactor = (u: string) => SI_FACTORS[unitKey(u)];
 
 /**
  * True when both labels are SI-known AND share the same physical dimension
@@ -35,9 +39,18 @@ const SI_FACTORS: Record<string, { dimension: 'mass' | 'volume'; perBase: number
  * falls back to the units_per_purchase count path.
  */
 export function isSiConvertible(a: string, b: string): boolean {
-  const fa = SI_FACTORS[a];
-  const fb = SI_FACTORS[b];
+  const fa = siFactor(a);
+  const fb = siFactor(b);
   return fa != null && fb != null && fa.dimension === fb.dimension;
+}
+
+/**
+ * True when the factor does not come from units_per_purchase: the purchase
+ * unit is the base unit itself (factor 1) or an SI pair (1 kg = 1000 g).
+ * The form locks the field and shows this factor, as the engine applies it.
+ */
+export function isFixedPurchaseFactor(purchaseUnit: string, baseUnit: string): boolean {
+  return unitKey(purchaseUnit) === unitKey(baseUnit) || isSiConvertible(purchaseUnit, baseUnit);
 }
 
 function round3(n: number): number {
@@ -91,9 +104,9 @@ export function purchaseFactor({
   purchaseUnit,
   unitsPerPurchase,
 }: Omit<ConvertToBaseUnitInput, 'quantity'>): number {
-  if (purchaseUnit == null || purchaseUnit === baseUnit) return 1;
+  if (purchaseUnit == null || unitKey(purchaseUnit) === unitKey(baseUnit)) return 1;
   if (isSiConvertible(purchaseUnit, baseUnit)) {
-    return SI_FACTORS[purchaseUnit].perBase / SI_FACTORS[baseUnit].perBase;
+    return siFactor(purchaseUnit).perBase / siFactor(baseUnit).perBase;
   }
   return unitsPerPurchase;
 }

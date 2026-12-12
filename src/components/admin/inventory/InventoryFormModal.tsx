@@ -17,7 +17,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import AdminModal from '@/components/admin/AdminModal';
 import { INGREDIENT_UNITS } from '@/types/inventory.types';
-import { isSiConvertible, purchaseFactor } from '@/lib/inventory/unit-conversion';
+import { isFixedPurchaseFactor, purchaseFactor } from '@/lib/inventory/unit-conversion';
 import type { IngredientUnit, INGREDIENT_UNITS as UNITS_TYPE } from '@/types/inventory.types';
 
 export type ModalMode = 'add' | 'edit' | 'adjust' | 'loss' | null;
@@ -86,10 +86,11 @@ export default function InventoryFormModal({
   const tc = useTranslations('common');
   const baseUnitShort = INGREDIENT_UNITS[formUnit]?.labelShort ?? formUnit;
   const hasPurchaseUnit = formPurchaseUnit.trim() !== '';
-  // D5 (lot C stock): kg for a product in g, L for one in cl: the factor is
-  // fixed (1 kg = 1000 g), the "units per purchase" field does not apply.
-  const siPurchase = hasPurchaseUnit && isSiConvertible(formPurchaseUnit.trim(), formUnit);
-  const parsedUpp = siPurchase
+  // D5 (lot C stock): kg for a product in g, L for one in cl, or the base unit
+  // itself: the factor is fixed (1 kg = 1000 g, 1 bouteille = 1), the "units
+  // per purchase" field does not apply.
+  const fixedFactor = hasPurchaseUnit && isFixedPurchaseFactor(formPurchaseUnit, formUnit);
+  const parsedUpp = fixedFactor
     ? purchaseFactor({
         baseUnit: formUnit,
         purchaseUnit: formPurchaseUnit.trim(),
@@ -217,7 +218,7 @@ export default function InventoryFormModal({
             <Input
               id="ingredient-form-cost"
               type="number"
-              step="0.01"
+              step="0.0001"
               value={formCostPerUnit}
               onChange={(e) => setFormCostPerUnit(e.target.value)}
               placeholder="0"
@@ -268,8 +269,8 @@ export default function InventoryFormModal({
               type="number"
               step="0.001"
               min="0"
-              value={siPurchase ? String(parsedUpp) : formUnitsPerPurchase}
-              disabled={siPurchase}
+              value={fixedFactor ? String(parsedUpp) : formUnitsPerPurchase}
+              disabled={fixedFactor}
               onChange={(e) => setFormUnitsPerPurchase(e.target.value)}
               placeholder="1"
             />

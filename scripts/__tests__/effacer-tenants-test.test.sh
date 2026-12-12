@@ -51,7 +51,14 @@ L=11111111-1111-1111-1111-111111111111; M=22222222-2222-2222-2222-222222222222
 A=33333333-3333-3333-3333-333333333333; T=55555555-5555-5555-5555-555555555555
 semer() {
   psql "$U" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$t/seed.err" <<SQL || { echo "effacer-tenants-test: ERROR semences"; grep -v WARNING "$t/seed.err"; exit 1; }
-truncate public.tenants cascade;
+-- Pas de TRUNCATE ... CASCADE : il atteindrait le registre de stock, que le
+-- lot C rend non vidable. On supprime les restaurants (la cascade d'un
+-- restaurant supprime est permise), commandes d'abord (cles RESTRICT vers les
+-- plats), puis le journal de plateforme que la cascade laisse a tenant_id NULL.
+delete from public.order_items;
+delete from public.orders;
+delete from public.tenants;
+delete from public.platform_audit_log;
 delete from auth.users where email like '%@banc.test';
 create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null, created_at timestamptz not null default now());
 truncate storage.objects;
@@ -85,6 +92,15 @@ insert into public.order_items (tenant_id, order_id, order_kitchen_id, menu_item
 insert into public.payments (tenant_id, order_id, amount, method, currency)
  select tenant_id, id, total, 'cash', 'XOF' from public.orders;
 insert into public.platform_audit_log (action, target_type, tenant_id) values ('essai','tenant','$L');
+-- Stock (lot C) : produit, recette et registre chez un restaurant vise et chez le temoin.
+update public.tenants set subscription_plan = 'business', subscription_status = 'active' where id in ('$L','$T');
+insert into public.ingredients (id, tenant_id, name, unit, current_stock) values
+ ('f1111111-0000-0000-0000-000000000001','$L','Riz','kg',3), ('f5555555-0000-0000-0000-000000000001','$T','Riz','kg',2);
+insert into public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed) values
+ ('$L','d1111111-0000-0000-0000-000000000001','f1111111-0000-0000-0000-000000000001',1),
+ ('$T','d5555555-0000-0000-0000-000000000001','f5555555-0000-0000-0000-000000000001',1);
+insert into public.stock_movements (tenant_id, ingredient_id, movement_type, quantity) values
+ ('$L','f1111111-0000-0000-0000-000000000001','opening',3), ('$T','f5555555-0000-0000-0000-000000000001','opening',2);
 -- journal en ajout seul, sans cle vers tenants : sa ligne doit rester (residu annonce)
 insert into public.account_deletion_log (user_id, role, tenant_id, channel) values ('99999999-9999-9999-9999-999999999999','staff','$L','web');
 insert into storage.objects (bucket_id, name) values
@@ -338,6 +354,12 @@ cmp -s "$t/avant.txt" "$t/apres.txt" && [ -s "$t/avant.txt" ]; verdict "autres r
 egal "fichiers vises effaces par l'API, fichiers des autres intacts" "menu-items/$T/riz.jpg,menu-items/lepicurien-bis/x.jpg" \
   "$(compte "select string_agg(bucket_id || '/' || name, ',' order by name) from storage.objects")"
 egal "journal de plateforme conserve (tenant_id a NULL)" 1 "$(compte "select count(*) from public.platform_audit_log where tenant_id is null and action = 'essai'")"
+egal "registre de stock de lepicurien efface" 0 "$(compte "select count(*) from public.stock_movements where tenant_id = '$L'")"
+egal "registre de stock du temoin intact" 1 "$(compte "select count(*) from public.stock_movements where tenant_id = '$T'")"
+egal "recette du temoin intacte" 1 "$(compte "select count(*) from public.recipes where tenant_id = '$T'")"
+egal "effacement du registre trace (lepicurien, 1 mouvement, voie explicite)" 1 \
+  "$(compte "select count(*) from public.platform_audit_log where action = 'stock_ledger.erase_authorized' and target_id = '$L' and tenant_id is null and (metadata->>'mouvements')::int = 1 and reason = 'effacer-tenants-test'")"
+egal "pas de seconde trace par la cascade" 0 "$(compte "select count(*) from public.platform_audit_log where action = 'stock_ledger.erased_with_tenant'")"
 grep -q "DELETE" "$FAUX/curl.log"; verdict "suppression Storage par l'API (DELETE)" $?
 ! grep -q "$EFFACER_BANC_CLE" "$FAUX/curl.log" "$FAUX/sortie"; verdict "cle Storage absente de la ligne de commande et de la sortie" $?
 ls "$t"/home/attabl-backup-*-avant-effacement.dump >/dev/null 2>&1; verdict "sauvegarde conservee dans HOME" $?

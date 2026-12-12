@@ -201,6 +201,33 @@ describe('InventoryService', () => {
       expect(deleteEq).toHaveBeenCalledWith('tenant_id', 't1');
     });
 
+    // Controle PR #618: with the RESTRICT key, a failed undo leaves a product
+    // behind. It must be logged, never swallowed.
+    it('logs the undo failure instead of ignoring it', async () => {
+      const { logger } = await import('@/lib/logger');
+      vi.mocked(logger.error).mockClear();
+      const secondEq = vi.fn().mockResolvedValue({ error: { message: 'boom' }, count: null });
+      const firstEq = vi.fn().mockReturnValue({ eq: secondEq });
+      const singleFn = vi.fn().mockResolvedValue({ data: { id: 'ing-orphan' }, error: null });
+      const selectFn = vi.fn().mockReturnValue({ single: singleFn });
+      const insertFn = vi.fn().mockReturnValue({ select: selectFn });
+      supabase.from = vi.fn().mockReturnValue({
+        insert: insertFn,
+        delete: vi.fn().mockReturnValue({ eq: firstEq }),
+      });
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: { message: 'INGREDIENT_NOT_FOUND' } });
+
+      await expect(
+        service.createIngredient('t1', { name: 'Riz', unit: 'kg', current_stock: 60 }),
+      ).rejects.toThrow(ServiceError);
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('annulation'),
+        expect.objectContaining({ ingredientId: 'ing-orphan', tenantId: 't1' }),
+      );
+    });
+
     it('writes no opening movement when no stock is given', async () => {
       const singleFn = vi.fn().mockResolvedValue({ data: { id: 'ing-zero' }, error: null });
       const selectFn = vi.fn().mockReturnValue({ single: singleFn });

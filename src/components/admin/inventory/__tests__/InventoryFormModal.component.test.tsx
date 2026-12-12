@@ -137,4 +137,23 @@ describe('InventoryFormModal - purchase unit factor', () => {
     expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=24');
     expect(field()).toBeEnabled();
   });
+
+  it('Kg (any case) for a product in g: same SI factor 1000', () => {
+    renderModal({ mode: 'add', formUnit: 'g', purchaseUnit: 'Kg' });
+    expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=1000');
+    expect(field()).toBeDisabled();
+  });
+
+  it('purchase unit = base unit: the hint says 1, as the engine applies', () => {
+    renderModal({
+      mode: 'edit',
+      formUnit: 'bouteille',
+      originalUnit: 'bouteille',
+      purchaseUnit: 'Bouteille',
+      unitsPerPurchase: '6',
+    });
+    expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=1');
+    expect(field()).toBeDisabled();
+    expect(field()).toHaveValue(1);
+  });
 });

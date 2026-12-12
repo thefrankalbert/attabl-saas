@@ -29,6 +29,29 @@
 --   N3  anon avait SELECT sur le registre. La RLS ne laissait rien passer, et
 --       aucun usage public n'existe (verifie : src/ ne lit le registre que par
 --       la RPC get_stock_movements_page, accordee a authenticated). Retire.
+--   D5  Le cout d'achat d'un produit en g ou en cl est un cout au gramme ou au
+--       centilitre : 385 F/kg = 0,385 F/g. ingredients.cost_per_unit,
+--       numeric(10,2), l'arrondissait a 0,39 (+1,3 % sur la valeur du stock,
+--       les marges et les pertes ; 4 F/kg devenait 0). Il passe en
+--       numeric(12,4), comme stock_movements.unit_cost, et
+--       adjust_ingredient_stock_tx arrondit a 4 decimales.
+--   Recettes : recipes.ingredient_id passe aussi en RESTRICT (etude, lot C).
+--       Supprimer un produit utilise dans une recette effacait ses lignes de
+--       recette sans rien dire ; c'est refuse, le produit se desactive.
+--   Trace : chaque effacement du registre laisse une ligne dans
+--       platform_audit_log. Voie explicite : la ligne est ecrite par
+--       autoriser_effacement_registre_stock ET exigee par le declencheur (le
+--       drapeau seul, pose a la main, ne suffit plus). Suppression d'un
+--       restaurant : un declencheur sur tenants ecrit la ligne (qui, quand,
+--       combien de mouvements, quel restaurant) si la voie ne l'a pas deja fait.
+--   Ecart assume avec l'etude : la politique DELETE des produits est GARDEE.
+--       createIngredient en a besoin pour annuler une creation dont le stock
+--       d'ouverture a echoue, et les deux cles RESTRICT font qu'elle ne peut
+--       plus supprimer qu'un produit sans mouvement ni recette : rien a perdre.
+--   Limite connue : le proprietaire de la base (editeur SQL) peut toujours
+--       desactiver un declencheur ou poser session_replication_role. Le
+--       declencheur est une garde contre l'accident et contre l'API (les
+--       droits UPDATE/DELETE sont retires a service_role), pas contre lui.
 --
 -- Motif repris de pgledger (https://github.com/pgr0ss/pgledger, licence MIT) :
 -- un registre en ajout seul dont les corrections passent par de nouvelles
@@ -36,9 +59,15 @@
 -- protege d'ailleurs pas son registre contre UPDATE) ; le declencheur suit
 -- la regle ERPNext / Tryton "un mouvement fait ne se modifie ni ne s'efface".
 --
--- VERROUS. lock_timeout court : si une caisse tient le registre, la migration
--- echoue au lieu de bloquer les ventes. La cle est posee NOT VALID (instantane)
--- puis validee (verrou SHARE UPDATE EXCLUSIVE, les ecritures continuent).
+-- VERROUS. lock_timeout court : si une caisse tient le registre ou les
+-- produits, la migration echoue en 5 s au lieu de bloquer les ventes. La
+-- migration se joue en UNE transaction (--single-transaction) : les ALTER
+-- TABLE prennent un verrou ACCESS EXCLUSIVE sur stock_movements, ingredients
+-- et recipes, garde jusqu'au COMMIT (le decoupage NOT VALID / VALIDATE n'y
+-- change rien dans une seule transaction). Le changement de type de
+-- cost_per_unit reecrit la table ingredients. Tables petites (prod : 14
+-- produits, 21 mouvements) : quelques millisecondes, mais A APPLIQUER HORS
+-- SERVICE, car pendant l'attente du verrou les ventes font la queue.
 -- Retour arriere : supabase/retour-arriere/20261213100000_stock_registre_lot_c.sql.
 
 SET lock_timeout = '5s';
@@ -57,9 +86,77 @@ ALTER TABLE public.stock_movements
   DROP CONSTRAINT stock_movements_ingredient_id_fkey;
 ALTER TABLE public.stock_movements
   ADD CONSTRAINT stock_movements_ingredient_id_fkey
-  FOREIGN KEY (ingredient_id) REFERENCES public.ingredients(id) ON DELETE RESTRICT NOT VALID;
-ALTER TABLE public.stock_movements
-  VALIDATE CONSTRAINT stock_movements_ingredient_id_fkey;
+  FOREIGN KEY (ingredient_id) REFERENCES public.ingredients(id) ON DELETE RESTRICT;
+
+-- Meme regle pour les recettes : plus d'effacement silencieux.
+ALTER TABLE public.recipes
+  DROP CONSTRAINT recipes_ingredient_id_fkey;
+ALTER TABLE public.recipes
+  ADD CONSTRAINT recipes_ingredient_id_fkey
+  FOREIGN KEY (ingredient_id) REFERENCES public.ingredients(id) ON DELETE RESTRICT;
+
+-- ---------------------------------------------------------------------------
+-- D5 : cout d'achat a 4 decimales
+-- ---------------------------------------------------------------------------
+ALTER TABLE public.ingredients
+  ALTER COLUMN cost_per_unit TYPE numeric(12,4);
+
+-- Corps recopie de supabase/schema.sql. Seuls changements : v_cost_before en
+-- NUMERIC(12,4) et l'arrondi du cout moyen a 4 decimales (au lieu de 2).
+CREATE OR REPLACE FUNCTION public.adjust_ingredient_stock_tx(p_tenant_id uuid, p_ingredient_id uuid, p_delta numeric, p_movement_type text, p_notes text DEFAULT NULL::text, p_created_by uuid DEFAULT NULL::uuid, p_supplier_id uuid DEFAULT NULL::uuid, p_unit_cost numeric DEFAULT NULL::numeric) RETURNS numeric
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE v_before NUMERIC(10,3); v_after NUMERIC(10,3);
+  v_cost_before NUMERIC(12,4);
+  v_price NUMERIC(12,4);
+  v_base NUMERIC;
+  v_author uuid := CASE WHEN auth.role() = 'service_role' THEN p_created_by ELSE auth.uid() END;
+BEGIN
+  PERFORM public.assert_inventory_edit(p_tenant_id);
+  IF p_movement_type NOT IN ('manual_add','manual_remove','adjustment','opening') THEN
+    RAISE EXCEPTION 'INVALID_MOVEMENT_TYPE: %', p_movement_type USING ERRCODE = '22023';
+  END IF;
+  IF p_supplier_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.suppliers s WHERE s.id = p_supplier_id AND s.tenant_id = p_tenant_id) THEN
+    RAISE EXCEPTION 'INVALID_SUPPLIER' USING ERRCODE = '22023';
+  END IF;
+  -- CUMP: un prix d'achat n'a de sens que pour une reception, et il doit
+  -- tenir dans la colonne du cout (numeric(12,4)).
+  IF p_unit_cost IS NOT NULL THEN
+    IF p_movement_type <> 'manual_add' OR p_delta IS NULL OR p_delta <= 0 THEN
+      RAISE EXCEPTION 'INVALID_UNIT_COST: prix accepte pour une reception seulement' USING ERRCODE = '22023';
+    END IF;
+    v_price := round(p_unit_cost, 4);
+    IF v_price <= 0 OR v_price > 99999999.99 THEN
+      RAISE EXCEPTION 'INVALID_UNIT_COST: %', p_unit_cost USING ERRCODE = '22023';
+    END IF;
+  END IF;
+  SELECT current_stock, cost_per_unit INTO v_before, v_cost_before
+    FROM public.ingredients WHERE id = p_ingredient_id AND tenant_id = p_tenant_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'INGREDIENT_NOT_FOUND' USING ERRCODE = 'P0002'; END IF;
+  -- B142: une seule regle pour toutes les sorties, celle de la vente et de la
+  -- perte: le stock bouge EXACTEMENT de la quantite (-5 + 3 = -2; 8 - 9 = -1),
+  -- et le mouvement porte la quantite reelle.
+  v_after := v_before + p_delta;
+  -- Cout moyen pondere (seulement avec un prix). Un stock negatif ne fausse
+  -- pas la moyenne: il compte pour 0, et le cout devient le prix recu.
+  v_base := GREATEST(v_before, 0);
+  UPDATE public.ingredients
+    SET current_stock = v_after,
+        cost_per_unit = CASE
+          WHEN v_price IS NULL THEN cost_per_unit
+          WHEN v_base = 0 THEN v_price
+          ELSE round((v_base * v_cost_before + p_delta * v_price) / (v_base + p_delta), 4)
+        END,
+        updated_at = now()
+    WHERE id = p_ingredient_id AND tenant_id = p_tenant_id;
+  INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, notes, created_by, supplier_id, unit_cost)
+  VALUES (p_tenant_id, p_ingredient_id, p_movement_type, v_after - v_before, p_notes, v_author, p_supplier_id, v_price);
+
+  PERFORM public.sync_menu_availability(p_tenant_id, p_ingredient_id, v_before, v_after);
+
+  RETURN v_after;
+END; $$;
 
 -- ---------------------------------------------------------------------------
 -- N2 : voie explicite et tracee pour effacer le registre d'un restaurant
@@ -129,9 +226,16 @@ BEGIN
       USING ERRCODE = '42501', HINT = 'registre_stock_immuable';
   END IF;
 
-  -- DELETE
+  -- DELETE. Voie explicite : le drapeau ET la ligne d'audit que
+  -- autoriser_effacement_registre_stock a ecrite dans cette transaction
+  -- (created_at = now(), l'heure de debut de la transaction). Le drapeau seul,
+  -- pose a la main par set_config, ne suffit pas.
   IF OLD.tenant_id::text = ANY (string_to_array(
-       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ',')) THEN
+       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ','))
+     AND EXISTS (SELECT 1 FROM public.platform_audit_log a
+                  WHERE a.target_type = 'tenant' AND a.target_id = OLD.tenant_id
+                    AND a.action = 'stock_ledger.erase_authorized'
+                    AND a.created_at = now()) THEN
     RETURN OLD;
   END IF;
   -- Cascade de la suppression du restaurant : il n'existe deja plus.
@@ -144,6 +248,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.registre_stock_mouvements_immuables() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.registre_stock_mouvements_immuables() FROM anon, authenticated, service_role;
 
 DROP TRIGGER IF EXISTS trg_registre_stock_immuable ON public.stock_movements;
 CREATE TRIGGER trg_registre_stock_immuable
@@ -154,6 +259,46 @@ DROP TRIGGER IF EXISTS trg_registre_stock_non_vidable ON public.stock_movements;
 CREATE TRIGGER trg_registre_stock_non_vidable
   BEFORE TRUNCATE ON public.stock_movements
   FOR EACH STATEMENT EXECUTE FUNCTION public.registre_stock_mouvements_immuables();
+
+-- Trace de l'effacement par la suppression d'un restaurant (cascade).
+-- SECURITY DEFINER : ecrire au journal ne doit pas dependre des droits de
+-- celui qui supprime (sinon la suppression echouerait). Le "qui" est lu ici :
+-- l'utilisateur du jeton (appel par l'API) et session_user (editeur SQL,
+-- scripts). Le jeton est lu en tolerant un reglage vide (session hors API).
+CREATE OR REPLACE FUNCTION public.tracer_effacement_registre_restaurant()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $$
+DECLARE
+  v_n bigint;
+  v_acteur uuid := nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid;
+BEGIN
+  -- Deja trace par la voie explicite (effacer-tenants-test) : pas de doublon.
+  IF OLD.id::text = ANY (string_to_array(
+       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ',')) THEN
+    RETURN OLD;
+  END IF;
+  SELECT count(*) INTO v_n FROM public.stock_movements sm WHERE sm.tenant_id = OLD.id;
+  IF v_n > 0 THEN
+    INSERT INTO public.platform_audit_log
+      (actor_user_id, action, target_type, target_id, target_label, tenant_id, reason, metadata)
+    VALUES (v_acteur, 'stock_ledger.erased_with_tenant', 'tenant', OLD.id, OLD.name, OLD.id,
+            'suppression du restaurant',
+            jsonb_build_object('mouvements', v_n, 'slug', OLD.slug, 'role', session_user));
+  END IF;
+  RETURN OLD;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.tracer_effacement_registre_restaurant() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.tracer_effacement_registre_restaurant() FROM anon, authenticated, service_role;
+
+DROP TRIGGER IF EXISTS trg_tracer_effacement_registre ON public.tenants;
+CREATE TRIGGER trg_tracer_effacement_registre
+  BEFORE DELETE ON public.tenants
+  FOR EACH ROW EXECUTE FUNCTION public.tracer_effacement_registre_restaurant();
 
 -- N2 / N3 : privileges
 REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.stock_movements FROM service_role;

@@ -1,5 +1,5 @@
 import type { StockStatus } from '@/types/inventory.types';
-import { formatCurrency } from '@/lib/utils/currency';
+import { formatCurrency, formatUnitCost } from '@/lib/utils/currency';
 import { csvCell } from '@/lib/utils/csv';
 import type { CurrencyCode } from '@/types/admin.types';
 
@@ -71,7 +71,7 @@ export function buildStockReport(
         r.unit,
         fmtQty(r.current_stock, locale),
         fmtQty(r.min_stock_alert, locale),
-        money(r.cost_per_unit),
+        formatUnitCost(r.cost_per_unit, currency),
         money(value),
         r.is_low ? labels.low : labels.ok,
       ];

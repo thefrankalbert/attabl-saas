@@ -211,11 +211,20 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
           // ponytail: compensating delete, because it needs no migration. The
           // airtight version is a single RPC that creates the row AND opens its
           // stock in one transaction.
-          await supabase
+          const { error: undoError, count } = await supabase
             .from('ingredients')
-            .delete()
+            .delete({ count: 'exact' })
             .eq('id', created.id)
             .eq('tenant_id', tenantId);
+          if (undoError || count !== 1) {
+            // The empty product stays: logged so it can be found and removed.
+            logger.error('createIngredient: annulation impossible, article vide laisse en base', {
+              ingredientId: created.id,
+              tenantId,
+              error: undoError?.message,
+              count,
+            });
+          }
           throw openingError;
         }
         // current_stock is numeric(10,3) in base: report what the column now
