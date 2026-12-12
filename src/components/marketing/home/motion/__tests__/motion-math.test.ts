@@ -68,6 +68,6 @@ describe('photos de la mosaique', () => {
       (src) => !existsSync(path.join(process.cwd(), 'public', src)),
     );
     expect(manquants).toEqual([]);
-    expect(mosaicSrc('comptoir')).toBe('/marketing/home/mosaique/comptoir-caisse.webp');
+    expect(mosaicSrc('comptoir')).toBe('/marketing/home/mosaique/comptoir-caisse-reel.webp');
   });
 });

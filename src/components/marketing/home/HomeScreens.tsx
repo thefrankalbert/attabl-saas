@@ -3,11 +3,16 @@ import { getTranslations } from 'next-intl/server';
 import { AnimatedWords } from './AnimatedWords';
 
 // Captures reelles de l'application sur un restaurant de demonstration local
-// (docs/captures-experience/). Aucune donnee d'un vrai client.
+// (scripts/captures-accueil.mjs). Aucune donnee d'un vrai client.
+// Deux grandes vignettes en haut (tableau de bord, plan de salle), trois dessous.
+const WIDE = { span: 'lg:col-span-3', sizes: '(min-width: 1024px) 50vw, 100vw' };
+const THIRD = { span: 'lg:col-span-2', sizes: '(min-width: 1024px) 33vw, 100vw' };
 const SHOTS = [
-  { key: 'caisse', src: '/marketing/home/captures/caisse.webp', width: 1600, height: 1000 },
-  { key: 'cuisine', src: '/marketing/home/captures/cuisine.webp', width: 1600, height: 1000 },
-  { key: 'rapport', src: '/marketing/home/captures/rapport.webp', width: 1600, height: 1000 },
+  { key: 'tableau', file: 'tableau-de-bord', ...WIDE },
+  { key: 'salle', file: 'salle', ...WIDE },
+  { key: 'caisse', file: 'caisse-reel', ...THIRD },
+  { key: 'cuisine', file: 'cuisine-reel', ...THIRD },
+  { key: 'rapport', file: 'rapport-reel', ...THIRD },
 ] as const;
 
 export async function HomeScreens() {
@@ -27,15 +32,15 @@ export async function HomeScreens() {
         >
           <AnimatedWords text={t('title')} masked />
         </h2>
-        <div className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
+        <div className="mt-12 grid gap-10 lg:grid-cols-6 lg:gap-8">
           {SHOTS.map((shot) => (
-            <figure key={shot.key} data-monte>
+            <figure key={shot.key} data-monte className={shot.span}>
               <Image
-                src={shot.src}
+                src={`/marketing/home/captures/${shot.file}.webp`}
                 alt={t(`${shot.key}.alt`)}
-                width={shot.width}
-                height={shot.height}
-                sizes="(min-width: 1024px) 33vw, 100vw"
+                width={1600}
+                height={1000}
+                sizes={shot.sizes}
                 className="h-auto w-full rounded-xl border border-encre/10 dark:border-white/15"
               />
               <figcaption className="mt-4 text-[15px] text-encre/70 dark:text-white/70">

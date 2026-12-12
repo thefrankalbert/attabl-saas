@@ -1109,6 +1109,14 @@
         "eyebrow": "The real product",
         "title": "This is what you will hold in your hands.",
         "note": "Screenshots of the app on a demo restaurant.",
+        "tableau": {
+          "alt": "Attabl dashboard: today's revenue, orders, average ticket, occupied tables and sales for the week",
+          "caption": "The dashboard: your day at a glance."
+        },
+        "salle": {
+          "alt": "Attabl floor plan: free and occupied tables, with the server and seating time on each table",
+          "caption": "The floor plan: which tables are free, which are taken, and who is serving them."
+        },
         "caisse": {
           "alt": "ATTABL register screen: the menu on the left, the current order and the Collect payment button on the right",
           "caption": "The register: tap an item, get a ticket, take payment."
