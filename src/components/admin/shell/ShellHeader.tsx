@@ -68,7 +68,7 @@ export function ShellHeader({
       >
         <HugeiconsIcon icon={SidebarLeftIcon} size={16} strokeWidth={1.5} />
       </Button>
-      <Separator orientation="vertical" className="mx-1 h-4 md:hidden" />
+      <Separator orientation="vertical" className="mx-1 h-4 max-[359px]:hidden md:hidden" />
       <div
         className={cn(
           // Mobile: tout l'espace libre (les icones de droite ne rapetissent pas).

@@ -6,7 +6,7 @@ import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useNavLabels } from '@/hooks/useNavLabels';
-import { Home01Icon } from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, Home01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Breadcrumb,
@@ -108,12 +108,23 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
   // Sous lg, seule la page courante tient dans l'en-tete (a 768 px barre
   // laterale depliee, la zone utile fait ~500 px).
   const ancestorOnly = 'hidden lg:inline-flex';
+  // Sans les parents, un seul lien retour (certaines pages n'ont ni menu ni bouton).
+  const parent = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
 
   return (
     <Breadcrumb className="min-w-0 overflow-hidden">
       {/* Gris du theme admin (clair et sombre): text-neutral-500 du composant
           restait a 4.2:1 sur le fond sombre. */}
       <BreadcrumbList className="flex-nowrap overflow-hidden text-xs text-[var(--muted-foreground)] md:text-sm">
+        {parent && (
+          <BreadcrumbItem className="shrink-0 lg:hidden">
+            <BreadcrumbLink asChild className="hover:text-[var(--foreground)]">
+              <Link href={parent.href} aria-label={parent.label}>
+                <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} aria-hidden />
+              </Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+        )}
         {/* Accueil seulement a partir de la profondeur 2: seul, il ne porte aucune navigation. */}
         {segments.length >= 2 && (
           <BreadcrumbItem className={ancestorOnly}>
