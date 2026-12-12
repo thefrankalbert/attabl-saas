@@ -283,6 +283,7 @@ export default function DashboardClient(props: DashboardClientProps) {
       orders={recentOrders}
       totalCount={recentOrdersTotal}
       formatValue={fmtF}
+      restaurantName={props.tenantName}
       locale={locale}
       adminBase={adminBase}
       nowMs={nowMs}

@@ -12,9 +12,9 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@/lib/cache', () => ({ getTenant: vi.fn() }));
-const { exportCsv } = vi.hoisted(() => ({ exportCsv: vi.fn() }));
+const { exportCsv, exportTable } = vi.hoisted(() => ({ exportCsv: vi.fn(), exportTable: vi.fn() }));
 vi.mock('@/services/data-export.service', () => ({
-  createDataExportService: () => ({ exportCsv }),
+  createDataExportService: () => ({ exportCsv, exportTable }),
 }));
 
 import { GET } from '../billing/export/route';
@@ -88,7 +88,10 @@ function activeTenant(over: Record<string, unknown> = {}) {
   } as unknown as Awaited<ReturnType<typeof getTenant>>);
 }
 
-const req = (type: string) => new Request(`http://localhost/api/billing/export?type=${type}`);
+const req = (type: string, format?: string) =>
+  new Request(
+    `http://localhost/api/billing/export?type=${type}${format ? `&format=${format}` : ''}`,
+  );
 
 describe('GET /api/billing/export', () => {
   beforeEach(() => {
@@ -103,6 +106,7 @@ describe('GET /api/billing/export', () => {
       new Headers({ 'x-tenant-slug': 'resto' }) as unknown as Awaited<ReturnType<typeof headers>>,
     );
     exportCsv.mockResolvedValue('csv');
+    exportTable.mockResolvedValue({ header: ['A'], rows: [['1']], truncated: false });
   });
 
   it('proprietaire, essai gele depuis 2 jours: CSV telecharge, pour SON restaurant', async () => {
@@ -220,6 +224,35 @@ describe('GET /api/billing/export', () => {
     const res = await GET(req('orders'));
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'EXPORT_CLOSED' });
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('format=table: les memes lignes en JSON pour le PDF, du restaurant de la session', async () => {
+    as(['owner']);
+    activeTenant({ name: 'Chez Mariam' });
+    const res = await GET(req('orders', 'table'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(await res.json()).toEqual({
+      header: ['A'],
+      rows: [['1']],
+      truncated: false,
+      currency: 'XOF',
+      restaurantName: 'Chez Mariam',
+      basename: 'resto-commandes',
+    });
+    expect(exportTable).toHaveBeenCalledWith('tenant-1', 'orders', 'XOF');
+    expect(exportCsv).not.toHaveBeenCalled();
+  });
+
+  it('format=table sans droits ou format inconnu: 403 / 400, rien lu (temoin negatif)', async () => {
+    as(['cook']);
+    activeTenant();
+    expect((await GET(req('orders', 'table'))).status).toBe(403);
+    as(['owner']);
+    expect((await GET(req('orders', 'xml'))).status).toBe(400);
+    expect(exportTable).not.toHaveBeenCalled();
     expect(exportCsv).not.toHaveBeenCalled();
   });
 });

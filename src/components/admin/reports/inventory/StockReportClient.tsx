@@ -1,11 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Download01Icon, PrinterIcon } from '@hugeicons/core-free-icons';
+import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/use-toast';
+import { logger } from '@/lib/logger';
+import { buildTablePdf, type ExportFormat } from '@/lib/pdf/table-pdf';
+import { ExportFormatButtons } from '@/components/admin/shared/ExportFormatButtons';
 import {
   Select,
   SelectContent,
@@ -39,6 +44,8 @@ export function StockReportClient({
   generatedAt,
 }: StockReportClientProps) {
   const t = useTranslations('reports');
+  const { toast } = useToast();
+  const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [model, setModel] = useState<StockReportModel>('detailed');
   const [orientation, setOrientation] = useState<Orientation>('portrait');
 
@@ -79,6 +86,30 @@ export function StockReportClient({
     URL.revokeObjectURL(url);
   }
 
+  async function downloadPdf() {
+    setBusy('pdf');
+    try {
+      const doc = await buildTablePdf({
+        title: t('stockReportTitle'),
+        restaurantName: tenant.name,
+        meta: [subtitle],
+        columns: table.columns,
+        rows: table.rows,
+        totals: table.totals,
+        orientation,
+      });
+      doc.save(`stock-${model}-${format(new Date(), 'yyyyMMdd')}.pdf`);
+      toast({ title: t('pdfDownloaded') });
+    } catch (err: unknown) {
+      logger.error('Failed to export stock PDF', err);
+      toast({ title: t('exportPdfError'), variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const exportAs = (f: ExportFormat) => (f === 'pdf' ? void downloadPdf() : downloadCsv());
+
   return (
     <div className="flex flex-col gap-6 py-6">
       {/* Controls */}
@@ -117,14 +148,16 @@ export function StockReportClient({
         </div>
 
         <div className="flex gap-2">
-          <Button onClick={() => window.print()} className="gap-2">
+          <Button variant="outline" onClick={() => window.print()} className="gap-2">
             <HugeiconsIcon icon={PrinterIcon} size={16} strokeWidth={1.5} />
             {t('print')}
           </Button>
-          <Button variant="outline" onClick={downloadCsv} className="gap-2">
-            <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
-            {t('exportCsv')}
-          </Button>
+          <ExportFormatButtons
+            onExport={exportAs}
+            busy={busy}
+            label={t('stockReportTitle')}
+            size="default"
+          />
         </div>
       </div>
 

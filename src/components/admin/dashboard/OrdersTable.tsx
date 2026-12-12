@@ -6,6 +6,10 @@ import { ArrowDown01Icon, ArrowUp01Icon, ReceiptTextIcon } from '@hugeicons/core
 import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { csvCell } from '@/lib/utils/csv';
+import { format } from 'date-fns';
+import { toast } from 'sonner';
+import { logger } from '@/lib/logger';
+import { buildTablePdf } from '@/lib/pdf/table-pdf';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -35,6 +39,8 @@ interface OrdersTableProps {
   /** Commandes de la periode en base (la liste peut en montrer moins). */
   totalCount?: number;
   formatValue: (n: number) => string;
+  /** Nom du restaurant, en-tete du PDF. */
+  restaurantName: string;
   locale: string;
   adminBase: string;
   /**
@@ -51,6 +57,7 @@ export function OrdersTable({
   orders,
   totalCount,
   formatValue,
+  restaurantName,
   locale,
   adminBase,
   nowMs,
@@ -64,6 +71,7 @@ export function OrdersTable({
   const [tab, setTab] = useState<TabKey>('all');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sortKey, setSortKey] = useState<'id' | 'time' | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -157,8 +165,8 @@ export function OrdersTable({
     setPage(0);
   };
 
-  // Export the current view (selected rows, else the active tab) as CSV.
-  const exportCsv = () => {
+  // Export the current view (selected rows, else the active tab) as PDF or CSV.
+  const exportTable = () => {
     const source = selected.size > 0 ? filtered.filter((o) => selected.has(o.id)) : filtered;
     const header = [
       t('colOrder'),
@@ -174,10 +182,15 @@ export function OrdersTable({
       to((STATUS_META[o.status] ?? STATUS_META.pending).labelKey),
       o.payment_status ? t(PAYMENT_META[o.payment_status].labelKey) : '-',
       // total_price is integer minor units - format via formatValue (minor-aware)
-      // so the CSV matches the on-screen amount column.
+      // so the export matches the on-screen amount column.
       formatValue(o.total_price),
       String((o.items ?? []).reduce((s, it) => s + (it.quantity || 0), 0)),
     ]);
+    return { header, lines };
+  };
+
+  const exportCsv = () => {
+    const { header, lines } = exportTable();
     const csv = [header, ...lines]
       .map((r) => r.map((c) => csvCell(String(c))).join(','))
       .join('\n');
@@ -188,6 +201,31 @@ export function OrdersTable({
     a.download = 'commandes.csv';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const exportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      const { header, lines } = exportTable();
+      const doc = await buildTablePdf({
+        title: t('ordersPdfTitle'),
+        restaurantName,
+        meta: [
+          t('ordersPdfMeta', {
+            count: lines.length,
+            date: format(new Date(), 'dd/MM/yyyy HH:mm'),
+          }),
+        ],
+        columns: header.map((label, i) => ({ label, align: i >= 4 ? 'right' : 'left' })),
+        rows: lines,
+      });
+      doc.save(`commandes-${format(new Date(), 'yyyyMMdd')}.pdf`);
+    } catch (err: unknown) {
+      logger.error('Failed to export orders PDF', err);
+      toast.error(t('ordersPdfError'));
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const selectedOrders = () => filtered.filter((o) => selected.has(o.id));
@@ -244,7 +282,9 @@ export function OrdersTable({
             canAdvance={selectedOrders().some((o) => nextAllowed(o) !== undefined)}
             onBulkAdvance={bulkAdvance}
             onBulkCancel={bulkCancel}
-            onExport={exportCsv}
+            exportingPdf={exportingPdf}
+            onExportPdf={() => void exportPdf()}
+            onExportCsv={exportCsv}
           />
         )}
 

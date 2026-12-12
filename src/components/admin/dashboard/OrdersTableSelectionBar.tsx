@@ -1,14 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  CancelCircleIcon,
-  Download01Icon,
-  PrinterIcon,
-  RefreshIcon,
-} from '@hugeicons/core-free-icons';
+import { CancelCircleIcon, PrinterIcon, RefreshIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
+import { ExportFormatButtons } from '@/components/admin/shared/ExportFormatButtons';
 import { usePermissions } from '@/hooks/usePermissions';
 
 interface OrdersTableSelectionBarProps {
@@ -18,7 +14,9 @@ interface OrdersTableSelectionBarProps {
   canAdvance: boolean;
   onBulkAdvance: () => void;
   onBulkCancel: () => void;
-  onExport: () => void;
+  exportingPdf: boolean;
+  onExportPdf: () => void;
+  onExportCsv: () => void;
 }
 
 export function OrdersTableSelectionBar({
@@ -27,7 +25,9 @@ export function OrdersTableSelectionBar({
   canAdvance,
   onBulkAdvance,
   onBulkCancel,
-  onExport,
+  exportingPdf,
+  onExportPdf,
+  onExportCsv,
 }: OrdersTableSelectionBarProps) {
   const t = useTranslations('admin');
   // Lot 3 : l'annulation groupee reste au droit "Annuler" EN ENTIER. Le niveau
@@ -86,20 +86,13 @@ export function OrdersTableSelectionBar({
             )}
           </>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onExport}
-          className="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal"
-        >
-          <HugeiconsIcon
-            icon={Download01Icon}
-            size={14}
-            strokeWidth={1.5}
-            className="text-[var(--muted-foreground)]"
-          />
-          {t('bulkExport')}
-        </Button>
+        <ExportFormatButtons
+          onExport={(f) => (f === 'pdf' ? onExportPdf() : onExportCsv())}
+          busy={exportingPdf ? 'pdf' : null}
+          label={t('bulkExport')}
+          buttonClassName="h-[30px] gap-1.5 px-2.5 text-[13px] font-normal"
+          className="gap-1.5"
+        />
       </div>
     </div>
   );
