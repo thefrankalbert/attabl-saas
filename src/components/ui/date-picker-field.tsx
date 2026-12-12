@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { format, parse, isValid } from 'date-fns';
 import { fr, enUS, type DayPickerLocale } from 'react-day-picker/locale';
 import { CalendarIcon } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -23,12 +23,13 @@ const localeMap: Record<string, DayPickerLocale> = { fr, en: enUS };
 export function DatePickerField({
   value,
   onChange,
-  placeholder = 'Pick a date',
+  placeholder,
   className,
   id,
 }: DatePickerFieldProps) {
   const [open, setOpen] = useState(false);
   const locale = useLocale();
+  const t = useTranslations('common');
   const dateFnsLocale = localeMap[locale] || localeMap[locale.split('-')[0]] || enUS;
 
   const selected = value ? parse(value, 'yyyy-MM-dd', new Date()) : undefined;
@@ -47,7 +48,9 @@ export function DatePickerField({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {isSelectedValid ? format(selected, 'PPP', { locale: dateFnsLocale }) : placeholder}
+          {isSelectedValid
+            ? format(selected, 'PPP', { locale: dateFnsLocale })
+            : (placeholder ?? t('pickDate'))}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

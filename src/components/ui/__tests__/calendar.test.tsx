@@ -2,7 +2,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
-vi.mock('next-intl', () => ({ useLocale: () => 'fr-FR' }));
+vi.mock('next-intl', () => ({
+  useLocale: () => 'fr-FR',
+  useTranslations: () => (k: string) => (k === 'pickDate' ? 'Choisir une date' : k),
+}));
 
 import { DatePickerField } from '@/components/ui/date-picker-field';
 
