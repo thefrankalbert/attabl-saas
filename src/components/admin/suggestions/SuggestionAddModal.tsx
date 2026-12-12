@@ -55,7 +55,7 @@ export default function SuggestionAddModal({
 
   return (
     <AdminModal isOpen={isOpen} onClose={onClose} title={t('newSuggestion')} size="lg">
-      <div className="space-y-4 pt-4">
+      <div className="space-y-4">
         <div>
           <Label
             htmlFor="suggestion-source-dish"

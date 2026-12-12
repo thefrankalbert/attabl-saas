@@ -53,7 +53,9 @@ export default function AdminModal({
             {description ?? title}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        {/* La marge haute vit ICI, pas dans les enfants: sans elle l'anneau de focus
+            du premier champ ou onglet est rogne par le bord du corps defilant. */}
+        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-4 sm:px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {children}
         </div>
       </DialogContent>

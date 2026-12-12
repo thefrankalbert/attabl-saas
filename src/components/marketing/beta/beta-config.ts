@@ -1,17 +1,18 @@
 import {
   AlertCircleIcon,
-  AndroidIcon,
-  AppleIcon,
   Cancel01Icon,
   Cash01Icon,
   ChartLineData01Icon,
   CheckmarkCircle02Icon,
   ChefHatIcon,
   Happy01Icon,
+  HelpCircleIcon,
   InformationCircleIcon,
-  LaptopIcon,
+  Money01Icon,
   NeutralIcon,
   Package01Icon,
+  PrinterIcon,
+  PuzzleIcon,
   QrCode01Icon,
   Rocket01Icon,
   Sad01Icon,
@@ -20,15 +21,18 @@ import {
   ShoppingCart01Icon,
   SmileIcon,
   SparklesIcon,
-  Tablet01Icon,
+  ThumbsDownIcon,
   ThumbsUpIcon,
   UserGroupIcon,
+  WifiDisconnected01Icon,
 } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react';
 import type {
-  Appareil,
+  AvisPrix,
+  Continuer,
   ExperienceFormValues,
   Fonction,
+  Frein,
   Gravite,
   Importance,
 } from '@/lib/validations/beta-feedback.schema';
@@ -39,7 +43,7 @@ import type {
  * epouse son contenu, les cartes cachees reservent la hauteur dessous.
  */
 export const BETA_CARD =
-  'rounded-xl border border-trait bg-white p-5 shadow-[0_30px_60px_-40px_rgba(9,9,11,0.18)] sm:p-8 dark:bg-zinc-950';
+  'rounded-xl border border-trait bg-white p-4 shadow-[0_30px_60px_-40px_rgba(9,9,11,0.18)] sm:p-6 dark:bg-zinc-950';
 
 /** Une icone par niveau de note, du plus decu au plus enthousiaste (index = note - 1). */
 export const NOTE_ICONS: IconSvgElement[] = [
@@ -61,17 +65,30 @@ export const FONCTION_ICONS: Record<Fonction, IconSvgElement> = {
   reglages: Settings02Icon,
 };
 
-export const APPAREIL_ICONS: Record<Appareil, IconSvgElement> = {
-  iphone: AppleIcon,
-  android: AndroidIcon,
-  ordinateur: LaptopIcon,
-  tablette: Tablet01Icon,
-};
-
 export const IMPORTANCE_ICONS: Record<Importance, IconSvgElement> = {
   indispensable: Rocket01Icon,
   utile: ThumbsUpIcon,
   bonus: SparklesIcon,
+};
+
+export const CONTINUER_ICONS: Record<Continuer, IconSvgElement> = {
+  oui: ThumbsUpIcon,
+  peut_etre: HelpCircleIcon,
+  non: ThumbsDownIcon,
+};
+
+export const FREIN_ICONS: Record<Frein, IconSvgElement> = {
+  prix: Money01Icon,
+  complique: PuzzleIcon,
+  manque: SparklesIcon,
+  internet: WifiDisconnected01Icon,
+  materiel: PrinterIcon,
+};
+
+export const AVIS_PRIX_ICONS: Record<AvisPrix, IconSvgElement> = {
+  correct: CheckmarkCircle02Icon,
+  un_peu_cher: AlertCircleIcon,
+  trop_cher: Cancel01Icon,
 };
 
 /** "Avez-vous ete bloque ?" : `non` correspond a une gravite absente. */
@@ -93,13 +110,14 @@ export function graviteFromBlocage(blocage: Blocage): Gravite | undefined {
   return blocage === 'non' ? undefined : blocage;
 }
 
-/** Les six ecrans du parcours "Mon experience", dans l'ordre. */
+/** Les sept ecrans du parcours "Mon experience", dans l'ordre. */
 export const EXPERIENCE_STEPS = [
   'note',
   'fonctions',
   'plait',
   'coince',
-  'appareil',
+  'avenir',
+  'prix',
   'vous',
 ] as const;
 export type ExperienceStep = (typeof EXPERIENCE_STEPS)[number];
@@ -110,8 +128,9 @@ const STEP_FIELDS: Record<ExperienceStep, readonly string[]> = {
   fonctions: ['fonctionsTestees'],
   plait: ['ceQuiPlait'],
   coince: ['ceQuiCoince', 'gravite', 'ecran'],
-  appareil: ['appareil'],
-  vous: ['prenom', 'typeCommerce', 'recontact', 'whatsapp'],
+  avenir: ['continuer', 'frein'],
+  prix: ['avisPrix'],
+  vous: ['prenom', 'appareil', 'typeCommerce', 'recontact', 'whatsapp'],
 };
 
 /** Index du premier ecran dont un champ est en erreur, -1 si aucun. */
@@ -119,15 +138,21 @@ export function firstStepWithError(errors: object): number {
   return EXPERIENCE_STEPS.findIndex((s) => STEP_FIELDS[s].some((f) => f in errors));
 }
 
-/** Les questions facultatives laissent passer ; note, appareil et identite sont obligatoires. */
+/** Les questions facultatives laissent passer ; note, avenir, prix et identite sont obligatoires. */
 export function canContinue(step: ExperienceStep, v: Partial<ExperienceFormValues>): boolean {
   switch (step) {
     case 'note':
       return typeof v.noteGlobale === 'number';
-    case 'appareil':
-      return v.appareil !== undefined;
+    case 'avenir':
+      return v.continuer !== undefined;
+    case 'prix':
+      return v.avisPrix !== undefined;
     case 'vous':
-      return (v.prenom ?? '').trim().length > 0 && v.typeCommerce !== undefined;
+      return (
+        (v.prenom ?? '').trim().length > 0 &&
+        v.appareil !== undefined &&
+        v.typeCommerce !== undefined
+      );
     default:
       return true;
   }

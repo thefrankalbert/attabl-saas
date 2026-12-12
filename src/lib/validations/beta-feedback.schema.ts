@@ -26,6 +26,13 @@ export const FONCTIONS = [
 export const GRAVITES = ['bloquant', 'genant', 'mineur'] as const;
 export const IMPORTANCES = ['indispensable', 'utile', 'bonus'] as const;
 export const STATUTS_RETOUR = ['nouveau', 'en_cours', 'traite', 'ecarte'] as const;
+/** "Allez-vous continuer a l'utiliser ?" */
+export const CONTINUERS = ['oui', 'peut_etre', 'non'] as const;
+/** "Qu'est-ce qui vous en empecherait ?" (seulement si la reponse n'est pas "oui"). */
+// "manque" en dernier : son libelle, le plus long, prend toute la ligne du formulaire.
+export const FREINS = ['prix', 'complique', 'internet', 'materiel', 'manque'] as const;
+/** "A <prix Starter> par mois, c'est pour vous..." */
+export const AVIS_PRIX = ['correct', 'un_peu_cher', 'trop_cher'] as const;
 
 export type TypeRetour = 'experience' | 'fonctionnalite';
 export type TypeCommerce = (typeof TYPES_COMMERCE)[number];
@@ -34,6 +41,9 @@ export type Fonction = (typeof FONCTIONS)[number];
 export type Gravite = (typeof GRAVITES)[number];
 export type Importance = (typeof IMPORTANCES)[number];
 export type StatutRetour = (typeof STATUTS_RETOUR)[number];
+export type Continuer = (typeof CONTINUERS)[number];
+export type Frein = (typeof FREINS)[number];
+export type AvisPrix = (typeof AVIS_PRIX)[number];
 
 // U+0080-U+009F aussi : la base refuse [[:cntrl:]], qui les couvre en UTF-8.
 /** Champs courts : aucun caractere de controle, retour a la ligne compris. */
@@ -99,6 +109,10 @@ const experienceSchema = z.object({
   // Absente = aucun blocage rencontre.
   gravite: z.enum(GRAVITES).optional(),
   ecran: courtFacultatif(120, 'Restez court (120 caracteres maximum).'),
+  continuer: z.enum(CONTINUERS, { message: 'Dites-nous si vous allez continuer.' }),
+  // Facultatif, et ignore quand la reponse est "oui" (voir la transformation finale).
+  frein: z.enum(FREINS).optional(),
+  avisPrix: z.enum(AVIS_PRIX, { message: 'Dites-nous ce que vous pensez du prix.' }),
   ...contact,
 });
 
@@ -140,8 +154,13 @@ function controleWhatsapp(
 export const betaFeedbackSchema = z
   .discriminatedUnion('typeRetour', [experienceSchema, fonctionnaliteSchema])
   .superRefine(controleWhatsapp)
-  // Un numero sans accord de recontact n'est pas garde (la base le refuse aussi).
-  .transform((d) => ({ ...d, whatsapp: d.recontact ? d.whatsapp : undefined }));
+  // Un numero sans accord de recontact n'est pas garde (la base le refuse aussi),
+  // ni un frein quand la personne dit qu'elle continue (la base le refuse aussi).
+  .transform((d) => {
+    const whatsapp = d.recontact ? d.whatsapp : undefined;
+    if (d.typeRetour !== 'experience') return { ...d, whatsapp };
+    return { ...d, whatsapp, frein: d.continuer === 'oui' ? undefined : d.frein };
+  });
 
 /** Ce que le formulaire saisit (avant transformation). */
 export type BetaFeedbackFormValues = z.input<typeof betaFeedbackSchema>;

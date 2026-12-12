@@ -1,5 +1,6 @@
 {
   "common": {
+    "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
     "collapse": "Replier",
@@ -2325,6 +2326,10 @@
         "colBlocage": "Blocage",
         "colScreen": "Écran",
         "colDevice": "Appareil",
+        "colContinue": "Va continuer",
+        "colBrake": "Ce qui l'en empêcherait",
+        "colPrice": "Avis sur le prix",
+        "notAsked": "Pas demandé",
         "colStatus": "Statut",
         "colTitle": "Idée",
         "colImportance": "Importance",
@@ -2361,6 +2366,23 @@
           "android": "Android",
           "ordinateur": "Ordinateur",
           "tablette": "Tablette"
+        },
+        "continuers": {
+          "oui": "Oui",
+          "peut_etre": "Peut-être",
+          "non": "Non"
+        },
+        "freins": {
+          "prix": "Le prix",
+          "complique": "Trop compliqué",
+          "manque": "Il manque quelque chose",
+          "internet": "Internet",
+          "materiel": "Le matériel"
+        },
+        "avisPrix": {
+          "correct": "Correct",
+          "un_peu_cher": "Un peu cher",
+          "trop_cher": "Trop cher"
         },
         "businessTypes": {
           "restaurant": "Restaurant",
@@ -5862,6 +5884,7 @@
     "saveError": "Erreur lors de l'enregistrement",
     "completeError": "Erreur lors du lancement",
     "nameTaken": "Ce nom est déjà utilisé par un autre compte. Choisissez un autre nom.",
+    "welcomeGreeting": "Bienvenue sur ATTABL",
     "welcomeTitle": "On lance {name}.",
     "welcomeSubtitle": "On prépare votre restaurant en quelques minutes",
     "welcomeCTA": "C'est parti",
@@ -5903,7 +5926,7 @@
     "phaseLaunchDesc": "Votre QR code prêt à imprimer",
     "continueButton": "Continuer",
     "optional": "facultatif",
-    "studioSubtitle": "3 étapes. 5 minutes. Votre restaurant en ligne aujourd'hui.",
+    "studioSubtitle": "3 étapes. 5 minutes. Votre établissement en ligne aujourd'hui.",
     "cropTitle": "Recadrer le logo",
     "cropZoom": "Zoom",
     "cropApply": "Appliquer",
@@ -6836,23 +6859,20 @@
       "plait": {
         "title": "Qu'est-ce qui vous a plu ?",
         "hint": "Facultatif. Dites-nous ce qui vous a fait gagner du temps ou ce que vous avez aimé.",
-        "placeholder": "Ce que vous avez aimé, avec vos mots.",
-        "suggestionsLabel": "Pour démarrer, touchez une phrase :",
-        "suggestions": {
-          "simple": "C'est simple à prendre en main.",
-          "qr": "Le menu QR est beau et clair.",
-          "caisse": "La caisse est rapide.",
-          "rapports": "Les rapports sont faciles à lire."
-        }
+        "placeholder": "Ce que vous avez aimé, avec vos mots."
       },
       "coince": {
         "title": "Qu'est-ce qui a coincé ?",
         "hint": "Facultatif. Un bouton introuvable, un message confus, un truc qui ne marche pas.",
         "placeholder": "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé."
       },
-      "appareil": {
-        "title": "Sur quel appareil avez-vous testé ?",
-        "hint": "Celui que vous avez le plus utilisé."
+      "avenir": {
+        "title": "Allez-vous continuer à l'utiliser ?",
+        "hint": "Après l'essai, pour de vrai."
+      },
+      "prix": {
+        "title": "À {prix} FCFA par mois, c'est pour vous...",
+        "hint": "Le prix de l'offre Starter. Répondez franchement."
       },
       "vous": {
         "title": "Et vous, c'est qui ?",
@@ -6876,16 +6896,40 @@
       "screen": "Sur quel écran ?",
       "screenPlaceholder": "Ex. Caisse, Menu client"
     },
+    "avenir": {
+      "options": {
+        "oui": "Oui",
+        "peut_etre": "Peut-être",
+        "non": "Non"
+      },
+      "frein": "Qu'est-ce qui vous en empêcherait ?",
+      "freins": {
+        "prix": "Le prix",
+        "complique": "Trop compliqué",
+        "manque": "Il manque quelque chose",
+        "internet": "Internet",
+        "materiel": "Le matériel"
+      }
+    },
+    "prix": {
+      "options": {
+        "correct": "Correct",
+        "un_peu_cher": "Un peu cher",
+        "trop_cher": "Trop cher"
+      }
+    },
     "devices": {
       "iphone": "iPhone",
       "android": "Android",
       "ordinateur": "Ordinateur",
       "tablette": "Tablette"
     },
+    "device": "Votre appareil",
+    "devicePlaceholder": "Choisir",
     "firstName": "Comment vous appelez-vous ?",
     "firstNamePlaceholder": "Votre prénom",
     "business": "Vous tenez quoi ?",
-    "businessPlaceholder": "Choisir mon activité",
+    "businessPlaceholder": "Choisir",
     "businessTypes": {
       "restaurant": "Restaurant",
       "hotel": "Hôtel",
@@ -6893,7 +6937,7 @@
       "boulangerie": "Boulangerie",
       "autre": "Autre"
     },
-    "recontact": "On peut vous recontacter sur WhatsApp",
+    "recontact": "Me recontacter sur WhatsApp",
     "whatsapp": "Votre numéro WhatsApp (facultatif)",
     "whatsappPlaceholder": "+226 70 00 00 00",
     "whatsappInfo": "On utilise ce numéro pour vous écrire au sujet de votre retour et de la bêta. <privacy>Confidentialité</privacy>",

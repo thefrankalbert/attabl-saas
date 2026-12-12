@@ -142,11 +142,20 @@ function contenu(r) {
   }
   const fonctions = (r.fonctions_testees ?? []).map((f) => FONCTION[f] ?? f).join(', ');
   const blocage = r.gravite ? `Blocage ${r.gravite}.` : 'Aucun blocage.';
+  // Listes fermees (CHECK en base) : sures hors de la citation. Absentes des retours anciens.
+  const avenir = [
+    r.continuer && `Va continuer : ${r.continuer}.`,
+    r.frein && `Frein : ${r.frein}.`,
+    r.avis_prix && `Avis sur le prix : ${r.avis_prix}.`,
+  ]
+    .filter(Boolean)
+    .map((s) => ` ${s}`)
+    .join('');
   return {
     type: 'rapport',
     gravite: r.gravite ?? 'mineur',
     motCle: r.gravite && r.ecran ? 'blocage' : 'experience',
-    vecu: `Un testeur (${r.type_commerce}, sur ${APPAREIL[r.appareil] ?? r.appareil}) donne ${r.note_globale} sur 5.${fonctions ? ` A teste : ${fonctions}.` : ''} ${blocage}`,
+    vecu: `Un testeur (${r.type_commerce}, sur ${APPAREIL[r.appareil] ?? r.appareil}) donne ${r.note_globale} sur 5.${fonctions ? ` A teste : ${fonctions}.` : ''} ${blocage}${avenir}`,
     textes: [
       r.gravite && r.ecran && `Ecran : ${r.ecran}`,
       r.ce_qui_coince && `Ce qui coince : ${r.ce_qui_coince}`,

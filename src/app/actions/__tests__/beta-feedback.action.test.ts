@@ -54,6 +54,8 @@ const valeurs = {
   ceQuiPlait: 'Le menu client est clair.',
   gravite: 'mineur',
   ecran: 'Menu client',
+  continuer: 'oui',
+  avisPrix: 'trop_cher',
   prenom: 'Awa',
   typeCommerce: 'restaurant',
   recontact: true,
@@ -184,6 +186,9 @@ describe('actionSubmitBetaFeedback', () => {
       ce_qui_coince: null,
       gravite: 'mineur',
       ecran: 'Menu client',
+      continuer: 'oui',
+      frein: null,
+      avis_prix: 'trop_cher',
       recontact: true,
       whatsapp: '+226 70 00 00 00',
     });
