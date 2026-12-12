@@ -631,6 +631,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       p_require_pending: false,
       p_tip_ajout: 0,
       p_reference: null,
+      p_cash_tendered: null,
     });
     // Lectures seulement: aucun insert ni update applicatif.
     for (const result of mock.from.mock.results) {

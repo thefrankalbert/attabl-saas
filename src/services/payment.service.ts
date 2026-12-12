@@ -55,7 +55,7 @@ export function createPaymentService(supabase: SupabaseClient) {
     async recordTender(
       orderId: string,
       tenantId: string,
-      { amount, method, reference, createdBy, clientRequestId }: TenderInput,
+      { amount, method, reference, cashTendered, createdBy, clientRequestId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
         throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
@@ -66,6 +66,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         amount,
         method,
         reference: reference ?? null,
+        cashTendered: cashTendered ?? null,
         createdBy: createdBy ?? null,
         clientRequestId: clientRequestId ?? null,
       });

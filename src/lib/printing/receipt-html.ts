@@ -1,5 +1,6 @@
 import type { Order, Tenant } from '@/types/admin.types';
 import type { PaymentSummary } from '@/services/payment.types';
+import { remainingDue } from '@/services/payment.calc';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
 import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
@@ -160,11 +161,11 @@ export function generateReceiptHTML(
     .filter((x) => x.status === 'refunded')
     .reduce((n, x) => n + x.amount, 0);
   const net = paid - refundedTotal;
-  // Un remboursement ne cree jamais de reste a payer: le reste est ce qui n'a
-  // pas ete encaisse (hors remboursements), et seulement si la note n'etait pas
-  // soldee. Le du vient du registre (pourboire compris), pas de la commande.
+  // Meme regle que la caisse et la base (remainingDue) : une note soldee ne
+  // doit plus rien, meme remboursee en partie (constat M5) ; une note payee en
+  // partie doit du - net. Le du vient du registre (pourboire compris).
   const remaining =
-    summary && summary.paymentStatus === 'partial' ? Math.max(0, summary.due - paid) : 0;
+    summary && summary.paymentStatus === 'partial' ? remainingDue({ ...summary, net }) : 0;
   const tenderRow = (label: string, value: string, cls = '') =>
     `<div class="r-tender${cls}"><div class="r-tender__row"><span>${escapeHtml(label)}</span><span>${value}</span></div></div>`;
   const tendersHTML = sorted
@@ -174,7 +175,13 @@ export function generateReceiptHTML(
       const ref = tender.reference
         ? `<div class="r-tender__ref">Réf. ${escapeHtml(tender.reference)}</div>`
         : '';
-      return `<div class="r-tender${refunded ? ' r-tender--refunded' : ''}"><div class="r-tender__row"><span>${escapeHtml(refunded ? `Remboursement (${label})` : label)}</span><span>${refunded ? '-' : ''}${formatAmountMinor(tender.amount, currency)}</span></div>${ref}</div>`;
+      // Especes : somme remise et monnaie rendue (calculee, "Rendu 0" a
+      // l'appoint). Jamais sur un remboursement.
+      const cash =
+        !refunded && tender.cashTendered != null
+          ? `<div class="r-tender__ref r-tender__row"><span>Remis</span><span>${formatAmountMinor(tender.cashTendered, currency)}</span></div><div class="r-tender__ref r-tender__row"><span>Rendu</span><span>${formatAmountMinor(tender.cashTendered - tender.amount, currency)}</span></div>`
+          : '';
+      return `<div class="r-tender${refunded ? ' r-tender--refunded' : ''}"><div class="r-tender__row"><span>${escapeHtml(refunded ? `Remboursement (${label})` : label)}</span><span>${refunded ? '-' : ''}${formatAmountMinor(tender.amount, currency)}</span></div>${ref}${cash}</div>`;
     })
     .concat(
       sorted.length > 0 && refundedTotal > 0

@@ -49,8 +49,16 @@ export function summarize(order: PaymentOrderRow, tenders: PaymentTender[]): Pay
   // authoritative and must NOT be re-derived from the (empty) ledger. Without
   // this short-circuit deriveStatus would relabel it 'pending' and silently
   // revert the comp. Comp is columns-only on orders - never a payments row.
+  // A refund never reopens a settled order (constat M5, migration
+  // 20261213090000, same rule as recalculer_reglement): a 'paid' order refunded
+  // in part stays 'paid', with nothing left to collect.
+  const settledThenRefunded = order.payment_status === 'paid' && refunded > 0 && net > 0;
   const paymentStatus: PaymentStatus =
-    order.payment_status === 'comp' ? 'comp' : deriveStatus(net, refunded, due);
+    order.payment_status === 'comp'
+      ? 'comp'
+      : settledThenRefunded
+        ? 'paid'
+        : deriveStatus(net, refunded, due);
 
   return {
     orderId: order.id,
@@ -61,4 +69,16 @@ export function summarize(order: PaymentOrderRow, tenders: PaymentTender[]): Pay
     paymentStatus,
     tenders,
   };
+}
+
+/**
+ * What is still to collect on an order. A settled ('paid') or comped order owes
+ * nothing, even after a partial refund (constat M5): the money given back is
+ * never asked for again. Integer minor units.
+ */
+export function remainingDue(
+  summary: Pick<PaymentSummary, 'due' | 'net' | 'paymentStatus'>,
+): number {
+  if (summary.paymentStatus === 'paid' || summary.paymentStatus === 'comp') return 0;
+  return Math.max(0, summary.due - summary.net);
 }

@@ -197,9 +197,9 @@ select is(
 reset role;
 
 -- Droits de la fonction.
-select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text,bigint)', 'EXECUTE'),
   'anon ne peut pas appeler record_tender');
-select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text,bigint)', 'EXECUTE'),
   'temoin: authenticated peut appeler record_tender');
 
 -- ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ select lives_ok(
   'le proprietaire rembourse 1000');
 reset role;
 select is((select payment_status from public.orders where id = 'c4000000-0000-4000-8000-000000000001'),
-  'partial', 'remboursement: statut recalcule sans appel applicatif (paid -> partial)');
+  'paid', 'remboursement: statut recalcule sans appel applicatif (note soldee, remboursement partiel: reste paid, migration 20261213090000)');
 
 -- ---------------------------------------------------------------------------
 -- D7 : devise

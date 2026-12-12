@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+/**
+ * Somme remise par le client pour un versement en especes, en unites MINEURES
+ * (migration 20261213090000). Information de recu : la monnaie rendue se
+ * calcule (remis - montant), elle n'est jamais stockee.
+ *
+ * Une valeur invalide (non entiere, nulle, negative, au-dessus du plafond) est
+ * ABANDONNEE, jamais un refus : un 400 bloquerait l'encaissement entier avant
+ * la base, et l'outbox hors ligne ne le rejouerait pas. La base refait le
+ * controle sur le montant reellement encaisse et ignore ce qui ne colle pas.
+ * ponytail: plafond grossier (1 milliard d'unites mineures), il ne sert qu'a
+ * borner ce qui voyage ; la base n'impose que remis >= montant.
+ */
+export const CASH_TENDERED_MAX_MINOR = 1_000_000_000;
+
+export const cashTenderedField = z
+  .number()
+  .int()
+  .positive()
+  .max(CASH_TENDERED_MAX_MINOR)
+  .optional()
+  .catch(undefined);
+
+/** La somme remise ne voyage que pour les especes. */
+export function cashTenderedFor(
+  method: string | null | undefined,
+  cashTendered: number | null | undefined,
+): number | null {
+  return method === 'cash' && cashTendered != null ? cashTendered : null;
+}

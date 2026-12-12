@@ -163,7 +163,7 @@ describe('Page Commandes: la fenetre de detail suit l etat reel', () => {
     const modal = await screen.findByTestId('modal');
     // Avant: le bouton d'annulation et le champ de montant sont la.
     const cancel = await within(modal).findByRole('button', { name: 'Annuler la commande' });
-    expect(await within(modal).findByRole('spinbutton')).toBeInTheDocument();
+    expect(await within(modal).findByRole('spinbutton', { name: 'Montant' })).toBeInTheDocument();
     // Temoin: tant que la commande est due, "Reste a payer" est affiche.
     expect(await within(modal).findByText(/Reste à payer/)).toBeInTheDocument();
 
@@ -185,7 +185,7 @@ describe('Page Commandes: la fenetre de detail suit l etat reel', () => {
     await waitFor(() =>
       expect(within(modal).queryByRole('button', { name: 'Annuler la commande' })).toBeNull(),
     );
-    expect(within(modal).queryByRole('spinbutton')).toBeNull();
+    expect(within(modal).queryByRole('spinbutton', { name: 'Montant' })).toBeNull();
     // Une commande annulee ne doit plus rien: la ligne "Reste a payer" disparait.
     expect(within(modal).queryByText(/Reste à payer/)).toBeNull();
   });

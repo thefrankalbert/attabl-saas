@@ -39,6 +39,7 @@ import CancelCompDialog from '@/components/admin/orders/CancelCompDialog';
 import OrderNotesSection from '@/components/admin/orders/OrderNotesSection';
 import AttachToHouseAccount from '@/components/admin/orders/AttachToHouseAccount';
 import type { PaymentSummary } from '@/services/payment.service';
+import { remainingDue } from '@/services/payment.calc';
 import type { CurrencyCode } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MONEY_PERMISSIONS, PAY_REQ, REFUND_REQ, actMode } from '@/lib/admin-roles';
@@ -107,6 +108,8 @@ export default function OrderPaymentPanel({
   const tenderMethod = effectivePaymentMethod(tenderMethodChoice, methodChoices);
   // Ordre 2026-12-05 : reference de la transaction, obligatoire hors especes.
   const [tenderReference, setTenderReference] = useState('');
+  // Somme remise par le client (especes, facultative) : recu "Remis / Rendu".
+  const [cashGiven, setCashGiven] = useState('');
   const tenderNeedsReference = tenderMethod !== null && requiresPaymentReference(tenderMethod);
   const tenderReady =
     tenderMethod !== null && (!tenderNeedsReference || isValidPaymentReference(tenderReference));
@@ -151,7 +154,8 @@ export default function OrderPaymentPanel({
     (ALL_PAYMENT_METHOD_IDS as readonly string[]).includes(method)
       ? tMethod(`${method}.label`)
       : method;
-  const remaining = Math.max(0, summary.due - summary.net);
+  // Settled ('paid') or comped: nothing left, even after a partial refund (M5).
+  const remaining = remainingDue(summary);
   // Rembourser par defaut avec le moyen du dernier encaissement abouti.
   const lastTenderMethod = summary.tenders.findLast(
     (tender) => tender.status === 'completed',
@@ -186,6 +190,12 @@ export default function OrderPaymentPanel({
     // cle, et l'index unique en base refuse le second mouvement de caisse. Sans
     // elle, la commande passait 'paid' avec le double encaisse.
     tenderKeyRef.current ??= crypto.randomUUID();
+    // Facultative ; la base l'ignore si elle ne couvre pas le versement.
+    const given = parseFloat(cashGiven);
+    const cashTenderedMinor =
+      tenderMethod === 'cash' && Number.isFinite(given) && given > 0
+        ? toMinorUnits(given, currency)
+        : undefined;
     setLoading(true);
     const res = await actionRecordTender(
       tenantId,
@@ -194,6 +204,7 @@ export default function OrderPaymentPanel({
       tenderMethod,
       tenderKeyRef.current,
       tenderNeedsReference ? normalizePaymentReference(tenderReference) : undefined,
+      cashTenderedMinor,
     );
     setLoading(false);
     if (res.error) {
@@ -205,6 +216,7 @@ export default function OrderPaymentPanel({
     toast({ title: t('tenderRecorded') });
     setTenderAmount('');
     setTenderReference('');
+    setCashGiven('');
     await load();
     onUpdate();
   };
@@ -296,6 +308,14 @@ export default function OrderPaymentPanel({
                         {t('tenderReference', { reference: tender.reference })}
                       </span>
                     )}
+                    {tender.status === 'completed' && tender.cashTendered != null && (
+                      <span className="ml-1.5 font-mono text-[10px] text-app-text-secondary">
+                        {t('tenderCashGiven', {
+                          given: fmt(tender.cashTendered),
+                          change: fmt(tender.cashTendered - tender.amount),
+                        })}
+                      </span>
+                    )}
                   </span>
                   <span
                     className={
@@ -322,6 +342,7 @@ export default function OrderPaymentPanel({
                 // A Wave reference must never leave with another wallet: retype it.
                 setTenderMethodChoice(m);
                 setTenderReference('');
+                setCashGiven('');
               }}
               choices={methodChoices}
               disabled={loading}
@@ -348,6 +369,18 @@ export default function OrderPaymentPanel({
               aria-label={t('amount')}
               className="h-9 min-w-0 flex-1 basis-24 text-base md:text-sm"
             />
+            {tenderMethod === 'cash' && (
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                placeholder={t('cashTenderedShort')}
+                value={cashGiven}
+                onChange={(e) => setCashGiven(e.target.value)}
+                aria-label={t('cashTendered')}
+                className="h-9 min-w-0 flex-1 basis-24 text-base md:text-sm"
+              />
+            )}
             <Button
               size="sm"
               onClick={handleRecord}

@@ -192,6 +192,7 @@ describe('order.service Wave 26 additions', () => {
       p_client_request_id: null,
       p_created_by: null,
       p_reference: null,
+      p_cash_tendered: null,
     });
   });
 

@@ -21,6 +21,7 @@ const tender = (over: Partial<PaymentTender>): PaymentTender => ({
   method: 'cash',
   status: 'completed',
   reference: null,
+  cashTendered: null,
   createdBy: null,
   createdAt: '2026-12-12T10:00:00Z',
   ...over,
@@ -54,8 +55,9 @@ describe('generateReceiptHTML: versements du registre', () => {
       createdAt: '2026-12-12T10:04:00Z',
     }),
   ];
-  // Un remboursement repasse la note en "partial" dans la base.
-  const html = generateReceiptHTML(order, tenant, summary(tenders, 8500, 'partial'));
+  // Note soldee puis remboursee en partie : elle reste "paid" (constat M5,
+  // migration 20261213090000).
+  const html = generateReceiptHTML(order, tenant, summary(tenders, 8500, 'paid'));
   const t = texte(html);
 
   it('liste chaque moyen, dans l ordre, avec ses montants', () => {
@@ -102,6 +104,29 @@ describe('generateReceiptHTML: versements du registre', () => {
     expect(r).toMatch(/Reste à payer 5 500/);
     expect(r).not.toContain('Net payé');
   });
+  it('note payee en partie puis remboursee: reste = du - net (comme la base)', () => {
+    const r = texte(
+      generateReceiptHTML(
+        order,
+        tenant,
+        summary(
+          [
+            tender({ id: 'a', amount: 5500, createdAt: '2026-12-12T10:01:00Z' }),
+            tender({
+              id: 'b',
+              amount: 1000,
+              status: 'refunded',
+              createdAt: '2026-12-12T10:02:00Z',
+            }),
+          ],
+          8500,
+          'partial',
+        ),
+      ),
+    );
+    expect(r).toMatch(/Net payé 4 500/);
+    expect(r).toMatch(/Reste à payer 4 000/);
+  });
   it('sans registre, garde le badge du dernier moyen', () => {
     expect(generateReceiptHTML(order, tenant)).toContain('r-pay__badge');
   });
@@ -134,5 +159,42 @@ describe('generateReceiptHTML: pourboire (commande 8 000 + 500)', () => {
       ),
     );
     expect(r).toMatch(/Total 8 000/);
+  });
+});
+
+describe('generateReceiptHTML: somme remise et monnaie rendue (especes)', () => {
+  const recu = (tenders: PaymentTender[], status: PaymentStatus = 'paid') =>
+    texte(generateReceiptHTML(order, tenant, summary(tenders, 8500, status)));
+
+  it('especes 8 500, remis 10 000: Remis 10 000, Rendu 1 500', () => {
+    const r = recu([tender({ amount: 8500, cashTendered: 10000 })]);
+    expect(r).toMatch(/Espèces 8 500 Remis 10 000 Rendu 1 500/);
+  });
+  it('appoint exact: Rendu 0 affiche', () => {
+    const r = recu([tender({ amount: 8500, cashTendered: 8500 })]);
+    expect(r).toMatch(/Remis 8 500 Rendu 0/);
+  });
+  it('temoin negatif: especes sans somme saisie, carte, remboursement: rien', () => {
+    const r = recu([
+      tender({ id: 'a', amount: 5000, createdAt: '2026-12-12T10:01:00Z' }),
+      tender({ id: 'b', method: 'card', amount: 3500, createdAt: '2026-12-12T10:02:00Z' }),
+      tender({
+        id: 'c',
+        amount: 1000,
+        status: 'refunded',
+        cashTendered: 5000,
+        createdAt: '2026-12-12T10:03:00Z',
+      }),
+    ]);
+    expect(r).not.toContain('Remis');
+    expect(r).not.toContain('Rendu');
+  });
+  it('plusieurs parts: chaque ligne especes garde sa somme remise', () => {
+    const r = recu([
+      tender({ id: 'a', amount: 3000, cashTendered: 5000, createdAt: '2026-12-12T10:01:00Z' }),
+      tender({ id: 'b', amount: 5500, cashTendered: 6000, createdAt: '2026-12-12T10:02:00Z' }),
+    ]);
+    expect(r).toMatch(/Espèces 3 000 Remis 5 000 Rendu 2 000/);
+    expect(r).toMatch(/Espèces 5 500 Remis 6 000 Rendu 500/);
   });
 });

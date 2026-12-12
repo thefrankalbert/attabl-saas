@@ -424,9 +424,39 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_require_pending: true,
       p_tip_ajout: 0,
       p_reference: null,
+      p_cash_tendered: null,
     });
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),
+    );
+  });
+
+  it('vente especes: la somme remise part a record_tender ; en carte, jamais', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'cash',
+        cash_tendered_minor: 1000000,
+      }),
+    );
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'cash', p_cash_tendered: 1000000 }),
+    );
+    mockRpc.mockClear();
+    await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'card',
+        cash_tendered_minor: 1000000,
+      }),
+    );
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'card', p_cash_tendered: null }),
     );
   });
 
