@@ -24,6 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { LocaleToggle } from './LocaleToggle';
 import { useInApp } from '@/lib/in-app';
+import { HIT_AREA_ICON } from '@/lib/ui/hit-area';
 
 const NAV_LINK =
   'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[15px] lg:max-xl:px-2 font-normal text-encre transition-colors hover:bg-gris dark:text-white';
@@ -345,7 +346,10 @@ export default function Header() {
                 variant="ghost"
                 size="icon"
                 aria-label={t('openMenu')}
-                className="size-10 rounded-full border border-trait bg-transparent text-encre hover:bg-gris lg:hidden dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]"
+                className={cn(
+                  HIT_AREA_ICON,
+                  'size-10 rounded-full border border-trait bg-transparent text-encre hover:bg-gris lg:hidden dark:text-white dark:hover:bg-gris [&_svg]:size-[18px]',
+                )}
               >
                 <HugeiconsIcon
                   icon={Menu01Icon}

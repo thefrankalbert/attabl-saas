@@ -13,6 +13,11 @@ describe('normalizeHeader', () => {
     expect(normalizeHeader('Nom du Plat')).toBe('nomduplat');
     expect(normalizeHeader('UNITÉ')).toBe('unite');
   });
+
+  it("ignore l'apostrophe droite et l'apostrophe typographique", () => {
+    expect(normalizeHeader("Nom de l'article")).toBe('nomdelarticle');
+    expect(normalizeHeader('Nom de l\u2019article')).toBe('nomdelarticle');
+  });
 });
 
 describe('mapHeaders', () => {

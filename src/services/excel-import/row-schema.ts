@@ -13,12 +13,12 @@ export const excelRowSchema = z.object({
     .nullable()
     .optional(),
   name: z
-    .string({ error: 'Nom du plat obligatoire' })
-    .min(1, 'Nom du plat obligatoire')
-    .max(200, 'Nom du plat trop long (200 caracteres maximum)'),
+    .string({ error: "Nom de l'article obligatoire" })
+    .min(1, "Nom de l'article obligatoire")
+    .max(200, "Nom de l'article trop long (200 caracteres maximum)"),
   nameEn: z
     .string()
-    .max(200, 'Nom du plat EN trop long (200 caracteres maximum)')
+    .max(200, "Nom de l'article EN trop long (200 caracteres maximum)")
     .nullable()
     .optional(),
   description: z

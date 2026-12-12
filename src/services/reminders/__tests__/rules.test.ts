@@ -310,7 +310,7 @@ describe('messages', () => {
       low: [],
       hiddenDishes: ['Poulet braise'],
     });
-    expect(m.body).toBe('Épuisé(s) : Poulet. Plat(s) retiré(s) de la carte : Poulet braise.');
+    expect(m.body).toBe('Épuisé(s) : Poulet. Article(s) retiré(s) de la carte : Poulet braise.');
   });
 
   it('bilan: les chiffres et le nombre de commandes qui les fondent', () => {

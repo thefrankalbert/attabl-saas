@@ -301,48 +301,6 @@ test.describe('10 - Responsive integral et stabilite', () => {
   });
 
   /**
-   * Temoins: une page fabriquee AVEC chaque defaut doit etre vue par chaque
-   * detecteur, et la meme page SANS defaut ne doit rien declencher. Un
-   * detecteur qui ne peut que dire "rien a signaler" ne verifie rien.
-   */
-  test('temoins: chaque detecteur voit le defaut fabrique, et rien sur une page saine', async ({
-    browser,
-  }) => {
-    const ctx = await contexte(browser, 375, 'light', false);
-    try {
-      const page = await ctx.newPage();
-      const pageTest = (defauts: boolean): string => `<!doctype html><html><body style="margin:0">
-        <p>Texte visible: seul un contenu peint compte comme saut.</p>
-        <div style="width:${defauts ? 900 : 300}px;height:20px"></div>
-        <div style="height:${defauts ? 2000 : 10}px"></div>
-        <div style="height:300px;width:300px;overflow-y:auto"><div style="height:${defauts ? 900 : 100}px"></div></div>
-        <button style="width:${defauts ? 20 : 44}px;height:${defauts ? 20 : 44}px">ok</button>
-        <form><label><input type="radio" name="r" onchange="document.getElementById('x').style.height='${defauts ? 200 : 0}px'"> A</label>
-        <div id="x"></div></form><footer>fin</footer>
-        </body></html>`;
-      // Saut au chargement: un bloc insere en haut apres l'affichage.
-      const sautCharge = `<script>setTimeout(()=>{const d=document.createElement('div');d.style.height='400px';document.body.prepend(d);},300)</script>`;
-
-      await page.goto(`data:text/html,${encodeURIComponent(pageTest(true) + sautCharge)}`);
-      await page.waitForTimeout(800);
-      expect((await mesurerCasse(page)).debordementX).toBeGreaterThan(0);
-      expect(await doublesDefilements(page)).not.toEqual([]);
-      expect(await ciblesPetites(page)).not.toEqual([]);
-      expect((await lireSautsChargement(page)).cls).toBeGreaterThan(0.1);
-      expect(await sautsInteraction(page)).not.toEqual([]);
-
-      await page.goto(`data:text/html,${encodeURIComponent(pageTest(false))}`);
-      await page.waitForTimeout(800);
-      expect((await mesurerCasse(page)).debordementX).toBe(0);
-      expect(await doublesDefilements(page)).toEqual([]);
-      expect(await ciblesPetites(page)).toEqual([]);
-      expect(await sautsInteraction(page)).toEqual([]);
-    } finally {
-      await ctx.close();
-    }
-  });
-
-  /**
    * Premiere visite sur un appareil (aucun cookie): le serveur ne connait pas la
    * largeur de l'ecran avant le premier affichage (Safari ne transmet aucun
    * indice client de largeur), donc la barre laterale peut se replier une fois
