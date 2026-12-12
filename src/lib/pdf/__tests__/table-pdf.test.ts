@@ -74,4 +74,11 @@ describe('buildTablePdf', () => {
     expect(pdfText('中')).toBe('?');
     expect(pdfText('12,50 €')).toBe('12,50 €');
   });
+
+  it('nom de restaurant tres long: passe a la ligne, ne deborde pas de la marge droite', async () => {
+    const long = 'Restaurant gastronomique '.repeat(8).trim();
+    const doc = await buildTablePdf({ ...base, restaurantName: long });
+    const lines = (doc.output().match(/Restaurant gastronomique/g) ?? []).length;
+    expect(lines).toBeGreaterThan(1);
+  });
 });

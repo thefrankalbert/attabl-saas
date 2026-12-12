@@ -15,6 +15,7 @@ import { useBillingExport } from '@/hooks/useBillingExport';
  */
 export function ExportDataSettings() {
   const t = useTranslations('admin.settings');
+  const tBilling = useTranslations('billingExport');
   const { can } = usePermissions();
   const { pending, run } = useBillingExport();
 
@@ -35,7 +36,13 @@ export function ExportDataSettings() {
                 onExport={async (format) => {
                   const outcome = await run(kind, format);
                   if (outcome !== 'ok') {
-                    toast.error(t(outcome === 'forbidden' ? 'exportForbidden' : 'exportError'));
+                    toast.error(
+                      outcome === 'forbidden'
+                        ? t('exportForbidden')
+                        : outcome === 'too_large'
+                          ? tBilling('pdfTooLarge')
+                          : t('exportError'),
+                    );
                   }
                 }}
               />

@@ -213,7 +213,7 @@ export function OrdersTable({
         meta: [
           t('ordersPdfMeta', {
             count: lines.length,
-            date: format(new Date(), 'dd/MM/yyyy HH:mm'),
+            date: new Date().toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
           }),
         ],
         columns: header.map((label, i) => ({ label, align: i >= 4 ? 'right' : 'left' })),

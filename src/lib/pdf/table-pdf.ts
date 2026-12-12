@@ -29,11 +29,17 @@ export interface TablePdfInput {
   orientation?: 'portrait' | 'landscape';
 }
 
-const INK: [number, number, number] = [24, 24, 27];
-const MUTED: [number, number, number] = [113, 113, 122];
-const FAINT: [number, number, number] = [161, 161, 170];
-const LINE: [number, number, number] = [228, 228, 231];
-const M = 16;
+/** Palette et marge des documents PDF: une seule source (Rapports compris). */
+export const PDF_INK: [number, number, number] = [24, 24, 27];
+export const PDF_MUTED: [number, number, number] = [113, 113, 122];
+export const PDF_FAINT: [number, number, number] = [161, 161, 170];
+export const PDF_LINE: [number, number, number] = [228, 228, 231];
+export const PDF_MARGIN = 16;
+const INK = PDF_INK;
+const MUTED = PDF_MUTED;
+const FAINT = PDF_FAINT;
+const LINE = PDF_LINE;
+const M = PDF_MARGIN;
 const MAX_PORTRAIT_COLUMNS = 6;
 
 /**
@@ -50,6 +56,23 @@ export function pdfText(text: string): string {
     .replace(/[^\u0000-\u00ff\u0152\u0153\u20ac]/g, '?');
 }
 
+/**
+ * Pied de page de chaque page: "Powered by ATTABL" et "p/N". A appeler APRES
+ * les tableaux (le nombre de pages n'est connu qu'alors).
+ */
+export function drawPdfFooter(doc: JsPDF, right: number): void {
+  const pageCount = doc.getNumberOfPages();
+  const pageH = doc.internal.pageSize.getHeight();
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(...PDF_FAINT);
+  for (let p = 1; p <= pageCount; p++) {
+    doc.setPage(p);
+    doc.text('Powered by ATTABL', PDF_MARGIN, pageH - 8);
+    doc.text(`${p}/${pageCount}`, right, pageH - 8, { align: 'right' });
+  }
+}
+
 // autoTable n'applique pas l'alignement d'une colonne a son en-tete ni a son pied.
 const cell = (content: string, halign: 'left' | 'right' = 'left') => ({
   content,
@@ -64,25 +87,33 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
     input.orientation ?? (columns.length > MAX_PORTRAIT_COLUMNS ? 'landscape' : 'portrait');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation });
   const pageW = doc.internal.pageSize.getWidth();
-  const pageH = doc.internal.pageSize.getHeight();
   const right = pageW - M;
 
   // --- En-tete ---
   let y = 22;
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...INK);
+  const wrap = (text: string) => doc.splitTextToSize(pdfText(text), right - M) as string[];
   doc.setFontSize(20);
-  doc.text(pdfText(input.title), M, y);
-  y += 7;
+  for (const part of wrap(input.title)) {
+    doc.text(part, M, y);
+    y += 8;
+  }
+  y -= 1;
   doc.setFontSize(11);
-  doc.text(pdfText(input.restaurantName), M, y);
-  y += 5.5;
+  for (const part of wrap(input.restaurantName)) {
+    doc.text(part, M, y);
+    y += 5;
+  }
+  y += 0.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(...MUTED);
   for (const line of input.meta ?? []) {
-    doc.text(pdfText(line), M, y);
-    y += 5;
+    for (const part of wrap(line)) {
+      doc.text(part, M, y);
+      y += 5;
+    }
   }
   y += 1;
   doc.setDrawColor(...LINE);
@@ -139,15 +170,6 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
     columnStyles,
   });
 
-  // --- Pied de page sur chaque page (le nombre de pages n'est connu qu'ici) ---
-  const pageCount = doc.getNumberOfPages();
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...FAINT);
-  for (let p = 1; p <= pageCount; p++) {
-    doc.setPage(p);
-    doc.text('Powered by ATTABL', M, pageH - 8);
-    doc.text(`${p}/${pageCount}`, right, pageH - 8, { align: 'right' });
-  }
+  drawPdfFooter(doc, right);
   return doc;
 }

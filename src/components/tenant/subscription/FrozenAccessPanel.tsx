@@ -21,6 +21,7 @@ interface FrozenAccessPanelProps {
  */
 export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanelProps) {
   const t = useTranslations('admin');
+  const tBilling = useTranslations('billingExport');
   const locale = useLocale();
   const { toast } = useToast();
   const { pending, run } = useBillingExport();
@@ -53,8 +54,15 @@ export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanel
                       busy={pending?.kind === kind ? pending.format : null}
                       disabled={pending !== null}
                       onExport={async (format) => {
-                        if ((await run(kind, format)) !== 'ok') {
-                          toast({ title: t('subscription.exportFailed'), variant: 'destructive' });
+                        const outcome = await run(kind, format);
+                        if (outcome !== 'ok') {
+                          toast({
+                            title:
+                              outcome === 'too_large'
+                                ? tBilling('pdfTooLarge')
+                                : t('subscription.exportFailed'),
+                            variant: 'destructive',
+                          });
                         }
                       }}
                     />

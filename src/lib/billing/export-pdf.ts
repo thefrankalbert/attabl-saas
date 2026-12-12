@@ -12,6 +12,13 @@ export interface BillingTableResponse {
   basename: string;
 }
 
+/**
+ * Au-dela, le PDF (mis en page dans le navigateur, d'un bloc) figerait l'onglet
+ * d'un telephone d'entree de gamme: mesure, 20 000 lignes = 910 pages et 41 Mo.
+ * Le CSV, lui, porte tout l'historique.
+ */
+export const BILLING_PDF_MAX_ROWS = 2000;
+
 export type BillingExportKind = 'orders' | 'menu';
 
 export interface BillingPdfLabels {
@@ -20,7 +27,9 @@ export interface BillingPdfLabels {
   generatedOn: string;
   /** "{count} lignes", deja rempli. */
   count: string;
+  /** Mention de troncature propre au contenu (commandes ou carte). */
   truncated: string;
+  method: (value: string) => string;
   yes: string;
   no: string;
   columns: Record<string, string>;
@@ -71,7 +80,7 @@ export async function buildBillingPdf(
             new Date(r[1]).toLocaleString(locale),
             labels.status(r[2]),
             r[3] ? labels.payment(r[3]) : '-',
-            r[4] || '-',
+            r[4] ? labels.method(r[4]) : '-',
             money(r[5]),
             money(r[6]),
             money(r[7]),

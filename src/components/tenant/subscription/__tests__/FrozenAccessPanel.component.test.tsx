@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@/messages/fr-FR.json';
 
@@ -12,7 +12,7 @@ const { toast, buildBillingPdf, save } = vi.hoisted(() => ({
   save: vi.fn(),
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-vi.mock('@/lib/billing/export-pdf', () => ({ buildBillingPdf }));
+vi.mock('@/lib/billing/export-pdf', () => ({ buildBillingPdf, BILLING_PDF_MAX_ROWS: 2000 }));
 
 import { FrozenAccessPanel } from '../FrozenAccessPanel';
 
@@ -90,5 +90,34 @@ describe('FrozenAccessPanel - export', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
     expect(buildBillingPdf).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('PDF au-dela de 2 000 lignes: message vers le CSV, rien de construit (temoin: 2 000 passe)', async () => {
+    const rows = (n: number) => Array.from({ length: n }, () => ['x']);
+    buildBillingPdf.mockResolvedValue({ doc: { save }, filename: 'a.pdf' });
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ rows: rows(2001) }), { status: 200 })),
+    );
+    fireEvent.click(setup('PDF'));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: expect.stringContaining('CSV') }),
+      ),
+    );
+    expect(buildBillingPdf).not.toHaveBeenCalled();
+    cleanup();
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ rows: rows(2000) }), { status: 200 })),
+    );
+    fireEvent.click(setup('PDF'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
   });
 });

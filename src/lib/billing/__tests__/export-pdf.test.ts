@@ -25,6 +25,7 @@ const labels: BillingPdfLabels = {
   },
   status: (v) => (v === 'delivered' ? 'Livré' : v),
   payment: (v) => (v === 'paid' ? 'Payé' : v),
+  method: (v) => (v === 'cash' ? 'Espèces' : v),
 };
 
 const response = (rows: string[][], truncated = false): BillingTableResponse => ({
@@ -54,6 +55,7 @@ describe('buildBillingPdf', () => {
       'CMD-1',
       'CMD-2',
       'Pay',
+      'Esp',
       '5 500 FCFA',
       '1 250 FCFA',
       'Powered by ATTABL',

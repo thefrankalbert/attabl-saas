@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { useLocale, useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { PAYMENT_META, STATUS_META } from '@/components/admin/dashboard/orders-table.constants';
 import {
+  BILLING_PDF_MAX_ROWS,
   buildBillingPdf,
   type BillingExportKind,
   type BillingTableResponse,
@@ -13,8 +13,11 @@ import {
 import type { ExportFormat } from '@/lib/pdf/table-pdf';
 import type { OrderStatus, PaymentStatus } from '@/types/admin.types';
 
-/** `forbidden`: droits insuffisants (403 de la route); `error`: tout le reste. */
-export type BillingExportOutcome = 'ok' | 'forbidden' | 'error';
+/**
+ * `forbidden`: droits insuffisants (403 de la route); `too_large`: trop de lignes
+ * pour un PDF (le CSV les porte toutes); `error`: tout le reste.
+ */
+export type BillingExportOutcome = 'ok' | 'forbidden' | 'too_large' | 'error';
 
 /**
  * Telechargement des exports de GET /api/billing/export, en PDF (les lignes
@@ -26,6 +29,7 @@ export function useBillingExport() {
   const t = useTranslations('billingExport');
   const tOrders = useTranslations('orders');
   const tAdmin = useTranslations('admin');
+  const tSettings = useTranslations('admin.settings');
   const locale = useLocale();
   const [pending, setPending] = useState<{ kind: BillingExportKind; format: ExportFormat } | null>(
     null,
@@ -64,14 +68,19 @@ export function useBillingExport() {
       const res = await fetch(`/api/billing/export?type=${kind}&format=table`);
       if (!res.ok) return await fail(res);
       const data = (await res.json()) as BillingTableResponse;
+      if (data.rows.length > BILLING_PDF_MAX_ROWS) return 'too_large';
       const { doc, filename } = await buildBillingPdf(
         kind,
         data,
         {
           title: t(kind === 'orders' ? 'ordersTitle' : 'menuTitle'),
-          generatedOn: t('generatedOn', { date: format(new Date(), 'dd/MM/yyyy HH:mm') }),
+          generatedOn: t('generatedOn', {
+            date: new Date().toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+          }),
           count: t('count', { count: data.rows.length }),
-          truncated: t('truncated'),
+          truncated: t(kind === 'orders' ? 'truncatedOrders' : 'truncatedMenu'),
+          method: (v) =>
+            tSettings.has(`paymentMethod.${v}.label`) ? tSettings(`paymentMethod.${v}.label`) : v,
           yes: t('yes'),
           no: t('no'),
           columns: Object.fromEntries(
