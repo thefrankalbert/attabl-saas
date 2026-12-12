@@ -62,7 +62,7 @@ export function buildWelcomeEmail(data: WelcomeEmailData): EmailContent {
 const FIRST_STEPS: { title: string; body: string }[] = [
   {
     title: 'Créez votre carte',
-    body: 'Ajoutez vos plats, vos prix et vos photos. Vos clients la verront sur leur téléphone.',
+    body: 'Ajoutez vos articles, vos prix et vos photos. Vos clients la verront sur leur téléphone.',
   },
   {
     title: 'Imprimez vos QR codes',
@@ -318,7 +318,7 @@ export function buildFirstOrderTriggerEmail(data: MarketingEmailData): EmailCont
           <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre menu digital fonctionne. Voici 3 fonctionnalites Pro qui changeront votre quotidien :</p>
           <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>1. Ecran cuisine (KDS)</strong> - Les commandes arrivent directement a la cuisine. Fini les tickets papier.</p>
           <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingredients se destockent automatiquement apres chaque commande.</p>
-          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancees</strong> - Voyez quels plats se vendent, a quelle heure, pour combien.</p>
+          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancees</strong> - Voyez quels articles se vendent, a quelle heure, pour combien.</p>
           ${cta(data.dashboardUrl, 'Voir mon tableau de bord')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
   );

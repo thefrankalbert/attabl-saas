@@ -57,8 +57,8 @@ describe('modeles Excel: telecharger puis recharger', () => {
     expect(sheet[3]).toEqual([
       'Catégorie',
       'Catégorie EN',
-      'Nom du plat',
-      'Nom du plat EN',
+      "Nom de l'article",
+      "Nom de l'article EN",
       'Description',
       'Description EN',
       'Prix',

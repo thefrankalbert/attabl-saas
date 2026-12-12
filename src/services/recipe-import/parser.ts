@@ -21,6 +21,7 @@ const RECIPE_ALIASES: Record<string, string[]> = {
     'dishname',
     'plat',
     'nomduplat',
+    'nomdelarticle',
     'nomplat',
     'recette',
     'menuitem',
@@ -50,9 +51,9 @@ const RECIPE_ALIASES: Record<string, string[]> = {
 
 const recipeNameSchema = z.object({
   dishName: z
-    .string({ error: 'Le nom du plat est requis' })
-    .min(1, 'Le nom du plat est requis')
-    .max(200, 'Le nom du plat doit faire 200 caracteres ou moins'),
+    .string({ error: "Le nom de l'article est requis" })
+    .min(1, "Le nom de l'article est requis")
+    .max(200, "Le nom de l'article doit faire 200 caracteres ou moins"),
   ingredientName: z
     .string({ error: "Le nom de l'ingredient est requis" })
     .min(1, "Le nom de l'ingredient est requis")
@@ -93,7 +94,7 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
   const headerIndex = findHeaderRow(RECIPE_ALIASES, rawData, required);
   if (headerIndex === -1) {
     throw new ServiceError(
-      'Colonnes obligatoires manquantes. Colonnes attendues : Plat, Ingrédient, Unité, Quantité, Notes',
+      'Colonnes obligatoires manquantes. Colonnes attendues : Article, Ingrédient, Unité, Quantité, Notes',
       'VALIDATION',
     );
   }

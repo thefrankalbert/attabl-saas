@@ -42,7 +42,7 @@ const RESTO: RecipeDbFixture = {
   ],
 };
 
-const HEADERS = ['Catégorie', 'Plat', 'Ingrédient', 'Unité', 'Quantité', 'Notes'];
+const HEADERS = ['Catégorie', 'Article', 'Ingrédient', 'Unité', 'Quantité', 'Notes'];
 
 async function exportFile(fx: RecipeDbFixture = RESTO): Promise<ArrayBuffer> {
   const { supabase } = makeRecipeDb(fx);
@@ -50,7 +50,7 @@ async function exportFile(fx: RecipeDbFixture = RESTO): Promise<ArrayBuffer> {
 }
 
 describe('fiches techniques: le fichier telecharge est rempli', () => {
-  it('suit la carte: categorie, plat, ingredients; un plat sans fiche a une ligne vide', async () => {
+  it('suit la carte: categorie, article, ingredients; un article sans fiche a une ligne vide', async () => {
     const sheet = await readFirstSheetRows(await exportFile());
     const header = sheet.findIndex((r) => (r as unknown[])[0] === 'Catégorie');
     expect(sheet[header]).toEqual(HEADERS);

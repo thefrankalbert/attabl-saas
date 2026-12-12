@@ -205,7 +205,7 @@ export async function bulkImportMenuRows(
       }
 
       if (newItemsAllowed <= 0) {
-        skip(item.rowKey, 'Limite de plats de votre forfait atteinte');
+        skip(item.rowKey, "Limite d'articles de votre forfait atteinte");
         continue;
       }
       newItemsAllowed -= 1;
@@ -236,7 +236,7 @@ export async function bulkImportMenuRows(
       // ligne pour n'ecarter que la ligne refusee par la base.
       for (const b of batch) {
         const { error: rowError } = await supabase.from('menu_items').insert([b.row]);
-        if (rowError) skip(b.key, 'Enregistrement du plat impossible');
+        if (rowError) skip(b.key, "Enregistrement de l'article impossible");
         else result.itemsCreated += 1;
       }
     } else {
@@ -254,7 +254,7 @@ export async function bulkImportMenuRows(
     outcomes.forEach(({ error }, j) => {
       if (error) {
         logger.error('Bulk import: menu_items update failed', error, { tenantId });
-        skip(batch[j].key, 'Mise a jour du plat impossible');
+        skip(batch[j].key, "Mise a jour de l'article impossible");
       } else {
         result.itemsUpdated += 1;
       }
