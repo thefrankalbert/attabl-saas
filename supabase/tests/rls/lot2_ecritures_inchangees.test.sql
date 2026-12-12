@@ -43,6 +43,12 @@ select ('c2000000-0000-4000-8000-0000000003' || x.n)::uuid, 'c2000000-0000-4000-
                ('45', (select debut from lot2_ref) - interval '10 minutes'),
                ('46', (select debut from lot2_ref) - interval '10 minutes')) as x(n, cree);
 
+-- Depuis L3-B (20261206010000), annuler n'est plus ouvert par `orders.pay` seul :
+-- le proprietaire donne "Annuler" en entier au caissier, pour que la section 2
+-- teste bien la journee de service (et non la validation d'un responsable).
+update public.admin_users set permission_overrides = '{"orders.cancel": true}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000206';
+
 set local role authenticated;
 
 -- ===========================================================================

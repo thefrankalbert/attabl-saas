@@ -28,17 +28,17 @@ values ('e7a00000-0000-4000-8000-00000000000a', 'rv-a', 'RV A', true, 'pro', 'ac
        ('e7a00000-0000-4000-8000-00000000000b', 'rv-b', 'RV B', true, 'pro', 'active', 'XOF');
 
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  ('e7b00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000001', 'caisse-rv@test.local', 'cashier', true, false),
-  ('e7b00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', 'chef', true, false),
-  ('e7b00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000003', 'gerant-rv@test.local', 'manager', true, false),
-  ('e7b00000-0000-4000-8000-000000000004', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000004', 'gerant-mfa-rv@test.local', 'manager', true, false),
-  ('e7b00000-0000-4000-8000-000000000005', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000005', 'sa-rv@test.local', 'super_admin', true, true),
+  ('e7b00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000001', 'caisse-rv@test.local', '{cashier}', true, false),
+  ('e7b00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', '{chef}', true, false),
+  ('e7b00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000003', 'gerant-rv@test.local', '{manager}', true, false),
+  ('e7b00000-0000-4000-8000-000000000004', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000004', 'gerant-mfa-rv@test.local', '{manager}', true, false),
+  ('e7b00000-0000-4000-8000-000000000005', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000005', 'sa-rv@test.local', '{}', true, true),
   -- Ancien membre de A (desactive), pour l'auteur inactif.
-  ('e7b00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000006', 'ancien-rv@test.local', 'cashier', false, false),
+  ('e7b00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000006', 'ancien-rv@test.local', '{cashier}', false, false),
   -- Membre de B, pour l'auteur d'un autre restaurant.
-  ('e7b00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', 'chef', true, false);
+  ('e7b00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', '{chef}', true, false);
 set local request.jwt.claim.role = '';
 
 insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)

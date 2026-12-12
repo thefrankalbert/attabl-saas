@@ -61,8 +61,8 @@ begin
 end
 $droits$;
 
-select is((select role from public.admin_users where id = 'a8000000-0000-4000-8000-000000000201'), 'owner',
-  'projection: postes = {owner} donne role = owner (les fonctions qui lisent encore role restent justes)');
+-- Plus de projection vers `role` : la colonne est retiree par MIG5 (20261206020000).
+select hasnt_column('public', 'admin_users', 'role', 'plus de projection: admin_users.role n existe plus');
 
 -- ===========================================================================
 -- 1. Le poste owner ne se donne pas
@@ -73,8 +73,8 @@ select throws_ok(
   'octroi: ajouter owner aux postes d un gerant est refuse (superutilisateur)');
 select throws_ok(
   $$update public.admin_users set role = 'owner' where id = 'a8000000-0000-4000-8000-000000000202'$$,
-  '42501', 'the owner poste cannot be granted or removed',
-  'octroi: role = owner par UPDATE (ecriture de l ancien code) est refuse');
+  '42703', null,
+  'octroi: role = owner par UPDATE (ancien code) impossible, la colonne est retiree');
 
 set local role service_role;
 select throws_ok(
@@ -82,9 +82,9 @@ select throws_ok(
   '42501', 'the owner poste cannot be granted or removed',
   'octroi: refuse aussi en service_role (le role des actions d equipe)');
 select throws_ok(
-  $$update public.admin_users set role = 'owner' where id = 'a8000000-0000-4000-8000-000000000203'$$,
+  $$update public.admin_users set postes = postes || '{owner}'::text[] where id = 'a8000000-0000-4000-8000-000000000203'$$,
   '42501', 'the owner poste cannot be granted or removed',
-  'octroi: role = owner refuse aussi en service_role');
+  'octroi: ajouter owner aux postes existants refuse aussi en service_role');
 select lives_ok(
   $$update public.admin_users set postes = '{manager,cashier}' where id = 'a8000000-0000-4000-8000-000000000202'$$,
   'temoin: changer les postes d un gerant pour d autres postes passe');
@@ -98,11 +98,10 @@ select throws_ok(
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', '{owner}', true)$$,
   '23505', null, 'unicite: un second proprietaire par INSERT (nouveau format) est refuse');
 select throws_ok(
-  -- Ancien format GARDE jusqu'au jour J (MIG5 retire `role`) : le chemin
-  -- `role` seul reste vivant tant que MIG5 n'est pas appliquee (audit PR #570).
+  -- Ancien format (role seul) : impossible depuis MIG5, qui retire la colonne.
   $$insert into public.admin_users (tenant_id, user_id, email, role, is_active)
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', 'owner', true)$$,
-  '23505', null, 'unicite: un second proprietaire par INSERT (ancien format, role seul) est refuse');
+  '42703', null, 'unicite: l ancien format (role seul) n existe plus, aucun second proprietaire par ce chemin');
 select lives_ok(
   $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
     values ('a8000000-0000-4000-8000-00000000000a', 'a8000000-0000-4000-8000-000000000106', 'proprio6@test.local', '{cook}', true)$$,
@@ -131,8 +130,8 @@ select throws_ok(
   $$update public.admin_users set postes = '{manager}' where id = 'a8000000-0000-4000-8000-000000000201'$$,
   '42501', 'the owner poste cannot be granted or removed', 'retrait: retirer owner au proprietaire est refuse');
 select throws_ok(
-  $$update public.admin_users set role = 'manager' where id = 'a8000000-0000-4000-8000-000000000201'$$,
-  '42501', 'the owner poste cannot be granted or removed', 'retrait: role = manager sur le proprietaire (ancien code) est refuse');
+  $$update public.admin_users set postes = '{cashier}' where id = 'a8000000-0000-4000-8000-000000000201'$$,
+  '42501', 'the owner poste cannot be granted or removed', 'retrait: remplacer owner par un autre poste est refuse');
 select throws_ok(
   $$update public.admin_users set tenant_id = 'a8000000-0000-4000-8000-00000000000c' where id = 'a8000000-0000-4000-8000-000000000201'$$,
   '42501', 'the owner row cannot be reassigned', 'deplacement: changer le restaurant de la ligne du proprietaire est refuse');

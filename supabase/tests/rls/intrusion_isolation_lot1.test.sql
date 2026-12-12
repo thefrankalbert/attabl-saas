@@ -35,13 +35,13 @@ values
 -- La garde prevent_super_admin_elevation ne laisse creer un super-administrateur
 -- qu'au role de service : on reproduit ce contexte le temps de l'insertion.
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000001', 'proprio-a@test.local', 'owner', true, false),
-  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000b', 'e1000000-0000-0000-0000-000000000002', 'proprio-b@test.local', 'owner', true, false),
-  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000003', 'gerant-desactive@test.local', 'manager', false, false),
-  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000004', 'sa-vivant@test.local', 'super_admin', true, true),
-  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000005', 'sa-revoque@test.local', 'super_admin', false, true);
+  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000001', 'proprio-a@test.local', '{owner}', true, false),
+  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000b', 'e1000000-0000-0000-0000-000000000002', 'proprio-b@test.local', '{owner}', true, false),
+  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000003', 'gerant-desactive@test.local', '{manager}', false, false),
+  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000004', 'sa-vivant@test.local', '{}', true, true),
+  (gen_random_uuid(), 'e2000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000005', 'sa-revoque@test.local', '{}', false, true);
 
 reset request.jwt.claim.role;
 

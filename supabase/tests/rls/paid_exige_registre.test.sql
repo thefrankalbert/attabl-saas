@@ -263,10 +263,13 @@ select lives_ok(
   $$select public.test_b150_valider($q$select public.reassign_order_table('dc000000-0000-4000-8000-000000000010',
       'da000000-0000-4000-8000-00000000000a', 'T9')$q$)$$,
   'caissier: changer la table');
+-- Depuis L3-B (20261206010000), annuler exige Annuler en entier (le gerant) ou
+-- le code d'un responsable : le caissier n'annule plus par `orders.pay` seul.
+set local request.jwt.claims = '{"sub":"d2222222-2222-4222-8222-222222222222","role":"authenticated"}';
 select lives_ok(
   $$select public.test_b150_valider($q$update public.orders set status = 'cancelled'
       where id = 'dc000000-0000-4000-8000-000000000010' and tenant_id = 'da000000-0000-4000-8000-00000000000a'$q$)$$,
-  'caissier: annuler');
+  'gerant: annuler');
 select is((select status || '/' || table_number from public.orders where id = 'dc000000-0000-4000-8000-000000000010'),
   'cancelled/T9', 'gestes sans argent: tous appliques');
 

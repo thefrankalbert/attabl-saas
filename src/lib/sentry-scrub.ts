@@ -12,7 +12,7 @@
  * autres parametres) reste lisible pour le diagnostic.
  */
 
-const TOKEN_PARAM = /([#?&;])(t|token)=[^&#;]*/gi;
+const TOKEN_PARAM = /([#?&;])(t|token|code)=[^&#;]*/gi;
 
 export const SCRUBBED = '[Filtered]';
 

@@ -30,13 +30,13 @@ values
 
 -- Mise en place par l'ancien reglage (celui que le corps d'avant reconnait).
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin, deleted_at)
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin, deleted_at)
 values
-  ('b1160000-0000-4000-8000-00000000000a', 'b1160000-0000-4000-8000-000000000001', 'b116-proprio@test.local', 'owner', true, false, null),
-  ('b1160000-0000-4000-8000-00000000000b', 'b1160000-0000-4000-8000-000000000002', 'b116-sa-actif@test.local', 'owner', true, true, null),
-  ('b1160000-0000-4000-8000-00000000000c', 'b1160000-0000-4000-8000-000000000003', 'b116-sa-inactif@test.local', 'owner', false, true, null),
-  ('b1160000-0000-4000-8000-00000000000d', 'b1160000-0000-4000-8000-000000000004', 'b116-sa-supprime@test.local', 'owner', false, true, now()),
-  ('b1160000-0000-4000-8000-00000000000a', 'b1160000-0000-4000-8000-000000000005', 'b116-cible@test.local', 'waiter', true, false, null);
+  ('b1160000-0000-4000-8000-00000000000a', 'b1160000-0000-4000-8000-000000000001', 'b116-proprio@test.local', '{owner}', true, false, null),
+  ('b1160000-0000-4000-8000-00000000000b', 'b1160000-0000-4000-8000-000000000002', 'b116-sa-actif@test.local', '{owner}', true, true, null),
+  ('b1160000-0000-4000-8000-00000000000c', 'b1160000-0000-4000-8000-000000000003', 'b116-sa-inactif@test.local', '{owner}', false, true, null),
+  ('b1160000-0000-4000-8000-00000000000d', 'b1160000-0000-4000-8000-000000000004', 'b116-sa-supprime@test.local', '{owner}', false, true, now()),
+  ('b1160000-0000-4000-8000-00000000000a', 'b1160000-0000-4000-8000-000000000005', 'b116-cible@test.local', '{waiter}', true, false, null);
 set local request.jwt.claim.role = '';
 
 -- 1. Proprietaire ordinaire qui se donne le drapeau : 42501.
@@ -70,9 +70,9 @@ select throws_ok(
 -- 5. Ex-super_admin supprime : INSERT d'une ligne super_admin refuse.
 set local "request.jwt.claims" = '{"sub":"b1160000-0000-4000-8000-000000000004","role":"authenticated"}';
 select throws_ok(
-  $$insert into public.admin_users (tenant_id, user_id, email, role, is_active, is_super_admin)
+  $$insert into public.admin_users (tenant_id, user_id, email, postes, is_active, is_super_admin)
     values ('b1160000-0000-4000-8000-00000000000b', 'b1160000-0000-4000-8000-000000000005',
-            'b116-cible@test.local', 'waiter', true, true)$$,
+            'b116-cible@test.local', '{waiter}', true, true)$$,
   '42501', null, 'ex-super_admin supprime : creation d une ligne super_admin refusee');
 
 -- 6. Temoin : super_admin ACTIF peut octroyer.

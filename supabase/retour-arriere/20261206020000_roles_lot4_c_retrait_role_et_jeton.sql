@@ -1,6 +1,6 @@
 -- ===========================================================================
--- RETOUR ARRIERE de A_DATER_retrait_admin_et_colonne_role.sql (MIG5, lot 4 PR C)
--- Recoit le MEME horodatage que MIG5 le jour ou celle-ci est deplacee.
+-- RETOUR ARRIERE de 20261206020000_roles_lot4_c_retrait_role_et_jeton.sql
+-- (MIG5, lot 4 PR C). Meme horodatage que MIG5.
 -- Appliquer avec : psql "$URL" -X -v ON_ERROR_STOP=1 --single-transaction -f <fichier>
 -- ===========================================================================
 -- Remet le schema dans l'etat du 2026-12-05 (marqueur 20261205170000) :

@@ -77,6 +77,12 @@ async function avecDelai<T>(envoi: Promise<T>): Promise<T> {
  */
 type NatureEnvoi = 'securite' | 'service' | 'cycle_de_vie';
 
+/**
+ * Extensions reservees (RFC 2606, RFC 6761): aucune boite n'y existe. Un envoi
+ * (parcours de test avec une vraie cle) ne produirait qu'un rejet.
+ */
+const DOMAINE_RESERVE = /\.(test|example|invalid|localhost)\s*>?$/i;
+
 export interface EmailServiceDeps {
   /** Vrai si l'adresse ne doit plus recevoir d'e-mail (rebond definitif, plainte). */
   estBloquee?: (email: string) => Promise<boolean>;
@@ -147,9 +153,10 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
     }
 
     const demandes = Array.isArray(to) ? to : [to];
-    const destinataires = nature === 'securite' ? demandes : await sansAdressesBloquees(demandes);
+    const reelles = demandes.filter((adresse) => !DOMAINE_RESERVE.test(adresse));
+    const destinataires = nature === 'securite' ? reelles : await sansAdressesBloquees(reelles);
     if (destinataires.length < demandes.length) {
-      logger.info('Blocked recipients skipped (bounce or complaint)', {
+      logger.info('Recipients skipped (bounce, complaint or reserved domain)', {
         subject,
         skipped: demandes.length - destinataires.length,
       });

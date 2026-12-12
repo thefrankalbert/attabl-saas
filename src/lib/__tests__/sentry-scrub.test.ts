@@ -11,6 +11,11 @@ describe('scrubTokenFromUrl (audit PR #550, M1)', () => {
     expect(out).not.toContain(TOKEN);
   });
 
+  it('lien testeur /beta/retours?code= : le code est retire, le chemin reste', () => {
+    const out = scrubTokenFromUrl('https://attabl.com/beta/retours?code=secret-groupe-12345&x=1');
+    expect(out).toBe('https://attabl.com/beta/retours?code=[Filtered]&x=1');
+  });
+
   it('ancien lien ?token= : la valeur est retiree, les autres parametres restent', () => {
     const out = scrubTokenFromUrl(`/auth/accept-invite?lang=fr&token=${TOKEN}&x=1`);
     expect(out).toBe('/auth/accept-invite?lang=fr&token=[Filtered]&x=1');

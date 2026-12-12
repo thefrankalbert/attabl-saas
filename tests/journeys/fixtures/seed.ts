@@ -190,7 +190,7 @@ export async function seedTenantWithMenu(
 
 // Les personas cote restaurant utilisent des libelles (server, kitchen) qui ne
 // sont pas des codes de poste. On mappe vers les vrais codes, ceux de la
-// contrainte admin_users_postes_check. La base projette `role` depuis `postes`.
+// contrainte admin_users_postes_check (la colonne `role` est retiree depuis MIG5).
 const DB_POSTE: Record<RestaurantRole, string> = {
   owner: 'owner',
   manager: 'manager',
@@ -427,8 +427,8 @@ export interface InvitationRow {
   status: string | null;
   accepted_at: string | null;
   /**
-   * Empreinte du jeton (lot 4 : le renvoi n'ecrit plus que `token_hash`, la
-   * colonne `token` est nulle). C'est elle qui detecte une rotation par resend.
+   * Empreinte du jeton (lot 4 : seul `token_hash` existe, la colonne `token`
+   * est retiree depuis MIG5). C'est elle qui detecte une rotation par resend.
    */
   token_hash: string | null;
   expires_at: string | null;

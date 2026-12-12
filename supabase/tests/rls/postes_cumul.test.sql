@@ -42,8 +42,8 @@ values ('a3000000-0000-4000-8000-000000000205', 'a3000000-0000-4000-8000-0000000
 
 select is((select postes from public.admin_users where user_id = 'a3000000-0000-4000-8000-000000000102'),
   '{cashier,waiter}'::text[], 'normalisation: ordre canonique et sans doublon');
-select is((select role from public.admin_users where user_id = 'a3000000-0000-4000-8000-000000000102'),
-  'cashier', 'projection: role = premier poste dans l ordre canonique');
+-- Plus de projection vers `role` : la colonne est retiree par MIG5 (20261206020000).
+select hasnt_column('public', 'admin_users', 'role', 'plus de projection: admin_users.role n existe plus');
 
 set local role authenticated;
 

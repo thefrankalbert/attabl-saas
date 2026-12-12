@@ -290,6 +290,8 @@ describe('classement de toutes les routes API', () => {
     'webhooks/resend',
     // Rapports de violation CSP des navigateurs: journalise, n'ecrit rien.
     'csp-report',
+    // Export des retours beta vers l'atelier: plateforme, aucun restaurant (jeton dedie).
+    'beta-feedback/export',
     'cron/freeze-expired-trials',
     'cron/reconcile-payments',
     // Ne lit que les restaurants actifs (is_active, suspended_at), n'ecrit que ses rappels.
