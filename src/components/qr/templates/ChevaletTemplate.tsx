@@ -2,6 +2,7 @@
 
 import type { QRTemplateProps } from '@/types/qr-design.types';
 import { StyledQR } from '@/components/qr/StyledQR';
+import { resolveQrFontFamily } from '@/lib/qr/font-family';
 
 const MM = 3.78;
 
@@ -19,7 +20,7 @@ export function ChevaletTemplate({ config, url, tenantName, tableName }: QRTempl
         padding: `${config.padding}px`,
         backgroundColor: config.templateBgColor,
         color: config.templateTextColor,
-        fontFamily: config.fontFamily,
+        fontFamily: resolveQrFontFamily(config.fontFamily),
         border: '1px solid #E4E4E7',
       }}
       className="flex flex-col items-center justify-between"

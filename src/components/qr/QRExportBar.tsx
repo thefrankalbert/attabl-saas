@@ -78,9 +78,11 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
         orientation: pdfWidth > pdfHeight ? 'landscape' : 'portrait',
         unit: 'mm',
         format: [pdfWidth, pdfHeight],
+        // Sans compression, jsPDF embeddait le PNG brut: 4 Mo pour une seule carte.
+        compress: true,
       });
 
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
       pdf.save(buildFilename(tenantSlug, 'pdf'));
       onExported?.();
     } catch (err) {
