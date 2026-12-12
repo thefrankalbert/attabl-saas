@@ -34,11 +34,11 @@ export async function PricingTeaser() {
               <div
                 key={k}
                 data-monte
-                className="row-span-5 grid grid-rows-subgrid border-white/20 max-md:not-first:mt-10 md:border-l md:px-8"
+                className="row-span-5 grid grid-rows-subgrid border-white/20 max-md:not-first:mt-10 md:border-l md:px-4 lg:px-8"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:max-lg:flex-col md:max-lg:items-start">
                   <h3 className="text-[20px] font-medium">{t(`plans.${k}.name`)}</h3>
-                  <span className="surtitre rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
+                  <span className="surtitre whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
                     {t(`plans.${k}.badge`)}
                   </span>
                 </div>
