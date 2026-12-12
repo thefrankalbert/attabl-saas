@@ -93,6 +93,35 @@ export async function ensureAuthUser(email: string, password: string): Promise<s
   return existing.id;
 }
 
+/**
+ * Slug du restaurant reellement cree pour ce proprietaire (le signup ne renvoie
+ * plus de slug, anti-enumeration). Echoue clairement si l'utilisateur ou son
+ * restaurant est introuvable: aucun repli sur un slug d'env.
+ */
+export async function getOwnerTenantSlug(email: string): Promise<string> {
+  assertNotProduction();
+  const db = getAdmin();
+  const { data: list } = await db.auth.admin.listUsers();
+  const user = list?.users.find((u) => u.email === email);
+  if (!user) throw new Error(`getOwnerTenantSlug: aucun utilisateur auth pour ${email}`);
+  const { data, error } = await db
+    .from('admin_users')
+    .select('tenants(slug)')
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .is('deleted_at', null);
+  if (error) throw new Error(`getOwnerTenantSlug: ${error.message}`);
+  const slugs = (data ?? []).flatMap((r) => {
+    const t = (r as { tenants: unknown }).tenants;
+    const row = (Array.isArray(t) ? t[0] : t) as { slug?: string } | null;
+    return row?.slug ? [row.slug] : [];
+  });
+  if (slugs.length !== 1) {
+    throw new Error(`getOwnerTenantSlug: ${slugs.length} restaurant(s) pour ${email}, attendu 1`);
+  }
+  return slugs[0];
+}
+
 /** true si un utilisateur auth existe pour cet email (verifie un signup reel). */
 export async function authUserExists(email: string): Promise<boolean> {
   assertNotProduction();
