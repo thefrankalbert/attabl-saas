@@ -2443,6 +2443,7 @@
         "extraRefsHint": "Separated by a comma. Leave empty for a single payment.",
         "freezeCause": "Current freeze: {cause}",
         "smsPayer": "SMS received from {phone}",
+        "balanceKeyMissing": "Balance key missing on the server: no payment is checked automatically. Add MOBILE_MONEY_BALANCE_KEY.",
         "balanceOk": "Balance reference set: payments are checked automatically.",
         "balanceMissing": "No balance reference: every payment comes to you. Enter the balance shown in Orange Money.",
         "balanceButton": "Enter real balance",

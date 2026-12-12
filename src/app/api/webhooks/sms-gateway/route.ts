@@ -10,6 +10,7 @@ import {
   smsGatewayWebhookSchema,
   type SmsGatewayMessage,
 } from '@/lib/validations/sms-gateway.schema';
+import { isBalanceKeyConfigured } from '@/lib/billing/orange-money/balance-cipher';
 import { createMobileMoneySubscriptionService } from '@/services/mobile-money-subscription.service';
 import { ServiceError } from '@/services/errors';
 
@@ -96,6 +97,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
+  // Sans cle, aucun solde n'est verifie ni compare : tous les paiements partent
+  // en console et un faux SMS au solde different passe inapercu (B10).
+  if (!isBalanceKeyConfigured()) {
+    logger.error('sms-gateway: MOBILE_MONEY_BALANCE_KEY absente, soldes non verifies');
+  }
   const service = createMobileMoneySubscriptionService(createAdminClient());
   try {
     if (event.event === 'system:ping') {

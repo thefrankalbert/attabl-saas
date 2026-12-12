@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from '@/services/errors';
+import { isBalanceKeyConfigured } from '@/lib/billing/orange-money/balance-cipher';
 
 /**
  * Lecture de la console plateforme : les paiements d'abonnement Orange Money
@@ -59,6 +60,8 @@ export interface MobileMoneyReview {
   /** SMS recus sur 30 jours rattaches a aucune declaration (envois en plusieurs fois). */
   orphanSms: MobileMoneyOrphanSms[];
   autoConfirmed30d: number;
+  /** Cle de chiffrement du solde posee : sans elle, rien ne se verifie seul. */
+  balanceKeyConfigured: boolean;
 }
 
 interface PaymentRow {
@@ -169,5 +172,6 @@ export async function loadMobileMoneyReview(
       conflict: o.conflict_at !== null,
     })),
     autoConfirmed30d: auto.count ?? 0,
+    balanceKeyConfigured: isBalanceKeyConfigured(),
   };
 }

@@ -6,6 +6,10 @@ vi.mock('@/lib/rate-limit', () => ({
   smsGatewayLimiter: { check: (...a: unknown[]) => check(...a) },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
+const logError = vi.fn();
+vi.mock('@/lib/logger', () => ({
+  logger: { error: (...a: unknown[]) => logError(...a), warn: vi.fn(), info: vi.fn() },
+}));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 
 const recordSms = vi.fn();
@@ -74,6 +78,18 @@ describe('POST /api/webhooks/sms-gateway', () => {
     // Temoin : la bonne carte passe.
     await POST(request({ ...other, payload: { ...other.payload, simNumber: 1 } }));
     expect(recordSms).toHaveBeenCalledTimes(1);
+  });
+
+  it('cle du solde absente : alerte (sinon tout part en console sans raison visible)', async () => {
+    vi.stubEnv('MOBILE_MONEY_BALANCE_KEY', '');
+    await POST(request(smsEvent()));
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining('MOBILE_MONEY_BALANCE_KEY'));
+    // Temoin : cle posee, aucune alerte.
+    logError.mockClear();
+    vi.stubEnv('MOBILE_MONEY_BALANCE_KEY', Buffer.alloc(32, 1).toString('base64'));
+    await POST(request(smsEvent()));
+    expect(logError).not.toHaveBeenCalledWith(expect.stringContaining('MOBILE_MONEY_BALANCE_KEY'));
+    vi.unstubAllEnvs();
   });
 
   it('SIM imposee mais emplacement absent : SMS refuse (jamais ouvert par defaut)', async () => {

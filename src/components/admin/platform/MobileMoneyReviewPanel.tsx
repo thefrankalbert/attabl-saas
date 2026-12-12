@@ -166,6 +166,10 @@ export function MobileMoneyReviewPanel({
         </AlertDescription>
       </Alert>
 
+      {!review.balanceKeyConfigured && (
+        <p className="text-sm text-status-warning">{t('balanceKeyMissing')}</p>
+      )}
+
       {device && (
         <div className="flex flex-col gap-2 rounded-lg border border-app-border p-3 sm:flex-row sm:items-center sm:justify-between">
           <p

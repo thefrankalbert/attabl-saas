@@ -2443,6 +2443,7 @@
         "extraRefsHint": "Séparés par une virgule. Laissez vide si un seul envoi.",
         "freezeCause": "Gel actuel : {cause}",
         "smsPayer": "SMS reçu de {phone}",
+        "balanceKeyMissing": "Clé de vérification du solde absente sur le serveur : aucun paiement ne se vérifie seul. Ajoutez MOBILE_MONEY_BALANCE_KEY.",
         "balanceOk": "Solde de référence en place : les paiements se vérifient seuls.",
         "balanceMissing": "Pas de solde de référence : chaque paiement passe par vous. Saisissez le solde affiché dans Orange Money.",
         "balanceButton": "Saisir le solde réel",

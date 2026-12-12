@@ -184,6 +184,9 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
       // des deux SMS est faux. Jamais en silence : alerte, et la ligne deja la
       // est marquee en conflit. Son solde n'est PAS declasse (elle peut etre la
       // vraie) ; elle ne paie simplement plus rien sans une personne.
+      // Faux positif connu : apres un changement de MOBILE_MONEY_BALANCE_KEY,
+      // l'empreinte du solde change ; un vrai SMS renvoye par le telephone est
+      // alors marque en conflit. A trancher en console.
       const flagConflict = async (prior: PriorSms) => {
         if (
           Number(prior.amount) === receipt.amount &&
