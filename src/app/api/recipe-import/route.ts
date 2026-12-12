@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     // 6. Plan gate: inventory feature must be enabled for this tenant's plan.
     const { data: tenant, error: tenantError } = await supabase
       .from('tenants')
-      .select('subscription_plan, subscription_status, trial_ends_at')
+      .select('subscription_plan, subscription_status, trial_ends_at, establishment_type')
       .eq('id', tenantId)
       .single();
 
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     // 7. Read file buffer and call service
     const buffer = await file.arrayBuffer();
     const importService = createRecipeImportService(supabase);
-    const result = await importService.importFromExcel(tenantId, buffer);
+    const result = await importService.importFromExcel(tenantId, buffer, tenant.establishment_type);
 
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
@@ -145,13 +145,15 @@ export async function GET(request: Request) {
     // 3. Workbook pre-filled with the tenant's dishes and recipe lines (round trip:
     // download, edit, re-import).
     const importService = createRecipeImportService(supabase);
-    const templateBuffer = await importService.generateTemplate(tenantId);
-
     const { data: tenant } = await supabase
       .from('tenants')
-      .select('slug')
+      .select('slug, establishment_type')
       .eq('id', tenantId)
       .maybeSingle();
+    const templateBuffer = await importService.generateTemplate(
+      tenantId,
+      tenant?.establishment_type,
+    );
     const slug = (tenant?.slug ?? '').replace(/[^a-z0-9-]/gi, '');
     const fileName = slug ? `fiches-techniques-${slug}.xlsx` : 'fiches-techniques.xlsx';
 

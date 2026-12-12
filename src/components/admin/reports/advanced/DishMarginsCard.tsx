@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
@@ -53,7 +52,7 @@ function StatusBadge({ line }: { line: Line }) {
  * est signale tel quel: aucune marge n'est inventee.
  */
 export function DishMarginsCard({ rows, currency, fmt, withMoney = true }: DishMarginsCardProps) {
-  const t = useStockTranslations('reports.advanced');
+  const t = useTranslations('reports.advanced');
   const terms = useSegmentTerms();
   const itemTerms = useItemTermParams();
 

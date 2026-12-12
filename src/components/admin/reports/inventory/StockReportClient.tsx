@@ -3,7 +3,6 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { useLocale, useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -44,7 +43,7 @@ export function StockReportClient({
   currency,
   generatedAt,
 }: StockReportClientProps) {
-  const t = useStockTranslations('reports');
+  const t = useTranslations('reports');
   const locale = useLocale();
   const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();

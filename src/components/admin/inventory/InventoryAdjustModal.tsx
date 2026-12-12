@@ -2,7 +2,6 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -61,7 +60,7 @@ export default function InventoryAdjustModal({
   isSubmitting,
   handleAdjust,
 }: InventoryAdjustModalProps) {
-  const t = useStockTranslations('inventory');
+  const t = useTranslations('inventory');
   const tc = useTranslations('common');
 
   // Only manual_add on an ingredient with a purchase_unit offers the unit choice.
