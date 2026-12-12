@@ -57,7 +57,8 @@ beforeAll(async () => {
   serveur = createServer((req, res) => {
     if (req.method === 'GET') {
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ retours: [retour] }));
+      // Le second a un identifiant piege : il ne doit ni s'ecrire ni etre acquitte.
+      res.end(JSON.stringify({ retours: [retour, { ...retour, id: '../../xx' }] }));
       return;
     }
     let corps = '';

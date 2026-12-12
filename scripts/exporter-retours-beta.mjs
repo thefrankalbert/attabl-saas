@@ -53,17 +53,21 @@ const jetonFichier = option(
 
 /** Jeton lu dans son fichier ; absent ou vide : rien a faire, sortie propre. */
 function lireJeton() {
+  let fd;
   try {
-    const st = fs.statSync(jetonFichier);
+    // Droits et contenu lus sur le meme descripteur : le fichier ne peut pas changer entre les deux.
+    fd = fs.openSync(jetonFichier, 'r');
     // Un jeton lisible par d'autres comptes du poste n'est pas utilise.
-    if ((st.mode & 0o077) !== 0) {
+    if ((fs.fstatSync(fd).mode & 0o077) !== 0) {
       console.error(`jeton refuse : ${jetonFichier} doit etre en 600 (chmod 600).`);
       process.exit(1);
     }
-    return fs.readFileSync(jetonFichier, 'utf8').trim();
+    return fs.readFileSync(fd, 'utf8').trim();
   } catch (e) {
     if (e.code === 'ENOENT') return '';
     throw e;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
 }
 
@@ -229,6 +233,11 @@ if (!Array.isArray(retours) || retours.length === 0) {
 const prets = [];
 let ecrits = 0;
 for (const r of retours) {
+  // L'id vient du reseau et entre dans le nom du fichier : un UUID, rien d'autre.
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.id)) {
+    console.error('retour ignore : identifiant invalide.');
+    continue;
+  }
   // L'id (8 premiers caracteres) rend le nom stable : une relance saute les fiches deja ecrites.
   const id8 = r.id.slice(0, 8);
   // Le mot-cle est une valeur fixe : aucun texte libre dans un nom de fichier.
