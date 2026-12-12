@@ -1,5 +1,6 @@
 {
   "common": {
+    "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
     "collapse": "Replier",
