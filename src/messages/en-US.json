@@ -4104,7 +4104,7 @@
       "methodRefunded": "{amount} refunded",
       "marginsTitle": "Margin per {item}",
       "marginsTotal": "Margin: {margin} on {coverage}% of sales",
-      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
+      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current stock item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
       "noRecipe": "No recipe card",
       "costIncomplete": "Incomplete cost",
       "colSold": "Sold",
@@ -4121,10 +4121,10 @@
       "colMovements": "Losses",
       "colReason": "Main reason",
       "lossesTotal": "Total lost: {amount}",
-      "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current item cost. An item without a cost carries the Missing cost badge: its value is not counted.",
+      "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current stock item cost. An item without a cost carries the Missing cost badge: its value is not counted.",
       "noLosses": "No losses recorded in this period.",
       "colFoodCostPct": "Food cost %",
-      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated."
+      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current stock item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated."
     },
     "venueReport": {
       "title": "Reports by space",
