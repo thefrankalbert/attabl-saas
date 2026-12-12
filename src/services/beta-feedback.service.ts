@@ -4,7 +4,10 @@ import type {
   BetaFeedbackInput,
   BetaFeedbackUpdateInput,
   Appareil,
+  AvisPrix,
+  Continuer,
   Fonction,
+  Frein,
   Gravite,
   Importance,
   StatutRetour,
@@ -27,6 +30,10 @@ export interface BetaFeedbackRow {
   ce_qui_coince: string | null;
   gravite: Gravite | null;
   ecran: string | null;
+  // Avenir et prix (null pour une idee et pour les retours d'avant ces questions).
+  continuer: Continuer | null;
+  frein: Frein | null;
+  avis_prix: AvisPrix | null;
   // Idee (null pour une experience).
   titre: string | null;
   description: string | null;
@@ -39,7 +46,7 @@ export interface BetaFeedbackRow {
 }
 
 const COLONNES =
-  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact, whatsapp, statut, note_interne, traite_le';
+  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, continuer, frein, avis_prix, titre, description, importance, recontact, whatsapp, statut, note_interne, traite_le';
 
 /** Ce que recoit l'atelier local : tout sauf le numero et le suivi interne. */
 export type BetaFeedbackExportRow = Omit<
@@ -48,7 +55,7 @@ export type BetaFeedbackExportRow = Omit<
 >;
 
 const EXPORT_COLONNES =
-  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, titre, description, importance, recontact';
+  'id, created_at, prenom, type_commerce, type_retour, note_globale, fonctions_testees, appareil, ce_qui_plait, ce_qui_coince, gravite, ecran, continuer, frein, avis_prix, titre, description, importance, recontact';
 
 /** Colonnes propres a chaque sorte ; la base refuse celles de l'autre sorte. */
 function colonnesParSorte(input: BetaFeedbackInput) {
@@ -61,6 +68,9 @@ function colonnesParSorte(input: BetaFeedbackInput) {
       ce_qui_coince: input.ceQuiCoince ?? null,
       gravite: input.gravite ?? null,
       ecran: input.ecran ?? null,
+      continuer: input.continuer,
+      frein: input.frein ?? null,
+      avis_prix: input.avisPrix,
     };
   }
   return { titre: input.titre, description: input.description, importance: input.importance };
