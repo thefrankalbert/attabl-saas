@@ -316,7 +316,7 @@ export default function AnnouncementsClient({
         title={editingAnnouncement ? t('editAnnouncement') : t('newAnnouncement')}
         size="lg"
       >
-        <div className="space-y-4 pt-4">
+        <div className="space-y-4">
           <div>
             <Label className="mb-1.5 block text-app-text">{t('titleField')}</Label>
             <Input
