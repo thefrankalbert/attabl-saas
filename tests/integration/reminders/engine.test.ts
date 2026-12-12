@@ -53,6 +53,13 @@ async function reminders() {
   return data ?? [];
 }
 
+/** Cle de sujet d'un rappel : `orders.kitchen_id` (lot 2, N1), jamais `orders.id`. */
+async function cle(orderId: string): Promise<string> {
+  const { data, error } = await db.from('orders').select('kitchen_id').eq('id', orderId).single();
+  if (error || !data) throw new Error(`kitchen_id: ${error?.message}`);
+  return data.kitchen_id as string;
+}
+
 async function order(fields: Record<string, unknown>): Promise<string> {
   const { data, error } = await db
     .from('orders')
@@ -117,7 +124,8 @@ describe('moteur de rappels (base reelle)', () => {
     pushes.length = 0;
     await engine.tick(at(0));
 
-    const mine = (await reminders()).filter((r) => r.subject_key === orderA);
+    const kA = await cle(orderA);
+    const mine = (await reminders()).filter((r) => r.subject_key === kA);
     expect(mine.map((r) => `${r.recipient_id}@${r.level}`)).toEqual([`${staff.chef.id}@1`]);
     expect(pushes.map((p) => p.membres)).toEqual([[staff.chef.id]]);
     expect(pushes[0].titre).toBe('Commande en attente depuis 5 min - Table 4');
@@ -156,7 +164,8 @@ describe('moteur de rappels (base reelle)', () => {
 
     pushes.length = 0;
     await engine.tick(at(3));
-    const mine = (await reminders()).filter((r) => r.subject_key.startsWith(`${orderB}@`));
+    const kB = await cle(orderB);
+    const mine = (await reminders()).filter((r) => r.subject_key.startsWith(`${kB}@`));
     expect(mine.map((r) => `${r.recipient_id}@${r.level}`)).toEqual([`${staff.waiter.id}@1`]);
     expect(pushes.find((p) => p.membres[0] === staff.waiter.id)?.corps).toBe(
       'À servir maintenant : Table 8.',
@@ -164,11 +173,12 @@ describe('moteur de rappels (base reelle)', () => {
   });
 
   it('servie: le rappel est regle et retire de la cloche', async () => {
-    const [before] = (await reminders()).filter((r) => r.subject_key.startsWith(`${orderB}@`));
+    const kB = await cle(orderB);
+    const [before] = (await reminders()).filter((r) => r.subject_key.startsWith(`${kB}@`));
     await db.from('orders').update({ status: 'delivered' }).eq('id', orderB);
     await engine.tick(at(3.5));
 
-    const [after] = (await reminders()).filter((r) => r.subject_key.startsWith(`${orderB}@`));
+    const [after] = (await reminders()).filter((r) => r.subject_key.startsWith(`${kB}@`));
     expect(after.resolved_at).not.toBeNull();
     const { data: gone } = await db
       .from('notifications')
@@ -180,8 +190,9 @@ describe('moteur de rappels (base reelle)', () => {
   it('toujours pas lancee au double du delai: escalade aux responsables', async () => {
     pushes.length = 0;
     await engine.tick(at(5)); // commande A: 11 min
+    const kA = await cle(orderA);
     const level2 = (await reminders())
-      .filter((r) => r.subject_key === orderA && r.level === 2)
+      .filter((r) => r.subject_key === kA && r.level === 2)
       .map((r) => r.recipient_id)
       .sort();
     expect(level2).toEqual([staff.owner.id, staff.manager.id].sort());
@@ -201,11 +212,12 @@ describe('moteur de rappels (base reelle)', () => {
     const orderD = await order({ status: 'pending', created_at: at(2).toISOString() });
     pushes.length = 0;
     await engine.tick(at(8)); // D: 6 min, au-dela du delai
-    expect((await reminders()).filter((r) => r.subject_key === orderD)).toEqual([]);
+    const kD = await cle(orderD);
+    expect((await reminders()).filter((r) => r.subject_key === kD)).toEqual([]);
     await db.from('reminder_preferences').delete().eq('admin_user_id', staff.chef.id);
     // Temoin: rallume, le meme rappel part.
     await engine.tick(at(8.5));
-    expect((await reminders()).filter((r) => r.subject_key === orderD)).toHaveLength(1);
+    expect((await reminders()).filter((r) => r.subject_key === kD)).toHaveLength(1);
   });
 
   it('30 min avant l ouverture, a l heure du restaurant: ingredients epuises', async () => {
@@ -294,6 +306,7 @@ describe('moteur de rappels (base reelle)', () => {
     const t = at(30);
     const o1 = await order({ status: 'preparing', server_id: staff.waiter.id, table_number: '21' });
     const o2 = await order({ status: 'preparing', server_id: staff.waiter.id, table_number: '22' });
+    const [k1, k2] = [await cle(o1), await cle(o2)];
     await db.from('orders').update({ status: 'ready' }).in('id', [o1, o2]);
     await db
       .from('orders')
@@ -302,7 +315,7 @@ describe('moteur de rappels (base reelle)', () => {
     pushes.length = 0;
     await engine.tick(t);
     const grouped = (await reminders()).filter(
-      (r) => r.subject_key.startsWith(`${o1}@`) || r.subject_key.startsWith(`${o2}@`),
+      (r) => r.subject_key.startsWith(`${k1}@`) || r.subject_key.startsWith(`${k2}@`),
     );
     expect(grouped).toHaveLength(2);
     expect(new Set(grouped.map((r) => r.notification_id)).size).toBe(1);
@@ -358,14 +371,14 @@ describe('moteur de rappels (base reelle)', () => {
         total: 1000,
         created_at: new Date(t.getTime() - 6 * MIN).toISOString(),
       })
-      .select('id')
+      .select('kitchen_id')
       .single();
 
     await engine.tick(t);
     const { data: forB } = await db
       .from('reminders')
       .select('recipient_id, tenant_id')
-      .eq('subject_key', oB!.id);
+      .eq('subject_key', oB!.kitchen_id as string);
     expect(forB).toEqual([{ recipient_id: chefB!.id, tenant_id: other!.id }]);
     // Aucun rappel de ce restaurant n'a jamais vise le personnel de l'autre.
     const mine = await reminders();

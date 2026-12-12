@@ -119,11 +119,18 @@ async function getIsAvailable(menuItemId: string): Promise<boolean> {
   return Boolean(data.is_available);
 }
 
+/** C.9 (lot 2-A): stock_movements.reference_id carries orders.kitchen_id, not orders.id. */
+async function kitchenRef(orderId: string): Promise<string> {
+  const { data, error } = await db.from('orders').select('kitchen_id').eq('id', orderId).single();
+  if (error || !data) throw new Error(`read kitchen_id: ${error?.message}`);
+  return data.kitchen_id as string;
+}
+
 async function countMovements(orderId: string, type: string): Promise<number> {
   const { data, error } = await db
     .from('stock_movements')
     .select('id')
-    .eq('reference_id', orderId)
+    .eq('reference_id', await kitchenRef(orderId))
     .eq('movement_type', type);
   if (error) throw new Error(`count movements: ${error.message}`);
   return (data ?? []).length;
@@ -232,8 +239,9 @@ describe('destock edge cases (real Postgres)', () => {
       p_offset: 0,
     });
     expect(error).toBeNull();
+    const ref = await kitchenRef(orderId);
     const row = (rows as { reference_id: string; order_number: string | null }[]).find(
-      (r) => r.reference_id === orderId,
+      (r) => r.reference_id === ref,
     );
     // Without this, the owner reads "Riz -4" with no way to know which order.
     expect(row?.order_number).toBe(order?.order_number);

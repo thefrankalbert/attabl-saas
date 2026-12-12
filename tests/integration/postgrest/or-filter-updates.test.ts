@@ -11,11 +11,27 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { getAdmin, teardownTenantBySlug } from '../../journeys/fixtures/seed';
+import { journeyEnv } from '../../journeys/fixtures/env';
 import { createAssignmentService } from '@/services/assignment.service';
 import { createRetentionService } from '@/services/retention.service';
 
 const SLUG = `qa-or-${randomUUID().slice(0, 8)}`;
 let tenantId = '';
+
+/** Version de PostgREST servie (info.version de la description OpenAPI). */
+async function postgrestMajor(): Promise<number> {
+  const res = await fetch(`${journeyEnv.supabaseUrl}/rest/v1/`, {
+    headers: {
+      apikey: journeyEnv.supabaseServiceRoleKey,
+      Authorization: `Bearer ${journeyEnv.supabaseServiceRoleKey}`,
+    },
+  });
+  const body = (await res.json()) as { info?: { version?: string } };
+  const major = Number.parseInt(body.info?.version ?? '', 10);
+  if (!Number.isFinite(major))
+    throw new Error(`version PostgREST illisible: ${body.info?.version}`);
+  return major;
+}
 
 async function newOrder(over: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await getAdmin()
@@ -48,15 +64,25 @@ afterAll(async () => {
 });
 
 describe('or-filtered updates on a real PostgREST', () => {
-  it('witness: or + select really is rejected (42703)', async () => {
+  // Le defaut est celui de PostgREST v14 (mesure le 2026-11-08 sur v14.3) ; la CI
+  // tourne sur la pile de la CLI Supabase 3.1.0 (PostgREST v16.5), ou la forme
+  // passe. Le temoin fige les deux comportements : les services n'emploient pas
+  // cette forme tant qu'un PostgREST v14 peut la servir.
+  it('witness: or + select is rejected (42703) on PostgREST v14, accepted from v16', async () => {
     const id = await newOrder();
-    const { error } = await getAdmin()
+    const major = await postgrestMajor();
+    const { data, error } = await getAdmin()
       .from('orders')
       .update({ customer_name: 'x' })
       .eq('id', id)
       .or('customer_name.is.null,customer_name.eq.x')
       .select('id');
-    expect(error?.code).toBe('42703');
+    if (major <= 14) {
+      expect(error?.code).toBe('42703');
+    } else {
+      expect(error).toBeNull();
+      expect(data).toEqual([{ id }]);
+    }
   });
 
   it('claimOrder: first claim wins, the same server re-claims, another is refused', async () => {
