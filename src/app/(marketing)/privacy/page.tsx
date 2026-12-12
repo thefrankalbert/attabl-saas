@@ -69,7 +69,15 @@ const SECTION_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 export default async function PrivacyPage() {
   const t = await getTranslations('marketing.privacy');
-  const companyFields = filledCompanyFields(COMPANY);
+  // Les mots de ces deux valeurs changent avec la langue; les numeros, non.
+  const traductions: Partial<Record<keyof typeof COMPANY_LABEL_KEYS, string>> = {
+    legalForm: t('companyLegalFormValue'),
+    headOffice: t('companyHeadOfficeValue'),
+  };
+  const companyFields = filledCompanyFields(COMPANY).map((field) => ({
+    ...field,
+    value: traductions[field.key] ?? field.value,
+  }));
 
   const retention = [
     t('retentionAccount'),
