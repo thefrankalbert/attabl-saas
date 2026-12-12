@@ -58,8 +58,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unavailable' }, { status: 503 });
   }
 
+  // Taille annoncee d'abord (rien n'est lu), puis taille reelle en octets.
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+  }
   const rawBody = await request.text();
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
     return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
   }
 
@@ -103,11 +107,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       event.event === 'sms:received' ? [event.payload] : event.payload.messages;
     for (const message of messages) {
       // Telephone double SIM : seule la SIM Orange Money d'ATTABL compte.
-      if (
-        simNumber !== null &&
-        message.simNumber !== undefined &&
-        message.simNumber !== simNumber
-      ) {
+      // Emplacement absent alors qu'une SIM est imposee : refuse (jamais ouvert par defaut).
+      if (simNumber !== null && message.simNumber !== simNumber) {
         logger.info('sms-gateway: autre carte SIM, SMS ignore');
         continue;
       }

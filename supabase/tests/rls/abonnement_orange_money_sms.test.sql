@@ -19,7 +19,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(77);
+select plan(79);
 
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
                             subscription_plan, trial_ends_at, freeze_reason,
@@ -66,6 +66,8 @@ values
   -- Alerte "SMS non recu" puis passage a regarder (B5).
   ('bbbb0000-0000-0000-0000-00000000001b', 'om-faux-sms', 'Resto Faux SMS', true, 'XOF', 'active',
    'starter', null, null, now() - interval '4 days', null),
+  ('bbbb0000-0000-0000-0000-00000000001c', 'om-victime', 'Resto Victime', true, 'XOF', 'trial',
+   'starter', now() + interval '5 days', null, null, null),
   ('bbbb0000-0000-0000-0000-00000000001a', 'om-alerte', 'Resto Alerte', true, 'XOF', 'trial',
    'starter', now() + interval '5 days', null, null, null);
 update public.tenants set stripe_customer_id = 'cus_ancien'
@@ -134,8 +136,11 @@ select throws_ok(
 select throws_ok(
   $q$ select decided_by, received_amount, payer_msisdn from public.subscription_mm_payments $q$,
   '42501', null, 'le restaurant ne lit ni le decideur, ni le montant recu, ni le payeur (N13)');
+select throws_ok(
+  $q$ select review_reason from public.subscription_mm_payments $q$,
+  '42501', null, 'le restaurant ne lit pas la raison technique de la revue (B3)');
 select lives_ok(
-  $q$ select status, amount, review_reason from public.subscription_mm_payments $q$,
+  $q$ select status, amount, public_reason from public.subscription_mm_payments $q$,
   'le restaurant lit l etat de ses declarations (temoin positif)');
 select throws_ok(
   $q$ select public.mm_set_balance('tel-1', 'v1.a.b.c', null, null) $q$,
@@ -241,6 +246,10 @@ select is(pg_temp.declare('bbbb0000-0000-0000-0000-000000000012', 'CI261211.2136
 select is((select sms_id from public.subscription_mm_payments
             where transaction_ref = 'CI261211.2136.00000012' and status = 'needs_review'),
           null, 'payeur different : le SMS d autrui n est pas rattache (pas de squat)');
+-- Le vrai payeur declare le meme numero : il n est pas bloque, son paiement passe.
+select is(public.mm_declare('bbbb0000-0000-0000-0000-00000000001c', null, 'CI261211.2136.00000012',
+                            'starter', 'monthly', 39000, 'XOF', '76999999', now())->>'outcome',
+          'applied', 'numero libere : le vrai payeur n est pas bloque par le squat (M2)');
 select lives_ok($q$ select public.mm_admin_decide(pg_temp.pay('CI261211.2136.00000012'), 'refuse',
                        null, 'x', null, null) $q$, 'refus');
 select pg_temp.sms('CI261211.2136.00000013');
@@ -419,9 +428,6 @@ select pg_temp.sms('CI261211.2136.00000044');
 select is(pg_temp.declare('bbbb0000-0000-0000-0000-000000000018', 'CI261211.2136.00000044',
                           'starter', 'monthly', 39000)->>'reason',
           'montant_insuffisant', 'envoi symbolique : a regarder');
--- Le report unique (72 h) est passe : l'envoi symbolique ne retient plus rien.
-update public.subscription_mm_payments set created_at = now() - interval '4 days'
- where transaction_ref = 'CI261211.2136.00000044';
 
 -- Ancien client carte gele faute de paiement Orange Money : jamais degele seul (B2).
 select pg_temp.sms('CI261211.2136.00000045');

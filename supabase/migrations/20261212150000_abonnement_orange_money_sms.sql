@@ -119,6 +119,10 @@ CREATE TABLE IF NOT EXISTS public.subscription_mm_payments (
   -- Echeance du restaurant a laquelle ces rappels se rapportent : une echeance
   -- prolongee a la main remet les rappels a zero (contre-audit N9).
   reminders_for timestamptz,
+  -- Raison montree au restaurant : seulement celle d'un refus humain. La raison
+  -- technique (review_reason) ne lui est jamais lisible (quelle barriere l'a
+  -- arrete ne doit pas se deviner).
+  public_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT subscription_mm_payments_operator_check CHECK (operator IN ('orange_money')),
   CONSTRAINT subscription_mm_payments_ref_check CHECK (transaction_ref ~ '^[A-Z0-9._-]{6,40}$'),
@@ -141,9 +145,13 @@ COMMENT ON TABLE public.subscription_mm_payments IS
   'Declarations de paiement d abonnement Orange Money (une ligne par declaration du restaurant). Ecrit UNIQUEMENT par service_role.';
 
 -- Un numero de transaction ne sert qu'une fois (hors declaration refusee).
+-- Une declaration au payeur different ne reserve PAS le numero : sinon celui qui
+-- declare le numero d'autrui bloquerait le vrai payeur ("deja utilise") jusqu'a
+-- la console. Le SMS n'y est jamais rattache (mm_apply_payment).
 CREATE UNIQUE INDEX IF NOT EXISTS subscription_mm_payments_ref_uniq
   ON public.subscription_mm_payments (operator, transaction_ref)
-  WHERE status <> 'refused';
+  WHERE status <> 'refused'
+    AND NOT (status = 'needs_review' AND review_reason IS NOT DISTINCT FROM 'payeur_different');
 -- Un SMS ne paie qu'une declaration.
 CREATE UNIQUE INDEX IF NOT EXISTS subscription_mm_payments_sms_uniq
   ON public.subscription_mm_payments (sms_id)
@@ -189,7 +197,7 @@ REVOKE ALL ON TABLE public.subscription_mm_payments FROM PUBLIC, anon, authentic
 -- (decided_by), ni le montant d'un SMS rattache ailleurs (received_amount), ni
 -- le numero du payeur ne sont exposes au restaurant (contre-audit N13).
 GRANT SELECT (id, tenant_id, operator, transaction_ref, plan, billing_interval, amount,
-              currency, status, review_reason, period_start, period_end, created_at)
+              currency, status, public_reason, period_start, period_end, created_at)
   ON TABLE public.subscription_mm_payments TO authenticated;
 GRANT ALL ON TABLE public.subscription_mm_sms TO service_role;
 GRANT ALL ON TABLE public.subscription_mm_devices TO service_role;
@@ -391,6 +399,10 @@ DECLARE
   v_late public.subscription_mm_payments%ROWTYPE;
   v_sms public.subscription_mm_sms%ROWTYPE;
 BEGIN
+  -- Declaration et SMS arrivent par deux transactions : sans ce verrou, chacune
+  -- peut ne pas voir l'autre (lignes non validees) et rien ne relance le
+  -- rapprochement. La seconde attend la premiere puis relit (READ COMMITTED).
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_operator || ':' || p_ref, 0));
   SELECT * INTO v_sms FROM public.subscription_mm_sms
    WHERE operator = p_operator AND transaction_ref = p_ref
    FOR UPDATE;
@@ -535,7 +547,8 @@ BEGIN
       RETURN jsonb_build_object('outcome', 'reason_required');
     END IF;
     UPDATE public.subscription_mm_payments
-       SET status = 'refused', review_reason = v_reason, decided_at = p_now, decided_by = p_actor
+       SET status = 'refused', review_reason = v_reason, public_reason = v_reason,
+           decided_at = p_now, decided_by = p_actor
      WHERE id = p_payment_id;
     v_res := jsonb_build_object('outcome', 'refused', 'tenant_id', v_pay.tenant_id);
   ELSE
@@ -775,8 +788,11 @@ BEGIN
                 (p.sms_id IS NOT NULL AND p.received_amount >= p.amount AND EXISTS (
                    SELECT 1 FROM public.subscription_mm_sms s
                     WHERE s.id = p.sms_id AND s.balance_check = 'ok'))
-                -- Sans SMS : un seul report, le temps que le SMS arrive.
-                OR (p.created_at > p_now - p_pending_grace)
+                -- Un seul report, le temps que le SMS arrive ou qu'une personne
+                -- tranche : sans SMS, ou SMS au solde douteux qui couvre le
+                -- montant. Un envoi insuffisant ne retient jamais rien (R1).
+                OR (p.created_at > p_now - p_pending_grace
+                    AND (p.sms_id IS NULL OR p.received_amount >= p.amount))
               )
          )
          -- Report deja consomme : apres un refus fait autour de l'echeance (des

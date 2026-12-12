@@ -143,24 +143,54 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
       input: { deviceId: string; sender: string; text: string; receivedAt: Date },
       now: Date,
     ): Promise<RecordSmsResult> {
-      await admin
+      const { error: signalError } = await admin
         .from('subscription_mm_devices')
         .upsert(
           { device_id: input.deviceId, last_sms_at: now.toISOString(), silent_alerted_at: null },
           { onConflict: 'device_id' },
         );
+      if (signalError) {
+        logger.warn('Orange Money: dernier signal du telephone non enregistre', {
+          deviceId: input.deviceId,
+        });
+      }
 
       const receipt = parseOrangeMoneyReceipt(input.text);
       if (!receipt) return { outcome: 'ignored' };
 
-      const { data: existing, error: readError } = await admin
-        .from('subscription_mm_sms')
-        .select('id')
-        .eq('operator', MM_OPERATOR)
-        .eq('transaction_ref', receipt.transactionRef)
-        .maybeSingle();
-      if (readError) throw new ServiceError('SMS illisible', 'INTERNAL');
+      const readExisting = async () => {
+        const { data, error } = await admin
+          .from('subscription_mm_sms')
+          .select('id, amount, payer_msisdn')
+          .eq('operator', MM_OPERATOR)
+          .eq('transaction_ref', receipt.transactionRef)
+          .maybeSingle();
+        if (error) throw new ServiceError('SMS illisible', 'INTERNAL');
+        return data as { id: string; amount: number; payer_msisdn: string | null } | null;
+      };
+      // Meme numero, contenu different : un des deux SMS est faux (numero
+      // preempte). Jamais en silence : alerte, et la ligne deja la (non
+      // consommee) passe en solde douteux pour qu'une personne tranche.
+      const flagConflict = async (prior: {
+        id: string;
+        amount: number;
+        payer_msisdn: string | null;
+      }) => {
+        if (Number(prior.amount) === receipt.amount && prior.payer_msisdn === receipt.payerMsisdn) {
+          return;
+        }
+        logger.error('Orange Money: deux SMS differents pour le meme numero de transaction', {
+          transactionRef: receipt.transactionRef,
+        });
+        await admin
+          .from('subscription_mm_sms')
+          .update({ balance_check: 'mismatch' })
+          .eq('id', prior.id)
+          .is('consumed_by', null);
+      };
 
+      const existing = await readExisting();
+      if (existing) await flagConflict(existing);
       let duplicate = existing !== null;
       if (!duplicate) {
         const { verdict, previousEnc } = await balanceVerdict(
@@ -183,6 +213,10 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
           throw new ServiceError('SMS non enregistre', 'INTERNAL');
         }
         duplicate = error !== null;
+        if (duplicate) {
+          const prior = await readExisting();
+          if (prior) await flagConflict(prior);
+        }
         if (!duplicate && verdict === 'ok' && previousEnc && receipt.balanceCents !== null) {
           const advanced = await advanceAnchor(
             input.deviceId,
@@ -334,6 +368,17 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
       });
       if (error) throw new ServiceError('Décision non enregistrée.', 'INTERNAL');
       return outcomeOf(data);
+    },
+
+    /** Restaurant d'une declaration (pour les controles faits hors base, ex. Stripe). */
+    async tenantOfPayment(paymentId: string): Promise<string | null> {
+      const { data, error } = await admin
+        .from('subscription_mm_payments')
+        .select('tenant_id')
+        .eq('id', paymentId)
+        .maybeSingle();
+      if (error) throw new ServiceError('Déclaration illisible.', 'INTERNAL');
+      return (data?.tenant_id as string | undefined) ?? null;
     },
 
     /**

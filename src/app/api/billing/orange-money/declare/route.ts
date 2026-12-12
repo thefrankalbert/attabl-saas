@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
+import { clearDeadStripeSubscription } from '@/lib/billing/orange-money/clear-dead-stripe';
 import { closeCardCheckoutsAfterOrangeMoney } from '@/lib/billing/orange-money/close-card-checkouts';
 import { tenantConfigTag } from '@/lib/cache-tags';
 import { isMfaSatisfied, MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
@@ -74,6 +75,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
+    // Ancien client carte : l'identifiant d'un abonnement Stripe mort enverrait
+    // le paiement en revue sans issue. Vivant ou Stripe injoignable : conserve.
+    await clearDeadStripeSubscription(tenant.id);
     const result = await createMobileMoneySubscriptionService(createAdminClient()).declare(
       tenant.id,
       user.id,

@@ -76,6 +76,13 @@ describe('POST /api/webhooks/sms-gateway', () => {
     expect(recordSms).toHaveBeenCalledTimes(1);
   });
 
+  it('SIM imposee mais emplacement absent : SMS refuse (jamais ouvert par defaut)', async () => {
+    process.env.ORANGE_MONEY_SIM_NUMBER = '1';
+    const res = await POST(request(smsEvent()));
+    expect(res.status).toBe(200);
+    expect(recordSms).not.toHaveBeenCalled();
+  });
+
   it('paiement applique : vide le cache du restaurant et ferme ses sessions carte', async () => {
     recordSms.mockResolvedValueOnce({ outcome: 'applied', tenantId: 't-1', tenantSlug: 'resto' });
     await POST(request(smsEvent()));

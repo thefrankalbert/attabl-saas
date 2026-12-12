@@ -60,7 +60,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
     // Derniere declaration Orange Money de la semaine (lecture RLS: droit facturation).
     supabase
       .from('subscription_mm_payments')
-      .select('status, amount, review_reason')
+      .select('status, amount, public_reason')
       .eq('tenant_id', tenant.id)
       .gt('created_at', recentDeclarationCutoff())
       .order('created_at', { ascending: false })
@@ -73,7 +73,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
       ? {
           status: lastMobileMoney.status as 'pending' | 'needs_review' | 'refused',
           amount: Number(lastMobileMoney.amount),
-          reviewReason: lastMobileMoney.review_reason as string | null,
+          reviewReason: lastMobileMoney.public_reason as string | null,
         }
       : null;
   // Un essai expire que le cron de 02:00 n'a pas encore gele se montre deja

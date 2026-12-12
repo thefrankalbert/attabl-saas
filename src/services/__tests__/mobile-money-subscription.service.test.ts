@@ -14,7 +14,7 @@ const smsText = (amount: string, balance: string) =>
 interface Mock {
   tenant?: Record<string, unknown> | null;
   device?: { balance_enc: string | null } | null;
-  existingSms?: boolean;
+  existingSms?: boolean | { amount: number; payer_msisdn: string | null };
   rpcResult?: Record<string, unknown> | boolean;
   swapRows?: number;
   anchorWriteFails?: boolean;
@@ -32,11 +32,22 @@ function mockAdmin(opts: Mock) {
       select: () => q,
       eq: () => q,
       gt: () => q,
+      is: () => q,
       maybeSingle: async () => {
         if (table === 'tenants') return { data: opts.tenant ?? null, error: null };
         if (table === 'subscription_mm_devices') return { data: opts.device ?? null, error: null };
         if (table === 'subscription_mm_sms')
-          return { data: opts.existingSms ? { id: 's' } : null, error: null };
+          return {
+            data: opts.existingSms
+              ? {
+                  id: 's',
+                  amount: 39000,
+                  payer_msisdn: '70112233',
+                  ...(typeof opts.existingSms === 'object' ? opts.existingSms : {}),
+                }
+              : null,
+            error: null,
+          };
         return { data: null, error: null };
       },
       upsert: async () => ({ error: null }),
@@ -235,8 +246,19 @@ describe('recordSms : continuite du solde', () => {
     expect(inserted[0]).toMatchObject({ balance_check: 'unknown' });
   });
 
+  it('meme numero, autre contenu : la ligne deja la passe en solde douteux (jamais en silence)', async () => {
+    const { client, inserted, updates } = mockAdmin({
+      existingSms: { amount: 1000, payer_msisdn: '70112233' },
+    });
+    await createMobileMoneySubscriptionService(client).recordSms(sms('39000.0', '49000.50'), NOW);
+    expect(inserted.filter((r) => r.table === 'subscription_mm_sms')).toHaveLength(0);
+    expect(updates).toContainEqual(
+      expect.objectContaining({ table: 'subscription_mm_sms', balance_check: 'mismatch' }),
+    );
+  });
+
   it('SMS rejoue : rien de reinsere, verdict duplicate', async () => {
-    const { client, inserted } = mockAdmin({
+    const { client, inserted, updates } = mockAdmin({
       existingSms: true,
       rpcResult: { outcome: 'applied' },
     });
@@ -246,6 +268,8 @@ describe('recordSms : continuite du solde', () => {
     );
     expect(res.outcome).toBe('duplicate');
     expect(inserted).toHaveLength(0);
+    // Meme contenu : simple rejeu, rien n'est marque (temoin negatif).
+    expect(updates.filter((u) => u.balance_check === 'mismatch')).toHaveLength(0);
   });
 });
 

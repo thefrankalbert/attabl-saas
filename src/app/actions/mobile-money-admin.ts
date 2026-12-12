@@ -7,6 +7,7 @@ import { AuthError } from '@/lib/auth/get-session';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { CACHE_TAG_TENANT_CONFIG } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
+import { clearDeadStripeSubscription } from '@/lib/billing/orange-money/clear-dead-stripe';
 import { closeCardCheckoutsAfterOrangeMoney } from '@/lib/billing/orange-money/close-card-checkouts';
 import {
   mobileMoneyBalanceSchema,
@@ -45,7 +46,14 @@ export async function actionDecideMobileMoneyPayment(input: unknown): Promise<Ac
     const parsed = mobileMoneyDecisionSchema.safeParse(input);
     if (!parsed.success) return { error: 'Données invalides.' };
 
-    const result = await createMobileMoneySubscriptionService(createAdminClient()).decide(
+    const service = createMobileMoneySubscriptionService(createAdminClient());
+    // Ancien client carte : un abonnement Stripe mort ne doit pas bloquer la
+    // confirmation (stripe_still_active). Vivant, il reste bloquant.
+    if (parsed.data.decision === 'confirm') {
+      const tenantId = await service.tenantOfPayment(parsed.data.paymentId);
+      if (tenantId) await clearDeadStripeSubscription(tenantId);
+    }
+    const result = await service.decide(
       parsed.data,
       { userId: user.id, email: user.email },
       new Date(),
