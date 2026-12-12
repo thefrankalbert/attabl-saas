@@ -21,6 +21,14 @@ vi.mock('framer-motion', () => {
   };
 });
 // Radix Select ne se pilote pas sous happy-dom : un select natif suffit pour ces tests.
+// Deux listes dans le parcours (appareil, activite) : le nom vient des options portees.
+function hasOption(node: React.ReactNode, value: string): boolean {
+  return React.Children.toArray(node).some(
+    (c) =>
+      React.isValidElement<{ value?: string; children?: React.ReactNode }>(c) &&
+      (c.props.value === value || hasOption(c.props.children, value)),
+  );
+}
 vi.mock('@/components/ui/select', () => ({
   Select: ({
     value,
@@ -31,7 +39,11 @@ vi.mock('@/components/ui/select', () => ({
     onValueChange: (v: string) => void;
     children: React.ReactNode;
   }) => (
-    <select aria-label="activite" value={value} onChange={(e) => onValueChange(e.target.value)}>
+    <select
+      aria-label={hasOption(children, 'iphone') ? 'appareil' : 'activite'}
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+    >
       <option value="" />
       {children}
     </select>
@@ -77,11 +89,19 @@ async function fillContact(user: User, whatsapp: string) {
   await user.type(screen.getByLabelText(b.whatsapp), whatsapp);
 }
 
+/** Avenir et prix : les deux ecrans obligatoires avant "vous". */
+async function answerAvenirPrix(user: User) {
+  await user.click(screen.getByRole('radio', { name: b.avenir.options.oui }));
+  await user.click(next());
+  await user.click(screen.getByRole('radio', { name: b.prix.options.correct }));
+  await user.click(next());
+}
+
 async function reachLastStep(user: User) {
   await user.click(screen.getByRole('radio', { name: '4 sur 5 : Bien' }));
   for (let i = 0; i < 4; i += 1) await user.click(next());
-  await user.click(screen.getByRole('radio', { name: 'Android' }));
-  await user.click(next());
+  await answerAvenirPrix(user);
+  await user.selectOptions(screen.getByLabelText('appareil'), 'android');
 }
 
 beforeEach(() => {
@@ -119,6 +139,7 @@ describe('BetaIdeaForm : numero WhatsApp (M1)', () => {
       'Placer mes tables sur un plan.',
     );
     await user.click(screen.getByRole('radio', { name: /Utile/ }));
+    await user.click(next());
     await fillContact(user, '70 00 00 00');
     await user.click(screen.getByRole('button', { name: b.idea.submit }));
     expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument();
@@ -137,9 +158,7 @@ describe('BetaIdeaForm : numero WhatsApp (M1)', () => {
       screen.getByLabelText(b.idea.descriptionLabel),
       'Placer mes tables sur un plan.',
     );
-    await user.type(screen.getByLabelText(b.firstName), 'Awa');
-    await user.selectOptions(screen.getByLabelText('activite'), 'restaurant');
-    await user.click(screen.getByRole('button', { name: b.idea.submit }));
+    await user.click(next());
     const group = await screen.findByRole('radiogroup');
     await waitFor(() => expect(group).toHaveAttribute('aria-invalid', 'true'));
     expect(group.getAttribute('aria-describedby')).toBeTruthy();
@@ -156,8 +175,8 @@ describe('BetaExperienceForm : champ refuse sur une etape precedente (M2)', () =
     // Etape "plait" : un caractere de controle colle depuis un traitement de texte.
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Super\u000Bappli' } });
     for (let i = 0; i < 3; i += 1) await user.click(next());
-    await user.click(screen.getByRole('radio', { name: 'Android' }));
-    await user.click(next());
+    await answerAvenirPrix(user);
+    await user.selectOptions(screen.getByLabelText('appareil'), 'android');
     await user.type(screen.getByLabelText(b.firstName), 'Awa');
     await user.selectOptions(screen.getByLabelText('activite'), 'restaurant');
     await user.click(screen.getByRole('button', { name: b.submit }));

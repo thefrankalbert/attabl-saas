@@ -21,6 +21,14 @@ vi.mock('framer-motion', () => {
   };
 });
 // Radix Select ne se pilote pas sous happy-dom : un select natif suffit pour ces tests.
+// Deux listes dans le parcours (appareil, activite) : le nom vient des options portees.
+function hasOption(node: React.ReactNode, value: string): boolean {
+  return React.Children.toArray(node).some(
+    (c) =>
+      React.isValidElement<{ value?: string; children?: React.ReactNode }>(c) &&
+      (c.props.value === value || hasOption(c.props.children, value)),
+  );
+}
 vi.mock('@/components/ui/select', () => ({
   Select: ({
     value,
@@ -31,7 +39,11 @@ vi.mock('@/components/ui/select', () => ({
     onValueChange: (v: string) => void;
     children: React.ReactNode;
   }) => (
-    <select aria-label="activite" value={value} onChange={(e) => onValueChange(e.target.value)}>
+    <select
+      aria-label={hasOption(children, 'iphone') ? 'appareil' : 'activite'}
+      value={value}
+      onChange={(e) => onValueChange(e.target.value)}
+    >
       <option value="" />
       {children}
     </select>
@@ -71,7 +83,7 @@ function wrap(node: React.ReactNode) {
 }
 
 const next = () => screen.getByRole('button', { name: b.next });
-const etape = (n: number) => screen.queryByRole('progressbar', { name: `\u00c9tape ${n} sur 6` });
+const etape = (n: number) => screen.queryByRole('progressbar', { name: `\u00c9tape ${n} sur 7` });
 
 beforeEach(() => {
   action.mockReset();
@@ -100,8 +112,11 @@ describe('BetaFeedbackTabs : onglets et remerciement empiles', () => {
     render(wrap(<BetaFeedbackTabs />));
     await user.click(screen.getByRole('radio', { name: '4 sur 5 : Bien' }));
     for (let i = 0; i < 4; i += 1) await user.click(next());
-    await user.click(screen.getByRole('radio', { name: 'Android' }));
+    await user.click(screen.getByRole('radio', { name: b.avenir.options.non }));
     await user.click(next());
+    await user.click(screen.getByRole('radio', { name: b.prix.options.trop_cher }));
+    await user.click(next());
+    await user.selectOptions(screen.getByRole('combobox', { name: 'appareil' }), 'android');
     await user.type(screen.getByRole('textbox', { name: b.firstName }), 'Awa');
     await user.selectOptions(screen.getByRole('combobox', { name: 'activite' }), 'restaurant');
     await user.click(screen.getByRole('button', { name: b.submit }));
