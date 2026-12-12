@@ -37,10 +37,12 @@ updates:
       # `leading-none` de la base. Mesure du 2026-12-12 sur la PR #608: les
       # titres de boite de dialogue passaient de 18 a 28 px de haut. Le test
       # src/lib/__tests__/cn-tailwind-merge.test.ts refuse toute montee qui
-      # change ce comportement.
+      # change ce comportement. Limitation amont documentee :
+      # https://github.com/dcastil/tailwind-merge/issues/768 et /issues/786
+      # (PR amont /pull/769). Lever l'epinglage quand l'amont l'a corrige.
       - dependency-name: tailwind-merge
         versions:
-          - '>=3.7.2, <4'
+          - '3.x'
     groups:
       mineures-et-correctifs:
         update-types:
