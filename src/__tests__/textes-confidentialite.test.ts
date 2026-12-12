@@ -39,6 +39,10 @@ describe.each(Object.entries(LANGS))('politique /privacy (%s)', (_lang, m) => {
     expect(Object.keys(p.processors)).not.toContain('flutterwave');
   });
 
+  it('le role de Cloudflare porte une balise <link> (lien Turnstile cliquable)', () => {
+    expect(p.processors.cloudflare.role).toContain('<link>');
+  });
+
   it("ne parle plus d'une relecture de session ni d'une lettre d'information", () => {
     const all = JSON.stringify(p);
     expect(all).not.toMatch(/retentionNewsletter|newsletter|lettre d'information/i);
