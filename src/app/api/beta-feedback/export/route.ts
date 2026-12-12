@@ -19,11 +19,13 @@ import { createBetaFeedbackService } from '@/services/beta-feedback.service';
  * par l'id, n'est pas ecrite deux fois).
  *
  * Ordre : limite de debit -> jeton (temps constant) -> zod -> service. Le jeton est
- * dedie (BETA_FEEDBACK_EXPORT_TOKEN), sans aucun autre droit : la cle service_role
+ * dedie (BETA_FEEDBACK_EXPORT_TOKEN, 32 caracteres au moins), sans aucun autre droit : la cle service_role
  * reste sur le serveur. Sans jeton configure, la route est fermee (503).
  */
 
 const MAX_PAR_PASSAGE = 100;
+/** Un jeton plus court est traite comme absent (openssl rand -hex 32 en donne 64). */
+const LONGUEUR_MIN_JETON = 32;
 
 const ackSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(MAX_PAR_PASSAGE),
@@ -40,8 +42,8 @@ async function garder(request: Request): Promise<Garde> {
     };
   }
   const token = process.env.BETA_FEEDBACK_EXPORT_TOKEN;
-  if (!token) {
-    logger.error('BETA_FEEDBACK_EXPORT_TOKEN is not configured');
+  if (!token || token.length < LONGUEUR_MIN_JETON) {
+    logger.error('BETA_FEEDBACK_EXPORT_TOKEN is missing or too short');
     return {
       ok: false,
       response: NextResponse.json({ error: 'Service indisponible' }, { status: 503 }),

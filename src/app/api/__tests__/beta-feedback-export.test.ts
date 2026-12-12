@@ -25,7 +25,7 @@ const URL = 'http://localhost/api/beta-feedback/export';
 function get(auth?: string): Request {
   return new Request(URL, { method: 'GET', headers: auth ? { authorization: auth } : {} });
 }
-function post(body: unknown, auth = 'Bearer jeton-de-test'): Request {
+function post(body: unknown, auth = 'Bearer jeton-de-test-assez-long-0123456789'): Request {
   return new Request(URL, {
     method: 'POST',
     headers: { authorization: auth, 'content-type': 'application/json' },
@@ -37,7 +37,7 @@ describe('/api/beta-feedback/export', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
-    vi.stubEnv('BETA_FEEDBACK_EXPORT_TOKEN', 'jeton-de-test');
+    vi.stubEnv('BETA_FEEDBACK_EXPORT_TOKEN', 'jeton-de-test-assez-long-0123456789');
     limiterCheck.mockResolvedValue({ success: true });
     listForExport.mockResolvedValue([{ id: ID, prenom: 'Awa' }]);
     markExported.mockResolvedValue(1);
@@ -59,16 +59,23 @@ describe('/api/beta-feedback/export', () => {
     expect(listForExport).not.toHaveBeenCalled();
   });
 
+  it('jeton configure trop court : 503, meme presente a l identique', async () => {
+    vi.stubEnv('BETA_FEEDBACK_EXPORT_TOKEN', 'court');
+    const { GET } = await import('@/app/api/beta-feedback/export/route');
+    expect((await GET(get('Bearer court'))).status).toBe(503);
+    expect(listForExport).not.toHaveBeenCalled();
+  });
+
   it('limite de debit atteinte : 429, avant meme de regarder le jeton', async () => {
     limiterCheck.mockResolvedValue({ success: false });
     const { GET } = await import('@/app/api/beta-feedback/export/route');
-    expect((await GET(get('Bearer jeton-de-test'))).status).toBe(429);
+    expect((await GET(get('Bearer jeton-de-test-assez-long-0123456789'))).status).toBe(429);
     expect(listForExport).not.toHaveBeenCalled();
   });
 
   it('GET avec le jeton : liste les retours (client service_role), sans cache', async () => {
     const { GET } = await import('@/app/api/beta-feedback/export/route');
-    const res = await GET(get('Bearer jeton-de-test'));
+    const res = await GET(get('Bearer jeton-de-test-assez-long-0123456789'));
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(await res.json()).toEqual({ retours: [{ id: ID, prenom: 'Awa' }] });
@@ -109,7 +116,7 @@ describe('/api/beta-feedback/export', () => {
     listForExport.mockRejectedValue(new Error('boom'));
     markExported.mockRejectedValue(new Error('boom'));
     const { GET, POST } = await import('@/app/api/beta-feedback/export/route');
-    const g = await GET(get('Bearer jeton-de-test'));
+    const g = await GET(get('Bearer jeton-de-test-assez-long-0123456789'));
     expect(g.status).toBe(500);
     expect(JSON.stringify(await g.json())).not.toContain('boom');
     expect((await POST(post({ ids: [ID] }))).status).toBe(500);

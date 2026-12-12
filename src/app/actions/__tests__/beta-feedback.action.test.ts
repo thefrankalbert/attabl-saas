@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AuthError } from '@/lib/auth/get-session';
 import type { Fonction } from '@/lib/validations/beta-feedback.schema';
 
-const { check, insert, requireSuperAdmin, loggerError, updateSpy } = vi.hoisted(() => ({
+const { check, insert, requireSuperAdmin, loggerError, updateSpy, requete } = vi.hoisted(() => ({
+  requete: { cookie: '' },
   check: vi.fn(),
   insert: vi.fn(),
   requireSuperAdmin: vi.fn(),
@@ -11,7 +12,9 @@ const { check, insert, requireSuperAdmin, loggerError, updateSpy } = vi.hoisted(
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(requete.cookie ? { cookie: requete.cookie } : {}),
+}));
 vi.mock('@/lib/logger', () => ({
   logger: { error: loggerError, warn: vi.fn(), info: vi.fn() },
 }));
@@ -73,6 +76,7 @@ describe('actionSubmitBetaFeedback', () => {
     insert.mockReset().mockResolvedValue({ error: null });
     requireSuperAdmin.mockReset();
     vi.unstubAllEnvs();
+    requete.cookie = '';
   });
 
   it('refuse quand le limiteur bloque, sans rien inserer', async () => {
@@ -134,6 +138,7 @@ describe('actionSubmitBetaFeedback', () => {
 
     it('variable definie, compte connecte mais sans code : refuse (inscription publique)', async () => {
       vi.stubEnv('BETA_ACCESS_CODE', 'secret-groupe-12345');
+      requete.cookie = 'sb-projet-auth-token=session-simulee';
       expect(await actionSubmitBetaFeedback({ ...valeurs }, '')).toEqual({
         success: false,
         error: 'access',
