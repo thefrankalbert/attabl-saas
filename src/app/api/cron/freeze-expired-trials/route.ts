@@ -185,7 +185,7 @@ async function executer(request: Request): Promise<Response> {
     }
 
     if (candidateIds.length === MAX_PAST_DUE_FREEZES_PER_RUN) {
-      logger.warn('Plafond de gels d impayes atteint, le reste suivra', {
+      logger.warn("Plafond de gels d'impayes atteint, le reste suivra", {
         cap: MAX_PAST_DUE_FREEZES_PER_RUN,
       });
     }

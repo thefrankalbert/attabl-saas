@@ -5,6 +5,11 @@ import { z } from 'zod';
 import { adminResetLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
+import {
+  FENETRE_SENSIBLE_SECONDES,
+  refusPlateforme,
+  verifierSessionPlateforme,
+} from '@/lib/auth/session-plateforme';
 import { tenantLockResponse } from '@/lib/billing/tenant-lock-response';
 import { createAuditService } from '@/services/audit.service';
 
@@ -34,22 +39,34 @@ export async function POST(request: Request) {
     const { success: allowed } = await adminResetLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
 
     // 1. Auth + tenant from session (IDOR prevention)
-    const { tenantId, user, isOwner, postes } = await getAuthenticatedUserWithTenant();
+    const { tenantId, user, isOwner, postes, estProprietaireVirtuel, supabase } =
+      await getAuthenticatedUserWithTenant();
 
     // 2. Only the owner can reset (un super_admin est resolu en proprietaire virtuel)
     if (!isOwner) {
       return NextResponse.json(
         {
-          error: 'Seul le proprietaire du restaurant peut effectuer cette action.',
+          error: 'Seul le propriétaire du restaurant peut effectuer cette action.',
         },
         { status: 403 },
       );
+    }
+
+    // Proprietaire VIRTUEL (super administrateur non membre): la remise a zero
+    // exige un code TOTP de moins de 15 minutes (403 `reverification_requise`,
+    // l'interface ouvre alors la boite de saisie du code et rejoue la demande).
+    if (estProprietaireVirtuel) {
+      const verdict = await verifierSessionPlateforme(supabase, user, {
+        recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
+      });
+      if (!verdict.ok)
+        return NextResponse.json(await refusPlateforme(verdict.raison), { status: 403 });
     }
 
     // Coupure du restaurant: la remise a zero efface des donnees, c'est une ecriture.
@@ -63,7 +80,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
     const parseResult = resetSchema.safeParse(body);
     if (!parseResult.success) {
@@ -100,7 +117,7 @@ export async function POST(request: Request) {
       });
     } catch {
       return NextResponse.json(
-        { error: "La remise a zero n'a pas ete faite: la trace d'audit n'a pas pu etre ecrite." },
+        { error: "La remise a zéro n'a pas été faite: la trace d'audit n'a pas pu être écrite." },
         { status: 500 },
       );
     }
@@ -119,7 +136,7 @@ export async function POST(request: Request) {
     if (rpcError) {
       logger.error('Reset RPC failed', rpcError, { tenantId, resetType, userId: user.id });
       return NextResponse.json(
-        { error: 'Erreur lors de la reinitialisation des donnees' },
+        { error: 'Erreur lors de la réinitialisation des données' },
         { status: 500 },
       );
     }
@@ -182,7 +199,10 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     if (error instanceof AuthError) {
-      return NextResponse.json({ error: error.message }, { status: 401 });
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status },
+      );
     }
     logger.error('Reset API error', error);
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

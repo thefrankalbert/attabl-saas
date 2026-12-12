@@ -124,14 +124,14 @@ export default function SettingsIdentity({
               ) : undefined
             }
           >
-            <Input id="name" {...register('name')} className="w-full sm:w-72" />
+            <Input id="name" {...register('name')} className="w-full lg:w-72" />
           </SettingRow>
           <SettingRow label={t('shortDescription')} htmlFor="description">
             <Textarea
               id="description"
               {...register('description')}
               placeholder={seg.descPlaceholder}
-              className="h-20 w-full resize-none sm:w-72"
+              className="h-20 w-full resize-none lg:w-72"
             />
           </SettingRow>
           <SettingRow label={t('establishmentType')} htmlFor="settings-establishment-type">
@@ -139,7 +139,7 @@ export default function SettingsIdentity({
               value={watchedEstablishmentType || 'restaurant'}
               onValueChange={(val) => setValue('establishmentType', val, { shouldDirty: true })}
             >
-              <SelectTrigger id="settings-establishment-type" className="w-full sm:w-56">
+              <SelectTrigger id="settings-establishment-type" className="w-full lg:w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -155,7 +155,7 @@ export default function SettingsIdentity({
             label={<span id="settings-team-size-label">{t('teamSizeLabel')}</span>}
             description={t('teamSizeHint')}
           >
-            <div className="w-full sm:w-80">
+            <div className="w-full lg:w-80">
               <TeamSizePicker
                 value={watchedTeamSize}
                 onChange={(size) => setValue('teamSize', size, { shouldDirty: true })}
@@ -165,7 +165,7 @@ export default function SettingsIdentity({
             </div>
           </SettingRow>
           <SettingRow label={t('logo')} description={`${t('recommendedFormat')} - ${t('maxSize')}`}>
-            <div className="w-full sm:w-56">
+            <div className="w-full lg:w-56">
               <ImageUpload
                 value={logoPreview || ''}
                 onChange={(url) => onLogoChange?.(url)}
@@ -205,7 +205,7 @@ export default function SettingsIdentity({
               id="slug"
               value={tenant.slug}
               disabled
-              className="min-w-0 flex-1 font-mono text-app-text-secondary sm:w-40 sm:flex-none"
+              className="min-w-0 flex-1 font-mono text-app-text-secondary lg:w-40 lg:flex-none"
             />
             <span className="text-sm text-app-text-muted">.attabl.com</span>
           </SettingRow>
@@ -251,7 +251,7 @@ export default function SettingsIdentity({
                 setVerified(false);
               }}
               placeholder={seg.domainPlaceholder}
-              className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+              className="min-w-0 flex-1 lg:w-56 lg:flex-none"
             />
             <Button
               type="button"
@@ -304,7 +304,7 @@ export default function SettingsIdentity({
         <SettingsGroup icon={GlobalIcon} title={t('languageSection')}>
           <SettingRow label={t('languageDescription')} htmlFor="settings-language">
             <Select value={locale} onValueChange={handleLocaleChange}>
-              <SelectTrigger id="settings-language" className="w-full sm:w-48">
+              <SelectTrigger id="settings-language" className="w-full lg:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

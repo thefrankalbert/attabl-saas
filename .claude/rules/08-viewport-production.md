@@ -18,9 +18,11 @@ html (height: 100%, overflow: hidden)
 1. `html` and `body` MUST have `height: 100%; overflow: hidden;` in globals.css
 2. ONLY `<main#main-content>` is allowed to scroll (`overflow-y-auto`)
 3. Child pages MUST use `h-full` to fill their parent - NEVER `h-screen` or `100vh`
-4. `h-dvh` is the viewport anchor for top-level, non-nested shells only: AdminLayoutClient (tenant dashboard), PlatformConsole (/admin/platform), CommandCenterShell (/admin/tenants). Each is independent and owns exactly one scrolling `<main#main-content>`. No other component inside a shell may use `h-dvh` or `h-screen`
+4. `h-dvh` is the viewport anchor for top-level, non-nested shells only: AdminLayoutClient (tenant dashboard), PlatformConsole (/admin/platform), BetaFeedbackConsole (/admin/platform/retours-beta, approved by the owner 2026-12-06, PR #571), CommandCenterShell (/admin/tenants). Each is independent and owns exactly one scrolling `<main#main-content>`. No other component inside a shell may use `h-dvh` or `h-screen`
 5. Standalone full-page routes that render OUTSIDE any shell anchor their own viewport and may use `h-dvh`/`min-h-dvh` (never `h-screen`/`100vh`): app/error.tsx, app/global-error.tsx (inline `100dvh`), app/loading.tsx, app/not-found.tsx, app/unauthorized, checkout success/cancel, app/onboarding, app/offline (SW precache fallback), the storefront layout (sites/[site]/(storefront)) and StorefrontUnavailable. Audited and approved 2026-07-01
-6. NEVER add `overflow: auto/scroll` on intermediate containers between body and main-content
+6. NEVER add `overflow: auto/scroll` on intermediate containers between body and main-content.
+   An explicitly validated scrollable list carries `data-defilement-voulu` (the double-scroll
+   detector of journey 10 exempts it, like dialogs, menus and shadcn ScrollArea viewports)
 7. Exception validated 2026-11-18 (PR #431): from `lg`, the order detail page
    (`orders/[id]`) is a fixed-height split view. Its two columns are explicitly
    scrollable lists: the items list (`OrderItemsList`) and the actions column
@@ -40,7 +42,7 @@ Turbopack (dev) and Webpack (prod/Vercel) handle CSS differently. Follow these r
 
 ## Forbidden Patterns
 
-- `h-screen` or `100vh` on any element (use `h-dvh` on a top-level shell root - AdminLayoutClient, PlatformConsole, CommandCenterShell - or on a standalone full-page route per rule 5)
+- `h-screen` or `100vh` on any element (use `h-dvh` on a top-level shell root - AdminLayoutClient, PlatformConsole, BetaFeedbackConsole, CommandCenterShell - or on a standalone full-page route per rule 5)
 - `overflow-y-auto` or `overflow-y-scroll` on anything other than `<main#main-content>` or explicitly scrollable lists
 - Removing `overflow: hidden` from `html` or `body`
 - Using `min-h-screen` as a layout fix - it masks the real problem

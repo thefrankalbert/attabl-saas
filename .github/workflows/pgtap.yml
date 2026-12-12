@@ -24,7 +24,12 @@ on:
     paths:
       - 'supabase/**'
       - 'scripts/run-pgtap.sh'
+      - 'scripts/verifier-instantane.sh'
       - '.github/workflows/pgtap.yml'
+  # Veille hebdomadaire (lundi 06:00 UTC) : rejoue les tests, et la fraicheur de
+  # l'instantane y est bloquante (voir l'etape "Fraicheur de l'instantane").
+  schedule:
+    - cron: '0 6 * * 1'
 
 concurrency:
   group: pgtap-${{ github.ref }}
@@ -96,6 +101,27 @@ jobs:
             bash scripts/__tests__/retour-l3b-transaction.test.sh | tee retour-l3b.log
           grep -qE '^retour-l3b-transaction: [0-9]+/[0-9]+ passed$' retour-l3b.log
 
+      # Etape SEPAREE, apres les tests et quel que soit leur resultat : un
+      # instantane en retard ne doit jamais empecher les tests RLS de tourner.
+      # En pull request : simple avertissement. Sur push main et a la veille
+      # hebdomadaire : echec, pour que le retard soit vu et l'instantane regenere.
+      # Une migration ajoutee SOUS le marqueur (code 2) echoue partout, PR comprise.
+      - name: Fraicheur de l'instantane
+        if: ${{ !cancelled() }}
+        env:
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          set +e
+          sortie="$(bash scripts/verifier-instantane.sh)"
+          code=$?
+          set -e
+          echo "$sortie" | tee instantane.log
+          if [ "$code" -eq 1 ] && [ "$EVENEMENT" = "pull_request" ]; then
+            echo "::warning title=Instantane en retard::$sortie"
+            exit 0
+          fi
+          exit "$code"
+
       - name: Resume
         if: always()
         run: |
@@ -104,5 +130,6 @@ jobs:
             echo ''
             echo '```'
             tail -20 pgtap.log 2>/dev/null || echo 'aucune sortie'
+            cat instantane.log 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

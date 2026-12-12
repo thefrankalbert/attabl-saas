@@ -18,7 +18,7 @@ export function journaliserTenantIntrouvable(
   erreur?: { code?: string } | null,
 ): void {
   if (erreur && erreur.code !== AUCUNE_LIGNE) {
-    logger.error(`${message} (lecture en echec)`, erreur, contexte);
+    logger.error(`${message} (lecture en échec)`, erreur, contexte);
     return;
   }
   logger.info(message, contexte);

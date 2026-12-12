@@ -112,14 +112,14 @@ const SUJET_VAPID = 'mailto:contact@attabl.com';
  * Codes qui signifient "cet abonnement n'existe plus": appareil reinitialise,
  * navigateur desinstalle, permission revoquee. Il faut SUPPRIMER la ligne.
  * Un 401/403 (cles changees) ou un 500 n'en fait PAS partie: supprimer
- * desabonnerait tout le monde a cause d'une rotation de cles ou d'un incident
+ * desabonnerait tout le monde a cause d'une rotation de clés ou d'un incident
  * chez Google, et personne ne s'en apercevrait.
  */
 const CODES_ABONNEMENT_MORT = [404, 410];
 
 /**
  * Taille des tranches des listes `in('id', ...)` des ecritures (B80, contre-audit
- * C1): l'URL envoyee a PostgREST ne doit pas grossir avec le nombre d'appareils.
+ * C1): l'URL envoyée a PostgREST ne doit pas grossir avec le nombre d'appareils.
  */
 const TAILLE_PAGE = 100;
 /**
@@ -166,18 +166,18 @@ function lireClesVapid(): ClesVapid | null {
   if (!publique || !privee) return null;
 
   if (publique.includes('=') || privee.includes('=')) {
-    logger.error('Cles VAPID invalides: elles doivent etre en base64 URL-safe, sans caractere "="');
+    logger.error('Clés VAPID invalides: elles doivent être en base64 URL-safe, sans caractère "="');
     return null;
   }
   const lPub = longueurDecodee(publique);
   const lPriv = longueurDecodee(privee);
   if (lPub !== OCTETS_CLE_PUBLIQUE || lPriv !== OCTETS_CLE_PRIVEE) {
-    logger.error('Cles VAPID invalides: longueur inattendue une fois decodees', {
+    logger.error('Clés VAPID invalides: longueur inattendue une fois décodées', {
       octetsPublique: lPub,
       octetsPubliqueAttendus: OCTETS_CLE_PUBLIQUE,
       octetsPrivee: lPriv,
       octetsPriveeAttendus: OCTETS_CLE_PRIVEE,
-      indice: 'cles inversees, valeur tronquee, ou mauvais format',
+      indice: 'clés inversées, valeur tronquée, ou mauvais format',
     });
     return null;
   }
@@ -214,7 +214,7 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
       try {
         const cles = lireClesVapid();
         if (!cles) {
-          logger.warn('Push non configure ou cles invalides: aucun envoi', { tenantId });
+          logger.warn('Push non configure ou clés invalides: aucun envoi', { tenantId });
           return RESULTAT_INDISPONIBLE;
         }
 
@@ -261,7 +261,7 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
         if (toutes.length === 0) return RESULTAT_VIDE;
         if (toutes.length >= MAX_APPAREILS_PAR_ENVOI) {
           logger.warn(
-            'Borne d appareils push par envoi atteinte: certains n ont pas ete contactes',
+            "Borne d'appareils push par envoi atteinte: certains n'ont pas été contactes",
             {
               tenantId,
               borne: MAX_APPAREILS_PAR_ENVOI,
@@ -282,7 +282,7 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
           // On ne supprime PAS: c'est notre regle, pas un refus du service de
           // push. L'hote est journalise, seul moyen de reperer un hote
           // legitime qui manquerait a la liste.
-          logger.warn('Abonnement push ignore: destination non autorisee', {
+          logger.warn('Abonnement push ignoré: destination non autorisée', {
             tenantId,
             raison: verdict.raison,
             hote: verdict.hote,

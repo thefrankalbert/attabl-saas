@@ -919,7 +919,7 @@ describe('POST /api/orders/pos - coupure du restaurant', () => {
       const { POST } = await import('@/app/api/orders/pos/route');
       const res = await POST(createMockRequest({ ...validPosBody(), tip_amount: 500 }));
       expect(res.status).toBe(401);
-      expect((await res.json()).error).toBe('Les pourboires ne sont pas inclus dans votre plan.');
+      expect((await res.json()).error).toBe('Les pourboires ne sont pas inclus dans votre offre.');
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });
 

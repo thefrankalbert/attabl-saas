@@ -253,7 +253,7 @@ describe('POST /api/update-subscription', () => {
     const json = (await res.json()) as { error: string };
 
     expect(res.status).toBe(403);
-    expect(json.error).toContain('Acces refuse');
+    expect(json.error).toContain('Accès refusé');
   });
 
   it.each([

@@ -9,14 +9,14 @@ interface MemberJoined {
   memberName: string;
   memberEmail: string;
   postes: readonly string[];
-  /** `admin_users.id` de l'invitant. */
-  invitedBy: string;
+  /** `admin_users.id` de l'invitant ; nul si son compte a ete supprime. */
+  invitedBy: string | null;
 }
 
 /**
  * Notifications d'arrivee d'un membre (lot 4, conception A.5).
  *
- * 1. Toute l'equipe : "Awa a rejoint votre equipe." (existant).
+ * 1. Toute l'equipe : "Awa a rejoint votre équipe." (existant).
  * 2. Le PROPRIETAIRE, quand l'invitant n'est pas lui : nom, adresse, postes et
  *    nom de l'invitant. C'est l'attenuation du lien transfere ou consomme par
  *    un second compte de l'invitant (contre-audit v2, N5) : le proprietaire
@@ -33,11 +33,11 @@ export async function notifyMemberJoined(
     user_id: null,
     type: 'success',
     title: 'Nouveau membre',
-    body: `${joined.memberName} a rejoint votre equipe.`,
+    body: `${joined.memberName} a rejoint votre équipe.`,
     read: false,
   });
   if (error) {
-    logger.warn('Invitation: notification d equipe non enregistree', {
+    logger.warn("Invitation: notification d'équipe non enregistrée", {
       tenantId: joined.tenantId,
       error: error.message,
     });
@@ -46,7 +46,7 @@ export async function notifyMemberJoined(
   try {
     await notifyOwner(supabase, joined);
   } catch (err) {
-    logger.warn('Invitation: notification au proprietaire impossible', {
+    logger.warn('Invitation: notification au propriétaire impossible', {
       tenantId: joined.tenantId,
       error: err instanceof Error ? err.message : String(err),
     });
@@ -60,9 +60,11 @@ async function notifyOwner(supabase: SupabaseClient, joined: MemberJoined): Prom
     .select('id, user_id, full_name, postes')
     .eq('tenant_id', joined.tenantId)
     .is('deleted_at', null)
-    .or(`id.eq.${joined.invitedBy},postes.cs.{owner}`);
+    // Invitant efface : on ne lit que le proprietaire (`id.eq.null` casserait
+    // le filtre) et la notification le nomme "un membre de l equipe".
+    .or(joined.invitedBy ? `id.eq.${joined.invitedBy},postes.cs.{owner}` : 'postes.cs.{owner}');
   if (readError) {
-    logger.warn('Invitation: proprietaire non lu, notification non envoyee', {
+    logger.warn('Invitation: propriétaire non lu, notification non envoyée', {
       tenantId: joined.tenantId,
       error: readError.message,
     });
@@ -79,17 +81,17 @@ async function notifyOwner(supabase: SupabaseClient, joined: MemberJoined): Prom
   if (!owner?.user_id || owner.id === joined.invitedBy) return;
 
   const postes = joined.postes.map(posteLabelFr).join(', ');
-  const inviterName = inviter?.full_name?.trim() || 'un membre de l equipe';
+  const inviterName = inviter?.full_name?.trim() || "un membre de l'équipe";
   const { error: ownerError } = await supabase.from('notifications').insert({
     tenant_id: joined.tenantId,
     user_id: owner.user_id,
     type: 'info',
     title: 'Nouveau membre',
-    body: `${joined.memberName} (${joined.memberEmail}) a rejoint l'equipe comme ${postes}, invite par ${inviterName}.`,
+    body: `${joined.memberName} (${joined.memberEmail}) a rejoint l'équipe comme ${postes}, invité par ${inviterName}.`,
     read: false,
   });
   if (ownerError) {
-    logger.warn('Invitation: notification au proprietaire non enregistree', {
+    logger.warn('Invitation: notification au propriétaire non enregistrée', {
       tenantId: joined.tenantId,
       error: ownerError.message,
     });

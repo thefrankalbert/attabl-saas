@@ -57,21 +57,21 @@ export async function callRecordTender(
   if (error) {
     const { code, hint } = error as { code?: string; hint?: string };
     if (hint === 'payments_bound_balance') {
-      throw new ServiceError('Montant superieur au solde du', 'VALIDATION', error);
+      throw new ServiceError('Montant supérieur au solde du', 'VALIDATION', error);
     }
     if (hint === 'commande_annulee') {
-      throw new ServiceError('Impossible d encaisser une commande annulee', 'CONFLICT', error);
+      throw new ServiceError("Impossible d'encaisser une commande annulée", 'CONFLICT', error);
     }
     if (hint === 'commande_offerte') {
       throw new ServiceError(
-        'Impossible d encaisser une commande offerte. Le proprietaire ou le gerant peut annuler l offert pendant la journee.',
+        "Impossible d'encaisser une commande offerte. Le propriétaire ou le gérant peut annuler l'offert pendant la journée.",
         'CONFLICT',
         error,
       );
     }
     if (hint === 'cle_autre_commande') {
       throw new ServiceError(
-        'Ce geste a deja servi a encaisser une autre commande',
+        'Ce geste a déjà servi à encaisser une autre commande',
         'CONFLICT',
         error,
       );
@@ -83,15 +83,15 @@ export async function callRecordTender(
       throw new ServiceError('Moyen de paiement non accepte', 'VALIDATION', error);
     }
     if (code === '22023') {
-      throw new ServiceError('Le paiement n a pas pu etre enregistre', 'VALIDATION', error);
+      throw new ServiceError("Le paiement n'a pas pu être enregistré", 'VALIDATION', error);
     }
     if (code === '42501') {
-      throw new ServiceError('Vous n avez pas le droit d encaisser', 'UNAUTHORIZED', error);
+      throw new ServiceError("Vous n'avez pas le droit d'encaisser", 'UNAUTHORIZED', error);
     }
     if (code === 'P0002') {
       throw new ServiceError('Commande introuvable', 'NOT_FOUND', error);
     }
-    throw new ServiceError('Erreur lors de l enregistrement du paiement', 'INTERNAL', error);
+    throw new ServiceError("Erreur lors de l'enregistrement du paiement", 'INTERNAL', error);
   }
 
   const row = (data ?? {}) as Partial<RecordTenderResult>;

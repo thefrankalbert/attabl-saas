@@ -303,8 +303,15 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
   it('classe TOUTE action exportee de src/app/actions (aucune non classee)', () => {
     const dir = join(process.cwd(), 'src/app/actions');
     // Hors perimetre, par decision: console plateforme (deverrouille les
-    // restaurants), formulaire public, etat de lecture personnel.
-    const exemptFiles = new Set(['platform-admin.ts', 'contact.ts', 'notifications.ts']);
+    // restaurants), formulaires publics, etat de lecture personnel. beta-feedback.ts:
+    // table de plateforme sans tenant_id (formulaire public des testeurs + traitement
+    // par le super administrateur), aucun restaurant n'est concerne par une coupure.
+    const exemptFiles = new Set([
+      'platform-admin.ts',
+      'contact.ts',
+      'notifications.ts',
+      'beta-feedback.ts',
+    ]);
     // Lectures: aucune garde de coupure.
     const reads = new Set([
       'actionGetLossesByReason',

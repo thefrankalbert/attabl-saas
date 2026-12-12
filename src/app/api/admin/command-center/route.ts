@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const { success: allowed } = await commandCenterLimiter.check(getClientIp(request));
   if (!allowed) {
     return NextResponse.json(
-      { error: 'Trop de requetes' },
+      { error: 'Trop de requêtes' },
       { status: 429, headers: { 'Retry-After': '60' } },
     );
   }
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ data });
   } catch (err) {
     if (err instanceof AuthError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
+      return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
     }
     if (err instanceof ServiceError) {
       logger.error('command-center route: lecture impossible', err);

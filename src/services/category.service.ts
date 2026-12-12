@@ -99,14 +99,14 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
           .single();
 
         if (error) {
-          throw new ServiceError('Erreur lors de la creation de la categorie', 'INTERNAL', error);
+          throw new ServiceError('Erreur lors de la création de la catégorie', 'INTERNAL', error);
         }
         return category as Category;
       }
 
       const { error } = await supabase.from('categories').insert([row]);
       if (error) {
-        throw new ServiceError('Erreur lors de la creation de la categorie', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création de la catégorie', 'INTERNAL', error);
       }
       return null;
     },
@@ -137,11 +137,11 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
         .eq('tenant_id', data.tenant_id);
 
       if (error) {
-        throw new ServiceError('Erreur lors de la mise a jour de la categorie', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la mise à jour de la catégorie', 'INTERNAL', error);
       }
       // Un UPDATE qui ne touche rien ne rend aucune erreur: categorie supprimee
       // entre-temps, ou d'un autre restaurant.
-      if (count === 0) throw new ServiceError('Categorie introuvable', 'NOT_FOUND');
+      if (count === 0) throw new ServiceError('Catégorie introuvable', 'NOT_FOUND');
     },
 
     /**
@@ -158,11 +158,11 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
         .eq('tenant_id', tenantId);
 
       if (error) {
-        throw new ServiceError('Erreur lors de la suppression de la categorie', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la suppression de la catégorie', 'INTERNAL', error);
       }
       if (count === 0) {
         throw new ServiceError(
-          "Cette categorie n'existe plus ou n'appartient pas a votre restaurant",
+          "Cette catégorie n'existe plus ou n'appartient pas à votre restaurant",
           'NOT_FOUND',
         );
       }
@@ -183,7 +183,7 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
         .eq('tenant_id', tenantId);
 
       if (error) {
-        throw new ServiceError("Erreur lors de l'assignation de la categorie", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de l'assignation de la catégorie", 'INTERNAL', error);
       }
     },
 
@@ -207,12 +207,12 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
       if (error) {
         if (error.code === 'P0002') {
           throw new ServiceError(
-            'Une categorie a ete modifiee ou supprimee entre-temps. Rechargez la page.',
+            'Une catégorie a été modifiée ou supprimée entre-temps. Rechargez la page.',
             'CONFLICT',
           );
         }
         throw new ServiceError(
-          'Erreur lors du re-ordonnancement des categories',
+          'Erreur lors du re-ordonnancement des catégories',
           'INTERNAL',
           error,
         );

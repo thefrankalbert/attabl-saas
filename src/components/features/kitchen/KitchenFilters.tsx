@@ -15,6 +15,7 @@ import { useLocale } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import type { KDSZoneFilter } from '@/types/admin.types';
 
@@ -75,9 +76,9 @@ export default function KitchenFilters({
   });
 
   return (
-    <header className="h-12 border-b border-app-border flex items-center justify-between px-2 @sm:px-4 bg-app-bg shrink-0">
+    <header className="h-12 border-b border-app-border flex items-center justify-between gap-1 px-2 @sm:px-4 bg-app-bg shrink-0">
       {/* Left: back / search */}
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         {!isFullscreen && (
           <Button
             variant="ghost"
@@ -103,7 +104,7 @@ export default function KitchenFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="bg-transparent text-base md:text-xs text-app-text placeholder:text-app-text-muted outline-none w-40 @sm:w-56 border-0 shadow-none focus-visible:ring-0 p-0 h-auto"
+              className="bg-transparent text-base md:text-xs text-app-text placeholder:text-app-text-muted outline-none w-28 @sm:w-56 border-0 shadow-none focus-visible:ring-0 p-0 h-auto"
               autoFocus
             />
             <Button
@@ -136,73 +137,89 @@ export default function KitchenFilters({
 
       {/* Zone filter (only when bar display is enabled) */}
       {barDisplayEnabled && onZoneFilterChange && (
-        <div className="flex items-center gap-0.5 bg-app-elevated rounded-md p-0.5">
-          {(
-            [
-              { key: 'all' as const, label: t('zoneAll'), icon: null },
-              { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHatIcon },
-              { key: 'bar' as const, label: t('zoneBar'), icon: DrinkIcon },
-            ] as const
-          ).map(({ key, label, icon: Icon }) => (
-            <Button
-              key={key}
-              type="button"
-              variant={zoneFilter === key ? 'default' : 'ghost'}
-              onClick={() => onZoneFilterChange(key)}
-              className={cn(
-                'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold tracking-wide h-auto',
-                zoneFilter === key
-                  ? 'bg-accent text-accent-text shadow-sm'
-                  : 'text-app-text-muted hover:text-app-text',
-              )}
-            >
-              {Icon && <HugeiconsIcon icon={Icon} size={12} strokeWidth={1.5} />}
-              {label}
-            </Button>
-          ))}
-        </div>
+        // Retrecissable et defilant comme les onglets. Sur petit ecran, masque pendant
+        // la recherche: a 320 px les deux rangees tombaient a 7 px.
+        <ScrollArea
+          type="auto"
+          className={cn('min-w-0 pt-2 pb-2.5', searchOpen && 'hidden @sm:block')}
+        >
+          <div className="flex w-max items-center gap-0.5 bg-app-elevated rounded-md p-0.5">
+            {(
+              [
+                { key: 'all' as const, label: t('zoneAll'), icon: null },
+                { key: 'kitchen' as const, label: t('zoneKitchen'), icon: ChefHatIcon },
+                { key: 'bar' as const, label: t('zoneBar'), icon: DrinkIcon },
+              ] as const
+            ).map(({ key, label, icon: Icon }) => (
+              <Button
+                key={key}
+                type="button"
+                variant={zoneFilter === key ? 'default' : 'ghost'}
+                onClick={() => onZoneFilterChange(key)}
+                className={cn(
+                  'flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold tracking-wide h-auto',
+                  zoneFilter === key
+                    ? 'bg-accent text-accent-text shadow-sm'
+                    : 'text-app-text-muted hover:text-app-text',
+                )}
+              >
+                {Icon && <HugeiconsIcon icon={Icon} size={12} strokeWidth={1.5} />}
+                {label}
+              </Button>
+            ))}
+          </div>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       )}
 
       {/* Center: active / completed tabs */}
       {isChefView && (
-        <nav className="flex items-center bg-app-elevated/50 rounded-full p-0.5">
-          {(
-            [
-              { mode: 'active' as const, label: t('tabActive'), count: activeCount },
-              { mode: 'completed' as const, label: t('tabCompleted'), count: completedToday },
-            ] as const
-          ).map(({ mode, label, count }) => (
-            <Button
-              key={mode}
-              type="button"
-              variant="ghost"
-              onClick={() => onViewModeChange(mode)}
-              className={cn(
-                // px-2.5 below @sm: at 375 px the fullscreen button was pushed off-screen.
-                'flex items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
-                viewMode === mode
-                  ? 'bg-app-bg text-app-text shadow-sm'
-                  : 'text-app-text-muted hover:text-app-text-secondary',
-              )}
-            >
-              {label}
-              <span
+        // ScrollArea shadcn (barre visible si ca deborde): a 320 px les onglets defilent
+        // au lieu de pousser le bouton plein ecran hors de l'ecran.
+        <ScrollArea
+          type="auto"
+          className={cn('min-w-0 pt-2 pb-2.5', searchOpen && 'hidden @sm:block')}
+        >
+          <nav className="flex w-max items-center bg-app-elevated/50 rounded-full p-0.5">
+            {(
+              [
+                { mode: 'active' as const, label: t('tabActive'), count: activeCount },
+                { mode: 'completed' as const, label: t('tabCompleted'), count: completedToday },
+              ] as const
+            ).map(({ mode, label, count }) => (
+              <Button
+                key={mode}
+                type="button"
+                variant="ghost"
+                onClick={() => onViewModeChange(mode)}
                 className={cn(
-                  'min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-bold tabular-nums',
+                  // px-2.5 below @sm: at 375 px the fullscreen button was pushed off-screen.
+                  'flex shrink-0 items-center gap-1.5 px-2.5 @sm:px-4 py-1 rounded-full text-xs font-medium h-auto',
                   viewMode === mode
-                    ? 'bg-accent text-accent-text'
-                    : 'bg-app-hover text-app-text-muted',
+                    ? 'bg-app-bg text-app-text shadow-sm'
+                    : 'text-app-text-muted hover:text-app-text-secondary',
                 )}
               >
-                {count}
-              </span>
-            </Button>
-          ))}
-        </nav>
+                {label}
+                <span
+                  className={cn(
+                    'min-w-[18px] h-[18px] flex items-center justify-center rounded-full text-[10px] font-bold tabular-nums',
+                    viewMode === mode
+                      ? 'bg-accent text-accent-text'
+                      : 'bg-app-hover text-app-text-muted',
+                  )}
+                >
+                  {count}
+                </span>
+              </Button>
+            ))}
+          </nav>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
       )}
 
       {/* Right: date/time + fullscreen */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <div className="hidden @sm:flex items-center gap-3 text-xs text-app-text-muted tabular-nums">
           <span className="capitalize">{dateStr}</span>
           <span>{timeStr}</span>

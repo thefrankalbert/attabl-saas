@@ -26,7 +26,7 @@ import { hashInvitationToken } from '@/lib/invitation-token';
  * Lot 4: sans jeton (retour du parcours Google, `?suite=google`), l'invitation
  * est relue par le cookie signe `attabl_invite` (identifiant + empreinte). La
  * reponse decrit l'invitation (restaurant, postes, prenom prevu, canal) pour
- * que l'employe sache ce qu'il accepte, et l'adresse de la session ouverte sur
+ * que l'employé sache ce qu'il accepte, et l'adresse de la session ouverte sur
  * cet appareil ("Connecte en tant que ... Ce n'est pas vous ?").
  */
 export async function POST(request: Request) {
@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await invitationValidateLimiter.check(limiterKey);
     if (!ipBudget.success || !allowed) {
       return NextResponse.json(
-        { valid: false, error: 'Trop de requetes. Reessayez plus tard.' },
+        { valid: false, error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }

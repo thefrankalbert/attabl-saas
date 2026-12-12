@@ -26,7 +26,7 @@ export default async function CheckoutCancelPage() {
             <Button asChild size="lg" className="w-full">
               <Link href="/signup">{t('retry')}</Link>
             </Button>
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" size="lg" className="w-full">
               <Link href="/">{t('backToHome')}</Link>
             </Button>
           </div>

@@ -62,8 +62,8 @@ export async function loadCronHeartbeats(
 
 /**
  * Le numero du support; null si rien n'est enregistre ou si la lecture echoue.
- * Pas de numero de secours code en dur: celui qui l'etait menait, sur WhatsApp,
- * au compte d'un tiers. Sans numero, la page Support propose l'e-mail.
+ * Aucun repli ici (la console doit montrer ce qui est vraiment enregistre):
+ * la page Support retombe sur le numero officiel d'ATTABL.
  */
 export async function loadSupportContact(supabase: SupabaseClient): Promise<SupportContact | null> {
   const { data, error } = await supabase
@@ -72,7 +72,7 @@ export async function loadSupportContact(supabase: SupabaseClient): Promise<Supp
     .eq('key', 'support_contact')
     .maybeSingle();
   if (error) {
-    logger.warn('Lecture du numero du support impossible', { error: error.message });
+    logger.warn('Lecture du numéro du support impossible', { error: error.message });
     return null;
   }
   const phone = (data?.value as { phone?: unknown } | null)?.phone;
@@ -100,7 +100,7 @@ export async function saveSupportContact(
     { onConflict: 'key' },
   );
   if (error) {
-    logger.error('Enregistrement du numero du support impossible', error);
+    logger.error('Enregistrement du numéro du support impossible', error);
     throw new ServiceError('Enregistrement impossible', 'INTERNAL');
   }
   const { error: auditError } = await admin.from('platform_audit_log').insert({

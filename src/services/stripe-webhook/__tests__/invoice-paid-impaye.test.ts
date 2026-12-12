@@ -182,7 +182,7 @@ describe('invoice.paid ne leve l impaye que si Stripe dit l abonnement en regle 
 
     expect(logger.warn).not.toHaveBeenCalled();
     expect(logger.info).toHaveBeenCalledWith(
-      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      'invoice.paid: abonnement pas en règle chez Stripe, impayé maintenu',
       expect.objectContaining({ customerId: 'cus_1' }),
     );
   });
@@ -195,7 +195,7 @@ describe('invoice.paid ne leve l impaye que si Stripe dit l abonnement en regle 
     await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
 
     expect(logger.warn).toHaveBeenCalledWith(
-      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      'invoice.paid: abonnement pas en règle chez Stripe, impayé maintenu',
       expect.objectContaining({ customerId: 'cus_1' }),
     );
   });
@@ -208,11 +208,11 @@ describe('invoice.paid ne leve l impaye que si Stripe dit l abonnement en regle 
     await handleInvoicePaid({ supabase: base.supabase, stripe }, facture());
 
     expect(logger.info).not.toHaveBeenCalledWith(
-      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      'invoice.paid: abonnement pas en règle chez Stripe, impayé maintenu',
       expect.anything(),
     );
     expect(logger.warn).toHaveBeenCalledWith(
-      'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu',
+      'invoice.paid: abonnement pas en règle chez Stripe, impayé maintenu',
       expect.objectContaining({ customerId: 'cus_1' }),
     );
   });

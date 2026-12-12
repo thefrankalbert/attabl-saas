@@ -118,7 +118,7 @@ export function createDataExportService(supabase: SupabaseClient) {
       );
       return toCsv(
         [
-          ['Plat', 'Categorie', 'Description', `Prix (${currency})`, 'Disponible'],
+          ['Article', 'Categorie', 'Description', `Prix (${currency})`, 'Disponible'],
           ...items.map((i) => [
             i.name,
             i.category?.name ?? '',

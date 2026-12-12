@@ -126,7 +126,8 @@ function FluxRow({ order, isFirst, showTenant, onClick, statusLabel, locale }: F
           #{order.order_number || order.id.slice(0, 8)}
         </div>
         <div
-          className="mt-[3px] flex items-center gap-2 whitespace-nowrap text-xs"
+          // flex-wrap: a 375 px le nom du restaurant tombait a 22 px; il passe a la ligne.
+          className="mt-[3px] flex flex-wrap items-center gap-x-2 gap-y-0.5 whitespace-nowrap text-xs"
           style={{ color: 'var(--cc-text-3)' }}
         >
           <span
@@ -139,7 +140,7 @@ function FluxRow({ order, isFirst, showTenant, onClick, statusLabel, locale }: F
           {showTenant && order.tenant_name && (
             <>
               <span aria-hidden className="inline-block h-3 w-px bg-[var(--cc-border)]" />
-              <span className="truncate">{order.tenant_name}</span>
+              <span className="min-w-0 max-w-full truncate">{order.tenant_name}</span>
             </>
           )}
         </div>

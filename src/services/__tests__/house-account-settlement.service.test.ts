@@ -136,13 +136,13 @@ describe('house-account-settlement.service', () => {
 
     await expect(
       createHouseAccountSettlementService(supabase).settle(ACCOUNT, TENANT, {}),
-    ).rejects.toThrow(/remboursee/);
+    ).rejects.toThrow(/remboursée/);
     // Le message ne renvoie plus vers "retirer de l ardoise": aucun ecran ne le
     // permet (actionDetachOrder etait sans appelant, revue L007 A5).
     await expect(
       createHouseAccountSettlementService(supabase).settle(ACCOUNT, TENANT, {}),
     ).rejects.toThrow(
-      "Une commande de cette ardoise a ete remboursee. Encaissez son reste ou annulez-la depuis sa fiche, puis soldez l'ardoise.",
+      "Une commande de cette ardoise a été remboursée. Encaissez son reste ou annulez-la depuis sa fiche, puis soldez l'ardoise.",
     );
     expect(recordTender).not.toHaveBeenCalled();
     // L'ardoise ne se ferme jamais sur un solde non regle.

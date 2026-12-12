@@ -11,8 +11,8 @@ import { menuSearchQuerySchema } from '@/lib/validations/menu-search.schema';
 import { createMenuSearchService } from '@/services/menu-search.service';
 
 const FALLBACK_ERRORS = {
-  rateLimited: 'Trop de requetes. Reessayez plus tard.',
-  tenantNotIdentified: 'Tenant non identifie',
+  rateLimited: 'Trop de requêtes. Réessayez plus tard.',
+  tenantNotIdentified: 'Tenant non identifié',
   serverError: 'Erreur serveur',
   invalidQuery: 'Recherche invalide',
 };

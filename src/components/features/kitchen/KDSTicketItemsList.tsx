@@ -96,7 +96,7 @@ export default function KDSTicketItemsList({
           onClick={() => setExpanded(true)}
           className="w-full text-center py-1 text-xs font-medium text-accent hover:underline h-auto"
         >
-          +{items.length - 4} {t('moreItems')}
+          {t('moreItems', { count: items.length - 4 })}
         </Button>
       )}
       {expanded && items.length > 4 && (

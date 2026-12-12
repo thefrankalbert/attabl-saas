@@ -10,10 +10,10 @@ import type { SupportContact } from '@/lib/support-contact';
 const SUPPORT_EMAIL = 'support@attabl.com';
 
 interface SupportContactCardProps {
-  /** null tant qu'aucun numero n'est enregistre dans la console plateforme. */
-  contact: SupportContact | null;
-  whatsappHref: string | null;
-  phoneHref: string | null;
+  /** Le numero regle en console plateforme, sinon le numero officiel d'ATTABL. */
+  contact: SupportContact;
+  whatsappHref: string;
+  phoneHref: string;
 }
 
 /**
@@ -25,7 +25,6 @@ export function SupportContactCard({ contact, whatsappHref, phoneHref }: Support
   const t = useTranslations('adminSupport');
 
   const copyNumber = async () => {
-    if (!contact) return;
     try {
       await navigator.clipboard.writeText(contact.display);
       toast.success(t('numberCopied'));
@@ -37,35 +36,27 @@ export function SupportContactCard({ contact, whatsappHref, phoneHref }: Support
   return (
     <SectionCard icon={CustomerSupportIcon} title={t('contactTitle')} headingLevel="h2">
       <p className="text-sm text-app-text-secondary">
-        {contact ? t('contactBodyPhone', { phone: contact.display }) : t('contactBodyEmail')}
+        {t('contactBodyPhone', { phone: contact.display })}
       </p>
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        {whatsappHref && (
-          <Button asChild size="sm">
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
-              {t('whatsappCta')}
-            </a>
-          </Button>
-        )}
-        {contact && (
-          <Button variant="outline" size="sm" onClick={copyNumber}>
-            {t('copyNumber')}
-          </Button>
-        )}
-        {phoneHref && (
-          <Button asChild variant="outline" size="sm" className="sm:hidden">
-            <a href={phoneHref}>{t('callCta')}</a>
-          </Button>
-        )}
-        <Button asChild size="sm" variant={contact ? 'ghost' : 'default'}>
+        <Button asChild size="sm">
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+            {t('whatsappCta')}
+          </a>
+        </Button>
+        <Button variant="outline" size="sm" onClick={copyNumber}>
+          {t('copyNumber')}
+        </Button>
+        <Button asChild variant="outline" size="sm" className="sm:hidden">
+          <a href={phoneHref}>{t('callCta')}</a>
+        </Button>
+        <Button asChild size="sm" variant="ghost">
           <a href={`mailto:${SUPPORT_EMAIL}`}>{t('emailCta')}</a>
         </Button>
       </div>
 
-      {contact && (
-        <p className="mt-4 text-xs leading-relaxed text-app-text-muted">{t('noWhatsappHint')}</p>
-      )}
+      <p className="mt-4 text-xs leading-relaxed text-app-text-muted">{t('noWhatsappHint')}</p>
     </SectionCard>
   );
 }

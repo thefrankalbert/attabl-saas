@@ -165,7 +165,7 @@ export async function resolveSessionAdminUser(options?: {
   if (!error && !adminUser && !first.hasAnyMembership && provisionIfMissing && !siteSlug) {
     const email = user.email;
     if (!email) {
-      return { ok: false, status: 403, error: 'Email requis pour creer votre etablissement' };
+      return { ok: false, status: 403, error: 'Email requis pour créer votre établissement' };
     }
 
     const restaurantName =
@@ -183,7 +183,7 @@ export async function resolveSessionAdminUser(options?: {
       });
     } catch (provisionError) {
       logger.error('Onboarding tenant provisioning failed', provisionError, { userId: user.id });
-      return { ok: false, status: 403, error: 'Impossible de creer votre etablissement' };
+      return { ok: false, status: 403, error: 'Impossible de créer votre établissement' };
     }
 
     const retry = await loadChosenAdminUser();
@@ -196,7 +196,7 @@ export async function resolveSessionAdminUser(options?: {
   }
 
   if (error || !adminUser) {
-    return { ok: false, status: 403, error: 'Compte etablissement introuvable' };
+    return { ok: false, status: 403, error: 'Compte établissement introuvable' };
   }
 
   return { ok: true, userId: user.id, adminUser };

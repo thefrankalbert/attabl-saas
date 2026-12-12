@@ -26,7 +26,7 @@ function isTurnstileBypassed(): boolean {
   if (!secret || !siteKey) {
     if (process.env.NODE_ENV === 'production') {
       logger.error(
-        'Turnstile DESACTIVE en production: cle manquante - la protection anti-robot des pages de connexion et d inscription ne s applique plus',
+        "Turnstile DESACTIVE en production: cle manquante - la protection anti-robot des pages de connexion et d'inscription ne s'applique plus",
         { secretPresent: !!secret, sitePresent: !!siteKey },
       );
     }

@@ -53,7 +53,7 @@ export async function POST(request: Request) {
 
     const siteSlug = readOnboardingSiteParam(request.url);
     if (siteSlug === undefined) {
-      return NextResponse.json({ error: 'Parametre site invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Paramètre site invalide' }, { status: 400 });
     }
 
     // 3. Authenticate and resolve tenant (service role lookup scoped to session user)

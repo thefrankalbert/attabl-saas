@@ -23,7 +23,7 @@ describe('CheckoutIntervalPicker', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('radio', { name: /Annuel/ }));
     expect(onChange).toHaveBeenCalledWith('yearly');
-    expect(screen.getByText(/^67\s000 F \/ mois$/)).toBeInTheDocument();
+    expect(screen.getByText(/^67\s000 F HT \/ mois$/)).toBeInTheDocument();
     expect(screen.getByText('-15 %')).toBeInTheDocument();
   });
 });

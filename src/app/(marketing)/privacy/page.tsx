@@ -82,6 +82,7 @@ export default async function PrivacyPage() {
     t('retentionAccounting'),
     t('retentionBackups', { days: RETENTION.backupDays }),
     t('retentionContact', { months: daysToMonths(RETENTION.contactMailDays) }),
+    t('retentionBeta'),
   ];
 
   return (
@@ -122,7 +123,19 @@ export default async function PrivacyPage() {
             <li key={id} className="py-4 text-[16px] leading-[1.5]">
               <p className="font-medium text-encre dark:text-white">{t(`processors.${id}.name`)}</p>
               <p className="mt-1 text-encre/70 dark:text-white/70">
-                {t(`processors.${id}.role`, { days: RETENTION.backupDays })}
+                {t.rich(`processors.${id}.role`, {
+                  days: RETENTION.backupDays,
+                  link: (chunks) => (
+                    <a
+                      href="https://www.cloudflare.com/turnstile-privacy-policy/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={LEGAL_LINK}
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
               </p>
               <p className="mt-1 text-[14px] text-encre/60 dark:text-white/60">
                 {t(`processors.${id}.country`)}

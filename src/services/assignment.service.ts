@@ -70,7 +70,7 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         .eq('tenant_id', tenantId)
         .is('ended_at', null);
 
-      if (error) throw new ServiceError('Erreur lors de la liberation', 'INTERNAL');
+      if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL');
     },
 
     async releaseAllForServer(tenantId: string, serverId: string): Promise<void> {
@@ -81,7 +81,7 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         .eq('server_id', serverId)
         .is('ended_at', null);
 
-      if (error) throw new ServiceError('Erreur lors de la liberation', 'INTERNAL');
+      if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL');
     },
 
     /**
@@ -137,7 +137,7 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         // Race lost (another server owns it) or the order is closed (cancelled
         // or settled). CONFLICT -> HTTP 409, not VALIDATION/400 (bad input).
         throw new ServiceError(
-          'Cette commande ne peut pas etre prise en charge: un autre serveur la suit deja, ou elle est reglee ou annulee.',
+          'Cette commande ne peut pas être prise en charge: un autre serveur la suit déjà, ou elle est réglée ou annulée.',
           'CONFLICT',
         );
       }

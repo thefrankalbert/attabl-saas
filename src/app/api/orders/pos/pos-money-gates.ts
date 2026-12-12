@@ -107,7 +107,7 @@ export async function consumePosCouponOverride(
       return NextResponse.json(
         {
           error:
-            "Validation du responsable expiree ou deja utilisee. Cette vente n'est pas partie : refaites-la avec un nouveau code.",
+            "Validation du responsable expirée ou déjà utilisée. Cette vente n'est pas partie : refaites-la avec un nouveau code.",
           code: 'AUTORISATION_INVALIDE',
         },
         { status: COUPON_REFUSED_STATUS },

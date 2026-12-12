@@ -228,8 +228,12 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('notificationSoundId', selectedSoundId);
       formData.append('establishmentType', data.establishmentType || 'restaurant');
       if (data.teamSize) formData.append('teamSize', data.teamSize);
-      // tableCount is not editable from Settings (no control), so it is not sent
-      // here - the partial-PATCH action leaves the stored value untouched.
+      // tableCount is only editable here for a hotel (the number of rooms); for
+      // other types it is not sent - the partial-PATCH action leaves the stored
+      // value untouched.
+      if (data.establishmentType === 'hotel' && data.tableCount != null) {
+        formData.append('tableCount', String(data.tableCount));
+      }
       formData.append('establishmentDetails', JSON.stringify(data.establishmentDetails ?? {}));
       // Billing fields - reset rates to 0 when toggle is off to avoid stale invalid values
       formData.append('currency', data.currency || 'XAF');

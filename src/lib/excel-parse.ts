@@ -19,14 +19,19 @@ export interface ImportRowError {
  * Normalizes a column header for tolerant matching:
  * - Lowercases
  * - Strips accents (NFD normalization)
+ * - Removes straight and typographic apostrophes
  * - Removes all whitespace
  */
 export function normalizeHeader(header: string): string {
-  return header
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, '');
+  return (
+    header
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      // Apostrophes droite et typographique (LibreOffice remplace l'une par l'autre en francais).
+      .replace(/['\u2019]/g, '')
+      .replace(/\s+/g, '')
+  );
 }
 
 /**
@@ -178,7 +183,7 @@ export function parseNumericCell(value: unknown): number | null {
  *   ("1 500", "12 500", "1 250 000", "2 500,00"); sinon refus ("1 2500",
  *   "12,50 15,00", "1 2", "0 500").
  * - Les lettres et symboles autour sont ignores ("1500 F CFA", "CFA 1500",
- *   "0,5kg."): un point apres une unite n'appartient pas au nombre.
+ *   "0,5kg."): un point apres une unite n'appartient pas àu nombre.
  */
 export function extractSingleNumberToken(text: string): string | null {
   return locateSingleNumber(text)?.token ?? null;

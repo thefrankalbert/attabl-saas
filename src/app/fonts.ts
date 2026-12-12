@@ -27,9 +27,10 @@
 import localFont from 'next/font/local';
 
 /*
- * PRECHARGEMENT (audit C-028, 2026-11-12): `preload: false` sur TOUTES les
- * familles. Declarees dans le layout racine, elles etaient sinon prechargees
- * sur chaque page: 19 fichiers, 480 Ko, sur une page d'inscription a trois
+ * PRECHARGEMENT (audit C-028, 2026-11-12): `preload: false` sur toutes les
+ * familles du layout racine (seule exception: `fonts-titres.ts`, limitee a la
+ * vitrine et a la connexion). Elles etaient sinon prechargees sur
+ * chaque page: 19 fichiers, 480 Ko, sur une page d'inscription a trois
  * champs, avant meme d'afficher son titre (mesure: 4,1 s en reseau mobile).
  * Sans prechargement, le navigateur ne telecharge une police que si la page
  * l'affiche reellement, et `display: 'swap'` montre le texte tout de suite en

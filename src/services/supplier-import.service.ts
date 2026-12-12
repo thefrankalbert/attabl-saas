@@ -71,7 +71,7 @@ const supplierRowSchema = z.object({
   phone: phoneSchema.nullable(),
   // email is optional; when provided it must be a valid address (else row error).
   email: z.string().email('Email invalide').max(255).nullable(),
-  address: z.string().max(300, 'L adresse doit faire 300 caracteres ou moins').nullable(),
+  address: z.string().max(300, 'L adresse doit faire 300 caractères ou moins').nullable(),
   notes: z.string().max(1000).nullable(),
   is_active: z.boolean().nullable(),
 });

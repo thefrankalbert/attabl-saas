@@ -52,10 +52,10 @@ interface InvitationLookup {
 type EmailInvitation = Invitation & { email: string };
 
 const REMOVED_AT_ACCEPT =
-  'Votre compte a ete retire de ce restaurant. Contactez le support ATTABL.';
+  'Votre compte a été retiré de ce restaurant. Contactez le support ATTABL.';
 
 const MEMBERSHIP_UNAVAILABLE_MESSAGE =
-  'Impossible de vous ajouter a ce restaurant pour le moment. Reessayez plus tard.';
+  'Impossible de vous ajouter à ce restaurant pour le moment. Réessayez plus tard.';
 
 interface AcceptingAccount {
   userId: string;
@@ -85,7 +85,7 @@ async function resolveAcceptingAccount(
   // unique que par (tenant_id, email), donc un employe de deux restaurants
   // a DEUX lignes pour la meme adresse. `.maybeSingle()` renvoyait alors
   // PGRST116, l'erreur etait ignoree (seul `{ data }` etait destructure),
-  // et l'employe partait sur la creation d'un compte qui existe deja: il ne
+  // et l'employé partait sur la création d'un compte qui existe deja: il ne
   // pouvait pas rejoindre un troisieme restaurant. L'erreur n'est plus
   // ignoree: une lecture impossible refuse (fail-closed) au lieu de
   // basculer silencieusement sur la creation de compte.
@@ -109,7 +109,7 @@ async function resolveAcceptingAccount(
         error: lookupError.message,
       });
       throw new ServiceError(
-        'Impossible de verifier votre compte pour le moment. Reessayez plus tard.',
+        'Impossible de vérifier votre compte pour le moment. Réessayez plus tard.',
         'INTERNAL',
         lookupError,
       );
@@ -159,13 +159,13 @@ async function resolveAcceptingAccount(
     // preuve: refus. Le parcours d'un NOUVEL employe n'est pas touche
     // (branche suivante): aucun compte existant n'y est enrole, et le jeton
     // recu par email reste la preuve que l'adresse lui appartient.
-    logger.warn('acceptInvitation: acceptation refusee, session du titulaire absente', {
+    logger.warn('acceptInvitation: acceptation refusée, session du titulaire absente', {
       invitationId: invitation.id,
       tenantId: invitation.tenant_id,
       sessionPresente: Boolean(input.authenticatedEmail),
     });
     throw new ServiceError(
-      "Pour rejoindre cette equipe, connectez-vous avec l'adresse qui a recu l'invitation (Google ou mot de passe), puis rouvrez le lien.",
+      "Pour rejoindre cette équipe, connectez-vous avec l'adresse qui a reçu l'invitation (Google ou mot de passe), puis rouvrez le lien.",
       'UNAUTHORIZED',
     );
   }
@@ -195,10 +195,10 @@ async function resolveAcceptingAccount(
     // SECURITE (reserve S2'): le message brut de GoTrue ("A user with
     // this email address has already been registered") etait restitue au
     // client par accept/route.ts. Sur un chemin atteignable avec le seul
-    // jeton, c'est le meme oracle d'enumeration de comptes que le lot
+    // jeton, c'est le même oracle d'enumeration de comptes que le lot
     // precedent a ferme dans admin.ts. Message generique au client,
     // detail cote serveur (sans PII: ni l'adresse, ni le nom).
-    logger.error('acceptInvitation: creation du compte auth refusee', {
+    logger.error('acceptInvitation: création du compte auth refusée', {
       invitationId: invitation.id,
       tenantId: invitation.tenant_id,
       error: authError?.message,
@@ -209,12 +209,12 @@ async function resolveAcceptingAccount(
     // ci-dessus (aucune information de plus). Le texte brut de GoTrue ne sort pas.
     if (authError?.code === 'email_exists' || authError?.code === 'user_already_exists') {
       throw new ServiceError(
-        "Pour rejoindre cette equipe, connectez-vous avec l'adresse qui a recu l'invitation (Google ou mot de passe), puis rouvrez le lien.",
+        "Pour rejoindre cette équipe, connectez-vous avec l'adresse qui a reçu l'invitation (Google ou mot de passe), puis rouvrez le lien.",
         'UNAUTHORIZED',
       );
     }
     throw new ServiceError(
-      'Impossible de creer le compte pour le moment. Reessayez plus tard.',
+      'Impossible de créer le compte pour le moment. Réessayez plus tard.',
       'INTERNAL',
       authError,
     );
@@ -240,7 +240,7 @@ async function compensateCreatedAccount(
       error: deleteError.message,
     });
   } else {
-    logger.warn('acceptInvitation: compte cree supprime apres echec de l adhesion', {
+    logger.warn("acceptInvitation: compte créé supprimé après échec de l'adhésion", {
       invitationId: invitation.id,
     });
   }
@@ -254,7 +254,7 @@ async function throwMembershipFailure(
   refusal: string | null,
 ): Promise<void> {
   if (refusal === 'INVITATION_EXPIRED') {
-    throw new ServiceError('Cette invitation a expire', 'VALIDATION');
+    throw new ServiceError('Cette invitation a expiré', 'VALIDATION');
   }
   if (refusal === 'INVITER_NOT_ALLOWED') {
     throw new ServiceError(INVITER_NOT_ALLOWED_MESSAGE, 'CONFLICT', {
@@ -272,10 +272,10 @@ async function throwMembershipFailure(
   if (error) {
     const msg = error.message ?? '';
     if (msg.includes('INVITATION_EXPIRED')) {
-      throw new ServiceError('Cette invitation a expire', 'VALIDATION', error);
+      throw new ServiceError('Cette invitation a expiré', 'VALIDATION', error);
     }
     if (msg.includes('INVITATION_NOT_FOUND')) {
-      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND', error);
+      throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND', error);
     }
     // B75: la derniere place a ete prise entre la verification et l'adhesion.
     if (isSeatLimitError(error)) {
@@ -293,7 +293,7 @@ async function throwMembershipFailure(
     // SECURITE (reserve S2'): meme oracle que plus haut - le texte complet
     // d'une violation de contrainte Postgres (nom d'index, colonne) etait
     // renvoye au client. Generique au client, detail cote serveur.
-    logger.error('acceptInvitation: adhesion au restaurant refusee par la base', {
+    logger.error('acceptInvitation: adhésion au restaurant refusée par la base', {
       invitationId: invitation.id,
       tenantId: invitation.tenant_id,
       error: msg,
@@ -311,7 +311,7 @@ export async function acceptEmailInvitation(
   // Un lien WhatsApp ne s'accepte pas par ce parcours: il passe par la
   // session (accept-link) ou devient d'abord une invitation par e-mail.
   if (validated.canal === 'lien' || !validated.email) {
-    throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+    throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
   }
   const invitation: EmailInvitation = { ...validated, email: validated.email };
   // B54: retire de ce restaurant depuis l'envoi de l'invitation -> refus

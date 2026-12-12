@@ -154,7 +154,7 @@ describe('B54: membre retire, invitation refusee', () => {
     await expect(service.assertNotAlreadyMember(TENANT, EMAIL)).rejects.toMatchObject({
       code: 'CONFLICT',
       details: { reason: MEMBER_REMOVED },
-      message: expect.stringContaining('retiree'),
+      message: expect.stringContaining('retirée'),
     });
   });
 
@@ -200,7 +200,7 @@ describe('B54: membre retire, invitation refusee', () => {
     const { service } = db([{ ...retire, deleted_at: null }]);
     await expect(service.assertNotAlreadyMember(TENANT, EMAIL)).rejects.toMatchObject({
       code: 'VALIDATION',
-      message: expect.stringContaining('fait deja partie'),
+      message: expect.stringContaining('fait déjà partie'),
     });
   });
 

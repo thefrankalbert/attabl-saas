@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { createClient } from '@/lib/supabase/client';
 import { useSearchParams } from 'next/navigation';
 import { logger } from '@/lib/logger';
@@ -31,7 +32,7 @@ export function useAuthForm(mode: AuthMode) {
   useEffect(() => {
     if (!isAccountDeleted) return;
     prepareLogoutInBrowser({ force: true }).catch((err: unknown) => {
-      logger.warn('Nettoyage local apres suppression de compte incomplet', { err });
+      logger.warn('Nettoyage local après suppression de compte incomplet', { err });
     });
   }, [isAccountDeleted]);
   const urlError = searchParams.get('error') || '';
@@ -50,6 +51,11 @@ export function useAuthForm(mode: AuthMode) {
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const [cfToken, setCfToken] = useState('');
+  // Second jeton, distinct du premier: l'application valide `cfToken`, le serveur
+  // Auth recoit `captchaToken`. Un jeton Turnstile ne sert qu'une fois.
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
+  const widgetAuthRef = useRef<TurnstileInstance | undefined>(undefined);
   const turnstileSiteKey = useMemo(() => process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '', []);
 
   useEffect(() => {
@@ -84,6 +90,9 @@ export function useAuthForm(mode: AuthMode) {
     e.preventDefault();
     setLoading(true);
     setError('');
+    // Les jetons ne sont brules que si une requete est partie: un simple refus de
+    // validation cote client n'appelle pas un nouveau defi.
+    let requeteEnvoyee = false;
 
     try {
       if (mode === 'signup') {
@@ -114,6 +123,7 @@ export function useAuthForm(mode: AuthMode) {
         };
         if (hpValue) signupBody[HONEYPOT_FIELD] = hpValue;
 
+        requeteEnvoyee = true;
         const response = await fetch('/api/signup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -145,6 +155,7 @@ export function useAuthForm(mode: AuthMode) {
         setConfirmationSent(true);
       } else {
         // Login flow - server-side with rate limiting
+        requeteEnvoyee = true;
         const response = await fetch('/api/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -153,6 +164,7 @@ export function useAuthForm(mode: AuthMode) {
             password,
             [HONEYPOT_FIELD]: honeypotRef.current?.value ?? '',
             cfToken,
+            captchaToken,
           }),
         });
 
@@ -203,6 +215,14 @@ export function useAuthForm(mode: AuthMode) {
       }
     } finally {
       setLoading(false);
+      // Les jetons sont consommes par cette requete, reussie ou non: les deux
+      // controles repartent a zero pour que l'essai suivant en ait de neufs.
+      if (requeteEnvoyee) {
+        setCfToken('');
+        setCaptchaToken('');
+        widgetRef.current?.reset();
+        widgetAuthRef.current?.reset();
+      }
     }
   };
 
@@ -267,6 +287,10 @@ export function useAuthForm(mode: AuthMode) {
     honeypotRef,
     cfToken,
     setCfToken,
+    captchaToken,
+    setCaptchaToken,
+    widgetRef,
+    widgetAuthRef,
     turnstileSiteKey,
     handleOAuthLogin,
     handleSubmit,

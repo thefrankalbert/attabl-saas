@@ -20,7 +20,8 @@ export interface Invitation {
   prenom_prevu: string | null;
   postes: StaffPoste[];
   permission_overrides: PermissionMap | null;
-  invited_by: string;
+  /** Nul quand le compte de l invitant a ete supprime (migration 20261205220000). */
+  invited_by: string | null;
   expires_at: string;
   status: InvitationStatus;
   created_at: string;

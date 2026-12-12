@@ -26,6 +26,7 @@ export const ROOT_CLIENT_NAMESPACES = ['common'] as const;
 
 /** Vitrine : accueil, tarifs, blog, materiel, contact, legal... */
 export const MARKETING_CLIENT_NAMESPACES = [
+  'betaFeedback',
   'common',
   'contact',
   'marketing.blog',

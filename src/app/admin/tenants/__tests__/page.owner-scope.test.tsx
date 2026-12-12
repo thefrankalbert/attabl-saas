@@ -22,7 +22,10 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect:${url}`);
   },
 }));
-vi.mock('@/lib/auth/mfa-guard', () => ({ enforceMfa: vi.fn(async () => {}) }));
+vi.mock('@/lib/auth/mfa-guard', () => ({
+  enforceMfa: vi.fn(async () => {}),
+  enforcePlateforme: vi.fn(async () => {}),
+}));
 vi.mock('../tenants-page-client', () => ({ default: () => null }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => {

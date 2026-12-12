@@ -26,6 +26,7 @@ const MANAGER: Row = {
 
 function fakeClient(opts: { rows?: Row[]; readError?: boolean } = {}) {
   const inserts: Array<Record<string, unknown>> = [];
+  const filters: string[] = [];
   const client = {
     from(table: string) {
       if (table === 'notifications') {
@@ -41,19 +42,21 @@ function fakeClient(opts: { rows?: Row[]; readError?: boolean } = {}) {
         chain.select = () => chain;
         chain.eq = () => chain;
         chain.is = () => chain;
-        chain.or = async () =>
-          opts.readError
+        chain.or = async (filter: string) => {
+          filters.push(filter);
+          return opts.readError
             ? { data: null, error: { message: 'panne' } }
             : { data: opts.rows ?? [], error: null };
+        };
         return chain;
       }
       throw new Error(`table non simulee: ${table}`);
     },
   };
-  return { client: client as never, inserts };
+  return { client: client as never, inserts, filters };
 }
 
-const joined = (invitedBy: string) => ({
+const joined = (invitedBy: string | null) => ({
   tenantId: 't-1',
   memberName: 'Awa',
   memberEmail: 'awa@gmail.com',
@@ -70,7 +73,7 @@ describe('notifyMemberJoined', () => {
     expect(inserts[0]).toMatchObject({
       tenant_id: 't-1',
       user_id: null,
-      body: 'Awa a rejoint votre equipe.',
+      body: 'Awa a rejoint votre équipe.',
     });
     const toOwner = inserts[1];
     expect(toOwner).toMatchObject({ tenant_id: 't-1', user_id: 'u-owner', type: 'info' });
@@ -99,5 +102,20 @@ describe('notifyMemberJoined', () => {
     const { client, inserts } = fakeClient({ rows: [{ ...OWNER, user_id: null }, MANAGER] });
     await notifyMemberJoined(client, joined('au-gerant'));
     expect(inserts).toHaveLength(1);
+  });
+
+  it('invitant efface (invited_by NULL) : le proprietaire est prevenu, sans filtre id.eq.null', async () => {
+    const { client, inserts, filters } = fakeClient({ rows: [OWNER] });
+    await notifyMemberJoined(client, joined(null));
+    expect(filters).toEqual(['postes.cs.{owner}']);
+    expect(inserts).toHaveLength(2);
+    expect(inserts[1]).toMatchObject({ user_id: 'u-owner' });
+    expect(String(inserts[1].body)).toContain("un membre de l'équipe");
+  });
+
+  it('temoin : avec un invitant, le filtre le cherche par son id', async () => {
+    const { client, filters } = fakeClient({ rows: [OWNER, MANAGER] });
+    await notifyMemberJoined(client, joined('au-gerant'));
+    expect(filters).toEqual(['id.eq.au-gerant,postes.cs.{owner}']);
   });
 });

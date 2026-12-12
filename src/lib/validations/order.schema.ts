@@ -128,7 +128,7 @@ function requireDestinationForServiceType(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['room_number'],
-      message: 'Le numero de chambre est requis pour un service en chambre',
+      message: 'Le numéro de chambre est requis pour un service en chambre',
     });
   }
 }

@@ -44,7 +44,7 @@ export function detectBillingInterval(subscription: Stripe.Subscription): Billin
 
   // Au plus proche: une periode en annees reste annuelle, le reste mensuel.
   const approchee: BillingInterval = interval === 'year' ? 'yearly' : 'monthly';
-  logger.warn('Periode Stripe non prise en charge, enregistree au plus proche', {
+  logger.warn('Période Stripe non prise en charge, enregistrée au plus proche', {
     subscriptionId: subscription.id,
     interval,
     intervalCount,
@@ -222,7 +222,7 @@ export interface CurrentFreeze {
  * produit `updateTolerantToMissingFreezeReason` - la cause `dispute` n'etait
  * donc plus posee, et `charge.dispute.closed` refusait ensuite de degeler: un
  * client qui GAGNE son litige, et qui n'a rien a payer, restait gele jusqu'au
- * roulement de periode. Un gel sans cause n'est pas un gel a preserver: c'est
+ * roulement de periode. Un gel sans cause n'est pas un gel a préserver: c'est
  * un gel dont la cause est encore a ecrire.
  */
 /**
@@ -261,7 +261,7 @@ export function freezeReasonPreservingCause(
   const next = freezeReasonForStatus(nextStatus, fallbackReason);
   if (next === null) return null;
   if (keepsExistingFreezeCause(current)) {
-    logger.info('Gel deja en place: la cause existante est conservee', {
+    logger.info('Gel déjà en place: la cause existante est conservée', {
       ...context,
       keptReason: current?.freeze_reason,
       refusedReason: next,

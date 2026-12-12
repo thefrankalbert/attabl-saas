@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await uploadLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     // Either way the resolver only picks among the user's OWN memberships.
     const explicitSite = readOnboardingSiteParam(request.url);
     if (explicitSite === undefined) {
-      return NextResponse.json({ error: 'Parametre site invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Paramètre site invalide' }, { status: 400 });
     }
     const pageSite = explicitSite ? null : readTenantSlug(request.headers).slug;
 
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
     }
     if (!peutEnvoyer) {
       return NextResponse.json(
-        { error: "Votre role ne permet pas d'envoyer cette image." },
+        { error: "Votre rôle ne permet pas d'envoyer cette image." },
         { status: 403 },
       );
     }
@@ -178,7 +178,7 @@ export async function POST(request: Request) {
         {
           error: bucketMissing
             ? "Le dossier de stockage des images n'est pas configuré. Contactez le support."
-            : "Echec de l'envoi de l'image. Réessayez.",
+            : "Échec de l'envoi de l'image. Réessayez.",
         },
         { status: 500 },
       );
@@ -188,13 +188,13 @@ export async function POST(request: Request) {
       data: { publicUrl },
     } = admin.storage.from(bucket).getPublicUrl(fileName);
 
-    // Le remplacement d'une image est nettoye cote serveur au moment ou l'ecriture
+    // Le remplacement d'une image est nettoyé cote serveur au moment ou l'ecriture
     // en base change l'URL (storage-cleanup.service, R-05): supprimer ici, avant
     // l'enregistrement, effacerait un fichier encore utilise si l'envoi est annule.
 
     return NextResponse.json({ url: publicUrl });
   } catch (err) {
     logger.error('Upload failed', { error: err });
-    return NextResponse.json({ error: 'Echec du televersement' }, { status: 500 });
+    return NextResponse.json({ error: 'Échec du televersement' }, { status: 500 });
   }
 }

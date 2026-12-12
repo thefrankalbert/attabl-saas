@@ -81,7 +81,7 @@ export async function actionClearMemberCode(
       MEMBER_ONLY,
     );
     if (!isOwner) {
-      return { success: false, error: "Seul le proprietaire efface le code d'un membre." };
+      return { success: false, error: "Seul le propriétaire efface le code d'un membre." };
     }
     const cleared = await createManagerCodeService(supabase).clearMemberCode(
       parsed.data.tenantId,

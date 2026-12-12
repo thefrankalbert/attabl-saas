@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     );
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     // Lot 4: un lien WhatsApp ne s'accepte pas ici (session, ou conversion en
     // invitation par e-mail d'abord). Meme reponse qu'un jeton inconnu.
     if (invitation.canal === 'lien' || !invitation.email) {
-      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+      throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
     }
     const invitationEmail = invitation.email;
 
@@ -113,12 +113,17 @@ export async function POST(request: Request) {
     // Identite du membre qui vient d'entrer: la session deja ouverte, ou celle
     // que la connexion automatique ci-dessous vient d'ouvrir.
     let memberUserId: string | undefined = sessionUser?.id;
+    let captchaFailed = false;
     if (motDePasse && sessionUser?.email?.toLowerCase() !== invitationEmail.toLowerCase()) {
       const { data: signInData, error: signInError } = await sessionClient.auth.signInWithPassword({
         email: invitationEmail,
         password: motDePasse,
+        ...(parsed.data.captchaToken
+          ? { options: { captchaToken: parsed.data.captchaToken } }
+          : {}),
       });
       if (signInError) {
+        captchaFailed = signInError.code === 'captcha_failed';
         logger.warn('Invitation accepted but automatic sign-in failed', {
           code: signInError.code,
         });
@@ -163,7 +168,11 @@ export async function POST(request: Request) {
       metadata: { event: 'invitation_accepted', invitation_id: invitation.id },
     });
 
-    return NextResponse.json({ success: true, tenantSlug });
+    return NextResponse.json({
+      success: true,
+      tenantSlug,
+      ...(captchaFailed ? { captchaFailed } : {}),
+    });
   } catch (error) {
     if (error instanceof ServiceError) {
       // B54: refus metier (membre retire): code dedie, pas une panne a journaliser.

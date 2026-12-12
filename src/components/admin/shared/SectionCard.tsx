@@ -41,7 +41,7 @@ export function SectionCard({
               icon={icon}
               size={16}
               strokeWidth={1.5}
-              className="text-app-text-muted"
+              className="shrink-0 text-app-text-muted"
             />
             {title}
           </Heading>

@@ -180,7 +180,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   if (paidOrders.length > 0) {
     return {
       error:
-        'Impossible de supprimer une commande payee. Une commande reglee fait partie de l historique financier.',
+        "Impossible de supprimer une commande payée. Une commande réglée fait partie de l'historique financier.",
     };
   }
 
@@ -239,11 +239,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     logger.error('Failed to check payments before order deletion', ledgerError, {
       orderIds: foundIds,
     });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
   if ((ledgerRows ?? []).length > 0) {
     return {
-      error: 'Cette commande a recu des paiements, elle ne peut pas etre supprimee.',
+      error: 'Cette commande a reçu des paiements, elle ne peut pas être supprimée.',
     };
   }
 
@@ -260,7 +260,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deleteError) {
     logger.error('Failed to delete orders', deleteError, { orderIds: foundIds });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
 
   // Un DELETE refuse par la RLS ne leve aucune erreur: on relit ce qui reste
@@ -280,7 +280,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
       });
       return {
         error:
-          "Une partie des commandes n'a peut-etre pas ete supprimee. Rechargez la page pour voir la liste a jour.",
+          "Une partie des commandes n'a peut-être pas été supprimée. Rechargez la page pour voir la liste à jour.",
       };
     }
     const remainingIds = new Set((remaining ?? []).map((o) => o.id as string));
@@ -325,7 +325,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deletedOrders.length !== foundIds.length) {
     return {
-      error: `${foundIds.length - deletedOrders.length} commande(s) sur ${foundIds.length} n'ont pas ete supprimees : elles ont recu un paiement entre-temps, ou vos droits ne le permettent pas.`,
+      error: `${foundIds.length - deletedOrders.length} commande(s) sur ${foundIds.length} n'ont pas été supprimées : elles ont reçu un paiement entre-temps, ou vos droits ne le permettent pas.`,
       deletedCount: deletedOrders.length,
     };
   }
@@ -722,7 +722,7 @@ async function settlePartialBalance(
   if ((tipAmount ?? 0) > 0) {
     return {
       error:
-        'Un pourboire ne peut pas etre ajoute a une commande deja payee en partie. Encaissez le solde sans pourboire.',
+        'Un pourboire ne peut pas être ajouté à une commande déjà payée en partie. Encaissez le solde sans pourboire.',
     };
   }
   const parsedMethod = paymentMethodSchema.safeParse(method);
@@ -793,7 +793,7 @@ export async function actionMarkOrderPaid(
     // because payment-time tips reach the DB via markPaid, not the order route.
     if ((parsed.data.tipAmount ?? 0) > 0) {
       if (!(await isFeatureEntitled(supabase, parsed.data.tenantId, 'canAccessTips'))) {
-        return { error: 'Les pourboires ne sont pas inclus dans votre plan.' };
+        return { error: 'Les pourboires ne sont pas inclus dans votre offre.' };
       }
     }
     // Une commande `partial` (acompte deja pris) ne passe PAS par markPaid, qui

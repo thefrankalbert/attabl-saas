@@ -36,7 +36,7 @@ import {
  *
  * Le restaurant etait retrouve par son client Stripe seul. Un evenement tardif
  * d'un ancien abonnement, ou d'un abonnement en double sur le meme client,
- * ecrivait donc l'etat du restaurant: la suppression de l'ancien gelait un
+ * ecrivait donc l'état du restaurant: la suppression de l'ancien gelait un
  * restaurant qui paie. Un restaurant sans abonnement enregistre (`null`)
  * accepte l'evenement: c'est le cas du tout premier, avant que
  * `checkout.session.completed` n'ecrive l'identifiant. Quand l'identifiant
@@ -86,7 +86,7 @@ export async function handleSubscriptionUpdated(
   }
 
   if (concerneUnAutreAbonnement(tenant, subscription.id)) {
-    logger.warn('subscription.updated ignore: ce n est pas l abonnement courant du restaurant', {
+    logger.warn("subscription.updated ignore: ce n'est pas l'abonnement courant du restaurant", {
       tenantId: tenant.id,
       subscriptionId: subscription.id,
     });
@@ -272,7 +272,7 @@ export async function handleSubscriptionUpdated(
   if (updatedCount === 0) {
     // Le statut a change depuis la lecture: rien n'est ecrit sur un etat
     // perime. Stripe rejoue l'evenement, qui relira la ligne a jour.
-    logger.warn('customer.subscription.updated: statut modifie entre-temps, evenement a rejouer', {
+    logger.warn('customer.subscription.updated: statut modifié entre-temps, événement à rejouer', {
       tenantId: tenant.id,
       statutLu: tenant.subscription_status,
     });
@@ -332,7 +332,7 @@ export async function handleSubscriptionDeleted(
   }
 
   if (concerneUnAutreAbonnement(tenant, subscription.id)) {
-    logger.warn('subscription.deleted ignore: ce n est pas l abonnement courant du restaurant', {
+    logger.warn("subscription.deleted ignore: ce n'est pas l'abonnement courant du restaurant", {
       tenantId: tenant.id,
       subscriptionId: subscription.id,
     });
@@ -362,7 +362,7 @@ export async function handleSubscriptionDeleted(
             .eq(FREEZE_REASON_COLUMN, FREEZE_REASONS.REFUND);
     if (refundSwitchError && !isMissingFreezeReasonColumnError(refundSwitchError)) {
       logger.error(
-        'subscription.deleted: bascule du gel pour remboursement echouee',
+        'subscription.deleted: bascule du gel pour remboursement échouée',
         refundSwitchError,
         {
           tenantId: tenant.id,

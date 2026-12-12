@@ -172,7 +172,7 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
     const res = await actionDeleteOrders([ORDER_ID]);
     expect(res.success).toBeUndefined();
     expect(res.deletedCount).toBe(0);
-    expect(res.error).toMatch(/n'ont pas ete supprimees/);
+    expect(res.error).toMatch(/n\'ont pas été supprimées/);
   });
 
   it('restaurant coupe: refuse avec le message de coupure, rien n est supprime', async () => {
@@ -191,7 +191,7 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
     expect(res.success).toBeUndefined();
     // Message exact meme pour une commande deja annulee et remboursee: il ne
     // renvoie pas vers un geste impossible (contre-audit du lot A).
-    expect(res.error).toBe('Cette commande a recu des paiements, elle ne peut pas etre supprimee.');
+    expect(res.error).toBe('Cette commande a reçu des paiements, elle ne peut pas être supprimée.');
     expect(mockDelete).not.toHaveBeenCalled();
   });
 

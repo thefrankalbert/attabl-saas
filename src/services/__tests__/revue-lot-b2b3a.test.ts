@@ -460,9 +460,9 @@ describe('B66: aucun message Postgres brut vers le navigateur (zones et tables)'
     const err = await createTableConfigService(client)
       .toggleTableActive(T, 't1', false)
       .catch((e: unknown) => e);
-    expect((err as ServiceError).message).toBe('Erreur mise a jour table');
+    expect((err as ServiceError).message).toBe('Erreur mise à jour table');
     expect(logged.error).toHaveBeenCalledWith(
-      'Erreur mise a jour table',
+      'Erreur mise à jour table',
       expect.objectContaining({ error: SECRET }),
     );
   });
@@ -472,7 +472,7 @@ describe('B66: aucun message Postgres brut vers le navigateur (zones et tables)'
     const err = await createTableConfigService(client)
       .toggleTableActive(T, 't1', false)
       .catch((e: unknown) => e);
-    expect((err as ServiceError).message).toBe('Erreur verification table');
+    expect((err as ServiceError).message).toBe('Erreur vérification table');
   });
 
   it('temoin: un doublon (23505) garde son message metier', async () => {

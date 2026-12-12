@@ -40,7 +40,7 @@ describe('POST /api/supports/export: refus lisibles', () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(body).toEqual({ error: 'errors.chevaletConfigInvalid', code: 'INVALID_CONFIG' });
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('configuration refusee'),
+      expect.stringContaining('configuration refusée'),
       expect.objectContaining({ issues: expect.any(Array) }),
     );
   });

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const refus = (reset: number) =>
       NextResponse.json(
         {
-          error: `Trop de tentatives. Reessayez dans ${minutesAvantLiberation(reset)} minutes.`,
+          error: `Trop de tentatives. Réessayez dans ${minutesAvantLiberation(reset)} minutes.`,
         },
         {
           status: 429,
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
 
     const parseResult = forgotPasswordSchema.safeParse(body);
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const { email } = parseResult.data;
 
     // 2.5 Garde serree par COMPTE: trois liens par 10 minutes pour une adresse
-    // email donnee. C'est ce qui empeche de noyer la boite de quelqu'un, et ca
+    // email donnee. C'est ce qui empêche de noyer la boite de quelqu'un, et ca
     // ne genere jamais un restaurant entier.
     const etatCompte = await forgotPasswordLimiter.check(`${cleCompte(email)}:${adresse}`);
 
@@ -83,13 +83,13 @@ export async function POST(request: Request) {
     // should be monitored via Sentry/log aggregation for operational awareness.
     const successResponse = NextResponse.json({
       success: true,
-      message: 'Si un compte existe avec cet email, vous recevrez un lien de reinitialisation.',
+      message: 'Si un compte existe avec cet e-mail, vous recevrez un lien de réinitialisation.',
     });
 
     // 2.6 LE PLAFOND PAR COMPTE NE REFUSE RIEN, VOLONTAIREMENT.
     //
     // Une version precedente rendait 429 ici. Mesure d'un auditeur: n'importe
-    // qui connaissant l'email du proprietaire d'un restaurant pouvait alors
+    // qui connaissant l'email du propriétaire d'un restaurant pouvait alors
     // epuiser son budget - 18 requetes par heure depuis une seule machine - et
     // le priver DEFINITIVEMENT de toute reinitialisation. On s'arrete donc en
     // silence, avec la MEME reponse que d'habitude: la boite n'est pas noyee,

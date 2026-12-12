@@ -208,7 +208,7 @@ export async function handleChargeRefunded(
   const customerId = typeof charge.customer === 'string' ? charge.customer : charge.customer?.id;
 
   if (!customerId) {
-    logger.warn('charge.refunded sans client resolvable', { chargeId: charge.id });
+    logger.warn('charge.refunded sans client résolvable', { chargeId: charge.id });
     return;
   }
 
@@ -255,7 +255,7 @@ export async function handleChargeRefunded(
       throw new ServiceError('Refunded invoice unreadable', 'INTERNAL');
     }
     if (!periodeEnCours) {
-      logger.info('charge.refunded: paiement hors periode en cours, acces inchange', {
+      logger.info('charge.refunded: paiement hors période en cours, accès inchangé', {
         tenantId: tenant.id,
         chargeId: charge.id,
       });
@@ -318,7 +318,7 @@ export async function handleChargeRefunded(
     throw new ServiceError('DB update failed', 'INTERNAL');
   }
 
-  logger.warn('Tenant gele: paiement d abonnement rembourse en entier', {
+  logger.warn("Tenant gelé: paiement d'abonnement remboursé en entier", {
     customerId,
     chargeId: charge.id,
   });

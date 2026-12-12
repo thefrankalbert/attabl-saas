@@ -12,8 +12,8 @@
     "nameRequired": "Name is required.",
     "offlineMode": "Offline mode - Showing cached data",
     "connectionRestored": "Connection restored - Syncing...",
-    "outboxPending": "{count} order(s) waiting to send",
-    "outboxRejected": "{count} order(s) refused on send. Review and re-enter.",
+    "outboxPending": "{count, plural, one {# order waiting to send} other {# orders waiting to send}}",
+    "outboxRejected": "{count, plural, one {# order was refused on send. Review it and enter it again.} other {# orders were refused on send. Review them and enter them again.}}",
     "aria": {
       "back": "Back",
       "close": "Close",
@@ -73,7 +73,7 @@
     "status": "Status",
     "total": "Total",
     "home": "Home",
-    "logout": "Logout",
+    "logout": "Sign out",
     "search": "Search",
     "searchPlaceholder": "Search",
     "all": "All",
@@ -106,9 +106,9 @@
     "loadingError": "Loading error",
     "today": "Today",
     "yesterday": "Yesterday",
-    "daysAgo": "{count} days ago",
-    "hoursAgo": "{count} hours ago",
-    "minutesAgo": "{count} minutes ago",
+    "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+    "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
     "justNow": "Just now",
     "seconds": "seconds",
     "soundEnabled": "Sound enabled",
@@ -160,7 +160,7 @@
     "unverifiedDescriptionSignedIn": "We have not received your payment confirmation yet. Your subscription will show up as soon as it is active.",
     "openMySpace": "Open my space",
     "goToDashboard": "Go to my dashboard",
-    "login": "Log in",
+    "login": "Sign in",
     "backToHome": "Back to home",
     "cancelTitle": "Payment cancelled",
     "cancelDescription": "Your payment has been cancelled. You can try again at any time.",
@@ -179,11 +179,11 @@
       "monthlyOption": "Monthly",
       "yearlyOption": "Yearly",
       "savings": "-{pct}%",
-      "perMonthAmount": "{amount} F / month",
+      "perMonthAmount": "{amount} F / month excl. tax",
       "summary": "Summary",
       "lineItem": "ATTABL {plan}",
-      "billedMonthly": "Billed every month",
-      "billedYearly": "Billed every year",
+      "billedMonthly": "Billed every month, taxes excluded",
+      "billedYearly": "Billed every year, taxes excluded",
       "trialUntil": "Your free trial continues until {date}.",
       "dueToday": "Total due today",
       "thenCharged": "Then {amount} {period}, starting {date}.",
@@ -202,7 +202,7 @@
     "viewMenu": "View menu",
     "backToMenu": "Back to menu",
     "editOrder": "Edit order",
-    "menuEmpty": "No dishes available at the moment.",
+    "menuEmpty": "No items available at the moment.",
     "installationProgress": "Menu setup in progress",
     "comeBackSoon": "Check back soon to discover our selections.",
     "allMenus": "All menus",
@@ -229,7 +229,7 @@
     "tableHeader": "Table",
     "sendOrder": "Send Order",
     "confirmed": "Confirmed.",
-    "successMsg": "Our kitchen teams are busy preparing your order.",
+    "successMsg": "Our kitchen is preparing your order.",
     "orderSentSuccess": "Your order has been sent! It will be prepared shortly.",
     "errorSendingOrder": "An error occurred while sending your order. Please try again.",
     "myOrders": "My Orders",
@@ -280,7 +280,7 @@
     "tableNumber": "Table {number}",
     "moreItems": "+{count} more...",
     "serviceOnSite": "Dine-in",
-    "serviceTakeaway": "Takeout",
+    "serviceTakeaway": "Takeaway",
     "serviceDelivery": "Delivery",
     "serviceRoom": "Room service",
     "serviceDineIn": "Dine-in",
@@ -303,11 +303,11 @@
     "cancelOrderFailed": "Could not cancel",
     "cancelNeedsMoneyAuthority": "A deposit is in the register. Only the owner or a manager can cancel this order.",
     "overrideRequired": "This action needs a manager's approval: enter their code.",
-    "deleteNeedsCancelFull": "Your permissions do not allow deleting an order (Cancel in full is required).",
+    "deleteNeedsCancelFull": "You are not allowed to delete an order. You need the \"Cancel in full\" permission.",
     "statusLabel": "Status",
     "printLabel": "Print",
     "printKitchenTicket": "Kitchen Ticket",
-    "printClientReceipt": "Client Receipt",
+    "printClientReceipt": "Customer Receipt",
     "printInvoice": "A4 Invoice",
     "kitchenTicketPrinted": "Kitchen ticket printing started",
     "clientReceiptPrinted": "Client receipt printing started",
@@ -315,7 +315,7 @@
     "printWindowBlocked": "The print window was blocked by the browser. Allow pop-ups for this site, then try again.",
     "statusUpdated": "Status updated",
     "checkoutWarning": "Warning: Order must be 'Ready' before checkout.",
-    "roomNumber": "Rm.{number}",
+    "roomNumber": "Room {number}",
     "noOrdersTitle": "No orders yet",
     "filterByStatus": "Filter by status",
     "clearFiltersAction": "Clear filters",
@@ -329,7 +329,7 @@
     "bulkDeleteDesc": "This action cannot be undone. Deleted orders cannot be recovered.",
     "bulkDeleteSuccess": "{count, plural, one {# order deleted} other {# orders deleted}}",
     "bulkDeleteError": "Error deleting orders",
-    "cashierWindowNotice": "You see the current service day and unpaid bills. Your manager has the history."
+    "cashierWindowNotice": "You see today's service and unpaid bills. Your manager can see the history."
   },
   "delivery": {
     "deliveryInfo": "Delivery Info",
@@ -348,19 +348,19 @@
   "marketing": {
     "pricing": {
       "metaTitle": "Simple pricing for hospitality",
-      "metaDescription": "Clear pricing for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
+      "metaDescription": "Clear pricing, excluding taxes, for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
       "hero": {
         "title": "Clear pricing. No surprises.",
-        "subtitle": "14-day free trial, whatever plan you pick. During the trial you get everything: register, kitchen screen, stock, tables, reports, delivery, room service.",
+        "subtitle": "14-day free trial, whatever plan you pick. During the trial you get everything: register, preparation screen, stock, tables, reports, delivery, room service.",
         "eyebrow": "Pricing"
       },
       "billing": {
         "monthly": "Monthly",
         "yearly": "Yearly",
-        "yearlyDiscount": "about -15%",
-        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card."
+        "yearlyDiscount": "about 15% off",
+        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
-      "priceSuffix": "FCFA/mo",
+      "priceSuffix": "FCFA / day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -372,9 +372,10 @@
           "features": {
             "f1": "Bilingual digital QR menu",
             "f2": "Dine-in and takeaway orders",
-            "f3": "Cash and card POS",
+            "f3": "Register: cash, card and mobile money recorded",
             "f4": "Dashboard (revenue, orders)",
-            "f5": "1 establishment, 1 admin, 5 staff"
+            "f5": "1 establishment, 1 admin, 5 staff",
+            "f6": "Email and WhatsApp support"
           }
         },
         "pro": {
@@ -385,15 +386,16 @@
           "featuresTitle": "Included in PRO",
           "features": {
             "f1": "Everything in STARTER",
-            "f2": "KDS (kitchen display)",
-            "f3": "Table management and server assignment",
+            "f2": "Preparation screen (KDS)",
+            "f3": "Table plan and assigned servers",
             "f4": "Stock management and alerts",
             "f5": "Recipes (cost of ingredients)",
             "f6": "Supplier tracking",
-            "f7": "Tips and multi-currency",
-            "f8": "Sales reports and best-sellers",
+            "f7": "Tips and multi-currency display",
+            "f8": "Sales reports and top sellers",
             "f9": "Team management (roles, permissions)",
-            "f10": "2 establishments, 2 admins, 15 staff"
+            "f10": "2 establishments, 2 admins, 15 staff",
+            "f11": "QR customization (colors, logo, templates)"
           }
         },
         "business": {
@@ -405,10 +407,12 @@
           "featuresTitle": "Included in BUSINESS",
           "features": {
             "f1": "Everything in PRO",
-            "f2": "Digital room service",
+            "f2": "Room service",
             "f3": "Delivery orders",
             "f4": "Up to 10 establishments",
-            "f5": "Unlimited admins and staff"
+            "f5": "Unlimited admins and staff",
+            "f6": "Advanced and per-area reports",
+            "f7": "Automatic suggestions (AI)"
           }
         },
         "enterprise": {
@@ -420,10 +424,10 @@
           "features": {
             "f1": "Everything in BUSINESS",
             "f2": "Unlimited establishments",
-            "f3": "99.9% SLA",
+            "f3": "Guaranteed uptime (99.9% SLA)",
             "f4": "Account manager",
             "f5": "API integrations to fit your needs",
-            "f6": "Priority 1h phone support"
+            "f6": "Priority phone support, 1 h response"
           }
         }
       },
@@ -440,23 +444,23 @@
               "onsiteOrders": "Dine-in orders",
               "takeawayOrders": "Takeaway orders",
               "deliveryOrders": "Delivery orders",
-              "roomService": "Digital room service"
+              "roomService": "Room service"
             }
           },
           "checkout": {
             "title": "Checkout",
             "features": {
-              "pos": "POS (cash + card)",
-              "multiCurrency": "Multi-currency (XAF, EUR, USD)",
+              "pos": "Register (cash, card, mobile money recorded)",
+              "multiCurrency": "Multi-currency display (FCFA, EUR, USD)",
               "tips": "Built-in tips"
             }
           },
           "kitchen": {
-            "title": "Kitchen & Production",
+            "title": "Kitchen & preparation",
             "features": {
-              "kds": "KDS (kitchen display)",
-              "tables": "Table management",
-              "assignments": "Server assignment"
+              "kds": "Preparation screen (KDS)",
+              "tables": "Table plan",
+              "assignments": "Servers assigned to tables"
             }
           },
           "stock": {
@@ -473,7 +477,7 @@
             "features": {
               "dashboard": "Dashboard (revenue, orders)",
               "salesReports": "Sales reports",
-              "bestSellers": "Best-sellers",
+              "bestSellers": "Best sellers",
               "advancedReports": "Advanced reports (margin per dish, busy hours, comparison, payments, losses)",
               "venueReports": "Reports by space (terrace, bar, poolside...)",
               "aiSuggestions": "Automatic suggestions (AI)"
@@ -516,23 +520,23 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, kitchen screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card, or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
-            "answer": "New orders stop. Your dashboard closes and takes you to choosing a plan. You can always pay. For 3 days, you can also download your orders and your menu. Your customers still see your menu for 7 days, without ordering. Your data stays intact: pick a plan and everything restarts."
+            "answer": "New orders stop and your dashboard takes you to choosing a plan. For 3 days, you can still download your orders and your menu. Your customers see your menu for 7 days, without being able to order. Your data stays intact: pick a plan and everything restarts."
           },
           "q3": {
             "question": "Can I change plans?",
-            "answer": "Yes, at any time. Upgrades are immediate. Downgrades apply at the end of the current period."
+            "answer": "Yes, at any time. Moving up to a higher plan is immediate. Moving down takes effect at the end of the current period."
           },
           "q4": {
             "question": "Is there a commitment?",
-            "answer": "Monthly = no commitment. Yearly = about -15%."
+            "answer": "No. Monthly stops whenever you want. Yearly costs about 15% less per day."
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose."
+            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose. Prices exclude taxes. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -540,47 +544,43 @@
           }
         }
       },
-      "priceNote": "Price per month, in FCFA. The total is charged once, based on the chosen period.",
-      "billedMonthly": "billed monthly",
-      "billedTotal": "{total} FCFA total",
-      "perDay": "about ~{amount} FCFA per day",
+      "priceNote": "Prices exclude taxes, in FCFA, per day. Pay monthly or yearly: yearly, the daily price drops.",
       "essai": {
         "title": "For 14 days, you test everything.",
-        "body": "Every feature is open, no credit card. You judge on your own service.",
-        "f1": "Kitchen display",
+        "body": "Every feature is open, no credit card. Judge it on your own service.",
+        "f1": "Preparation screen",
         "f2": "Register",
         "f3": "Stock and recipes",
         "f4": "Table plan",
         "t1": "Change plan any time",
         "t2": "Your data stays yours",
-        "t3": "Email support on all plans"
+        "t3": "Email and WhatsApp support on all plans"
       },
-      "cost3y": {
-        "title": "Over three years, Attabl Pro (yearly) costs about 2.4M FCFA.",
-        "body": "Built here, billed in CFA francs. No imported license, no exchange rate inflating the bill.",
-        "attablLabel": "Attabl Pro - yearly",
-        "attablPrice": "~ 2.4M",
-        "attablSub": "FCFA over 3 years, all in.",
+      "costPerDay": {
+        "title": "ATTABL Pro (yearly) only costs {perDay} FCFA per day, excl. tax.",
+        "body": "Built here, priced in FCFA. No imported license, no exchange rate inflating the bill.",
+        "attablLabel": "ATTABL Pro - yearly",
+        "attablSub": "FCFA per day, excl. tax.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
         "rivalLabel": "Typical imported register",
-        "rivalPrice": "In $ or €",
+        "rivalPrice": "In USD or EUR",
         "rivalSub": "A quote in a foreign currency, to convert into FCFA.",
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "Attabl price: 804,000 FCFA per year on the yearly Pro plan, or 2,412,000 FCFA over 3 years. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "ATTABL price, excluding taxes: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
         "c1t": "No commitment",
-        "c1b": "Monthly stops whenever you want.",
+        "c1b": "Cancel a monthly plan whenever you want.",
         "c2t": "Your data stays yours",
-        "c2b": "You leave with it, if you leave.",
+        "c2b": "If you leave, your data leaves with you.",
         "c3t": "Updates included",
         "c3b": "New features arrive at no extra cost.",
-        "c4t": "A team here",
+        "c4t": "A team close to you",
         "c4b": "Yaounde, Ouagadougou, N'Djamena."
       },
       "whichPlan": {
@@ -588,21 +588,21 @@
         "subtitle": "Spot the profile closest to yours. You can always change later.",
         "p1tag": "Starting out",
         "p1title": "Counter, cafe, takeaway",
-        "p1body": "A simple register, an online menu, the daily total right. Without complicating your life.",
-        "p1cta": "Start on Starter",
-        "p2tag": "Most chosen",
-        "p2title": "Table restaurant, 50+ covers",
-        "p2body": "Kitchen display, table plan, stock, tips, reports. Built for the bistro rush.",
-        "p2cta": "Take Pro",
+        "p1body": "A simple register, an online menu, a daily total that adds up. No complications.",
+        "p1cta": "Start with Starter",
+        "p2tag": "For the dining room",
+        "p2title": "Sit-down restaurant, 50+ covers",
+        "p2body": "Preparation screen, table plan, stock, tips, reports. Built for the bistro rush.",
+        "p2cta": "Choose Pro",
         "p3tag": "Growing",
-        "p3title": "Hotel, several venues",
+        "p3title": "Hotel, several establishments",
         "p3body": "Room service, delivery, up to 10 establishments and priority support.",
-        "p3cta": "Go Business",
+        "p3cta": "Choose Business",
         "help": "Unsure which one?",
-        "helpLink": "We help you decide"
+        "helpLink": "We will help you decide"
       },
       "compareTitle": "Compare the plans.",
-      "compareSubtitle": "Everything included, plan by plan."
+      "compareSubtitle": "See what each plan includes."
     },
     "privacy": {
       "metaTitle": "Privacy Policy",
@@ -622,7 +622,7 @@
       "section2Body": "Account: name, email address, phone, role. Venue: name, address, phone, settings. Login: IP address, browser and device. Orders: the customer's name, phone and delivery address when the restaurant asks for them, notes, amounts. Team: the email address of the invited person. Notifications: a technical device identifier if you turn them on. Payment data is entered at Stripe and never goes through our servers. We do not ask for any sensitive data: avoid writing an allergy or a belief in a free notes field.",
       "section3Title": "3. Why we use it, and on what legal basis",
       "section3Intro": "Each use has a legal basis. Providing your account, venue and order data is necessary to use the service: without it, we cannot provide it. We do not use your data for advertising and we do not sell it.",
-      "purposeContract": "Create your account, run the menu, orders and till, bill the subscription: performance of the contract (terms of use).",
+      "purposeContract": "Create your account, run the menu, orders and register, bill the subscription: performance of the contract (terms of use).",
       "purposeSecurity": "Protect accounts, detect abuse and fraud, limit login attempts, fix errors and measure performance: ATTABL's legitimate interest in keeping the service safe and working.",
       "purposeSupport": "Answer your messages and help requests: ATTABL's legitimate interest in replying to you.",
       "purposeLegal": "Keep payments, invoices and accounting records: legal obligation.",
@@ -659,7 +659,7 @@
         },
         "cloudflare": {
           "name": "Cloudflare Turnstile",
-          "role": "Bot protection on login and sign-up",
+          "role": "Bot protection on login and sign-up, sometimes with no visible sign. See Cloudflare's Turnstile privacy addendum: <link>cloudflare.com/turnstile-privacy-policy</link>",
           "country": "Global network (US company)"
         },
         "stripe": {
@@ -694,12 +694,12 @@
         }
       },
       "section5Title": "5. Applicable laws",
-      "section5Body": "In Cameroon, law no. 2024/017 on personal data protection. In Burkina Faso, law no. 001-2021/AN on the protection of persons with regard to the processing of personal data, under the supervision of the CIL. A new law, adopted in August 2026, gives this supervision to a new authority, the ARCOD, which takes over the CIL's role: we are following its entry into application. In Chad, law no. 007/PR/2015 on the protection of personal data, under the supervision of the ANSICE. The European regulation (GDPR) is not the law that governs us: it frames our providers located in the European Union.",
+      "section5Body": "In Cameroon, law no. 2024/017 on personal data protection. In Burkina Faso, law no. 001-2021/AN on the protection of persons with regard to the processing of personal data, under the supervision of the CIL. A new law, adopted in August 2026, gives this supervision to a new authority, the ARCOD, which takes over the CIL's role: we are following its entry into force. In Chad, law no. 007/PR/2015 on the protection of personal data, under the supervision of the ANSICE. The European regulation (GDPR) is not the law that governs us: it frames our providers located in the European Union.",
       "section6Title": "6. Your rights",
       "section6Body": "You can ask for access to your data, correction, deletion, transfer, or object to a use. Write to us from the address linked to your account and state your request: we answer within 30 days. If a restaurant is responsible for your data (you ordered from it), we pass your request on to it. You can also contact the data protection authority of your country. Contact:",
       "section6Consent": "When a use relies on your consent, you can withdraw it at any time, without affecting what was done before: push notifications, in your browser or device settings; camera access in the Atfood app, in iOS Settings > Atfood (you can then pick a photo from the gallery); Google sign-in, by writing to us to switch to email sign-in, or by deleting your account.",
       "section7Title": "7. Cookies and browser storage",
-      "section7Intro": "No advertising cookies and no third-party analytics tool. Here is exactly what is stored on your device.",
+      "section7Intro": "We use no advertising cookies and no third-party analytics tool. Here is exactly what is stored on your device.",
       "cookieAuth": "Login cookies (Supabase): keep your session open. Essential.",
       "cookieLocale": "NEXT_LOCALE: remembers the language you chose, one year.",
       "cookieRecovery": "attabl_recovery: secures the password change, 15 minutes, hidden from the site's scripts.",
@@ -717,8 +717,9 @@
       "retentionAccounting": "Payments, invoices and payment events: never erased before the legal retention period for accounting records ends.",
       "retentionBackups": "Database backups: encrypted, kept {days} days, then deleted. Data deleted from the database disappears from the backups at most {days} days later.",
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
+      "retentionBeta": "Feedback sent through the beta form (first name, business type, device, rating, features tested, idea title, message): kept for the duration of the beta, only to fix the app. Your WhatsApp number, if you gave it, is used only to reply about that feedback and is deleted as soon as the feedback is handled or dismissed. You can ask us to delete your feedback at any time.",
       "section9Title": "9. Atfood mobile app",
-      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, servers in the European Union in Germany) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
+      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, hosted in Germany, in the European Union) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
     },
     "features": {
@@ -727,7 +728,7 @@
       "eyebrow": "Features",
       "heroTitle": "Everything you need to run your service.",
       "heroSubtitle": "Menu, register, kitchen, stock, team. One single app, built for the pace of a real restaurant.",
-      "heroImageAlt": "The Attabl dashboard",
+      "heroImageAlt": "The ATTABL dashboard",
       "cta": {
         "title": "See it all on your own service.",
         "primary": "Try it free",
@@ -738,11 +739,11 @@
           "title": "Menu & orders",
           "desc": "The guest orders, the order arrives. Dine-in, takeaway, delivery or room.",
           "offer": "QR menu from Starter - delivery and room service with Business",
-          "mediaAlt": "Orders by channel",
+          "mediaAlt": "List of the service orders with their status and table",
           "items": {
             "qr": {
               "title": "Online QR menu",
-              "desc": "Your dishes in photos, in French and English, on the guest phone."
+              "desc": "Your dishes in photos, in French and English, on your guests' phones."
             },
             "brand": {
               "title": "Custom QR code",
@@ -750,7 +751,7 @@
             },
             "dine": {
               "title": "Dine-in orders",
-              "desc": "Service takes and tracks each table."
+              "desc": "The server takes the order and follows each table."
             },
             "bag": {
               "title": "Takeaway orders",
@@ -773,11 +774,11 @@
           "items": {
             "card": {
               "title": "Register",
-              "desc": "Log every order, every receipt traced."
+              "desc": "Every order logged, every receipt traced."
             },
             "coins": {
               "title": "Multi-currency display",
-              "desc": "XAF, EUR, USD by your region."
+              "desc": "XAF, EUR or USD, depending on your region."
             },
             "tip": {
               "title": "Built-in tips",
@@ -785,7 +786,7 @@
             },
             "offline": {
               "title": "Offline mode",
-              "desc": "The register runs locally and re-syncs."
+              "desc": "The register keeps working offline and syncs when the network is back."
             },
             "daily": {
               "title": "Accurate daily total",
@@ -794,22 +795,22 @@
           }
         },
         "cuisine": {
-          "title": "Kitchen & prep",
+          "title": "Kitchen & preparation",
           "desc": "The kitchen sees everything, cooks in the right order, never loses a ticket.",
           "offer": "Included from the Pro plan",
-          "mediaAlt": "Kitchen display: digital tickets per table",
+          "mediaAlt": "Preparation screen: digital tickets per table",
           "items": {
             "kds": {
-              "title": "Kitchen display",
+              "title": "Preparation screen",
               "desc": "Digital tickets per table, with a timer."
             },
             "tables": {
               "title": "Table plan",
-              "desc": "The state of each table, live."
+              "desc": "The status of each table, live."
             },
             "staff": {
               "title": "Staff assignment",
-              "desc": "Who serves what, who cashes what."
+              "desc": "Who serves which table, who takes payment."
             },
             "recipes": {
               "title": "Recipe sheets",
@@ -828,7 +829,7 @@
               "desc": "Every product, its level, its cost."
             },
             "alerts": {
-              "title": "Out-of-stock alerts",
+              "title": "Low-stock alerts",
               "desc": "An alert the moment you drop below the threshold."
             },
             "suppliers": {
@@ -837,14 +838,14 @@
             },
             "cost": {
               "title": "Food cost",
-              "desc": "Real margin per dish and per recipe."
+              "desc": "The real margin on every dish."
             }
           }
         },
         "rapports": {
           "title": "Reports & analytics",
-          "desc": "Your numbers live, no recounting. Best sellers, channels, multi-venue.",
-          "offer": "Reports from Pro - multi-venue with Business",
+          "desc": "Your numbers live, no recounting. Best sellers, channels, multi-establishment.",
+          "offer": "Reports from Pro - multi-establishment with Business",
           "items": {
             "dashboard": {
               "title": "Dashboard",
@@ -859,22 +860,22 @@
               "desc": "What works, what lags."
             },
             "multivenue": {
-              "title": "Multi-venue reports",
-              "desc": "All your venues in one view."
+              "title": "Multi-establishment reports",
+              "desc": "All your establishments in one view."
             }
           }
         },
         "equipe": {
           "title": "Team & staff",
-          "desc": "Several venues, several roles, one administration.",
-          "offer": "2 venues from Pro - up to 10 with Business",
+          "desc": "Several establishments, several roles, one administration.",
+          "offer": "2 establishments from Pro - up to 10 with Business",
           "items": {
             "roles": {
               "title": "Managers & staff",
               "desc": "Each role, its access."
             },
             "multivenue": {
-              "title": "Multi-venue",
+              "title": "Multi-establishment",
               "desc": "Restaurant, hotel, chain: one console."
             },
             "unlimited": {
@@ -895,12 +896,12 @@
         "subtitle": "Register, orders, kitchen and stock in one app. Even when the internet drops.",
         "ctaPrimary": "Start free trial",
         "ctaWhatsapp": "Contact sales",
-        "proof": "They run their service with Attabl",
+        "proof": "They run their service with ATTABL",
         "clientLogoAlt": "Radisson Blu N'Djamena",
-        "posterAlt": "A waiter sets two dishes on the counter, a till tablet in front of him"
+        "posterAlt": "A server sets two dishes on the counter, a register tablet in front of him"
       },
       "mosaic": {
-        "title": "From the first cover to the last ticket, Attabl keeps pace.",
+        "title": "From the first cover to the last ticket, ATTABL keeps pace.",
         "images": {
           "patron": "Restaurant owner in the dining room",
           "poisson": "Plated Nile perch fillet",
@@ -912,9 +913,9 @@
           "verres": "Glassware at a hotel bar",
           "accueil": "Host at a restaurant front desk",
           "serveuse": "Waitress, tablet in hand",
-          "comptoir": "Attabl tablet at the counter",
+          "comptoir": "ATTABL tablet at the counter",
           "gerante": "Manager of a pastry shop",
-          "bureau": "Manager in front of the Attabl dashboard",
+          "bureau": "Manager in front of the ATTABL dashboard",
           "pintade": "Plated guinea fowl supreme",
           "rire": "Waitress laughing with a guest",
           "laiton": "Brass lamp above the pass",
@@ -922,21 +923,21 @@
         }
       },
       "range": {
-        "eyebrow": "The Attabl range",
+        "eyebrow": "The ATTABL range",
         "title": "A setup that fits you.",
-        "intro": "One tablet at the counter, one in each server's hand, one in the kitchen, and the owner's office. Everything stays in sync, even offline.",
+        "intro": "A tablet at the counter, one in each server's hand, one in the kitchen, and the boss's office. Everything stays in sync, and the register keeps going if the internet drops.",
         "cards": {
           "comptoir": {
             "name": "Attabl Comptoir",
-            "title": "The register that holds the rush.",
-            "body": "Order taking, cash or card payment, printed ticket. On the iPad or tablet you already own.",
+            "title": "The register that keeps up with the rush.",
+            "body": "You take the order, record the payment (cash, card or mobile money) and the receipt prints. On the iPad or tablet you already have.",
             "points": {
               "p1": "Dine-in, takeaway, delivery and room orders in a single queue",
               "p2": "Receipts and bills printed at the counter",
               "p3": "Keeps selling when the internet drops"
             },
             "cta": "Discover Attabl Comptoir",
-            "imageAlt": "A hand rings up an order on the Attabl tablet at the counter, next to the ticket printer"
+            "imageAlt": "A hand touches the ATTABL tablet on its stand at the counter, next to the receipt printer"
           },
           "service": {
             "name": "Attabl Service",
@@ -948,7 +949,7 @@
               "p3": "Live status for every order: pending, preparing, ready"
             },
             "cta": "Discover Attabl Service",
-            "imageAlt": "Smiling waitress holding her Attabl tablet"
+            "imageAlt": "Smiling waitress holding her ATTABL tablet"
           },
           "cuisine": {
             "name": "Attabl Cuisine",
@@ -960,19 +961,19 @@
               "p3": "The floor is notified when the dish is ready"
             },
             "cta": "Discover Attabl Cuisine",
-            "imageAlt": "Chef saucing a Nile perch on attieke, the Attabl Cuisine tablet at the pass"
+            "imageAlt": "A chef spoons sauce over a fish fillet, an order tablet mounted on the wall behind him"
           },
           "bureau": {
             "name": "Attabl Bureau",
             "title": "Your business, at a glance.",
-            "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several venues.",
+            "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several establishments.",
             "points": {
               "p1": "Sales reports and best-selling dishes",
               "p2": "Stock, recipe cards and food cost per dish",
               "p3": "Team, roles and access for everyone"
             },
             "cta": "Discover Attabl Bureau",
-            "imageAlt": "Hotel manager checking the Attabl dashboard on her computer"
+            "imageAlt": "Hotel manager checking the ATTABL dashboard on her computer"
           }
         },
         "menu": {
@@ -984,7 +985,7 @@
       },
       "local": {
         "eyebrow": "Made for here",
-        "title": "The register that holds service, even when the internet gives out.",
+        "title": "A register that keeps working through service, even when the internet gives out.",
         "items": {
           "offline": {
             "title": "Offline",
@@ -1016,7 +1017,7 @@
           "hotels": {
             "title": "Hotels",
             "body": "Restaurant, bar and room service. Each outlet has its own register, one dashboard to run it all.",
-            "imageAlt": "Bartender at the bar of a grand hotel"
+            "imageAlt": "Barmaid at her tablet in a large hotel bar"
           },
           "bars": {
             "title": "Bars and cafes",
@@ -1028,9 +1029,8 @@
       "pricing": {
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
-        "trial": "14-day free trial. No credit card.",
-        "perMonth": "FCFA / month",
-        "perDay": "about {perDay} per day",
+        "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
+        "perDay": "FCFA / day, excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {
@@ -1038,9 +1038,8 @@
             "desc": "Go digital without the hassle.",
             "badge": "14-day trial",
             "points": {
-              "p1": "Till, QR menu, dine-in and takeaway orders.",
-              "p2": "1 admin and 5 staff.",
-              "p3": "No kitchen screen, tables, stock or reports. Those come with Pro."
+              "p1": "Register, QR menu, dine-in and takeaway orders.",
+              "p2": "1 admin and 5 staff."
             }
           },
           "pro": {
@@ -1048,9 +1047,9 @@
             "badge": "14-day trial",
             "desc": "For more than 50 covers a day.",
             "points": {
-              "p1": "Kitchen screen, tables and assigned waiters.",
+              "p1": "Kitchen screen, tables and assigned servers.",
               "p2": "Stock, recipe costing and sales reports.",
-              "p3": "2 venues, 2 admins, 15 staff."
+              "p3": "2 establishments, 2 admins, 15 staff."
             }
           },
           "business": {
@@ -1058,11 +1057,10 @@
             "desc": "Hotel, chain or multiple sites.",
             "badge": "14-day trial",
             "points": {
-              "p1": "Everything in Pro, plus room service and delivery.",
-              "p2": "Up to 10 venues.",
+              "p1": "Everything in Pro, plus room service, delivery and advanced reports.",
+              "p2": "Up to 10 establishments.",
               "p3": "Unlimited admins and staff."
-            },
-            "note": "one dashboard to run it all"
+            }
           }
         },
         "enterprise": {
@@ -1093,7 +1091,17 @@
         }
       },
       "finalCta": {
-        "title": "Your business deserves better than a notebook and a calculator.",
+        "title": "Your {type}\ndeserves better than\na notebook and a calculator.",
+        "pause": "Pause the animated text",
+        "play": "Resume the animated text",
+        "types": {
+          "restaurant": "restaurant",
+          "bistro": "bistro",
+          "hotel": "hotel",
+          "bar": "bar",
+          "cafe": "café",
+          "fastfood": "fast food"
+        },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
         "whatsapp": "Contact sales"
@@ -1103,16 +1111,16 @@
         "title": "This is what you will hold in your hands.",
         "note": "Screenshots of the app on a demo restaurant.",
         "caisse": {
-          "alt": "Attabl till screen: the menu on the left, the current ticket and payment methods on the right",
-          "caption": "The till: tap a dish, get a ticket, take payment."
+          "alt": "ATTABL register screen: the menu on the left, the current order and the Collect payment button on the right",
+          "caption": "The register: tap a dish, get a ticket, take payment."
         },
         "cuisine": {
-          "alt": "Attabl kitchen screen: current orders laid out in columns by status",
+          "alt": "ATTABL preparation screen: one card per order, with its dishes, elapsed time and status",
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
-          "alt": "Attabl sales report: revenue, number of orders and breakdown by payment method",
-          "caption": "The report: what you sold, and how people paid."
+          "alt": "ATTABL sales report: revenue, number of orders, average ticket, revenue trend and top 5 products",
+          "caption": "The report: what you sold, day by day, and your best-selling dishes."
         }
       }
     },
@@ -1145,7 +1153,7 @@
       "fcat": {
         "menu": "Menu & orders",
         "checkout": "Register & payment",
-        "kitchen": "Kitchen & prep",
+        "kitchen": "Kitchen & preparation",
         "stock": "Stock & suppliers",
         "reports": "Reports & analytics",
         "team": "Team & staff"
@@ -1154,8 +1162,8 @@
       "searchLabel": "Search"
     },
     "footer": {
-      "tagline": "The modern tool\nfor hospitality",
-      "copyright": "© {year} Attabl. All rights reserved.",
+      "tagline": "Your service, from the order\nto the evening report.",
+      "copyright": "© {year} ATTABL. All rights reserved.",
       "columns": {
         "product": {
           "title": "Product",
@@ -1180,24 +1188,25 @@
             "about": "About",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support"
+            "support": "Support",
+            "betaFeedback": "Share feedback (beta)"
           }
         },
         "legal": {
           "links": {
             "privacy": "Privacy",
-            "mentions": "Terms of use"
+            "mentions": "Terms of Service"
           }
         }
       }
     },
     "about": {
       "metaTitle": "About",
-      "metaDescription": "ATTABL helps restaurants, hotels and bars across Africa digitise their menu, orders and management. Our story.",
+      "metaDescription": "ATTABL helps restaurants, hotels and bars across Africa digitize their menu, orders and management. Our story.",
       "heading": "About ATTABL",
-      "intro": "ATTABL is a tool that digitizes the management of restaurants, hotels and dining venues. Our mission: simplify operators' daily work with modern, intuitive tools.",
+      "intro": "ATTABL is an app to run your restaurant or hotel: QR menu, orders, register, kitchen, stock. Built to save you time at every service.",
       "visionTitle": "Our vision",
-      "visionBody": "We believe every venue, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together a QR code menu, real-time orders, a touch POS, a kitchen display (KDS) and analytics - all in one place.",
+      "visionBody": "We believe every establishment, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together, in one place, the QR code menu, real-time orders, the touch register, the preparation screen (KDS) and reports.",
       "techTitle": "On every device",
       "techBody": "ATTABL opens in the browser of your phone, tablet or computer. You can also add it to your home screen, like an app. Nothing to install from an app store.",
       "contactButton": "Contact us",
@@ -1205,21 +1214,21 @@
     },
     "legal": {
       "metaTitle": "Terms of Service",
-      "metaDescription": "Terms of service for the ATTABL platform.",
+      "metaDescription": "Terms of service for ATTABL.",
       "heading": "Terms of Service",
       "lastUpdate": "Last updated: December 4, 2026",
       "section1Title": "1. Purpose",
-      "section1Body": "These Terms of Service (ToS) govern access to and use of the ATTABL platform, a SaaS service for digital restaurant and hospitality management.",
+      "section1Body": "These Terms of Service (ToS) govern access to and use of ATTABL, a SaaS service for digital restaurant and hospitality management.",
       "section2Title": "2. Access to the service",
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
       "section3Body": "ATTABL offers monthly and annual subscription plans. Current pricing is available on the",
-      "section3BodyCont": " page. Any pricing change will be communicated 30 days in advance.",
+      "section3BodyCont": " page. Subscription prices are shown excluding taxes. The subscription is paid by bank card. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon. Any pricing change will be communicated 30 days in advance.",
       "section3Link": "Pricing",
       "section4Title": "4. Cancellation and refunds",
       "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
       "section5Title": "5. Ownership and export of data",
-      "section5Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data. You can export your menu and your orders as a CSV file from Settings (Export my data) while your access is open (trial or subscription). If your trial ends without a subscription, the export stays open for 3 days from the subscription page. Each file holds at most 20,000 rows (for orders, the most recent ones). This export is limited to people who manage the subscription and see the money figures.",
+      "section5Body": "Data entered by the user (menus, orders, customers) remains their exclusive property. ATTABL undertakes not to commercialize this data. You can export your menu and your orders as a CSV file from Settings (Export my data) while your access is open (trial or subscription). If your trial ends without a subscription, the export stays open for 3 days from the subscription page. Each file holds at most 20,000 rows (for orders, the most recent ones). Only people who manage the subscription and can see revenue figures can use this export.",
       "section6Title": "6. End of contract and data retention",
       "section6Body": "When a restaurant is deleted, its data is kept for 30 days. After that, personal data (team, credit customers, supplier contacts, notes) is anonymized automatically. Customer names, phone numbers and addresses on orders are erased at the latest 90 days after the order. Orders and payments that the law requires us to keep are kept without customers' identities. You can ask for your data to be completely deleted by writing to us from the address linked to your account.",
       "section7Title": "7. Contact",
@@ -1233,10 +1242,10 @@
     },
     "nouveautes": {
       "metaTitle": "What's new",
-      "metaDescription": "Attabl's update log: new features, improvements and fixes.",
+      "metaDescription": "ATTABL's update log: new features, improvements and fixes.",
       "eyebrow": "What's new",
-      "title": "What just landed in Attabl.",
-      "subtitle": "We improve Attabl regularly, from your service feedback. Here is the log.",
+      "title": "What just landed in ATTABL.",
+      "subtitle": "We improve ATTABL regularly, from your service feedback. Here is the log.",
       "filters": {
         "all": "All",
         "new": "New",
@@ -1252,7 +1261,7 @@
       "releases": {
         "r1": {
           "title": "Tips split per employee",
-          "body": "Every tip is tied to the employee who cashed it, and split automatically at the end of service. No more manual math.",
+          "body": "Every tip is tied to the employee who took the payment, and split automatically at the end of service. No more manual math.",
           "i1": "Automatic split per employee",
           "i2": "Tips report in the dashboard",
           "i3": "History per service"
@@ -1262,30 +1271,30 @@
           "body": "The register keeps running locally when the network drops and re-syncs without duplicates as soon as the connection returns.",
           "i1": "Re-sync with no duplicates",
           "i2": "Live network status indicator",
-          "i3": "Tickets kept at their real time"
+          "i3": "Tickets keep their real timestamp"
         },
         "r3": {
-          "title": "Multi-venue reports",
-          "body": "Compare your sites in one view: sales, average ticket, best sellers, per venue or consolidated.",
-          "i1": "Consolidated view across sites",
-          "i2": "Site-to-site comparison",
-          "i3": "Filter by period and channel",
-          "mediaAlt": "Dashboard: revenue by sales channel"
+          "title": "Multi-establishment reports",
+          "body": "Compare the areas of your establishment in one view: revenue, share of the total, orders and average ticket.",
+          "i1": "Overview of all your areas",
+          "i2": "Comparison by area: dining room, terrace, lounge",
+          "i3": "Period filter, from today to 90 days",
+          "mediaAlt": "Report by area: revenue, share of revenue, orders and average ticket for the main dining room, the VIP lounge and the terrace"
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
-          "body": "For each dish sold, the recipe ingredients are removed from stock. Your levels stay right with no data entry.",
+          "body": "For each dish sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
           "i1": "Recipe and stock linked",
           "i2": "Thresholds recalculated",
           "i3": "Food cost updated in real time"
         },
         "r5": {
-          "title": "Kitchen display fixes",
-          "body": "Several fixes on the kitchen display for big services.",
+          "title": "Preparation screen fixes",
+          "body": "Several fixes on the preparation screen for big services.",
           "i1": "Ticket order stabilized",
           "i2": "More accurate timer",
           "i3": "Kitchen notes display fixed",
-          "mediaAlt": "Kitchen display: digital tickets per table"
+          "mediaAlt": "Preparation screen: digital tickets per table"
         },
         "r6": {
           "title": "Custom QR code with your branding",
@@ -1303,10 +1312,10 @@
         },
         "r8": {
           "title": "Table plan and assignments",
-          "body": "The floor is drawn in Attabl: each table has its state, each employee their tables.",
+          "body": "You draw your floor plan in ATTABL: each table has its status, each employee has their tables.",
           "i1": "Live floor plan",
           "i2": "Staff assignment per table",
-          "i3": "Table state from the register"
+          "i3": "Table status from the register"
         },
         "r9": {
           "title": "Room service and delivery",
@@ -1318,10 +1327,10 @@
       }
     },
     "solutions": {
-      "metaTitle": "For every type of venue",
-      "metaDescription": "Restaurant, hotel, quick-service, bar & cafe: Attabl adapts to your kind of venue.",
+      "metaTitle": "For every type of establishment",
+      "metaDescription": "Restaurant, hotel, quick-service, bar & cafe: ATTABL adapts to your kind of establishment.",
       "eyebrow": "Who it's for",
-      "title": "One app. Every kind of venue.",
+      "title": "One app. Every kind of establishment.",
       "subtitle": "Your guests order from their phone. Your kitchen sees everything in real time. Your numbers add up on their own.",
       "recommended": "Recommended",
       "viewOffer": "See the {offer} plan",
@@ -1335,49 +1344,49 @@
           "points": {
             "p1": "Online QR menu (FR/EN)",
             "p2": "Table plan and assignments",
-            "p3": "Live kitchen display",
+            "p3": "Live preparation screen",
             "p4": "Reports and best sellers"
           },
-          "offerWhy": "Kitchen display, table plan and stock are included from the Pro plan."
+          "offerWhy": "Preparation screen, table plan and stock are included from the Pro plan."
         },
         "hotel": {
           "tag": "Hotel",
           "mediaLabel": "Inventory",
-          "title": "Room service, digitized.",
-          "lead": "Guests order from their room. Restaurant, bar and room service in one console.",
+          "title": "Room service, without the phone call.",
+          "lead": "Guests order from their room. Restaurant, bar and room service in one console, with your stock in view.",
           "points": {
-            "p1": "Room service from the room",
+            "p1": "Ordering from the room",
             "p2": "Multiple points of sale (restaurant, bar)",
             "p3": "Up to 10 establishments in one account",
-            "p4": "Built-in delivery"
+            "p4": "Delivery orders"
           },
-          "offerWhy": "Room service, delivery and multi-venue come with the Business plan."
+          "offerWhy": "Room service, delivery and multi-establishment come with the Business plan."
         },
         "qsr": {
           "tag": "Quick-service",
-          "mediaLabel": "Orders",
-          "title": "Fast service, no queue.",
+          "mediaLabel": "Dashboard",
+          "title": "Fast service, no lost tickets.",
           "lead": "Order and payment in seconds. The kitchen keeps up in the right order.",
           "points": {
             "p1": "Fast counter register",
             "p2": "Dine-in and takeaway",
-            "p3": "Prioritized kitchen display",
+            "p3": "Live preparation screen",
             "p4": "Offline register mode"
           },
-          "offerWhy": "Register, QR menu and dashboard from Starter. The kitchen display comes with Pro."
+          "offerWhy": "Register, QR menu and dashboard from Starter. The preparation screen comes with Pro."
         },
         "bar": {
           "tag": "Bar & Cafe",
           "mediaLabel": "Stock",
-          "title": "A counter that counts right.",
-          "lead": "Every round logged, every stock tracked, every tip shared.",
+          "title": "A counter that adds up.",
+          "lead": "Every round logged, every item tracked in stock, every tip shared.",
           "points": {
             "p1": "Fast counter payment",
-            "p2": "Drink stock and out-of-stock alerts",
+            "p2": "Drink stock and low-stock alerts",
             "p3": "Tips per employee",
             "p4": "Best sellers in real time"
           },
-          "offerWhy": "Stock, out-of-stock alerts and tips are included from the Pro plan."
+          "offerWhy": "Stock, low-stock alerts and tips are included from the Pro plan."
         }
       },
       "useCases": {
@@ -1402,7 +1411,7 @@
         }
       },
       "steps": {
-        "title": "Whatever your venue, you start the same way.",
+        "title": "Whatever your establishment, you start the same way.",
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "s1": {
           "title": "Create your account",
@@ -1410,7 +1419,7 @@
         },
         "s2": {
           "title": "Build your menu",
-          "body": "Your dishes, your photos, your prices in FCFA. Each table QR generates itself."
+          "body": "Your dishes, your photos, your prices in FCFA. Each table's QR code is created for you."
         },
         "s3": {
           "title": "Start the service",
@@ -1418,8 +1427,8 @@
         }
       },
       "cta": {
-        "title": "We set Attabl up for your venue.",
-        "subtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We set it up with you.",
+        "title": "We set ATTABL up with you.",
+        "subtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena supports you.",
         "primary": "Start for free",
         "secondary": "See pricing"
       }
@@ -1431,7 +1440,7 @@
       "title": "Run your restaurant better.",
       "subtitle": "Management, service, stock, numbers. Concrete ideas, written for local restaurateurs.",
       "all": "All",
-      "author": "Attabl team",
+      "author": "ATTABL team",
       "cta": {
         "title": "Try it all on your own service.",
         "subtitle": "14 days free. No credit card required.",
@@ -1473,7 +1482,7 @@
                 },
                 "i2": {
                   "lead": "Food waste",
-                  "text": "Overstocking in the kitchen costs you in lost ingredient budget"
+                  "text": "Overstocking in the kitchen wastes your ingredient budget"
                 },
                 "i3": {
                   "lead": "No visibility",
@@ -1540,7 +1549,7 @@
           "body": {
             "b01": {
               "type": "p",
-              "text": "The paper menu was the standard in restaurants for a long time. But in Africa as elsewhere, habits are changing. Guests want to browse the menu on their phone, order quickly and stop waiting for a waiter to be free. A QR code menu meets all of these needs."
+              "text": "The paper menu was the standard in restaurants for a long time. But in Africa as elsewhere, habits are changing. Guests want to browse the menu on their phone, order quickly and stop waiting for a server to be free. A QR code menu meets all of these needs."
             },
             "b02": {
               "type": "h2",
@@ -1567,11 +1576,11 @@
                 },
                 "i3": {
                   "lead": "Direct orders",
-                  "text": "Guests order from their table. Less waiting, fewer order-taking mistakes, and your waiters can focus on service."
+                  "text": "Guests order from their table. Less waiting, fewer order-taking mistakes, and your servers can focus on service."
                 },
                 "i4": {
-                  "lead": "Automatic multilingual menu",
-                  "text": "For hotels and tourist restaurants, offer the menu in French, English and other languages with no extra effort."
+                  "lead": "French and English",
+                  "text": "For hotels and restaurants that welcome tourists, the menu is shown in French and English."
                 }
               }
             },
@@ -1585,7 +1594,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "ATTABL automatically generates a unique QR code for your restaurant. Print it and put it on every table, at the counter or at the entrance. Your guests just scan it to open your menu, even on a limited internet connection."
+              "text": "ATTABL generates a QR code for each table. Print them and place them on the tables, at the counter or at the entrance. Your customers just scan to open your menu."
             },
             "b09": {
               "type": "h2",
@@ -1593,7 +1602,7 @@
             },
             "b10": {
               "type": "p",
-              "text": "The cost of a QR code menu is tiny compared with regularly reprinting paper menus. But the real gain is elsewhere: restaurants that switch to a digital menu can see their average order grow thanks to dish photos, automatic suggestions and easy ordering."
+              "text": "The cost of a QR code menu is tiny compared with regularly reprinting paper menus. But the real gain is elsewhere: dish photos whet the appetite and ordering becomes easy, which can raise the average ticket."
             },
             "b11": {
               "type": "p",
@@ -1613,12 +1622,12 @@
           "title": "POS and Mobile Money: taking payments without friction in Africa",
           "excerpt": "Cash, card, mobile money: what a good POS should be able to take, and where ATTABL stands.",
           "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for businesses in Africa, and where ATTABL stands.",
-          "ogDescription": "A practical guide to online cash registers and mobile money for businesses in Africa.",
+          "ogDescription": "A practical guide to cloud-based registers and mobile money for businesses in Africa.",
           "ctaLead": "Ready to modernize how you take payments?",
           "body": {
             "b01": {
               "type": "p",
-              "text": "In Africa, payment habits are very different from the rest of the world. Cash still dominates, but mobile money is booming, with more than 600 million active accounts on the continent. For merchants, offering several ways to pay is no longer a bonus, it is a necessity."
+              "text": "In Africa, payment habits differ from other regions. Cash still dominates, but mobile money is growing fast, with hundreds of millions of accounts across the continent. For merchants, offering several payment methods is no longer a bonus, it is a necessity."
             },
             "b02": {
               "type": "h2",
@@ -1630,7 +1639,7 @@
             },
             "b04": {
               "type": "p",
-              "text": "A modern online cash register (POS) has to handle all of these flows: cash, bank card, mobile money, and even deferred payments for business customers."
+              "text": "A modern cloud-based register (POS) has to handle all of these flows: cash, bank card, mobile money, and even deferred payments for business customers."
             },
             "b05": {
               "type": "h2",
@@ -1667,7 +1676,7 @@
             },
             "b09": {
               "type": "p",
-              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN Money: at the till, you record how the customer paid."
+              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN MoMo: at the register, you record how the customer paid."
             },
             "b10": {
               "type": "h2",
@@ -1691,10 +1700,10 @@
     },
     "materiel": {
       "metaTitle": "Compatible hardware",
-      "metaDescription": "Attabl runs on the devices you already own. Phone, tablet, receipt printer: add hardware at your own pace.",
+      "metaDescription": "ATTABL runs on the devices you already own. Phone, tablet, receipt printer: add hardware at your own pace.",
       "eyebrow": "Hardware",
       "title": "Nothing to buy to get started.",
-      "subtitle": "Attabl runs on the devices you already own. Add hardware later, at your own pace.",
+      "subtitle": "ATTABL runs on the devices you already own. Add hardware later, at your own pace.",
       "devices": {
         "phone": {
           "title": "Your phone",
@@ -1710,11 +1719,11 @@
         },
         "drawer": {
           "title": "Cash drawer",
-          "body": "Connects to the printer and opens on every cash payment."
+          "body": "The drawer connected to your receipt printer holds your cash. You record each payment in ATTABL."
         },
         "terminal": {
-          "title": "Card terminal",
-          "body": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
+          "title": "Payment methods",
+          "body": "Cash, card, Wave, Orange Money or MTN MoMo: you record how the customer paid."
         },
         "scanner": {
           "title": "Barcode scanner",
@@ -1722,7 +1731,7 @@
         }
       },
       "kits": {
-        "title": "Three setups, depending on your room.",
+        "title": "Three setups, depending on your establishment.",
         "subtitle": "Start with what you have. Add one piece when you need it.",
         "recommended": "Recommended",
         "items": {
@@ -1739,7 +1748,7 @@
             "name": "Restaurant kit",
             "for": "For table service, kitchen included.",
             "i1": "A tablet at the register",
-            "i2": "Kitchen screen on a tablet",
+            "i2": "Preparation screen on a tablet",
             "i3": "Receipt printer + drawer",
             "i4": "Servers' phones"
           },
@@ -1748,7 +1757,7 @@
             "name": "Multi-point kit",
             "for": "For restaurant, bar and room service.",
             "i1": "One tablet per point of sale",
-            "i2": "Dedicated kitchen screen",
+            "i2": "Dedicated preparation screen",
             "i3": "Printers per station",
             "i4": "In-room QR codes"
           }
@@ -1761,7 +1770,7 @@
         },
         "brands": {
           "title": "Common brands",
-          "body": "Works with the most widespread thermal printers."
+          "body": "Works with the thermal printers most restaurants already use."
         },
         "nocontract": {
           "title": "No hardware contract",
@@ -1775,13 +1784,13 @@
       "cta": {
         "title": "Not sure about your hardware?",
         "subtitle": "Tell us what you already have. We'll tell you what works, and what you really need.",
-        "primary": "Ask us the question",
+        "primary": "Ask us a question",
         "secondary": "See pricing"
       }
     },
     "recherche": {
       "metaTitle": "Search",
-      "metaDescription": "Find a page on the Attabl site.",
+      "metaDescription": "Find a page on the ATTABL site.",
       "title": "Search",
       "subtitle": "Type to search the site.",
       "placeholder": "Search...",
@@ -1790,23 +1799,23 @@
       "pages": {
         "solutions": {
           "title": "Who it's for",
-          "description": "Restaurant, hotel, quick service, bar and cafe: Attabl fits your venue."
+          "description": "Restaurant, hotel, quick service, bar and cafe: ATTABL fits your establishment."
         },
         "features": {
           "title": "Features",
-          "description": "QR code menu, checkout, kitchen display, stock, reports and team. Orders, tickets and payments."
+          "description": "QR code menu, checkout, preparation screen, stock, reports and team. Orders, tickets and payments."
         },
         "pricing": {
           "title": "Pricing",
-          "description": "Clear prices in FCFA. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
+          "description": "Clear prices in FCFA, excluding taxes. Starter, Pro, Business and Enterprise. Free 14-day trial, no card required."
         },
         "materiel": {
           "title": "Hardware",
-          "description": "Attabl runs on the devices you already own: phone, tablet, receipt printer."
+          "description": "ATTABL runs on the devices you already own: phone, tablet, receipt printer."
         },
         "nouveautes": {
           "title": "What's new",
-          "description": "The latest updates and release notes from Attabl."
+          "description": "The latest updates and release notes from ATTABL."
         },
         "blog": {
           "title": "Blog",
@@ -1814,7 +1823,7 @@
         },
         "about": {
           "title": "About",
-          "description": "Who we are and why we are building Attabl."
+          "description": "Who we are and why we are building ATTABL."
         },
         "contact": {
           "title": "Contact",
@@ -1825,15 +1834,15 @@
           "description": "Help, assistance and answers to frequent questions. Something wrong? We are here."
         },
         "legal": {
-          "title": "Terms of use",
-          "description": "Attabl terms of use and legal notice."
+          "title": "Terms of Service",
+          "description": "ATTABL Terms of Service and legal notice."
         },
         "privacy": {
           "title": "Privacy",
           "description": "Personal data protection, cookies and your rights over your data."
         },
         "blogStock": {
-          "title": "Stock management in Africa: the guide",
+          "title": "Stock management in restaurants: the practical guide",
           "description": "Track your stock to avoid running out and order at the right time. Inventory, losses, suppliers."
         },
         "blogQrCode": {
@@ -1848,7 +1857,7 @@
     },
     "support": {
       "metaTitle": "Support",
-      "metaDescription": "Frequently asked questions, getting-started guides and Attabl support contact. We usually reply within 24 hours, Monday to Friday, in French.",
+      "metaDescription": "Frequently asked questions, getting-started guides and ATTABL support contact. We usually reply within 24 hours, Monday to Friday, in French.",
       "eyebrow": "Support",
       "title": "You are never on your own.",
       "subtitle": "Help in French, from people who have seen an evening rush. Search for an answer, or write to us.",
@@ -1862,7 +1871,7 @@
         },
         "pos": {
           "title": "Register and orders",
-          "body": "Take payments, manage tables, the kitchen screen and channels."
+          "body": "Take payments, manage tables, use the kitchen screen and sales channels."
         },
         "stock": {
           "title": "Stock and recipes",
@@ -1900,7 +1909,7 @@
           },
           "q4": {
             "q": "How are payments taken?",
-            "a": "Cash, card, Wave, Orange Money, MTN Money: you record how the customer paid."
+            "a": "Cash, card, Wave, Orange Money, MTN MoMo: you record how the customer paid."
           },
           "q5": {
             "q": "Can I manage several locations?",
@@ -1964,10 +1973,10 @@
   },
   "auth": {
     "form": {
-      "loginTitle": "Your venue is waiting for you.",
+      "loginTitle": "Your establishment is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No card during the trial. Then, pay by card.",
+      "signupSubtitle": "No card needed during the trial. After that, you pay by card.",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
@@ -1979,6 +1988,8 @@
       "securityCheckPending": "Security check in progress, one moment.",
       "securityCheckSlow": "The check is taking a while. Check your connection, or reload the page.",
       "securityCheckFailed": "The security check could not run. Reload the page. If an ad blocker is on, allow attabl.com.",
+      "securityCheckFailedNative": "The security check could not run. Tap Réessayer at the top of the screen, or Annuler.",
+      "securityCheckSlowNative": "The check is taking a while. Tap Réessayer if it keeps going.",
       "submitLogin": "Sign in",
       "submitSignup": "Get started",
       "submittingLogin": "Signing in...",
@@ -1993,15 +2004,15 @@
       "resendSending": "Sending...",
       "restaurantLabel": "Your restaurant name",
       "restaurantPlaceholder": "The Garden",
-      "termsNote": "By creating an account, you accept the <terms>terms of use</terms> and the <privacy>privacy policy</privacy>.",
+      "termsNote": "By creating an account, you accept the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "trialNote": "14 days free - no commitment",
-      "legalNotice": "<terms>Terms of use</terms> and <privacy>privacy</privacy>",
+      "legalNotice": "<terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
       "accountDeletedSuccess": "Done: your account is deleted. Thank you for working with ATTABL."
     },
     "confirm": {
       "title": "Check your inbox",
       "sentTo": "A confirmation email has been sent to",
-      "instructions": "Click the link in the email to activate your account and configure your venue.",
+      "instructions": "Click the link in the email to activate your account and set up your restaurant.",
       "deliveryWarning": "Your account is created, but the confirmation email could not be sent. Click Resend below, or email support@attabl.com to activate your account.",
       "resendButton": "Resend confirmation email",
       "resendSending": "Sending...",
@@ -2041,7 +2052,7 @@
     },
     "emailChange": {
       "title": "Confirm the address change",
-      "currentBody": "An administrator of your restaurant asks that your account address become {email}. Do you authorize this change?",
+      "currentBody": "An administrator of your restaurant wants to change your account e-mail to {email}. Do you allow this?",
       "newBody": "Confirm that {email} will be the address of your ATTABL account from now on.",
       "confirmButton": "Confirm",
       "doneTitle": "Thank you",
@@ -2107,6 +2118,7 @@
       "successTitle": "Invitation accepted!",
       "successRedirect": "Redirecting to the dashboard...",
       "acceptError": "The invitation could not be accepted.",
+      "captchaRetry": "Your account is created, but the security check failed. Sign in with your password.",
       "serverError": "Cannot reach the server. Try again.",
       "passwordMismatch": "The passwords do not match.",
       "title": "You have been invited!",
@@ -2128,7 +2140,7 @@
       "link": {
         "hello": "Hello",
         "helloName": "Hello {name}",
-        "invitedBy": "{restaurant} wants you on the team, as {postes}.",
+        "invitedBy": "{restaurant} invites you to join the team as {postes}.",
         "googleCta": "Continue with Google",
         "emailCta": "Get my access by email",
         "emailLabel": "Your email address",
@@ -2145,8 +2157,14 @@
         "cancel": "Cancel",
         "cancelledTitle": "Cancelled",
         "cancelled": "No access was created. Ask for a new link if needed.",
-        "oneTime": "This link works once, for 24 hours."
+        "oneTime": "This link can be used once and expires in 24 hours."
       }
+    },
+    "mobileCaptcha": {
+      "title": "Security check",
+      "body": "One moment, we are checking that you are a real person.",
+      "done": "All set. Going back to the app.",
+      "noApp": "This page opens from the Atfood app. Open the app to sign in."
     }
   },
   "admin": {
@@ -2161,12 +2179,12 @@
       },
       "team": {
         "title": "Add your team",
-        "hint": "Waiters, cashiers, cooks: each gets their own access.",
+        "hint": "Servers, cashiers, cooks: each gets their own access.",
         "hintSuggested": "For you: {postes}."
       },
       "sale": {
         "title": "Make a first test sale",
-        "hint": "Open the till, take payment for a dish. Done as soon as an order is paid."
+        "hint": "Open the register, take payment for a sale. Done as soon as an order is paid."
       },
       "progress": "{done} of {total}, {percent}%",
       "progressLabel": "{done, plural, one {# step done} other {# steps done}} of {total}"
@@ -2178,8 +2196,8 @@
         "sent": "Reminders sent",
         "restaurants": "Restaurants reached",
         "escalated": "Escalated to a manager",
-        "resolvedWithin": "Settled within 5 min",
-        "medianResolve": "Median time to settle",
+        "resolvedWithin": "Resolved within 5 min",
+        "medianResolve": "Median time to resolve",
         "opened": "Opened by the recipient",
         "muted": "People who muted it",
         "rules": {
@@ -2199,7 +2217,7 @@
       "statusActive": "Active",
       "statusSuspended": "Suspended",
       "statusDeleted": "Deleted",
-      "noResults": "No restaurant",
+      "noResults": "No restaurants found",
       "emptyTrash": "Trash is empty",
       "noTrashMatch": "No trash result for \"{query}\"",
       "actionImpersonate": "View restaurant",
@@ -2213,7 +2231,7 @@
       "actionDelete": "Delete",
       "actionRestore": "Restore",
       "manageUsers": "Accounts",
-      "noUsers": "No account",
+      "noUsers": "No accounts found",
       "userActive": "Active",
       "userBanned": "Blocked",
       "userDeactivated": "Deactivated by the restaurant",
@@ -2254,12 +2272,118 @@
         "lastRun": "Last run: {date} ({ms} ms)",
         "expected": "Expected schedule (UTC): {schedule}",
         "supportTitle": "Support number",
-        "supportIntro": "The WhatsApp and phone number shown on the help page of every restaurant.",
+        "supportIntro": "The WhatsApp and phone number shown on the help page of every restaurant. Left empty, it shows ATTABL's official number (+226 65 56 54 11).",
         "supportLabel": "Number with country code",
         "save": "Save",
         "saving": "Saving...",
         "saved": "Support number saved"
-      }
+      },
+      "betaFeedback": {
+        "title": "Beta feedback",
+        "subtitle": "What testers say",
+        "back": "Platform console",
+        "tabs": {
+          "experiences": "Experiences",
+          "ideas": "Ideas"
+        },
+        "newInTab": "{count} new",
+        "stats": {
+          "average": "Average rating",
+          "noAverage": "No rating yet",
+          "experiences": "Experience reports",
+          "blocked": "With a blocker",
+          "new": "New"
+        },
+        "searchPlaceholder": "Search a name, a screen, a word",
+        "filterNote": "Rating",
+        "filterBlocage": "Blocker",
+        "filterStatus": "Status",
+        "filterImportance": "Importance",
+        "all": "All",
+        "allOption": "{label}: {value}",
+        "noteOption": "{note} out of 5",
+        "noteAria": "Rating {note} out of 5",
+        "blocageNone": "None",
+        "open": "Open",
+        "openFor": "Open {name}'s feedback",
+        "results": "{count} of {total} items",
+        "emptyExperiences": "No experience reports yet. The first ones will arrive when testers finish their trial.",
+        "emptyIdeas": "No ideas yet. Testers can suggest some from the feedback page.",
+        "emptyFiltered": "Nothing matches these filters.",
+        "loadFailed": "Could not load the feedback. Reload the page.",
+        "colActions": "Actions",
+        "colDate": "Date",
+        "colName": "First name",
+        "colNote": "Rating",
+        "colFunctions": "Features tested",
+        "colBlocage": "Blocker",
+        "colScreen": "Screen",
+        "colDevice": "Device",
+        "colStatus": "Status",
+        "colTitle": "Idea",
+        "colImportance": "Importance",
+        "noFunctions": "None",
+        "moreFunctions": "+{count}",
+        "severities": {
+          "bloquant": "Blocking",
+          "genant": "Annoying",
+          "mineur": "Minor"
+        },
+        "importances": {
+          "indispensable": "Essential",
+          "utile": "Useful",
+          "bonus": "A nice extra"
+        },
+        "statuses": {
+          "nouveau": "New",
+          "en_cours": "In progress",
+          "traite": "Handled",
+          "ecarte": "Dismissed"
+        },
+        "functions": {
+          "menu_qr": "QR menu",
+          "commandes": "Orders",
+          "caisse": "Register",
+          "cuisine": "Kitchen",
+          "stock": "Stock",
+          "rapports": "Reports",
+          "equipe": "Team",
+          "reglages": "Settings"
+        },
+        "devices": {
+          "iphone": "iPhone",
+          "android": "Android",
+          "ordinateur": "Computer",
+          "tablette": "Tablet"
+        },
+        "businessTypes": {
+          "restaurant": "Restaurant",
+          "hotel": "Hotel",
+          "bar_cafe": "Bar or cafe",
+          "boulangerie": "Bakery",
+          "autre": "Other"
+        },
+        "detailTitle": "Feedback from {name}",
+        "detailExperience": "Experience report",
+        "detailIdea": "Feature idea",
+        "business": "Business",
+        "whatPleased": "What they liked",
+        "whatStuck": "What got stuck",
+        "ideaDescription": "Idea description",
+        "noText": "Nothing written",
+        "noScreen": "Not specified",
+        "contact": "WhatsApp contact",
+        "noContact": "Did not ask to be contacted",
+        "contactNoNumber": "Contact accepted, no number",
+        "contactNumberErased": "Number erased when handled",
+        "status": "Status",
+        "note": "Internal note",
+        "notePlaceholder": "What we decided, what we fixed",
+        "save": "Save",
+        "saving": "Saving...",
+        "saved": "Feedback updated."
+      },
+      "betaFeedbackLink": "Beta feedback"
     },
     "tenants": {
       "commandCenter": {
@@ -2284,7 +2408,7 @@
           "revenue": "Revenue",
           "orders": "Orders",
           "periodDay": "Day",
-          "periodWeek": "7d",
+          "periodWeek": "Week",
           "periodMonth": "Month",
           "notEnoughData": "Not enough data yet",
           "loading": "Loading chart"
@@ -2299,7 +2423,7 @@
           "vsYesterday": "vs yesterday",
           "lastOrderJustNow": "Last order just now",
           "lastOrderMinutesAgo": "Last order {minutes} min ago",
-          "mixedCurrencies": "Several currencies: see each location",
+          "mixedCurrencies": "Several currencies: see each establishment",
           "lastOrderHoursAgo": "Last order {hours} h ago"
         },
         "flux": {
@@ -2318,11 +2442,11 @@
           "seeAll": "See all",
           "empty": "No establishments",
           "add": "Add an establishment",
-          "openMenu": "Open {name} customer menu",
+          "openMenu": "Open the customer menu of {name}",
           "ordersShort": "ord.",
           "trendLabel": "vs yesterday",
           "trendNew": "New",
-          "sparklineLabel": "{name} today activity",
+          "sparklineLabel": "{name} activity today",
           "mineTitle": "Your establishments",
           "card": {
             "manage": "Manage my restaurant",
@@ -2353,28 +2477,28 @@
           "menuHint": "What your customers see",
           "qrTitle": "Share my QR code",
           "qrHint": "Put it on the tables",
-          "dishesTitle": "Add dishes",
+          "dishesTitle": "Add items",
           "dishesHint": "Complete your menu"
         }
       }
     },
     "dashboard": "Dashboard",
     "ordersMgmt": "Orders Management",
-    "menusMgmt": "Menus & Cards",
-    "dishesMgmt": "Dishes Management",
+    "menusMgmt": "Menus",
+    "dishesMgmt": "Items Management",
     "announcementsMgmt": "Ads & Promo",
     "qrGenerator": "QR Codes",
     "sysSettings": "System Settings",
-    "posCaisse": "Point of Sale",
+    "posCaisse": "Register (POS)",
     "kitchenKds": "Kitchen (KDS)",
     "welcomeMsg": "Welcome,",
     "managePerf": "Manage your performance.",
     "onboardingResumeTitle": "Setup incomplete",
-    "onboardingResumeDesc": "Your establishment is not fully configured yet. Complete the setup to activate your digital menu and start receiving orders.",
+    "onboardingResumeDesc": "Your establishment is not fully set up yet. Finish the setup to turn on your digital menu and start receiving orders.",
     "onboardingResumeCta": "Resume setup",
     "onboardingResumeSkip": "Later",
     "reprintQrTitle": "Reprint your table QR codes",
-    "reprintQrBody": "QR codes printed before this update can no longer be used to eat in. Print the new ones from the QR codes page.",
+    "reprintQrBody": "QR codes printed before this update can no longer be used to order at the table. Print the new ones from the QR codes page.",
     "reprintQrAction": "Print the new QR codes",
     "reprintQrClose": "Close",
     "intelligentSys": "Intelligent System • Active",
@@ -2382,7 +2506,7 @@
     "fullHistory": "Full history",
     "revenueDay": "Daily Revenue",
     "ordersCount": "Orders",
-    "activeItems": "Active Dishes",
+    "activeItems": "Active Items",
     "ordersToday": "Orders Today",
     "revenueToday": "Revenue Today",
     "satisfaction": "Satisfaction",
@@ -2401,7 +2525,7 @@
     "lowStockBadge": "Low stock",
     "outOfStockBadge": "Out of stock",
     "recentOrders": "Recent orders",
-    "topDishes": "Top dishes",
+    "topDishes": "Best-selling items",
     "noOrders": "No orders",
     "noOrdersDesc": "No orders at the moment.",
     "quickActions": "Quick actions",
@@ -2417,12 +2541,12 @@
     "salesPoints": "Sales Points",
     "onMenuSubtitle": "On the menu",
     "activePlural": "Active",
-    "stockTop10": "Top 10 products (sorted by stock ascending)",
+    "stockTop10": "10 products with the lowest stock",
     "outOfStockCount": "{count} out of stock",
     "lowStockCount": "{count} low",
     "ordersListCapped": "The {shown} most recent orders out of {total}.",
     "viewAll": "View all",
-    "ordersCountLabel": "{count} orders",
+    "ordersCountLabel": "{count, plural, one {# order} other {# orders}}",
     "mostOrdered": "Most ordered",
     "noOrdersDescAlt": "New orders will appear here",
     "noDataAvailable": "No data available",
@@ -2431,8 +2555,8 @@
     "ordersLabel": "Orders",
     "revenueLabel": "Revenue",
     "manageOrdersSubtitle": "Manage orders",
-    "dishesLabel": "Dishes",
-    "manageDishes": "Manage dishes",
+    "dishesLabel": "Items",
+    "manageDishes": "Manage items",
     "reportsLabel": "Reports",
     "stockHistoryLabel": "Stock history",
     "tipLabel": "Tip",
@@ -2451,17 +2575,17 @@
     "topItemsTitle": "Top items",
     "quickAccessTitle": "Quick access",
     "activeTables": "Occupied tables",
-    "avgBasket": "Avg. basket",
+    "avgBasket": "Avg. ticket",
     "pendingCount": "{count} pending",
     "viewOrders": "View orders",
     "perOrder": "per order",
-    "activeDishes": "Active dishes",
+    "activeDishes": "Active items",
     "tableLabel": "Table",
     "server": "Server",
     "assignServer": "Assign server",
     "releaseTable": "Release table",
     "releaseAll": "Release all",
-    "claimOrder": "Take order",
+    "claimOrder": "Claim order",
     "myTables": "My tables",
     "unassigned": "Unassigned",
     "noActiveAssignments": "No active assignments",
@@ -2562,10 +2686,10 @@
     "range7dShort": "7 days",
     "total7d": "Total 7d",
     "total30d": "Total 30d",
-    "topDishesTitle": "Top selling dishes",
-    "topDishesSearch": "Search a dish...",
-    "topDishesEmpty": "No dishes in this period",
-    "thDish": "Dish",
+    "topDishesTitle": "Top selling items",
+    "topDishesSearch": "Search for an item...",
+    "topDishesEmpty": "No items in this period",
+    "thDish": "Item",
     "thPortions": "Portions 7d",
     "thRevenue": "Revenue",
     "thCategory": "Category",
@@ -2583,7 +2707,7 @@
     "todaySuffix": "today",
     "subscription": {
       "plan": "Plan",
-      "venues": "Venues",
+      "venues": "Establishments",
       "unlimited": "Unlimited",
       "changePlan": "Change plan",
       "ownerPaysOnly": "Only the owner pays for the subscription and changes the plan.",
@@ -2594,18 +2718,18 @@
       "yearly": "Yearly",
       "popularPlan": "Most popular",
       "trialDaysLeft": "{count, plural, =0 {Last day} one {# day left} other {# days left}}",
-      "perMonth": "F/month",
-      "perYear": "F/year",
+      "perMonth": "F/month excl. tax",
+      "perYear": "F/year excl. tax",
       "enterpriseTitle": "Need more?",
-      "enterpriseDesc": "Multiple venues, high volume, custom needs. We build the plan with you.",
+      "enterpriseDesc": "Multiple establishments, high volume, custom needs. We build the plan with you.",
       "enterpriseCta": "Let's talk",
-      "billedYearly": "Billed {total} F/year",
-      "feature1Space": "1 space",
+      "billedYearly": "Billed {total} F/year excl. tax",
+      "feature1Space": "1 establishment",
       "featureUnlimitedMenu": "Unlimited digital menu",
-      "featureEmailSupport": "Email support",
+      "featureEmailSupport": "Email and WhatsApp support",
       "featureHdPhotos": "HD photos",
-      "featureTableOrder": "Table ordering",
-      "featureAdvancedStats": "Advanced analytics",
+      "featureTables": "Table management and server assignment",
+      "featureSalesReports": "Sales reports and top sellers",
       "statusActive": "Active",
       "statusTrial": "Free trial",
       "statusPastDue": "Past due",
@@ -2613,12 +2737,12 @@
       "statusFrozen": "Frozen",
       "loading": "Loading...",
       "choosePlan": "Choose this plan",
-      "paymentError": "An error occurred while initializing the payment.",
-      "featureBasicPOS": "Basic POS",
-      "featureFullPOS": "Full POS",
-      "featureKDS": "Preparation display (KDS)",
-      "featureInventory": "Inventory management",
-      "feature10Spaces": "10 spaces included",
+      "paymentError": "The payment could not start. Try again.",
+      "featureBasicPOS": "Point of sale (POS)",
+      "featureTipsCurrencies": "Tips and multi-currency",
+      "featureKDS": "Kitchen display (KDS)",
+      "featureInventory": "Stock, recipes and suppliers",
+      "feature10Spaces": "10 establishments included",
       "featureRoomService": "Room service",
       "featureDelivery": "Delivery",
       "featureAIAnalytics": "AI Analytics",
@@ -2629,31 +2753,33 @@
       "renewalLine": "Renews on {date}.",
       "prorataNote": "If you switch plans mid-month, you only pay the difference for the days left. Nothing is charged twice.",
       "starterTagline": "To launch your digital menu and take your first orders.",
-      "proTagline": "For those who take payments and run preparation and stock.",
-      "businessTagline": "For hotels, groups and high-volume venues.",
+      "proTagline": "For those who run the floor, preparation and stock.",
+      "businessTagline": "For hotels, groups and high-volume establishments.",
       "includes": "What's included",
       "everythingIn": "Everything in {plan}, plus:",
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
       "subscribeTo": "Subscribe to {plan}",
-      "trialCardNotice": "At the end of the 14 days, you pay by bank card.",
-      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose.",
+      "trialCardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon.",
+      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose. Prices exclude taxes. Mobile money: coming soon.",
       "frozenTrialTitle": "Your trial has ended. Your data is safe.",
       "frozenTitle": "Your access is paused. Your data is safe.",
-      "frozenBody": "Pick your plan and pay by card: orders start again right away.",
+      "frozenBody": "Pick your plan and pay by card: orders start again right away. Mobile money: coming soon.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders (CSV)",
       "exportMenu": "Download my menu (CSV)",
       "exportFailed": "The download failed. Try again in a few minutes.",
       "billingIntervalLabel": "Monthly or yearly billing",
-      "savingsBadge": "-{pct}%"
+      "savingsBadge": "-{pct}%",
+      "featureQrCustomization": "QR customization",
+      "featureAdvancedReports": "Advanced and per-area reports"
     },
     "topbar": {
-      "mySpaces": "My spaces",
+      "mySpaces": "My establishments",
       "exitFullscreen": "Exit fullscreen",
       "fullscreen": "Fullscreen",
       "toggleTheme": "Toggle theme",
-      "logout": "Logout"
+      "logout": "Sign out"
     },
     "addRestaurant": {
       "title": "New establishment",
@@ -2668,11 +2794,11 @@
       "typeHotel": "Hotel",
       "typeBarCafe": "Bar / Cafe",
       "typeBoulangerie": "Bakery / Pastry shop",
-      "typeDarkKitchen": "Dark Kitchen",
-      "typeFoodTruck": "Food Truck",
+      "typeDarkKitchen": "Delivery-only kitchen",
+      "typeFoodTruck": "Food truck",
       "typeQuickService": "Quick service",
       "subscriptionNeededTitle": "Your free trial is already used.",
-      "subscriptionNeededDesc": "This new venue is created. It needs its own subscription before it opens to customers.",
+      "subscriptionNeededDesc": "This new establishment is created. It needs its own subscription before it opens to customers.",
       "subscriptionNeededCta": "Choose my subscription",
       "summary": "Summary",
       "summaryName": "Name",
@@ -2700,7 +2826,7 @@
       "exportMenu": "Export my menu",
       "exportOrders": "Export my orders",
       "exportError": "Export failed. Try again in a moment.",
-      "exportForbidden": "You do not have the rights to export. You need to manage the subscription and see the money figures.",
+      "exportForbidden": "You are not allowed to export. You must manage the subscription and be able to see revenue figures.",
       "savePaymentMethods": "Save payment methods",
       "paymentMethod": {
         "cash": {
@@ -2713,19 +2839,19 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method at the register."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the register."
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "The customer pays with MTN Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with MTN MoMo, the money goes to your merchant account. You record the method at the register."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method at the till."
+          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method at the register."
         }
       }
     },
@@ -2746,11 +2872,11 @@
       },
       "recipes": {
         "title": "Recipe Cards",
-        "desc": "Calculate the real cost of each dish. Know your margins to the franc. Adjust your prices with confidence."
+        "desc": "Calculate the real cost of each item. Know your margins to the franc. Adjust your prices with confidence."
       },
       "reports": {
         "title": "Advanced Analytics",
-        "desc": "Discover which dishes sell best, your peak hours, your top servers. Data to make better decisions every day."
+        "desc": "Discover which items sell best, your peak hours, your top servers. Data to make better decisions every day."
       },
       "service": {
         "title": "Floor plan and service",
@@ -2762,7 +2888,7 @@
       },
       "advancedReports": {
         "title": "Advanced reports",
-        "desc": "Margin per dish, busy hours, comparison with last week or month, payment methods and losses. Everything you need to decide."
+        "desc": "Margin per item, busy hours, comparison with last week or month, payment methods and losses. Everything you need to decide."
       },
       "venueReports": {
         "title": "Reports by space",
@@ -2796,7 +2922,7 @@
     "colItemBar": "Item"
   },
   "dishes": {
-    "addItem": "ADD A DISH",
+    "addItem": "ADD AN ITEM",
     "itemNameFr": "Name",
     "itemNameEn": "Name (translation)",
     "descriptionFr": "Description",
@@ -2804,15 +2930,15 @@
     "priceCfa": "Price",
     "category": "Category",
     "availability": "Availability",
-    "featured": "Featured (FRONT)",
+    "featured": "Featured",
     "available": "Available",
     "unavailable": "Unavailable",
-    "dish": "Dish",
+    "dish": "Item",
     "price": "Price",
     "priceInCurrency": "Price in {currency}",
-    "optionalPriceHint": "Set manual prices for other currencies (optional - auto-conversion used if empty)",
-    "searchDish": "Search for a dish...",
-    "noDishFound": "No dish found",
+    "optionalPriceHint": "Set prices by hand for other currencies (optional). If left empty, the price is converted automatically.",
+    "searchDish": "Search for an item...",
+    "noDishFound": "No item found",
     "menuLabel": "Menu",
     "sortLabel": "Sort"
   },
@@ -2837,7 +2963,7 @@
     "stockMovement": "Stock movement",
     "stockMovements": "Stock movements",
     "adjustStock": "Adjust stock",
-    "destock": "Destock",
+    "destock": "Remove from stock",
     "quantityPerPortion": "Quantity per portion",
     "noRecipe": "No recipe",
     "hasRecipe": "With recipe",
@@ -2906,31 +3032,31 @@
     "addProductsFirst": "Add products first",
     "withRecipe": "With recipe",
     "withoutRecipe": "Without recipe",
-    "searchDish": "Search for a dish...",
+    "searchDish": "Search for an item...",
     "noDishFound": "No results",
     "selectDish": "Pick one from the list",
     "defineRecipe": "Define recipe",
     "saving": "Saving...",
     "addSuggestion": "Add suggestion",
-    "selectBothDishes": "Select both dishes",
-    "dishesMustDiffer": "Both dishes must be different",
+    "selectBothDishes": "Select both items",
+    "dishesMustDiffer": "Both items must be different",
     "suggestionAdded": "Suggestion added",
     "suggestionDeleted": "Suggestion deleted",
     "deleteSuggestionTitle": "Delete this suggestion?",
     "deleteSuggestionDesc": "It will no longer be shown to your customers.",
-    "deleteSuggestionsTitle": "Delete {count} suggestions?",
-    "sourceDish": "Source dish",
+    "deleteSuggestionsTitle": "{count, plural, one {Delete # suggestion?} other {Delete # suggestions?}}",
+    "sourceDish": "Source item",
     "suggestionType": "Suggestion type",
-    "suggestedDish": "Suggested dish",
+    "suggestedDish": "Suggested item",
     "serverAdvice": "Advice for server (optional)",
-    "serverAdvicePlaceholder": "E.g. This dish pairs perfectly with...",
+    "serverAdvicePlaceholder": "E.g. This item pairs perfectly with...",
     "newSuggestion": "New suggestion",
     "noSuggestions": "No suggestions",
     "addServerAdvice": "Add tips for your servers",
-    "activeSuggestions": "{count} active suggestion(s)",
+    "activeSuggestions": "{count, plural, one {# active suggestion} other {# active suggestions}}",
     "autoGenerate": "Auto-generate",
-    "suggestionsGenerated": "{count} suggestion(s) generated",
-    "suggestionsDeleted": "{count} suggestion(s) deleted",
+    "suggestionsGenerated": "{count, plural, one {# suggestion generated} other {# suggestions generated}}",
+    "suggestionsDeleted": "{count, plural, one {# suggestion deleted} other {# suggestions deleted}}",
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "deleteSelected": "Delete ({count})",
@@ -2974,7 +3100,7 @@
     "lossNotes": "Notes (optional)",
     "lossRecorded": "Loss recorded",
     "lossError": "Failed to record the loss",
-    "importTechnicalSheets": "Import technical sheets",
+    "importTechnicalSheets": "Import recipe sheets",
     "unitChangeWarning": "Careful: changing the unit converts nothing. The recorded stock and every recipe using this ingredient keep their numbers as they are: 2 in {from} becomes 2 in {to}. Fix the stock and the recipes after saving.",
     "unitChangeAcknowledge": "I understand: I will fix the stock and the recipes myself",
     "stockReportLabel": "Stock report",
@@ -3000,7 +3126,7 @@
     "reason_other": "Other",
     "nbMovements": "Movements",
     "totalQty": "Total quantity",
-    "valuedCost": "Valued cost",
+    "valuedCost": "Cost value",
     "empty": "No losses recorded for this period",
     "invalidRange": "The start date must be before the end date.",
     "from": "From",
@@ -3022,7 +3148,7 @@
     "uploadSound": "Upload new sound",
     "enableSounds": "Enable sounds",
     "browserAlerts": "Browser visual alerts",
-    "commercialName": "Commercial Name",
+    "commercialName": "Business name",
     "currency": "Currency",
     "timezone": "Timezone",
     "dashboardLanguage": "Dashboard Language",
@@ -3036,7 +3162,7 @@
     "customization": "Customization",
     "billing": "Billing",
     "notificationSounds": "Notification sounds",
-    "coordinates": "Coordinates",
+    "coordinates": "Contact details",
     "contactEmail": "Contact email",
     "contactPhone": "Contact phone",
     "contactAddress": "Address",
@@ -3120,14 +3246,14 @@
     "nameMinLength": "Name must be at least 2 characters",
     "invalidColor": "Invalid color",
     "notificationSoundsTitle": "Notification sounds",
-    "soundsAvailableCount": "3 sounds available · 10 with Premium",
-    "premiumSound": "Premium Sound",
-    "premiumSoundDesc": "This sound is reserved for the Premium plan.",
+    "soundsAvailableCount": "3 sounds available - 10 with Pro",
+    "premiumSound": "Pro sound",
+    "premiumSoundDesc": "This sound is reserved for the Pro plan.",
     "soundSelected": "Sound selected",
     "soundSelectedDesc": "{name} is now your notification sound.",
     "importCustomSound": "Import custom sound",
     "customSound": "Custom sound",
-    "customSoundDesc": "User imported sound",
+    "customSoundDesc": "Sound you imported",
     "customBadge": "Custom",
     "uploadingSound": "Uploading...",
     "soundUploaded": "Sound imported",
@@ -3137,7 +3263,7 @@
     "soundTooLarge": "File too large (max 2 MB)",
     "maxFileSize": "Max {size}",
     "soundMaxSize": "2 MB",
-    "customSoundPremiumOnly": "Custom sound import is available with the Premium plan.",
+    "customSoundPremiumOnly": "Custom sound import is available with the Pro plan.",
     "soundError": "Error",
     "soundPlayError": "Unable to play sound. Check your browser.",
     "validationErrorTitle": "Validation error",
@@ -3150,6 +3276,7 @@
     "tabSecurity": "Security",
     "tabContact": "Contact",
     "tabReminders": "Reminders",
+    "tabsMenuLabel": "Settings section",
     "reminders": {
       "intro": "A reminder goes out only when something is still left to do, and only to the person who can act. It disappears as soon as it is handled. Anyone can also mute a reminder for themselves, from their bell.",
       "after": "After",
@@ -3160,8 +3287,8 @@
       "rules": {
         "order_ready_not_served": {
           "title": "Order ready, not served yet",
-          "desc": "The waiter is alerted when a ready order is waiting. With no reaction after twice the delay, the manager is alerted.",
-          "who": "Sent to: the waiter of the order or table, then the manager."
+          "desc": "The server is alerted when a ready order is waiting. If nobody reacts within twice that delay, the manager is alerted.",
+          "who": "Sent to: the server of the order or table, then the manager."
         },
         "order_not_started": {
           "title": "Order received, not started yet",
@@ -3170,12 +3297,12 @@
         },
         "pre_service_stock": {
           "title": "Before opening: stock",
-          "desc": "30 minutes before opening, the ingredients that ran out or are running low, and the dishes taken off the menu. Nothing is sent when everything is fine.",
+          "desc": "30 minutes before opening, you get the ingredients that ran out or are running low, and the items taken off the menu. Nothing is sent when everything is fine.",
           "who": "Sent to: the owner and managers."
         },
         "weekly_coach": {
           "title": "Monday summary",
-          "desc": "On Monday at 9 am, your busiest time slot and the dishes that stopped selling, based on your last 4 weeks. It needs at least 4 weeks of activity and 80 orders, otherwise nothing is sent.",
+          "desc": "On Monday at 9 am, you get your busiest time slot and the items that stopped selling, based on your last 4 weeks. It needs at least 4 weeks of activity and 80 orders, otherwise nothing is sent.",
           "who": "Sent to: the owner."
         }
       },
@@ -3192,7 +3319,7 @@
     "openingHoursOpen": "Opens",
     "openingHoursClose": "Closes",
     "openingHoursClosed": "Closed",
-    "openingHoursAlwaysOpen": "No hours set yet: your customers see the venue as open at all times.",
+    "openingHoursAlwaysOpen": "No hours set yet: your customers see the establishment as open at all times.",
     "openingHoursNotSet": "Not set",
     "dayMon": "Monday",
     "dayTue": "Tuesday",
@@ -3233,8 +3360,8 @@
     "reset_orders_description": "Deletes all orders and associated items.",
     "reset_orders_warning": "This will delete ALL orders (in-progress, delivered, cancelled) and their items. This action is irreversible.",
     "reset_all_title": "Full Reset",
-    "reset_all_description": "Deletes orders, inventory movements, and coupon counters.",
-    "reset_all_warning": "This will delete ALL orders, inventory movements, and reset coupon counters. This action is irreversible.",
+    "reset_all_description": "Deletes orders, inventory movements, and promo code counters.",
+    "reset_all_warning": "This will delete ALL orders, inventory movements, and reset promo code counters. This action is irreversible.",
     "resetConfirmInstruction": "To confirm, type exactly:",
     "resetConfirmLabel": "Confirmation",
     "resetConfirmButton": "Confirm deletion",
@@ -3243,7 +3370,7 @@
     "resetInProgress": "Deleting...",
     "resetError": "An error occurred during the reset.",
     "enableBarDisplay": "Separate preparation zones",
-    "enableBarDisplayDesc": "Enable zone filtering (preparation / bar / all) in the production screen (KDS). When disabled, all orders appear on a single screen.",
+    "enableBarDisplayDesc": "Turn on zone filtering (kitchen / bar / all) on the kitchen screen (KDS). When off, all orders appear on a single screen.",
     "securityLockTitle": "Screen lock",
     "securityLockDesc": "Protects the register and your numbers when the tablet is left unattended.",
     "qrValidationTitle": "QR code orders",
@@ -3278,11 +3405,11 @@
     "resetAction": "Erase",
     "signOutTooMany": "Too many attempts. Try again in a minute.",
     "serviceDayStart": "The service day starts at",
-    "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same cash day. Default: 06:00.",
+    "serviceDayStartDesc": "Local time. A bar open until 4 am keeps its whole night in the same service day. Default: 06:00.",
     "serviceDayNeedsMoney": "This setting also requires the Money reports permission.",
     "taxesAndFeesTitle": "Taxes and fees",
-    "serviceOptionsTitle": "Service and till",
-    "identityGroupTitle": "Your venue",
+    "serviceOptionsTitle": "Service and register",
+    "identityGroupTitle": "Your establishment",
     "webAddressTitle": "Web address",
     "brandColorsTitle": "Colors",
     "openQrCodes": "Open QR codes",
@@ -3334,7 +3461,7 @@
     "navigation": "Navigation",
     "quickActions": "Quick actions",
     "newOrder": "New order",
-    "addDish": "Add a dish",
+    "addDish": "Add an item",
     "inviteUser": "Invite a user",
     "settings": "Settings",
     "users": "Users",
@@ -3345,7 +3472,6 @@
     "intro": "A guide for each everyday task. And if you are stuck, someone from the team answers you.",
     "contactTitle": "Talk to someone on the team",
     "contactBodyPhone": "Message us on WhatsApp at {phone}. We usually reply within 24 hours, Monday to Friday.",
-    "contactBodyEmail": "Write to support@attabl.com. We usually reply within 24 hours, Monday to Friday.",
     "whatsappCta": "Write on WhatsApp",
     "whatsappMessage": "Hello ATTABL, I need help with {restaurant}.",
     "copyNumber": "Copy the number",
@@ -3380,7 +3506,7 @@
         }
       },
       "pos": {
-        "title": "Take payments at the till",
+        "title": "Take payments at the register",
         "page": "POS",
         "steps": {
           "s1": "Open \"POS\" in the left menu.",
@@ -3446,12 +3572,12 @@
         "a": "Open \"{itemsLabel}\", tap the item, change the price and save. Your guests' menu updates right away."
       },
       "f2": {
-        "q": "I have several venues. How do I switch?",
-        "a": "Tap your venue's name at the top of the left menu, then pick the other one. Each keeps its own menu, tables and sales."
+        "q": "I have several establishments. How do I switch?",
+        "a": "Tap your establishment's name at the top of the left menu, then pick the other one. Each keeps its own menu, tables and sales."
       },
       "f3": {
         "q": "What happens if the internet goes down?",
-        "a": "The till keeps working. Payments are kept on the device and sent as soon as the connection is back."
+        "a": "The register keeps working. Payments are kept on the device and sent as soon as the connection is back."
       },
       "f4": {
         "q": "Do my guests need to install an app?",
@@ -3512,8 +3638,8 @@
     "navDashboard": "Dashboard",
     "navDashboardShort": "Home",
     "navOrders": "Orders",
-    "navMenus": "Menus & Cards",
-    "navDishes": "Dishes",
+    "navMenus": "Menus",
+    "navDishes": "Items",
     "navCategories": "Categories",
     "navKitchen": "Kitchen (KDS)",
     "navPos": "POS",
@@ -3527,13 +3653,14 @@
     "navVenueReports": "By space",
     "navStockCounts": "Physical counts",
     "navAnnouncements": "Announcements",
-    "navCoupons": "Coupons",
+    "navCoupons": "Promo codes",
     "navQrCodes": "QR Codes",
     "navReports": "Reports",
     "navUsers": "Users",
     "navSettings": "Settings",
     "navSubscription": "Subscription",
     "navSupport": "Support",
+    "navBetaFeedback": "Share feedback (beta)",
     "navTheme": "Dark / Light mode",
     "navInvoices": "Invoices",
     "navAuditLogs": "Audit Log",
@@ -3543,7 +3670,7 @@
     "navGeneral": "General",
     "collapse": "Collapse",
     "expand": "Expand",
-    "logout": "Log out",
+    "logout": "Sign out",
     "navService": "Service",
     "navTables": "Tables",
     "navPermissions": "Permissions",
@@ -3552,7 +3679,7 @@
     "sectionOperations": "OPERATIONS",
     "sectionCatalog": "CATALOG",
     "sectionMarketing": "MARKETING",
-    "switchSpace": "Switch workspace",
+    "switchSpace": "Switch establishment",
     "addRestaurant": "Add a restaurant",
     "newOrder": "New order",
     "secGestion": "Management",
@@ -3560,7 +3687,7 @@
     "planLabel": "{plan} plan",
     "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
-    "planCardUpsellPro": "Unlock the POS, the preparation display and inventory.",
+    "planCardUpsellPro": "Unlock the kitchen display, tables, stock and reports.",
     "planTrial": "Trial",
     "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
     "planCardTrialCta": "Choose my plan",
@@ -3597,23 +3724,25 @@
       "exportRateLimited": "Too many exports at once. Wait a minute, then try again.",
       "exportPngError": "PNG export failed",
       "tenantNotFound": "Restaurant not found",
-      "previewRegionLabel": "Easel preview, scrollable"
+      "previewRegionLabel": "Table tent preview, scrollable"
     },
     "logoutBlocked": "Cannot sign out yet",
-    "logoutBlockedDesc": "{count} order(s) not sent yet. Reconnect the network and wait for the counter to reach zero.",
-    "logoutLostDesc": "{count} order(s) could not be sent and are lost. Write them down before continuing, then click Sign out again.",
+    "logoutBlockedDesc": "{count, plural, one {# order is not sent yet.} other {# orders are not sent yet.}} Reconnect to the network and wait for the counter to reach zero.",
+    "logoutLostDesc": "{count, plural, one {# order could not be sent and is lost.} other {# orders could not be sent and are lost.}} Write them down before continuing, then click Sign out again.",
     "logoutForceExplain": "If you sign out now, these orders are not lost: they stay on this tablet and will be sent when you sign back in here. Nobody else can send them for you.",
     "logoutStay": "Stay signed in",
     "logoutForce": "Sign out anyway",
     "navMySales": "My sales",
     "sectionService": "Service",
     "navOrdersAll": "All orders",
+    "navOrdersInProgress": "In progress",
     "navHouseAccounts": "House accounts",
+    "navSpaces": "Spaces",
     "navStockFolderNoRecipes": "Stock",
     "navSettingsShort": "Settings",
     "darkMode": "Dark mode",
     "mobileMenuTitle": "Menu",
-    "mobileMenuDesc": "Venue navigation",
+    "mobileMenuDesc": "Navigation",
     "newOrderShortcut": "Shortcut: G then P",
     "navServiceHall": "Floor and service",
     "planCardTrialDays": "Your trial ends in {count, plural, one {# day} other {# days}}.",
@@ -3645,7 +3774,7 @@
     "actionServe": "Serve",
     "actionAllReady": "All ready",
     "serviceOnSite": "Dine-in",
-    "serviceTakeaway": "Takeout",
+    "serviceTakeaway": "Takeaway",
     "serviceDelivery": "Delivery",
     "serviceRoom": "Room service",
     "itemPending": "Pending",
@@ -3668,12 +3797,12 @@
     "footerDelayed": "Delayed",
     "statusQueue": "QUEUE",
     "statusCooking": "COOKING",
-    "statusPacking": "PACKING",
+    "statusPacking": "READY",
     "due": "Due",
     "startCooking": "START COOKING",
     "finishCooking": "FINISH COOKING",
     "done": "DONE",
-    "moreItems": "more items",
+    "moreItems": "{count, plural, one {+# more item} other {+# more items}}",
     "showLess": "Show less",
     "tabActive": "ACTIVE",
     "tabScheduled": "SCHEDULED",
@@ -3696,9 +3825,9 @@
   },
   "pos": {
     "title": "Point of Sale",
-    "subtitle": "Sales and checkout",
+    "subtitle": "Register and checkout",
     "serviceOnSite": "Dine-in",
-    "serviceTakeaway": "Takeout",
+    "serviceTakeaway": "Takeaway",
     "serviceDelivery": "Delivery",
     "serviceRoom": "Room service",
     "serviceRoomService": "Room service",
@@ -3709,8 +3838,8 @@
     "roomNumber": "Room number",
     "selectTable": "Select a table",
     "tableRequired": "Choose the table",
-    "tableRequiredDesc": "A dine-in order goes to the kitchen with its table, so the waiter knows where to bring it.",
-    "searchDish": "Search for a dish...",
+    "tableRequiredDesc": "A dine-in order goes to the kitchen with its table, so the server knows where to bring it.",
+    "searchDish": "Search for an item...",
     "allCategories": "All categories",
     "paymentSuccess": "Payment successful",
     "paymentError": "Payment error",
@@ -3723,11 +3852,11 @@
     "toSettleLoadError": "The list could not be loaded.",
     "toSettleTruncated": "Only the {count} most recent orders are shown.",
     "paymentNotRecorded": "Payment not recorded",
-    "paymentNotRecordedDesc": "The order was sent, but the money is not booked. Settle it from \"To settle\".",
+    "paymentNotRecordedDesc": "The order was sent, but the payment is not recorded. Record it from \"To settle\".",
     "totalDiffers": "The recorded total changed",
     "totalDiffersDesc": "A price was changed. Amount recorded: {amount}.",
     "applyCoupon": "Apply promo code",
-    "settingsLoading": "Till settings are still loading. Try again in a moment.",
+    "settingsLoading": "Register settings are still loading. Try again in a moment.",
     "settingsLoadError": "Taxes, currency and tables did not load. Check the connection.",
     "menuLoadError": "The menu could not be loaded.",
     "clearCart": "Clear cart",
@@ -3764,22 +3893,22 @@
     "removeCoupon": "Remove promo code",
     "noTablesInZone": "No tables in this zone",
     "tableOccupied": "Occupied",
-    "noZonesConfigured": "No zones configured",
+    "noZonesConfigured": "No zones set up yet",
     "noZonesHint": "Create your zones and tables in Settings > Tables",
     "tableWithNumber": "Table {table}",
     "fromPrice": "From {price}",
     "ticketNumberTooltip": "Ticket #{number} of the day",
     "productsTab": "Products",
-    "couponInvalid": "Invalid coupon",
-    "couponValidationError": "Validation error",
+    "couponInvalid": "Invalid promo code",
+    "couponValidationError": "Could not check the promo code",
     "paymentQueued": "Payment waiting for network",
     "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back."
   },
   "users": {
-    "suggestedPostesTitle": "For your place",
-    "otherPostesTitle": "Other roles",
+    "suggestedPostesTitle": "For your establishment",
+    "otherPostesTitle": "Other positions",
     "teamStarterTitle": "A typical team for you",
-    "teamStarterBody": "For a place like yours: {postes}. One WhatsApp link per person.",
+    "teamStarterBody": "For an establishment like yours: {postes}. One WhatsApp link per person.",
     "teamStarterInviteAria": "Invite someone as {poste}",
     "teamSoloTitle": "You run it on your own",
     "teamSoloBody": "All permissions are yours. Invite someone when the team grows.",
@@ -3797,17 +3926,17 @@
     "roleChef": "Chef",
     "roleBartender": "Bartender",
     "roleReception": "Front desk",
-    "roleWaiter": "Waiter",
+    "roleWaiter": "Server",
     "roleCook": "Cook",
     "roleCrew": "Crew member",
     "roleSales": "Sales",
     "roleProduction": "Production",
     "noUsers": "No users",
-    "emptyState": "No one here yet. Invite your first team member.",
+    "emptyState": "No team members yet",
     "confirmDelete": "Are you sure you want to delete this user?",
     "userAdded": "User added",
     "userUpdated": "User updated",
-    "emailChangeSent": "Request sent. The change happens once the current address, then the new one, approves.",
+    "emailChangeSent": "Request sent. The change takes effect once the current address, then the new one, confirms it.",
     "userDeleted": "User deleted",
     "inviteUser": "Invite user",
     "inviteSent": "Invitation sent",
@@ -3824,7 +3953,7 @@
       "reception": "Welcomes guests, takes orders and takes payment.",
       "waiter": "Takes orders on site. Does not take payment.",
       "cook": "Follows orders in preparation and sees stock.",
-      "crew": "Covers service, the till and preparation.",
+      "crew": "Covers service, the register and preparation.",
       "sales": "Sells at the counter and takes payment.",
       "production": "Makes what is ordered and sees stock."
     },
@@ -3888,7 +4017,6 @@
     "linkPendingLabel": "WhatsApp link",
     "linkNew": "New link",
     "contactOnWhatsApp": "Message {phone} on WhatsApp",
-    "emptyState": "No team members yet",
     "emptyStateDesc": "Invite your first teammate: they get an email to set up their access.",
     "colMember": "Member",
     "colPostes": "Positions",
@@ -3934,13 +4062,13 @@
       "dayShort5": "Fri",
       "dayShort6": "Sat",
       "dayShort7": "Sun",
-      "heatmapHint": "Revenue collected by day and hour, in your restaurant's time. The darker the cell, the more you collected.",
+      "heatmapHint": "Revenue collected by day and hour, in your restaurant's local time. The darker the cell, the more you collected.",
       "methodsTitle": "Payment methods",
       "methodDetail": "{share}% of the total, {count, plural, one {# payment} other {# payments}}",
       "methodRefunded": "{amount} refunded",
       "marginsTitle": "Margin per {item}",
       "marginsTotal": "Margin: {margin} on {coverage}% of sales",
-      "marginsHint": "Sales = price x quantity, minus the order discount shared out across its {items}. A partial refund is not shared out across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current ingredient cost. With no recipe card, or with an ingredient that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
+      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current ingredient cost. With no recipe card, or with an ingredient that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
       "noRecipe": "No recipe card",
       "costIncomplete": "Incomplete cost",
       "colSold": "Sold",
@@ -3999,7 +4127,7 @@
     "colIngredient": "Ingredient",
     "colUnit": "Unit",
     "colStock": "Stock",
-    "colMinAlert": "Min alert",
+    "colMinAlert": "Alert threshold",
     "colTheoretical": "Theoretical stock",
     "colCounted": "Counted",
     "colGap": "Gap",
@@ -4016,8 +4144,8 @@
     "periodCustom": "Custom period",
     "revenue": "Revenue",
     "orders": "Orders",
-    "averageOrder": "Average order",
-    "topDishes": "Top dishes",
+    "averageOrder": "Average ticket",
+    "topDishes": "Best-selling items",
     "exportCsv": "Export CSV",
     "exportPdf": "Export PDF",
     "noData": "No data available",
@@ -4037,7 +4165,7 @@
     "export": "Export",
     "revenueLabel": "Revenue",
     "ordersVolume": "Order Volume",
-    "averageBasket": "Average Basket",
+    "averageBasket": "Average ticket",
     "revenueEvolution": "Revenue Trends",
     "topProducts": "Top Products",
     "salesCount": "{count, plural, one {# sale} other {# sales}}",
@@ -4071,7 +4199,7 @@
     "ordersCount": "Orders",
     "tipsLabel": "Tips",
     "tipsLine": "Tips on orders fully paid in this period: {amount}",
-    "avgOrderValue": "Avg. Order",
+    "avgOrderValue": "Average ticket",
     "noServerData": "No server data for this period",
     "noDataTitle": "No reports available",
     "noDataDescription": "Data will appear here once orders are recorded.",
@@ -4082,8 +4210,8 @@
     "retry": "Retry"
   },
   "permissions": {
-    "title": "Rights by position",
-    "permissionColumn": "Right",
+    "title": "Permissions by position",
+    "permissionColumn": "Permission",
     "saving": "Saving...",
     "loadError": "Error loading permissions",
     "saveError": "Error saving permissions",
@@ -4100,7 +4228,7 @@
     "autoSaveNote": "Changes are saved automatically.",
     "userTitle": "Member rights",
     "userSubtitle": "Adjust {name}'s rights beyond their positions.",
-    "useRoleDefault": "Positions default",
+    "useRoleDefault": "Position default",
     "autoSaveHint": "Your changes are saved automatically.",
     "saved": "Saved",
     "ownerAllAccess": "The owner has every right. Nothing to adjust.",
@@ -4109,13 +4237,13 @@
       "menu_edit": "Edit the menu",
       "menu_price": "Change prices",
       "orders_take": "Take an order",
-      "kitchen_track": "Follow in preparation or at the bar",
+      "kitchen_track": "Follow orders in the kitchen or at the bar",
       "orders_cancel": "Cancel an order",
       "orders_discount": "Give a discount",
       "orders_refund": "Refund",
       "orders_pay": "Take payment",
-      "cash_close": "Close the till",
-      "cash_count": "Blind count of own till",
+      "cash_close": "Close the cash drawer",
+      "cash_count": "Blind count of own cash drawer",
       "reports_menu": "Menu reports",
       "reports_money": "Money reports",
       "reports_own": "Own sales",
@@ -4137,7 +4265,7 @@
     "category": {
       "menu": "Menu",
       "orders": "Orders",
-      "cash": "Till",
+      "cash": "Cash drawer",
       "reports": "Reports",
       "inventory": "Stock",
       "team": "Team",
@@ -4146,7 +4274,7 @@
     "ownerOnlyHint": "Only the establishment owner sets rights.",
     "note": {
       "orders_cancel": "At the limited level, cancelling needs a manager's code.",
-      "orders_discount": "At the limited level, offering an order or applying a coupon at the till needs a manager's code.",
+      "orders_discount": "At the limited level, offering an order or applying a promo code at the register needs a manager's code.",
       "orders_refund": "At the limited level, refunding needs a manager's code."
     }
   },
@@ -4154,9 +4282,9 @@
     "disabledTitle": "Your customers cannot use these codes.",
     "disabledBody": "Promo codes are turned off in your settings. Turn them on so customers can enter one in their cart.",
     "disabledLink": "Turn on in settings",
-    "title": "Coupons",
-    "addCoupon": "Add coupon",
-    "editCoupon": "Edit coupon",
+    "title": "Promo codes",
+    "addCoupon": "Add promo code",
+    "editCoupon": "Edit promo code",
     "code": "Code",
     "discount": "Discount",
     "type": "Type",
@@ -4169,16 +4297,16 @@
     "active": "Active",
     "inactive": "Inactive",
     "expired": "Expired",
-    "couponAdded": "Coupon added",
-    "couponUpdated": "Coupon updated",
-    "couponDeleted": "Coupon deleted",
-    "confirmDelete": "Are you sure you want to delete this coupon?",
+    "couponAdded": "Promo code added",
+    "couponUpdated": "Promo code updated",
+    "couponDeleted": "Promo code deleted",
+    "confirmDelete": "Are you sure you want to delete this promo code?",
     "cancel": "Cancel",
-    "noCoupons": "No coupons",
+    "noCoupons": "No promo codes",
     "subtitleClient": "Manage your discount codes",
-    "newCoupon": "New coupon",
+    "newCoupon": "New promo code",
     "codeField": "Code",
-    "codePlaceholder": "E.G.: WELCOME10",
+    "codePlaceholder": "E.g.: WELCOME10",
     "discountType": "Discount type",
     "typePercentageLabel": "Percentage (%)",
     "typeFixedLabel": "Fixed amount",
@@ -4188,19 +4316,19 @@
     "startDateField": "Start date",
     "endDateField": "End date",
     "maxUsages": "Maximum uses",
-    "unlimitedIfEmpty": "Unlimited if empty",
+    "unlimitedIfEmpty": "Leave empty for no limit",
     "creating": "Creating...",
-    "createCoupon": "Create coupon",
+    "createCoupon": "Create promo code",
     "codeFormat": "The code must be 3 to 20 characters: letters, digits and hyphens.",
     "valueMustBePositive": "The discount value must be greater than 0.",
-    "activateCoupon": "Activate coupon {code}",
-    "deactivateCoupon": "Deactivate coupon {code}",
+    "activateCoupon": "Activate promo code {code}",
+    "deactivateCoupon": "Deactivate promo code {code}",
     "codeRequired": "Code is required",
     "valueRequired": "Discount value is required",
     "percentageMax": "Percentage cannot exceed 100%",
     "codeExists": "This code already exists",
-    "createError": "Error creating coupon",
-    "couponCreated": "Coupon created successfully",
+    "createError": "Error creating promo code",
+    "couponCreated": "Promo code created successfully",
     "optionalField": "Optional",
     "valueColumn": "Value",
     "usagesColumn": "Uses",
@@ -4210,14 +4338,14 @@
     "deactivate": "Deactivate",
     "activate": "Activate",
     "deleteAction": "Delete",
-    "deleteConfirmCoupon": "Delete this coupon?",
+    "deleteConfirmCoupon": "Delete this promo code?",
     "noCouponsDesc": "Create your first discount code",
     "startLabel": "Start:",
     "endLabel": "End:",
     "minOrderLabel": "Min. order:",
     "maxDiscountLabel": "Max. discount:",
-    "couponDeactivated": "Coupon deactivated",
-    "couponActivated": "Coupon activated",
+    "couponDeactivated": "Promo code deactivated",
+    "couponActivated": "Promo code activated",
     "loadError": "Error loading",
     "deleteError": "Error deleting",
     "updateError": "Error updating",
@@ -4243,7 +4371,7 @@
     "supplierDeleted": "Supplier deleted",
     "confirmDelete": "Are you sure you want to delete this supplier?",
     "noSuppliers": "No suppliers",
-    "supplierCount": "{count} supplier(s)",
+    "supplierCount": "{count, plural, one {# supplier} other {# suppliers}}",
     "searchPlaceholder": "Search by name, contact, email",
     "filterActive": "Active",
     "filterInactive": "Inactive",
@@ -4332,7 +4460,7 @@
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
     "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
-    "cardNotice": "At the end of the 14 days, you pay by bank card."
+    "cardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",
@@ -4345,7 +4473,7 @@
     "deleteAd": "Delete the ad",
     "title": "Ads & Banners",
     "newAd": "New Ad",
-    "orderLabel": "Order: {order}",
+    "orderLabel": "Display order: {order}",
     "disable": "Disable",
     "enable": "Enable",
     "noAds": "No ads",
@@ -4370,17 +4498,17 @@
     "title": "Categories",
     "menu": "Menu",
     "newCategory": "New category",
-    "categoryCount": "{count} category(ies)",
+    "categoryCount": "{count, plural, one {# category} other {# categories}}",
     "dishCount": "{count, plural, one {# {item}} other {# {items}}}",
     "edit": "Edit",
     "delete": "Delete",
     "noCategories": "No categories",
-    "noCategoriesDesc": "Create categories to organize your dishes",
+    "noCategoriesDesc": "Create categories to organize your items",
     "createCategory": "Create a category",
     "editCategoryTitle": "Edit category",
     "newCategoryTitle": "New category",
     "coverImage": "Cover image",
-    "coverImageDesc": "Photo shown behind the icon on the category tile of the client menu.",
+    "coverImageDesc": "Photo shown behind the icon on the category tile of the customer menu.",
     "nameFr": "Name *",
     "nameFrPlaceholder": "E.g.: Starters",
     "nameEn": "Name (translation)",
@@ -4402,11 +4530,11 @@
     "zoneKitchen": "Kitchen",
     "zoneBar": "Bar",
     "zoneBoth": "Both",
-    "featuredOnHome": "Feature on home",
-    "featuredOnHomeDesc": "Show this category in the shortcut grid on the client home page.",
+    "featuredOnHome": "Show on home",
+    "featuredOnHomeDesc": "Show this category in the shortcut grid on the customer home page.",
     "featuredOnHomeLimit": "Recommended limit of {count} categories reached. Only the first {count} will be shown.",
     "isActive": "Category active",
-    "isActiveDesc": "Hide this category on the client menu without deleting it.",
+    "isActiveDesc": "Hide this category on the customer menu without deleting it.",
     "categoryLinkedToMenu": "This category is linked to a menu and cannot be deleted.",
     "icon": "Icon",
     "iconSearchPlaceholder": "Search for an icon...",
@@ -4415,8 +4543,8 @@
   "items": {
     "selectedCount": "{count, plural, one {# {item} selected} other {# {items} selected}}",
     "bulkToggleAvailability": "Toggle availability",
-    "title": "Dishes & Items",
-    "newItem": "New dish",
+    "title": "Items",
+    "newItem": "New item",
     "allCategories": "All categories",
     "filterCategoryLabel": "Filter by category",
     "filterAvailabilityLabel": "Filter by availability",
@@ -4429,19 +4557,20 @@
     "exhausted": "Out of stock",
     "edit": "Edit",
     "delete": "Delete",
-    "noItems": "No dishes",
-    "noItemsDesc": "Add dishes to your menu",
-    "noItemsFilter": "No dishes match these filters",
+    "noItems": "No items",
+    "noItemsDesc": "Add items to your menu",
+    "noItemsFilter": "No items match these filters",
     "noItemsFilterDesc": "Change category or stock status, or reset filters",
-    "addItem": "Add a dish",
-    "editItemTitle": "Edit dish",
-    "newItemTitle": "New dish",
+    "addItem": "Add an item",
+    "addInCategory": "{addItem} to {name}",
+    "editItemTitle": "Edit item",
+    "newItemTitle": "New item",
     "nameFr": "Name *",
     "nameFrPlaceholder": "E.g.: Yassa Chicken",
     "nameEn": "Name (translation)",
     "nameEnPlaceholder": "E.g.: Yassa Chicken",
     "descriptionFr": "Description",
-    "descriptionFrPlaceholder": "Dish description...",
+    "descriptionFrPlaceholder": "Item description...",
     "descriptionEn": "Description (translation)",
     "descriptionEnPlaceholder": "Translated description...",
     "price": "Price *",
@@ -4455,17 +4584,17 @@
     "cancel": "Cancel",
     "update": "Update",
     "create": "Create",
-    "itemUpdated": "Dish updated",
-    "itemCreated": "Dish created",
-    "itemDeleted": "Dish deleted",
+    "itemUpdated": "Item updated",
+    "itemCreated": "Item created",
+    "itemDeleted": "Item deleted",
     "removedFromFeatured": "Removed from featured",
-    "itemAvailable": "Dish available",
-    "itemUnavailable": "Dish unavailable",
+    "itemAvailable": "Item available",
+    "itemUnavailable": "Item unavailable",
     "addedToFeatured": "Added to featured",
     "loadingError": "Error loading",
     "saveError": "Error saving",
     "deleteError": "Error deleting",
-    "deleteConfirm": "Delete dish {name}?",
+    "deleteConfirm": "Delete item {name}?",
     "details": "Details",
     "noDescription": "No description",
     "stepBasicInfo": "Basic info",
@@ -4478,23 +4607,23 @@
     "validationPriceRequired": "Price must be greater than 0"
   },
   "menus": {
-    "title": "Menus & Cards",
+    "title": "Menus",
     "newMenu": "New menu",
     "viewMenu": "View menu",
     "limitReached": "You have reached the limit of {max} menus for your plan.",
-    "upgradeToPremium": "Upgrade to Premium →",
+    "upgradeToPremium": "Upgrade your plan",
     "searchPlaceholder": "Search for a menu",
     "independentMenus": "Independent menus",
     "space": "Space",
     "subMenuCount": "{count, plural, one {# sub-menu} other {# sub-menus}}",
     "select": "Select",
     "noMenus": "No menus",
-    "noMenusDesc": "Create your first menu to organize your dishes",
+    "noMenusDesc": "Create your first menu to organize your items",
     "createMenu": "Create a menu",
     "editMenuTitle": "Edit menu",
     "newMenuTitle": "New menu",
     "coverImage": "Menu cover image",
-    "coverImageDesc": "Photo shown on the menu tile on the client menu home.",
+    "coverImageDesc": "Photo shown on the menu tile on the customer menu home.",
     "nameFr": "Name *",
     "nameFrPlaceholder": "E.g.: Drinks Menu",
     "nameEn": "Name (translation)",
@@ -4514,8 +4643,8 @@
     "menuUpdated": "Menu updated",
     "menuActivated": "Menu activated",
     "menuDeactivated": "Menu deactivated",
-    "itemAvailable": "Dish available",
-    "itemUnavailable": "Dish unavailable",
+    "itemAvailable": "Item available",
+    "itemUnavailable": "Item unavailable",
     "menuCreated": "Menu created",
     "menuDeleted": "Menu deleted",
     "addSubMenu": "Add sub-menu",
@@ -4528,11 +4657,11 @@
     "breadcrumbMenus": "Menus",
     "categoriesCount": "Categories ({count})",
     "newCategory": "New category",
-    "dishCount": "{count} dish(es)",
+    "dishCount": "{count, plural, one {# item} other {# items}}",
     "stockLabel": "In stock",
     "exhaustedLabel": "Out of stock",
     "noCategoriesInMenu": "No categories",
-    "noCategoriesInMenuDesc": "Add categories to organize dishes in this menu",
+    "noCategoriesInMenuDesc": "Add categories to organize items in this menu",
     "createCategory": "Create a category",
     "editCategoryTitle": "Edit category",
     "newCategoryTitle": "New category",
@@ -4575,7 +4704,7 @@
     "pdfConfirmImport": "Confirm import",
     "pdfExtracted": "{count, plural, one {# {item} extracted from PDF} other {# {items} extracted from PDF}}",
     "pdfNoData": "No data could be extracted from this PDF",
-    "pdfAllRefused": "We read the dishes in this PDF, but no price is usable. Nothing will be imported.",
+    "pdfAllRefused": "We read the items in this PDF, but no price is usable. Nothing will be imported.",
     "pdfExtractionError": "Error extracting from PDF",
     "pdfTruncatedWarning": "This PDF is long: only the first part of the menu was read. Check the list, then import the rest in a second file.",
     "pdfNotImportedTitle": "{count, plural, one {# {item} will not be imported} other {# {items} will not be imported}}",
@@ -4586,8 +4715,8 @@
       "negatif_ou_nul": "price is zero or negative ({price})",
       "trop_eleve": "price too high ({price})"
     },
-    "modifiersTitle": "Modifiers",
-    "manageModifiers": "Manage modifiers",
+    "modifiersTitle": "Options",
+    "manageModifiers": "Manage options",
     "editItem": "Edit",
     "editItemTitle": "Edit item",
     "itemName": "Name",
@@ -4597,14 +4726,14 @@
     "itemSaveError": "Error saving item",
     "categoryVisible": "Category visible",
     "categoryHidden": "Category hidden",
-    "categoryToggleError": "Error toggling visibility",
+    "categoryToggleError": "Could not change visibility",
     "itemPhoto": "Photo",
-    "deleteMultipleConfirm": "Delete {count} menu(s)? This action is irreversible.",
+    "deleteMultipleConfirm": "{count, plural, one {Delete # menu? This action is irreversible.} other {Delete # menus? This action is irreversible.}}",
     "deleteSelected": "Delete ({count})",
     "sharedMenu": "Shared menu (visible in all spaces)",
     "sharedMenuBadge": "Shared",
     "sharedMenuHint": "This menu will be visible in all your spaces (e.g., Drinks Menu)",
-    "transversalMenu": "Transversal menu (available everywhere)",
+    "transversalMenu": "Menu shown inside every other menu",
     "transversalMenuHint": "This menu will appear as a sub-tab on every other menu (e.g., Drinks available from any menu).",
     "wizardMenuCreatedMessage": "Menu \"{name}\" created",
     "wizardAddCategoriesPrompt": "Would you like to add categories now?",
@@ -4648,7 +4777,7 @@
     "cash": "Cash",
     "card": "Card",
     "cardTerminal": "Card (terminal)",
-    "mobile": "Mobile",
+    "mobile": "Mobile money",
     "change": "Change",
     "cancel": "Cancel",
     "paymentError": "Payment error",
@@ -4676,7 +4805,7 @@
     "refunded": "Refund recorded",
     "refundError": "Refund failed",
     "ledger": "Payments",
-    "netPaid": "Settled",
+    "netPaid": "Collected",
     "tenderHistory": "Payment history",
     "noTenders": "No payment recorded yet",
     "recordPayment": "Record payment",
@@ -4691,7 +4820,7 @@
     "compedBadge": "Comped",
     "compSuccess": "Order comped",
     "cancelComp": "Cancel comp",
-    "cancelCompDescription": "The order is due again. Possible the same day, by the owner or the manager. The cancellation is logged.",
+    "cancelCompDescription": "The order is due again. This can only be done the same day, by the owner or a manager. The cancellation is logged.",
     "cancelCompReason": "Why cancel?",
     "cancelCompConfirm": "Cancel comp",
     "cancelCompSuccess": "Comp cancelled: the order is due",
@@ -4746,7 +4875,7 @@
     "qrRedirectInfo": "Customers scanning this QR code will be redirected to your digital menu.",
     "signingUnavailable": "Table QR codes cannot be signed: the signing key is missing on the server. Dine-in QR orders are refused, takeaway still works. Tell support.",
     "tableQrManagersOnly": "Only the owner and the manager handle table QR codes: whoever scans one orders at that table. Here, create the menu QR code.",
-    "rotateHelp": "QR photographed or copied? Renew it: the old one can no longer be used to eat in. Then reprint this one.",
+    "rotateHelp": "QR photographed or copied? Renew it: the old one can no longer be used to order at the table. Then reprint this one.",
     "rotateQr": "Renew QR",
     "rotateSuccess": "QR renewed: reprint it",
     "rotateError": "Could not renew",
@@ -4765,7 +4894,7 @@
     "batchProgress": "Generating PDF: {done} of {total}...",
     "batchDownload": "{count, plural, one {Download # QR code (PDF)} other {Download # QR codes (PDF)}}",
     "batchMenuRedirect": "Each QR redirects to the \"{menu}\" menu",
-    "tipEasel": "Easel",
+    "tipEasel": "Table tent",
     "tipEaselDesc": "Vertical A6 format, perfect for table tents.",
     "tipCard": "Card",
     "tipCardDesc": "Business card format, ideal for hotel room service.",
@@ -4884,10 +5013,10 @@
     "uploadLogo": "Upload a logo",
     "ctaLabel": "Call to action",
     "ctaCustom": "Custom",
-    "poweredByLabel": "Powered by Attabl mention",
+    "poweredByLabel": "\"Powered by ATTABL\" mention",
     "dashCardTitle": "QR codes",
     "dashCardDesc": "Create and assign a QR per table or zone",
-    "dashCardDescCount": "{count} tables - create and assign their QR codes",
+    "dashCardDescCount": "{count, plural, one {# table} other {# tables}} - create and assign their QR codes",
     "dashCardCta": "Manage",
     "qrColorsUnreadable": "Phones struggle to scan these colors. The QR code will print in black so it stays readable. Choose dark dots on a light background."
   },
@@ -4896,17 +5025,17 @@
     "readyAlertOrder": "Order ready - {order}",
     "readyAlertDesc": "Serve it now.",
     "title": "Service",
-    "activeAssignments": "{count} active assignment(s)",
-    "noZones": "No zones configured. Create zones and tables in settings.",
-    "seats": "{count} seats",
+    "activeAssignments": "{count, plural, one {# active assignment} other {# active assignments}}",
+    "noZones": "No zones yet. Create zones and tables in settings.",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
     "server": "Server",
     "release": "Release",
     "myTables": "My tables ({count})",
     "noTablesAssigned": "No tables assigned.",
-    "activeOrders": "{count} active order(s)",
+    "activeOrders": "{count, plural, one {# active order} other {# active orders}}",
     "unassignedOrders": "Unassigned ({count})",
     "allOrdersAssigned": "All orders are assigned.",
-    "items": "{count} item(s)",
+    "items": "{count, plural, one {# item} other {# items}}",
     "claimOrder": "Claim",
     "assignServer": "Assign a server...",
     "occupied": "Occupied",
@@ -4921,7 +5050,7 @@
     "noReadyOrdersDesc": "Orders ready for delivery will appear here.",
     "markDelivered": "Delivered",
     "tableLabel": "Table",
-    "itemsCount": "{count} item(s)",
+    "itemsCount": "{count, plural, one {# item} other {# items}}",
     "orderAge": "{minutes} min ago",
     "releaseAssignment": "Release assignment",
     "searchAssignments": "Search assignments",
@@ -4936,14 +5065,14 @@
     "noTablesMatch": "No table matches filters.",
     "seatsShort": "seats",
     "dropServerHint": "Drop a server here",
-    "cleaningHint": "Bus / cleaning",
+    "cleaningHint": "Being cleaned",
     "reservedHint": "By reservation",
     "sinceSince": "since",
     "occupiedSummary": "occupied",
     "freeSummary": "free",
     "reservedSummary": "reserved",
     "cleaningSummary": "cleaning",
-    "occupationRate": "Occupation rate",
+    "occupationRate": "Occupancy rate",
     "avgWaitTime": "Average time",
     "minShort": "min",
     "activeAssignmentsShort": "active assignments",
@@ -4952,7 +5081,7 @@
     "coversSub": "Covers on occupied tables",
     "filteredByServer": "{name}'s tables",
     "clearFilter": "Clear",
-    "planSelectZone": "Select a room to show the 2D plan.",
+    "planSelectZone": "Select a zone to show the 2D plan.",
     "roomPlanLabel": "Plan",
     "editLayout": "Edit layout",
     "exitEditLayout": "Done",
@@ -4975,7 +5104,7 @@
     "availableStatus": "Available",
     "tablesPlural": "{count, plural, one {# table} other {# tables}}",
     "seatsLabel": "seats",
-    "clientRow": "Client",
+    "clientRow": "Customer",
     "arrivalRow": "Arrival",
     "reservationRow": "Reservation",
     "assignedServerSection": "Assigned server",
@@ -4988,7 +5117,7 @@
     "freeTableBtn": "Free the table",
     "freeTableSuccess": "Table freed",
     "reassignTitle": "Move the order",
-    "reassignDescription": "Pick a free table. The order and its check follow.",
+    "reassignDescription": "Pick a free table. The order and its bill move with it.",
     "reassignPlaceholder": "Free table",
     "reassignNoFreeTables": "No free table right now.",
     "reassignConfirm": "Move",
@@ -5000,7 +5129,7 @@
     "title": "Movement history",
     "movementsCount": "{count, plural, one {# movement} other {# movements}}",
     "filterOrders": "Orders",
-    "filterRestock": "Cancellation restock",
+    "filterRestock": "Restocked on cancellation",
     "filterAdditions": "Additions",
     "filterWithdrawals": "Withdrawals",
     "filterAdjustments": "Adjustments",
@@ -5040,7 +5169,7 @@
     "staffReportColIn": "In",
     "staffReportColCount": "Movements",
     "staffReportColManualRemove": "Manual removals",
-    "staffReportColAdjustment": "Neg. adjustments",
+    "staffReportColAdjustment": "Negative adjustments",
     "staffReportColOrderDestock": "Order withdrawals",
     "staffReportError": "Could not load the report.",
     "staffReportEmpty": "No attributed movements for this period.",
@@ -5053,6 +5182,9 @@
     "clickToUnlock": "Tap the screen or press a key to continue",
     "password": "Password",
     "wrongPassword": "Incorrect password",
+    "sessionExpired": "Your session has expired. Sign in again to continue.",
+    "signInAgain": "Sign in again",
+    "captchaRetry": "The security check failed. Please try again.",
     "connectionError": "Connection error",
     "verifying": "Verifying...",
     "unlock": "Unlock",
@@ -5061,7 +5193,7 @@
   },
   "tenant": {
     "reorderUnavailable": "Could not load the menu. Try again in a moment.",
-    "reorderChooseAgain": "Please choose these dishes again (size or menu changed): {items}",
+    "reorderChooseAgain": "Please choose these items again (size or menu changed): {items}",
     "tableOccupiedNotice": "Table {table} looks already taken. You can keep going, or check with the staff for another table.",
     "tableOccupiedDismiss": "Dismiss",
     "closedNow": "Closed now",
@@ -5090,7 +5222,7 @@
     "viewMenu": "View menu",
     "liveTracking": "Live tracking",
     "orderNumber": "Order #{number}",
-    "statusPending": "Awaiting",
+    "statusPending": "Pending",
     "statusConfirmed": "Confirmed",
     "statusInKitchen": "In the kitchen",
     "statusPreparing": "In the kitchen",
@@ -5104,13 +5236,13 @@
     "no": "No",
     "cancelOrder": "Cancel order",
     "dineIn": "Dine-in",
-    "takeaway": "Takeout",
+    "takeaway": "Takeaway",
     "callWaiter": "Waiter",
     "search": "Search",
     "waiterCalled": "Waiter called",
     "waiterCalledDesc": "A team member is coming to your table.",
     "dineInEnabled": "Dine-in mode enabled",
-    "takeawayEnabled": "Takeout mode enabled",
+    "takeawayEnabled": "Takeaway mode enabled",
     "installApp": "Install {appName}",
     "installAppDesc": "Quick access & easy ordering",
     "howTo": "How?",
@@ -5147,12 +5279,12 @@
     "bannerAlt": "Banner {index}",
     "goToSlide": "Go to slide {index}",
     "notConfiguredTitle": "Restaurant not configured",
-    "notConfiguredDesc": "The tenant \"{slug}\" does not exist yet in the database.",
-    "notConfiguredHint": "Configure Supabase and create the tenant to view the menu.",
-    "paymentInitError": "An error occurred while initializing payment.",
-    "yourCart": "Your Cart",
-    "itemCount": "{count} item(s)",
-    "addToCart": "Add to Cart",
+    "notConfiguredDesc": "This address does not match any restaurant. Check the link or ask the staff for it.",
+    "notConfiguredHint": "Check the link or ask the staff for it.",
+    "paymentInitError": "The payment could not start. Try again.",
+    "yourCart": "Your cart",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "addToCart": "Add to cart",
     "orderingPaused": "Ordering is paused for now",
     "orderingPausedNotice": "Ordering is paused for now. The menu stays open, take your time.",
     "announcementsLabel": "Restaurant announcements",
@@ -5163,9 +5295,9 @@
     "size": "Size",
     "confirmOrder": "Place order",
     "ariaAddUpsell": "Add {name}",
-    "clearCart": "Clear Cart",
+    "clearCart": "Clear cart",
     "emptyCart": "Your cart is empty",
-    "emptyCartDesc": "Add a few dishes to start your order.",
+    "emptyCartDesc": "Add a few items to start your order.",
     "browseMenuEncouragement": "Discover our specialties and build your meal",
     "browseMenu": "Browse menu",
     "subtotal": "Subtotal",
@@ -5181,15 +5313,15 @@
     "backToMenu": "Back to menu",
     "errorHint": "Something didn't go as planned. Try again or go back to the menu.",
     "retry": "Try again",
-    "searchMenu": "Search dishes, drinks...",
+    "searchMenu": "Search the menu...",
     "menuTitle": "Menu",
     "cartTitle": "My cart",
     "backHome": "Back to home",
     "orderConfirmedSub": "The kitchen got your order. Track its progress here.",
     "offlineNotice": "Offline. Your order will send as soon as you're back online.",
     "connectionRestored": "Connection restored",
-    "orderQueued": "{count} order(s) waiting to sync",
-    "orderQueuedFailed": "{count} order(s) rejected. Tap to dismiss.",
+    "orderQueued": "{count, plural, one {# order waiting to sync} other {# orders waiting to sync}}",
+    "orderQueuedFailed": "{count, plural, one {# order was rejected. Tap to dismiss.} other {# orders were rejected. Tap to dismiss.}}",
     "orderExpiredCallWaiter": "Order not sent, please call a waiter.",
     "orderQueuedTitle": "Order waiting to be sent",
     "orderQueuedSub": "It has not reached the kitchen yet. It will be sent as soon as the network is back. Keep this page open: we will tell you if it is refused.",
@@ -5234,8 +5366,8 @@
     "dietSpicy": "Spicy",
     "dietGlutenFree": "Gluten-free",
     "dietVegan": "Vegan",
-    "ordersThisWeek": "{count} orders this week",
-    "ratingCount": "{rating} - {count} reviews",
+    "ordersThisWeek": "{count, plural, one {# order this week} other {# orders this week}}",
+    "ratingCount": "{rating} - {count, plural, one {# review} other {# reviews}}",
     "recommendedTitle": "Recommended for you",
     "iosStep1": "Tap Share",
     "iosStep2": "Select Add to Home Screen",
@@ -5261,7 +5393,7 @@
     "orderAgain": "Order it again",
     "emptyMenu": {
       "title": "Menu coming soon",
-      "description": "Check back soon, dishes on the way."
+      "description": "Check back soon, items on the way."
     },
     "searchPlaceholder": "What are you craving?",
     "customizable": "Customize",
@@ -5303,9 +5435,9 @@
     "clearCartConfirm": "Clear cart?",
     "connectionError": "Connection error. Please try again.",
     "orderNotFound": "Order not found",
-    "orderReadyTitle": "Order Ready",
+    "orderReadyTitle": "Order ready",
     "orderError": "We couldn't send your order. Please try again.",
-    "cartStaleItems": "Some dishes are no longer available. Your cart was updated.",
+    "cartStaleItems": "Some items are no longer available. Your cart was updated.",
     "cartNotesLabel": "Note for the kitchen (optional)",
     "cartNotesPlaceholder": "E.g. no onions, well done, allergies...",
     "promoApplied": "Code applied successfully",
@@ -5329,10 +5461,10 @@
     "upsellYouMayLike": "You may also like",
     "upsellFeatured": "Must-try favorites",
     "upsellComplement": "Complete your meal",
-    "heroSubtitle": "Discover our delicious dishes",
+    "heroSubtitle": "Discover our menu",
     "viewAll": "View all",
     "exploreFlavors": "Explore our flavors",
-    "ourUniverses": "Our Universes",
+    "ourUniverses": "Our menus",
     "allMenus": "All menus",
     "dontMiss": "Don't miss",
     "seeFullMenu": "See full menu",
@@ -5352,7 +5484,7 @@
     "venueOpen": "Open",
     "venueClosed": "Closed",
     "historyShort": "History",
-    "ordersCountValue": "{count} orders",
+    "ordersCountValue": "{count, plural, one {# order} other {# orders}}",
     "scanQrShort": "Scan QR",
     "changeTable": "Change table",
     "notificationsTrackingSub": "Live order tracking",
@@ -5374,7 +5506,7 @@
     "rightsTitle": "Your rights",
     "rightsDesc": "You can ask for access to your data, its correction or its deletion. Write to {email} or to the restaurant: we answer within 30 days.",
     "aboutTitle": "About",
-    "aboutAppDesc": "ATTABL is the digital menu and online ordering for restaurants and hotels in Africa.",
+    "aboutAppDesc": "ATTABL provides digital menus and online ordering for restaurants and hotels in Africa.",
     "aboutAppSubtext": "Explore our menu and order directly from your table.",
     "orderBeingPrepared": "Thank you! We're sending it to the kitchen.",
     "orderStatusSent": "Your order has been sent",
@@ -5383,7 +5515,7 @@
     "orderStatusReady": "Your order is ready",
     "orderStatusServed": "Your order has been served",
     "orderReadyNotifTitle": "Your order is ready!",
-    "orderReadyNotifBody": "Order #{number} - ready for pickup",
+    "orderReadyNotifBody": "Order #{number} is ready",
     "enableNotifications": "Enable notifications to know when your order is ready",
     "ordersSection": "Your orders",
     "orderHistoryLabel": "Order history",
@@ -5405,9 +5537,7 @@
     "helpModalTitle": "Help & Support",
     "helpEmailLabel": "Email support",
     "helpEmailSubtitle": "Reply within 24h",
-    "helpCallBurkinaLabel": "Call (Burkina Faso)",
-    "helpCallChadLabel": "Call (Chad)",
-    "helpCallChadSubtitle": "+235 64 94 03 72",
+    "helpCallSupportLabel": "Call support",
     "privacySubtitle": "Your data",
     "aboutSubtitle": "App info",
     "poweredBy": "Powered by ATTABL",
@@ -5434,25 +5564,25 @@
   },
   "shared": {
     "fileMustBeImage": "File must be an image",
-    "imageTooLarge": "Image must be less than 5MB",
+    "imageTooLarge": "Image must be under 5 MB",
     "uploadError": "Error uploading image",
     "uploading": "Uploading...",
     "clickOrDragImage": "Click or drag an image here",
-    "imageFormats": "PNG, JPG supported (Max 5MB)",
-    "featureAvailableWithPremium": "{feature} is available with the Premium plan.",
-    "premiumFeature": "Premium Feature",
+    "imageFormats": "PNG or JPG, 5 MB max",
+    "featureAvailableWithPremium": "{feature} is available with the Pro plan.",
+    "premiumFeature": "Pro feature",
     "currentPlan": "Your current plan:",
-    "upgradeToPremium": "Upgrade to Premium",
-    "premiumBadge": "Premium",
+    "upgradeToPremium": "Upgrade to Pro",
+    "premiumBadge": "Pro",
     "usageCounter": "{current}/{max} {resource}",
-    "upgradeToPremiumForMore": "Upgrade to Premium to add more",
+    "upgradeToPremiumForMore": "Upgrade to Pro to add more",
     "approachingLimit": "You are approaching your plan's limit",
     "featureLabel": "Feature",
     "yourPlan": "Your plan",
     "featureAdmins": "Administrators",
-    "featureSpaces": "Spaces / Venues",
-    "featureMenus": "Menus / Cards",
-    "featureItems": "Items / Dishes",
+    "featureSpaces": "Establishments",
+    "featureMenus": "Menus",
+    "featureItems": "Items",
     "featureCustomSounds": "Custom sounds",
     "featureSoundUpload": "Custom sound upload",
     "featureAdvancedStats": "Advanced analytics",
@@ -5479,7 +5609,7 @@
     "addZone": "Add a zone",
     "addTables": "Add tables",
     "noZoneTitle": "No zones",
-    "noZoneDesc": "Create a zone to start organising your tables",
+    "noZoneDesc": "Create a zone to start organizing your tables",
     "createZone": "Create a zone",
     "noTableTitle": "No tables",
     "noTableDesc": "Add tables to this zone to get started",
@@ -5505,7 +5635,7 @@
     "modalAddTablesTitle": "Add tables",
     "errorLoadZones": "Error loading zones",
     "errorLoadTables": "Error loading tables",
-    "errorCreateVenue": "Error creating venue",
+    "errorCreateVenue": "Error creating the zone",
     "errorCreateZone": "Error creating zone",
     "successCreateZone": "Zone created successfully",
     "errorUpdateZone": "Error updating",
@@ -5514,7 +5644,7 @@
     "errorDeleteZone": "Error deleting",
     "successDeleteZone": "Zone deleted",
     "errorCreateTables": "Error creating tables",
-    "successCreateTables": "{count} table(s) created",
+    "successCreateTables": "{count, plural, one {# table created} other {# tables created}}",
     "errorToggleTable": "Error updating",
     "errorUpdateCapacity": "Error updating",
     "errorUpdateTableName": "Error updating",
@@ -5537,7 +5667,7 @@
     "skip": "Skip",
     "launchButton": "Launch my restaurant",
     "subscriptionNeededTitle": "Your free trial is already used.",
-    "subscriptionNeededDesc": "This venue needs its own subscription before it opens to customers.",
+    "subscriptionNeededDesc": "This establishment needs its own subscription before it opens to customers.",
     "subscriptionNeededCta": "Choose my subscription",
     "trialReminder": "14 days free - no card required",
     "stepEstablishment": "Establishment",
@@ -5546,9 +5676,9 @@
     "nameLabel": "Name shown on your menu",
     "namePlaceholder": "E.g.: The Little Bistro",
     "nameRequired": "Give your establishment a name first.",
-    "emptyMenuWarning": "Your menu is empty: your customers will see no dish. Add one, or press Continue again to do it later.",
+    "emptyMenuWarning": "Your menu is empty: your customers will see no item. Add one, or press Continue again to do it later.",
     "zoneNameRequired": "Name each zone (e.g. Dining room, Terrace).",
-    "priceInvalid": "A price cannot be negative. Fix the dish in question.",
+    "priceInvalid": "A price cannot be negative. Fix the item in question.",
     "colorInvalid": "Write the color as #RRGGBB, for example #4D7C0F.",
     "colorPickerToggle": "Pick a color from the palette",
     "qrStyleClassic": "Classic QR, black and white",
@@ -5559,11 +5689,11 @@
     "launchFixDetails": "Something on the Address screen is not valid. Go back, fix it, then launch again.",
     "launchFixBranding": "A color or the description is not valid. Go back to the Personalize screen, fix it, then launch again.",
     "launchFixTables": "A table zone is not valid (200 tables maximum per zone). Go back to the Tables screen, fix it, then launch again.",
-    "launchFixMenu": "A dish or a section is not valid. Go back to the Menu screen, fix it, then launch again.",
+    "launchFixMenu": "An item or a section is not valid. Go back to the Menu screen, fix it, then launch again.",
     "launchFixQr": "A QR code text is too long. Go back to the Launch screen, shorten it, then launch again.",
     "launchFixGeneric": "Something is not valid. Go through the previous screens, fix what is flagged, then launch again.",
     "deleteCategoryConfirmTitle": "Delete this section?",
-    "deleteCategoryConfirmDescription": "The dishes in this section will be deleted with it. You will not be able to get them back.",
+    "deleteCategoryConfirmDescription": "The items in this section will be deleted with it. You will not be able to get them back.",
     "typeRestaurant": "Restaurant",
     "typeHotel": "Hotel",
     "typeBar": "Bar",
@@ -5573,7 +5703,7 @@
     "typeBakery": "Bakery, pastry shop",
     "typeDarkKitchen": "Delivery-only kitchen",
     "teamSizeQuestion": "How many people work there, including you?",
-    "teamSizeHint": "We suggest the right roles for your team. You can change it later.",
+    "teamSizeHint": "We suggest the right positions for your team. You can change them later.",
     "teamSize12": "1 or 2",
     "teamSize37": "3 to 7",
     "teamSize8plus": "8 or more",
@@ -5596,13 +5726,13 @@
     "tablesTitle": "How many tables do you have?",
     "tablesSubtitle": "Dining room, terrace, bar: group them by area.",
     "modeSelectTitle": "How would you like to add them?",
-    "modeComplete": "Full configuration",
+    "modeComplete": "Full setup",
     "modeCompleteDesc": "Zones, prefixes, capacity",
     "modeMinimum": "Quick setup",
     "modeMinimumDesc": "Zone name + table count",
     "modeSkip": "Set up later",
     "modeSkipDesc": "10 tables by default",
-    "tablesModeLabel": "Configuration mode",
+    "tablesModeLabel": "Setup mode",
     "zoneNumber": "Zone {number}",
     "zoneName": "Zone name",
     "zoneNamePlaceholder": "E.g.: Terrace, Dining room",
@@ -5614,7 +5744,7 @@
     "deleteZone": "Delete",
     "skipInfo": "Your tables will be set up with default settings. You can customize them later.",
     "tipPrefix": "Tables will be named automatically",
-    "brandingSubtitle": "Your logo and colours, on your customers' menu.",
+    "brandingSubtitle": "Your logo and colors, on your customers' menu.",
     "customColorsActive": "(active)",
     "menuLinkLabel": "Menu link",
     "stepError": "Something went wrong. Reload the page.",
@@ -5634,7 +5764,7 @@
     "descriptionPlaceholder": "Describe your establishment in a few words...",
     "previewLabel": "Customer view",
     "charCount": "{count} / {max} characters",
-    "menuSubtitle": "A few categories and dishes are enough to start.",
+    "menuSubtitle": "A few categories and items are enough to start.",
     "addCategory": "Add a category",
     "categoryNamePlaceholder": "E.g.: Starters, Mains, Drinks...",
     "articleNamePlaceholder": "Item name",
@@ -5667,10 +5797,10 @@
     "launchSubtitle": "Your restaurant is ready for its first customers.",
     "summaryTitle": "Summary",
     "checkAccountCreated": "Account created",
-    "checkIdentityConfigured": "Identity configured",
-    "checkTablesConfigured": "Tables configured",
+    "checkIdentityConfigured": "Details saved",
+    "checkTablesConfigured": "Tables set up",
     "checkBrandingCustomized": "Branding customized",
-    "checkMenuInitialized": "Menu initialized",
+    "checkMenuInitialized": "Menu ready",
     "menuUrl": "Your menu URL",
     "copyUrl": "Copy",
     "urlCopied": "Copied!",
@@ -5692,7 +5822,7 @@
     "launchInProgress": "Your restaurant is being launched. Wait a few seconds, then try again.",
     "totalCapacity": "Total capacity",
     "starRating": "Stars",
-    "hasRestaurant": "Integrated restaurant",
+    "hasRestaurant": "Restaurant on site",
     "hasTerrace": "Terrace",
     "hasWifi": "Wi-Fi",
     "registerCount": "Number of registers",
@@ -5701,7 +5831,7 @@
     "qrStyleTab": "Style",
     "qrTextTab": "Text",
     "qrExportTab": "Export",
-    "qrTemplateChevalet": "Easel",
+    "qrTemplateChevalet": "Table tent",
     "qrTemplateCarte": "Business card",
     "qrTemplateMinimal": "Minimal",
     "qrCtaLabel": "Call to action",
@@ -5728,7 +5858,7 @@
     "cropZoom": "Zoom",
     "cropApply": "Apply",
     "cropUploading": "Uploading...",
-    "previewHighlights": "Not to miss",
+    "previewHighlights": "Don't miss",
     "previewViewMenu": "View full menu",
     "previewCart": "Your cart",
     "styleTemplateLabel": "Template",
@@ -5848,7 +5978,7 @@
       },
       "menu": {
         "label": "Menu",
-        "hint": "Categories and dishes"
+        "hint": "Categories and items"
       },
       "qr": {
         "label": "QR code",
@@ -5910,7 +6040,7 @@
     "entity_permission": "Permission",
     "entity_setting": "Setting",
     "entity_ingredient": "Ingredient",
-    "entity_coupon": "Coupon",
+    "entity_coupon": "Promo code",
     "entity_supplier": "Supplier",
     "more": "more",
     "showing": "{from}-{to} of {total}",
@@ -5923,12 +6053,12 @@
     "action_manager_code_locked": "Code locked",
     "action_manager_code_set": "Code set",
     "action_manager_code_cleared": "Code cleared",
-    "action_cash_session_opened": "Cash opened",
+    "action_cash_session_opened": "Drawer opened",
     "action_cash_counted": "Cash counted",
-    "action_cash_recount_requested": "Recount asked",
-    "action_cash_session_closed": "Cash closed",
-    "action_cash_float_changed": "Cash float",
-    "entity_cash_session": "Cash register",
+    "action_cash_recount_requested": "Recount requested",
+    "action_cash_session_closed": "Drawer closed",
+    "action_cash_float_changed": "Float changed",
+    "entity_cash_session": "Cash drawer",
     "entity_admin_user": "Member",
     "entity_tenant": "Restaurant",
     "filterByAction": "Filter by action",
@@ -5955,18 +6085,18 @@
   },
   "modifiers": {
     "editingFor": "Editing for {item}",
-    "added": "Modifier added",
-    "deleted": "Modifier deleted",
+    "added": "Option added",
+    "deleted": "Option deleted",
     "available": "Available",
     "unavailable": "Unavailable",
-    "empty": "No modifiers yet",
-    "addNew": "Add a modifier",
+    "empty": "No options yet",
+    "addNew": "Add an option",
     "namePlaceholder": "Name",
     "nameEnPlaceholder": "Name (translation)",
     "pricePlaceholder": "Price",
     "priceNegative": "The price cannot be negative.",
-    "needsPriceRight": "This add-on has a price. Creating or deleting it needs the Change prices right.",
-    "needsEditRight": "You do not have the right to edit the menu."
+    "needsPriceRight": "This add-on has a price. Creating or deleting it needs the \"Change prices\" permission.",
+    "needsEditRight": "You do not have permission to edit the menu."
   },
   "allergens": {
     "title": "Allergens",
@@ -6046,9 +6176,9 @@
     "coupsDeCoeur": "Chef's favorites",
     "coupsDeCoeurSubtitle": "Signature selection",
     "nouveautes": "New arrivals",
-    "nouveautesSubtitle": "The latest dishes added",
+    "nouveautesSubtitle": "The latest items added",
     "greetingMatin": "Good morning",
-    "greetingMidi": "Bon appetit",
+    "greetingMidi": "Good afternoon",
     "greetingSoir": "Good evening",
     "greetingSubMatin": "Start the day off right",
     "greetingSubMidi": "What would you like to eat?",
@@ -6064,7 +6194,7 @@
   "homeHeader": {
     "youAreAt": "You are at",
     "tableLabel": "Table {table}",
-    "searchPlaceholder": "Search for a dish, a drink...",
+    "searchPlaceholder": "Search the menu...",
     "accountSettings": "Account settings",
     "searchMenu": "Search the menu",
     "scanQR": "Scan your table QR code",
@@ -6072,7 +6202,7 @@
     "searchClear": "Clear search",
     "searchRecent": "Recent",
     "searchPopular": "Popular",
-    "searchResultsCount": "{count} result(s) for \"{query}\"",
+    "searchResultsCount": "{count, plural, one {# result for \"{query}\"} other {# results for \"{query}\"}}",
     "searchNoResults": "No results",
     "searchNoneHint": "Try another word.",
     "searchUnavailable": "Search is unavailable right now",
@@ -6109,9 +6239,9 @@
     "newMessage": "New message",
     "labelName": "Full name",
     "placeholderName": "John Smith",
-    "labelCompany": "Your venue",
+    "labelCompany": "Your establishment",
     "placeholderCompany": "Le Jardin, Ouagadougou",
-    "labelEmail": "Business email",
+    "labelEmail": "Work email",
     "placeholderEmail": "john@hotel-plaza.com",
     "labelMessage": "Your message",
     "placeholderMessage": "Tell us about your establishment and your needs...",
@@ -6122,34 +6252,31 @@
     "heroTitle": "Let's talk about your restaurant.",
     "heroSubtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We usually reply within 24 hours, Monday to Friday.",
     "formTitle": "Write to us",
-    "formSubtitle": "Tell us where you stand. We come back with a concrete answer, not a pitch.",
+    "formSubtitle": "Tell us where you stand. We get back to you with a concrete answer, not a sales pitch.",
     "formNote": "We usually reply within 24 hours, Monday to Friday, in French.",
-    "networkError": "Your message was not sent: the connection seems to be down. Check it and try again. Your text is kept.",
+    "networkError": "Your message was not sent: the connection seems to be down. Check it and try again. Your text is still here.",
     "chWhatsapp": "WhatsApp",
     "chWhatsappDesc": "The most direct way: one message, a real person.",
     "chWhatsappCta": "Open WhatsApp",
     "chEmail": "Email",
     "chOffices": "Our offices",
-    "chDemoTitle": "Prefer to see Attabl in action?",
+    "chDemoTitle": "Prefer to see ATTABL in action?",
     "chDemoSub": "14-day trial, no credit card.",
     "chDemoCta": "Try it free",
     "citiesTitle": "Three cities, one team.",
-    "citiesSubtitle": "Attabl is present in Cameroon, Burkina Faso and Chad. We know your market because we work in it.",
+    "citiesSubtitle": "ATTABL is present in Cameroon, Burkina Faso and Chad. We know your market because we work in it.",
     "cities": {
       "yaounde": {
         "name": "Yaounde",
-        "country": "Cameroon",
-        "phone": "+237 6 58 65 10 50"
+        "country": "Cameroon"
       },
       "ouaga": {
         "name": "Ouagadougou",
-        "country": "Burkina Faso",
-        "phone": "+226 65 56 54 11"
+        "country": "Burkina Faso"
       },
       "ndjamena": {
         "name": "N'Djamena",
-        "country": "Chad",
-        "phone": "+235 64 94 03 72"
+        "country": "Chad"
       }
     },
     "faqTitle": "Frequently asked.",
@@ -6166,7 +6293,8 @@
         "q": "Where are you exactly?",
         "a": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We know your market."
       }
-    }
+    },
+    "supportPhone": "Support: {phone}"
   },
   "errors": {
     "notAuthenticated": "Not authenticated",
@@ -6174,21 +6302,21 @@
     "signupTemporarilyUnavailable": "Sign-up is temporarily unavailable. Try again in a moment.",
     "invitationDailyLimit": "Daily invitation limit reached. Try again tomorrow.",
     "invalidData": "Invalid data",
-    "tenantNotFound": "Tenant not found",
+    "tenantNotFound": "Establishment not found",
     "planLimitError": "Error while checking plan limits",
     "seatLimitReached": "Every seat in your plan is taken. Upgrade your plan or deactivate a member, then try again.",
     "userNotFound": "User not found",
     "invalidEmail": "Invalid email",
     "rateLimited": "Too many requests. Please try again later.",
     "rateLimitedMinutes": "Too many attempts. Try again in {minutes} minutes.",
-    "contactSuccessHoneypot": "Your appointment request has been sent!",
+    "contactSuccessHoneypot": "Your request has been recorded. Our team will contact you soon.",
     "validationError": "Validation error. Please check the fields.",
     "contactSuccess": "Your request has been recorded. Our team will contact you soon.",
     "contactSendFailed": "Your message could not be sent. Reach us on WhatsApp or at contact@attabl.com.",
     "settingsUpdateError": "An error occurred while updating settings.",
     "settingsForbidden": "You are not allowed to change these settings. Ask the restaurant owner.",
     "serviceDayForbidden": "Changing the country or the start of the service day requires the Money reports permission. Ask the restaurant owner.",
-    "tenantNotIdentified": "Tenant not identified",
+    "tenantNotIdentified": "Establishment not identified",
     "invalidRequestBody": "Invalid request body",
     "invalidOrderData": "Invalid order data",
     "tableRequired": "To eat in, scan the QR code on your table. Otherwise, order takeaway.",
@@ -6196,8 +6324,8 @@
     "tableTokenMissing": "This QR code must be reprinted by the restaurant. Please call a waiter.",
     "tableTokenInvalid": "This QR code is no longer valid. Scan the QR code on your table, or order takeaway.",
     "tableTokenUnavailable": "Table ordering is unavailable right now, please call a waiter. You can still order takeaway.",
-    "invalidCoupon": "Invalid coupon code",
-    "tenantConfigNotFound": "Tenant configuration not found",
+    "invalidCoupon": "Invalid promo code",
+    "tenantConfigNotFound": "Establishment settings not found",
     "orderSuccess": "Order placed successfully!",
     "serverError": "Server error",
     "invalidCredentials": "Invalid email or password.",
@@ -6205,6 +6333,8 @@
     "loginError": "Login failed. Please try again.",
     "noEstablishment": "No establishment linked to this account",
     "invalidLoginFields": "Invalid email or password.",
+    "mfaRequired": "Enter your two-factor code first.",
+    "loginRestricted": "Too many attempts on this account. Sign in from your usual device or with Google.",
     "signupConfirmation": "A confirmation email has been sent. Please check your inbox.",
     "restaurantNameTaken": "This name is already used by another account. Please choose a different name.",
     "captchaFailed": "Bot verification failed. Reload the page and try again.",
@@ -6213,52 +6343,52 @@
   },
   "segment": {
     "food": {
-      "item": "Dish",
-      "items": "Dishes",
-      "addItem": "Add a dish",
-      "searchItem": "Search for a dish",
-      "worker": "Waiter",
-      "workers": "Waiters",
+      "item": "Item",
+      "items": "Items",
+      "addItem": "Add item",
+      "searchItem": "Search items",
+      "worker": "Server",
+      "workers": "Servers",
       "production": "Kitchen",
       "productionKds": "Kitchen (KDS)",
       "catalog": "Menu",
       "catalogs": "Menus",
-      "recipe": "Technical sheet",
-      "recipes": "Technical sheets",
+      "recipe": "Recipe sheet",
+      "recipes": "Recipe sheets",
       "allLocations": "All restaurants",
       "emailPlaceholder": "john@restaurant.com",
       "identityLabel": "Restaurant identity",
       "descPlaceholder": "Local and authentic cuisine...",
       "roleChef": "Head chef",
-      "roleWaiter": "Waiter",
+      "roleWaiter": "Server",
       "domainPlaceholder": "menu.myrestaurant.com",
       "inProduction": "In kitchen",
       "productionNote": "Kitchen note",
-      "productionNoteTitle": "Note for kitchen",
+      "productionNoteTitle": "Note for the kitchen",
       "productionNotePlaceholder": "E.g.: No onion, well done...",
       "sentToProduction": "Sent to kitchen!",
       "printProductionTicket": "Kitchen Ticket",
       "productionTicketPrinted": "Kitchen ticket printing started",
       "productionZone": "Kitchen",
-      "catalogFolder": "Menus and dishes",
+      "catalogFolder": "Menus and items",
       "catalogShort": "Menus",
       "stockFolder": "Stock and recipes",
-      "topItemsTitle": "Most ordered dishes",
+      "topItemsTitle": "Most ordered items",
       "sectionCatalog": "Menu"
     },
     "hospitality": {
-      "item": "Dish",
-      "items": "Dishes",
-      "addItem": "Add a dish",
-      "searchItem": "Search for a dish",
+      "item": "Item",
+      "items": "Items",
+      "addItem": "Add item",
+      "searchItem": "Search items",
       "worker": "Receptionist",
       "workers": "Receptionists",
       "production": "Kitchen",
       "productionKds": "Kitchen (KDS)",
       "catalog": "Room Service",
       "catalogs": "Room Service",
-      "recipe": "Technical sheet",
-      "recipes": "Technical sheets",
+      "recipe": "Recipe sheet",
+      "recipes": "Recipe sheets",
       "allLocations": "All hotels",
       "emailPlaceholder": "john@myhotel.com",
       "identityLabel": "Hotel identity",
@@ -6268,16 +6398,16 @@
       "domainPlaceholder": "menu.myhotel.com",
       "inProduction": "In kitchen",
       "productionNote": "Kitchen note",
-      "productionNoteTitle": "Note for kitchen",
+      "productionNoteTitle": "Note for the kitchen",
       "productionNotePlaceholder": "E.g.: No onion, well done...",
       "sentToProduction": "Sent to kitchen!",
       "printProductionTicket": "Kitchen Ticket",
       "productionTicketPrinted": "Kitchen ticket printing started",
       "productionZone": "Kitchen",
-      "catalogFolder": "Menus and dishes",
+      "catalogFolder": "Menus and items",
       "catalogShort": "Menus",
       "stockFolder": "Stock and recipes",
-      "topItemsTitle": "Most ordered dishes",
+      "topItemsTitle": "Most ordered items",
       "sectionCatalog": "Menu"
     },
     "retail": {
@@ -6384,7 +6514,7 @@
   },
   "authShell": {
     "secure": "Secure connection",
-    "photoLabel": "Attabl at work",
+    "photoLabel": "ATTABL at work",
     "pause": "Pause the slideshow",
     "play": "Resume the slideshow",
     "phrases": {
@@ -6394,7 +6524,7 @@
       "forgot": "It happens to the best of us.",
       "reset": "A fresh password, and back to work.",
       "invite": "Your team is waiting on the floor.",
-      "unauthorized": "Every venue has its own keys.",
+      "unauthorized": "Every establishment has its own keys.",
       "emailChange": "An up-to-date address, and on we go.",
       "unsubscribe": "Your inbox, your rules."
     }
@@ -6429,13 +6559,13 @@
   },
   "unauthorized": {
     "title": "Access denied",
-    "body": "You do not have the permissions needed to open this venue.",
-    "myEstablishments": "My venues",
+    "body": "You do not have the permissions needed to open this establishment.",
+    "myEstablishments": "My establishments",
     "signInAgain": "Sign in again"
   },
   "mfa": {
     "settingsTitle": "Two-factor authentication",
-    "settingsSub": "On top of your password, a 6-digit code from your phone. If someone steals your password, they still stay out.",
+    "settingsSub": "On top of your password, a 6-digit code from your phone. If someone steals your password, they still cannot get in.",
     "statusOn": "On for this account",
     "statusOff": "Not turned on yet",
     "enable": "Turn on two-factor authentication",
@@ -6460,8 +6590,15 @@
     "challengeSubmit": "Confirm and enter",
     "checking": "Checking...",
     "otherAccount": "Use another account",
+    "statusErrorTitle": "We could not check your account",
+    "statusErrorSub": "Checking your account failed, most likely a brief outage. Nothing was changed. Try again in a moment.",
+    "statusErrorRetry": "Try again",
     "requiredTitle": "Protect the console",
     "requiredSub": "The platform console requires two-factor authentication. Turn it on once, it takes a minute.",
+    "reverificationTitle": "A fresh code, for safety",
+    "reverificationSub": "To continue, open your authenticator app and enter the 6-digit code shown for ATTABL.",
+    "reverificationRequired": "For your security, confirm your code again: reload the page.",
+    "reverificationSubmit": "Confirm code",
     "requiredStart": "Get started",
     "errors": {
       "invalidCode": "This code does not work. Wait for the next one and try again.",
@@ -6469,6 +6606,7 @@
       "unavailable": "Two-factor authentication is not available right now. Contact support.",
       "alreadyEnabled": "Two-factor authentication is already on for this account.",
       "noFactor": "No authenticator app is linked to this account.",
+      "platformAccount": "This account manages every ATTABL restaurant: two-factor authentication stays on.",
       "failed": "That did not work. Try again in a moment.",
       "rateLimited": "Too many attempts. Wait 15 minutes before trying again.",
       "invalidInput": "Type the 6 digits of the code.",
@@ -6513,7 +6651,7 @@
     "approverLabel": "Who approves?",
     "approverPlaceholder": "Choose the manager",
     "loadingApprovers": "Loading managers...",
-    "noApprover": "No manager has a code yet. The manager creates it in Cash register.",
+    "noApprover": "No manager has a code yet. The manager creates it in Cash drawer.",
     "codeLabel": "Their code (6 digits)",
     "codeFormat": "The code has 6 digits.",
     "chooseApprover": "Choose the manager.",
@@ -6540,7 +6678,8 @@
     "opened": "Drawer opened.",
     "openError": "The drawer could not be opened",
     "openedBy": "Opened by {name} at {time}",
-    "openingFloat": "Starting float: {amount}",
+    "deletedAccount": "a deleted account",
+    "openingFloat": "Opening float: {amount}",
     "countLabel": "What you count in the drawer",
     "countPlaceholder": "Counted amount",
     "countHelp": "One count only. To count again, ask the manager.",
@@ -6548,7 +6687,7 @@
     "countSent": "Count sent. The manager closes the drawer.",
     "countError": "The count was not sent",
     "countOffline": "No network: the count waits for the connection.",
-    "countPending": "{count} sale(s) are still waiting for the network. Count once they are sent, or they would land in tomorrow's drawer.",
+    "countPending": "{count, plural, one {# sale is still waiting for the network. Count once it is sent, or it would land in tomorrow's drawer.} other {# sales are still waiting for the network. Count once they are sent, or they would land in tomorrow's drawer.}}",
     "alreadyCounted": "Count sent. The manager closes the drawer or asks for a recount.",
     "managerTitle": "Closing (manager)",
     "managerDesc": "The variance compares the count with the float plus cash taken, minus cash refunds.",
@@ -6557,7 +6696,7 @@
     "counted": "Counted",
     "variance": "Variance",
     "notCountedYet": "not yet",
-    "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). They are not in the expected amount.",
+    "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). It is not included in the expected amount.",
     "recountLabel": "Ask for a recount",
     "recountPlaceholder": "Why? (e.g. notes miscounted)",
     "recountButton": "Ask for a recount",
@@ -6578,7 +6717,7 @@
     "status_closed": "closed",
     "codeTitle": "My approval code",
     "codeDefined": "Your code is saved. You can change it here.",
-    "codeUndefined": "Choose 6 digits. You type them on a staff member's device to approve a cancellation, an offered order, a refund or a coupon.",
+    "codeUndefined": "Choose 6 digits. You type them on a staff member's device to approve a cancellation, a free order, a refund or a promo code.",
     "codeNew": "New code",
     "codeConfirm": "Type the code again",
     "codeHelp": "Avoid 123456 or 111111: they are refused. Never share it.",
@@ -6587,5 +6726,165 @@
     "codeChange": "Change my code",
     "codeSaved": "Code saved.",
     "codeError": "The code was not saved"
+  },
+  "betaFeedback": {
+    "eyebrow": "ATTABL beta",
+    "title": "You tried ATTABL.",
+    "titleCta": "Tell us about it.",
+    "subtitle": "Your trial is wrapping up? Tell us what worked, what got stuck, what is missing. We read everything, and it really changes what we build.",
+    "tabs": {
+      "experience": "My experience",
+      "idea": "Suggest a feature"
+    },
+    "progress": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Continue",
+    "noteHint": "Tap the face that matches how you feel",
+    "noteAria": "{note} out of 5: {word}",
+    "notes": {
+      "1": "Disappointing",
+      "2": "So-so",
+      "3": "Fine",
+      "4": "Good",
+      "5": "Excellent"
+    },
+    "functions": {
+      "menu_qr": "QR menu",
+      "commandes": "Orders",
+      "caisse": "Register",
+      "cuisine": "Kitchen",
+      "stock": "Stock",
+      "rapports": "Reports",
+      "equipe": "Team",
+      "reglages": "Settings"
+    },
+    "steps": {
+      "note": {
+        "title": "How did your trial go?",
+        "hint": "One overall rating, no need to think too long."
+      },
+      "fonctions": {
+        "title": "What did you try?",
+        "hint": "Tick everything you opened. You can continue without ticking anything."
+      },
+      "plait": {
+        "title": "What did you like?",
+        "hint": "Optional. Tell us what saved you time or what you enjoyed.",
+        "placeholder": "What you liked, in your own words.",
+        "suggestionsLabel": "To get started, tap a sentence:",
+        "suggestions": {
+          "simple": "It is easy to get started.",
+          "qr": "The QR menu looks great and is clear.",
+          "caisse": "The register is fast.",
+          "rapports": "The reports are easy to read."
+        }
+      },
+      "coince": {
+        "title": "What got stuck?",
+        "hint": "Optional. A button you could not find, a confusing message, something that does not work.",
+        "placeholder": "What you did, what you expected, what happened."
+      },
+      "appareil": {
+        "title": "Which device did you test on?",
+        "hint": "The one you used the most."
+      },
+      "vous": {
+        "title": "And who are you?",
+        "hint": "So we know who to thank, and can reply to you."
+      }
+    },
+    "blocage": {
+      "question": "Were you blocked?",
+      "options": {
+        "non": "No",
+        "mineur": "A little annoying",
+        "genant": "Annoying",
+        "bloquant": "Blocking"
+      },
+      "hints": {
+        "non": "Everything worked",
+        "mineur": "A detail",
+        "genant": "I work around it",
+        "bloquant": "I could not go on"
+      },
+      "screen": "On which screen?",
+      "screenPlaceholder": "E.g. Register, Customer menu"
+    },
+    "devices": {
+      "iphone": "iPhone",
+      "android": "Android",
+      "ordinateur": "Computer",
+      "tablette": "Tablet"
+    },
+    "firstName": "What's your name?",
+    "firstNamePlaceholder": "Your first name",
+    "business": "What do you run?",
+    "businessPlaceholder": "Pick your business",
+    "businessTypes": {
+      "restaurant": "Restaurant",
+      "hotel": "Hotel",
+      "bar_cafe": "Bar or cafe",
+      "boulangerie": "Bakery",
+      "autre": "Other"
+    },
+    "recontact": "You can contact me on WhatsApp",
+    "whatsapp": "Your WhatsApp number (optional)",
+    "whatsappPlaceholder": "+226 70 00 00 00",
+    "whatsappInfo": "We only use this number to reply about this feedback. It is erased once the feedback is handled. <privacy>Privacy</privacy>",
+    "idea": {
+      "title": "An idea for ATTABL?",
+      "hint": "What you miss day to day. The more concrete, the better we understand.",
+      "titleLabel": "Your idea in one sentence",
+      "titlePlaceholder": "E.g. Print kitchen tickets in two languages",
+      "descriptionLabel": "Tell us more",
+      "descriptionPlaceholder": "In which situation you need it, and how you manage today.",
+      "importanceLabel": "How much would it help you?",
+      "importances": {
+        "indispensable": "Essential",
+        "utile": "Useful",
+        "bonus": "A nice extra"
+      },
+      "importanceHints": {
+        "indispensable": "Without it, I am stuck",
+        "utile": "It would save me time",
+        "bonus": "Nice to have"
+      },
+      "submit": "Send my idea"
+    },
+    "submit": "Send my feedback",
+    "submitting": "Sending...",
+    "note": "No account needed. Your feedback goes straight to the team.",
+    "errors": {
+      "rateLimited": "Too many sends at once. Try again in a few minutes.",
+      "invalid": "Some fields are not right. Check and try again.",
+      "failed": "Your feedback didn't go through. Try again in a moment.",
+      "network": "No network. Check your connection and try again."
+    },
+    "thanks": {
+      "title": "Thank you, {name}. Got it.",
+      "text": "Your opinion matters. It goes straight to the team, who read it in full.",
+      "recapTitle": "What you told us",
+      "recapNote": "Your rating: {note} out of 5 ({word})",
+      "recapFunctions": "Tried: {list}",
+      "recapIdea": "Your idea: {title}",
+      "nextTitle": "What happens now",
+      "next": {
+        "read": {
+          "title": "We read every piece of feedback",
+          "text": "One by one, unfiltered."
+        },
+        "build": {
+          "title": "We fix and we build",
+          "text": "What you tell us decides what we do first."
+        },
+        "tell": {
+          "title": "We keep you posted",
+          "text": "News lands in the beta WhatsApp group."
+        }
+      },
+      "proposeIdea": "Suggest a feature",
+      "tellExperience": "Tell my experience",
+      "another": "Tell us something else"
+    }
   }
 }

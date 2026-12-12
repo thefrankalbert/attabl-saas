@@ -13,6 +13,7 @@ import {
   TradeDownIcon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { permissionForAdminSubPath } from '@/lib/auth/admin-route-permissions';
@@ -44,33 +45,38 @@ export default function AnalyseTabs() {
   );
 
   return (
-    <div className="flex items-center gap-1 border-b border-app-border pb-2 mb-1 overflow-x-auto">
-      {tabs.map(({ path, labelKey, icon }) => {
-        const href = `${basePath}${path}`;
-        // L'onglet actif est celui dont le chemin est le plus long a correspondre:
-        // /reports/venues ne doit pas allumer aussi l'onglet /reports.
-        const matches = (p: string) => {
-          const h = `${basePath}${p}`;
-          return pathname === h || pathname.startsWith(`${h}/`);
-        };
-        const active =
-          matches(path) && !tabs.some((o) => o.path.length > path.length && matches(o.path));
-        return (
-          <Link
-            key={path}
-            href={href}
-            className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
-              active
-                ? 'bg-accent/10 text-accent'
-                : 'text-app-text-muted hover:text-app-text hover:bg-app-hover',
-            )}
-          >
-            <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
-            {t(labelKey)}
-          </Link>
-        );
-      })}
-    </div>
+    // ScrollArea shadcn (barre visible): a 1024 px barre depliee, le dernier onglet
+    // etait coupe net sans indice de defilement.
+    <ScrollArea type="auto" className="border-b border-app-border pb-3 mb-1">
+      <div className="flex w-max items-center gap-1">
+        {tabs.map(({ path, labelKey, icon }) => {
+          const href = `${basePath}${path}`;
+          // L'onglet actif est celui dont le chemin est le plus long a correspondre:
+          // /reports/venues ne doit pas allumer aussi l'onglet /reports.
+          const matches = (p: string) => {
+            const h = `${basePath}${p}`;
+            return pathname === h || pathname.startsWith(`${h}/`);
+          };
+          const active =
+            matches(path) && !tabs.some((o) => o.path.length > path.length && matches(o.path));
+          return (
+            <Link
+              key={path}
+              href={href}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
+                active
+                  ? 'bg-accent/10 text-accent'
+                  : 'text-app-text-muted hover:text-app-text hover:bg-app-hover',
+              )}
+            >
+              <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
+              {t(labelKey)}
+            </Link>
+          );
+        })}
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
   );
 }

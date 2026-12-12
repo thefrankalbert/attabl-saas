@@ -36,10 +36,12 @@ async function renderPage() {
 }
 
 describe('page Support', () => {
-  it("sans numero enregistre, aucun lien WhatsApp (jamais vers le compte d'un tiers)", async () => {
+  it("sans numero enregistre, WhatsApp porte le numero officiel d'ATTABL", async () => {
     contact.current = null;
     await renderPage();
-    expect(screen.queryByText('Écrire sur WhatsApp')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Écrire sur WhatsApp' }).getAttribute('href')).toMatch(
+      /^https:\/\/wa\.me\/22665565411\?text=/,
+    );
     expect(screen.getByRole('link', { name: 'Écrire un e-mail' })).toBeInTheDocument();
   });
 

@@ -249,7 +249,7 @@ describe('createPaymentService', () => {
         method: 'cash',
         createdBy: 'admin-1',
       }),
-    ).rejects.toThrow('Montant superieur au solde du');
+    ).rejects.toThrow('Montant supérieur au solde du');
 
     const after = await service.getSummary(ORDER_ID, TENANT);
     expect(after.net).toBe(10000);
@@ -630,9 +630,9 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
     [
       { code: '22023', hint: 'payments_bound_balance' },
       'VALIDATION',
-      'Montant superieur au solde du',
+      'Montant supérieur au solde du',
     ],
-    [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulee'],
+    [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulée'],
     [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
     [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
     [{ code: '23505', hint: 'cle_autre_commande' }, 'CONFLICT', 'autre commande'],

@@ -37,7 +37,7 @@ export async function actionCreateVenue(input: unknown) {
       getClientIpFromHeaders(await headers()),
     );
     if (!allowed) {
-      return { success: false as const, error: 'Trop de tentatives. Reessayez dans un instant.' };
+      return { success: false as const, error: 'Trop de tentatives. Réessayez dans un instant.' };
     }
 
     const { tenantId, supabase } = await getAuthenticatedUserWithTenant('settings.edit');
@@ -76,7 +76,7 @@ export async function actionCreateVenue(input: unknown) {
       return { success: false as const, error: error.message };
     }
     logger.error('Error creating venue', error);
-    return { success: false as const, error: 'Impossible de creer l espace.' };
+    return { success: false as const, error: "Impossible de créer l'espace." };
   }
 }
 
@@ -90,7 +90,7 @@ export async function actionRenameVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 
@@ -107,7 +107,7 @@ export async function actionRenameVenue(input: unknown) {
       return { success: false as const, error: error.message };
     }
     logger.error('Error renaming venue', error);
-    return { success: false as const, error: 'Impossible de renommer l espace.' };
+    return { success: false as const, error: "Impossible de renommer l'espace." };
   }
 }
 
@@ -121,7 +121,7 @@ export async function actionReactivateVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 
@@ -152,7 +152,7 @@ export async function actionReactivateVenue(input: unknown) {
       return { success: false as const, error: error.message };
     }
     logger.error('Error reactivating venue', error);
-    return { success: false as const, error: 'Impossible de reactiver l espace.' };
+    return { success: false as const, error: "Impossible de réactiver l'espace." };
   }
 }
 
@@ -166,7 +166,7 @@ export async function actionDeactivateVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 
@@ -183,6 +183,6 @@ export async function actionDeactivateVenue(input: unknown) {
       return { success: false as const, error: error.message };
     }
     logger.error('Error deactivating venue', error);
-    return { success: false as const, error: 'Impossible de desactiver l espace.' };
+    return { success: false as const, error: "Impossible de désactiver l'espace." };
   }
 }

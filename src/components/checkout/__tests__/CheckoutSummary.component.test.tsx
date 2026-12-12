@@ -38,7 +38,7 @@ describe('CheckoutSummary', () => {
     checkoutState.current = session(804000, null);
     render(<CheckoutSummary plan="pro" interval="yearly" />, { wrapper });
     expect(screen.getAllByText(/^804\s000 F$/).length).toBe(2);
-    expect(screen.getByText('Facturé chaque année')).toBeInTheDocument();
+    expect(screen.getByText('Facturé chaque année, prix hors taxes')).toBeInTheDocument();
     expect(screen.queryByText(/67\s000/)).not.toBeInTheDocument();
   });
 

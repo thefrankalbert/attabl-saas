@@ -47,7 +47,7 @@ describe('actionAssignServer - plan', () => {
   it('refuse un restaurant dont le plan n inclut pas l assignation', async () => {
     mockEntitled.mockResolvedValue(false);
     const res = await actionAssignServer(TENANT, TABLE, SERVER);
-    expect(res.error).toMatch(/pas inclus dans votre plan/);
+    expect(res.error).toMatch(/pas inclus dans votre offre/);
     expect(mockEntitled).toHaveBeenCalledWith(expect.anything(), TENANT, 'canAccessService');
     expect(mockAssign).not.toHaveBeenCalled();
   });

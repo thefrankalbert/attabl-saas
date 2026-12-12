@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { AUTH_CLIENT_NAMESPACES, pickMessages } from '@/i18n/client-messages';
 import '../../styles/auth-theme.css';
+import { dmSerifDisplayTitres } from '@/app/fonts-titres';
 
 export const metadata: Metadata = {
   title: 'Connexion - ATTABL',
@@ -15,7 +16,7 @@ export default async function LoginLayout({ children }: { children: React.ReactN
   const messages = pickMessages(await getMessages(), AUTH_CLIENT_NAMESPACES);
   return (
     <NextIntlClientProvider messages={messages}>
-      <div className="h-full overflow-y-auto">{children}</div>
+      <div className={`${dmSerifDisplayTitres.variable} h-full overflow-y-auto`}>{children}</div>
     </NextIntlClientProvider>
   );
 }

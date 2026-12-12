@@ -38,7 +38,7 @@ function pickMenuItemColumns(payload: Record<string, unknown>): Record<string, u
   return out;
 }
 
-const ITEM_NOT_FOUND = 'Plat introuvable (supprime entre-temps ?)';
+const ITEM_NOT_FOUND = 'Article introuvable (supprime entre-temps ?)';
 
 /**
  * Audit B56: un UPDATE qui ne touche aucune ligne ne rend aucune erreur. Sans
@@ -77,7 +77,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         table: 'menu_items',
         tenantId,
         name: typeof payload.name === 'string' ? payload.name : '',
-        message: 'Un plat porte déjà ce nom dans cette catégorie.',
+        message: 'Un article porte déjà ce nom dans cette catégorie.',
         scope: {
           column: 'category_id',
           value: typeof payload.category_id === 'string' ? payload.category_id : null,
@@ -91,10 +91,10 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         .single();
 
       if (error) {
-        throw new ServiceError('Erreur lors de la creation du plat', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'article", 'INTERNAL', error);
       }
       if (!data?.id) {
-        throw new ServiceError('Plat non cree (RLS ou contrainte DB)', 'INTERNAL');
+        throw new ServiceError('Article non cree (RLS ou contrainte DB)', 'INTERNAL');
       }
       return data.id as string;
     },
@@ -120,7 +120,11 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
             .is('deleted_at', null)
             .maybeSingle();
           if (readError) {
-            throw new ServiceError('Erreur lors de la mise a jour du plat', 'INTERNAL', readError);
+            throw new ServiceError(
+              "Erreur lors de la mise à jour de l'article",
+              'INTERNAL',
+              readError,
+            );
           }
           if (!current) throw new ServiceError(ITEM_NOT_FOUND, 'NOT_FOUND');
           categoryId = (current as { category_id: string | null }).category_id;
@@ -129,7 +133,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
           table: 'menu_items',
           tenantId,
           name: payload.name,
-          message: 'Un plat porte déjà ce nom dans cette catégorie.',
+          message: 'Un article porte déjà ce nom dans cette catégorie.',
           scope: { column: 'category_id', value: categoryId },
           excludeSoftDeleted: true,
           excludeId: itemId,
@@ -137,7 +141,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
       }
       assertTouched(
         await updateMenuItemScoped(supabase, itemId, tenantId, pickMenuItemColumns(payload)),
-        'Erreur lors de la mise a jour du plat',
+        "Erreur lors de la mise à jour de l'article",
       );
     },
 
@@ -147,7 +151,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
     async deleteMenuItem(itemId: string, tenantId: string): Promise<void> {
       assertTouched(
         await deleteMenuItemScoped(supabase, itemId, tenantId),
-        'Erreur lors de la suppression du plat',
+        "Erreur lors de la suppression de l'article",
       );
     },
 
@@ -159,7 +163,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         await updateMenuItemScoped(supabase, itemId, tenantId, {
           is_available: isAvailable,
         }),
-        'Erreur lors du changement de disponibilite',
+        'Erreur lors du changement de disponibilité',
       );
     },
 
@@ -181,7 +185,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
     async updatePrice(itemId: string, price: number, tenantId: string): Promise<void> {
       assertTouched(
         await updateMenuItemScoped(supabase, itemId, tenantId, { price }),
-        'Erreur lors de la mise a jour du prix',
+        'Erreur lors de la mise à jour du prix',
       );
     },
 
@@ -193,7 +197,8 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         .eq('tenant_id', tenantId)
         .is('deleted_at', null)
         .maybeSingle();
-      if (error) throw new ServiceError('Erreur lors de la lecture du plat', 'INTERNAL', error);
+      if (error)
+        throw new ServiceError("Erreur lors de la lecture de l'article", 'INTERNAL', error);
       if (!data) throw new ServiceError(ITEM_NOT_FOUND, 'NOT_FOUND');
       return data as { price: unknown; prices: unknown };
     },

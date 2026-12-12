@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   const ip = getClientIp(request);
   const { success: allowed } = await supportsExportLimiter.check(ip);
   if (!allowed) {
-    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
+    return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 });
   }
 
   // 2. Validate input (before auth to fail fast on bad payloads)
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
 
   const parsed = exportRequestSchema.safeParse(body);
   if (!parsed.success) {
-    logger.warn('Supports export: configuration refusee', {
+    logger.warn('Supports export: configuration refusée', {
       issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code })),
     });
     return NextResponse.json(

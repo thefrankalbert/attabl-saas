@@ -5,8 +5,11 @@
  *
  * Le numero se regle dans la console de la plateforme (onglet Reglages), sans
  * redeployer: table platform_settings, cle 'support_contact'. Tant qu'aucun
- * numero n'y est enregistre, il n'y en a pas (voir loadSupportContact).
+ * numero n'y est enregistre, la page Support affiche le numero officiel.
  */
+
+/** Numero officiel du SAV et du support ATTABL (WhatsApp et appel), donne par le proprietaire. */
+export const OFFICIAL_SUPPORT_PHONE = '+226 65 56 54 11';
 
 export interface SupportContact {
   /** Le numero tel qu'on l'affiche, ex: +226 65 56 54 11. */

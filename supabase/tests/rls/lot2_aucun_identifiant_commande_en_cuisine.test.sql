@@ -31,6 +31,11 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Fixture : les fonctions d'aide de ce test (pg_temp, storage, migrations
+-- rejouees) sont creees par postgres, qui ne donne plus EXECUTE a PUBLIC par
+-- defaut depuis 20261212090000 (etat de la production). Rendu le temps de la
+-- transaction seulement (rollback final).
+alter default privileges for role postgres grant execute on functions to public;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 
@@ -61,6 +66,7 @@ insert into lot2_cas (fonction, args) values
   ('commit_stock_count', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, gen_random_uuid(), null::uuid$c$),
   ('delete_my_account', $c$$c$),
   ('encaisser_commande', $c$(select k.id from public.kitchen_orders k order by k.created_at, k.id limit 1), 'c2000000-0000-4000-8000-00000000000a'::uuid, 'cash', 0::bigint$c$),
+  ('facteurs_plateforme_conformes', $c$$c$),
   ('generate_menu_slug', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, 'Carte'$c$),
   ('get_category_breakdown', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, now() - interval '30 days', now() + interval '1 day'$c$),
   ('get_co_ordered_items', $c$'c2000000-0000-4000-8000-00000000000a'::uuid, array['c2000000-0000-4000-8000-000000000611'::uuid], 5$c$),

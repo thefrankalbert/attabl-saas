@@ -7,7 +7,7 @@ import { RETENTION } from '@/lib/legal/retention';
  *
  * POURQUOI CE SERVICE EXISTE. La politique de confidentialite comptait six
  * sections et AUCUNE ne parlait de duree de conservation. Rien, nulle part,
- * n'effacait quoi que ce soit: le nom, le telephone et l'adresse de livraison
+ * n'effaçait quoi que ce soit: le nom, le téléphone et l'adresse de livraison
  * d'un client de restaurant restaient en base indefiniment. C'est le standard du
  * marche (30 a 90 jours), c'est ce que la loi camerounaise 2024/017 et la loi
  * burkinabe 001-2021 attendent, et c'est aussi ce qu'exige l'hebergement des
@@ -130,7 +130,7 @@ export function createRetentionService(supabase: SupabaseClient) {
 
     /**
      * Supprime les invitations expirees ou annulees, 30 jours apres leur date
-     * d'expiration. Une invitation acceptee n'est jamais touchee ici: elle
+     * d'expiration. Une invitation acceptée n'est jamais touchee ici: elle
      * documente l'arrivee d'un membre. Une invitation annulee dont l'expiration
      * est lointaine reste jusqu'a son expiration + 30 jours (aucune date
      * d'annulation n'est enregistree).
@@ -145,7 +145,7 @@ export function createRetentionService(supabase: SupabaseClient) {
         .lt('expires_at', limite);
 
       if (error) {
-        logger.error('Purge des invitations perimees impossible', error);
+        logger.error('Purge des invitations périmées impossible', error);
         throw error;
       }
       return count ?? 0;
@@ -185,7 +185,7 @@ export function createRetentionService(supabase: SupabaseClient) {
         .not('customer_notes', 'is', null);
 
       if (error) {
-        logger.error('Effacement des notes d articles impossible', error);
+        logger.error("Effacement des notes d'articles impossible", error);
         throw error;
       }
       return count ?? 0;
@@ -233,7 +233,7 @@ export function createRetentionService(supabase: SupabaseClient) {
 
       const { data, error } = await supabase.rpc('purge_audit_logs', { p_cutoff: limite });
       if (error) {
-        logger.error('Purge des journaux d audit impossible', error);
+        logger.error("Purge des journaux d'audit impossible", error);
         throw error;
       }
       const ligne = (Array.isArray(data) ? data[0] : data) as
@@ -286,7 +286,7 @@ export function createRetentionService(supabase: SupabaseClient) {
         // supprime (reessai apres un echec plus bas) repond 404: c'est fait.
         const { error: erreurAuth } = await supabase.auth.admin.deleteUser(userId, true);
         if (erreurAuth && (erreurAuth as { status?: number }).status !== 404) {
-          logger.error('Anonymisation du compte d authentification impossible', erreurAuth, {
+          logger.error("Anonymisation du compte d'authentification impossible", erreurAuth, {
             userId,
           });
           throw erreurAuth;
@@ -344,13 +344,13 @@ export function createRetentionService(supabase: SupabaseClient) {
         try {
           resultat[cle] = await etape(maintenant);
         } catch {
-          // Deja journalise par l'etape: une obligation qui echoue n'en emporte
+          // Deja journalise par l'étape: une obligation qui échoue n'en emporte
           // pas une autre.
           echecs += 1;
         }
       }
 
-      logger.info('Purge des donnees personnelles', {
+      logger.info('Purge des données personnelles', {
         retentionJours: RETENTION_JOURS,
         ...resultat,
         echecs,

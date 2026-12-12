@@ -34,6 +34,10 @@ export async function inviterStillAllows(
     'id' | 'tenant_id' | 'invited_by' | 'postes' | 'permission_overrides'
   >,
 ): Promise<InviterVerdict> {
+  // Invitant efface : la suppression de son compte met invited_by a NULL
+  // (migration 20261205220000). Refus metier, comme un invitant retire ; sans
+  // cette garde, `.eq('id', null)` echouait en lecture et rendait 'unknown'.
+  if (invitation.invited_by == null) return 'denied';
   const { data, error } = await supabase
     .from('admin_users')
     .select('id, postes, permission_overrides, is_active, deleted_at')
@@ -41,7 +45,7 @@ export async function inviterStillAllows(
     .eq('tenant_id', invitation.tenant_id)
     .maybeSingle();
   if (error) {
-    logger.error('Invitation: lecture de l invitant impossible (refus reessayable)', {
+    logger.error("Invitation: lecture de l'invitant impossible (refus reessayable)", {
       invitationId: invitation.id,
       error: error.message,
     });

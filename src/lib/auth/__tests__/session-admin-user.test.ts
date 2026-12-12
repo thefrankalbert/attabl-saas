@@ -143,7 +143,7 @@ describe('resolveSessionAdminUser', () => {
 
     const r = await resolveSessionAdminUser();
 
-    expect(r).toEqual({ ok: false, status: 403, error: 'Compte etablissement introuvable' });
+    expect(r).toEqual({ ok: false, status: 403, error: 'Compte établissement introuvable' });
   });
 
   it('refuse 403 et journalise quand la requete echoue', async () => {
@@ -203,7 +203,7 @@ describe('recuperation apres inscription partielle', () => {
     expect(r).toEqual({
       ok: false,
       status: 403,
-      error: 'Email requis pour creer votre etablissement',
+      error: 'Email requis pour créer votre établissement',
     });
     expect(ensureTenantForOnboarding).not.toHaveBeenCalled();
   });
@@ -217,7 +217,7 @@ describe('recuperation apres inscription partielle', () => {
     expect(r).toEqual({
       ok: false,
       status: 403,
-      error: 'Impossible de creer votre etablissement',
+      error: 'Impossible de créer votre établissement',
     });
     expect(loggerError).toHaveBeenCalled();
   });
@@ -246,7 +246,7 @@ describe('choix explicite de l etablissement (?site=) et proprietaire seul', () 
   it('refuse un slug dont l utilisateur n est pas membre, SANS retomber sur un autre', async () => {
     query.rows = [tenantRow('a', 'owner', false)];
     const r = await resolveSessionAdminUser({ siteSlug: 'pas-a-moi', provisionIfMissing: true });
-    expect(r).toEqual({ ok: false, status: 403, error: 'Compte etablissement introuvable' });
+    expect(r).toEqual({ ok: false, status: 403, error: 'Compte établissement introuvable' });
     // Un mauvais lien ne cree pas de restaurant.
     expect(ensureTenantForOnboarding).not.toHaveBeenCalled();
   });

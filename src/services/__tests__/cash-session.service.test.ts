@@ -39,6 +39,24 @@ describe('createCashSessionService.myCash (aveugle, F.8)', () => {
     expect(JSON.stringify(view)).not.toMatch(/999|expected|variance/);
   });
 
+  it('ouvreur supprime (opened_by_nom nul) : openedByName nul, pas une chaine vide', async () => {
+    const { supabase } = client({
+      data: {
+        fond_defaut: 0,
+        session: {
+          id: 's-2',
+          status: 'open',
+          opened_at: '2026-12-04T08:00:00Z',
+          opened_by_nom: null,
+          opening_float: 0,
+          compte: false,
+        },
+      },
+    });
+    const view = await createCashSessionService(supabase).myCash(TENANT);
+    expect(view.session?.openedByName).toBeNull();
+  });
+
   it('aucune caisse ouverte : session null', async () => {
     const { supabase } = client({ data: { fond_defaut: 0, session: null } });
     expect((await createCashSessionService(supabase).myCash(TENANT)).session).toBeNull();
