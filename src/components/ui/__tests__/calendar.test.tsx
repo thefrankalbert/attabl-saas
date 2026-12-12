@@ -8,32 +8,40 @@ import { DatePickerField } from '@/components/ui/date-picker-field';
 
 afterEach(() => cleanup());
 
-function ouvrir() {
-  render(<DatePickerField value="2026-12-15" onChange={vi.fn()} />);
+function ouvrir(onChange = vi.fn()) {
+  render(<DatePickerField value="2026-12-15" onChange={onChange} />);
   fireEvent.click(screen.getByRole('button'));
-  // les deux boutons de navigation sont ceux qui precedent la grille
   const nav = screen
     .getAllByRole('button')
-    .filter((b) => /month/i.test(b.getAttribute('aria-label') ?? ''));
-  return nav;
+    .filter((b) => /mois|month/i.test(b.getAttribute('aria-label') ?? ''));
+  return { previous: nav[0], next: nav[1], onChange };
 }
 
 describe('Selecteur de date: fleches de mois', () => {
   it('les fleches sont dans une barre ancree en haut (pas au milieu de la grille)', () => {
-    const [previous, next] = ouvrir();
+    const { previous, next } = ouvrir();
     const bar = previous.parentElement as HTMLElement;
     expect(bar).toBe(next.parentElement);
     expect(bar.className).toContain('top-0');
     expect(bar.className).toContain('justify-between');
   });
 
-  it('suivant puis precedent change de mois, en francais', () => {
-    const [previous, next] = ouvrir();
+  it('clic sur mois suivant: le mois change, aucune date choisie, le calendrier reste ouvert', () => {
+    const { previous, next, onChange } = ouvrir();
     expect(screen.getByText(/^d.cembre 2026$/i)).toBeTruthy();
     fireEvent.click(next);
     expect(screen.getByText(/^janvier 2027$/i)).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('grid')).toBeTruthy();
     fireEvent.click(previous);
     fireEvent.click(previous);
     expect(screen.getByText(/^novembre 2026$/i)).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('les libelles des fleches sont en francais', () => {
+    const { previous, next } = ouvrir();
+    expect(previous.getAttribute('aria-label')).toBe('Aller au mois précédent');
+    expect(next.getAttribute('aria-label')).toBe('Aller au mois suivant');
   });
 });

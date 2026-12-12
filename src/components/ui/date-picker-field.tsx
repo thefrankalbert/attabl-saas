@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { format, parse, isValid, type Locale } from 'date-fns';
-import { fr, enUS } from 'date-fns/locale';
+import { format, parse, isValid } from 'date-fns';
+import { fr, enUS, type DayPickerLocale } from 'react-day-picker/locale';
 import { CalendarIcon } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,7 @@ interface DatePickerFieldProps {
   id?: string;
 }
 
-const localeMap: Record<string, Locale> = { fr, en: enUS };
+const localeMap: Record<string, DayPickerLocale> = { fr, en: enUS };
 
 export function DatePickerField({
   value,
