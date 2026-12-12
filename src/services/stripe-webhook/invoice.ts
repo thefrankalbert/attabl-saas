@@ -87,7 +87,7 @@ export async function handleInvoicePaymentFailed(
           await stripe.invoices.voidInvoice(invoice.id);
         } catch (err) {
           // Deja annulee par la route: c'est le cas normal.
-          logger.info('invoice.payment_failed: facture de changement déjà traitee', {
+          logger.info('invoice.payment_failed: facture de changement déjà traitée', {
             invoiceId: invoice.id,
             raison: err instanceof Error ? err.message : String(err),
           });

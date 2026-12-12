@@ -81,7 +81,7 @@ export async function requireSuperAdmin(
 
   if (!(await isSuperAdmin(supabase, user.id))) {
     logger.warn('Non-super-admin attempted a platform action', { userId: user.id });
-    throw new AuthError('Accès reserve au super administrateur', 403);
+    throw new AuthError('Accès réservé au super administrateur', 403);
   }
 
   // Le super administrateur DOIT etre en double authentification (audit

@@ -237,7 +237,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         const { code, hint } = error as { code?: string; hint?: string };
         if (hint === 'offert_hors_journee') {
           throw new ServiceError(
-            "Un offert ne s'annule que pendant la journée de service ou il a été fait.",
+            "Un offert ne s'annule que pendant la journée de service où il a été fait.",
             'CONFLICT',
             error,
           );
