@@ -73,7 +73,7 @@ export function ShellHeader({
         className={cn(
           // Mobile: tout l'espace libre (les icones de droite ne rapetissent pas).
           // Des md: jusqu'a 70 % pour qu'un fil d'Ariane profond ne soit pas coupe.
-          'flex min-w-0 flex-1 items-center gap-2 pr-2 md:max-w-[70%] md:flex-none md:shrink',
+          'flex min-w-0 flex-1 items-center gap-2 md:max-w-[70%] md:flex-none md:shrink md:pr-2',
         )}
       >
         {tenantName ? (
