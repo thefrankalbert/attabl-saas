@@ -206,16 +206,4 @@ describe('ShellAccountMenu - liens selon les permissions', () => {
     expect(screen.queryByText('navSettingsShort')).toBeNull();
     expect(screen.getByText('navSubscription')).toBeInTheDocument();
   });
-
-  it('montre le lien Donner mon avis (beta) vers le site principal, a tous les postes', () => {
-    for (const poste of ['owner', 'waiter'] as Poste[]) {
-      const { unmount } = renderMenu(poste);
-      const link = screen.getByText('navBetaFeedback').closest('a');
-      expect(link).not.toBeNull();
-      expect(link).toHaveAttribute('href', 'http://localhost:3000/beta/retours');
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(link?.getAttribute('rel')).toContain('noopener');
-      unmount();
-    }
-  });
 });

@@ -33,7 +33,6 @@ export default async function Footer() {
         { label: t('columns.company.links.blog'), href: '/blog' },
         { label: t('columns.company.links.contact'), href: '/contact' },
         { label: t('columns.company.links.support'), href: '/support' },
-        { label: t('columns.company.links.betaFeedback'), href: '/beta/retours' },
       ],
     },
   ];
