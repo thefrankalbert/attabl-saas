@@ -15,12 +15,12 @@ function planLabel(tenant: Tenant): string {
   ) {
     return 'pendant votre essai (offre Business)';
   }
-  return `pour votre plan ${tenant.subscription_plan || 'starter'}`;
+  return `pour votre offre ${tenant.subscription_plan || 'starter'}`;
 }
 
 /**
  * Decision G.a du proprietaire (2026-11-28) : le gerant compte comme PERSONNEL
- * (`maxStaff`), pas comme administrateur (`maxAdmins`). C'est la regle d'avant
+ * (`maxStaff`), pas comme administrateur (`maxAdmins`). C'est la règle d'avant
  * le lot 1. Un seul endroit pour la changer.
  */
 export type ManagerSeat = 'staff' | 'admin';
@@ -51,11 +51,11 @@ export function isSeatLimitError(
 
 /** Pour la personne invitee : elle ne peut rien changer a la formule. */
 export const SEAT_LIMIT_INVITEE_MESSAGE =
-  "Ce restaurant n'a plus de place libre dans sa formule. Demandez a votre responsable d'en liberer une, puis reessayez.";
+  "Ce restaurant n'a plus de place libre dans sa formule. Demandez à votre responsable d'en libérer une, puis réessayez.";
 
 /** Pour la console de la plateforme. */
 export const SEAT_LIMIT_PLATFORM_MESSAGE =
-  "Ce restaurant n'a plus de place libre dans sa formule. Passez-le a la formule superieure ou desactivez un membre, puis recommencez.";
+  "Ce restaurant n'a plus de place libre dans sa formule. Passez-le à la formule supérieure ou désactivez un membre, puis recommencez.";
 
 /**
  * Order-feature plan gate. Rejects an order that uses a feature the tenant's plan
@@ -76,23 +76,23 @@ export function assertOrderFeaturesAllowed(
   defaultCurrency: string,
 ): void {
   if (input.service_type === 'delivery' && !limits.canAccessDelivery) {
-    throw new ServiceError("La livraison n'est pas incluse dans votre plan.", 'UNAUTHORIZED');
+    throw new ServiceError("La livraison n'est pas incluse dans votre offre.", 'UNAUTHORIZED');
   }
   if (input.service_type === 'room_service' && !limits.canAccessRoomService) {
     throw new ServiceError(
-      "Le service en chambre n'est pas inclus dans votre plan.",
+      "Le service en chambre n'est pas inclus dans votre offre.",
       'UNAUTHORIZED',
     );
   }
   if ((input.tip_amount ?? 0) > 0 && !limits.canAccessTips) {
-    throw new ServiceError('Les pourboires ne sont pas inclus dans votre plan.', 'UNAUTHORIZED');
+    throw new ServiceError('Les pourboires ne sont pas inclus dans votre offre.', 'UNAUTHORIZED');
   }
   if (
     input.display_currency &&
     input.display_currency !== defaultCurrency &&
     !limits.canAccessMultiCurrency
   ) {
-    throw new ServiceError("Le multi-devise n'est pas inclus dans votre plan.", 'UNAUTHORIZED');
+    throw new ServiceError("Le multi-devise n'est pas inclus dans votre offre.", 'UNAUTHORIZED');
   }
 }
 
@@ -158,7 +158,7 @@ export function createPlanEnforcementService(
 
     /**
      * Check if tenant can add more staff members: tout membre actif qui
-     * n'occupe pas un siege d'administrateur (ni la plateforme).
+     * n'occupe pas un siège d'administrateur (ni la plateforme).
      */
     async canAddStaff(tenant: Tenant): Promise<void> {
       const limits = getPlanLimits(
@@ -302,7 +302,7 @@ export function createPlanEnforcementService(
         .is('deleted_at', null);
 
       if (error) {
-        throw new ServiceError('Erreur de verification des limites', 'INTERNAL', error);
+        throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
       if ((count || 0) + batchSize > limits.maxItems) {
@@ -335,7 +335,7 @@ export function createPlanEnforcementService(
         .is('deleted_at', null);
 
       if (error) {
-        throw new ServiceError('Erreur de verification des limites', 'INTERNAL', error);
+        throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
       return Math.max(0, limits.maxItems - (count || 0));

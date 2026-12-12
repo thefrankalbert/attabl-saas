@@ -447,7 +447,7 @@ describe('notifyDestockFailed', () => {
     expect(row.title).toContain('CMD-7');
     // No more "shortage" wording (audit B146): destock_order no longer
     // refuses a short ingredient, so a failure is never a shortage.
-    expect(row.body).toContain('Verifiez le stock a la main');
+    expect(row.body).toContain('Vérifiez le stock à la main');
     expect(row.body).not.toContain('insuffisant');
     expect(row.link).toBe('/inventory');
   });

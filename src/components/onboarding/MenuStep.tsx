@@ -251,7 +251,7 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
       // photo enregistree, et le plat se retrouve sans image. Le champ reste
       // vide et l'echec est journalise - une photo manquante se voit et se
       // reessaie, une URL morte non.
-      logger.error('Upload de la photo du plat echoue', err, { categoryId, itemId });
+      logger.error('Upload de la photo du plat échoué', err, { categoryId, itemId });
     } finally {
       setUploadingItemId(null);
     }

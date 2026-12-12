@@ -137,7 +137,7 @@ export async function handleCheckoutSessionCompleted(
       mappedStatus = mapStripeStatus(subscription.status);
     } catch (err) {
       subscriptionUnreadable = true;
-      logger.error('Abonnement illisible chez Stripe: aucun acces accorde (fail-closed)', err, {
+      logger.error('Abonnement illisible chez Stripe: aucun accès accordé (fail-closed)', err, {
         tenantId,
         subscriptionId,
       });
@@ -303,7 +303,7 @@ export async function handleCheckoutSessionCompleted(
       tenantId,
       subscriptionId,
     });
-    signalerRemplacementInacheve('ecriture en base');
+    signalerRemplacementInacheve('écriture en base');
     // La route retire la ligne d'idempotence pour que le rejeu de Stripe
     // retraite cet evenement au lieu d'etre court-circuite.
     throw new ServiceError('DB update failed', 'INTERNAL');

@@ -31,7 +31,7 @@ export const FENETRE_SENSIBLE_SECONDES = 15 * 60;
 
 /** Repli hors requete (tests, taches): la langue vient de la requete en temps normal. */
 const REVERIFICATION_MESSAGE_REPLI =
-  'Pour votre securite, confirmez a nouveau votre code : rechargez la page.';
+  'Pour votre sécurité, confirmez à nouveau votre code : rechargez la page.';
 
 async function messageReverification(): Promise<string> {
   try {
@@ -88,7 +88,7 @@ export async function verifierSessionPlateforme(
         logger.error('facteurs_plateforme_conformes: appel impossible', error, {
           userId: user.id,
         });
-      else logger.warn('Facteur de plateforme non approuve: acces refuse', { userId: user.id });
+      else logger.warn('Facteur de plateforme non approuvé: accès refuse', { userId: user.id });
       return { ok: false, raison: 'facteur_non_conforme' };
     }
   } catch (err) {

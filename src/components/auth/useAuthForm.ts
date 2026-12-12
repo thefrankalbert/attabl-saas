@@ -32,7 +32,7 @@ export function useAuthForm(mode: AuthMode) {
   useEffect(() => {
     if (!isAccountDeleted) return;
     prepareLogoutInBrowser({ force: true }).catch((err: unknown) => {
-      logger.warn('Nettoyage local apres suppression de compte incomplet', { err });
+      logger.warn('Nettoyage local après suppression de compte incomplet', { err });
     });
   }, [isAccountDeleted]);
   const urlError = searchParams.get('error') || '';

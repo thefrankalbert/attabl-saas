@@ -16,7 +16,7 @@ import { createAssignmentService } from './assignment.service';
  *     courant est mise a jour. N'importe quel proprietaire du restaurant peut le
  *     fermer (decision produit en attente de confirmation, annoncee a l'ecran).
  *   - un MEMBRE DU PERSONNEL supprime son COMPTE: toutes ses appartenances sont
- *     retirees et anonymisees tout de suite, puis son compte d'authentification
+ *     retirees et anonymisées tout de suite, puis son compte d'authentification
  *     est efface en douceur. Ce chemin ne depend d'aucun restaurant: il doit
  *     marcher depuis /unauthorized, seule page qu'atteint un membre d'un
  *     restaurant gele (le proxy renvoie tout vers /subscription, que le
@@ -24,7 +24,7 @@ import { createAssignmentService } from './assignment.service';
  *
  * CLIENT SERVICE_ROLE. Lire les identifiants Stripe, poser `tenants.deleted_at`
  * et effacer un compte exigent le service_role. Ce client ignore le RLS:
- * l'autorisation est la verification faite ICI, sur l'identifiant verifie par
+ * l'autorisation est la vérification faite ICI, sur l'identifiant verifie par
  * `auth.getUser()` et le slug pose par le middleware. Rien ne vient du client.
  *
  * ORDRE DU PROPRIETAIRE: Stripe d'abord, la fermeture ensuite. L'ordre inverse
@@ -137,7 +137,7 @@ export function accountDeletionErrorCode(err: unknown): AccountDeletionErrorCode
 export function createAccountDeletionService({ admin, stripe }: AccountDeletionDeps) {
   async function lireRestaurant(tenantSlug: string): Promise<TenantRow> {
     // `deleted_at` n'est PAS filtre: un restaurant deja ferme doit etre trouve
-    // pour qu'une seconde demande reponde "deja fait" au lieu d'une erreur.
+    // pour qu'une seconde demande réponde "déjà fait" au lieu d'une erreur.
     const { data, error } = await admin
       .from('tenants')
       .select('id, name, deleted_at, stripe_customer_id, stripe_subscription_id')
@@ -162,7 +162,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
 
   /**
    * Trace de la suppression (audit Q12), ecrite AVANT toute etape destructive.
-   * ECHEC FERME: sans trace, rien n'est supprime. Un nouvel essai apres un
+   * ECHEC FERME: sans trace, rien n'est supprimé. Un nouvel essai apres un
    * echec plus loin ecrit une seconde ligne (table en ajout seul).
    */
   async function tracer(entree: {
@@ -178,11 +178,11 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       channel: entree.channel,
     });
     if (error) {
-      logger.error('Suppression de compte: trace impossible, rien supprime', error, {
+      logger.error('Suppression de compte: trace impossible, rien supprimé', error, {
         userId: entree.userId,
       });
       throw new ServiceError(
-        'Suppression impossible pour le moment, reessayez.',
+        'Suppression impossible pour le moment, réessayez.',
         'INTERNAL',
         error,
       );
@@ -190,11 +190,11 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
   }
 
   function echecStripe(err: unknown, tenantId: string): ServiceError {
-    logger.error('Suppression de compte: annulation Stripe impossible, rien ferme', err, {
+    logger.error('Suppression de compte: annulation Stripe impossible, rien fermé', err, {
       tenantId,
     });
     return new ServiceError(
-      "Impossible d'arreter l'abonnement pour le moment. Rien n'a ete supprime, reessayez.",
+      "Impossible d'arrêter l'abonnement pour le moment. Rien n'a été supprimé, réessayez.",
       'INTERNAL',
     );
   }
@@ -205,7 +205,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
    * identifiant perime) continuerait sinon a facturer un restaurant ferme.
    *
    * Defense en profondeur: un abonnement dont `metadata.tenant_id` (pose par
-   * la caisse) designe un AUTRE restaurant n'est jamais annule, meme s'il est
+   * la caisse) designe un AUTRE restaurant n'est jamais annule, même s'il est
    * rattache au meme client Stripe ou a l'identifiant stocke.
    */
   async function arreterFacturationStripe(tenant: TenantRow): Promise<void> {
@@ -236,7 +236,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
 
     for (const id of ids) {
       if (etrangers.has(id)) {
-        logger.warn('Suppression de compte: abonnement d un autre restaurant ignore', {
+        logger.warn("Suppression de compte: abonnement d'un autre restaurant ignore", {
           tenantId: tenant.id,
           subscriptionId: id,
         });
@@ -269,10 +269,10 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         .maybeSingle<{ id: string; postes: unknown }>();
       if (error) throw new ServiceError('Lecture du compte impossible', 'INTERNAL', error);
       if (!membre) {
-        throw new ServiceError('Acces non autorise pour ce restaurant', 'UNAUTHORIZED');
+        throw new ServiceError('Accès non autorisé pour ce restaurant', 'UNAUTHORIZED');
       }
       if (!toPostes(membre.postes).includes('owner')) {
-        throw new ServiceError('Seul un proprietaire peut fermer le restaurant', 'UNAUTHORIZED');
+        throw new ServiceError('Seul un propriétaire peut fermer le restaurant', 'UNAUTHORIZED');
       }
       if (tenant.deleted_at) return { alreadyClosed: true };
 
@@ -303,13 +303,13 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
           tenantId: tenant.id,
         });
         throw new ServiceError(
-          'Fermeture du restaurant impossible, reessayez.',
+          'Fermeture du restaurant impossible, réessayez.',
           'INTERNAL',
           erreurFermeture,
         );
       }
 
-      logger.info('Restaurant ferme par un proprietaire', {
+      logger.info('Restaurant ferme par un propriétaire', {
         tenantId: tenant.id,
         userId: input.userId,
       });
@@ -327,7 +327,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
      */
     async deleteStaffAccount(input: DeleteStaffAccountInput): Promise<void> {
       if (!STAFF_CONFIRMATION_WORDS.includes(normaliser(input.confirmation))) {
-        throw new ServiceError('Tapez le mot demande pour confirmer', 'VALIDATION');
+        throw new ServiceError('Tapez le mot demandé pour confirmer', 'VALIDATION');
       }
 
       const lignes = await lireAppartenances(input.userId);
@@ -340,7 +340,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       );
       if (proprietaireActif) {
         throw new ServiceError(
-          "Vous etes proprietaire d'un restaurant ouvert: fermez-le d'abord",
+          "Vous êtes propriétaire d'un restaurant ouvert: fermez-le d'abord",
           'CONFLICT',
         );
       }
@@ -375,7 +375,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       });
       if (erreurSessions) {
         // L'effacement du compte qui suit coupe de toute facon la reconnexion.
-        logger.warn('Suppression de compte: revocation des sessions refusee', {
+        logger.warn('Suppression de compte: révocation des sessions refusée', {
           userId: input.userId,
           error: erreurSessions.message,
         });
@@ -387,7 +387,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         logger.error('Suppression de compte: effacement du compte impossible', erreurAuth, {
           userId: input.userId,
         });
-        throw new ServiceError('Suppression du compte impossible, reessayez.', 'INTERNAL');
+        throw new ServiceError('Suppression du compte impossible, réessayez.', 'INTERNAL');
       }
     },
   };

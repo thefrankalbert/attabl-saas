@@ -48,7 +48,7 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethodId[] = [...ACTIVE_PAYMENT_MET
  * qu'un niveau borne d'"Encaisser" (le serveur) n'encaisse QUE ceux-ci, declares
  * (Wave, Orange Money, Moov Money, MTN, Free). Especes et carte sont refusees
  * par la base. MIROIR de `private.moyens_compte_marchand()` (migration
- * 20261211120000) : un test compare les deux.
+ * 20261212120000) : un test compare les deux.
  */
 export const MERCHANT_METHOD_IDS: readonly PaymentMethodId[] = [
   'wave',
@@ -72,7 +72,7 @@ export const MERCHANT_ONLY_MESSAGE =
  * Le paiement se fait hors d'ATTABL : le telephone (mobile money) ou le
  * terminal (carte) genere une reference, la caisse la recopie. Obligatoire pour
  * tout moyen sauf les especes. MIROIR de `record_tender` et de la contrainte
- * `payments_reference_format` (migration 20261211120000) : 4 a 64 caracteres,
+ * `payments_reference_format` (migration 20261212120000) : 4 a 64 caracteres,
  * lettres, chiffres et - _ / . apres retrait des espaces autour.
  */
 export const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9._/-]{4,64}$/;

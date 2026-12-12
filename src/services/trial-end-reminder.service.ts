@@ -59,7 +59,7 @@ async function releaseEvent(supabase: SupabaseClient, tenantId: string, key: Rem
     p_event_key: key,
   });
   if (error)
-    logger.error('Trial end reminder: liberation du creneau impossible', error, { tenantId, key });
+    logger.error('Trial end reminder: libération du créneau impossible', error, { tenantId, key });
 }
 
 interface EndingTrialRow {

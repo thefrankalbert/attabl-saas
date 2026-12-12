@@ -67,7 +67,7 @@ export async function POST(request: Request) {
         userId: user.id,
       });
       return NextResponse.json(
-        { error: "Seul le proprietaire d'un etablissement peut en ajouter un autre" },
+        { error: "Seul le propriétaire d'un établissement peut en ajouter un autre" },
         { status: 403 },
       );
     }

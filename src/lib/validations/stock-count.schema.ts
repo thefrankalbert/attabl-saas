@@ -6,10 +6,10 @@ import { z } from 'zod';
 
 export const openStockCountSchema = z.object({
   tenantId: z.string().uuid('ID tenant invalide'),
-  reference: z.string().max(120, 'Reference trop longue (max 120 caracteres)').optional(),
+  reference: z.string().max(120, 'Référence trop longue (max 120 caractères)').optional(),
   ingredientIds: z
-    .array(z.string().uuid('ID ingredient invalide'))
-    .max(5000, 'Trop d ingredients')
+    .array(z.string().uuid('ID ingrédient invalide'))
+    .max(5000, "Trop d'ingrédients")
     .optional(),
 });
 
@@ -19,11 +19,11 @@ export const saveStockCountLinesSchema = z.object({
   lines: z
     .array(
       z.object({
-        ingredient_id: z.string().uuid('ID ingredient invalide'),
+        ingredient_id: z.string().uuid('ID ingrédient invalide'),
         counted_qty: z
           .number()
           .finite('Quantite invalide')
-          .nonnegative('La quantite ne peut pas etre negative')
+          .nonnegative('La quantité ne peut pas être negative')
           .nullable(),
       }),
     )

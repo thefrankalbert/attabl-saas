@@ -40,7 +40,7 @@ async function annulerOuLever(
     );
   } catch (err) {
     if (estIntrouvableChezStripe(err)) return;
-    logger.error('Double abonnement: annulation echouee, evenement a rejouer', err, {
+    logger.error('Double abonnement: annulation échouée, événement à rejouer', err, {
       ...contexte,
       subscriptionId,
     });
@@ -65,7 +65,7 @@ async function annulerOuLever(
       try {
         await stripe.invoices.voidInvoice(facture.id);
       } catch (err) {
-        logger.warn('Double abonnement: facture ouverte de l ancien non annulee', {
+        logger.warn("Double abonnement: facture ouverte de l'ancien non annulée", {
           ...contexte,
           subscriptionId,
           factureId: facture.id,
@@ -74,7 +74,7 @@ async function annulerOuLever(
       }
     }
   } catch (err) {
-    logger.warn('Double abonnement: factures ouvertes de l ancien illisibles', {
+    logger.warn("Double abonnement: factures ouvertes de l'ancien illisibles", {
       ...contexte,
       subscriptionId,
       raison: err instanceof Error ? err.message : String(err),
@@ -112,7 +112,7 @@ export async function arbitrerDoubleAbonnement(
 ): Promise<ArbitrageDoubleAbonnement> {
   // Intrusion M-01, filet de securite: ce paiement ouvre un SECOND abonnement
   // alors que le restaurant en a deja un d'enregistre. Sans cette garde
-  // l'identifiant du premier etait ecrase: il continuait d'etre preleve, et
+  // l'identifiant du premier était écrasé: il continuait d'être prélevé, et
   // plus rien dans l'application ne le voyait (la garde M-02 ignore ses
   // evenements).
   //
@@ -130,7 +130,7 @@ export async function arbitrerDoubleAbonnement(
   //   remboursement d'argent ne se decide pas seul dans un webhook.
   // - l'ancien est un essai: face a un autre essai, le premier arrive reste;
   //   face a un abonnement deja preleve, c'est l'essai qu'on annule.
-  // - l'ancien est en impaye, inacheve ou en pause: c'est le NOUVEAU qui paie.
+  // - l'ancien est en impayé, inachevé ou en pause: c'est le NOUVEAU qui paie.
   //   On annule l'ancien pour arreter ses relances, et on enregistre le
   //   nouveau.
   // - l'ancien est mort (annule, introuvable): rien a arbitrer.
@@ -189,12 +189,12 @@ export async function arbitrerDoubleAbonnement(
         await annulerOuLever(stripe, subscriptionId, { tenantId, role: 'doublon' });
         if (nouveauPaie) {
           logger.error(
-            'DOUBLE ABONNEMENT: doublon annule, son premier paiement est a rembourser a la main',
+            'DOUBLE ABONNEMENT: doublon annulé, son premier paiement est à rembourser à la main',
             undefined,
             { tenantId, abonnementCourant, doublon: subscriptionId, sessionId: session.id },
           );
         } else {
-          logger.warn('Double abonnement: nouveau non paye annule, l ancien est conserve', {
+          logger.warn("Double abonnement: nouveau non payé annulé, l'ancien est conservé", {
             tenantId,
             abonnementCourant,
             statutCourant,
@@ -213,7 +213,7 @@ export async function arbitrerDoubleAbonnement(
         return { poursuivre: false, signalerInacheve: () => undefined };
       }
 
-      // L'annulation est MARQUEE: Stripe va emettre la suppression de l'ancien,
+      // L'annulation est MARQUEE: Stripe va émettre la suppression de l'ancien,
       // et elle peut etre traitee avant l'ecriture ci-dessous. Sans la marque,
       // elle gelait le restaurant qui vient de payer et effacait son
       // identifiant (voir handleSubscriptionDeleted, qui verifie le remplacant).
@@ -224,7 +224,7 @@ export async function arbitrerDoubleAbonnement(
         subscriptionId,
       );
       ancienAnnule = true;
-      logger.warn('Double abonnement: ancien non paye annule, le nouveau est enregistre', {
+      logger.warn('Double abonnement: ancien non payé annulé, le nouveau est enregistré', {
         tenantId,
         ancien: abonnementCourant,
         statutAncien: statutCourant,
@@ -239,7 +239,7 @@ export async function arbitrerDoubleAbonnement(
   const signalerInacheve = (etape: string): void => {
     if (!ancienAnnule) return;
     logger.error(
-      'DOUBLE ABONNEMENT: ancien annule mais nouveau non enregistre, renvoyer cet evenement depuis Stripe si le rejeu echoue',
+      'DOUBLE ABONNEMENT: ancien annulé mais nouveau non enregistré, renvoyer cet événement depuis Stripe si le rejeu échoue',
       undefined,
       {
         tenantId,

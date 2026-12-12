@@ -281,7 +281,7 @@ describe('createPushService', () => {
     expect(lecturesAbonnements()).toHaveLength(1);
     expect(r.envoyees).toBe(500);
     expect(logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('Borne d appareils push par envoi atteinte'),
+      expect.stringContaining("Borne d'appareils push par envoi atteinte"),
       { tenantId: TENANT, borne: 500 },
     );
   });

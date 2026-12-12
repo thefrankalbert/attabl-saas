@@ -11,7 +11,7 @@ import { logger } from '@/lib/logger';
  *    `document.write(...)` puis `document.close()`, et assignait SEULEMENT
  *    APRES `printWindow.onload = ...`. Or `close()` peut declencher l'evenement
  *    `load` immediatement: le gestionnaire est alors pose trop tard et
- *    `print()` n'est jamais appele. L'utilisateur voit une fenetre s'ouvrir et
+ *    `print()` n'est jamais appelé. L'utilisateur voit une fenetre s'ouvrir et
  *    ne rien faire, et doit lancer l'impression a la main.
  * 2. L'IMPRESSION AVANT LA POLICE. Meme quand `onload` partait, il part des que
  *    le document est pret - pas quand la police l'est. Le navigateur imprimait
@@ -55,7 +55,7 @@ export function ouvrirEtImprimer(
     `width=${width},height=${height}`,
   ) as FenetreImprimable | null;
   if (!fenetre) {
-    logger.warn('Impression impossible: la fenetre a ete bloquee par le navigateur');
+    logger.warn('Impression impossible: la fenêtre a été bloquée par le navigateur');
     return false;
   }
 

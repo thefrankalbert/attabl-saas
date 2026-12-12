@@ -145,7 +145,7 @@ describe('createPlatformAdminService', () => {
 
     await expect(
       createPlatformAdminService(client).setCustomDomain('t-1', actor, 'menu.autre.com'),
-    ).rejects.toThrow('Ce domaine est deja utilise par un autre restaurant');
+    ).rejects.toThrow('Ce domaine est déjà utilisé par un autre restaurant');
   });
 
   it('unsuspendTenant REFUSE de reactiver un restaurant gele', async () => {
@@ -197,7 +197,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      /anonymise/,
+      /anonymisées/,
     );
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
@@ -309,7 +309,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /gele \(cause: dispute\)/,
+      /gelé \(cause: dispute\)/,
     );
   });
 

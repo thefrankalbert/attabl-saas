@@ -30,9 +30,11 @@ select plan(117);
 create temp table attendus (signature text, anon boolean, authenticated boolean, service_role boolean) on commit drop;
 insert into attendus values
   -- Aides de RLS : appelees par des politiques, sous le role de l'appelant.
-  ('public.tenant_permission_level(uuid, text)',        true,  true,  true),
-  ('public.tenants_avec_droit(text, text)',             true,  true,  true),
-  ('public.is_tenant_owner(uuid)',                      true,  true,  true),
+  -- Les trois premieres ne sont plus executables par anon en production
+  -- depuis le 09/12 (20261212090000, alignement du depot sur la production).
+  ('public.tenant_permission_level(uuid, text)',        false, true,  true),
+  ('public.tenants_avec_droit(text, text)',             false, true,  true),
+  ('public.is_tenant_owner(uuid)',                      false, true,  true),
   ('public.has_tenant_write_permission(uuid, text)',    true,  true,  true),
   ('public.has_tenant_money_permission(uuid)',          true,  true,  true),
   ('public.has_tenant_floor_permission(uuid)',          true,  true,  true),

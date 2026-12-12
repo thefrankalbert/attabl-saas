@@ -1,4 +1,4 @@
--- Retour arriere de 20261211120000_reference_paiement_mobile_money.sql.
+-- Retour arriere de 20261212120000_reference_paiement_mobile_money.sql.
 -- A n'appliquer qu'apres le retour du code precedent (il appelle record_tender
 -- et encaisser_commande SANS p_reference).
 -- Moov Money : le script REFUSE de tourner si une commande ou un versement

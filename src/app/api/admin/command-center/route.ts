@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const { success: allowed } = await commandCenterLimiter.check(getClientIp(request));
   if (!allowed) {
     return NextResponse.json(
-      { error: 'Trop de requetes' },
+      { error: 'Trop de requêtes' },
       { status: 429, headers: { 'Retry-After': '60' } },
     );
   }

@@ -42,7 +42,7 @@ export async function actionUpdateReminderSettings(input: ReminderSettings): Pro
   } catch (err) {
     if (err instanceof TenantLockedError) return { success: false, error: err.message };
     logger.error('actionUpdateReminderSettings: unexpected error', err);
-    return { success: false, error: 'Action non autorisee' };
+    return { success: false, error: 'Action non autorisée' };
   }
 }
 
@@ -69,6 +69,6 @@ export async function actionSetReminderMute(rule: ReminderRule, muted: boolean):
     return { success: true };
   } catch (err) {
     logger.error('actionSetReminderMute: unexpected error', err);
-    return { success: false, error: 'Action non autorisee' };
+    return { success: false, error: 'Action non autorisée' };
   }
 }

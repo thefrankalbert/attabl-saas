@@ -150,7 +150,7 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         // l'historique, stocke en unites mineures, faux d'un facteur 100.
         if ((error as { hint?: string }).hint === 'tenants_devise_figee') {
           throw new ServiceError(
-            'La devise ne peut plus changer : votre restaurant a deja des commandes. Contactez le support si elle est fausse.',
+            'La devise ne peut plus changer : votre restaurant a déjà des commandes. Contactez le support si elle est fausse.',
             'VALIDATION',
             error,
           );
@@ -159,7 +159,7 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
         // service, `trg_tenants_journee_de_service`), pas une panne.
         if (error.code === '42501') {
           throw new ServiceError(
-            'Votre role ne permet pas de modifier ces parametres du restaurant',
+            'Votre rôle ne permet pas de modifier ces paramètres du restaurant',
             'UNAUTHORIZED',
             error,
           );
@@ -171,7 +171,7 @@ export function createTenantService(supabase: SupabaseClient): TenantService {
       // n'avait change (revue L100, B103).
       if (count === 0) {
         throw new ServiceError(
-          'Votre role ne permet pas de modifier les parametres du restaurant',
+          'Votre rôle ne permet pas de modifier les paramètres du restaurant',
           'UNAUTHORIZED',
         );
       }

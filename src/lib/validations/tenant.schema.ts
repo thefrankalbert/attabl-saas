@@ -81,12 +81,12 @@ export const updateTenantSettingsSchema = z.object({
   taxRate: z
     .number()
     .min(0, 'Le taux ne peut pas être négatif')
-    .max(100, 'Le taux ne peut pas dépasser 100%')
+    .max(100, 'Le taux ne peut pas dépasser 100 %')
     .optional(),
   serviceChargeRate: z
     .number()
     .min(0, 'Le taux ne peut pas être négatif')
-    .max(100, 'Le taux ne peut pas dépasser 100%')
+    .max(100, 'Le taux ne peut pas dépasser 100 %')
     .optional(),
   enableTax: z.boolean().optional(),
   enableServiceCharge: z.boolean().optional(),
@@ -98,9 +98,9 @@ export const updateTenantSettingsSchema = z.object({
   // contrainte `tenants_service_day_start_hour_check`.
   serviceDayStartHour: z
     .number()
-    .int("L'heure doit etre un nombre entier")
-    .min(0, "L'heure doit etre comprise entre 0 et 23")
-    .max(23, "L'heure doit etre comprise entre 0 et 23")
+    .int("L'heure doit être un nombre entier")
+    .min(0, "L'heure doit être comprise entre 0 et 23")
+    .max(23, "L'heure doit être comprise entre 0 et 23")
     .optional(),
   // --- Idle timeout / screen lock ------------------------
   idleTimeoutMinutes: z

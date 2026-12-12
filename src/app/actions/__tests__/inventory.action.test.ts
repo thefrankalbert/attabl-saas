@@ -441,7 +441,7 @@ describe('garde de plan (F4)', () => {
     const { actionRecordLoss } = await import('@/app/actions/inventory');
     const result = await actionRecordLoss(TENANT_ID, validInput);
 
-    expect(result).toEqual({ error: 'Le module Inventaire est reserve au plan Pro.' });
+    expect(result).toEqual({ error: "Le module Inventaire est réservé à l'offre Pro." });
     expect(mockRecordLoss).not.toHaveBeenCalled();
   });
 
@@ -449,7 +449,7 @@ describe('garde de plan (F4)', () => {
     const { actionGetLossesByReason } = await import('@/app/actions/inventory');
     const result = await actionGetLossesByReason(TENANT_ID);
 
-    expect(result).toEqual({ error: 'Le module Inventaire est reserve au plan Pro.' });
+    expect(result).toEqual({ error: "Le module Inventaire est réservé à l'offre Pro." });
     expect(mockGetLossesByReason).not.toHaveBeenCalled();
   });
 

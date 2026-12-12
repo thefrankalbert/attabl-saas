@@ -49,28 +49,28 @@ export async function guardInvitationCreation(
   // Never derive the tenant from admin_users by user_id alone - it breaks for
   // multi-tenant owners and is ambiguous about which tenant to invite to.
   const tenantSlug = readTenantSlug(await headers()).slug;
-  if (!tenantSlug) return deny('Tenant non identifie', 400);
+  if (!tenantSlug) return deny('Tenant non identifié', 400);
   const { data: currentTenant } = await supabase
     .from('tenants')
     .select('id')
     .eq('slug', tenantSlug)
     .single();
-  if (!currentTenant) return deny('Tenant non trouve', 404);
+  if (!currentTenant) return deny('Tenant non trouvé', 404);
 
   const actor = await resolveLiveMember(supabase, userId, currentTenant.id);
-  if (!actor || actor.levels['team.manage'] !== 'full') return deny('Acces refuse', 403);
+  if (!actor || actor.levels['team.manage'] !== 'full') return deny('Accès refusé', 403);
 
   const locked = await tenantLockResponse(currentTenant.id);
   if (locked) return { ok: false, response: locked };
 
-  if (permissionOverrides && !actor.isOwner) return deny('Acces refuse', 403);
+  if (permissionOverrides && !actor.isOwner) return deny('Accès refusé', 403);
 
   const tenantId = currentTenant.id as string;
   const adminClient = createAdminClient();
 
   const { overrides, failed } = await loadPosteOverrides(adminClient, tenantId, postes);
   if (failed || !canGrantPostes(actor.levels, postes, overrides)) {
-    return deny('Acces refuse', 403);
+    return deny('Accès refusé', 403);
   }
 
   const { data: tenant } = await adminClient

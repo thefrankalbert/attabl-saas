@@ -39,7 +39,7 @@ describe('ProductRankingTable', () => {
     expect(screen.getByText('Poulet braise')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: "Chiffre d'Affaires" })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: "Chiffre d'affaires" })).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
     expect(screen.getAllByRole('columnheader')).toHaveLength(3);
@@ -47,7 +47,7 @@ describe('ProductRankingTable', () => {
 
   it('temoin, avec montants : la colonne et les montants s affichent', () => {
     render(wrap(<ProductRankingTable topItems={WITH_MONEY} fmt={fmt} />));
-    expect(screen.getByRole('columnheader', { name: "Chiffre d'Affaires" })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: "Chiffre d'affaires" })).toBeInTheDocument();
     expect(screen.getByText('60000 FCFA')).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader')).toHaveLength(4);
   });
@@ -88,8 +88,8 @@ describe('ReportsSummaryHeader - withMoney', () => {
 
   it('withMoney faux : aucune tuile de chiffre, aucun montant', () => {
     const { container } = render(wrap(<ReportsSummaryHeader {...props} withMoney={false} />));
-    expect(screen.queryByText("Chiffre d'Affaires")).toBeNull();
-    expect(screen.queryByText('Panier moyen')).toBeNull();
+    expect(screen.queryByText("Chiffre d'affaires")).toBeNull();
+    expect(screen.queryByText('Ticket moyen')).toBeNull();
     expect(screen.queryByText(/FCFA/)).toBeNull();
     expect(container.querySelector('[data-testid="report-kpis"]')).toBeNull();
   });
@@ -98,8 +98,8 @@ describe('ReportsSummaryHeader - withMoney', () => {
     const { container } = render(wrap(<ReportsSummaryHeader {...props} />));
     const grid = container.querySelector('[data-testid="report-kpis"]') as HTMLElement;
     expect(grid).not.toBeNull();
-    expect(within(grid).getByText("Chiffre d'Affaires")).toBeInTheDocument();
-    expect(within(grid).getByText('Panier moyen')).toBeInTheDocument();
+    expect(within(grid).getByText("Chiffre d'affaires")).toBeInTheDocument();
+    expect(within(grid).getByText('Ticket moyen')).toBeInTheDocument();
     expect(within(grid).getByText('5500 FCFA')).toBeInTheDocument();
   });
 });

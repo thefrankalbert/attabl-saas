@@ -78,8 +78,8 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
       }
       if (error || !created) {
         // B66: le message Postgres reste au journal, jamais dans la reponse.
-        logger.error('getOrCreateGroup: creation du groupe impossible', error, { userId });
-        throw new ServiceError('Erreur lors de la creation de votre groupe', 'INTERNAL', error);
+        logger.error('getOrCreateGroup: création du groupe impossible', error, { userId });
+        throw new ServiceError('Erreur lors de la création de votre groupe', 'INTERNAL', error);
       }
 
       return { id: created.id };
@@ -109,7 +109,7 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         }
         // Le message de la base (contraintes, colonnes) reste dans `details`,
         // jamais dans le texte renvoye au client.
-        throw new ServiceError('Erreur lors de la creation du restaurant', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création du restaurant', 'INTERNAL', error);
       }
 
       const result = data as { tenantId?: string; slug?: string; trialMode?: string } | null;
@@ -145,7 +145,7 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         .like('slug', `${base}%`);
 
       if (slugErr) {
-        throw new ServiceError('Erreur verification espace', 'INTERNAL', slugErr);
+        throw new ServiceError('Erreur vérification espace', 'INTERNAL', slugErr);
       }
 
       const taken = new Set((existing ?? []).map((v) => v.slug as string));
@@ -161,7 +161,7 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         .single();
 
       if (error || !created) {
-        throw new ServiceError('Erreur creation espace', 'INTERNAL', error);
+        throw new ServiceError('Erreur création espace', 'INTERNAL', error);
       }
 
       return {
@@ -202,11 +202,11 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         .eq('is_active', true);
 
       if (countErr) {
-        throw new ServiceError('Erreur verification espace', 'INTERNAL', countErr);
+        throw new ServiceError('Erreur vérification espace', 'INTERNAL', countErr);
       }
 
       if ((count ?? 0) < 2) {
-        throw new ServiceError('Impossible de desactiver le dernier espace', 'VALIDATION');
+        throw new ServiceError('Impossible de désactiver le dernier espace', 'VALIDATION');
       }
 
       const { error } = await supabase
@@ -216,7 +216,7 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         .eq('tenant_id', tenantId);
 
       if (error) {
-        throw new ServiceError('Erreur desactivation espace', 'INTERNAL', error);
+        throw new ServiceError('Erreur désactivation espace', 'INTERNAL', error);
       }
     },
 
@@ -237,7 +237,7 @@ export function createRestaurantGroupService(supabase: SupabaseClient): Restaura
         .eq('tenant_id', tenant.id);
 
       if (error) {
-        throw new ServiceError('Erreur reactivation espace', 'INTERNAL', error);
+        throw new ServiceError('Erreur réactivation espace', 'INTERNAL', error);
       }
     },
   };

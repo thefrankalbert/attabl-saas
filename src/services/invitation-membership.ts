@@ -49,7 +49,7 @@ export async function membershipState(
     .eq('tenant_id', tenantId)
     .limit(MAX_TEAM_ROWS);
   if (error) {
-    throw new ServiceError('Verification de l equipe impossible', 'INTERNAL', error);
+    throw new ServiceError("Vérification de l'équipe impossible", 'INTERNAL', error);
   }
   // Contre-audit 3 et 4: une lecture partielle ne permet pas de conclure "non
   // retire". On ne suppose aucun plafond: le nombre EXACT de lignes est
@@ -57,13 +57,13 @@ export async function membershipState(
   // journalise.
   const received = (data ?? []).length;
   if (typeof count !== 'number' || count !== received || received >= MAX_TEAM_ROWS) {
-    logger.error('Invitation: equipe lue en partie, membre retire non verifiable', {
+    logger.error('Invitation: équipe lue en partie, membre retiré non vérifiable', {
       tenantId,
       total: count,
       recues: received,
     });
     throw new ServiceError(
-      "Impossible de verifier l'equipe de ce restaurant. Contactez le support ATTABL.",
+      "Impossible de vérifier l'équipe de ce restaurant. Contactez le support ATTABL.",
       'INTERNAL',
     );
   }

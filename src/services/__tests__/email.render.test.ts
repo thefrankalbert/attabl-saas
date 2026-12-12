@@ -37,8 +37,8 @@ describe('courriel "mot de passe refuse" a l inscription (contre-audit 2)', () =
     expect(subject).toBe('Choisissez un mot de passe plus solide');
     expect(hrefOf(html)).toBe('https://attabl.com/signup');
     for (const body of [html, text]) {
-      expect(body).toContain('12 caracteres');
-      expect(body).toContain("Aucun compte n'a ete cree");
+      expect(body).toContain('12 caractères');
+      expect(body).toContain("Aucun compte n'a été créé");
     }
   });
 });
@@ -52,7 +52,7 @@ describe('courriel "inscription non aboutie" (contre-audit 5)', () => {
     expect(subject).toBe("Votre inscription n'a pas abouti");
     expect(hrefOf(html)).toBe('https://attabl.com/signup');
     for (const body of [html, text]) {
-      expect(body).toContain("Votre compte n'a pas pu etre finalise.");
+      expect(body).toContain("Votre compte n\'a pas pu être finalisé.");
       expect(body).not.toContain('Aucun compte');
     }
   });

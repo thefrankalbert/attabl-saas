@@ -65,7 +65,7 @@
 -- carte ou mobile money de l'ancien code est refuse avec un message clair
 -- (especes inchangees) jusqu'au deploiement du nouveau code.
 --
--- Retour arriere : supabase/retour-arriere/20261211120000_reference_paiement_mobile_money.sql
+-- Retour arriere : supabase/retour-arriere/20261212120000_reference_paiement_mobile_money.sql
 -- (dans cet ordre : nouvelles fonctions supprimees, anciennes recreees depuis
 -- supabase/schema.sql, listes remises a six moyens, colonne `payments.reference`
 -- supprimee ; a ne jouer qu'apres retour du code precedent. Le script retire
@@ -73,12 +73,16 @@
 -- versement `moov_money` existe).
 --
 -- Numerotation : d'abord 20261205173000, puis 20261205233000, renumerotee le
--- 2026-12-11 en 20261211120000. L3-B (20261206010000) est deja appliquee en
+-- 2026-12-11 en 20261211120000, puis le 2026-12-12 en 20261212120000 pour
+-- passer au-dessus de 20261212090000 (#600, alignement de la derive de
+-- production, qui ne touche aucune des fonctions recopiees ici : seulement
+-- get_tenant_by_slug et get_tenant_public_by_id). L3-B (20261206010000) est deja appliquee en
 -- production depuis le 2026-12-08 (differee dans le depot) : un numero
 -- inferieur serait une migration hors ordre en production. Celle-ci passe au-
 -- dessus de MIG5 (20261206020000) et s'applique APRES MIG5 et #574. Les cinq
 -- fonctions recopiees ici ont ete comparees a leur derniere definition sur
--- main (instantane 20261205210000, aucune migration posterieure ni differee ne
+-- main (instantane 20261205210000, aucune migration posterieure, 20261212090000
+-- comprise, ni differee ne
 -- les redefinit) : seuls les changements decrits plus bas different.
 
 BEGIN;

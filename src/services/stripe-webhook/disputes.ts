@@ -109,7 +109,7 @@ async function hasUnsettledDispute(
         // Le litige qu'on ferme ne doit pas se bloquer lui-meme.
         if (closingDisputeId !== null && other.id === closingDisputeId) continue;
         if (!SETTLED_DISPUTE_STATUSES.includes(other.status)) {
-          logger.warn('Un litige retient encore de l argent: le tenant reste gele', {
+          logger.warn("Un litige retient encore de l'argent: le tenant reste gelé", {
             customerId,
             disputeId: other.id,
             disputeStatus: other.status,
@@ -120,7 +120,7 @@ async function hasUnsettledDispute(
     }
     return false;
   } catch (err) {
-    logger.error('Litiges du client illisibles: le tenant reste gele', err, { customerId });
+    logger.error('Litiges du client illisibles: le tenant reste gelé', err, { customerId });
     return null;
   }
 }
@@ -149,7 +149,7 @@ export async function unsettledDisputeBlocksUnfreeze(
   if (current.freeze_reason !== FREEZE_REASONS.DISPUTE) return false;
   if (!customerId) {
     // Gel pour litige et client Stripe inconnu: on ne peut rien verifier.
-    logger.warn('Gel pour litige sans client Stripe resolvable: le tenant reste gele', {});
+    logger.warn('Gel pour litige sans client Stripe résolvable: le tenant reste gelé', {});
     return true;
   }
   // `true` (litige non regle) comme `null` (etat illisible): on reste gele.

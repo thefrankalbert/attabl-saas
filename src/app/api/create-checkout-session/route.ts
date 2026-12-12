@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     } catch (err) {
       logger.error('Checkout: statut d abonnement Stripe illisible', err, { tenantId });
       return NextResponse.json(
-        { error: 'Verification de l abonnement impossible. Reessayez dans un instant.' },
+        { error: "Vérification de l'abonnement impossible. Réessayez dans un instant." },
         { status: 503 },
       );
     }
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     if (verdictAbonnement.kind === 'live') {
       return NextResponse.json(
         {
-          error: 'Ce tenant a deja un abonnement actif. Utilisez le changement de plan.',
+          error: 'Ce tenant a déjà un abonnement actif. Utilisez le changement de plan.',
           code: 'EXISTING_SUBSCRIPTION',
         },
         { status: 409 },

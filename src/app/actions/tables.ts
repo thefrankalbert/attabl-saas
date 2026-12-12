@@ -29,7 +29,7 @@ const venueIdSchema = z.string().uuid();
 // sur canAccessTables). Une Server Action est un endpoint POST adressable par son
 // Action ID: sans cette garde, un tenant Starter creait zones et tables sans
 // jamais voir l'ecran.
-const TABLES_PLAN_ERROR = 'Le plan de salle est reserve au plan Pro.';
+const TABLES_PLAN_ERROR = "Le plan de salle est réservé à l'offre Pro.";
 
 async function checkPermissions(tenantId: string): Promise<{ error: string | null }> {
   try {

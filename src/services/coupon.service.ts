@@ -341,9 +341,9 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
 
       if (error) {
         if (error.code === '23505') {
-          throw new ServiceError('Ce code promo existe deja', 'CONFLICT');
+          throw new ServiceError('Ce code promo existe déjà', 'CONFLICT');
         }
-        throw new ServiceError('Erreur lors de la mise a jour du coupon', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la mise à jour du coupon', 'INTERNAL', error);
       }
       if (count === 0) throw new ServiceError('Coupon introuvable', 'NOT_FOUND');
     },
@@ -391,7 +391,7 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
         .eq('tenant_id', tenantId);
 
       if (error) {
-        throw new ServiceError('Erreur lors de la mise a jour', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la mise à jour', 'INTERNAL', error);
       }
       if (count === 0) throw new ServiceError('Coupon introuvable', 'NOT_FOUND');
     },

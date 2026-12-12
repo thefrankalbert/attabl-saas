@@ -70,7 +70,7 @@ export async function assertTenantServing(
   const tenant = await readLockRow(tenantId, supabase);
   const reason = tenantLockReason(tenant);
   if (reason) {
-    logger.warn('Mutation refusee: restaurant coupe', { tenantId, reason });
+    logger.warn('Mutation refusée: restaurant coupe', { tenantId, reason });
     throw new TenantLockedError();
   }
 }
@@ -128,7 +128,7 @@ async function readLockRow(tenantId: string, supabase: SupabaseClient): Promise<
     .maybeSingle();
 
   if (error || !tenant) {
-    logger.warn('Mutation refusee: restaurant illisible', { tenantId });
+    logger.warn('Mutation refusée: restaurant illisible', { tenantId });
     throw new TenantLockedError();
   }
   return tenant;
