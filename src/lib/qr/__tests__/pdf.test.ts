@@ -24,6 +24,7 @@ describe('pdf QR compresse', () => {
     const root = path.resolve(__dirname, '../../..');
     const walk = (d: string): string[] =>
       fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+        // nosemgrep: path-join-resolve-traversal -- test-only, names come from readdirSync of src/
         const p = path.join(d, e.name);
         if (e.isDirectory()) return e.name === '__tests__' ? [] : walk(p);
         return /\.(ts|tsx)$/.test(e.name) ? [p] : [];
