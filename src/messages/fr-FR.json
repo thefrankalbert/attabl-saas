@@ -2913,7 +2913,7 @@
     "chartPartialWeek": "semaine partielle",
     "categoryTitle": "Ventes par catégorie",
     "insightsEmpty": "Aucune vente sur cette période",
-    "colRevenue": "Ventes",
+    "colQty": "Qté",
     "insightsLocked": "Disponible avec l'offre Pro",
     "insightsLockedCta": "Voir les offres",
     "insightsError": "Données indisponibles pour le moment",
