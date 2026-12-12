@@ -12,7 +12,7 @@ import type { BillingPeriod } from '../pricing-data';
 const PILL =
   'h-auto min-h-11 rounded-full px-2.5 py-2 text-[14px] font-medium shadow-none transition-colors hover:bg-transparent sm:px-[18px]';
 const PILL_ON =
-  'bg-encre text-white hover:bg-encre dark:bg-white dark:text-encre dark:hover:bg-white';
+  'bg-encre text-white hover:bg-encre hover:text-white dark:bg-white dark:text-encre dark:hover:bg-white dark:hover:text-encre';
 const PILL_OFF = 'bg-transparent text-encre/70 dark:text-white/70';
 
 export function PricingHero({

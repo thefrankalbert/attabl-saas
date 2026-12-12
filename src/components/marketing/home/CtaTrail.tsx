@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import type { MouseEvent, ReactNode } from 'react';
 import ImageTrail, { ImageTrailItem } from '@/components/shared/ImageTrail';
-import { MOSAIC_TILES, MOTION_QUERY } from './motion/motion-math';
+import { MOSAIC_TILES, MOTION_QUERY, mosaicSrc } from './motion/motion-math';
 
 // Marge autour du texte : 60 px, plus la demi-taille d'une photo (160 x 200), centree sur le pointeur.
 const MARGIN_X = 60 + 80;
@@ -71,7 +71,7 @@ export function CtaTrail({ children }: { children: ReactNode }) {
             className="pointer-events-none motion-reduce:!hidden [@media(hover:none)]:!hidden"
           >
             <Image
-              src={`/marketing/home/mosaique/${tile}.webp`}
+              src={mosaicSrc(tile)}
               alt=""
               width={160}
               height={200}

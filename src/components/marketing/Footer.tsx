@@ -42,7 +42,7 @@ export default async function Footer() {
       <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-16 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <span className="text-[20px] font-semibold tracking-[-0.03em]">Attabl</span>
-          <p className="mt-3 text-[15px] text-white/60">{t('tagline')}</p>
+          <p className="mt-3 text-[15px] whitespace-pre-line text-white/60">{t('tagline')}</p>
           <a
             href="mailto:contact@attabl.com"
             className="mt-3 inline-block py-1.5 text-[15px] text-white/80 hover:text-white"

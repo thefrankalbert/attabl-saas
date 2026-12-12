@@ -41,6 +41,17 @@ export const MOSAIC_TILES = [
   'tasses',
 ] as const;
 
+// Tuiles dont l'ecran a ete retouche : nouveau nom de fichier, pour que le cache
+// de l'optimiseur d'images ne serve plus l'ancienne version.
+const MOSAIC_FILE: Partial<Record<(typeof MOSAIC_TILES)[number], string>> = {
+  comptoir: 'comptoir-caisse',
+  bureau: 'bureau-tableau',
+};
+
+export function mosaicSrc(tile: (typeof MOSAIC_TILES)[number]): string {
+  return `/marketing/home/mosaique/${MOSAIC_FILE[tile] ?? tile}.webp`;
+}
+
 interface Layout {
   x4: readonly number[];
   x5: readonly number[];

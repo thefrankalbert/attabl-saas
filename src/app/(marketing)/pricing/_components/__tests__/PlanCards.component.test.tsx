@@ -35,11 +35,11 @@ describe('PlanCards', () => {
   );
 
   it.each([
-    ['monthly', '2 650'],
-    ['yearly', '2 250'],
+    ['monthly', '79 000', '2 650'],
+    ['yearly', '67 000', '2 250'],
   ] as const)(
-    'affiche seulement le prix par jour HT, sans ligne de facturation (%s)',
-    (period, perDay) => {
+    'affiche le prix au mois et le prix par jour, sans ligne de facturation (%s)',
+    (period, perMonth, perDay) => {
       render(
         <NextIntlClientProvider locale="fr-FR" messages={fr}>
           <PlanCards effectivePeriod={period} />
@@ -50,8 +50,9 @@ describe('PlanCards', () => {
         name: fr.marketing.pricing.plans.pro.title,
       }).parentElement as HTMLElement;
       const text = (card.textContent ?? '').replace(/\s/g, ' ');
-      expect(text).toContain(`${perDay}FCFA HT / jour`);
-      expect(text).not.toMatch(/79 000|67 000|804 000|Facturé/);
+      expect(text).toContain(`${perMonth}FCFA HT / mois`);
+      expect(text).toContain(`${perDay} FCFA HT par jour`);
+      expect(text).not.toMatch(/Facturé|804 000|au total|ne coûte que/);
     },
   );
 });

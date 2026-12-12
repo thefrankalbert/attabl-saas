@@ -5,7 +5,7 @@
   "start_url": "/login",
   "display": "standalone",
   "background_color": "#000000",
-  "theme_color": "#CCFF00",
+  "theme_color": "#ffffff",
   "orientation": "any",
   "categories": ["business", "food"],
   "icons": [

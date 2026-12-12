@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '@/messages/en-US.json';
 import fr from '@/messages/fr-FR.json';
@@ -10,6 +12,7 @@ import {
   fieldEntryEnd,
   fieldWordEntry,
   mediaFrame,
+  mosaicSrc,
   tileCenters,
 } from '../motion-math';
 
@@ -56,5 +59,15 @@ describe('scene de la page d accueil', () => {
   ])('finit la cascade du titre avant la sortie de la scene (%s)', (_locale, title) => {
     const qWhenSceneLeaves = (TRACK - 1) / TRAVEL;
     expect(fieldWordEntry(qWhenSceneLeaves, title.split(' ').length - 1)).toBe(1);
+  });
+});
+
+describe('photos de la mosaique', () => {
+  it('chaque tuile pointe vers un fichier present dans public/', () => {
+    const manquants = MOSAIC_TILES.map(mosaicSrc).filter(
+      (src) => !existsSync(path.join(process.cwd(), 'public', src)),
+    );
+    expect(manquants).toEqual([]);
+    expect(mosaicSrc('comptoir')).toBe('/marketing/home/mosaique/comptoir-caisse.webp');
   });
 });
