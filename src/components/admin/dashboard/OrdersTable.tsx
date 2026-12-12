@@ -20,7 +20,9 @@ import {
   HEAD_CLS,
   NEXT_STATUS,
   PAGE_SIZE,
+  ORDER_COL_CLS,
   PAYMENT_COL_CLS,
+  TYPE_COL_CLS,
   PAYMENT_META,
   STATUS_META,
   TAB_FILTER,
@@ -371,9 +373,13 @@ export function OrdersTable({
                       aria-label={tc('aria.selectPage')}
                     />
                   </TableHead>
-                  <TableHead className={HEAD_CLS}>{sortButton('id', t('colOrder'))}</TableHead>
+                  <TableHead className={cn(HEAD_CLS, ORDER_COL_CLS)}>
+                    {sortButton('id', t('colOrder'))}
+                  </TableHead>
                   <TableHead className={HEAD_CLS}>{sortButton('time', t('colTime'))}</TableHead>
-                  {cols.type && <TableHead className={HEAD_CLS}>{t('colType')}</TableHead>}
+                  {cols.type && (
+                    <TableHead className={cn(HEAD_CLS, TYPE_COL_CLS)}>{t('colType')}</TableHead>
+                  )}
                   <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
                   {cols.payment && (
                     <TableHead className={cn(HEAD_CLS, PAYMENT_COL_CLS)}>

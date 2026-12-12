@@ -2913,7 +2913,7 @@
     "chartPartialWeek": "partial week",
     "categoryTitle": "Sales by category",
     "insightsEmpty": "No sales in this period",
-    "colRevenue": "Revenue",
+    "colQty": "Qty",
     "insightsLocked": "Available on the Pro plan",
     "insightsLockedCta": "See plans",
     "insightsError": "Data unavailable right now",

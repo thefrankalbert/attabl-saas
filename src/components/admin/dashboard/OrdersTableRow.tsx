@@ -20,7 +20,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types/admin.types';
-import { CELL_CLS, PAYMENT_COL_CLS, type ColKey } from './orders-table.constants';
+import {
+  CELL_CLS,
+  ORDER_COL_CLS,
+  PAYMENT_COL_CLS,
+  TYPE_COL_CLS,
+  type ColKey,
+} from './orders-table.constants';
 import { useOrderRowView } from './use-order-row-view';
 
 interface OrdersTableRowProps {
@@ -57,7 +63,7 @@ export function OrdersTableRow({
           aria-label={tc('aria.selectOrder')}
         />
       </TableCell>
-      <TableCell className={CELL_CLS}>
+      <TableCell className={cn(CELL_CLS, ORDER_COL_CLS)}>
         <span className="flex flex-col items-start gap-[3px]">
           {/* Long numbers (CMD-20260403-001) shortened for display: #001 */}
           <Link
@@ -68,7 +74,11 @@ export function OrdersTableRow({
             {v.shortNumber}
           </Link>
           {cols.items && (
-            <span className="max-w-[130px] truncate text-xs text-[var(--muted-foreground)]">
+            <span
+              className="max-w-full truncate text-xs text-[var(--muted-foreground)]"
+              data-troncature-voulue=""
+              title={v.itemNames}
+            >
               {v.itemNames}
             </span>
           )}
@@ -87,7 +97,7 @@ export function OrdersTableRow({
         </span>
       </TableCell>
       {cols.type && (
-        <TableCell className={CELL_CLS}>
+        <TableCell className={cn(CELL_CLS, TYPE_COL_CLS)}>
           {v.channel ? (
             <span className="inline-flex items-center rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
               {v.channel}

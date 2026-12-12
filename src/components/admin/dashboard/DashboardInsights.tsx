@@ -218,7 +218,6 @@ const initials = (name: string) =>
 /** Plats les plus commandes (quantites vendues sur la periode, hors boissons). */
 export function TopDishesInsightCard(p: DashboardInsightProps) {
   const t = useTranslations('admin');
-  const tReports = useTranslations('reports');
   const tSeg = useTranslations('segment');
   const { locked, query } = useInsights(p);
   const family = getSegmentFamily(p.establishmentType);
@@ -260,15 +259,18 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{isBar ? t('colItemBar') : tSeg(`${family}.item`)}</TableHead>
-                <TableHead className="text-right">{tReports('colSales')}</TableHead>
-                <TableHead className="text-right">{t('colRevenue')}</TableHead>
+                <TableHead className="px-2">
+                  {isBar ? t('colItemBar') : tSeg(`${family}.item`)}
+                </TableHead>
+                <TableHead className="px-2 text-right">{t('colQty')}</TableHead>
+                <TableHead className="px-2 text-right">{t('colAmount')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {dishes.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell>
+                  {/* w-full + max-w-0: le nom prend la place que les chiffres laissent. */}
+                  <TableCell className="w-full max-w-0 px-2">
                     <div className="flex items-center gap-2">
                       <Avatar className="size-7 rounded-md">
                         {d.imageUrl ? (
@@ -278,17 +280,13 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
                           {initials(d.name)}
                         </AvatarFallback>
                       </Avatar>
-                      <span
-                        className="max-w-[16ch] truncate sm:max-w-[24ch]"
-                        data-troncature-voulue=""
-                        title={d.name}
-                      >
+                      <span className="truncate" data-troncature-voulue="" title={d.name}>
                         {d.name}
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{d.quantity}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                  <TableCell className="px-2 text-right tabular-nums">{d.quantity}</TableCell>
+                  <TableCell className="whitespace-nowrap px-2 text-right tabular-nums">
                     {d.revenue === null ? (
                       <>
                         <span className="text-muted-foreground" aria-hidden="true">
