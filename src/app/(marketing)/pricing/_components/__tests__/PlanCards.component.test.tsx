@@ -51,8 +51,8 @@ describe('PlanCards', () => {
       }).parentElement as HTMLElement;
       const text = (card.textContent ?? '').replace(/\s/g, ' ');
       expect(text).toContain(`${perMonth}FCFA HT / mois`);
-      expect(text).toContain(`Ça ne coûte que ${perDay} FCFA HT par jour`);
-      expect(text).not.toMatch(/Facturé|804 000|au total/);
+      expect(text).toContain(`${perDay} FCFA HT par jour`);
+      expect(text).not.toMatch(/Facturé|804 000|au total|ne coûte que/);
     },
   );
 });

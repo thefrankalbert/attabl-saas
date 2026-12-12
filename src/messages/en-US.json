@@ -361,7 +361,7 @@
         "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
       },
       "priceSuffix": "FCFA / month, excl. tax",
-      "perDay": "It only costs {amount} FCFA per day, excl. tax",
+      "perDay": "{amount} FCFA per day, excl. tax",
       "customPrice": "Custom",
       "plans": {
         "starter": {
@@ -557,10 +557,9 @@
         "t3": "Email and WhatsApp support on all plans"
       },
       "costPerDay": {
-        "title": "ATTABL Pro (yearly) only costs {perDay} FCFA per day, excl. tax.",
+        "title": "A price set in CFA francs.",
         "body": "Built here, priced in FCFA. No imported license, no exchange rate inflating the bill.",
         "attablLabel": "ATTABL Pro - yearly",
-        "attablSub": "FCFA per day, excl. tax.",
         "attablP1": "Updates included",
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
@@ -570,7 +569,7 @@
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
         "rivalP3": "Built for another market",
-        "disclaimer": "ATTABL price, excluding taxes: yearly Pro plan, {perDay} FCFA per day. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
+        "disclaimer": "ATTABL price, excluding taxes: yearly Pro plan. The price of an imported register depends on the offer and the exchange rate: ask for a quote."
       },
       "included": {
         "title": "Included in every plan.",
@@ -1030,8 +1029,6 @@
         "eyebrow": "Pricing",
         "title": "Clear pricing. No commitment.",
         "trial": "14-day free trial. No credit card. Email and WhatsApp support on every plan.",
-        "perMonth": "FCFA / month, excl. tax",
-        "perDay": "about {perDay} per day, excl. tax",
         "cta": "Try it free",
         "plans": {
           "starter": {

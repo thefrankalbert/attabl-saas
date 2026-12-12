@@ -361,7 +361,7 @@
         "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
       "priceSuffix": "FCFA HT / mois",
-      "perDay": "Ça ne coûte que {amount} FCFA HT par jour",
+      "perDay": "{amount} FCFA HT par jour",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -557,10 +557,9 @@
         "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
       "costPerDay": {
-        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA HT par jour.",
+        "title": "Un prix pensé en francs CFA.",
         "body": "Pensé ici, affiché en FCFA. Pas de licence importée, pas de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
-        "attablSub": "FCFA HT par jour.",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -570,7 +569,7 @@
         "rivalP1": "Prix en devise étrangère",
         "rivalP2": "Support à l'étranger",
         "rivalP3": "Pensé pour un autre marché",
-        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle : {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
+        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
         "title": "Compris dans toutes les offres.",
@@ -1030,8 +1029,6 @@
         "eyebrow": "Tarifs",
         "title": "Un prix clair. Sans engagement.",
         "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
-        "perMonth": "FCFA HT / mois",
-        "perDay": "soit environ {perDay} HT par jour",
         "cta": "Essayer gratuitement",
         "plans": {
           "starter": {
