@@ -6997,5 +6997,11 @@
       "tellExperience": "Raconter mon expérience",
       "another": "Raconter autre chose"
     }
+  },
+  "importErrors": {
+    "network": "La connexion semble coupée. Vérifiez-la, puis réessayez.",
+    "timeout": "Le serveur met trop de temps à répondre. Regardez si vos données sont là avant de réessayer.",
+    "server": "Un problème est survenu de notre côté. Regardez si vos données sont là avant de réessayer.",
+    "tooLarge": "Ce fichier est trop lourd. Envoyez un fichier plus petit."
   }
 }
