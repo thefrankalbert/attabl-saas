@@ -26,7 +26,9 @@ describe('Selecteur de date: fleches de mois', () => {
     expect(bar.className).toContain('justify-between');
   });
 
-  it('clic sur mois suivant: le mois change, aucune date choisie, le calendrier reste ouvert', () => {
+  // Comportement seulement: happy-dom n'a pas de mise en page, ce test passe aussi sur l'ancien code.
+  // La preuve de la position des fleches est le hit-test navigateur (elementFromPoint) de la PR.
+  it('comportement: mois suivant change le mois, aucune date choisie, le calendrier reste ouvert', () => {
     const { previous, next, onChange } = ouvrir();
     expect(screen.getByText(/^d.cembre 2026$/i)).toBeTruthy();
     fireEvent.click(next);

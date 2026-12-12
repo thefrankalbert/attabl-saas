@@ -63,6 +63,12 @@ export function DatePickerField({
             setOpen(false);
           }}
           locale={dateFnsLocale}
+          classNames={{
+            // Dans ce projet bg-accent et bg-primary pointent tous deux vers --app-accent:
+            // sans ce style, "aujourd'hui" aurait le meme aplat plein que la date choisie.
+            today: 'rounded-md bg-app-elevated text-app-text data-[selected=true]:rounded-none',
+            day_button: 'dark:hover:text-app-text',
+          }}
         />
       </PopoverContent>
     </Popover>
