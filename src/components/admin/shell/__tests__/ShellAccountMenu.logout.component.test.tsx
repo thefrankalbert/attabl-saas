@@ -101,16 +101,8 @@ describe('ShellAccountMenu - deconnexion et file hors ligne', () => {
     vi.clearAllMocks();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
     // window.location.assign n'est pas implemente dans happy-dom.
-    // On garde les vrais champs (hostname, origin...) : le menu calcule l'adresse du
-    // site principal pour le lien "Donner mon avis (beta)".
     Object.defineProperty(window, 'location', {
-      value: {
-        assign: vi.fn(),
-        hostname: 'localhost',
-        origin: 'http://localhost:3000',
-        protocol: 'http:',
-        port: '3000',
-      },
+      value: { assign: vi.fn() },
       writable: true,
     });
   });
