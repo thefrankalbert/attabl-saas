@@ -42,7 +42,7 @@ describe('aide: les mots du metier suivent le segment, aucune cle brute ne s aff
     it(`boutique, ${locale}: termes de l'article, pas du plat, et aucun parametre manquant`, () => {
       establishment.current = 'retail';
       const text = renderHelp(locale);
-      expect(text).toContain(locale === 'fr-FR' ? 'Articles' : 'Products');
+      expect(text).toContain(locale === 'fr-FR' ? 'Articles' : 'Items');
       expect(text).not.toMatch(/adminSupport|guides\.|faq\./);
       expect(text).not.toContain('{');
       // Temoin negatif: le mot du restaurant n'apparait plus dans l'aide d'une boutique.

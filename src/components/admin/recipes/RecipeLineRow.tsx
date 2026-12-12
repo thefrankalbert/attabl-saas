@@ -3,6 +3,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { useToast } from '@/components/ui/use-toast';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -37,7 +38,7 @@ export default function RecipeLineRow({
   onUpdateLine,
   onRemoveLine,
 }: RecipeLineRowProps) {
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
   const { toast } = useToast();
 

@@ -149,8 +149,8 @@ export async function actionGenerateAndSaveSuggestions(
   try {
     const supabase = await createClient();
 
-    // Plan gate: AI auto-generation of suggestions is Business+ (canAccessAIAnalytics,
-    // ligne "Suggestions automatiques (IA)" de la page Tarifs). The client hides the button, but the action must
+    // Plan gate: auto-generation of suggestions is Business+ (canAccessAIAnalytics,
+    // ligne "Suggestions automatiques" de la page Tarifs). The client hides the button, but the action must
     // enforce it too so a crafted call cannot bypass the paywall.
     const { data: tenant } = await supabase
       .from('tenants')

@@ -95,8 +95,6 @@
     "selectAll": "Tout sélectionner",
     "paginationShowing": "{from}-{to} sur {total}",
     "paginationPage": "{current} / {total}",
-    "product": "Produit",
-    "products": "Produits",
     "suggests": "suggère",
     "unknown": "Inconnu",
     "addedSuccess": "Ajouté avec succès",
@@ -361,7 +359,8 @@
         "yearlyDiscount": "environ 15 % d'économie",
         "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
       },
-      "priceSuffix": "FCFA HT / jour",
+      "priceSuffix": "FCFA HT / mois",
+      "perDay": "{amount} FCFA HT par jour",
       "customPrice": "Sur devis",
       "plans": {
         "starter": {
@@ -413,7 +412,7 @@
             "f4": "Jusqu'à 10 établissements",
             "f5": "Admins et employés illimités",
             "f6": "Rapports avancés et par espace",
-            "f7": "Suggestions automatiques (IA)"
+            "f7": "Suggestions automatiques"
           }
         },
         "enterprise": {
@@ -427,8 +426,7 @@
             "f2": "Établissements illimités",
             "f3": "Disponibilité garantie à 99,9 %",
             "f4": "Un interlocuteur dédié",
-            "f5": "Intégrations API selon vos besoins",
-            "f6": "Support téléphone prioritaire, réponse en 1 h"
+            "f5": "Support téléphone prioritaire, réponse en 1 h"
           }
         }
       },
@@ -481,7 +479,7 @@
               "bestSellers": "Meilleures ventes",
               "advancedReports": "Rapports avancés (marge par article, heures fortes, comparaison, paiements, pertes)",
               "venueReports": "Rapports par espace (terrasse, bar, bord de piscine...)",
-              "aiSuggestions": "Suggestions automatiques (IA)"
+              "aiSuggestions": "Suggestions automatiques"
             }
           },
           "team": {
@@ -521,7 +519,7 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et suggestions automatiques. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
@@ -529,7 +527,7 @@
           },
           "q3": {
             "question": "Puis-je changer d'offre ?",
-            "answer": "Oui, à tout moment. Pour passer à une offre supérieure, c'est immédiat. Pour redescendre, le changement prend effet à la fin de la période en cours."
+            "answer": "Oui, à tout moment. Le changement est immédiat."
           },
           "q4": {
             "question": "Y a-t-il un engagement ?",
@@ -545,7 +543,7 @@
           }
         }
       },
-      "priceNote": "Prix hors taxes (HT), en FCFA, par jour. Payez au mois ou à l'année : à l'année, le prix par jour baisse.",
+      "priceNote": "Prix hors taxes (HT), par mois, en FCFA.",
       "essai": {
         "title": "Pendant 14 jours, vous testez tout.",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
@@ -558,10 +556,9 @@
         "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
       "costPerDay": {
-        "title": "Attabl Pro annuel ne coûte que {perDay} FCFA HT par jour.",
+        "title": "Un prix pensé en francs CFA.",
         "body": "Pensé ici, affiché en FCFA. Pas de licence importée, pas de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
-        "attablSub": "FCFA HT par jour.",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -571,7 +568,7 @@
         "rivalP1": "Prix en devise étrangère",
         "rivalP2": "Support à l'étranger",
         "rivalP3": "Pensé pour un autre marché",
-        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle : {perDay} FCFA par jour. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
+        "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
         "title": "Compris dans toutes les offres.",
@@ -1033,7 +1030,6 @@
         "eyebrow": "Tarifs",
         "title": "Un prix clair. Sans engagement.",
         "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
-        "perDay": "FCFA HT / jour",
         "cta": "Essayer gratuitement",
         "plans": {
           "starter": {
@@ -1191,8 +1187,7 @@
             "about": "À propos",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support",
-            "betaFeedback": "Donner mon avis (bêta)"
+            "support": "Support"
           }
         },
         "legal": {
@@ -2544,7 +2539,6 @@
     "salesPoints": "Points de vente",
     "onMenuSubtitle": "Sur le menu",
     "activePlural": "Actifs",
-    "stockTop10": "Les 10 produits les moins en stock",
     "outOfStockCount": "{count, plural, one {# rupture} other {# ruptures}}",
     "lowStockCount": "{count} bas",
     "ordersListCapped": "Les {shown} commandes les plus récentes sur {total}.",
@@ -2751,7 +2745,7 @@
       "feature10Spaces": "10 établissements inclus",
       "featureRoomService": "Service en chambre",
       "featureDelivery": "Livraison",
-      "featureAIAnalytics": "Analyses IA",
+      "featureAIAnalytics": "Suggestions automatiques",
       "featureUnlimitedStaff": "Personnel illimité",
       "yourPlan": "Votre offre",
       "trialLine": "Votre essai gratuit se termine le {date}.",
@@ -2878,7 +2872,7 @@
       },
       "inventory": {
         "title": "Gestion des stocks",
-        "desc": "Suivez vos ingrédients en temps réel, recevez des alertes avant les ruptures, et déstockez automatiquement après chaque commande."
+        "desc": "Suivez vos {stockItemsFull} en temps réel, recevez des alertes avant les ruptures, et déstockez automatiquement après chaque commande."
       },
       "recipes": {
         "title": "Fiches techniques",
@@ -2954,14 +2948,14 @@
   },
   "inventory": {
     "inventory": "Inventaire",
-    "ingredients": "Produits en stock",
+    "ingredients": "{stockItemsLabel}",
     "recipesTech": "Fiches techniques",
     "stock": "Stock",
     "currentStock": "Stock actuel",
     "minAlert": "Seuil d'alerte",
     "costPerUnit": "Coût unitaire",
-    "addIngredient": "Ajouter un produit",
-    "editIngredient": "Modifier le produit",
+    "addIngredient": "Ajouter un {stockItem}",
+    "editIngredient": "Modifier l''{stockItem}",
     "recipeFor": "Fiche technique de",
     "outOfStock": "Rupture de stock",
     "lowStock": "Stock bas",
@@ -2983,20 +2977,19 @@
     "alternativeItem": "Alternative",
     "stockLive": "Stock en direct",
     "lowStockAlert": "Alerte stock bas",
-    "ingredientsCount": "produits en stock",
-    "searchProduct": "Rechercher un produit...",
-    "noProductFound": "Aucun produit trouvé",
+    "searchProduct": "Rechercher un {stockItem}...",
+    "noProductFound": "Aucun {stockItem} trouvé",
     "nameRequired": "Le nom est obligatoire",
-    "productAdded": "Produit ajouté",
-    "productUpdated": "Produit mis à jour",
+    "productAdded": "{stockItemLabel} ajouté",
+    "productUpdated": "{stockItemLabel} mis à jour",
     "stockAdjusted": "Stock ajusté",
     "openingStockHint": "Remplace le stock actuel par cette quantité. Pour ajouter une livraison, choisissez Ajout manuel.",
     "openingQuantityInvalid": "Saisissez un stock de 0 ou plus.",
     "nameTooLong": "Le nom est trop long. 100 caractères au maximum.",
     "quantityTooLarge": "Cette quantité est trop grande. 9 999 999 au maximum.",
     "lossQuantityMustBePositive": "Saisissez une quantité perdue supérieure à 0.",
-    "noProductYet": "Les produits ajoutés par votre équipe apparaîtront ici.",
-    "noProductYetCanEdit": "Ajoutez vos produits pour suivre ce qui reste en réserve.",
+    "noProductYet": "Les {stockItems} ajoutés par votre équipe apparaîtront ici.",
+    "noProductYetCanEdit": "Ajoutez vos {stockItems} pour suivre ce qui reste en réserve.",
     "cancelCountConfirmTitle": "Annuler cet inventaire ?",
     "cancelCountConfirmBody": "Les quantités déjà saisies seront perdues et l'inventaire ne pourra pas être rouvert.",
     "cancelCountKeep": "Garder l'inventaire",
@@ -3022,24 +3015,24 @@
     "convertedTo": "= {qty} {unit}",
     "purchasePriceLabel": "Prix d'achat par {unit} (facultatif)",
     "purchasePricePlaceholder": "Ex. 1500",
-    "purchasePriceHint": "Avec un prix, le coût du produit devient la moyenne entre le stock déjà là et cette livraison. Sans prix, le coût ne change pas.",
+    "purchasePriceHint": "Avec un prix, le coût de l''{stockItem} devient la moyenne entre le stock déjà là et cette livraison. Sans prix, le coût ne change pas.",
     "purchasePriceInvalid": "Le prix d'achat doit être supérieur à 0.",
     "purchasePriceTooLarge": "Le prix d'achat est trop grand (99 999 999 au maximum).",
     "purchaseFactorInvalid": "Le nombre d'unités par achat doit être supérieur à 0",
     "qtyPlaceholder": "Qté",
-    "noIngredientDefined": "Aucun ingrédient défini",
-    "addIngredient2": "Ajouter un ingrédient",
+    "noIngredientDefined": "Aucun {stockItem} défini",
+    "addIngredient2": "Ajouter un {stockItem}",
     "savingRecipe": "Enregistrement de la recette...",
     "recipeSaved": "Recette enregistrée",
     "recipeSaveError": "Erreur lors de l'enregistrement de la recette",
-    "recipeQtyRequired": "Indiquez une quantité supérieure à 0 pour chaque ingrédient",
-    "recipeDuplicateIngredient": "Chaque ingrédient ne peut apparaître qu'une fois",
-    "recipeIngredientLabel": "Ingrédient",
-    "recipeAllIngredientsUsed": "Tous vos produits sont déjà dans cette fiche",
+    "recipeQtyRequired": "Indiquez une quantité supérieure à 0 pour chaque {stockItem}",
+    "recipeDuplicateIngredient": "Chaque {stockItem} ne peut apparaître qu''une fois",
+    "recipeIngredientLabel": "{stockItemLabel}",
+    "recipeAllIngredientsUsed": "Tous vos {stockItems} sont déjà dans cette fiche",
     "recipeReadOnlyHint": "Vous pouvez consulter les fiches. Seuls les responsables stock peuvent les modifier.",
-    "goToInventory": "Gérer les produits en stock",
+    "goToInventory": "Gérer les {stockItems} en stock",
     "loadingRecipeError": "Erreur de chargement de la recette",
-    "addProductsFirst": "Ajoutez d'abord des produits",
+    "addProductsFirst": "Ajoutez d''abord des {stockItems}",
     "withRecipe": "Avec fiche technique",
     "withoutRecipe": "Sans fiche technique",
     "searchDish": "Rechercher un article...",
@@ -3096,7 +3089,7 @@
     "noVariance": "Aucun écart détecté",
     "countsEmptyTitle": "Aucun inventaire",
     "countsEmptyBody": "Lancez votre premier inventaire physique pour pointer votre stock.",
-    "itemsWithVariance": "{count, plural, one {# produit avec écart} other {# produits avec écart}}",
+    "itemsWithVariance": "{count, plural, one {# {stockItem} avec écart} other {# {stockItems} avec écart}}",
     "countCommitted": "Inventaire validé. Stock mis à jour.",
     "countColDate": "Date",
     "countView": "Voir",
@@ -3111,17 +3104,17 @@
     "lossRecorded": "Perte enregistrée",
     "lossError": "Erreur lors de l'enregistrement de la perte",
     "importTechnicalSheets": "Importer des fiches techniques",
-    "unitChangeWarning": "Attention : changer l'unité ne convertit rien. Le stock enregistré et toutes les recettes qui utilisent cet ingrédient gardent leurs nombres tels quels : 2 en {from} devient 2 en {to}. Corrigez le stock et les recettes après l'enregistrement.",
+    "unitChangeWarning": "Attention : changer l'unité ne convertit rien. Le stock enregistré et toutes les recettes qui utilisent cet {stockItem} gardent leurs nombres tels quels : 2 en {from} devient 2 en {to}. Corrigez le stock et les recettes après l'enregistrement.",
     "unitChangeAcknowledge": "Je comprends : je corrigerai moi-même le stock et les recettes",
     "stockReportLabel": "Rapport de stock",
     "filterByLevel": "Filtrer par niveau de stock",
-    "noProductYetTitle": "Aucun produit",
+    "noProductYetTitle": "Aucun {stockItem}",
     "noProductFoundDesc": "Essayez un autre nom ou un autre niveau de stock.",
     "clearFilters": "Effacer les filtres",
     "recipesCoverage": "{total, plural, one {{done} sur # fiche faite ({percent} %)} other {{done} sur # fiches faites ({percent} %)}}",
     "filterByRecipe": "Filtrer par fiche technique",
     "noDishFoundDesc": "Essayez un autre nom ou un autre filtre.",
-    "countProgressLabel": "{total, plural, one {{counted} sur # produit compté ({percent} %)} other {{counted} sur # produits comptés ({percent} %)}}",
+    "countProgressLabel": "{total, plural, one {{counted} sur # {stockItem} compté ({percent} %)} other {{counted} sur # {stockItems} comptés ({percent} %)}}",
     "countProgressAria": "Avancement du comptage",
     "recipesCoverageAria": "Avancement des fiches techniques"
   },
@@ -3307,7 +3300,7 @@
         },
         "pre_service_stock": {
           "title": "Avant l'ouverture : le stock",
-          "desc": "30 minutes avant l'ouverture, vous recevez la liste des ingrédients épuisés ou bientôt à court, et des articles retirés de la carte. Rien n'est envoyé si tout va bien.",
+          "desc": "30 minutes avant l'ouverture, vous recevez la liste des {stockItemsFull} épuisés ou bientôt à court, et des articles retirés de la carte. Rien n'est envoyé si tout va bien.",
           "who": "Reçu par : le propriétaire et les responsables."
         },
         "weekly_coach": {
@@ -3539,7 +3532,7 @@
         "title": "Suivre le stock et les fournisseurs",
         "page": "Inventaire",
         "steps": {
-          "s1": "Ouvrez \"Inventaire\", puis \"Ajouter un produit\" pour chaque ingrédient.",
+          "s1": "Ouvrez \"Inventaire\", puis \"Ajouter un {stockItem}\" : saisissez un à un tout ce que vous voulez suivre.",
           "s2": "Dans \"Fournisseurs\", ajoutez ceux qui vous livrent.",
           "s3": "Dans \"{recipesLabel}\", dites ce que contient chaque {item}. Le stock baisse alors à chaque vente.",
           "s4": "Faites un inventaire physique de temps en temps pour corriger les écarts."
@@ -3670,7 +3663,6 @@
     "navSettings": "Paramètres",
     "navSubscription": "Abonnement",
     "navSupport": "Support",
-    "navBetaFeedback": "Donner mon avis (bêta)",
     "navTheme": "Mode sombre / clair",
     "navInvoices": "Factures",
     "navAuditLogs": "Journal d'audit",
@@ -3853,7 +3845,7 @@
     "allCategories": "Toutes les catégories",
     "paymentSuccess": "Paiement effectué",
     "paymentError": "Erreur de paiement",
-    "searchProduct": "Rechercher un produit...",
+    "searchProduct": "Rechercher un article...",
     "noResults": "Aucun résultat",
     "emptyCart": "Panier vide",
     "checkout": "Encaisser",
@@ -3911,7 +3903,7 @@
     "tableWithNumber": "Table {table}",
     "fromPrice": "Dès {price}",
     "ticketNumberTooltip": "Ticket {number} du jour",
-    "productsTab": "Produits",
+    "productsTab": "Articles",
     "couponInvalid": "Code promo invalide",
     "couponValidationError": "Erreur de validation",
     "paymentQueued": "Encaissement en attente de réseau",
@@ -4112,7 +4104,7 @@
       "methodRefunded": "{amount} remboursés",
       "marginsTitle": "Marge par {item}",
       "marginsTotal": "Marge : {margin} sur {coverage} % des ventes",
-      "marginsHint": "Ventes = prix x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des ingrédients. Sans fiche, ou avec un ingrédient sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire.",
+      "marginsHint": "Ventes = prix x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des {stockItemsFull}. Sans fiche, ou avec un {stockItem} sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire.",
       "noRecipe": "Pas de fiche technique",
       "costIncomplete": "Coût incomplet",
       "colSold": "Vendus",
@@ -4123,16 +4115,16 @@
       "costMissing": "Coût manquant",
       "lossCount": "{count, plural, one {# perte} other {# pertes}}",
       "lossesTitle": "Pertes et gaspillage",
-      "colIngredient": "Ingrédient",
+      "colIngredient": "{stockItemLabel}",
       "colQuantity": "Quantité perdue",
       "colValue": "Valeur",
       "colMovements": "Pertes",
       "colReason": "Motif principal",
       "lossesTotal": "Total perdu : {amount}",
-      "lossesHint": "Pertes déclarées dans l'inventaire (péremption, casse, vol...), valorisées au coût actuel des ingrédients. Un ingrédient sans coût porte le badge Coût manquant : sa valeur n'est pas comptée.",
+      "lossesHint": "Pertes déclarées dans l'inventaire (péremption, casse, vol...), valorisées au coût actuel des {stockItemsFull}. Un {stockItem} sans coût porte le badge Coût manquant : sa valeur n'est pas comptée.",
       "noLosses": "Aucune perte déclarée sur la période.",
       "colFoodCostPct": "Coût matière en %",
-      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des ingrédients. Sans fiche, ou avec un ingrédient sans coût, aucun pourcentage n'est calculé."
+      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des {stockItemsFull}. Sans fiche, ou avec un {stockItem} sans coût, aucun pourcentage n'est calculé."
     },
     "venueReport": {
       "title": "Rapports par espace",
@@ -4167,8 +4159,8 @@
     "print": "Imprimer",
     "total": "Total",
     "stockReportTitle": "État des stocks",
-    "stockGeneratedOn": "{count, plural, one {Généré le {date} - # ingrédient} other {Généré le {date} - # ingrédients}}",
-    "colIngredient": "Ingrédient",
+    "stockGeneratedOn": "{count, plural, one {Généré le {date} - # {stockItem}} other {Généré le {date} - # {stockItems}}}",
+    "colIngredient": "{stockItemLabel}",
     "colUnit": "Unité",
     "colStock": "Stock",
     "colMinAlert": "Seuil d'alerte",
@@ -4210,7 +4202,7 @@
     "ordersVolume": "Nombre de commandes",
     "averageBasket": "Ticket moyen",
     "revenueEvolution": "Évolution du chiffre d'affaires",
-    "topProducts": "Produits les plus vendus",
+    "topProducts": "Articles les plus vendus",
     "salesCount": "{count, plural, one {# vente} other {# ventes}}",
     "colName": "Nom",
     "colDate": "Date",
@@ -4222,7 +4214,7 @@
     "generatedOn": "Généré le {date}",
     "periodLabel": "Période : {period}",
     "periodGroupLabel": "Période",
-    "top5Products": "Les 5 produits les plus vendus",
+    "top5Products": "Les 5 articles les plus vendus",
     "pdfDownloaded": "PDF téléchargé",
     "exportPdfError": "L'export PDF a échoué. Réessayez.",
     "loadingError": "Erreur de chargement",
@@ -4247,8 +4239,8 @@
     "noDataTitle": "Aucun rapport disponible",
     "noDataDescription": "Les données apparaîtront ici dès que des commandes seront enregistrées.",
     "last90Days": "90 derniers jours",
-    "productRanking": "Classement des produits",
-    "productName": "Produit",
+    "productRanking": "Classement des articles",
+    "productName": "Article",
     "loadError": "Erreur lors du chargement des rapports",
     "retry": "Réessayer"
   },
@@ -5186,9 +5178,9 @@
     "filterOpening": "Ouverture",
     "filterPhysicalCount": "Inventaire physique",
     "filterLoss": "Pertes",
-    "searchPlaceholder": "Rechercher par ingrédient ou note",
+    "searchPlaceholder": "Rechercher par {stockItem} ou note",
     "columnDate": "Date",
-    "columnIngredient": "Ingrédient",
+    "columnIngredient": "{stockItemLabel}",
     "columnType": "Type",
     "columnQuantity": "Quantité",
     "columnSupplier": "Fournisseur",
@@ -5198,7 +5190,7 @@
     "loadingError": "Impossible de charger l'historique.",
     "statsAdditions": "Entrées",
     "statsRemovals": "Sorties",
-    "statsProducts": "Produits",
+    "statsProducts": "{stockItemsLabel}",
     "emptyTitle": "Pas encore de mouvement",
     "emptyDescription": "Dès qu'une commande passe ou que vous ajustez votre stock, tout s'affiche ici. Commencez par définir votre stock de départ.",
     "emptyCta": "Définir mon stock",
@@ -6089,7 +6081,6 @@
     "entity_user": "Utilisateur",
     "entity_permission": "Permission",
     "entity_setting": "Paramètre",
-    "entity_ingredient": "Ingrédient",
     "entity_coupon": "Code promo",
     "entity_supplier": "Fournisseur",
     "more": "de plus",
@@ -6424,7 +6415,11 @@
       "catalogShort": "Cartes",
       "stockFolder": "Stock et recettes",
       "topItemsTitle": "Articles les plus commandés",
-      "sectionCatalog": "Carte"
+      "sectionCatalog": "Carte",
+      "stockItem": "Ingrédient",
+      "stockItems": "Ingrédients",
+      "stockItemFull": "Ingrédient",
+      "stockItemsFull": "Ingrédients"
     },
     "hospitality": {
       "item": "Article",
@@ -6458,7 +6453,11 @@
       "catalogShort": "Cartes",
       "stockFolder": "Stock et recettes",
       "topItemsTitle": "Articles les plus commandés",
-      "sectionCatalog": "Carte"
+      "sectionCatalog": "Carte",
+      "stockItem": "Ingrédient",
+      "stockItems": "Ingrédients",
+      "stockItemFull": "Ingrédient",
+      "stockItemsFull": "Ingrédients"
     },
     "retail": {
       "item": "Article",
@@ -6471,7 +6470,7 @@
       "productionKds": "Préparation",
       "catalog": "Catalogue",
       "catalogs": "Catalogues",
-      "recipe": "Fiche produit",
+      "recipe": "Fiche article",
       "recipes": "Compositions",
       "allLocations": "Toutes les boutiques",
       "emailPlaceholder": "jean@maboutique.com",
@@ -6492,7 +6491,11 @@
       "catalogShort": "Collections",
       "stockFolder": "Stock et compositions",
       "topItemsTitle": "Articles les plus vendus",
-      "sectionCatalog": "Catalogue"
+      "sectionCatalog": "Catalogue",
+      "stockItem": "Article",
+      "stockItems": "Articles",
+      "stockItemFull": "Article en stock",
+      "stockItemsFull": "Articles en stock"
     },
     "services": {
       "item": "Prestation",
@@ -6526,7 +6529,11 @@
       "catalogShort": "Offres",
       "stockFolder": "Stock et fiches",
       "topItemsTitle": "Prestations les plus demandées",
-      "sectionCatalog": "Catalogue"
+      "sectionCatalog": "Catalogue",
+      "stockItem": "Article",
+      "stockItems": "Articles",
+      "stockItemFull": "Article en stock",
+      "stockItemsFull": "Articles en stock"
     }
   },
   "updateBanner": {
@@ -6550,8 +6557,8 @@
     "suppliersSkipped": "{count, plural, one {# ligne ignorée} other {# lignes ignorées}}",
     "recipesCreated": "{count, plural, one {# ligne de fiche créée} other {# lignes de fiche créées}}",
     "recipesUpdated": "{count, plural, one {# ligne de fiche mise à jour} other {# lignes de fiche mises à jour}}",
-    "ingredientsCreated": "{count, plural, one {# produit créé} other {# produits créés}}",
-    "ingredientsCreatedNames": "Nouveaux produits : {names}. Un nom mal écrit crée un doublon : vérifiez l'orthographe dans Stock.",
+    "ingredientsCreated": "{count, plural, one {# {stockItem} créé} other {# {stockItems} créés}}",
+    "ingredientsCreatedNames": "Nouveaux {stockItems} : {names}. Un nom mal écrit crée un doublon : vérifiez l'orthographe dans Stock.",
     "itemsSkipped": "{count, plural, one {# ligne ignorée} other {# lignes ignorées}}",
     "errorsFound": "{count, plural, one {# erreur trouvée} other {# erreurs trouvées}}",
     "rowError": "Ligne {row} : {message}",

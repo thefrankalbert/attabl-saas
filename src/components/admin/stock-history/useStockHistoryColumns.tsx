@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
@@ -19,7 +19,7 @@ export function useStockHistoryColumns({
   formatDateShort,
   formatTime,
 }: UseStockHistoryColumnsParams) {
-  const t = useTranslations('stockHistory');
+  const t = useStockTranslations('stockHistory');
 
   return useMemo<ColumnDef<StockMovement, unknown>[]>(
     () => [

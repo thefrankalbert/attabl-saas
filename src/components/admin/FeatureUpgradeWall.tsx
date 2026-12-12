@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
+import { getSegmentTermKeys, getStockTermParams } from '@/lib/segment-terms';
 import { getAdminPermission } from '@/lib/auth/require-admin-permission';
 import { BILLING_READ } from '@/lib/admin-roles';
 
@@ -37,6 +38,8 @@ interface FeatureUpgradeWallProps {
   feature: GatedFeature;
   checkoutUrl: string;
   tenantId?: string;
+  /** Choisit le mot du stock (ingredient ou article) dans la description. */
+  establishmentType?: string | null;
   /**
    * Lien de retour, pour les pages plein ecran sans menu (ecran cuisine): sans
    * lui, le mur serait une impasse, la seule sortie etant "Passer au Pro".
@@ -49,6 +52,7 @@ export async function FeatureUpgradeWall({
   checkoutUrl,
   tenantId,
   backHref,
+  establishmentType,
 }: FeatureUpgradeWallProps) {
   const t = await getTranslations('admin.upgradeWall');
   // Le bouton mene a /subscription (droit `billing.manage`, niveau borne
@@ -58,6 +62,14 @@ export async function FeatureUpgradeWall({
   const site = /\/sites\/([^/]+)\//.exec(checkoutUrl)?.[1] ?? '';
   const canUpgrade = await getAdminPermission(site, BILLING_READ);
   const isBusiness = BUSINESS_FEATURES.has(feature);
+  const ts = await getTranslations('segment');
+  const keys = getSegmentTermKeys(establishmentType);
+  const stockTerms = getStockTermParams({
+    stockItem: ts(keys.stockItem),
+    stockItems: ts(keys.stockItems),
+    stockItemFull: ts(keys.stockItemFull),
+    stockItemsFull: ts(keys.stockItemsFull),
+  });
 
   if (tenantId) {
     const eventKey = FEATURE_EVENT_KEY[feature];
@@ -86,7 +98,7 @@ export async function FeatureUpgradeWall({
           </Badge>
         }
         title={t(`${feature}.title`)}
-        description={t(`${feature}.desc`)}
+        description={t(`${feature}.desc`, stockTerms)}
         className="max-w-md flex-none"
         action={
           <>
