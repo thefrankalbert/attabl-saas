@@ -19,7 +19,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(75);
+select plan(77);
 
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
                             subscription_plan, trial_ends_at, freeze_reason,
@@ -64,6 +64,8 @@ values
   ('bbbb0000-0000-0000-0000-000000000019', 'om-ex-carte', 'Resto Ex Carte', false, 'XOF', 'frozen',
    'starter', null, 'mobile_money_unpaid', null, null),
   -- Alerte "SMS non recu" puis passage a regarder (B5).
+  ('bbbb0000-0000-0000-0000-00000000001b', 'om-faux-sms', 'Resto Faux SMS', true, 'XOF', 'active',
+   'starter', null, null, now() - interval '4 days', null),
   ('bbbb0000-0000-0000-0000-00000000001a', 'om-alerte', 'Resto Alerte', true, 'XOF', 'trial',
    'starter', now() + interval '5 days', null, null, null);
 update public.tenants set stripe_customer_id = 'cus_ancien'
@@ -84,7 +86,8 @@ insert into sms_fixture values
   ('CI261211.2136.00000016', 20000, 'ok', '70112233'),
   ('CI261211.2136.00000017', 19000, 'ok', '70112233'),
   ('CI261211.2136.00000018', 39000, 'ok', '70112233'),
-  ('CI261211.2136.00000040', 39000, 'mismatch', '70112233'),
+  ('CI261211.2136.00000040', 39000, 'ok', '70112233'),
+  ('CI261211.2136.00000047', 39000, 'mismatch', '70112233'),
   ('CI261211.2136.00000041', 39000, 'mismatch', '70112233'),
   ('CI261211.2136.00000042', 39000, 'ok', '70112233'),
   ('CI261211.2136.00000043', 19000, 'mismatch', '70112233'),
@@ -235,6 +238,9 @@ select pg_temp.sms('CI261211.2136.00000012');
 select is(pg_temp.declare('bbbb0000-0000-0000-0000-000000000012', 'CI261211.2136.00000012',
                           'starter', 'monthly', 39000)->>'reason',
           'payeur_different', 'numero de transaction d un autre payeur : a regarder');
+select is((select sms_id from public.subscription_mm_payments
+            where transaction_ref = 'CI261211.2136.00000012' and status = 'needs_review'),
+          null, 'payeur different : le SMS d autrui n est pas rattache (pas de squat)');
 select lives_ok($q$ select public.mm_admin_decide(pg_temp.pay('CI261211.2136.00000012'), 'refuse',
                        null, 'x', null, null) $q$, 'refus');
 select pg_temp.sms('CI261211.2136.00000013');
@@ -384,9 +390,24 @@ insert into public.subscription_mm_payments (tenant_id, operator, transaction_re
        billing_interval, amount, currency, payer_msisdn, status, review_reason, sms_id, created_at,
        received_amount)
 select 'bbbb0000-0000-0000-0000-000000000015', 'orange_money', 'CI261211.2136.00000040', 'starter',
-       'monthly', 39000, 'XOF', '70112233', 'needs_review', 'solde_incoherent', id,
+       'monthly', 39000, 'XOF', '70112233', 'needs_review', 'changement_de_formule', id,
        now() - interval '7 days', 39000
   from public.subscription_mm_sms where transaction_ref = 'CI261211.2136.00000040';
+
+-- SMS au solde douteux (peut-etre faux) en console depuis 7 jours : le gel joue.
+insert into public.subscription_mm_payments (tenant_id, operator, transaction_ref, plan,
+       billing_interval, amount, currency, payer_msisdn, status, period_start, period_end, anchor_day)
+values ('bbbb0000-0000-0000-0000-00000000001b', 'orange_money', 'CI261111.0900.00000034', 'starter',
+        'monthly', 39000, 'XOF', '70112233', 'applied', now() - interval '34 days',
+        now() - interval '4 days', 1);
+select pg_temp.sms('CI261211.2136.00000047');
+insert into public.subscription_mm_payments (tenant_id, operator, transaction_ref, plan,
+       billing_interval, amount, currency, payer_msisdn, status, review_reason, sms_id, created_at,
+       received_amount)
+select 'bbbb0000-0000-0000-0000-00000000001b', 'orange_money', 'CI261211.2136.00000047', 'starter',
+       'monthly', 39000, 'XOF', '70112233', 'needs_review', 'solde_incoherent', id,
+       now() - interval '7 days', 39000
+  from public.subscription_mm_sms where transaction_ref = 'CI261211.2136.00000047';
 
 -- Envoi symbolique (100 FCFA, vrai SMS) en console : ne retient PAS le gel (R1).
 insert into public.subscription_mm_payments (tenant_id, operator, transaction_ref, plan,
@@ -398,6 +419,9 @@ select pg_temp.sms('CI261211.2136.00000044');
 select is(pg_temp.declare('bbbb0000-0000-0000-0000-000000000018', 'CI261211.2136.00000044',
                           'starter', 'monthly', 39000)->>'reason',
           'montant_insuffisant', 'envoi symbolique : a regarder');
+-- Le report unique (72 h) est passe : l'envoi symbolique ne retient plus rien.
+update public.subscription_mm_payments set created_at = now() - interval '4 days'
+ where transaction_ref = 'CI261211.2136.00000044';
 
 -- Ancien client carte gele faute de paiement Orange Money : jamais degele seul (B2).
 select pg_temp.sms('CI261211.2136.00000045');
@@ -428,13 +452,15 @@ select ok(not public.mm_set_balance('inconnu', 'v1.a.b.c', null, null),
           'telephone inconnu : rien ecrit (temoin negatif)');
 
 select is(public.mm_freeze_overdue(now(), interval '3 days', interval '72 hours', 25),
-          4, 'quatre restaurants geles');
+          5, 'cinq restaurants geles');
 select is((select freeze_reason from public.tenants where slug = 'om-prolonge'),
           'mobile_money_unpaid', 'echeance changee a la main : le gel joue quand meme');
 select is((select subscription_status from public.tenants where slug = 'om-argent-recu'),
           'active', 'argent recu en attente de decision : jamais gele (N2)');
 select is((select freeze_reason from public.tenants where slug = 'om-symbolique'),
           'mobile_money_unpaid', 'envoi symbolique : gele quand meme (R1)');
+select is((select freeze_reason from public.tenants where slug = 'om-faux-sms'),
+          'mobile_money_unpaid', 'SMS au solde douteux : ne retient pas le gel au-dela du delai');
 select is((select subscription_status || '/' || coalesce(freeze_reason, '-')
              from public.tenants where slug = 'om-retard'),
           'frozen/mobile_money_unpaid', 'le restaurant sans declaration est gele');

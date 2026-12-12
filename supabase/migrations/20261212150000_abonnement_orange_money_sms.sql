@@ -307,9 +307,13 @@ BEGIN
       ELSE NULL
     END;
     IF v_reason IS NOT NULL THEN
+      -- Payeur different : le SMS n'est PAS rattache. Il reste libre pour la
+      -- bonne declaration et ne compte jamais comme argent recu pour ce
+      -- restaurant (pas de squat d'un SMS d'autrui).
       UPDATE public.subscription_mm_payments
          SET status = 'needs_review', received_amount = p_received, review_reason = v_reason,
-             alerted_at = NULL
+             alerted_at = NULL,
+             sms_id = CASE WHEN v_reason = 'payeur_different' THEN NULL ELSE sms_id END
        WHERE id = p_payment_id;
       RETURN jsonb_build_object('outcome', 'needs_review', 'reason', v_reason);
     END IF;
@@ -765,10 +769,14 @@ BEGIN
             WHERE p.tenant_id = t.id
               AND p.status IN ('pending', 'needs_review')
               AND (
-                -- SMS rattache couvrant le montant : l'argent est la (N2).
-                (p.sms_id IS NOT NULL AND p.received_amount >= p.amount)
+                -- SMS rattache, solde VERIFIE, couvrant le montant : l'argent
+                -- est la (N2). Un SMS au solde douteux (peut-etre faux) ne
+                -- vaut qu'un report, comme une declaration sans SMS.
+                (p.sms_id IS NOT NULL AND p.received_amount >= p.amount AND EXISTS (
+                   SELECT 1 FROM public.subscription_mm_sms s
+                    WHERE s.id = p.sms_id AND s.balance_check = 'ok'))
                 -- Sans SMS : un seul report, le temps que le SMS arrive.
-                OR (p.sms_id IS NULL AND p.created_at > p_now - p_pending_grace)
+                OR (p.created_at > p_now - p_pending_grace)
               )
          )
          -- Report deja consomme : apres un refus fait autour de l'echeance (des
