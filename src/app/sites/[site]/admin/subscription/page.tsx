@@ -12,6 +12,8 @@ import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
 import { FREEZE_REASONS } from '@/lib/billing/freeze-reason';
 import AdminSrTitle from '@/components/admin/AdminSrTitle';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { orangeMoneyNumberFor } from '@/lib/billing/orange-money/availability';
+import { recentDeclarationCutoff } from '@/services/mobile-money-review.service';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata() {
@@ -44,6 +46,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
     },
     { data: billingInfo },
     billingIds,
+    { data: lastMobileMoney },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -54,7 +57,25 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
     // Stripe ids are not readable by `authenticated`: service role, filtered on
     // the tenant whose access requireAdminPermission just verified.
     getTenantBillingIds(tenantId),
+    // Derniere declaration Orange Money de la semaine (lecture RLS: droit facturation).
+    supabase
+      .from('subscription_mm_payments')
+      .select('status, amount, review_reason')
+      .eq('tenant_id', tenant.id)
+      .gt('created_at', recentDeclarationCutoff())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  const orangeMoneyNumber = orangeMoneyNumberFor(tenant.currency);
+  const mobileMoneyPayment =
+    lastMobileMoney && lastMobileMoney.status !== 'applied'
+      ? {
+          status: lastMobileMoney.status as 'pending' | 'needs_review' | 'refused',
+          amount: Number(lastMobileMoney.amount),
+          reviewReason: lastMobileMoney.review_reason as string | null,
+        }
+      : null;
   // Un essai expire que le cron de 02:00 n'a pas encore gele se montre deja
   // gele, comme dans le reste de l'administration (meme regle que le layout).
   const displayedStatus = await resolveDisplayedSubscriptionStatus(tenant.id, {
@@ -83,6 +104,8 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
         siteSlug={tenantSlug}
         canPay={meetsRequirement(levels, 'billing.manage')}
         trialEnded={trialEnded}
+        orangeMoneyNumber={orangeMoneyNumber}
+        mobileMoneyPayment={mobileMoneyPayment}
         exportUntil={
           trialEnded && meetsRequirement(levels, 'reports.money')
             ? trialExportOpenUntil(tenant)

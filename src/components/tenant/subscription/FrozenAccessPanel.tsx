@@ -11,6 +11,8 @@ interface FrozenAccessPanelProps {
   trialEnded: boolean;
   /** Fin de la fenetre d'export (ISO), `null` hors fenetre ou sans droit de payer. */
   exportUntil: string | null;
+  /** Paiement par Orange Money ouvert : le texte ne parle plus de carte. */
+  orangeMoney?: boolean;
 }
 
 /**
@@ -19,7 +21,11 @@ interface FrozenAccessPanelProps {
  * 3 jours qui suivent le gel d'un essai, le proprietaire telecharge aussi ses
  * commandes et sa carte (GET /api/billing/export), en PDF ou en CSV.
  */
-export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanelProps) {
+export function FrozenAccessPanel({
+  trialEnded,
+  exportUntil,
+  orangeMoney = false,
+}: FrozenAccessPanelProps) {
   const t = useTranslations('admin');
   const tBilling = useTranslations('billingExport');
   const locale = useLocale();
@@ -35,7 +41,9 @@ export function FrozenAccessPanel({ trialEnded, exportUntil }: FrozenAccessPanel
         <h2 className="text-base font-semibold text-app-text">
           {t(trialEnded ? 'subscription.frozenTrialTitle' : 'subscription.frozenTitle')}
         </h2>
-        <p className="mt-1 text-sm text-app-text-secondary">{t('subscription.frozenBody')}</p>
+        <p className="mt-1 text-sm text-app-text-secondary">
+          {t(orangeMoney ? 'subscription.orangeMoney.frozenBody' : 'subscription.frozenBody')}
+        </p>
         {until && (
           <>
             <p className="mt-4 text-sm text-app-text-secondary">

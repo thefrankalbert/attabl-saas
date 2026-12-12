@@ -24,6 +24,10 @@ import {
   buildTrialIdleEmail,
   buildTrialEndReminderEmail,
 } from './email.templates';
+import {
+  buildMobileMoneyAlertEmail,
+  buildRenewalReminderEmail,
+} from './email.template-orange-money';
 import { buildNewLoginEmail } from './email.template-connexion';
 import type {
   NewLoginEmailData,
@@ -40,6 +44,8 @@ import type {
   TeamInvitationEmailData,
   LowStockAlertEmailData,
   TrialEndReminderEmailData,
+  RenewalReminderEmailData,
+  MobileMoneyAlertEmailData,
   MarketingEmailData,
   UnsubscribeLinks,
 } from './email.types';
@@ -280,6 +286,22 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       data: TrialEndReminderEmailData,
     ): Promise<EmailResult> {
       const { subject, html, text } = buildTrialEndReminderEmail(data);
+      return send(to, subject, html, text, 'service');
+    },
+
+    async sendRenewalReminderEmail(
+      to: string,
+      data: RenewalReminderEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildRenewalReminderEmail(data);
+      return send(to, subject, html, text, 'service');
+    },
+
+    async sendMobileMoneyAlertEmail(
+      to: string,
+      data: MobileMoneyAlertEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildMobileMoneyAlertEmail(data);
       return send(to, subject, html, text, 'service');
     },
 

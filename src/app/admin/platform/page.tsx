@@ -9,6 +9,10 @@ import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
 import {
+  loadMobileMoneyReview,
+  type MobileMoneyReview,
+} from '@/services/mobile-money-review.service';
+import {
   loadCronHeartbeats,
   loadSupportContact,
   type CronHeartbeat,
@@ -75,6 +79,13 @@ export default async function PlatformConsolePage() {
     logger.error('Platform console: cron heartbeats failed', err);
   }
   const supportContact = await loadSupportContact(admin);
+  const renderedAt = new Date();
+  let mobileMoneyReview: MobileMoneyReview | null = null;
+  try {
+    mobileMoneyReview = await loadMobileMoneyReview(admin, renderedAt);
+  } catch (err) {
+    logger.error('Platform console: mobile money review failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -84,6 +95,8 @@ export default async function PlatformConsolePage() {
       reminderStats={reminderStats}
       heartbeats={heartbeats}
       supportPhone={supportContact?.display ?? ''}
+      mobileMoneyReview={mobileMoneyReview}
+      renderedAt={renderedAt.toISOString()}
     />
   );
 }

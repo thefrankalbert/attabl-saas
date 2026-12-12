@@ -49,6 +49,12 @@ export const FREEZE_REASONS = {
    * n'est pas un litige gagne.
    */
   REFUND: 'refund',
+  /**
+   * Abonnement paye par Orange Money non renouvele 3 jours apres l'echeance
+   * (cron `mobile-money`, fonction `mm_freeze_overdue`). Leve par un nouveau
+   * paiement Orange Money rapproche (`mm_apply_payment`).
+   */
+  MOBILE_MONEY_UNPAID: 'mobile_money_unpaid',
 } as const;
 
 export type FreezeReason = (typeof FREEZE_REASONS)[keyof typeof FREEZE_REASONS];

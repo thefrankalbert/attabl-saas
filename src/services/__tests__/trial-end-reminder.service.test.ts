@@ -18,25 +18,40 @@ const NOW = new Date('2026-12-01T09:00:00.000Z');
 const inDays = (d: number) => new Date(NOW.getTime() + d * 86_400_000).toISOString();
 
 describe('dueTrialEndReminder', () => {
-  it('J-5 puis J-2, une seule fois chacun', () => {
-    expect(dueTrialEndReminder(inDays(4.5), {}, NOW)).toEqual({
-      key: 'trial_end_j5_sent',
-      daysLeft: 5,
+  it('J-7, J-3 puis J0, une seule fois chacun', () => {
+    expect(dueTrialEndReminder(inDays(6.5), {}, NOW)).toEqual({
+      key: 'trial_end_j7_sent',
+      daysLeft: 7,
     });
+    expect(dueTrialEndReminder(inDays(6.5), { trial_end_j7_sent: 'x' }, NOW)).toBeNull();
+    expect(dueTrialEndReminder(inDays(2.5), { trial_end_j7_sent: 'x' }, NOW)).toEqual({
+      key: 'trial_end_j3_sent',
+      daysLeft: 3,
+    });
+    expect(dueTrialEndReminder(inDays(2.5), { trial_end_j3_sent: 'x' }, NOW)).toBeNull();
+    expect(dueTrialEndReminder(inDays(0.5), { trial_end_j3_sent: 'x' }, NOW)).toEqual({
+      key: 'trial_end_j0_sent',
+      daysLeft: 1,
+    });
+    expect(dueTrialEndReminder(inDays(0.5), { trial_end_j0_sent: 'x' }, NOW)).toBeNull();
+  });
+
+  it('en retard dans une fenetre: seulement le rappel le plus proche, jamais deux mails', () => {
+    expect(dueTrialEndReminder(inDays(0.5), {}, NOW)?.key).toBe('trial_end_j0_sent');
+    expect(dueTrialEndReminder(inDays(2.5), { trial_end_j0_sent: 'x' }, NOW)).toBeNull();
+  });
+
+  it('les anciens rappels J-5 et J-2 comptent pour leur fenetre', () => {
     expect(dueTrialEndReminder(inDays(4.5), { trial_end_j5_sent: 'x' }, NOW)).toBeNull();
-    expect(dueTrialEndReminder(inDays(1.5), { trial_end_j5_sent: 'x' }, NOW)).toEqual({
-      key: 'trial_end_j2_sent',
-      daysLeft: 2,
-    });
     expect(dueTrialEndReminder(inDays(1.5), { trial_end_j2_sent: 'x' }, NOW)).toBeNull();
+    // Temoin negatif: l'ancien J-5 ne couvre pas la fenetre J-3.
+    expect(dueTrialEndReminder(inDays(2.5), { trial_end_j5_sent: 'x' }, NOW)?.key).toBe(
+      'trial_end_j3_sent',
+    );
   });
 
-  it('en retard dans la fenetre J-2: seulement J-2, jamais deux mails', () => {
-    expect(dueTrialEndReminder(inDays(1), {}, NOW)?.key).toBe('trial_end_j2_sent');
-  });
-
-  it('rien avant J-5, rien apres la fin (temoins negatifs)', () => {
-    expect(dueTrialEndReminder(inDays(6), {}, NOW)).toBeNull();
+  it('rien avant J-7, rien apres la fin (temoins negatifs)', () => {
+    expect(dueTrialEndReminder(inDays(8), {}, NOW)).toBeNull();
     expect(dueTrialEndReminder(inDays(-0.1), {}, NOW)).toBeNull();
     expect(dueTrialEndReminder(null, {}, NOW)).toBeNull();
   });
@@ -60,6 +75,7 @@ const row = (id: string, days: number, events: Record<string, string> = {}) => (
   name: `Resto ${id}`,
   slug: id,
   trial_ends_at: inDays(days),
+  currency: 'EUR',
   activation_events: events,
   owners: [{ email: `${id}@exemple.com` }],
 });
@@ -71,17 +87,18 @@ describe('sendTrialEndReminders', () => {
   });
 
   it('reserve puis envoie le bon rappel, avec le lien de la page abonnement', async () => {
-    const { client, rpc } = fakeDb([row('a', 4.5), row('b', 1.5)], () => true);
+    const { client, rpc } = fakeDb([row('a', 6.5), row('b', 2.5)], () => true);
     const res = await sendTrialEndReminders(client, NOW);
     expect(res).toEqual({ candidates: 2, sent: 2 });
     expect(rpc).toHaveBeenCalledWith('claim_activation_event', {
       p_tenant_id: 'a',
-      p_event_key: 'trial_end_j5_sent',
+      p_event_key: 'trial_end_j7_sent',
     });
     expect(send).toHaveBeenCalledWith('b@exemple.com', {
       restaurantName: 'Resto b',
       subscriptionUrl: 'https://attabl.com/sites/b/admin/subscription',
-      daysLeft: 2,
+      daysLeft: 3,
+      payWith: 'card',
     });
   });
 
@@ -92,7 +109,7 @@ describe('sendTrialEndReminders', () => {
   });
 
   it('rappel deja envoye: ni reservation ni envoi', async () => {
-    const { client, rpc } = fakeDb([row('a', 4.5, { trial_end_j5_sent: 'x' })], () => true);
+    const { client, rpc } = fakeDb([row('a', 6.5, { trial_end_j7_sent: 'x' })], () => true);
     expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 0, sent: 0 });
     expect(rpc).not.toHaveBeenCalled();
   });
@@ -117,7 +134,7 @@ describe('sendTrialEndReminders', () => {
     expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 0 });
     expect(rpc).toHaveBeenCalledWith('release_activation_event', {
       p_tenant_id: 'a',
-      p_event_key: 'trial_end_j5_sent',
+      p_event_key: 'trial_end_j7_sent',
     });
   });
 
@@ -131,5 +148,28 @@ describe('sendTrialEndReminders', () => {
       await sendTrialEndReminders(client, NOW);
       expect(rpc).not.toHaveBeenCalledWith('release_activation_event', expect.anything());
     }
+  });
+});
+
+describe('sendTrialEndReminders: moyen de paiement annonce', () => {
+  beforeEach(() => {
+    send.mockReset().mockResolvedValue({ success: true });
+    deliveryOk.value = true;
+  });
+
+  it('annonce Orange Money en FCFA quand le numero est configure, la carte sinon', async () => {
+    vi.stubEnv('ORANGE_MONEY_SUBSCRIPTION_NUMBER', '70000000');
+    const xof = { ...row('a', 6.5), currency: 'XOF' };
+    const { client } = fakeDb([xof, row('b', 6.5)], () => true);
+    await sendTrialEndReminders(client, NOW);
+    expect(send).toHaveBeenCalledWith(
+      'a@exemple.com',
+      expect.objectContaining({ payWith: 'orange_money' }),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'b@exemple.com',
+      expect.objectContaining({ payWith: 'card' }),
+    );
+    vi.unstubAllEnvs();
   });
 });
