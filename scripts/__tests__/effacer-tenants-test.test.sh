@@ -287,7 +287,7 @@ contient "Storage refuse : commande de reprise donnee" "scripts/effacer-tenants-
 egal "Storage refuse : restaurants effaces en base" 3 "$(compte "select count(*) from public.tenants")"
 egal "Storage refuse : fichiers encore la" 5 "$(compte "select count(*) from storage.objects")"
 LISTE_R="$(sed -n 's/.*scripts\/effacer-tenants-test.sh fichiers \(.*\.liste\)$/\1/p' "$FAUX/sortie" | tail -1)"
-egal "liste des identifiants effaces ecrite en 600" 600 "$(stat -f %Lp "$LISTE_R.ids" 2>/dev/null || stat -c %a "$LISTE_R.ids")"
+egal "liste des identifiants effaces ecrite en 600" 600 "$(stat -c %a "$LISTE_R.ids" 2>/dev/null || stat -f %Lp "$LISTE_R.ids")"
 egal "liste des identifiants = les 2 effaces" "$L,$M" "$(sort "$LISTE_R.ids" | paste -sd, -)"
 # UUID absent de la base mais hors des 2 identifiants effaces (restaurant efface plus tot) : refuse.
 printf 'menu-items\t%s/vieux.jpg\n' "77777777-7777-7777-7777-777777777777" > "$t/orphelin.liste"; cp "$LISTE_R.ids" "$t/orphelin.liste.ids"
@@ -342,7 +342,7 @@ grep -q "DELETE" "$FAUX/curl.log"; verdict "suppression Storage par l'API (DELET
 ls "$t"/home/attabl-backup-*-avant-effacement.dump >/dev/null 2>&1; verdict "sauvegarde conservee dans HOME" $?
 g=$(find "$t/home" -maxdepth 1 -name 'attabl-backup-*-fichiers' | sort | tail -1)
 egal "3 fichiers copies avant suppression" 3 "$(find "$g" -type f | wc -l | tr -d ' ')"
-f=$(find "$t/home" -name 'attabl-effacement-*-effacer.txt' | sort | tail -1); egal "rapport en 600" 600 "$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f")"
+f=$(find "$t/home" -name 'attabl-effacement-*-effacer.txt' | sort | tail -1); egal "rapport en 600" 600 "$(stat -c %a "$f" 2>/dev/null || stat -f %Lp "$f")"
 if [ -e "$RACINE/out" ]; then verdict "out/ nettoye apres la restauration" 1; else verdict "out/ nettoye apres la restauration" 0; fi
 c=$(lancer --banc-test effacer)
 code_est "relance apres succes -> code 1" 1 "$c"; contient "relance apres succes -> motif" "ne designent pas exactement deux"
