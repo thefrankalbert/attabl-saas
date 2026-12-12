@@ -40,6 +40,11 @@ import {
 } from '@/lib/admin-roles';
 import { overrideIdSchema } from '@/lib/validations/manager-code.schema';
 import { isMerchantMethod, MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
+import {
+  paymentReferenceField,
+  paymentReferenceFor,
+  paymentReferenceIssue,
+} from '@/lib/validations/payment-reference.schema';
 
 const deleteOrdersSchema = z.array(z.string().uuid()).min(1).max(200);
 
@@ -65,6 +70,10 @@ const markOrderPaidSchema = z.object({
   orderId: z.string().uuid(),
   // Same list as the database constraint (orders_payment_method_check).
   method: z.enum(ALL_PAYMENT_METHOD_IDS as [string, ...string[]]),
+  // Ordre 2026-12-05 : numero de reference de la transaction (telephone ou
+  // terminal). La regle "obligatoire hors especes" est appliquee APRES le
+  // controle des droits (meme ordre que record_tender), voir l'action.
+  reference: paymentReferenceField,
   // Integer MINOR units, ADDED to the tip already on the order. Coarse bound
   // here (the largest minor ceiling, 2-decimal currencies); markPaid applies
   // the exact per-currency ceiling on the resulting tip.
@@ -94,6 +103,7 @@ const recordTenderSchema = z.object({
   orderId: z.string().uuid(),
   amount: z.number().positive(),
   method: paymentMethodSchema,
+  reference: paymentReferenceField,
   // F5: cle d'idempotence frappee par le client. Optionnelle pour ne pas casser
   // un appelant existant, mais la garantie n'existe que si elle est fournie.
   clientRequestId: z.string().uuid().optional(),
@@ -180,7 +190,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   if (paidOrders.length > 0) {
     return {
       error:
-        'Impossible de supprimer une commande payee. Une commande reglee fait partie de l historique financier.',
+        "Impossible de supprimer une commande payée. Une commande réglée fait partie de l'historique financier.",
     };
   }
 
@@ -239,11 +249,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     logger.error('Failed to check payments before order deletion', ledgerError, {
       orderIds: foundIds,
     });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
   if ((ledgerRows ?? []).length > 0) {
     return {
-      error: 'Cette commande a recu des paiements, elle ne peut pas etre supprimee.',
+      error: 'Cette commande a reçu des paiements, elle ne peut pas être supprimée.',
     };
   }
 
@@ -260,7 +270,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deleteError) {
     logger.error('Failed to delete orders', deleteError, { orderIds: foundIds });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
 
   // Un DELETE refuse par la RLS ne leve aucune erreur: on relit ce qui reste
@@ -280,7 +290,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
       });
       return {
         error:
-          "Une partie des commandes n'a peut-etre pas ete supprimee. Rechargez la page pour voir la liste a jour.",
+          "Une partie des commandes n'a peut-être pas été supprimée. Rechargez la page pour voir la liste à jour.",
       };
     }
     const remainingIds = new Set((remaining ?? []).map((o) => o.id as string));
@@ -325,7 +335,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deletedOrders.length !== foundIds.length) {
     return {
-      error: `${foundIds.length - deletedOrders.length} commande(s) sur ${foundIds.length} n'ont pas ete supprimees : elles ont recu un paiement entre-temps, ou vos droits ne le permettent pas.`,
+      error: `${foundIds.length - deletedOrders.length} commande(s) sur ${foundIds.length} n'ont pas été supprimées : elles ont reçu un paiement entre-temps, ou vos droits ne le permettent pas.`,
       deletedCount: deletedOrders.length,
     };
   }
@@ -700,6 +710,7 @@ async function settlePartialBalance(
   orderId: string,
   tenantId: string,
   method: string,
+  reference: string | null,
   tipAmount: number | undefined,
   adminUserId: string,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string }> {
@@ -722,7 +733,7 @@ async function settlePartialBalance(
   if ((tipAmount ?? 0) > 0) {
     return {
       error:
-        'Un pourboire ne peut pas etre ajoute a une commande deja payee en partie. Encaissez le solde sans pourboire.',
+        'Un pourboire ne peut pas être ajouté à une commande déjà payée en partie. Encaissez le solde sans pourboire.',
     };
   }
   const parsedMethod = paymentMethodSchema.safeParse(method);
@@ -731,6 +742,7 @@ async function settlePartialBalance(
     const after = await paymentService.recordTender(orderId, tenantId, {
       amount: balance,
       method: parsedMethod.data,
+      reference,
       createdBy: adminUserId,
     });
     // `paid` seulement si CET appel a fait entrer de l'argent.
@@ -762,17 +774,20 @@ export async function actionMarkOrderPaid(
   method: string,
   tipAmount?: number,
   clientRequestId?: string,
+  reference?: string,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
   const parsed = markOrderPaidSchema.safeParse({
     tenantId,
     orderId,
     method,
+    reference,
     tipAmount,
     clientRequestId,
   });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
+  const tenderReference = paymentReferenceFor(parsed.data.method, parsed.data.reference);
 
   try {
     const { supabase, adminUserId, levels } = await getAuthenticatedUserForTenant(
@@ -783,6 +798,10 @@ export async function actionMarkOrderPaid(
     if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
       return { error: MERCHANT_ONLY_MESSAGE, code: 'UNAUTHORIZED' };
     }
+    // Ordre 2026-12-05 : reference de la transaction obligatoire hors especes,
+    // verifiee apres les droits (meme ordre que record_tender).
+    const referenceIssue = paymentReferenceIssue(parsed.data.method, parsed.data.reference);
+    if (referenceIssue) return { error: referenceIssue, code: 'VALIDATION' };
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -793,7 +812,7 @@ export async function actionMarkOrderPaid(
     // because payment-time tips reach the DB via markPaid, not the order route.
     if ((parsed.data.tipAmount ?? 0) > 0) {
       if (!(await isFeatureEntitled(supabase, parsed.data.tenantId, 'canAccessTips'))) {
-        return { error: 'Les pourboires ne sont pas inclus dans votre plan.' };
+        return { error: 'Les pourboires ne sont pas inclus dans votre offre.' };
       }
     }
     // Une commande `partial` (acompte deja pris) ne passe PAS par markPaid, qui
@@ -817,6 +836,7 @@ export async function actionMarkOrderPaid(
         parsed.data.orderId,
         parsed.data.tenantId,
         parsed.data.method,
+        tenderReference,
         parsed.data.tipAmount,
         adminUserId,
       );
@@ -829,6 +849,7 @@ export async function actionMarkOrderPaid(
       parsed.data.tenantId,
       {
         method: parsed.data.method,
+        reference: tenderReference,
         tipAmount: parsed.data.tipAmount,
         clientRequestId: parsed.data.clientRequestId,
         createdBy: adminUserId,
@@ -858,6 +879,7 @@ export async function actionRecordTender(
   amount: number,
   method: string,
   clientRequestId?: string,
+  reference?: string,
 ): Promise<{
   success?: boolean;
   paymentStatus?: PaymentStatus;
@@ -870,6 +892,7 @@ export async function actionRecordTender(
     orderId,
     amount,
     method,
+    reference,
     clientRequestId,
   });
   if (!parsed.success) {
@@ -884,6 +907,8 @@ export async function actionRecordTender(
     if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
       return { error: MERCHANT_ONLY_MESSAGE };
     }
+    const referenceIssue = paymentReferenceIssue(parsed.data.method, parsed.data.reference);
+    if (referenceIssue) return { error: referenceIssue };
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -895,6 +920,7 @@ export async function actionRecordTender(
       {
         amount: parsed.data.amount,
         method: parsed.data.method,
+        reference: paymentReferenceFor(parsed.data.method, parsed.data.reference),
         createdBy: adminUserId,
         clientRequestId: parsed.data.clientRequestId,
       },

@@ -28,17 +28,17 @@ values ('e7a00000-0000-4000-8000-00000000000a', 'rv-a', 'RV A', true, 'pro', 'ac
        ('e7a00000-0000-4000-8000-00000000000b', 'rv-b', 'RV B', true, 'pro', 'active', 'XOF');
 
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active, is_super_admin)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, is_super_admin)
 values
-  ('e7b00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000001', 'caisse-rv@test.local', 'cashier', true, false),
-  ('e7b00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', 'chef', true, false),
-  ('e7b00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000003', 'gerant-rv@test.local', 'manager', true, false),
-  ('e7b00000-0000-4000-8000-000000000004', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000004', 'gerant-mfa-rv@test.local', 'manager', true, false),
-  ('e7b00000-0000-4000-8000-000000000005', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000005', 'sa-rv@test.local', 'super_admin', true, true),
+  ('e7b00000-0000-4000-8000-000000000001', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000001', 'caisse-rv@test.local', '{cashier}', true, false),
+  ('e7b00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', '{chef}', true, false),
+  ('e7b00000-0000-4000-8000-000000000003', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000003', 'gerant-rv@test.local', '{manager}', true, false),
+  ('e7b00000-0000-4000-8000-000000000004', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000004', 'gerant-mfa-rv@test.local', '{manager}', true, false),
+  ('e7b00000-0000-4000-8000-000000000005', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000005', 'sa-rv@test.local', '{}', true, true),
   -- Ancien membre de A (desactive), pour l'auteur inactif.
-  ('e7b00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000006', 'ancien-rv@test.local', 'cashier', false, false),
+  ('e7b00000-0000-4000-8000-000000000007', 'e7a00000-0000-4000-8000-00000000000a', 'e7000000-0000-4000-8000-000000000006', 'ancien-rv@test.local', '{cashier}', false, false),
   -- Membre de B, pour l'auteur d'un autre restaurant.
-  ('e7b00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', 'chef', true, false);
+  ('e7b00000-0000-4000-8000-000000000006', 'e7a00000-0000-4000-8000-00000000000b', 'e7000000-0000-4000-8000-000000000002', 'chef-rv@test.local', '{chef}', true, false);
 set local request.jwt.claim.role = '';
 
 insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at)
@@ -68,10 +68,10 @@ values
   -- Moyen historique hors liste deja au registre.
   ('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', 'RV-8', 5000, 5000, 'served', 'pending', 0, 'takeaway', null, null, false, null, null, null, false);
 
-insert into public.payments (tenant_id, order_id, amount, method, status, created_at)
-values ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-000000000008', 4000, 'cheque', 'completed', now() - interval '1 minute'),
-       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000a', 3000, 'cash', 'completed', now()),
-       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000b', 1000, 'cash', 'completed', now());
+insert into public.payments (tenant_id, order_id, amount, method, status, created_at, reference)
+values ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-000000000008', 4000, 'cheque', 'completed', now() - interval '1 minute', 'CHQ-0008'),
+       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000a', 3000, 'cash', 'completed', now(), null),
+       ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000b', 1000, 'cash', 'completed', now(), null);
 
 -- ---------------------------------------------------------------------------
 -- record_tender
@@ -99,7 +99,7 @@ select throws_ok(
   '23505', null, 'cle deja utilisee sur une autre commande: conflit, pas un rejeu');
 
 -- Moyen dominant: carte 3000 puis especes 3000 (egalite) -> le plus recent (especes).
-select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'card', null, 'e7b00000-0000-4000-8000-000000000001');
+select public.record_tender('e7e00000-0000-4000-8000-000000000002', 'e7a00000-0000-4000-8000-00000000000a', 3000, 'card', null, 'e7b00000-0000-4000-8000-000000000001', p_reference => 'TPE-E7-0002');
 update public.payments set created_at = now() - interval '1 minute'
  where order_id = 'e7e00000-0000-4000-8000-000000000002';
 select is(
@@ -113,7 +113,7 @@ select is((select payment_method::text from public.orders where id = 'e7e00000-0
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(
-  public.record_tender('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', null, 'card', null, 'e7b00000-0000-4000-8000-000000000001') ->> 'payment_status',
+  public.record_tender('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', null, 'card', null, 'e7b00000-0000-4000-8000-000000000001', p_reference => 'TPE-E7-0008') ->> 'payment_status',
   'paid', 'solde encaisse par carte apres un cheque historique');
 reset role;
 select is((select payment_method::text from public.orders where id = 'e7e00000-0000-4000-8000-000000000008'),

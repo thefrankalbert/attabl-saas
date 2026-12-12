@@ -17,6 +17,8 @@ import type { ClientMenuItem } from '@/components/tenant/client/MenuItemCard';
 import ItemDetailSheet from '@/components/tenant/ItemDetailSheet';
 import { useHomeHeader } from '@/components/tenant/client/useHomeHeader';
 import { HomeSearchOverlay } from '@/components/tenant/client/HomeSearchOverlay';
+import { HIT_AREA_ROW } from '@/lib/ui/hit-area';
+import { cn } from '@/lib/utils';
 
 const QRScanner = dynamic(() => import('@/components/tenant/QRScanner'), {
   ssr: false,
@@ -138,7 +140,10 @@ export function HomeHeaderClient({
             type="button"
             variant="ghost"
             onClick={openSearch}
-            className="h-full flex-1 justify-start p-0 text-[13.5px] font-normal tracking-[-0.01em] text-[var(--color-ink-muted)] hover:bg-transparent"
+            className={cn(
+              HIT_AREA_ROW,
+              'h-full flex-1 justify-start p-0 text-[13.5px] font-normal tracking-[-0.01em] text-[var(--color-ink-muted)] hover:bg-transparent',
+            )}
           >
             {t('searchPlaceholder')}
           </Button>

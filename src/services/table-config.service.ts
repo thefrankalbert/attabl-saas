@@ -93,11 +93,11 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
       .in('table_number', tableNumbers)
       .limit(1);
     if (error) {
-      throw new ServiceError('Erreur lors de la verification des tables', 'INTERNAL', error);
+      throw new ServiceError('Erreur lors de la vérification des tables', 'INTERNAL', error);
     }
     if ((data ?? []).length > 0) {
       throw new ServiceError(
-        'Une table est occupee. Encaissez et liberez-la avant de la supprimer.',
+        'Une table est occupée. Encaissez et libérez-la avant de la supprimer.',
         'CONFLICT',
       );
     }
@@ -112,14 +112,14 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
   function deleteError(error: { code?: string; message: string }, label: string): ServiceError {
     if (error.code === '55P03') {
       return new ServiceError(
-        "Cette table est en cours d'utilisation. Reessayez dans un instant.",
+        "Cette table est en cours d'utilisation. Réessayez dans un instant.",
         'CONFLICT',
         error,
       );
     }
     if (error.code === '23514') {
       return new ServiceError(
-        'Une table est occupee. Encaissez et liberez-la avant de la supprimer.',
+        'Une table est occupée. Encaissez et libérez-la avant de la supprimer.',
         'CONFLICT',
         error,
       );
@@ -139,7 +139,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
       .eq(column, value)
       .eq('tenant_id', tenantId);
     if (error) {
-      throw new ServiceError('Erreur lors de la verification des tables', 'INTERNAL', error);
+      throw new ServiceError('Erreur lors de la vérification des tables', 'INTERNAL', error);
     }
     return ((data ?? []) as Array<{ table_number: string | null }>)
       .map((t) => t.table_number)
@@ -183,7 +183,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         throw conflictOrInternal(
           zonesError,
           'Une zone porte déjà ce nom ou ce préfixe.',
-          'Erreur creation zones',
+          'Erreur création zones',
         );
       }
 
@@ -237,7 +237,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
             removed: cleaned,
           });
         }
-        throw tableInsertError(tablesError, 'Erreur creation tables');
+        throw tableInsertError(tablesError, 'Erreur création tables');
       }
 
       const typedTables = (Array.isArray(allTables) ? allTables : [allTables]) as TableRow[];
@@ -396,7 +396,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         throw conflictOrInternal(
           error,
           'Une zone porte déjà ce nom ou ce préfixe.',
-          'Erreur creation zone',
+          'Erreur création zone',
         );
       }
     },
@@ -414,7 +414,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         throw conflictOrInternal(
           error,
           'Une zone porte déjà ce nom ou ce préfixe.',
-          'Erreur mise a jour zone',
+          'Erreur mise à jour zone',
         );
       }
     },
@@ -458,7 +458,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         .eq('venues.tenant_id', tenantId);
 
       if (zonesError) {
-        throw internalError('Erreur verification zones', zonesError);
+        throw internalError('Erreur vérification zones', zonesError);
       }
 
       const ownedZoneIds = new Set(((ownedZones as Array<{ id: string }>) ?? []).map((z) => z.id));
@@ -475,7 +475,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         .insert(tables.map((t) => ({ ...t, tenant_id: tenantId })));
 
       if (error) {
-        throw tableInsertError(error, 'Erreur creation tables');
+        throw tableInsertError(error, 'Erreur création tables');
       }
     },
 
@@ -492,7 +492,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         .eq('id', tableId);
 
       if (error) {
-        throw internalError('Erreur mise a jour table', error);
+        throw internalError('Erreur mise à jour table', error);
       }
     },
 
@@ -506,7 +506,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
       const { error } = await supabase.from('tables').update({ capacity }).eq('id', tableId);
 
       if (error) {
-        throw internalError('Erreur mise a jour capacite', error);
+        throw internalError('Erreur mise à jour capacité', error);
       }
     },
 
@@ -531,8 +531,8 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
         // 20261124150400): the QR of that table would land on this one.
         throw conflictOrInternal(
           error,
-          "Ce nom est deja le numero d'une autre table du restaurant.",
-          'Erreur mise a jour nom table',
+          "Ce nom est déjà le numéro d'une autre table du restaurant.",
+          'Erreur mise à jour nom table',
         );
       }
     },

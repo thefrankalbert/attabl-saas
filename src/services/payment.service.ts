@@ -47,23 +47,25 @@ export function createPaymentService(supabase: SupabaseClient) {
      * Everything happens in ONE database transaction (`record_tender`, audit
      * 2026-12-03 constat 3.2): under the order lock it checks the rights, the
      * replay key, a cancelled or offered order and the balance ceiling, writes
-     * the ledger row, recomputes payment_status / paid_at / payment_method and
+     * the ledger row (with the transaction reference, required for every method
+     * but cash), recomputes payment_status / paid_at / payment_method and
      * frees the table once settled. There is no intermediate state left to
      * repair, hence no "stuck partial" case any more. Tenant-scoped.
      */
     async recordTender(
       orderId: string,
       tenantId: string,
-      { amount, method, createdBy, clientRequestId }: TenderInput,
+      { amount, method, reference, createdBy, clientRequestId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
-        throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
+        throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
       }
       await callRecordTender(supabase, {
         orderId,
         tenantId,
         amount,
         method,
+        reference: reference ?? null,
         createdBy: createdBy ?? null,
         clientRequestId: clientRequestId ?? null,
       });
@@ -81,7 +83,7 @@ export function createPaymentService(supabase: SupabaseClient) {
       { amount, method, createdBy, clientRequestId, overrideId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
-        throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
+        throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
       }
 
       // Commande introuvable -> NOT_FOUND avant tout mouvement de caisse.
@@ -106,7 +108,7 @@ export function createPaymentService(supabase: SupabaseClient) {
       if (error) {
         if ((error as { hint?: string }).hint === 'remboursement_exige_validation') {
           throw new ServiceError(
-            "Rembourser demande la validation d'un responsable (code expire ou deja utilise : redemandez-le).",
+            "Rembourser demande la validation d'un responsable (code expire ou déjà utilise : redemandez-le).",
             'UNAUTHORIZED',
             error,
           );
@@ -117,7 +119,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         // c'est une erreur d'entree, pas une panne.
         if (error.code === '23514' || /depasse le montant encaisse/.test(error.message ?? '')) {
           throw new ServiceError(
-            'Le montant du remboursement depasse le montant encaisse',
+            'Le montant du remboursement dépasse le montant encaissé',
             'VALIDATION',
           );
         }
@@ -153,11 +155,11 @@ export function createPaymentService(supabase: SupabaseClient) {
       const order = await fetchOrder(supabase, orderId, tenantId);
 
       if (order.status === 'cancelled') {
-        throw new ServiceError('Impossible d offrir une commande annulee', 'CONFLICT');
+        throw new ServiceError("Impossible d'offrir une commande annulée", 'CONFLICT');
       }
       if (order.payment_status === 'paid') {
         throw new ServiceError(
-          'Cette commande est deja payee. Utilisez un remboursement.',
+          'Cette commande est déjà payée. Utilisez un remboursement.',
           'CONFLICT',
         );
       }
@@ -183,7 +185,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         const { code, hint } = error as { code?: string; hint?: string };
         if (hint === 'autorisation_invalide') {
           throw new ServiceError(
-            'Validation du responsable expiree ou invalide : redemandez le code.',
+            'Validation du responsable expirée ou invalide : redemandez le code.',
             'UNAUTHORIZED',
             error,
           );
@@ -195,7 +197,7 @@ export function createPaymentService(supabase: SupabaseClient) {
             error,
           );
         }
-        throw new ServiceError('Erreur lors de l offre de la commande', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de l'offre de la commande", 'INTERNAL', error);
       }
       if (comped !== true) {
         // Zero ligne touchee: soit l'etat n'est plus 'pending' au moment de
@@ -203,7 +205,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         // commande deja encaissee en partie doit etre remboursee avant d'etre
         // offerte - soit la commande est annulee.
         throw new ServiceError(
-          'Impossible d offrir une commande annulee ou deja encaissee en partie',
+          "Impossible d'offrir une commande annulée ou déjà encaissée en partie",
           'CONFLICT',
         );
       }
@@ -237,23 +239,23 @@ export function createPaymentService(supabase: SupabaseClient) {
         const { code, hint } = error as { code?: string; hint?: string };
         if (hint === 'offert_hors_journee') {
           throw new ServiceError(
-            "Un offert ne s'annule que pendant la journee de service ou il a ete fait.",
+            "Un offert ne s'annule que pendant la journée de service où il a été fait.",
             'CONFLICT',
             error,
           );
         }
         if (code === '42501') {
           throw new ServiceError(
-            'Seuls le proprietaire et le gerant peuvent annuler un offert.',
+            'Seuls le propriétaire et le gérant peuvent annuler un offert.',
             'UNAUTHORIZED',
             error,
           );
         }
         if (code === '22023') {
-          throw new ServiceError('Motif d annulation requis', 'VALIDATION', error);
+          throw new ServiceError("Motif d'annulation requis", 'VALIDATION', error);
         }
         if (code === 'P0002') throw new ServiceError('Commande introuvable', 'NOT_FOUND', error);
-        throw new ServiceError('Erreur lors de l annulation de l offert', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de l'annulation de l'offert", 'INTERNAL', error);
       }
       return (data as { cancelled?: boolean } | null)?.cancelled === true;
     },

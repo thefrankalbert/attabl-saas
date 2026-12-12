@@ -216,6 +216,8 @@ function AdminLayoutInner({
           showBottomNav={showBottomNav}
           basePath={basePath}
           establishmentType={tenant.establishment_type}
+          tenantName={tenant.name}
+          tenantLogoUrl={tenant.logo_url}
           breadcrumbs={breadcrumbs}
           notifications={notifications}
           statusBar={statusBar}
@@ -249,6 +251,8 @@ interface ShellBodyProps {
   showBottomNav: boolean;
   basePath: string;
   establishmentType?: string;
+  tenantName?: string;
+  tenantLogoUrl?: string;
   breadcrumbs?: React.ReactNode;
   notifications?: React.ReactNode;
   statusBar?: React.ReactNode;
@@ -262,6 +266,8 @@ function ShellBody({
   showBottomNav,
   basePath,
   establishmentType,
+  tenantName,
+  tenantLogoUrl,
   breadcrumbs,
   notifications,
   statusBar,
@@ -276,6 +282,8 @@ function ShellBody({
           isDark={isDark}
           title={breadcrumbs}
           establishmentType={establishmentType}
+          tenantName={tenantName}
+          tenantLogoUrl={tenantLogoUrl}
           notifications={notifications}
         />
       )}

@@ -22,10 +22,20 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Fixture : les fonctions d'aide de ce test (pg_temp, storage, migrations
+-- rejouees) sont creees par postgres, qui ne donne plus EXECUTE a PUBLIC par
+-- defaut depuis 20261212090000 (etat de la production). Rendu le temps de la
+-- transaction seulement (rollback final).
+alter default privileges for role postgres grant execute on functions to public;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 
 select plan(38);
+
+-- Depuis L3-B (20261206010000), annuler n'est plus ouvert par `orders.pay` seul :
+-- le proprietaire donne "Annuler" en entier au caissier (temoin de la section 1).
+update public.admin_users set permission_overrides = '{"orders.cancel": true}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000206';
 
 insert into public.orders (tenant_id, order_number, subtotal, total, status, payment_status, paid_at,
                            server_id, customer_name, created_at, updated_at)

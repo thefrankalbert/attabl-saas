@@ -111,7 +111,7 @@ export function preServiceMessage(
     parts.push(`${en ? 'Out of stock:' : 'Épuisé(s) :'} ${list(facts.outOfStock, locale)}.`);
   if (facts.hiddenDishes.length)
     parts.push(
-      `${en ? 'Dish(es) off the menu:' : 'Plat(s) retiré(s) de la carte :'} ${list(facts.hiddenDishes, locale)}.`,
+      `${en ? 'Item(s) off the menu:' : 'Article(s) retiré(s) de la carte :'} ${list(facts.hiddenDishes, locale)}.`,
     );
   if (facts.low.length)
     parts.push(`${en ? 'Running low:' : 'Bientôt à court :'} ${list(facts.low, locale)}.`);

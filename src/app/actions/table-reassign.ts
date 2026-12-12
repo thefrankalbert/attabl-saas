@@ -26,17 +26,17 @@ const reassignSchema = z.object({
  * l'employe: il reste dans le journal serveur.
  */
 const RPC_MESSAGES: Record<string, string> = {
-  'Destination table is now occupied': "Cette table vient d'etre occupee. Choisissez-en une autre.",
+  'Destination table is now occupied': "Cette table vient d'être occupée. Choisissez-en une autre.",
   'Order not found': 'Commande introuvable.',
   'Only dine-in orders can be reassigned': 'Seule une commande sur place peut changer de table.',
-  'Cannot reassign a cancelled order': 'Une commande annulee ne change pas de table.',
+  'Cannot reassign a cancelled order': 'Une commande annulée ne change pas de table.',
   'Destination table number is required': 'Choisissez la table de destination.',
   'Destination table not found': "Cette table n'existe pas dans votre restaurant.",
 };
 
 function reassignErrorMessage(error: { code?: string; message?: string }): string {
-  if (error.code === '42501') return 'Votre role ne permet pas de deplacer une commande.';
-  return RPC_MESSAGES[error.message ?? ''] ?? 'Le changement de table a echoue. Reessayez.';
+  if (error.code === '42501') return 'Votre rôle ne permet pas de déplacer une commande.';
+  return RPC_MESSAGES[error.message ?? ''] ?? 'Le changement de table a échoué. Réessayez.';
 }
 
 export async function actionReassignOrderTable(

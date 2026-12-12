@@ -54,11 +54,12 @@ reset role;
 -- 3 heures, et le paiement especes de 400 du jeu commun pose a now() (borne
 -- haute exclue : le comptage se fait a now()).
 update public.cash_sessions set opened_at = now() - interval '2 hours';
+insert into public.payments (tenant_id, order_id, amount, method, status, created_by, created_at, reference) values
+  ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000305', 1000, 'card', 'completed', 'c2000000-0000-4000-8000-000000000206', now() - interval '30 minutes', 'TPE-0305');
 insert into public.payments (tenant_id, order_id, amount, method, status, created_by, created_at) values
   ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000302', 1000, 'cash', 'completed', 'c2000000-0000-4000-8000-000000000206', now() - interval '1 hour'),
   ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000303', 1000, 'cash', 'completed', 'c2000000-0000-4000-8000-000000000206', now() - interval '50 minutes'),
   ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000303', 500, 'cash', 'refunded', 'c2000000-0000-4000-8000-000000000202', now() - interval '40 minutes'),
-  ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000305', 1000, 'card', 'completed', 'c2000000-0000-4000-8000-000000000206', now() - interval '30 minutes'),
   ('c2000000-0000-4000-8000-00000000000a', 'c2000000-0000-4000-8000-000000000307', 700, 'cash', 'completed', 'c2000000-0000-4000-8000-000000000206', now() - interval '3 hours'),
   ('c2000000-0000-4000-8000-00000000000b', 'c2000000-0000-4000-8000-000000000309', 900, 'cash', 'completed', 'c2000000-0000-4000-8000-000000000223', now() - interval '1 hour');
 

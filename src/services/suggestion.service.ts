@@ -71,7 +71,7 @@ export function createSuggestionService(supabase: SupabaseClient): SuggestionSer
         .limit(1);
       if (readError) {
         throw new ServiceError(
-          'Erreur lors de la creation de la suggestion',
+          'Erreur lors de la création de la suggestion',
           'INTERNAL',
           readError,
         );
@@ -86,7 +86,7 @@ export function createSuggestionService(supabase: SupabaseClient): SuggestionSer
         if (error.code === '23505') {
           throw new ServiceError('Cette suggestion existe déjà.', 'CONFLICT', error);
         }
-        throw new ServiceError('Erreur lors de la creation de la suggestion', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création de la suggestion', 'INTERNAL', error);
       }
     },
 
@@ -292,7 +292,7 @@ export async function generateAndSaveSuggestions(
       tenantId,
       error: error.message,
     });
-    throw new ServiceError('Erreur lors de la generation des suggestions', 'INTERNAL');
+    throw new ServiceError('Erreur lors de la génération des suggestions', 'INTERNAL');
   }
 
   return typeof data === 'number' ? data : generated.length;

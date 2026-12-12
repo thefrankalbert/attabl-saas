@@ -15,7 +15,7 @@ export const compOrderSchema = z.object({
 export const orderNoteSchema = z.object({
   tenantId: z.string().uuid(),
   orderId: z.string().uuid(),
-  note: z.string().trim().min(1, 'La note ne peut pas etre vide').max(1000),
+  note: z.string().trim().min(1, 'La note ne peut pas être vide').max(1000),
 });
 
 export const houseAccountSchema = z.object({

@@ -114,7 +114,7 @@ export async function updateTolerantToMissingFreezeReason<R extends { error: unk
     return result;
   }
 
-  logger.warn('Colonne freeze_reason absente: ecriture rejouee sans la cause du gel', context);
+  logger.warn('Colonne freeze_reason absente: écriture rejouée sans la cause du gel', context);
   const fallback = { ...payload };
   delete fallback[FREEZE_REASON_COLUMN];
   return run(fallback);
@@ -139,6 +139,6 @@ export async function selectTolerantToMissingFreezeReason<R extends { error: unk
     .join(', ');
   if (fallback === columns) return result;
 
-  logger.warn('Colonne freeze_reason absente: lecture rejouee sans la cause du gel', context);
+  logger.warn('Colonne freeze_reason absente: lecture rejouée sans la cause du gel', context);
   return run(fallback);
 }

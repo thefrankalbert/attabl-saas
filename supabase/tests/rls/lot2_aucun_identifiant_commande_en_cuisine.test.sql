@@ -31,6 +31,11 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Fixture : les fonctions d'aide de ce test (pg_temp, storage, migrations
+-- rejouees) sont creees par postgres, qui ne donne plus EXECUTE a PUBLIC par
+-- defaut depuis 20261212090000 (etat de la production). Rendu le temps de la
+-- transaction seulement (rollback final).
+alter default privileges for role postgres grant execute on functions to public;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 

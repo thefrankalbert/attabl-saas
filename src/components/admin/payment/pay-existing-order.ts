@@ -16,17 +16,20 @@ export type PayExistingOutcome =
  * writes to the payments ledger. The caller keeps `clientRequestId` until the
  * payment went through, so a second tap after a failure replays the same key
  * instead of collecting twice. `tipMinor` is in integer MINOR units.
+ * `reference` is the transaction reference typed from the phone or the card
+ * terminal (required for every method but cash).
  */
 export async function payExistingOrder(
   orderId: string,
   method: string,
   tipMinor: number | undefined,
   clientRequestId: string,
+  reference?: string,
 ): Promise<PayExistingOutcome> {
   const result = await submitOrder({
     endpoint: '/api/orders/mutations',
     clientRequestId,
-    body: { type: 'pay', orderId, method, tipMinor },
+    body: { type: 'pay', orderId, method, tipMinor, reference },
   });
   if (result.status === 'rejected' || result.status === 'failed') {
     return { kind: 'error', message: result.error };

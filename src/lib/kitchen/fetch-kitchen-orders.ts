@@ -110,7 +110,7 @@ export async function fetchKitchenOrders(
     // Une reponse pleine est une reponse TRONQUEE : des plats manqueraient sur
     // des tickets sans aucun message. Mieux vaut l'etat "non synchronise".
     if ((result.data ?? []).length >= API_ROW_CAP) {
-      throw new Error('kitchen_order_items: reponse tronquee au plafond de lignes');
+      throw new Error('kitchen_order_items: réponse tronquée au plafond de lignes');
     }
     for (const oi of (result.data ?? []) as Row[]) {
       const key = oi.order_id as string;

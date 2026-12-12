@@ -1,10 +1,10 @@
 -- ===========================================================================
--- MIGRATION DIFFEREE (lot 3 des roles, etape L3-B). NE PAS DEPLACER dans
--- supabase/migrations/ avant que ses prealables soient tous remplis. Ce dossier
--- (supabase/migrations-differees/) n'est lu par AUCUN outil de migration. Le nom
--- ne porte volontairement pas d'horodatage : il recoit le sien le jour ou il est
--- deplace. Le test pgTAP roles_lot3_b_fin_interim.test.sql l'applique dans sa
--- propre transaction (annulee a la fin) pour prouver son effet.
+-- Lot 3 des roles, etape L3-B. Longtemps gardee dans
+-- supabase/migrations-differees/ (sans horodatage), datee 20261206010000 et
+-- rangee ici par la PR du jour J, APRES son application en production
+-- (verifiee par existence). Elle fait partie de supabase/schema.sql (marqueur
+-- 20261212090000) ; le test pgTAP roles_lot3_b_fin_interim.test.sql en verifie
+-- l'effet sur la base construite.
 -- ===========================================================================
 --
 -- FIN DE L'INTERIM DU LOT 1 (decision G.b.2) : RETRAIT D'ACCES.
@@ -29,8 +29,8 @@
 --   4. Sauvegarde, accord ecrit du proprietaire.
 --
 -- Pas de BEGIN/COMMIT : appliquer avec `psql --single-transaction -f`.
--- Retour arriere : reappliquer le corps de refuser_argent_sans_orders_pay de
--- 20261204190000.
+-- Retour arriere : supabase/retour-arriere/20261206010000_roles_lot3_b_fin_interim.sql
+-- (corps de refuser_argent_sans_orders_pay de 20261204190000, par empreinte).
 
 CREATE OR REPLACE FUNCTION public.refuser_argent_sans_orders_pay()
 RETURNS trigger

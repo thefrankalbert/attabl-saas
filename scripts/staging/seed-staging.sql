@@ -31,7 +31,7 @@ values
 on conflict (id) do nothing;
 
 -- ------------------------------------------------------- proprietaires (admin)
--- `role` n'est pas ecrit: la base le projette depuis `postes`.
+-- Seuls les `postes` portent les droits (la colonne `role` est retiree depuis MIG5).
 insert into public.admin_users (id, user_id, tenant_id, email, full_name, postes, is_active, is_super_admin)
 values
   ('5ec00000-0000-4000-8000-0000000000a1', :'proprio_bistro', '5ec00000-0000-4000-8000-000000000001',

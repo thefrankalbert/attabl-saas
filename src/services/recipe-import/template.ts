@@ -21,7 +21,7 @@ export interface RecipeTemplateData {
 // ignores it (the dish name alone identifies the dish).
 const RECIPE_COLUMNS: StyledColumn[] = [
   { header: 'Catégorie', width: 22 },
-  { header: 'Plat', width: 30 },
+  { header: 'Article', width: 30 },
   { header: 'Ingrédient', width: 26 },
   { header: 'Unité', width: 11 },
   { header: 'Quantité', width: 11, numeric: true },
@@ -33,10 +33,10 @@ const NO_CATEGORY = 'Sans catégorie';
 const GUIDE = [
   "Mode d'emploi - fiches techniques",
   '',
-  'Ce fichier contient déjà vos plats et leurs fiches :',
-  "  Une ligne = un ingrédient d'un plat. Le nom du plat est répété sur chaque ligne.",
-  '  Un plat sans fiche a une ligne vide : remplissez Ingrédient, Unité et Quantité.',
-  '  Pour ajouter un ingrédient, ajoutez une ligne avec le même nom de plat.',
+  'Ce fichier contient déjà vos articles et leurs fiches :',
+  "  Une ligne = un ingrédient d'un article. Le nom de l'article est répété sur chaque ligne.",
+  '  Un article sans fiche a une ligne vide : remplissez Ingrédient, Unité et Quantité.',
+  "  Pour ajouter un ingrédient, ajoutez une ligne avec le même nom d'article.",
   '',
   'Les unités :',
   '  kg, g, L, cl, pièce ou bouteille.',
@@ -45,7 +45,7 @@ const GUIDE = [
   '',
   'Modifier ou retirer :',
   '  Changez la quantité ou les notes, puis rechargez le fichier.',
-  "  Pour retirer un ingrédient d'un plat, mettez sa quantité à 0.",
+  "  Pour retirer un ingrédient d'un article, mettez sa quantité à 0.",
   '  Effacer une ligne ne retire rien : utilisez la quantité 0.',
   '',
   'Recharger :',

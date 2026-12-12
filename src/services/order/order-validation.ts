@@ -120,7 +120,7 @@ export function createValidationMethods(supabase: SupabaseClient) {
         if (item.quantity < 1) {
           issues.push({
             itemId: item.id,
-            message: `Quantite invalide pour "${item.name}"`,
+            message: `Quantité invalide pour "${item.name}"`,
             removeFromCart: true,
           });
           invalidItemIds.push(item.id);
@@ -209,7 +209,7 @@ export function createValidationMethods(supabase: SupabaseClient) {
             } else {
               issues.push({
                 itemId: item.id,
-                message: `Modificateur "${mod.name}" non trouve pour "${menuItem.name}"`,
+                message: `Modificateur "${mod.name}" non trouvé pour "${menuItem.name}"`,
                 removeFromCart: false,
               });
             }

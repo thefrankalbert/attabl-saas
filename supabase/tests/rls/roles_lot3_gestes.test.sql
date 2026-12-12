@@ -57,10 +57,10 @@ select is(public.annuler_commande('c2000000-0000-4000-8000-000000000310', 'c2000
           true, 'serveur borne + code : annulee');
 select is((select status from public.orders where id = 'c2000000-0000-4000-8000-000000000310'), 'cancelled',
           'la commande est bien annulee');
--- Caissier : interim du lot 1 (orders.pay) encore ouvert en L3-A.
+-- Caissier : l'interim du lot 1 (orders.pay) est ferme par L3-B (20261206010000).
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000106","role":"authenticated"}';
-select lives_ok($$ update public.orders set status = 'cancelled' where id = 'c2000000-0000-4000-8000-000000000311' $$,
-                'L3-A : le caissier annule encore par orders.pay (retire par L3-B)');
+select throws_ok($$ update public.orders set status = 'cancelled' where id = 'c2000000-0000-4000-8000-000000000311' $$,
+                 '42501', null, 'L3-B : le caissier n annule plus par orders.pay seul');
 insert into t_aut values ('annuler15', pg_temp.aut('cancel', 'c2000000-0000-4000-8000-000000000315', null, null));
 select is(public.annuler_commande('c2000000-0000-4000-8000-000000000315', 'c2000000-0000-4000-8000-00000000000a',
                                   (select id from t_aut where nom = 'annuler15')),
@@ -71,9 +71,19 @@ set constraints trg_annulation_exige_registre_rembourse immediate;
 select throws_ok($$ select public.annuler_commande('c2000000-0000-4000-8000-000000000316', 'c2000000-0000-4000-8000-00000000000a',
                                                   (select id from t_aut where nom = 'annuler16')) $$,
                  '42501', null, 'acompte en caisse : le caissier n annule pas, meme avec un code');
+-- Depuis L3-B (20261206010000), annuler exige aussi "Annuler" en entier (ou un
+-- code) : le vendeur le recoit le temps de ce temoin.
+reset role;
+update public.admin_users set permission_overrides = '{"orders.refund": true, "orders.cancel": true}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000208';
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000108","role":"authenticated"}';
 select lives_ok($$ select public.annuler_commande('c2000000-0000-4000-8000-000000000316', 'c2000000-0000-4000-8000-00000000000a') $$,
-                'temoin : acompte en caisse, Rembourser en entier (vente par reglage) : annulee');
+                'temoin : acompte en caisse, Rembourser et Annuler en entier (vente par reglage) : annulee');
+reset role;
+update public.admin_users set permission_overrides = '{"orders.refund": true}'::jsonb
+ where id = 'c2000000-0000-4000-8000-000000000208';
+set local role authenticated;
 set constraints trg_annulation_exige_registre_rembourse deferred;
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000102","role":"authenticated"}';
 select is(public.annuler_commande('c2000000-0000-4000-8000-000000000312', 'c2000000-0000-4000-8000-00000000000a'),

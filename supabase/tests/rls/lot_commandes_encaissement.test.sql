@@ -124,7 +124,7 @@ select throws_ok(
 
 select is(
   (public.record_tender('c4000000-0000-4000-8000-000000000001', 'c2000000-0000-4000-8000-00000000000a',
-     null, 'card') ->> 'inserted'),
+     null, 'card', p_reference => 'TPE-C4-0001') ->> 'inserted'),
   'true', 'montant NULL = le solde restant');
 
 reset role;
@@ -197,9 +197,9 @@ select is(
 reset role;
 
 -- Droits de la fonction.
-select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text)', 'EXECUTE'),
   'anon ne peut pas appeler record_tender');
-select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text)', 'EXECUTE'),
   'temoin: authenticated peut appeler record_tender');
 
 -- ---------------------------------------------------------------------------

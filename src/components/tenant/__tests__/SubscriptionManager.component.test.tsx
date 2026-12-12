@@ -70,7 +70,7 @@ describe('SubscriptionManager - choix de formule', () => {
       { wrapper },
     );
     expect(screen.getByText(messages.admin.subscription.ownerPaysOnly)).toBeInTheDocument();
-    expect(screen.queryByText('Changer de plan')).toBeNull();
+    expect(screen.queryByText("Changer d'offre")).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     // La formule en cours reste lisible.
     expect(screen.getByText('Pro')).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('SubscriptionManager - choix de formule', () => {
     // Temoin: le proprietaire voit les gestes de paiement.
     render(<SubscriptionManager tenant={tenant} siteSlug="demo" canPay />, { wrapper });
     expect(screen.queryByText(messages.admin.subscription.ownerPaysOnly)).toBeNull();
-    expect(screen.getByText('Changer de plan')).toBeInTheDocument();
+    expect(screen.getByText("Changer d'offre")).toBeInTheDocument();
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
   });
 
@@ -99,6 +99,6 @@ describe('SubscriptionManager - choix de formule', () => {
     );
     expect(screen.queryByText('Le plus populaire')).not.toBeInTheDocument();
     // Abonne Stripe: sa formule actuelle reste verrouillee.
-    expect(screen.getByRole('button', { name: 'Votre formule actuelle' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Votre offre actuelle' })).toBeDisabled();
   });
 });

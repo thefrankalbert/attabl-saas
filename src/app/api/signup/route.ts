@@ -37,7 +37,7 @@ function signupAcceptedBody(emailDelivered: boolean, t: (key: string) => string)
 }
 
 /**
- * Plafond d'envoi du courriel "vous avez deja un compte", par destinataire. On
+ * Plafond d'envoi du courriel "vous avez déjà un compte", par destinataire. On
  * reutilise le limiteur existant a 3 par heure (aucune fenetre de 24 h n'existe
  * dans rate-limit.ts, fichier protege) avec un prefixe de cle dedie; il echoue
  * ferme (Redis indisponible = pas d'envoi).
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
       const rawMessage = parseResult.error.issues[0]?.message ?? t('invalidDataFallback');
       const firstError =
         rawMessage.includes('received undefined') || rawMessage.includes('required')
-          ? 'Donnees invalides ou manquantes'
+          ? 'Données invalides ou manquantes'
           : rawMessage;
       return NextResponse.json({ error: firstError, code: 'VALIDATION' }, { status: 400 });
     }
@@ -186,7 +186,7 @@ export async function POST(request: Request) {
         // A-08: meme reponse qu'une inscription reussie. Dire "cette adresse a
         // deja un compte" faisait de ce formulaire un oracle d'enumeration des
         // comptes (les limites de debit et l'anti-robot ralentissent, elles
-        // n'empechent pas de sonder une liste d'adresses).
+        // n'empêchent pas de sonder une liste d'adresses).
         //
         // Contre-audit 2: le mot de passe refuse par la politique Auth suit le
         // MEME chemin. GoTrue teste l'adresse avant le mot de passe, donc ce

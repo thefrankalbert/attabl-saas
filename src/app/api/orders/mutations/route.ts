@@ -82,6 +82,7 @@ async function dispatch(
         input.method,
         input.tipMinor,
         input.client_request_id,
+        input.reference,
       );
     case 'item_status':
       return actionUpdateItemStatus(tenantId, input.orderId, input.itemIds, input.status);
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await limiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes' },
+        { error: 'Trop de requêtes' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -162,7 +163,7 @@ export async function POST(request: Request) {
         .eq('slug', tenantSlug)
         .is('deleted_at', null)
         .single();
-      if (!tenant) return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      if (!tenant) return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
       // Verify the caller belongs to this tenant before touching the idempotency
       // table (RLS also enforces this, but fail fast with a clear 403).
       const { data: adminUser } = await supabase
@@ -174,7 +175,7 @@ export async function POST(request: Request) {
         // S11 (audit securite 2026-12-04): un membre retire n'est plus membre.
         .is('deleted_at', null)
         .maybeSingle();
-      if (!adminUser) return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+      if (!adminUser) return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
       tenantId = tenant.id;
     } else {
       const { data: memberships } = await supabase
@@ -188,7 +189,7 @@ export async function POST(request: Request) {
         tenantId = memberships[0].tenant_id;
       }
     }
-    if (!tenantId) return NextResponse.json({ error: 'Tenant non identifie' }, { status: 400 });
+    if (!tenantId) return NextResponse.json({ error: 'Tenant non identifié' }, { status: 400 });
 
     // COUPURE DU RESTAURANT - avant la reservation d'idempotence.
     //
@@ -215,7 +216,7 @@ export async function POST(request: Request) {
       .single();
 
     if (lockError || !lockRow) {
-      return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
 
     const lockReason = tenantLockReason(lockRow);
@@ -279,7 +280,7 @@ export async function POST(request: Request) {
         if (!takenOver) {
           // Reservation encore fraiche: une autre tentative est vraiment en vol.
           // 409 -> l'outbox garde l'entree et reessaie.
-          return NextResponse.json({ error: 'Requete en cours' }, { status: 409 });
+          return NextResponse.json({ error: 'Requête en cours' }, { status: 409 });
         }
         logger.warn('Order mutation stale claim taken over', {
           tenantId,

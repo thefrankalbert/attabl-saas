@@ -132,11 +132,12 @@ values
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000005',
    'e8000000-0000-4000-8000-000000000002', 'Jus', 1000, 1);
 
+insert into public.payments (tenant_id, order_id, amount, method, status, reference)
+values ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000002', 6000, 'card', 'completed', 'TPE-0002');
 insert into public.payments (tenant_id, order_id, amount, method, status)
 values
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000001', 10000, 'cash', 'completed'),
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000001', 2000, 'cash', 'refunded'),
-  ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000002', 6000, 'card', 'completed'),
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000003', 4000, 'cash', 'completed'),
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000004', 3000, 'cash', 'completed'),
   ('e2000000-0000-4000-8000-000000000001', 'e9000000-0000-4000-8000-000000000005', 1000, 'cash', 'completed'),
@@ -287,7 +288,7 @@ reset role;
 insert into public.poste_permissions (tenant_id, poste, permissions)
 values ('e2000000-0000-4000-8000-000000000001', 'manager', '{"reports.money": false, "reports.menu": false}')
 on conflict (tenant_id, poste) do update set permissions = excluded.permissions;
-update public.admin_users set role = 'manager', permission_overrides = null
+update public.admin_users set postes = '{manager}', permission_overrides = null
  where id = 'e3000000-0000-4000-8000-000000000008';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"e1000000-0000-4000-8000-000000000008"}';

@@ -54,7 +54,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // une commande en charge est un geste de SALLE: `orders.take` (le chef, qui
     // suit en cuisine, ne sert pas une table).
     const member = await resolveLiveMember(supabase, user.id, tenant.id);
-    if (!member) return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+    if (!member) return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     if (member.levels['orders.take'] !== 'full') {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }

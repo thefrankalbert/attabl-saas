@@ -198,7 +198,7 @@ export async function updateMenu(
 
   if (error) {
     // `.single()` sur ZERO ligne rend PGRST116. Ici cela ne veut pas dire
-    // "panne" mais "cette carte n'existe pas, ou n'appartient pas a ce
+    // "panne" mais "cette carte n'existe pas, ou n'appartient pas à ce
     // restaurant" - le filtre porte sur `id` ET `tenant_id`. Les confondre
     // donnait un 500 et un message "erreur serveur" la ou le restaurateur
     // aurait du lire "carte introuvable". Un 500 envoie chercher une panne qui

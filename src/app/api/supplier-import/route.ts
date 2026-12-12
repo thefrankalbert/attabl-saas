@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await excelImportLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       formData = await request.formData();
     } catch {
       return NextResponse.json(
-        { error: 'Corps de requete invalide. Utilisez FormData.' },
+        { error: 'Corps de requête invalide. Utilisez FormData.' },
         { status: 400 },
       );
     }
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       .single();
 
     if (tenantError || !tenant) {
-      return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
 
     if (
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       )
     ) {
       return NextResponse.json(
-        { error: 'La gestion de stock n est pas incluse dans votre plan.' },
+        { error: 'La gestion de stock n est pas incluse dans votre offre.' },
         { status: 403 },
       );
     }
@@ -133,7 +133,7 @@ export async function GET(request: Request) {
     const { success: allowed } = await excelImportLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }

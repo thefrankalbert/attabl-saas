@@ -72,7 +72,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         .single();
 
       if (error || !data) {
-        throw new ServiceError('Erreur lors de l ajout de la note', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de l'ajout de la note", 'INTERNAL', error);
       }
       return mapNote(data);
     },
@@ -113,7 +113,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         .single();
 
       if (error || !data) {
-        throw new ServiceError('Erreur lors de la creation de l ardoise', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'ardoise", 'INTERNAL', error);
       }
       return { id: data.id as string };
     },
@@ -132,7 +132,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         // les rapports d'argent. Un refus n'est pas une panne.
         if (error.code === '42501') {
           throw new ServiceError(
-            'Votre role ne permet pas de consulter les ardoises',
+            'Votre rôle ne permet pas de consulter les ardoises',
             'UNAUTHORIZED',
           );
         }
@@ -165,7 +165,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         .maybeSingle();
 
       if (accErr) {
-        throw new ServiceError('Erreur lors du chargement de l ardoise', 'INTERNAL', accErr);
+        throw new ServiceError("Erreur lors du chargement de l'ardoise", 'INTERNAL', accErr);
       }
       if (!account) {
         throw new ServiceError('Ardoise introuvable', 'NOT_FOUND');
@@ -175,7 +175,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
       // jamais encaissee par `settle()` (revue L007, A4). La base porte la meme
       // garde (20261121200100), pour la course avec le solde.
       if (account.status !== 'open') {
-        throw new ServiceError('Cette ardoise est deja soldee', 'CONFLICT');
+        throw new ServiceError('Cette ardoise est déjà soldée', 'CONFLICT');
       }
 
       const { error } = await supabase
@@ -185,7 +185,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         .eq('tenant_id', tenantId);
 
       if (error) {
-        throw new ServiceError('Erreur lors de la mise sur l ardoise', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la mise sur l'ardoise", 'INTERNAL', error);
       }
     },
 
@@ -214,12 +214,12 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
         // l'encaissement et ce solde. Refus metier, pas panne.
         if (error.code === '23514') {
           throw new ServiceError(
-            'Une commande de cette ardoise reste a encaisser',
+            'Une commande de cette ardoise reste à encaisser',
             'CONFLICT',
             error,
           );
         }
-        throw new ServiceError('Erreur lors du solde de l ardoise', 'INTERNAL', error);
+        throw new ServiceError("Erreur lors du solde de l'ardoise", 'INTERNAL', error);
       }
     },
   };

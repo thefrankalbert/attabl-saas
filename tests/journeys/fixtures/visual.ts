@@ -46,7 +46,7 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
     );
     const libellesCoupes: string[] = [];
     const cibles = document.querySelectorAll(
-      'button, a, [role="tab"], [role="radio"], h1, h2, h3, th, td',
+      'button, a, [aria-current="page"], [role="tab"], [role="radio"], h1, h2, h3, th, td',
     );
     for (const el of cibles) {
       if (ignore(el)) continue;
@@ -76,7 +76,7 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
         // 2026-12-06 sur tous les titres de la vitrine).
         const taille = parseFloat(fs.fontSize);
         const interligne = parseFloat(fs.lineHeight);
-        const serre = Number.isFinite(interligne) && interligne < taille * 1.15;
+        const serre = Number.isFinite(interligne) && interligne <= taille * 1.2;
         const tolH = serre ? Math.max(2, taille * 0.2) : 2;
         const sort =
           t.left < r.left - 2 ||

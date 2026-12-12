@@ -166,7 +166,8 @@ select is((public.record_tender('c2000000-0000-4000-8000-000000000321', 'c200000
                                 null, 'cash', null, 'c2000000-0000-4000-8000-000000000206', true) ->> 'inserted')::boolean,
           true, 'temoin : au nom du caissier, encaisse');
 select is((public.record_tender('c2000000-0000-4000-8000-000000000322', 'c2000000-0000-4000-8000-00000000000a',
-                                null, 'wave', null, 'c2000000-0000-4000-8000-000000000211', true) ->> 'inserted')::boolean,
+                                null, 'wave', null, 'c2000000-0000-4000-8000-000000000211', true,
+                                p_reference => 'WAVE-C2-0322') ->> 'inserted')::boolean,
           true, 'temoin : au nom du serveur (borne), le mobile money passe');
 reset role;
 

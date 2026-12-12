@@ -21,6 +21,7 @@ const RECIPE_ALIASES: Record<string, string[]> = {
     'dishname',
     'plat',
     'nomduplat',
+    'nomdelarticle',
     'nomplat',
     'recette',
     'menuitem',
@@ -50,13 +51,13 @@ const RECIPE_ALIASES: Record<string, string[]> = {
 
 const recipeNameSchema = z.object({
   dishName: z
-    .string({ error: 'Le nom du plat est requis' })
-    .min(1, 'Le nom du plat est requis')
-    .max(200, 'Le nom du plat doit faire 200 caracteres ou moins'),
+    .string({ error: "Le nom de l'article est requis" })
+    .min(1, "Le nom de l'article est requis")
+    .max(200, "Le nom de l'article doit faire 200 caractères ou moins"),
   ingredientName: z
-    .string({ error: "Le nom de l'ingredient est requis" })
-    .min(1, "Le nom de l'ingredient est requis")
-    .max(200, "Le nom de l'ingredient doit faire 200 caracteres ou moins"),
+    .string({ error: "Le nom de l'ingrédient est requis" })
+    .min(1, "Le nom de l'ingrédient est requis")
+    .max(200, "Le nom de l'ingrédient doit faire 200 caractères ou moins"),
   notes: z.string().max(1000).nullable(),
 });
 
@@ -93,7 +94,7 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
   const headerIndex = findHeaderRow(RECIPE_ALIASES, rawData, required);
   if (headerIndex === -1) {
     throw new ServiceError(
-      'Colonnes obligatoires manquantes. Colonnes attendues : Plat, Ingrédient, Unité, Quantité, Notes',
+      'Colonnes obligatoires manquantes. Colonnes attendues : Article, Ingrédient, Unité, Quantité, Notes',
       'VALIDATION',
     );
   }
@@ -136,7 +137,7 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
       const texte = String(rawRow.quantity).trim();
       errors.push({
         row: rowNumber,
-        message: `Quantite illisible : "${texte}". Ecrivez un seul nombre, suivi si besoin de l'unite : 0,5 ou 0,5 kg (pas de fraction ni de calcul).`,
+        message: `Quantité illisible : "${texte}". Écrivez un seul nombre, suivi si besoin de l'unité : 0,5 ou 0,5 kg (pas de fraction ni de calcul).`,
       });
       continue;
     }
@@ -145,7 +146,7 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
       const texte = String(rawRow.quantity).trim();
       errors.push({
         row: rowNumber,
-        message: `Quantite ambigue : "${texte}". Ecrivez-la sans separateur de milliers : 1500 pour mille cinq cents, ou 1,5 pour un et demi.`,
+        message: `Quantité ambiguë : "${texte}". Écrivez-la sans séparateur de milliers : 1500 pour mille cinq cents, ou 1,5 pour un et demi.`,
       });
       continue;
     }

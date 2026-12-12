@@ -72,7 +72,7 @@ export async function loadSupportContact(supabase: SupabaseClient): Promise<Supp
     .eq('key', 'support_contact')
     .maybeSingle();
   if (error) {
-    logger.warn('Lecture du numero du support impossible', { error: error.message });
+    logger.warn('Lecture du numéro du support impossible', { error: error.message });
     return null;
   }
   const phone = (data?.value as { phone?: unknown } | null)?.phone;
@@ -100,7 +100,7 @@ export async function saveSupportContact(
     { onConflict: 'key' },
   );
   if (error) {
-    logger.error('Enregistrement du numero du support impossible', error);
+    logger.error('Enregistrement du numéro du support impossible', error);
     throw new ServiceError('Enregistrement impossible', 'INTERNAL');
   }
   const { error: auditError } = await admin.from('platform_audit_log').insert({

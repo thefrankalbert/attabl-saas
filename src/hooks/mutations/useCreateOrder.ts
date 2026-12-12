@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { submitOrder } from '@/lib/offline/submit-order';
+import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
 
 interface CreateOrderInput {
   tenant_id?: string; // Deprecated: tenant_id is now derived server-side from session
@@ -16,6 +17,8 @@ interface CreateOrderInput {
   room_number?: string;
   delivery_address?: string;
   payment_method?: string;
+  /** Transaction reference from the phone (mobile money only; not for cash or card). */
+  payment_reference?: string;
   tip_amount?: number;
   notes?: string;
   coupon_code?: string;
@@ -46,6 +49,8 @@ interface POSOrderResponse {
   queued?: boolean;
   /** Present when a payment was sent: whether the server really booked it. */
   paid?: boolean;
+  /** Code of a definitive refusal of the transaction reference, translated by the till. */
+  paymentErrorCode?: PaymentReferenceErrorCode;
 }
 
 /**
@@ -73,6 +78,7 @@ export function useCreateOrder(tenantId: string) {
         room_number: input.room_number,
         delivery_address: input.delivery_address,
         payment_method: input.payment_method,
+        payment_reference: input.payment_reference,
         tip_amount: input.tip_amount,
         notes: input.notes,
         coupon_code: input.coupon_code,

@@ -11,7 +11,7 @@ interface SecurityCheckProps {
   onToken: (token: string) => void;
   /** Pour remettre le controle a zero apres chaque reponse (un jeton ne sert qu'une fois). */
   widgetRef?: Ref<TurnstileInstance | undefined>;
-  /** Second controle d'un meme formulaire: pas de second message d'etat. */
+  /** Second controle d'un même formulaire: pas de second message d'etat. */
   silent?: boolean;
   /** Second controle: ne parle que si le premier ne dit deja rien (jeton du premier obtenu). */
   firstDone?: boolean;
@@ -21,6 +21,11 @@ interface SecurityCheckProps {
    * ne reste jamais sans explication.
    */
   invisible?: boolean;
+  /**
+   * Page ouverte dans l'application Atfood: elle ne peut pas etre rechargee,
+   * mais la feuille native porte un bouton Reessayer. Les messages le disent.
+   */
+  native?: boolean;
 }
 
 /** Au-dela, on dit au visiteur que la verification tarde (reseau lent, bloqueur). */
@@ -48,6 +53,7 @@ export function SecurityCheck({
   silent,
   firstDone,
   invisible,
+  native,
 }: SecurityCheckProps) {
   const t = useTranslations('auth.form');
   const [failed, setFailed] = useState(false);
@@ -70,9 +76,9 @@ export function SecurityCheck({
   const message = token
     ? null
     : failed
-      ? t('securityCheckFailed')
+      ? t(native ? 'securityCheckFailedNative' : 'securityCheckFailed')
       : slow
-        ? t('securityCheckSlow')
+        ? t(native ? 'securityCheckSlowNative' : 'securityCheckSlow')
         : pendingShown && !invisible
           ? t('securityCheckPending')
           : null;

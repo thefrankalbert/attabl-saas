@@ -190,7 +190,7 @@ describe('M-01 - checkout.session.completed sur un restaurant deja abonne', () =
     await expect(handleCheckoutSessionCompleted({ supabase, stripe }, session)).rejects.toThrow();
 
     expect(logger.error).toHaveBeenCalledWith(
-      expect.stringContaining('ancien annule mais nouveau non enregistre'),
+      expect.stringContaining('ancien annulé mais nouveau non enregistré'),
       undefined,
       expect.objectContaining({ ancien: 'sub_courant', nouveau: 'sub_nouveau' }),
     );

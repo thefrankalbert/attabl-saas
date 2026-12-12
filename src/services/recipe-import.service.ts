@@ -96,10 +96,10 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
           .eq('tenant_id', tenantId),
       ]);
       if (menuRes.error) {
-        throw new ServiceError('Erreur chargement des plats', 'INTERNAL', menuRes.error);
+        throw new ServiceError('Erreur chargement des articles', 'INTERNAL', menuRes.error);
       }
       if (ingRes.error) {
-        throw new ServiceError('Erreur chargement des ingredients', 'INTERNAL', ingRes.error);
+        throw new ServiceError('Erreur chargement des ingrédients', 'INTERNAL', ingRes.error);
       }
       if (recipeRes.error) {
         throw new ServiceError('Erreur chargement des fiches', 'INTERNAL', recipeRes.error);
@@ -133,13 +133,13 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
       const resolveDish = (rowNumber: number, dishName: string): string | null => {
         const ids = idsByLowerName.get(dishName.toLowerCase());
         if (!ids || ids.length === 0) {
-          errors.push({ row: rowNumber, message: `Plat introuvable : ${dishName}` });
+          errors.push({ row: rowNumber, message: `Article introuvable : ${dishName}` });
           return null;
         }
         if (ids.length > 1) {
           errors.push({
             row: rowNumber,
-            message: `Plat ambigu (plusieurs plats nommes "${dishName}")`,
+            message: `Article ambigu (plusieurs articles nommes "${dishName}")`,
           });
           return null;
         }
@@ -174,7 +174,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         if (!quantityCheck.success) {
           errors.push({
             row: row.rowNumber,
-            message: `Quantite invalide pour "${row.ingredientName}" (${quantity} ${targetUnit}) : ${quantityCheck.error.issues[0]?.message ?? ''}`,
+            message: `Quantité invalide pour "${row.ingredientName}" (${quantity} ${targetUnit}) : ${quantityCheck.error.issues[0]?.message ?? ''}`,
           });
           continue;
         }
@@ -234,14 +234,14 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         if (error) {
           const message = error.message ?? '';
           if (message.includes('MENU_ITEM_NOT_FOUND')) {
-            throw new ServiceError('Plat introuvable pour ce restaurant', 'NOT_FOUND', error);
+            throw new ServiceError('Article introuvable pour ce restaurant', 'NOT_FOUND', error);
           }
           if (
             message.includes('INVALID_UNIT') ||
             message.includes('INVALID_QUANTITY') ||
             message.includes('INVALID_INGREDIENT_NAME')
           ) {
-            throw new ServiceError('Donnees de fiche technique invalides', 'VALIDATION', error);
+            throw new ServiceError('Données de fiche technique invalides', 'VALIDATION', error);
           }
           throw new ServiceError(
             "Erreur lors de l'import des fiches techniques",

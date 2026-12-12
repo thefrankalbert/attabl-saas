@@ -36,7 +36,7 @@ export function createModifierService(supabase: SupabaseClient): ModifierService
         .single();
 
       if (error) {
-        throw new ServiceError('Erreur lors de la creation du modificateur', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création du modificateur', 'INTERNAL', error);
       }
       return modifier as ItemModifier;
     },
@@ -75,7 +75,7 @@ export function createModifierService(supabase: SupabaseClient): ModifierService
 
       if (error) {
         throw new ServiceError(
-          'Erreur lors du changement de disponibilite du modificateur',
+          'Erreur lors du changement de disponibilité du modificateur',
           'INTERNAL',
           error,
         );

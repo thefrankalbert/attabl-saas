@@ -96,7 +96,7 @@ export async function actionRequestRecount(
   reason: string,
 ): Promise<{ success: true } | Fail> {
   const parsed = recountSchema.safeParse({ tenantId, sessionId, reason });
-  if (!parsed.success) return { success: false, error: 'Motif requis (3 caracteres au moins)' };
+  if (!parsed.success) return { success: false, error: 'Motif requis (3 caractères au moins)' };
   try {
     const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, CASH_CLOSE);
     await createCashSessionService(supabase).requestRecount(

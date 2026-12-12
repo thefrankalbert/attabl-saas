@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { initialsOf } from '@/lib/initials';
 import type { TenantSwitchOption } from '@/types/tenant-switch.types';
 
 interface ShellBrandSwitcherProps {
@@ -26,14 +27,6 @@ interface ShellBrandSwitcherProps {
   userTenants: TenantSwitchOption[];
   collapsed: boolean;
 }
-
-const initialsOf = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join('') || 'A';
 
 export function ShellBrandSwitcher({
   tenantName,
@@ -67,7 +60,7 @@ export function ShellBrandSwitcher({
                 <span
                   data-troncature-voulue=""
                   title={tenantName}
-                  className="truncate text-[13px] font-semibold"
+                  className="truncate text-sm font-semibold"
                 >
                   {tenantName}
                 </span>

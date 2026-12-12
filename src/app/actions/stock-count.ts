@@ -16,7 +16,7 @@ import type { OpenStockCountInput, StockCountLineInput } from '@/types/inventory
 
 // L'inventaire physique fait partie du module Inventaire, fonctionnalite Pro.
 // Une Server Action est un endpoint POST adressable: gater la page ne suffit pas.
-const STOCK_COUNT_PLAN_ERROR = "L'inventaire physique est reserve au plan Pro.";
+const STOCK_COUNT_PLAN_ERROR = "L'inventaire physique est réservé à l'offre Pro.";
 
 type ActionResult<T = undefined> =
   { success: true; data?: T; error?: never } | { success?: never; error: string };

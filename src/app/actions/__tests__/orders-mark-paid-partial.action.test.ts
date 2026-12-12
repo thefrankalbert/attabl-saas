@@ -99,6 +99,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     expect(mockRecordTender).toHaveBeenCalledWith(ORDER, TENANT, {
       amount: 6000,
       method: 'cash',
+      reference: null,
       createdBy: 'admin-1',
     });
     expect(res).toEqual({ success: true, paid: true });
@@ -106,6 +107,34 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     // La lecture prealable est bornee au restaurant de la session.
     expect(eqCalls).toContainEqual(['orders', 'tenant_id', TENANT]);
     expect(eqCalls).toContainEqual(['orders', 'id', ORDER]);
+  });
+
+  it('partial en Orange Money: le solde part avec la reference de la transaction', async () => {
+    orderRow.value = { payment_status: 'partial' };
+    mockGetSummary.mockResolvedValue({ due: 10000, net: 4000, paymentStatus: 'partial' });
+    mockRecordTender.mockResolvedValue({ paymentStatus: 'paid', net: 10000 });
+    const res = await actionMarkOrderPaid(
+      TENANT,
+      ORDER,
+      'orange_money',
+      undefined,
+      undefined,
+      ' OM-77 ',
+    );
+    expect(mockRecordTender).toHaveBeenCalledWith(ORDER, TENANT, {
+      amount: 6000,
+      method: 'orange_money',
+      reference: 'OM-77',
+      createdBy: 'admin-1',
+    });
+    expect(res).toEqual({ success: true, paid: true });
+  });
+
+  it('temoin negatif: partial en Orange Money sans reference, rien n est encaisse', async () => {
+    orderRow.value = { payment_status: 'partial' };
+    const res = await actionMarkOrderPaid(TENANT, ORDER, 'orange_money');
+    expect(res.error).toBe('Entrez le numero de reference recu sur le telephone.');
+    expect(mockRecordTender).not.toHaveBeenCalled();
   });
 
   it('course entre deux caisses: l autre a solde, repond deja reglee au lieu d une erreur', async () => {
@@ -149,7 +178,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash', 500);
     // Message vrai: aucun chemin "depuis sa fiche" pour un pourboire n'existe.
     expect(res.error).toBe(
-      'Un pourboire ne peut pas etre ajoute a une commande deja payee en partie. Encaissez le solde sans pourboire.',
+      'Un pourboire ne peut pas être ajouté à une commande déjà payée en partie. Encaissez le solde sans pourboire.',
     );
     expect(mockRecordTender).not.toHaveBeenCalled();
     expect(mockMarkPaid).not.toHaveBeenCalled();

@@ -154,7 +154,7 @@ export function usePushSubscription({ enabled = true }: UsePushSubscriptionOptio
       const subscription = await registration.pushManager.getSubscription();
 
       if (subscription) {
-        // B8: seule la ligne du restaurant courant est supprimee. L'abonnement
+        // B8: seule la ligne du restaurant courant est supprimée. L'abonnement
         // du navigateur est garde: le couper ferait taire les autres
         // restaurants de cet appareil. Sans ligne serveur, rien n'arrive ici.
         await fetch('/api/push-subscriptions', {

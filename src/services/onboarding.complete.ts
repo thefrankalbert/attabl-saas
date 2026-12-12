@@ -303,7 +303,7 @@ async function getOrCreateVenue(
     .select('id')
     .single();
   if (venueInsertError || !newVenue) {
-    throw new ServiceError('Creation de la salle impossible', 'INTERNAL', venueInsertError);
+    throw new ServiceError('Création de la salle impossible', 'INTERNAL', venueInsertError);
   }
   return newVenue.id;
 }
@@ -401,7 +401,7 @@ async function createMenuIfMissing(
       .single();
     if (menuError || !newMenu) {
       logger.error('Failed to create default menu during onboarding', menuError, { tenantId });
-      throw new ServiceError('Creation de la carte impossible', 'INTERNAL', menuError);
+      throw new ServiceError('Création de la carte impossible', 'INTERNAL', menuError);
     }
     menuId = newMenu.id;
     createdMenu = true;
@@ -435,7 +435,7 @@ async function createMenuIfMissing(
           .select('id')
           .single();
         if (catError || !category) {
-          throw new ServiceError('Creation des rubriques impossible', 'INTERNAL', catError);
+          throw new ServiceError('Création des rubriques impossible', 'INTERNAL', catError);
         }
 
         // PAS de `display_order` ici: la table `menu_items` n'a pas cette
@@ -452,7 +452,7 @@ async function createMenuIfMissing(
           })),
         );
         if (itemsError) {
-          throw new ServiceError('Creation des plats impossible', 'INTERNAL', itemsError);
+          throw new ServiceError('Création des articles impossible', 'INTERNAL', itemsError);
         }
       }),
     );
@@ -472,7 +472,7 @@ async function createMenuIfMissing(
     }
     throw err instanceof ServiceError
       ? err
-      : new ServiceError('Creation de la carte impossible', 'INTERNAL', err);
+      : new ServiceError('Création de la carte impossible', 'INTERNAL', err);
   }
 }
 

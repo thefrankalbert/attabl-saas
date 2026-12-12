@@ -31,7 +31,7 @@ const pdfItemSchema = z.object({
   price: z
     .number()
     .finite()
-    .positive('Un plat sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.')
+    .positive('Un article sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.')
     .max(MENU_PRICE_MAX, 'Prix trop élevé (99 999 999 au plus).'),
   description: z.string().max(1000).nullish(),
 });
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       formData = await request.formData();
     } catch {
       return NextResponse.json(
-        { error: 'Corps de requete invalide. Utilisez FormData.' },
+        { error: 'Corps de requête invalide. Utilisez FormData.' },
         { status: 400 },
       );
     }
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       .single();
 
     if (tenantError || !tenant) {
-      return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
 
     // SECURITY: verify the target menu belongs to the session tenant before
@@ -216,7 +216,7 @@ export async function POST(request: Request) {
           .join(', ');
         return NextResponse.json(
           {
-            error: `Rien n'a été importé. Ces plats ont un prix que nous ne pouvons pas lire : ${noms}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.`,
+            error: `Rien n'a été importé. Ces articles ont un prix que nous ne pouvons pas lire : ${noms}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.`,
           },
           { status: 400 },
         );

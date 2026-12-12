@@ -26,8 +26,18 @@ const summary: PaymentSummary = {
       amount: 4000,
       method: 'cash',
       status: 'completed',
+      reference: null,
       createdBy: null,
       createdAt: '2026-11-09T10:00:00Z',
+    },
+    {
+      id: 't2',
+      amount: 0,
+      method: 'wave',
+      status: 'completed',
+      reference: 'MP241109.1000',
+      createdBy: null,
+      createdAt: '2026-11-09T10:05:00Z',
     },
   ],
 };
@@ -105,12 +115,29 @@ describe('OrderPaymentPanel', () => {
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][3]).toBe('cash');
 
+    // Especes : aucune reference transmise.
+    expect(record.mock.calls[0][5]).toBeUndefined();
+
     record.mockClear();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Carte (terminal)' })[0]);
     fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '1000' } });
-    fireEvent.click(screen.getByRole('button', { name: /Enregistrer le paiement/ }));
+    // Decision du proprietaire du 2026-12-12 : la carte ne demande aucune
+    // reference, aucun champ n'est affiche.
+    expect(
+      screen.queryByRole('textbox', { name: 'Numéro de référence de la transaction' }),
+    ).toBeNull();
+    const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+    expect(recordButton).toBeEnabled();
+    fireEvent.click(recordButton);
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][3]).toBe('card');
+    expect(record.mock.calls[0][5]).toBeUndefined();
+  });
+
+  it('affiche la reference d un versement dans l historique', async () => {
+    renderPanel();
+    const history = await screen.findByRole('list');
+    expect(within(history).getByText('Réf. MP241109.1000')).toBeInTheDocument();
   });
 
   it('renders the remaining amount with its value, not the raw key', async () => {
