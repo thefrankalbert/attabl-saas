@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       .single();
 
     if (tenantError || !tenant) {
-      return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
 
     if (
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
       )
     ) {
       return NextResponse.json(
-        { error: 'La gestion de stock n est pas incluse dans votre offre.' },
+        { error: "La gestion de stock n'est pas incluse dans votre offre." },
         { status: 403 },
       );
     }

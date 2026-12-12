@@ -90,7 +90,7 @@ describe('actionReassignOrderTable', () => {
     [
       'duplicate key value violates unique constraint "x_pkey"',
       '23505',
-      'Le changement de table a echoue',
+      'Le changement de table a échoué',
     ],
   ])(
     'message brut "%s" traduit en francais, sans detail interne',

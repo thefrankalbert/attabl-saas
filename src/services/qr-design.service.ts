@@ -70,7 +70,7 @@ export function createQrDesignService(supabase: SupabaseClient): QrDesignService
       .maybeSingle();
     if (tenantErr) {
       logger.error('QR design: tenant read failed', { tenantId, error: tenantErr.message });
-      throw new ServiceError('Erreur lors du chargement du design par defaut', 'INTERNAL');
+      throw new ServiceError('Erreur lors du chargement du design par défaut', 'INTERNAL');
     }
     const factory = createDefaultQRDesignConfig(tenant?.primary_color || '#000000');
 
@@ -82,7 +82,7 @@ export function createQrDesignService(supabase: SupabaseClient): QrDesignService
       .maybeSingle();
     if (defErr) {
       logger.error('QR design: default design read failed', { tenantId, error: defErr.message });
-      throw new ServiceError('Erreur lors du chargement du design par defaut', 'INTERNAL');
+      throw new ServiceError('Erreur lors du chargement du design par défaut', 'INTERNAL');
     }
 
     return def ? parseConfig(def.config, factory) : factory;

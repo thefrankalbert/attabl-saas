@@ -41,10 +41,10 @@ function adresseNue(valeur: string): string | null {
 export interface EmailSuppressionService {
   /**
    * Applique un evenement Resend deja authentifie: bloque ses destinataires si
-   * c'est un rebond definitif ou une plainte. Rend le nombre d'adresses traitees.
+   * c'est un rebond définitif ou une plainte. Rend le nombre d'adresses traitees.
    */
   appliquerEvenement(event: ResendWebhookEvent, evenementId: string): Promise<number>;
-  /** Vrai si l'adresse est bloquee. Leve sur erreur de lecture (l'appelant tranche). */
+  /** Vrai si l'adresse est bloquée. Leve sur erreur de lecture (l'appelant tranche). */
   estBloquee(email: string): Promise<boolean>;
 }
 
@@ -60,7 +60,7 @@ export function createEmailSuppressionService(supabase: SupabaseClient): EmailSu
       .eq('email_hash', hash)
       .maybeSingle();
     if (erreurLecture) {
-      throw new ServiceError('Lecture des adresses bloquees impossible', 'INTERNAL', erreurLecture);
+      throw new ServiceError('Lecture des adresses bloquées impossible', 'INTERNAL', erreurLecture);
     }
     if (existante && (existante.raison === raison || existante.raison === 'plainte')) return;
 
@@ -98,7 +98,7 @@ export function createEmailSuppressionService(supabase: SupabaseClient): EmailSu
         .eq('email_hash', empreinteAdresse(email))
         .maybeSingle();
       if (error) {
-        throw new ServiceError('Lecture des adresses bloquees impossible', 'INTERNAL', error);
+        throw new ServiceError('Lecture des adresses bloquées impossible', 'INTERNAL', error);
       }
       return data !== null;
     },

@@ -196,7 +196,7 @@ export async function resolveSessionAdminUser(options?: {
   }
 
   if (error || !adminUser) {
-    return { ok: false, status: 403, error: 'Compte etablissement introuvable' };
+    return { ok: false, status: 403, error: 'Compte établissement introuvable' };
   }
 
   return { ok: true, userId: user.id, adminUser };

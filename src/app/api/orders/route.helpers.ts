@@ -14,21 +14,21 @@ import { ORDERS_AWAITING_VALIDATION_PATH, ORDERS_PATH } from '@/lib/auth/order-l
 // Fallback translations for API routes where locale may not be resolved
 export const FALLBACK_ERRORS: Record<string, string> = {
   rateLimited: 'Trop de requêtes. Réessayez plus tard.',
-  tenantNotIdentified: 'Tenant non identifie',
+  tenantNotIdentified: 'Tenant non identifié',
   invalidRequestBody: 'Corps de requête invalide',
   invalidOrderData: 'Données de commande invalides',
   tableRequired:
     'Pour manger sur place, scannez le QR de votre table. Sinon, commandez à emporter.',
   unknownTable:
     "Cette table n'existe pas dans ce restaurant. Scannez le QR de votre table ou commandez à emporter.",
-  tableTokenMissing: 'Ce QR doit être reimprime par le restaurant. Appelez un serveur.',
+  tableTokenMissing: 'Ce QR doit être réimprime par le restaurant. Appelez un serveur.',
   tableTokenInvalid:
     "Ce QR code n'est plus valide. Scannez le QR pose sur votre table, ou commandez à emporter.",
   tableTokenUnavailable:
     'Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.',
   tenantConfigNotFound: 'Configuration du restaurant non trouvee',
   invalidCoupon: 'Coupon invalide',
-  orderSuccess: 'Commande envoyee avec succes',
+  orderSuccess: 'Commande envoyée avec succès',
   serverError: 'Erreur serveur',
   connectionError: 'Erreur de connexion',
 };
@@ -136,7 +136,7 @@ export function scheduleOrderNotification(
 
     try {
       // L'etiquette porte l'identifiant de CUISINE, jamais `orders.id` : celui-ci
-      // ouvre les montants au convive, et l'etiquette est lisible sur l'appareil.
+      // ouvre les montants au convive, et l'étiquette est lisible sur l'appareil.
       const { data: commande } = await adminSupabase
         .from('orders')
         .select('kitchen_id')

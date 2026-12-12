@@ -35,7 +35,7 @@ export function createMemberSessionService(supabase: SupabaseClient) {
 
       if (lookupError) {
         // En cas de doute on coupe: une reconnexion coute moins qu'un acces maintenu.
-        logger.warn('revokeSessionsAfterRemoval: lecture des autres acces impossible', {
+        logger.warn('revokeSessionsAfterRemoval: lecture des autres accès impossible', {
           tenantId,
           error: lookupError.message,
         });
@@ -45,7 +45,7 @@ export function createMemberSessionService(supabase: SupabaseClient) {
 
       const { error } = await supabase.rpc('revoke_user_sessions', { p_user_id: authUserId });
       if (error) {
-        logger.error('revokeSessionsAfterRemoval: revocation des sessions refusée', {
+        logger.error('revokeSessionsAfterRemoval: révocation des sessions refusée', {
           tenantId,
           error: error.message,
         });

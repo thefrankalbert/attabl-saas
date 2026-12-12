@@ -11,7 +11,7 @@ interface SecurityCheckProps {
   onToken: (token: string) => void;
   /** Pour remettre le controle a zero apres chaque reponse (un jeton ne sert qu'une fois). */
   widgetRef?: Ref<TurnstileInstance | undefined>;
-  /** Second controle d'un meme formulaire: pas de second message d'etat. */
+  /** Second controle d'un même formulaire: pas de second message d'etat. */
   silent?: boolean;
   /** Second controle: ne parle que si le premier ne dit deja rien (jeton du premier obtenu). */
   firstDone?: boolean;

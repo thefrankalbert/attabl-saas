@@ -35,8 +35,8 @@ const RPC_MESSAGES: Record<string, string> = {
 };
 
 function reassignErrorMessage(error: { code?: string; message?: string }): string {
-  if (error.code === '42501') return 'Votre rôle ne permet pas de deplacer une commande.';
-  return RPC_MESSAGES[error.message ?? ''] ?? 'Le changement de table a echoue. Réessayez.';
+  if (error.code === '42501') return 'Votre rôle ne permet pas de déplacer une commande.';
+  return RPC_MESSAGES[error.message ?? ''] ?? 'Le changement de table a échoué. Réessayez.';
 }
 
 export async function actionReassignOrderTable(

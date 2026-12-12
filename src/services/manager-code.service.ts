@@ -41,7 +41,7 @@ const REFUSALS: readonly OverrideRefusal[] = [
 function mapRpcError(error: { code?: string; hint?: string }, fallback: string): ServiceError {
   if (error.hint === 'code_faible') {
     return new ServiceError(
-      'Code trop simple : evitez les suites (123456) et les chiffres repetes.',
+      'Code trop simple : évitez les suites (123456) et les chiffres répétés.',
       'VALIDATION',
       error,
     );
@@ -88,7 +88,7 @@ export function createManagerCodeService(supabase: SupabaseClient) {
         p_tenant: tenantId,
         p_admin_user_id: adminUserId,
       });
-      if (error) throw mapRpcError(error, "Le code n'a pas pu être efface");
+      if (error) throw mapRpcError(error, "Le code n'a pas pu être effacé");
       return data === true;
     },
 

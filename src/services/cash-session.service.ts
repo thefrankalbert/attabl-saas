@@ -135,12 +135,12 @@ export function createCashSessionService(supabase: SupabaseClient) {
         p_session: sessionId,
         p_motif: reason,
       });
-      if (error) throw mapError(error, 'La demande de comptage a echoue');
+      if (error) throw mapError(error, 'La demande de comptage a échoué');
     },
 
     async preview(sessionId: string): Promise<CashPreview> {
       const { data, error } = await supabase.rpc('apercu_caisse', { p_session: sessionId });
-      if (error) throw mapError(error, 'Apercu de la caisse indisponible');
+      if (error) throw mapError(error, 'Aperçu de la caisse indisponible');
       const raw = (data ?? {}) as Record<string, unknown>;
       return {
         expected: num(raw.attendu),

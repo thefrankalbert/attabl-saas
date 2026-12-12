@@ -90,7 +90,7 @@ export async function actionRenameVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 
@@ -121,7 +121,7 @@ export async function actionReactivateVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 
@@ -166,7 +166,7 @@ export async function actionDeactivateVenue(input: unknown) {
     if (!parsed.success) {
       return {
         success: false as const,
-        error: parsed.error.issues[0]?.message ?? 'Entree invalide.',
+        error: parsed.error.issues[0]?.message ?? 'Entrée invalide.',
       };
     }
 

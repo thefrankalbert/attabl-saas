@@ -42,7 +42,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
      * 2026-11-10, C-072): l'invitation etait acceptee, souvent avec un autre
      * role que celui du membre, et creait un doublon dans l'equipe.
      *
-     * Ne revele rien qu'on ne sache deja: l'invitant voit la liste de SON equipe.
+     * Ne revele rien qu'on ne sache déjà: l'invitant voit la liste de SON equipe.
      * La regle anti-enumeration de createInvitation (meme reponse qu'un compte
      * existe ou non AILLEURS) est intacte, cette lecture ne porte que sur ce
      * restaurant.
@@ -62,7 +62,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       }
       if (state === 'removed') {
         throw memberRemovedError(
-          "Cette adresse a été retiree de votre équipe et ne peut pas être reinvitee. Contactez le support ATTABL si c'est une erreur.",
+          "Cette adresse a été retirée de votre équipe et ne peut pas être réinvitée. Contactez le support ATTABL si c'est une erreur.",
         );
       }
     },
@@ -106,7 +106,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
         .eq('status', 'pending')
         .lt('expires_at', new Date().toISOString());
       if (expireError) {
-        logger.error('createInvitation: expiration des invitations perimees impossible', {
+        logger.error('createInvitation: expiration des invitations périmées impossible', {
           tenantId: input.tenantId,
           error: expireError,
         });
@@ -212,7 +212,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
             error: expireError,
           });
         }
-        throw new ServiceError('Cette invitation a expire', 'VALIDATION');
+        throw new ServiceError('Cette invitation a expiré', 'VALIDATION');
       }
 
       return invitation as unknown as Invitation;
@@ -238,7 +238,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       // coupe un acces qui existe (revue L022, A23).
       if (count === 0) {
         throw new ServiceError(
-          "Cette invitation n'est plus en attente (déjà acceptee ou annulée).",
+          "Cette invitation n'est plus en attente (déjà acceptée ou annulée).",
           'CONFLICT',
         );
       }
@@ -270,7 +270,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       }
       if (!invitation) {
         throw new ServiceError(
-          "Cette invitation n'est plus en attente (déjà acceptee ou annulée).",
+          "Cette invitation n'est plus en attente (déjà acceptée ou annulée).",
           'CONFLICT',
         );
       }

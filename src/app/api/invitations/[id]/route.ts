@@ -62,7 +62,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // pour DONNER (inclus ou egal). Un gerant defait l'invitation d'un gerant,
     // jamais celle qui porte un droit qu'il n'a pas (voir `canManageInvitation`).
     if (!(await canManageInvitation(supabase, adminClient, user.id, invitation))) {
-      return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     }
 
     const service = createInvitationService(adminClient);

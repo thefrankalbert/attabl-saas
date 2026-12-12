@@ -52,7 +52,7 @@ interface InvitationLookup {
 type EmailInvitation = Invitation & { email: string };
 
 const REMOVED_AT_ACCEPT =
-  'Votre compte a été retire de ce restaurant. Contactez le support ATTABL.';
+  'Votre compte a été retiré de ce restaurant. Contactez le support ATTABL.';
 
 const MEMBERSHIP_UNAVAILABLE_MESSAGE =
   'Impossible de vous ajouter à ce restaurant pour le moment. Réessayez plus tard.';
@@ -85,7 +85,7 @@ async function resolveAcceptingAccount(
   // unique que par (tenant_id, email), donc un employe de deux restaurants
   // a DEUX lignes pour la meme adresse. `.maybeSingle()` renvoyait alors
   // PGRST116, l'erreur etait ignoree (seul `{ data }` etait destructure),
-  // et l'employe partait sur la creation d'un compte qui existe deja: il ne
+  // et l'employé partait sur la création d'un compte qui existe deja: il ne
   // pouvait pas rejoindre un troisieme restaurant. L'erreur n'est plus
   // ignoree: une lecture impossible refuse (fail-closed) au lieu de
   // basculer silencieusement sur la creation de compte.
@@ -195,7 +195,7 @@ async function resolveAcceptingAccount(
     // SECURITE (reserve S2'): le message brut de GoTrue ("A user with
     // this email address has already been registered") etait restitue au
     // client par accept/route.ts. Sur un chemin atteignable avec le seul
-    // jeton, c'est le meme oracle d'enumeration de comptes que le lot
+    // jeton, c'est le même oracle d'enumeration de comptes que le lot
     // precedent a ferme dans admin.ts. Message generique au client,
     // detail cote serveur (sans PII: ni l'adresse, ni le nom).
     logger.error('acceptInvitation: création du compte auth refusée', {
@@ -240,7 +240,7 @@ async function compensateCreatedAccount(
       error: deleteError.message,
     });
   } else {
-    logger.warn('acceptInvitation: compte cree supprime apres echec de l adhesion', {
+    logger.warn("acceptInvitation: compte créé supprimé après échec de l'adhésion", {
       invitationId: invitation.id,
     });
   }
@@ -254,7 +254,7 @@ async function throwMembershipFailure(
   refusal: string | null,
 ): Promise<void> {
   if (refusal === 'INVITATION_EXPIRED') {
-    throw new ServiceError('Cette invitation a expire', 'VALIDATION');
+    throw new ServiceError('Cette invitation a expiré', 'VALIDATION');
   }
   if (refusal === 'INVITER_NOT_ALLOWED') {
     throw new ServiceError(INVITER_NOT_ALLOWED_MESSAGE, 'CONFLICT', {
@@ -272,7 +272,7 @@ async function throwMembershipFailure(
   if (error) {
     const msg = error.message ?? '';
     if (msg.includes('INVITATION_EXPIRED')) {
-      throw new ServiceError('Cette invitation a expire', 'VALIDATION', error);
+      throw new ServiceError('Cette invitation a expiré', 'VALIDATION', error);
     }
     if (msg.includes('INVITATION_NOT_FOUND')) {
       throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND', error);
@@ -293,7 +293,7 @@ async function throwMembershipFailure(
     // SECURITE (reserve S2'): meme oracle que plus haut - le texte complet
     // d'une violation de contrainte Postgres (nom d'index, colonne) etait
     // renvoye au client. Generique au client, detail cote serveur.
-    logger.error('acceptInvitation: adhesion au restaurant refusée par la base', {
+    logger.error('acceptInvitation: adhésion au restaurant refusée par la base', {
       invitationId: invitation.id,
       tenantId: invitation.tenant_id,
       error: msg,

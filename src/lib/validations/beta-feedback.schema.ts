@@ -40,7 +40,7 @@ export type StatutRetour = (typeof STATUTS_RETOUR)[number];
 const CONTROLE = /[\u0000-\u001F\u007F-\u009F]/;
 /** Textes longs : tout controle sauf \n, \r et tabulation. */
 const CONTROLE_SAUF_RETOURS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
-const MSG_CONTROLE = 'Ce champ contient un caractere non autorise.';
+const MSG_CONTROLE = 'Ce champ contient un caractère non autorisé.';
 const WHATSAPP = /^\+[0-9][0-9 ]{5,19}$/;
 
 /** Texte court facultatif : vide ("" ou espaces) devient `undefined`. */
@@ -68,10 +68,10 @@ const contact = {
   prenom: z
     .string()
     .trim()
-    .min(1, 'Dites-nous votre prenom.')
-    .max(60, 'Votre prenom est un peu long (60 caractères maximum).')
+    .min(1, 'Dites-nous votre prénom.')
+    .max(60, 'Votre prénom est un peu long (60 caractères maximum).')
     .refine((v) => !CONTROLE.test(v), MSG_CONTROLE),
-  typeCommerce: z.enum(TYPES_COMMERCE, { message: 'Choisissez votre activite.' }),
+  typeCommerce: z.enum(TYPES_COMMERCE, { message: 'Choisissez votre activité.' }),
   recontact: z.boolean(),
   // Facultatif meme quand le recontact est coche : choix assume, le testeur est
   // deja dans le groupe WhatsApp de la beta et on peut le joindre la-bas.
@@ -94,8 +94,8 @@ const experienceSchema = z.object({
     .max(FONCTIONS.length)
     .transform((v) => Array.from(new Set(v))),
   appareil: z.enum(APPAREILS, { message: 'Sur quel appareil avez-vous teste ?' }),
-  ceQuiPlait: longFacultatif(2000, 'Votre message depasse 2000 caracteres.'),
-  ceQuiCoince: longFacultatif(2000, 'Votre message depasse 2000 caracteres.'),
+  ceQuiPlait: longFacultatif(2000, 'Votre message dépasse 2000 caractères.'),
+  ceQuiCoince: longFacultatif(2000, 'Votre message dépasse 2000 caractères.'),
   // Absente = aucun blocage rencontre.
   gravite: z.enum(GRAVITES).optional(),
   ecran: courtFacultatif(120, 'Restez court (120 caracteres maximum).'),
@@ -109,14 +109,14 @@ const fonctionnaliteSchema = z.object({
     .trim()
     // Longueur comptee en caracteres reels (points de code), comme char_length en base :
     // un emoji compte pour un, pas pour deux.
-    .refine((v) => [...v].length >= 3, 'Donnez un titre a votre idee.')
+    .refine((v) => [...v].length >= 3, 'Donnez un titre à votre idée.')
     .refine((v) => [...v].length <= 120, 'Restez court (120 caracteres maximum).')
     .refine((v) => !CONTROLE.test(v), MSG_CONTROLE),
   description: z
     .string()
     .trim()
     .refine((v) => [...v].length >= 10, 'Racontez-nous un peu plus (10 caractères minimum).')
-    .refine((v) => [...v].length <= 4000, 'Votre message depasse 4000 caracteres.')
+    .refine((v) => [...v].length <= 4000, 'Votre message dépasse 4000 caractères.')
     .refine((v) => !CONTROLE_SAUF_RETOURS.test(v), MSG_CONTROLE),
   importance: z.enum(IMPORTANCES, { message: 'Dites-nous à quel point ca vous aiderait.' }),
   ...contact,
@@ -132,7 +132,7 @@ function controleWhatsapp(
     ctx.addIssue({
       code: 'custom',
       path: ['whatsapp'],
-      message: 'Numero invalide. Exemple : +226 70 00 00 00',
+      message: 'Numéro invalide. Exemple : +226 70 00 00 00',
     });
   }
 }
@@ -164,7 +164,7 @@ export const betaFeedbackUpdateSchema = z.object({
   noteInterne: z
     .string()
     .trim()
-    .max(4000, 'La note depasse 4000 caracteres.')
+    .max(4000, 'La note dépasse 4000 caractères.')
     .optional()
     .transform((v) => (v ? v : null)),
 });

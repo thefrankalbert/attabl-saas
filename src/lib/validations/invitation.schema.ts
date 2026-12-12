@@ -9,7 +9,7 @@ import { INVITATION_TOKEN_PATTERN } from '@/lib/invitation-token';
  */
 export const postesSchema = z
   .array(
-    z.enum(STAFF_POSTES, { error: 'Poste invalide (le propriétaire ne peut pas être attribue)' }),
+    z.enum(STAFF_POSTES, { error: 'Poste invalide (le propriétaire ne peut pas être attribué)' }),
   )
   .min(1, 'Choisissez au moins un poste')
   .max(STAFF_POSTES.length)
@@ -28,7 +28,7 @@ export const createInvitationSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Adresse email invalide')
-    .max(255, "L'email ne doit pas depasser 255 caractères"),
+    .max(255, "L'email ne doit pas dépasser 255 caractères"),
   postes: postesSchema,
   // Une cle libre finissait telle quelle dans la ligne du membre a l'acceptation.
   permission_overrides: permissionOverridesSchema.optional(),
@@ -51,7 +51,7 @@ const tokenSchema = z.string().regex(INVITATION_TOKEN_PATTERN, 'Token invalide')
  * Numero de telephone de CONTACT (lot 4) : jamais un identifiant de connexion.
  * Espaces, points, tirets et parentheses sont retires ; il reste un `+`
  * facultatif et 8 a 15 chiffres. Aucun indicatif n'est devine : "70123456"
- * reste tel quel. Une chaine vide vaut "pas de numero".
+ * reste tel quel. Une chaine vide vaut "pas de numéro".
  */
 export const contactPhoneSchema = z.preprocess(
   (value) => {
@@ -61,7 +61,7 @@ export const contactPhoneSchema = z.preprocess(
   },
   z
     .string()
-    .regex(/^\+?[0-9]{8,15}$/, 'Numero invalide : 8 a 15 chiffres, indicatif facultatif')
+    .regex(/^\+?[0-9]{8,15}$/, 'Numéro invalide : 8 à 15 chiffres, indicatif facultatif')
     .optional(),
 );
 
@@ -83,7 +83,7 @@ export const validateInvitationSchema = z.object({
 /** Prenom prevu de l'employe, pour le reconnaitre dans la liste (facultatif). */
 const firstNameSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  z.string().trim().min(1).max(60, 'Le prenom ne doit pas depasser 60 caractères').optional(),
+  z.string().trim().min(1).max(60, 'Le prénom ne doit pas dépasser 60 caractères').optional(),
 );
 
 /** Creation d'une invitation par lien (WhatsApp) : pas d'adresse. */
@@ -101,7 +101,7 @@ export const linkToEmailSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Adresse email invalide')
-    .max(255, "L'email ne doit pas depasser 255 caractères"),
+    .max(255, "L'email ne doit pas dépasser 255 caractères"),
   phone: contactPhoneSchema,
 });
 

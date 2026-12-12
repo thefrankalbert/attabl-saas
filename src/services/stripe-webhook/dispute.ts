@@ -39,7 +39,7 @@ export async function handleDisputeCreated(
 
   if (customerId === DISPUTE_CUSTOMER_UNREADABLE) {
     // Audit B91: Stripe illisible n'est pas "pas de client". Consommer
-    // l'evenement ici sautait le gel pour toujours (l'argent est en jeu): on
+    // l'événement ici sautait le gel pour toujours (l'argent est en jeu): on
     // leve, la route retire la ligne d'idempotence et Stripe rejoue.
     throw new ServiceError('Stripe unavailable while resolving dispute customer', 'INTERNAL');
   }
@@ -123,7 +123,7 @@ export async function handleDisputeClosed(
   dispute: Stripe.Dispute,
 ): Promise<void> {
   // Le degel n'est PAS automatique quand le litige est perdu: l'argent est
-  // parti, le tenant reste gele jusqu'a regularisation. Il ne l'est que si
+  // parti, le tenant reste gele jusqu'a régularisation. Il ne l'est que si
   // le litige ne retient plus d'argent: gagne ('won'), ou demande de
   // renseignement classee sans suite ('warning_closed', audit B92). Meme
   // liste que pour les autres litiges du client (disputes.ts).
@@ -176,7 +176,7 @@ export async function handleDisputeClosed(
   // Le gel a pu etre leve entre-temps (paiement, nouvelle souscription):
   // rien a degeler, et surtout rien a reecrire par-dessus.
   if (tenant.subscription_status !== 'frozen') {
-    logger.info('Dispute closed: tenant non gele, aucune ecriture', {
+    logger.info('Dispute closed: tenant non gelé, aucune écriture', {
       tenantId: tenant.id,
       currentStatus: tenant.subscription_status,
     });
@@ -188,7 +188,7 @@ export async function handleDisputeClosed(
   // C'est la direction sure, et c'est ce qui rend le dispositif robuste a
   // un chemin de gel futur qui oublierait d'ecrire sa cause.
   if (tenant.freeze_reason !== FREEZE_REASONS.DISPUTE) {
-    logger.info("Dispute closed: le gel n'a pas pour cause un litige, aucune ecriture", {
+    logger.info("Dispute closed: le gel n'a pas pour cause un litige, aucune écriture", {
       tenantId: tenant.id,
       freezeReason: tenant.freeze_reason ?? null,
       disputeId: dispute.id,
@@ -199,7 +199,7 @@ export async function handleDisputeClosed(
   if (!tenant.stripe_subscription_id) {
     // Essai expire gele par le cron, ou tenant sans abonnement: aucun
     // abonnement ne paie cet acces, le litige gagne n'y change rien.
-    logger.warn('Dispute gagne mais aucun abonnement Stripe: le tenant reste gele', {
+    logger.warn('Dispute gagnée mais aucun abonnement Stripe: le tenant reste gelé', {
       tenantId: tenant.id,
       disputeId: dispute.id,
     });
@@ -215,7 +215,7 @@ export async function handleDisputeClosed(
     // pas echouer la requete pour autant - un endpoint durablement en
     // erreur finit DESACTIVE par Stripe, ce qui ferait perdre les
     // evenements d'activation de TOUS les clients.
-    logger.error('Dispute gagne mais abonnement illisible: le tenant reste gele', err, {
+    logger.error('Dispute gagnée mais abonnement illisible: le tenant reste gelé', err, {
       tenantId: tenant.id,
       disputeId: dispute.id,
     });
@@ -235,7 +235,7 @@ export async function handleDisputeClosed(
       dispute.id,
     )
   ) {
-    logger.warn('Dispute gagne mais un litige n est pas regle ou est illisible: gele', {
+    logger.warn("Dispute gagnée mais un litige n'est pas réglé ou est illisible: gelé", {
       tenantId: tenant.id,
       disputeId: dispute.id,
     });
@@ -279,7 +279,7 @@ export async function handleDisputeClosed(
     throw new ServiceError('DB update failed', 'INTERNAL');
   }
 
-  logger.info("Litige gagne: statut realigne sur l'abonnement Stripe", {
+  logger.info("Litige gagne: statut réaligné sur l'abonnement Stripe", {
     tenantId: tenant.id,
     disputeId: dispute.id,
     restoredStatus,

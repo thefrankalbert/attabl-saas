@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       .single();
 
     if (!adminUser) {
-      return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     }
 
     // Encaissement, pourboire et coupon : droits du poste (pos-money-gates.ts).

@@ -16,7 +16,7 @@ interface MemberJoined {
 /**
  * Notifications d'arrivee d'un membre (lot 4, conception A.5).
  *
- * 1. Toute l'equipe : "Awa a rejoint votre equipe." (existant).
+ * 1. Toute l'equipe : "Awa a rejoint votre équipe." (existant).
  * 2. Le PROPRIETAIRE, quand l'invitant n'est pas lui : nom, adresse, postes et
  *    nom de l'invitant. C'est l'attenuation du lien transfere ou consomme par
  *    un second compte de l'invitant (contre-audit v2, N5) : le proprietaire
@@ -37,7 +37,7 @@ export async function notifyMemberJoined(
     read: false,
   });
   if (error) {
-    logger.warn('Invitation: notification d equipe non enregistree', {
+    logger.warn("Invitation: notification d'équipe non enregistrée", {
       tenantId: joined.tenantId,
       error: error.message,
     });
@@ -64,7 +64,7 @@ async function notifyOwner(supabase: SupabaseClient, joined: MemberJoined): Prom
     // le filtre) et la notification le nomme "un membre de l equipe".
     .or(joined.invitedBy ? `id.eq.${joined.invitedBy},postes.cs.{owner}` : 'postes.cs.{owner}');
   if (readError) {
-    logger.warn('Invitation: proprietaire non lu, notification non envoyee', {
+    logger.warn('Invitation: propriétaire non lu, notification non envoyée', {
       tenantId: joined.tenantId,
       error: readError.message,
     });

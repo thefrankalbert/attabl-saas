@@ -79,10 +79,10 @@ export function ShellAccountMenu({
 
   // OFF-03. On ne se deconnecte pas tant que des commandes encaissees n'ont pas
   // ete envoyees: la file survivrait a la session et serait rejouee plus tard
-  // sous l'identite du serveur suivant. On draine d'abord si le reseau est la,
+  // sous l'identité du serveur suivant. On draine d'abord si le reseau est la,
   // et on ne bloque que si la file reste pleine.
   //
-  // On N'UTILISE PAS form.submit() apres l'attente: le formulaire vit dans le
+  // On N'UTILISE PAS form.submit() après l'attente: le formulaire vit dans le
   // portail Radix du menu, que le clic sur l'item DEMONTE. Apres l'await le
   // noeud n'est plus rattache au document, et la specification HTML interdit a
   // un form detache de naviguer - submit() ne fait alors rien du tout et
@@ -134,7 +134,7 @@ export function ShellAccountMenu({
             <AlertDialogTitle>{t('logoutBlocked')}</AlertDialogTitle>
             {/* Le texte dit ce qui se passe vraiment: les commandes ne sont pas
                 perdues, elles attendent le retour de CETTE personne sur CETTE
-                tablette. Sans cette phrase, "se deconnecter quand meme" serait
+                tablette. Sans cette phrase, "se déconnecter quand même" serait
                 un choix a l'aveugle sur de l'argent deja encaisse. */}
             <AlertDialogDescription>
               {blockedBy && blockedBy.lost > 0

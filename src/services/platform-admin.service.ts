@@ -125,7 +125,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
    * garde ET la contrainte, et repassait en service depuis la console. La
    * contrainte `tenants_abonnement_inutilisable_implique_inactif` (migration
    * 20261107140000) couvre desormais les trois statuts; cette garde existe pour
-   * que l'operateur lise une phrase qui lui dit quoi faire, plutot qu'une
+   * que l'opérateur lise une phrase qui lui dit quoi faire, plutôt qu'une
    * violation de contrainte brute.
    *
    * La liste des statuts entitlants n'est PAS recopiee ici: elle vit dans
@@ -140,7 +140,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
     if (tenant.subscription_status === 'frozen') {
       const cause = tenant.freeze_reason ? ` (cause: ${tenant.freeze_reason})` : '';
       throw new ServiceError(
-        `Ce restaurant est gele${cause}. Levez d'abord le gel d'abonnement avant de ${geste}.`,
+        `Ce restaurant est gelé${cause}. Levez d'abord le gel d'abonnement avant de ${geste}.`,
         'VALIDATION',
       );
     }
@@ -211,8 +211,8 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         )
         .eq('id', tenantId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Echec de la suspension', 'INTERNAL', error);
-      assertLigneTouchee(count, 'Ce restaurant est supprime: il ne peut pas être suspendu.');
+      if (error) throw new ServiceError('Échec de la suspension', 'INTERNAL', error);
+      assertLigneTouchee(count, 'Ce restaurant est supprimé: il ne peut pas être suspendu.');
       await audit(actor, {
         action: 'suspend_tenant',
         targetType: 'tenant',
@@ -238,9 +238,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
             error,
           );
         }
-        throw new ServiceError("Echec de l'enregistrement du domaine", 'INTERNAL', error);
+        throw new ServiceError("Échec de l'enregistrement du domaine", 'INTERNAL', error);
       }
-      assertLigneTouchee(count, 'Ce restaurant est supprime: son domaine ne peut pas changer.');
+      assertLigneTouchee(count, 'Ce restaurant est supprimé: son domaine ne peut pas changer.');
       await audit(actor, {
         action: 'set_custom_domain',
         targetType: 'tenant',
@@ -267,10 +267,10 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         )
         .eq('id', tenantId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Echec de la réactivation', 'INTERNAL', error);
+      if (error) throw new ServiceError('Échec de la réactivation', 'INTERNAL', error);
       assertLigneTouchee(
         count,
-        'Ce restaurant est supprime: restaurez-le au lieu de le réactiver.',
+        'Ce restaurant est supprimé: restaurez-le au lieu de le réactiver.',
       );
       await audit(actor, {
         action: 'unsuspend_tenant',
@@ -295,8 +295,8 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         )
         .eq('id', tenantId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Echec de la suppression', 'INTERNAL', error);
-      assertLigneTouchee(count, 'Ce restaurant est déjà supprime.');
+      if (error) throw new ServiceError('Échec de la suppression', 'INTERNAL', error);
+      assertLigneTouchee(count, 'Ce restaurant est déjà supprimé.');
       await audit(actor, {
         action: 'soft_delete_tenant',
         targetType: 'tenant',
@@ -311,7 +311,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
       const label = await getTenantLabel(tenantId);
       assertAbonnementUtilisable(label, 'restaurer ce restaurant');
       // Passe le delai de grace de la politique de conservation, les donnees
-      // personnelles du restaurant sont (ou vont etre) anonymisees: le remettre en
+      // personnelles du restaurant sont (ou vont etre) anonymisées: le remettre en
       // service donnerait un compte vide et des membres sans adresse. La garde
       // porte sur la DATE de suppression, pas seulement sur `anonymized_at`: le
       // cron peut ne pas avoir encore tourne.
@@ -320,13 +320,13 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         .select('deleted_at, anonymized_at')
         .eq('id', tenantId)
         .maybeSingle();
-      if (erreurCycle) throw new ServiceError('Echec de la restauration', 'INTERNAL', erreurCycle);
+      if (erreurCycle) throw new ServiceError('Échec de la restauration', 'INTERNAL', erreurCycle);
       const limite = new Date(
         Date.now() - RETENTION.closedTenantAnonymizeDays * 24 * 60 * 60 * 1000,
       ).toISOString();
       const refus = () =>
         new ServiceError(
-          'Ce restaurant a été supprimé depuis trop longtemps: ses données sont anonymisees, il ne peut plus être restaure',
+          'Ce restaurant a été supprimé depuis trop longtemps: ses données sont anonymisées, il ne peut plus être restauré',
           'CONFLICT',
         );
       if (
@@ -353,7 +353,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         .eq('id', tenantId)
         .is('anonymized_at', null)
         .or(`deleted_at.is.null,deleted_at.gte.${limite}`);
-      if (error) throw new ServiceError('Echec de la restauration', 'INTERNAL', error);
+      if (error) throw new ServiceError('Échec de la restauration', 'INTERNAL', error);
       if (count === 0) throw refus();
       await audit(actor, {
         action: 'restore_tenant',
@@ -379,8 +379,8 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         )
         .eq('id', adminUserId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Echec du bannissement', 'INTERNAL', error);
-      assertLigneTouchee(count, 'Ce compte est supprime: il ne peut pas être bloque.');
+      if (error) throw new ServiceError('Échec du bannissement', 'INTERNAL', error);
+      assertLigneTouchee(count, 'Ce compte est supprimé: il ne peut pas être bloqué.');
       await revokeSessions(target);
       await audit(actor, {
         action: 'ban_user',
@@ -416,7 +416,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
       if (isSeatLimitError(error)) {
         throw new ServiceError(SEAT_LIMIT_PLATFORM_MESSAGE, 'CONFLICT', error);
       }
-      if (error) throw new ServiceError('Echec du debannissement', 'INTERNAL', error);
+      if (error) throw new ServiceError('Échec du debannissement', 'INTERNAL', error);
       assertLigneTouchee(
         count,
         "Ce compte n'est pas bloqué par la plateforme. S'il est désactivé, c'est son restaurant qui peut le réactiver.",
@@ -444,8 +444,8 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         )
         .eq('id', adminUserId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Echec de la suppression du compte', 'INTERNAL', error);
-      assertLigneTouchee(count, 'Ce compte est déjà supprime.');
+      if (error) throw new ServiceError('Échec de la suppression du compte', 'INTERNAL', error);
+      assertLigneTouchee(count, 'Ce compte est déjà supprimé.');
       await revokeSessions(target);
       await audit(actor, {
         action: 'soft_delete_user',
@@ -480,7 +480,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
       if (isSeatLimitError(error)) {
         throw new ServiceError(SEAT_LIMIT_PLATFORM_MESSAGE, 'CONFLICT', error);
       }
-      if (error) throw new ServiceError('Echec de la restauration du compte', 'INTERNAL', error);
+      if (error) throw new ServiceError('Échec de la restauration du compte', 'INTERNAL', error);
       assertLigneTouchee(count, 'Ce compte est introuvable.');
       await audit(actor, {
         action: 'restore_user',

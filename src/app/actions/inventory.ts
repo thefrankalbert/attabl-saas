@@ -25,7 +25,7 @@ import { MAX_STOCK_QUANTITY, MAX_UNIT_COST } from '@/lib/inventory/quantity-form
 // endpoint POST adressable par son Action ID: sans cette garde, un tenant
 // Starter appelait les mutations directement, sans jamais voir l'ecran.
 const INVENTORY_PLAN_ERROR = "Le module Inventaire est réservé à l'offre Pro.";
-const RECIPES_PLAN_ERROR = 'Les fiches techniques sont reservees au plan Pro.';
+const RECIPES_PLAN_ERROR = 'Les fiches techniques sont réservées au plan Pro.';
 
 // Reads AND writes are gated purely on the right (inventory.view /
 // inventory.edit), never on a list of postes: an owner setting (e.g.

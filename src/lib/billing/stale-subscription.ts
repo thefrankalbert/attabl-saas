@@ -59,7 +59,7 @@ export async function clearStaleSubscriptionId(
     // Non bloquant: la caisse peut s'ouvrir quand meme, et le webhook
     // `checkout.session.completed` reecrira l'identifiant. Mais on le trace,
     // sinon le blocage reviendrait a la prochaine tentative sans explication.
-    logger.error("Echec de l effacement de l'abonnement mort", error, {
+    logger.error("Échec de l'effacement de l'abonnement mort", error, {
       tenantId,
       subscriptionId,
     });

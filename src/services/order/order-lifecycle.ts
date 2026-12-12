@@ -29,7 +29,7 @@ export const STALE_PAID_ORDER_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Marqueur (ServiceError.details.reason) d'une annulation refusee parce que de
- * l'argent reste au registre et que la personne n'a pas l'autorite sur l'argent
+ * l'argent reste au registre et que la personne n'a pas l'autorité sur l'argent
  * (owner, admin, manager). L'action le traduit au lieu de montrer le texte brut.
  */
 export const CANCEL_NEEDS_MONEY_AUTHORITY = 'cancel_needs_money_authority';
@@ -46,7 +46,7 @@ const CANCEL_HINT_OVERRIDE_INVALID = 'autorisation_invalide';
 
 /** D5: message of a status change refused on an order still waiting for a waiter. */
 export const AWAITING_VALIDATION_MESSAGE =
-  "Cette commande attend la validation d'un serveur : validez-la avant de la preparer.";
+  "Cette commande attend la validation d'un serveur : validez-la avant de la préparer.";
 
 export function createLifecycleMethods(supabase: SupabaseClient) {
   /**
@@ -103,7 +103,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       { p_session_id: session.id, p_tenant_id: tenantId, p_require_served: false },
     );
     if (closeError) {
-      throw new ServiceError('Erreur de liberation de la table', 'INTERNAL', closeError);
+      throw new ServiceError('Erreur de libération de la table', 'INTERNAL', closeError);
     }
     if (outcome === 'unsettled') {
       throw new ServiceError(
@@ -252,7 +252,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
             'UNAUTHORIZED',
           );
         }
-        throw new ServiceError('La commande a deja ete mise a jour', 'CONFLICT');
+        throw new ServiceError('La commande a déjà été mise à jour', 'CONFLICT');
       }
       return true;
     },
@@ -348,7 +348,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         }
         if (code === '42501' && hint === CANCEL_HINT_NEEDS_MONEY_AUTHORITY) {
           throw new ServiceError(
-            "Cette commande a un acompte au registre : l'annuler revient au propriétaire ou a un gérant",
+            "Cette commande a un acompte au registre : l'annuler revient au propriétaire ou à un gérant",
             'CONFLICT',
             { reason: CANCEL_NEEDS_MONEY_AUTHORITY },
           );
@@ -460,7 +460,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
           // sum, with the same ceiling (migration 20261120220000).
           const ceiling = toMinorUnits(MAX_TIP_AMOUNT, before.display_currency as string | null);
           if (Number(before.tip_amount || 0) + tipAdded > ceiling) {
-            throw new ServiceError('Pourboire trop eleve', 'VALIDATION');
+            throw new ServiceError('Pourboire trop élève', 'VALIDATION');
           }
         }
       }
@@ -517,7 +517,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       // reach (another restaurant, deleted) comes back without any state.
       if (!result.paid && result.status === 'cancelled') {
         throw new ServiceError(
-          'Cette commande est annulée : elle ne peut pas être encaissee.',
+          'Cette commande est annulée : elle ne peut pas être encaissée.',
           'VALIDATION',
         );
       }

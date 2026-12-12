@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const { email } = parseResult.data;
 
     // 2.5 Garde serree par COMPTE: trois liens par 10 minutes pour une adresse
-    // email donnee. C'est ce qui empeche de noyer la boite de quelqu'un, et ca
+    // email donnee. C'est ce qui empêche de noyer la boite de quelqu'un, et ca
     // ne genere jamais un restaurant entier.
     const etatCompte = await forgotPasswordLimiter.check(`${cleCompte(email)}:${adresse}`);
 
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     // 2.6 LE PLAFOND PAR COMPTE NE REFUSE RIEN, VOLONTAIREMENT.
     //
     // Une version precedente rendait 429 ici. Mesure d'un auditeur: n'importe
-    // qui connaissant l'email du proprietaire d'un restaurant pouvait alors
+    // qui connaissant l'email du propriétaire d'un restaurant pouvait alors
     // epuiser son budget - 18 requetes par heure depuis une seule machine - et
     // le priver DEFINITIVEMENT de toute reinitialisation. On s'arrete donc en
     // silence, avec la MEME reponse que d'habitude: la boite n'est pas noyee,

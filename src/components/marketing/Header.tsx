@@ -277,7 +277,7 @@ export default function Header() {
           {/* Recherche. PAS de survol ici, contrairement aux menus
               voisins: ce panneau s'ouvre au CLIC, et son champ de saisie
               s'affiche dans une barre pleine largeur SOUS l'en-tete. Le bloc
-              qui porterait l'evenement, lui, ne fait que la taille de l'icone.
+              qui porterait l'événement, lui, ne fait que la taille de l'icone.
               La souris qui descend vers le champ traverse forcement l'en-tete,
               donc elle "sort" du bloc et tout se refermait avant qu'on puisse
               taper. Mesure du 2026-11-06: ferme 40px apres l'icone, bien avant

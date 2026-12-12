@@ -10,7 +10,7 @@ import { createPaymentService } from './payment.service';
  * Audit du 2026-11-10 (C-054). "Solder" ne faisait que poser l'etiquette
  * `settled` sur l'ardoise: aucune ligne n'entrait au registre des paiements, les
  * commandes restaient impayees, et l'ecran affichait "Soldee" a cote de "reste
- * du 3 500 FCFA". L'argent recu du client n'apparaissait jamais dans le chiffre
+ * du 3 500 FCFA". L'argent reçu du client n'apparaissait jamais dans le chiffre
  * d'affaires, et l'ardoise fermee ne permettait plus de retrouver la dette.
  *
  * Le solde de chaque commande est LU AU REGISTRE au moment de solder (du moins
@@ -132,7 +132,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         // dette.
         if (apres.due - apres.net > 0) {
           throw new ServiceError(
-            "Le solde d'une commande n'a pas pu être encaisse. L ardoise reste ouverte.",
+            "Le solde d'une commande n'a pas pu être encaissé. L'ardoise reste ouverte.",
             'CONFLICT',
           );
         }

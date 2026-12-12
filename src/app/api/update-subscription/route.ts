@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
     if (tenantError || !tenant) {
       logger.error('Update subscription: tenant not found', tenantError, { tenantSlug });
-      return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
 
     // Audit B15: un changement de formule facture tout de suite
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
     const member = await resolveLiveMember(supabase, user.id, tenant.id);
     if (!member) {
-      return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     }
 
     // Changer de formule engage une depense: `billing.manage` EN ENTIER. Le
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
 
     if (subscription.status === 'canceled') {
       return NextResponse.json(
-        { error: "L'abonnement est annule. Creez un nouvel abonnement via le checkout." },
+        { error: "L'abonnement est annulé. Créez un nouvel abonnement via le checkout." },
         { status: 400 },
       );
     }
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
     // changement n'est ouvert qu'a un abonnement en regle.
     if (subscription.status !== 'active' && subscription.status !== 'trialing') {
       return NextResponse.json(
-        { error: "Reglez d'abord la facture en attente avant de changer de formule." },
+        { error: "Réglez d'abord la facture en attente avant de changer de formule." },
         { status: 400 },
       );
     }
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
             price: priceId,
           },
         ],
-        // Intrusion M-03: `create_prorations` appliquait la formule superieure
+        // Intrusion M-03: `create_prorations` appliquait la formule supérieure
         // tout de suite et laissait la difference en attente jusqu'au
         // renouvellement (11 mois sur une formule annuelle), sans jamais la
         // recouvrer si le client resiliait avant. La difference est maintenant
@@ -244,7 +244,7 @@ export async function POST(request: Request) {
             return NextResponse.json(
               {
                 error:
-                  "Le paiement de la difference n'a pas abouti et la demande n'a pas pu être annulée. Contactez le support avant de réessayer.",
+                  "Le paiement de la différence n'a pas abouti et la demande n'a pas pu être annulée. Contactez le support avant de réessayer.",
                 code: 'PAYMENT_REQUIRED',
               },
               { status: 402 },
@@ -252,14 +252,14 @@ export async function POST(request: Request) {
           }
         }
       }
-      logger.warn('Changement de formule refuse: paiement de la difference non abouti', {
+      logger.warn('Changement de formule refuse: paiement de la différence non abouti', {
         subscriptionId: updatedSubscription.id,
         tenantId: tenant.id,
       });
       return NextResponse.json(
         {
           error:
-            "Le paiement de la difference n'a pas abouti: votre offre est inchangée et rien n'a été preleve. Mettez à jour votre carte dans la facturation, puis réessayez.",
+            "Le paiement de la différence n'a pas abouti: votre offre est inchangée et rien n'a été prélevé. Mettez à jour votre carte dans la facturation, puis réessayez.",
           code: 'PAYMENT_REQUIRED',
         },
         { status: 402 },

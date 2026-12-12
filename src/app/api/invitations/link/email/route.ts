@@ -104,7 +104,7 @@ export async function POST(request: Request) {
             logger.error('Lien converti: courriel non envoye', { invitationId: invitation.id });
           }
         } catch (emailError) {
-          logger.error('Lien converti: envoi du courriel en echec', {
+          logger.error('Lien converti: envoi du courriel en échec', {
             invitationId: invitation.id,
             error: emailError,
           });

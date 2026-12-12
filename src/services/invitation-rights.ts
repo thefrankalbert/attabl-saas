@@ -45,7 +45,7 @@ export async function inviterStillAllows(
     .eq('tenant_id', invitation.tenant_id)
     .maybeSingle();
   if (error) {
-    logger.error('Invitation: lecture de l invitant impossible (refus reessayable)', {
+    logger.error("Invitation: lecture de l'invitant impossible (refus reessayable)", {
       invitationId: invitation.id,
       error: error.message,
     });

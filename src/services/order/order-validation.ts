@@ -209,7 +209,7 @@ export function createValidationMethods(supabase: SupabaseClient) {
             } else {
               issues.push({
                 itemId: item.id,
-                message: `Modificateur "${mod.name}" non trouve pour "${menuItem.name}"`,
+                message: `Modificateur "${mod.name}" non trouvé pour "${menuItem.name}"`,
                 removeFromCart: false,
               });
             }

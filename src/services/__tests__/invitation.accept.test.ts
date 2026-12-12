@@ -243,7 +243,7 @@ describe('acceptInvitation - refus', () => {
     });
 
     await expect(service.acceptInvitation({ token: 'jeton-vieux' })).rejects.toThrow(
-      'Cette invitation a expire',
+      'Cette invitation a expiré',
     );
     expect(journal.creationCompte).toHaveLength(0);
     expect(journal.rpc).toHaveLength(0);
@@ -360,7 +360,7 @@ describe('acceptInvitation - course entre la verification et l ecriture', () => 
       }),
     ).rejects.toMatchObject({
       code: 'VALIDATION',
-      message: 'Cette invitation a expire',
+      message: 'Cette invitation a expiré',
     });
   });
 
@@ -729,7 +729,7 @@ describe('acceptInvitation - lot 4 (invitant, compte orphelin, numero)', () => {
       resultatRpc: { error: 'INVITATION_EXPIRED' },
     });
     await expect(service.acceptInvitation(nouveauCompte)).rejects.toThrow(
-      'Cette invitation a expire',
+      'Cette invitation a expiré',
     );
   });
 

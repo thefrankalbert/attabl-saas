@@ -57,7 +57,7 @@ export function createPaymentService(supabase: SupabaseClient) {
       { amount, method, createdBy, clientRequestId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
-        throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
+        throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
       }
       await callRecordTender(supabase, {
         orderId,
@@ -81,7 +81,7 @@ export function createPaymentService(supabase: SupabaseClient) {
       { amount, method, createdBy, clientRequestId, overrideId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
-        throw new ServiceError('Le montant doit etre superieur a zero', 'VALIDATION');
+        throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
       }
 
       // Commande introuvable -> NOT_FOUND avant tout mouvement de caisse.
@@ -117,7 +117,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         // c'est une erreur d'entree, pas une panne.
         if (error.code === '23514' || /depasse le montant encaisse/.test(error.message ?? '')) {
           throw new ServiceError(
-            'Le montant du remboursement depasse le montant encaisse',
+            'Le montant du remboursement dépasse le montant encaissé',
             'VALIDATION',
           );
         }
@@ -203,7 +203,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         // commande deja encaissee en partie doit etre remboursee avant d'etre
         // offerte - soit la commande est annulee.
         throw new ServiceError(
-          "Impossible d'offrir une commande annulée ou déjà encaissee en partie",
+          "Impossible d'offrir une commande annulée ou déjà encaissée en partie",
           'CONFLICT',
         );
       }
@@ -237,7 +237,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         const { code, hint } = error as { code?: string; hint?: string };
         if (hint === 'offert_hors_journee') {
           throw new ServiceError(
-            "Un offert ne s'annule que pendant la journee de service ou il a été fait.",
+            "Un offert ne s'annule que pendant la journée de service ou il a été fait.",
             'CONFLICT',
             error,
           );
@@ -250,7 +250,7 @@ export function createPaymentService(supabase: SupabaseClient) {
           );
         }
         if (code === '22023') {
-          throw new ServiceError('Motif d annulation requis', 'VALIDATION', error);
+          throw new ServiceError("Motif d'annulation requis", 'VALIDATION', error);
         }
         if (code === 'P0002') throw new ServiceError('Commande introuvable', 'NOT_FOUND', error);
         throw new ServiceError("Erreur lors de l'annulation de l'offert", 'INTERNAL', error);

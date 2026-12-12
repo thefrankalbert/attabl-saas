@@ -506,7 +506,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
       const { error } = await supabase.from('tables').update({ capacity }).eq('id', tableId);
 
       if (error) {
-        throw internalError('Erreur mise à jour capacite', error);
+        throw internalError('Erreur mise à jour capacité', error);
       }
     },
 

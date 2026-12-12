@@ -97,7 +97,7 @@ describe('BetaExperienceForm : numero WhatsApp (M1)', () => {
     await reachLastStep(user);
     await fillContact(user, '70 00 00 00');
     await user.click(screen.getByRole('button', { name: b.submit }));
-    expect(await screen.findByText(/Numero invalide/)).toBeInTheDocument();
+    expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
     // Temoin : la case decochee ne bloque plus l'envoi (le serveur ecarte le numero).
     await user.click(screen.getByRole('checkbox'));
@@ -121,7 +121,7 @@ describe('BetaIdeaForm : numero WhatsApp (M1)', () => {
     await user.click(screen.getByRole('radio', { name: /Utile/ }));
     await fillContact(user, '70 00 00 00');
     await user.click(screen.getByRole('button', { name: b.idea.submit }));
-    expect(await screen.findByText(/Numero invalide/)).toBeInTheDocument();
+    expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: b.idea.submit }));
@@ -164,7 +164,7 @@ describe('BetaExperienceForm : champ refuse sur une etape precedente (M2)', () =
     expect(
       await screen.findByRole('heading', { level: 2, name: b.steps.plait.title }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('caractere non autorise');
+    expect(screen.getByRole('alert')).toHaveTextContent('caractère non autorisé');
     expect(action).not.toHaveBeenCalled();
   });
 });

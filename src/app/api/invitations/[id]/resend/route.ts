@@ -72,7 +72,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // pour DONNER (inclus ou egal). Un gerant renvoie l'invitation d'un gerant,
     // jamais celle qui porte un droit qu'il n'a pas (voir `canManageInvitation`).
     if (!(await canManageInvitation(supabase, adminClient, user.id, existingInvitation))) {
-      return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     }
 
     // Coupure du restaurant: renvoyer une invitation envoie un courriel reel.

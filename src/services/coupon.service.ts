@@ -341,7 +341,7 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
 
       if (error) {
         if (error.code === '23505') {
-          throw new ServiceError('Ce code promo existe deja', 'CONFLICT');
+          throw new ServiceError('Ce code promo existe déjà', 'CONFLICT');
         }
         throw new ServiceError('Erreur lors de la mise à jour du coupon', 'INTERNAL', error);
       }

@@ -162,7 +162,7 @@ export function buildEmailChangeApprovalEmail(data: EmailChangeApprovalEmailData
   const safeNew = escapeHtml(data.newEmail);
 
   const html = wrap(
-    "Un changement d'adresse est demande pour votre compte ATTABL.",
+    "Un changement d'adresse est demandé pour votre compte ATTABL.",
     card(
       `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Changement d'adresse demandé</p>
           <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Un administrateur de votre restaurant demande que l'adresse de votre compte ATTABL devienne <strong style="color:#111827;">${safeNew}</strong>. Rien ne change sans votre accord.</p>
@@ -263,7 +263,7 @@ export function buildTeamInvitationEmail(data: TeamInvitationEmailData): EmailCo
   const html = wrap(
     `${data.restaurantName} vous invite à rejoindre son équipe.`,
     card(
-      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez été invite</p>
+      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez été invité</p>
           <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;"><strong style="color:#111827;">${safeName}</strong> vous invite à rejoindre son équipe en tant que <strong style="color:#111827;">${safePostes}</strong>.</p>
           ${cta(data.inviteUrl, "Accepter l'invitation")}
           <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Cette invitation est valide pendant 24 heures.</p>`,
@@ -293,7 +293,7 @@ export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailCont
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
         <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Alerte stock</p>
-        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} produit(s) necessitent votre attention.</p>
+        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} produit(s) nécessitent votre attention.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:6px;">
         <thead><tr style="background:#f9fafb;"><th style="padding:8px 12px;text-align:left;font-size:12px;font-weight:600;color:#6b7280;">Produit</th>${sh('Stock')}${sh('Seuil')}</tr></thead>
         <tbody>${rows}</tbody></table>${cta(data.dashboardUrl, "Voir l'inventaire")}`,
@@ -317,12 +317,12 @@ export function buildFirstOrderTriggerEmail(data: MarketingEmailData): EmailCont
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Bravo ! Première commande reçue.</p>
           <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre menu digital fonctionne. Voici 3 fonctionnalités Pro qui changeront votre quotidien :</p>
           <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>1. Écran cuisine</strong> - Les commandes arrivent directement à la cuisine. Fini les tickets papier.</p>
-          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingredients se destockent automatiquement après chaque commande.</p>
-          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancées</strong> - Voyez quels articles se vendent, a quelle heure, pour combien.</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingrédients se déstockent automatiquement après chaque commande.</p>
+          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancées</strong> - Voyez quels articles se vendent, à quelle heure, pour combien.</p>
           ${cta(data.dashboardUrl, 'Voir mon tableau de bord')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
   );
-  const text = `Bravo ${data.restaurantName} !\n\nPremiere commande reçue. Voici 3 fonctionnalités Pro pour aller plus loin :\n1. Écran cuisine\n2. Suivi des stocks automatique\n3. Stats avancées\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
+  const text = `Bravo ${data.restaurantName} !\n\nPremière commande reçue. Voici 3 fonctionnalités Pro pour aller plus loin :\n1. Écran cuisine\n2. Suivi des stocks automatique\n3. Stats avancées\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
   return { subject: `Bravo ${data.restaurantName} - Première commande !`, html, text };
 }
 
@@ -353,7 +353,7 @@ export function buildTrialIdleEmail(data: MarketingEmailData): EmailContent {
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">On est là si vous avez besoin.</p>
-          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - répondez directement à cet e-mail. On repond vite.</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - répondez directement à cet e-mail. On répond vite.</p>
           <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">Sinon, votre tableau de bord vous attend.</p>
           ${cta(data.dashboardUrl, 'Reprendre ou poser une question')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),

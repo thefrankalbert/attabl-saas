@@ -72,7 +72,7 @@ function aplatirTenant(brut: unknown): CheckoutTenantRow['tenants'] {
  * POURQUOI UN SLUG VENU DU CLIENT EST ACCEPTABLE ICI. La regle du depot
  * interdit de FAIRE CONFIANCE a un tenant envoye par le client - pas de le
  * recevoir. Le slug sert a designer la cible; l'autorisation vient ensuite
- * d'une verification serveur: l'utilisateur doit avoir une ligne `admin_users`
+ * d'une vérification serveur: l'utilisateur doit avoir une ligne `admin_users`
  * ACTIVE sur ce restaurant, avec le droit d'engager la depense. Sans cette
  * verification ce serait une IDOR; avec elle, c'est le meme schema que
  * `/api/update-subscription`.
@@ -111,7 +111,7 @@ export async function resolveCheckoutTenant(options?: {
   }
 
   if (!user.email) {
-    return { ok: false, status: 400, error: 'Aucune adresse email associee a ce compte' };
+    return { ok: false, status: 400, error: 'Aucune adresse email associée à ce compte' };
   }
 
   const admin = createAdminClient();
@@ -140,11 +140,11 @@ export async function resolveCheckoutTenant(options?: {
       .maybeSingle();
 
     if (membreError || !membre) {
-      logger.warn("Caisse: restaurant demande hors des acces de l'utilisateur", {
+      logger.warn("Caisse: restaurant demandé hors des accès de l'utilisateur", {
         userId: user.id,
         tenantId: tenant.id,
       });
-      return { ok: false, status: 403, error: 'Acces refuse à ce restaurant' };
+      return { ok: false, status: 403, error: 'Accès refuse à ce restaurant' };
     }
 
     const refus = await refusDeDroit(admin, tenant.id, membre);
@@ -174,17 +174,17 @@ export async function resolveCheckoutTenant(options?: {
     .limit(2);
 
   if (membresError || !membres || membres.length === 0) {
-    return { ok: false, status: 404, error: 'Tenant non trouve pour cet utilisateur' };
+    return { ok: false, status: 404, error: 'Tenant non trouvé pour cet utilisateur' };
   }
 
   if (membres.length > 1) {
     // Choisir le plus ancien ici, c'est facturer le mauvais restaurant en
     // silence. On refuse, et l'appel doit nommer sa cible.
-    logger.warn('Caisse: plusieurs restaurants et aucune cible precisee', { userId: user.id });
+    logger.warn('Caisse: plusieurs restaurants et aucune cible précisée', { userId: user.id });
     return {
       ok: false,
       status: 400,
-      error: 'Precisez le restaurant a abonner.',
+      error: 'Précisez le restaurant a abonner.',
       code: 'TENANT_AMBIGU',
     };
   }

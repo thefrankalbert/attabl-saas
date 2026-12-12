@@ -94,7 +94,7 @@ export async function POST(request: Request) {
 
   const parsed = exportRequestSchema.safeParse(body);
   if (!parsed.success) {
-    logger.warn('Supports export: configuration refusee', {
+    logger.warn('Supports export: configuration refusée', {
       issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), code: i.code })),
     });
     return NextResponse.json(

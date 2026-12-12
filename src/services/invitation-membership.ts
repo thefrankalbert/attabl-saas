@@ -57,7 +57,7 @@ export async function membershipState(
   // journalise.
   const received = (data ?? []).length;
   if (typeof count !== 'number' || count !== received || received >= MAX_TEAM_ROWS) {
-    logger.error('Invitation: équipe lue en partie, membre retire non verifiable', {
+    logger.error('Invitation: équipe lue en partie, membre retiré non vérifiable', {
       tenantId,
       total: count,
       recues: received,

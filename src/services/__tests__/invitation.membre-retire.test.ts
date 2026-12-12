@@ -154,7 +154,7 @@ describe('B54: membre retire, invitation refusee', () => {
     await expect(service.assertNotAlreadyMember(TENANT, EMAIL)).rejects.toMatchObject({
       code: 'CONFLICT',
       details: { reason: MEMBER_REMOVED },
-      message: expect.stringContaining('retiree'),
+      message: expect.stringContaining('retirée'),
     });
   });
 

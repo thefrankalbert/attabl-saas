@@ -407,7 +407,7 @@
           "featuresTitle": "Inclus dans BUSINESS",
           "features": {
             "f1": "Tout ce qui est dans PRO",
-            "f2": "Service en chambre digital",
+            "f2": "Service en chambre",
             "f3": "Commandes en livraison",
             "f4": "Jusqu'à 10 établissements",
             "f5": "Admins et employés illimités",
@@ -444,7 +444,7 @@
               "onsiteOrders": "Commandes sur place",
               "takeawayOrders": "Commandes à emporter",
               "deliveryOrders": "Commandes en livraison",
-              "roomService": "Service en chambre digital"
+              "roomService": "Service en chambre"
             }
           },
           "checkout": {
@@ -1204,7 +1204,7 @@
       "metaTitle": "À propos",
       "metaDescription": "ATTABL aide les restaurants, hôtels et bars d'Afrique à digitaliser leur menu, leurs commandes et leur gestion. Découvrez notre histoire.",
       "heading": "À propos d'ATTABL",
-      "intro": "ATTABL aide les restaurants, hôtels et bars à gérer leur service : menu QR code, commandes, caisse, cuisine, stock et rapports. Notre mission : alléger le quotidien des restaurateurs avec des outils simples.",
+      "intro": "ATTABL est une application pour gérer votre restaurant ou votre hôtel : menu QR, commandes, caisse, cuisine, stock. Elle est faite pour vous faire gagner du temps à chaque service.",
       "visionTitle": "Notre vision",
       "visionBody": "Nous croyons que chaque établissement, du petit bistrot au grand hôtel, mérite des outils digitaux qui fonctionnent vraiment. ATTABL réunit au même endroit le menu QR code, les commandes en temps réel, la caisse tactile, l'écran cuisine et les rapports.",
       "techTitle": "Sur tous vos appareils",
@@ -1355,7 +1355,7 @@
           "title": "Le service en chambre, sans coup de fil.",
           "lead": "Le client commande depuis sa chambre. Restaurant, bar et service en chambre dans une seule console, avec votre stock sous les yeux.",
           "points": {
-            "p1": "Commande depuis la chambre par QR code",
+            "p1": "Commande depuis la chambre",
             "p2": "Plusieurs points de vente (resto, bar)",
             "p3": "Jusqu'à 10 établissements dans un seul compte",
             "p4": "Commandes en livraison"
@@ -3824,7 +3824,7 @@
   },
   "pos": {
     "title": "Caisse",
-    "subtitle": "Point de vente et encaissement",
+    "subtitle": "Caisse et encaissement",
     "serviceOnSite": "Sur place",
     "serviceTakeaway": "À emporter",
     "serviceDelivery": "Livraison",
@@ -5643,7 +5643,7 @@
     "errorDeleteZone": "Erreur lors de la suppression",
     "successDeleteZone": "Zone supprimée",
     "errorCreateTables": "Erreur lors de la création des tables",
-    "successCreateTables": "{count} table(s) créée(s)",
+    "successCreateTables": "{count, plural, one {# table créée} other {# tables créées}}",
     "errorToggleTable": "Erreur lors de la mise à jour",
     "errorUpdateCapacity": "Erreur lors de la mise à jour",
     "errorUpdateTableName": "Erreur lors de la mise à jour",

@@ -54,7 +54,7 @@ export async function expireOtherOpenCheckouts(
         limit: 20,
       });
       if (ouvertes.has_more) {
-        logger.warn('Plus de 20 sessions de paiement ouvertes: liste tronquee', {
+        logger.warn('Plus de 20 sessions de paiement ouvertes: liste tronquée', {
           tenantId: cible.tenantId,
         });
       }
@@ -87,7 +87,7 @@ export async function expireOtherOpenCheckouts(
   }
 
   if (expirees > 0) {
-    logger.info('Sessions de paiement ouvertes expirees', {
+    logger.info('Sessions de paiement ouvertes expirées', {
       tenantId: cible.tenantId,
       expirees,
     });

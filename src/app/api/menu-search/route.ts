@@ -12,7 +12,7 @@ import { createMenuSearchService } from '@/services/menu-search.service';
 
 const FALLBACK_ERRORS = {
   rateLimited: 'Trop de requêtes. Réessayez plus tard.',
-  tenantNotIdentified: 'Tenant non identifie',
+  tenantNotIdentified: 'Tenant non identifié',
   serverError: 'Erreur serveur',
   invalidQuery: 'Recherche invalide',
 };

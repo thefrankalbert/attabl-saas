@@ -64,7 +64,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
       const currency = input.display_currency;
       if (!currency) {
         throw new ServiceError(
-          'Devise de comptabilisation manquante a la création de commande',
+          'Devise de comptabilisation manquante à la création de commande',
           'VALIDATION',
         );
       }

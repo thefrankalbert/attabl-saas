@@ -12,7 +12,7 @@ import { verifyOrigin } from '@/lib/csrf';
 
 const FALLBACK_ERRORS: Record<string, string> = {
   rateLimited: 'Trop de requêtes. Réessayez plus tard.',
-  tenantNotIdentified: 'Tenant non identifie',
+  tenantNotIdentified: 'Tenant non identifié',
   invalidRequestBody: 'Corps de requête invalide',
   invalidOrderData: 'Données de commande invalides',
   serverError: 'Erreur serveur',

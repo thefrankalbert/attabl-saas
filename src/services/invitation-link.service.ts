@@ -39,7 +39,7 @@ export const MAX_PENDING_LINKS = 20;
 const LINK_LIMIT_MESSAGE =
   "Vous avez déjà 20 liens en attente. Annulez ceux qui ne servent plus avant d'en créer un autre.";
 
-const NOT_PENDING_MESSAGE = "Cette invitation n'est plus en attente (déjà acceptee ou annulée).";
+const NOT_PENDING_MESSAGE = "Cette invitation n'est plus en attente (déjà acceptée ou annulée).";
 
 interface CreateLinkInput {
   tenantId: string;
@@ -75,14 +75,14 @@ interface AcceptLinkInput {
 /** Message et statut HTTP de chaque refus de `accept_link_invitation`. */
 const ACCEPT_REFUSALS: Record<string, { message: string; code: ServiceError['code'] }> = {
   INVITATION_NOT_FOUND: { message: 'Invitation introuvable ou déjà utilisée', code: 'NOT_FOUND' },
-  INVITATION_EXPIRED: { message: 'Cette invitation a expire', code: 'VALIDATION' },
+  INVITATION_EXPIRED: { message: 'Cette invitation a expiré', code: 'VALIDATION' },
   INVITER_NOT_ALLOWED: { message: INVITER_NOT_ALLOWED_MESSAGE, code: 'CONFLICT' },
   INVITER_SELF: {
     message: "Vous avez créé ce lien : envoyez-le à votre employé, c'est lui qui l'ouvre.",
     code: 'AUTH',
   },
   MEMBER_REMOVED: {
-    message: 'Votre compte a été retire de ce restaurant. Contactez le support ATTABL.',
+    message: 'Votre compte a été retiré de ce restaurant. Contactez le support ATTABL.',
     code: 'CONFLICT',
   },
   ALREADY_MEMBER: { message: 'Vous faites déjà partie de cette équipe.', code: 'CONFLICT' },
@@ -97,7 +97,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       .eq('tenant_id', invitation.tenant_id)
       .eq('status', 'pending');
     if (error) {
-      logger.error('Lien d invitation: annulation impossible', {
+      logger.error("Lien d'invitation: annulation impossible", {
         invitationId: invitation.id,
         error: error.message,
       });
@@ -149,7 +149,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
         .select(INVITATION_COLUMNS)
         .single();
       if (error || !data) {
-        logger.error('Lien d invitation: insertion impossible', {
+        logger.error("Lien d'invitation: insertion impossible", {
           tenantId: input.tenantId,
           error: error?.message,
         });
@@ -202,7 +202,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       } catch (err) {
         if (err instanceof ServiceError && err.code !== 'INTERNAL') {
           const reason = (err.details as { reason?: string } | undefined)?.reason;
-          logger.info('Lien d invitation: conversion refusee', {
+          logger.info("Lien d'invitation: conversion refusée", {
             invitationId: invitation.id,
             cause: reason === MEMBER_REMOVED ? 'membre_retire' : 'deja_membre',
           });
@@ -232,7 +232,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
 
       // 23505 : une invitation e-mail attend deja cette adresse (index unique).
       if (error?.code === '23505') {
-        logger.info('Lien d invitation: conversion refusee', {
+        logger.info("Lien d'invitation: conversion refusée", {
           invitationId: invitation.id,
           cause: 'doublon',
         });
@@ -283,7 +283,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       }
       if (error) {
         // Ni le texte ni le code Postgres ne partent au client (regle S2').
-        logger.error('Lien d invitation: adhesion refusée par la base', {
+        logger.error("Lien d'invitation: adhésion refusée par la base", {
           invitationId: invitation.id,
           code: error.code,
           error: error.message,
@@ -297,7 +297,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       if (code) {
         const refusal = ACCEPT_REFUSALS[code];
         if (!refusal) {
-          logger.error('Lien d invitation: refus inattendu', { invitationId: invitation.id, code });
+          logger.error("Lien d'invitation: refus inattendu", { invitationId: invitation.id, code });
           throw new ServiceError(
             'Impossible de vous ajouter à ce restaurant pour le moment. Réessayez plus tard.',
             'INTERNAL',
@@ -344,12 +344,12 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
 
       const { error: deleteError } = await supabase.auth.admin.deleteUser(userId);
       if (deleteError) {
-        logger.error('Lien d invitation: compte orphelin non supprime', {
+        logger.error("Lien d'invitation: compte orphelin non supprime", {
           error: deleteError.message,
         });
         return false;
       }
-      logger.info('Lien d invitation: compte Google orphelin supprime');
+      logger.info("Lien d'invitation: compte Google orphelin supprime");
       return true;
     },
   };

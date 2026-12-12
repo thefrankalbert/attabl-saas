@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       });
     } catch {
       return NextResponse.json(
-        { error: "La remise a zero n'a pas été faite: la trace d'audit n'a pas pu être ecrite." },
+        { error: "La remise a zéro n'a pas été faite: la trace d'audit n'a pas pu être écrite." },
         { status: 500 },
       );
     }

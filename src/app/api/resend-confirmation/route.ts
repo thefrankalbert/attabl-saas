@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
     // 2.5 Garde serree par COMPTE.
     const SAFE_MSG =
-      'Si un compte existe avec cet e-mail, un nouveau lien de confirmation a été envoye.';
+      'Si un compte existe avec cet e-mail, un nouveau lien de confirmation a été envoyé.';
 
     // LE PLAFOND PAR COMPTE NE REFUSE RIEN, VOLONTAIREMENT. Rendre 429 ici
     // permettait a quiconque connaissant l'email d'un nouveau client de le

@@ -186,7 +186,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ServiceError) {
       // Refus definitif apres un compte Google cree pour cette invitation: le
-      // compte ne sert a rien, il est supprime (conception A.8). Une panne
+      // compte ne sert a rien, il est supprimé (conception A.8). Une panne
       // passagere (INTERNAL) le laisse: l'employe peut reessayer.
       if (freshAccount && intent && error.code !== 'INTERNAL') {
         await createInvitationLinkService(createAdminClient())

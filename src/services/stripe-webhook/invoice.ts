@@ -69,7 +69,7 @@ export async function handleInvoicePaymentFailed(
         // Introuvable est permanent: rejouer trois jours n'y changerait rien.
         // L'echec suit alors le chemin ordinaire, que la garde M-02 filtre.
         if (!introuvable) {
-          logger.error('invoice.payment_failed: abonnement illisible, evenement a rejouer', err, {
+          logger.error('invoice.payment_failed: abonnement illisible, événement à rejouer', err, {
             customerId,
             invoiceId: invoice.id,
           });
@@ -135,12 +135,12 @@ export async function handleInvoicePaymentFailed(
   // par isEntitlingWithoutPayment / isHealthySubscriptionStatus.
   //
   // La garde ne testait que 'past_due' (idempotence). Or 'past_due' est
-  // ENTITLANT (voir isSubscriptionUsable): l'ecrire sur un tenant 'frozen',
+  // ENTITLANT (voir isSubscriptionUsable): l'écrire sur un tenant 'frozen',
   // 'cancelled' ou 'paused' faisait d'un IMPAYE un ticket de reouverture
   // d'acces - un litige, une resiliation ou un essai expire etaient effaces
   // par l'echec de paiement suivant.
   if (!isHealthySubscriptionStatus(tenant.subscription_status)) {
-    logger.info('invoice.payment_failed: statut non sain, aucune ecriture', {
+    logger.info('invoice.payment_failed: statut non sain, aucune écriture', {
       tenantId: tenant.id,
       currentStatus: tenant.subscription_status,
     });
@@ -209,7 +209,7 @@ export async function handleInvoicePaid(
   };
 
   // Audit X8: une facture payee ne prouve pas que l'abonnement est sorti de
-  // l'impaye. Une VIEILLE facture reglee alors qu'une plus recente reste
+  // l'impayé. Une VIEILLE facture réglée alors qu'une plus recente reste
   // impayee, ou un `invoice.paid` arrive apres le `customer.subscription.updated`
   // qui a mis l'abonnement en impaye, remettait `active` et effacait
   // `past_due_since` (donc le compteur de grace de 15 jours). L'impaye n'est
@@ -244,7 +244,7 @@ export async function handleInvoicePaid(
         // restaurant en impaye, ou une lecture en echec (on ne sait pas s'il
         // existe), c'est un vrai suivi: avertissement.
         const contexte = { customerId, invoiceId: invoice.id };
-        const message = 'invoice.paid: abonnement pas en regle chez Stripe, impaye maintenu';
+        const message = 'invoice.paid: abonnement pas en règle chez Stripe, impayé maintenu';
         if (courant || lectureError) logger.warn(message, contexte);
         else logger.info(message, contexte);
       }
@@ -288,7 +288,7 @@ export async function handleInvoicePaid(
     throw new ServiceError('DB update failed', 'INTERNAL');
   }
 
-  // PREUVE D'ARGENT NEUF. Une facture peut etre marquee payee sans qu'un franc
+  // PREUVE D'ARGENT NEUF. Une facture peut être marquée payée sans qu'un franc
   // soit rentre: facture a 0 (coupon 100 %, essai). Lever le gel pour
   // remboursement la-dessus rendrait l'acces gratuitement.
   //
@@ -333,13 +333,13 @@ export async function handleInvoicePaid(
       .or(`refund_frozen_at.is.null,refund_frozen_at.lt."${payeeLe}"`)
       .maybeSingle();
     if (geleError && !isMissingFreezeReasonColumnError(geleError)) {
-      logger.error('invoice.paid: lecture du gel pour remboursement echouee', geleError);
+      logger.error('invoice.paid: lecture du gel pour remboursement échouée', geleError);
       throw new ServiceError('DB read failed', 'INTERNAL');
     }
     if (geleRemboursement) {
       leverGelRemboursement = await abonnementEstEnRegle();
       if (!leverGelRemboursement) {
-        logger.warn('invoice.paid: abonnement plus en regle, gel pour remboursement maintenu', {
+        logger.warn('invoice.paid: abonnement plus en règle, gel pour remboursement maintenu', {
           customerId,
           tenantId: geleRemboursement.id,
         });
@@ -386,7 +386,7 @@ export async function handleInvoicePaid(
         );
 
   if (!argentNeuf) {
-    logger.info('invoice.paid sans argent neuf: un gel pour remboursement n est pas leve', {
+    logger.info("invoice.paid sans argent neuf: un gel pour remboursement n'est pas leve", {
       customerId,
       amountPaid: invoice.amount_paid ?? 0,
     });
@@ -399,7 +399,7 @@ export async function handleInvoicePaid(
       // erreur ici desactiverait le webhook pour TOUS les clients.
       logger.warn('invoice.paid: colonne freeze_reason absente, levee ignoree', { customerId });
     } else {
-      logger.error('invoice.paid: levee du gel pour remboursement echouee', refundError);
+      logger.error('invoice.paid: levée du gel pour remboursement échouée', refundError);
       throw new ServiceError('DB update failed', 'INTERNAL');
     }
   }

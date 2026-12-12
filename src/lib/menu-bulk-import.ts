@@ -136,7 +136,7 @@ export async function bulkImportMenuRows(
       logger.error('Bulk import: failed to create categories', createCatError, { tenantId });
       for (const [, group] of createMeta) {
         for (const item of group.items) {
-          skip(item.rowKey, 'Impossible de créer la categorie');
+          skip(item.rowKey, 'Impossible de créer la catégorie');
         }
       }
       return result;
@@ -179,7 +179,7 @@ export async function bulkImportMenuRows(
     const categoryId = categoryByName.get(categoryName);
     if (!categoryId) {
       for (const item of group.items) {
-        skip(item.rowKey, `Categorie "${categoryName}" introuvable apres creation`);
+        skip(item.rowKey, `Catégorie "${categoryName}" introuvable après création`);
       }
       continue;
     }
@@ -187,7 +187,7 @@ export async function bulkImportMenuRows(
     for (const item of group.items) {
       const key = itemKey(categoryId, item.name);
       if (seenInFile.has(key)) {
-        skip(item.rowKey, `"${item.name}" apparait deux fois dans la categorie "${categoryName}"`);
+        skip(item.rowKey, `"${item.name}" apparait deux fois dans la catégorie "${categoryName}"`);
         continue;
       }
       seenInFile.add(key);

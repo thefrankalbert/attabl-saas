@@ -175,7 +175,7 @@ export function createOrderAnnotationService(supabase: SupabaseClient) {
       // jamais encaissee par `settle()` (revue L007, A4). La base porte la meme
       // garde (20261121200100), pour la course avec le solde.
       if (account.status !== 'open') {
-        throw new ServiceError('Cette ardoise est déjà soldee', 'CONFLICT');
+        throw new ServiceError('Cette ardoise est déjà soldée', 'CONFLICT');
       }
 
       const { error } = await supabase

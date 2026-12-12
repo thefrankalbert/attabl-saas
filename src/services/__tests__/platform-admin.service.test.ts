@@ -197,7 +197,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      /anonymise/,
+      /anonymisées/,
     );
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
@@ -309,7 +309,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /gele \(cause: dispute\)/,
+      /gelé \(cause: dispute\)/,
     );
   });
 

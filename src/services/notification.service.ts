@@ -180,8 +180,8 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
     const premier = itemsToNotify[0];
     const titre =
       itemsToNotify.length === 1
-        ? `Stock bas: ${premier.name}`
-        : `Stock bas: ${itemsToNotify.length} ingredients`;
+        ? `Stock bas : ${premier.name}`
+        : `Stock bas : ${itemsToNotify.length} ingredients`;
     const corps =
       itemsToNotify.length === 1
         ? `${premier.current_stock} ${premier.unit} restant(s)`
@@ -247,7 +247,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
  * Never throws: it is itself the error path.
  */
 /** Title prefix used BOTH to write and to de-duplicate the warning. */
-const DESTOCK_FAILED_TITLE_PREFIX = 'Stock non deduit - commande';
+const DESTOCK_FAILED_TITLE_PREFIX = 'Stock non déduit - commande';
 
 export async function notifyDestockFailed(params: {
   tenantId: string;
@@ -288,7 +288,7 @@ export async function notifyDestockFailed(params: {
     const latest = recent?.[0] as
       { read?: boolean | null; notification_reads?: { user_id: string }[] | null } | undefined;
     if (latest && !latest.read && (latest.notification_reads?.length ?? 0) === 0) {
-      logger.warn('notifyDestockFailed: déjà signale recemment, pas de doublon', {
+      logger.warn('notifyDestockFailed: déjà signalé récemment, pas de doublon', {
         tenantId,
         orderId,
       });
@@ -300,7 +300,7 @@ export async function notifyDestockFailed(params: {
       user_id: null,
       type: 'stock_alert',
       title: `${DESTOCK_FAILED_TITLE_PREFIX} ${label}`,
-      body: "Les ingrédients de cette commande n'ont pas pu être deduits. Vérifiez le stock a la main.",
+      body: "Les ingrédients de cette commande n'ont pas pu être déduits. Vérifiez le stock à la main.",
       // /inventory, NOT /stock-history: a deduction that FAILED has, by
       // definition, no line in the history - sending the owner there would show
       // them nothing. The actionable screen is the stock itself.

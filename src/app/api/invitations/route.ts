@@ -58,7 +58,7 @@ export async function GET(request: Request) {
       const headersList = await headers();
       const tenantSlug = readTenantSlug(headersList).slug;
       if (!tenantSlug) {
-        return NextResponse.json({ error: 'Tenant non identifie' }, { status: 400 });
+        return NextResponse.json({ error: 'Tenant non identifié' }, { status: 400 });
       }
       const { data: tenant } = await supabase
         .from('tenants')
@@ -66,14 +66,14 @@ export async function GET(request: Request) {
         .eq('slug', tenantSlug)
         .single();
       if (!tenant) {
-        return NextResponse.json({ error: 'Tenant non trouve' }, { status: 404 });
+        return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
       }
       // Voir les invitations fait partie de la gestion de l'equipe: le droit
       // `team.manage` decide seul (un gerant l'a par defaut, le proprietaire
       // peut le lui retirer). Seuls les membres VIVANTS du restaurant passent.
       const member = await resolveLiveMember(supabase, user.id, tenant.id);
       if (member?.levels['team.manage'] !== 'full') {
-        return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
+        return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
       }
 
       const tenantId = tenant.id;

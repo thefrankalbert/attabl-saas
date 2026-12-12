@@ -70,7 +70,7 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         .eq('tenant_id', tenantId)
         .is('ended_at', null);
 
-      if (error) throw new ServiceError('Erreur lors de la liberation', 'INTERNAL');
+      if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL');
     },
 
     async releaseAllForServer(tenantId: string, serverId: string): Promise<void> {
@@ -81,7 +81,7 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         .eq('server_id', serverId)
         .is('ended_at', null);
 
-      if (error) throw new ServiceError('Erreur lors de la liberation', 'INTERNAL');
+      if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL');
     },
 
     /**

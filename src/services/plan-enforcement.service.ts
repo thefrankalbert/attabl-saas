@@ -20,7 +20,7 @@ function planLabel(tenant: Tenant): string {
 
 /**
  * Decision G.a du proprietaire (2026-11-28) : le gerant compte comme PERSONNEL
- * (`maxStaff`), pas comme administrateur (`maxAdmins`). C'est la regle d'avant
+ * (`maxStaff`), pas comme administrateur (`maxAdmins`). C'est la règle d'avant
  * le lot 1. Un seul endroit pour la changer.
  */
 export type ManagerSeat = 'staff' | 'admin';
@@ -55,7 +55,7 @@ export const SEAT_LIMIT_INVITEE_MESSAGE =
 
 /** Pour la console de la plateforme. */
 export const SEAT_LIMIT_PLATFORM_MESSAGE =
-  "Ce restaurant n'a plus de place libre dans sa formule. Passez-le a la formule superieure ou desactivez un membre, puis recommencez.";
+  "Ce restaurant n'a plus de place libre dans sa formule. Passez-le à la formule supérieure ou désactivez un membre, puis recommencez.";
 
 /**
  * Order-feature plan gate. Rejects an order that uses a feature the tenant's plan
@@ -158,7 +158,7 @@ export function createPlanEnforcementService(
 
     /**
      * Check if tenant can add more staff members: tout membre actif qui
-     * n'occupe pas un siege d'administrateur (ni la plateforme).
+     * n'occupe pas un siège d'administrateur (ni la plateforme).
      */
     async canAddStaff(tenant: Tenant): Promise<void> {
       const limits = getPlanLimits(

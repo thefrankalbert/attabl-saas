@@ -8,7 +8,7 @@ const venueNameSchema = z
   .string()
   .trim()
   .min(1, "Le nom de l'espace est requis.")
-  .max(60, 'Le nom ne peut pas depasser 60 caractères.');
+  .max(60, 'Le nom ne peut pas dépasser 60 caractères.');
 
 export const createVenueSchema = z.object({
   name: venueNameSchema,

@@ -142,7 +142,7 @@ describe('fetchKitchenOrders', () => {
       kitchen_orders: { rows: orders },
       kitchen_order_items: { rows: items },
     });
-    await expect(fetchKitchenOrders(client, PARAMS)).rejects.toThrow(/tronquee/);
+    await expect(fetchKitchenOrders(client, PARAMS)).rejects.toThrow(/tronquée/);
   });
 
   it('temoin: 999 lignes d articles passent, toutes rendues', async () => {

@@ -210,7 +210,7 @@ const ACTIVE_ALERTS: CommandCenterAlert[] = [
   {
     id: 'a1',
     kind: 'stock',
-    label: 'Stock bas: Poulet braise (3 restants)',
+    label: 'Stock bas : Poulet braise (3 restants)',
     tenant_name: 'Gianni food',
     tenant_slug: 'blutable',
     severity: 'warn',

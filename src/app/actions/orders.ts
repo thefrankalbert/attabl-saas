@@ -239,7 +239,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     logger.error('Failed to check payments before order deletion', ledgerError, {
       orderIds: foundIds,
     });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
   if ((ledgerRows ?? []).length > 0) {
     return {
@@ -260,7 +260,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deleteError) {
     logger.error('Failed to delete orders', deleteError, { orderIds: foundIds });
-    return { error: 'La suppression a echoue. Reessayez.' };
+    return { error: 'La suppression a échoué. Réessayez.' };
   }
 
   // Un DELETE refuse par la RLS ne leve aucune erreur: on relit ce qui reste

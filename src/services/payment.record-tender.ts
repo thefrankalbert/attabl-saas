@@ -57,14 +57,14 @@ export async function callRecordTender(
   if (error) {
     const { code, hint } = error as { code?: string; hint?: string };
     if (hint === 'payments_bound_balance') {
-      throw new ServiceError('Montant superieur au solde du', 'VALIDATION', error);
+      throw new ServiceError('Montant supérieur au solde du', 'VALIDATION', error);
     }
     if (hint === 'commande_annulee') {
       throw new ServiceError("Impossible d'encaisser une commande annulée", 'CONFLICT', error);
     }
     if (hint === 'commande_offerte') {
       throw new ServiceError(
-        "Impossible d'encaisser une commande offerte. Le propriétaire ou le gérant peut annuler l'offert pendant la journee.",
+        "Impossible d'encaisser une commande offerte. Le propriétaire ou le gérant peut annuler l'offert pendant la journée.",
         'CONFLICT',
         error,
       );

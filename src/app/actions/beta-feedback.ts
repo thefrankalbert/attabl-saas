@@ -81,6 +81,6 @@ export async function actionUpdateBetaFeedback(input: {
     logger.error('Beta feedback update failed', undefined, {
       name: err instanceof Error ? err.name : typeof err,
     });
-    return { error: 'Mise a jour impossible' };
+    return { error: 'Mise à jour impossible' };
   }
 }

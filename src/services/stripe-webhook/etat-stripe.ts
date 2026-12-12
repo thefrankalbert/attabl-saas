@@ -26,7 +26,7 @@ export async function lireEtatReel(
     // remplacerait le contenu de l'evenement.
     if (evenement.id && reel?.id === evenement.id) {
       if (reel.status !== evenement.status) {
-        logger.warn('subscription.updated perime: etat reel de Stripe applique', {
+        logger.warn('subscription.updated périmé: état réel de Stripe applique', {
           tenantId,
           statutEvenement: evenement.status,
           statutReel: reel.status,
@@ -43,14 +43,14 @@ export async function lireEtatReel(
       // Stripe est injoignable: appliquer le contenu de l'evenement rouvrirait
       // exactement le defaut qu'on ferme (un evenement perime applique tel
       // quel). On n'ecrit rien et on laisse Stripe rejouer.
-      logger.error('subscription.updated: etat reel illisible, evenement a rejouer', err, {
+      logger.error('subscription.updated: état réel illisible, événement à rejouer', err, {
         tenantId,
         subscriptionId: evenement.id,
       });
       throw new ServiceError('Subscription state unreadable', 'INTERNAL');
     }
     // Introuvable est permanent: rejouer n'y changerait rien.
-    logger.warn('subscription.updated: abonnement introuvable, evenement applique tel quel', {
+    logger.warn('subscription.updated: abonnement introuvable, événement appliqué tel quel', {
       tenantId,
       subscriptionId: evenement.id,
     });
@@ -93,7 +93,7 @@ export async function remplacantVerifie(
       err !== null &&
       (err as { code?: string }).code === 'resource_missing';
     if (introuvable) return false;
-    logger.error('subscription.deleted: remplacant illisible, evenement a rejouer', err, {
+    logger.error('subscription.deleted: remplaçant illisible, événement à rejouer', err, {
       tenantId,
       remplacantId,
     });
@@ -134,7 +134,7 @@ export async function abonnementEnRegle(
       err !== null &&
       (err as { code?: string }).code === 'resource_missing';
     if (introuvable) return false;
-    logger.error('invoice.paid: abonnement illisible, evenement a rejouer', err, {
+    logger.error('invoice.paid: abonnement illisible, événement à rejouer', err, {
       customerId,
       abonnementId,
     });

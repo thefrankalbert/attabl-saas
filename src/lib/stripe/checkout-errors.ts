@@ -16,7 +16,7 @@ export function toCheckoutApiError(error: unknown): { status: number; body: Chec
     return {
       status: 503,
       body: {
-        error: 'Configuration Stripe incomplete sur le serveur',
+        error: 'Configuration Stripe incomplète sur le serveur',
         code: 'STRIPE_CONFIG',
       },
     };

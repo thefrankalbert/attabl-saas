@@ -32,7 +32,7 @@ export function buildNewLoginEmail(data: NewLoginEmailData): {
           <p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#4b5563;">C'était vous ? Rien à faire.</p>
           <p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#4b5563;">Ce n'était pas vous ? Changez votre mot de passe tout de suite.</p>
           ${cta(safeUrl, 'Changer mon mot de passe')}
-          <p style="margin:16px 0 0;font-size:12px;color:#9ca3af;">Vous recevez cet e-mail a chaque connexion depuis un nouvel appareil, au plus une fois par heure.</p>
+          <p style="margin:16px 0 0;font-size:12px;color:#9ca3af;">Vous recevez cet e-mail à chaque connexion depuis un nouvel appareil, au plus une fois par heure.</p>
           <p style="margin:12px 0 0;font-size:11px;color:#9ca3af;word-break:break-all;">Lien : ${rawUrl}</p>`,
     ),
   );

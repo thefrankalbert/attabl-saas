@@ -24,7 +24,7 @@ export function membershipError(data: unknown): string | null {
 }
 
 export const INVITER_NOT_ALLOWED_MESSAGE =
-  "La personne qui vous a invite n'a plus le droit de le faire. Demandez une nouvelle invitation.";
+  "La personne qui vous a invité n'a plus le droit de le faire. Demandez une nouvelle invitation.";
 
 /**
  * Verification de l'invitant impossible pour le moment (lecture en panne).

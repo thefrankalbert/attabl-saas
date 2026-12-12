@@ -407,7 +407,7 @@
           "featuresTitle": "Included in BUSINESS",
           "features": {
             "f1": "Everything in PRO",
-            "f2": "Digital room service",
+            "f2": "Room service",
             "f3": "Delivery orders",
             "f4": "Up to 10 establishments",
             "f5": "Unlimited admins and staff",
@@ -444,7 +444,7 @@
               "onsiteOrders": "Dine-in orders",
               "takeawayOrders": "Takeaway orders",
               "deliveryOrders": "Delivery orders",
-              "roomService": "Digital room service"
+              "roomService": "Room service"
             }
           },
           "checkout": {
@@ -565,7 +565,7 @@
         "attablP2": "French-speaking support included",
         "attablP3": "No exchange fees",
         "rivalLabel": "Typical imported register",
-        "rivalPrice": "In $ or €",
+        "rivalPrice": "In USD or EUR",
         "rivalSub": "A quote in a foreign currency, to convert into FCFA.",
         "rivalP1": "Priced in foreign currency",
         "rivalP2": "Support abroad",
@@ -1204,7 +1204,7 @@
       "metaTitle": "About",
       "metaDescription": "ATTABL helps restaurants, hotels and bars across Africa digitize their menu, orders and management. Our story.",
       "heading": "About ATTABL",
-      "intro": "ATTABL helps restaurants, hotels and bars run their service: QR code menu, orders, register, kitchen, stock and reports. Our mission: lighten restaurateurs' daily work with simple tools.",
+      "intro": "ATTABL is an app to run your restaurant or hotel: QR menu, orders, register, kitchen, stock. Built to save you time at every service.",
       "visionTitle": "Our vision",
       "visionBody": "We believe every establishment, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together, in one place, the QR code menu, real-time orders, the touch register, the preparation screen (KDS) and reports.",
       "techTitle": "On every device",
@@ -1261,7 +1261,7 @@
       "releases": {
         "r1": {
           "title": "Tips split per employee",
-          "body": "Every tip is tied to the employee who cashed it, and split automatically at the end of service. No more manual math.",
+          "body": "Every tip is tied to the employee who took the payment, and split automatically at the end of service. No more manual math.",
           "i1": "Automatic split per employee",
           "i2": "Tips report in the dashboard",
           "i3": "History per service"
@@ -1283,7 +1283,7 @@
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
-          "body": "For each dish sold, the recipe ingredients are removed from stock. Your levels stay right with no data entry.",
+          "body": "For each dish sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
           "i1": "Recipe and stock linked",
           "i2": "Thresholds recalculated",
           "i3": "Food cost updated in real time"
@@ -1355,7 +1355,7 @@
           "title": "Room service, without the phone call.",
           "lead": "Guests order from their room. Restaurant, bar and room service in one console, with your stock in view.",
           "points": {
-            "p1": "Ordering from the room by QR code",
+            "p1": "Ordering from the room",
             "p2": "Multiple points of sale (restaurant, bar)",
             "p3": "Up to 10 establishments in one account",
             "p4": "Delivery orders"
@@ -1419,7 +1419,7 @@
         },
         "s2": {
           "title": "Build your menu",
-          "body": "Your dishes, your photos, your prices in FCFA. Each table QR generates itself."
+          "body": "Your dishes, your photos, your prices in FCFA. Each table's QR code is created for you."
         },
         "s3": {
           "title": "Start the service",
@@ -1639,7 +1639,7 @@
             },
             "b04": {
               "type": "p",
-              "text": "A modern online cash register (POS) has to handle all of these flows: cash, bank card, mobile money, and even deferred payments for business customers."
+              "text": "A modern cloud-based register (POS) has to handle all of these flows: cash, bank card, mobile money, and even deferred payments for business customers."
             },
             "b05": {
               "type": "h2",
@@ -2423,7 +2423,7 @@
           "vsYesterday": "vs yesterday",
           "lastOrderJustNow": "Last order just now",
           "lastOrderMinutesAgo": "Last order {minutes} min ago",
-          "mixedCurrencies": "Several currencies: see each location",
+          "mixedCurrencies": "Several currencies: see each establishment",
           "lastOrderHoursAgo": "Last order {hours} h ago"
         },
         "flux": {
@@ -3824,7 +3824,7 @@
   },
   "pos": {
     "title": "Point of Sale",
-    "subtitle": "Sales and checkout",
+    "subtitle": "Register and checkout",
     "serviceOnSite": "Dine-in",
     "serviceTakeaway": "Takeaway",
     "serviceDelivery": "Delivery",
@@ -4610,7 +4610,7 @@
     "newMenu": "New menu",
     "viewMenu": "View menu",
     "limitReached": "You have reached the limit of {max} menus for your plan.",
-    "upgradeToPremium": "Upgrade to Premium →",
+    "upgradeToPremium": "Upgrade your plan",
     "searchPlaceholder": "Search for a menu",
     "independentMenus": "Independent menus",
     "space": "Space",
@@ -5278,8 +5278,8 @@
     "bannerAlt": "Banner {index}",
     "goToSlide": "Go to slide {index}",
     "notConfiguredTitle": "Restaurant not configured",
-    "notConfiguredDesc": "This restaurant is not available yet.",
-    "notConfiguredHint": "Check the address or ask the restaurant for its menu link.",
+    "notConfiguredDesc": "This address does not match any restaurant. Check the link or ask the staff for it.",
+    "notConfiguredHint": "Check the link or ask the staff for it.",
     "paymentInitError": "The payment could not start. Try again.",
     "yourCart": "Your cart",
     "itemCount": "{count, plural, one {# item} other {# items}}",
@@ -6094,7 +6094,7 @@
     "nameEnPlaceholder": "Name (translation)",
     "pricePlaceholder": "Price",
     "priceNegative": "The price cannot be negative.",
-    "needsPriceRight": "This add-on has a price. Creating or deleting it needs the Change prices right.",
+    "needsPriceRight": "This add-on has a price. Creating or deleting it needs the \"Change prices\" permission.",
     "needsEditRight": "You do not have permission to edit the menu."
   },
   "allergens": {
