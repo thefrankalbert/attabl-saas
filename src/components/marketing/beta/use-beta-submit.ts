@@ -17,7 +17,9 @@ export function useBetaSubmit() {
     setSending(true);
     setFormError(null);
     try {
-      const res = await actionSubmitBetaFeedback(values, siteWeb);
+      // Code d'acces du lien partage aux testeurs (?code=...), lu au moment de l'envoi.
+      const code = new URLSearchParams(window.location.search).get('code') ?? '';
+      const res = await actionSubmitBetaFeedback(values, siteWeb, code);
       if (res.success) return true;
       const message = t(`errors.${res.error}`);
       setFormError(message);

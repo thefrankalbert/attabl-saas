@@ -24,6 +24,7 @@ import { Toaster } from '@/components/ui/sonner';
 import ScrollRestoration from '@/components/shared/ScrollRestoration';
 import { AgentationOverlay } from '@/components/shared/AgentationOverlay';
 import { RegisterSW } from '@/components/shared/RegisterSW';
+import { Audience } from '@/components/shared/Audience';
 import { KeyboardViewportSync } from '@/components/shared/KeyboardViewportSync';
 import { cn } from '@/lib/utils';
 import { NextIntlClientProvider } from 'next-intl';
@@ -121,6 +122,7 @@ export default async function RootLayout({
             <KeyboardViewportSync />
             <RegisterSW />
             <AgentationOverlay />
+            <Audience />
           </ThemeProvider>
         </NextIntlClientProvider>
       </body>

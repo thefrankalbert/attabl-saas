@@ -166,7 +166,7 @@ describe('createBetaFeedbackService : export vers l atelier', () => {
     const limit = vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null });
     const order = vi.fn(() => ({ limit }));
     const eq = vi.fn(() => ({ order }));
-    const select = vi.fn((_colonnes: string) => ({ eq }));
+    const select = vi.fn<(colonnes: string) => { eq: typeof eq }>(() => ({ eq }));
     const { client } = clientFor({ select });
     const rows = await createBetaFeedbackService(client).listForExport(100);
     expect(rows).toEqual([{ id: ID }]);

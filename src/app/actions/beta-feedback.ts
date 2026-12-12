@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { logger } from '@/lib/logger';
 import { betaFeedbackLimiter, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { BETA_ACCESS_CODE_MIN_LENGTH, isBetaAccessCodeValid } from '@/lib/auth/beta-access-code';
 import { requireSuperAdmin } from '@/lib/auth/require-super-admin';
 import { AuthError } from '@/lib/auth/get-session';
 import { ServiceError } from '@/services/errors';
@@ -15,7 +16,7 @@ import {
 } from '@/lib/validations/beta-feedback.schema';
 
 export type BetaFeedbackResult =
-  { success: true } | { success: false; error: 'rateLimited' | 'invalid' | 'failed' };
+  { success: true } | { success: false; error: 'rateLimited' | 'invalid' | 'failed' | 'access' };
 
 /**
  * Formulaire public des testeurs. Ordre : limite de debit -> pot de miel ->
@@ -29,6 +30,7 @@ export type BetaFeedbackResult =
 export async function actionSubmitBetaFeedback(
   values: BetaFeedbackFormValues,
   siteWeb: string,
+  codeAcces = '',
 ): Promise<BetaFeedbackResult> {
   const ip = getClientIpFromHeaders(await headers());
   const { success: allowed, limit } = await betaFeedbackLimiter.check(ip);
@@ -39,6 +41,22 @@ export async function actionSubmitBetaFeedback(
   if (siteWeb) {
     logger.info('Beta feedback honeypot triggered');
     return { success: true };
+  }
+
+  // Formulaire ferme aux inconnus quand BETA_ACCESS_CODE est defini : les retours
+  // finissent dans l'atelier automatique, donc seul le bon code (lien partage dans le
+  // groupe) passe. Un compte connecte ne suffit pas : l'inscription est publique.
+  // Sans variable, le formulaire reste ouvert. Un code trop court est refuse pour tous.
+  const expected = process.env.BETA_ACCESS_CODE;
+  if (expected) {
+    if (expected.length < BETA_ACCESS_CODE_MIN_LENGTH) {
+      logger.error('BETA_ACCESS_CODE is too short, form closed');
+      return { success: false, error: 'failed' };
+    }
+    if (typeof codeAcces !== 'string' || !isBetaAccessCodeValid(codeAcces, expected)) {
+      logger.warn('Beta feedback refused: missing or wrong access code');
+      return { success: false, error: 'access' };
+    }
   }
 
   const parsed = betaFeedbackSchema.safeParse(values);

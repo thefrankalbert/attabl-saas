@@ -608,7 +608,7 @@
       "metaTitle": "Politique de confidentialité",
       "metaDescription": "Quelles données ATTABL collecte, qui les héberge, combien de temps on les garde et comment exercer vos droits.",
       "heading": "Politique de confidentialité",
-      "lastUpdate": "Dernière mise à jour : 4 décembre 2026",
+      "lastUpdate": "Dernière mise à jour : 12 décembre 2026",
       "section1Title": "1. Qui est responsable de vos données",
       "section1Body": "ATTABL est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
       "companyHeading": "Identité de l'entreprise",
@@ -623,7 +623,7 @@
       "section3Title": "3. Pourquoi nous les utilisons, et sur quelle base",
       "section3Intro": "Chaque usage a une base légale. Fournir les données du compte, de l'établissement et des commandes est nécessaire pour utiliser le service : sans elles, nous ne pouvons pas le fournir. Nous n'utilisons pas vos données pour de la publicité et nous ne les vendons pas.",
       "purposeContract": "Créer votre compte, faire fonctionner le menu, les commandes et la caisse, facturer l'abonnement : exécution du contrat (conditions d'utilisation).",
-      "purposeSecurity": "Protéger les comptes, détecter les abus et les fraudes, limiter les tentatives de connexion, corriger les erreurs et mesurer la performance : intérêt légitime d'ATTABL à garder le service sûr et en état de marche.",
+      "purposeSecurity": "Protéger les comptes, détecter les abus et les fraudes, limiter les tentatives de connexion, corriger les erreurs et mesurer la performance, compter les visites du site : intérêt légitime d'ATTABL à garder le service sûr, en état de marche et utile.",
       "purposeSupport": "Répondre à vos messages et à vos demandes d'aide : intérêt légitime d'ATTABL à vous répondre.",
       "purposeLegal": "Conserver les paiements, factures et pièces comptables : obligation légale.",
       "purposeConsent": "Notifications push du navigateur, accès à l'appareil photo de l'application Atfood, connexion avec un compte Google : votre consentement, que vous pouvez retirer à tout moment (voir la section 6).",
@@ -639,7 +639,7 @@
         },
         "vercel": {
           "name": "Vercel",
-          "role": "Hébergement de l'application",
+          "role": "Hébergement de l'application et mesure d'audience du site, sans cookie",
           "country": "Paris, France (société américaine, réseau mondial)"
         },
         "resend": {
@@ -699,7 +699,7 @@
       "section6Body": "Vous pouvez demander l'accès à vos données, leur correction, leur suppression, leur transfert ou vous opposer à un usage. Écrivez-nous depuis l'adresse liée à votre compte, en précisant votre demande : nous répondons sous 30 jours. Si un restaurant est responsable de vos données (vous avez commandé chez lui), nous lui transmettons votre demande. Vous pouvez aussi saisir l'autorité de protection des données de votre pays. Contact :",
       "section6Consent": "Quand un usage repose sur votre consentement, vous pouvez le retirer à tout moment, sans que cela remette en cause ce qui a été fait avant : notifications push, dans les réglages de votre navigateur ou de l'appareil ; appareil photo de l'application Atfood, dans Réglages iOS > Atfood (vous pouvez alors choisir une photo dans la galerie) ; connexion Google, en nous écrivant pour passer à une connexion par e-mail, ou en supprimant votre compte.",
       "section7Title": "7. Cookies et stockage dans votre navigateur",
-      "section7Intro": "Aucun cookie publicitaire et aucun outil de statistiques d'un tiers. Voici exactement ce qui est enregistré sur votre appareil.",
+      "section7Intro": "Aucun cookie publicitaire. Les visites du site attabl.com sont comptées sans cookie par notre hébergeur (Vercel Web Analytics). Voici exactement ce qui est enregistré sur votre appareil.",
       "cookieAuth": "Cookies de connexion (Supabase) : gardent votre session ouverte. Indispensables.",
       "cookieLocale": "NEXT_LOCALE : retient la langue choisie, un an.",
       "cookieRecovery": "attabl_recovery : sécurise le changement de mot de passe, 15 minutes, invisible pour les scripts du site.",
@@ -717,7 +717,7 @@
       "retentionAccounting": "Paiements, factures et événements de paiement : jamais effacés avant la fin de la durée légale de conservation des pièces comptables.",
       "retentionBackups": "Sauvegardes de la base : chiffrées, conservées {days} jours puis effacées. Une donnée supprimée de la base disparaît des sauvegardes au plus tard {days} jours après.",
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
-      "retentionBeta": "Retours envoyés par le formulaire de la bêta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la bêta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert seulement à vous répondre sur ce retour et il est effacé dès que le retour est traité ou écarté. Vous pouvez demander la suppression de votre retour à tout moment.",
+      "retentionBeta": "Retours envoyés par le formulaire de la bêta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la bêta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert à vous écrire au sujet de votre retour et de la bêta. Vous pouvez demander la suppression de votre retour à tout moment.",
       "section9Title": "9. Application mobile Atfood",
       "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
@@ -6829,7 +6829,7 @@
     "recontact": "On peut vous recontacter sur WhatsApp",
     "whatsapp": "Votre numéro WhatsApp (facultatif)",
     "whatsappPlaceholder": "+226 70 00 00 00",
-    "whatsappInfo": "On utilise ce numéro seulement pour vous répondre sur ce retour. Il est effacé une fois le retour traité. <privacy>Confidentialité</privacy>",
+    "whatsappInfo": "On utilise ce numéro pour vous écrire au sujet de votre retour et de la bêta. <privacy>Confidentialité</privacy>",
     "idea": {
       "title": "Une idée pour Attabl ?",
       "hint": "Ce qui vous manque au quotidien. Plus c'est concret, mieux on comprend.",
@@ -6857,6 +6857,7 @@
       "rateLimited": "Trop d'envois d'un coup. Réessayez dans quelques minutes.",
       "invalid": "Certains champs ne sont pas valides. Vérifiez et réessayez.",
       "failed": "Votre retour n'est pas parti. Réessayez dans un instant.",
+      "access": "Ce formulaire est réservé aux testeurs invités. Ouvrez le lien reçu dans le groupe, ou demandez-le à Frank.",
       "network": "Pas de réseau. Vérifiez votre connexion et réessayez."
     },
     "thanks": {

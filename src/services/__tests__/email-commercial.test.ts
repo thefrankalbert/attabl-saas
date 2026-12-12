@@ -78,16 +78,18 @@ describe('en-tetes RFC 8058', () => {
 
   it('les trois relances commerciales portent List-Unsubscribe et One-Click', async () => {
     const svc = createEmailService();
-    await svc.sendFirstOrderTriggerEmail('p@x.test', base);
-    await svc.sendTenthOrderTriggerEmail('p@x.test', base);
-    await svc.sendTrialIdleEmail('p@x.test', base);
+    await svc.sendFirstOrderTriggerEmail('p@client-factice.com', base);
+    await svc.sendTenthOrderTriggerEmail('p@client-factice.com', base);
+    await svc.sendTrialIdleEmail('p@client-factice.com', base);
     expect(sendMock).toHaveBeenCalledTimes(3);
     for (const [arg] of sendMock.mock.calls) expect(arg.headers).toEqual(ENTETES);
   });
 
   it('temoin: un e-mail transactionnel n a aucun en-tete de desabonnement', async () => {
     const svc = createEmailService();
-    await svc.sendPasswordResetEmail('p@x.test', { resetUrl: 'https://attabl.com/reset' });
+    await svc.sendPasswordResetEmail('p@client-factice.com', {
+      resetUrl: 'https://attabl.com/reset',
+    });
     expect(sendMock.mock.calls[0][0]).not.toHaveProperty('headers');
   });
 });
