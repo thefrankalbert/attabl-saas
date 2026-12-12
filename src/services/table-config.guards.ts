@@ -53,7 +53,7 @@ export function createTableConfigGuards(supabase: SupabaseClient): TableConfigGu
         .maybeSingle();
 
       if (error) {
-        throw guardReadError('Erreur verification venue', error);
+        throw guardReadError('Erreur vérification venue', error);
       }
       if (!data) {
         throw new ServiceError('Venue introuvable pour ce tenant', 'NOT_FOUND');
@@ -73,7 +73,7 @@ export function createTableConfigGuards(supabase: SupabaseClient): TableConfigGu
         .maybeSingle<ZoneOwnershipRow>();
 
       if (error) {
-        throw guardReadError('Erreur verification zone', error);
+        throw guardReadError('Erreur vérification zone', error);
       }
       if (!data || extractTenantId(data.venue) !== tenantId) {
         throw new ServiceError('Zone introuvable pour ce tenant', 'NOT_FOUND');
@@ -93,7 +93,7 @@ export function createTableConfigGuards(supabase: SupabaseClient): TableConfigGu
         .maybeSingle<TableOwnershipRow>();
 
       if (error) {
-        throw guardReadError('Erreur verification table', error);
+        throw guardReadError('Erreur vérification table', error);
       }
 
       const zone = data?.zone;

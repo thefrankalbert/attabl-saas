@@ -12,7 +12,7 @@ import type { Supplier, CreateSupplierInput, UpdateSupplierInput } from '@/types
 
 // Les fournisseurs font partie du module Inventaire, fonctionnalite Pro. Une
 // Server Action est un endpoint POST adressable: gater la page ne suffit pas.
-const SUPPLIERS_PLAN_ERROR = 'Le module Fournisseurs est reserve au plan Pro.';
+const SUPPLIERS_PLAN_ERROR = "Le module Fournisseurs est réservé à l'offre Pro.";
 
 const uuidSchema = z.string().uuid();
 

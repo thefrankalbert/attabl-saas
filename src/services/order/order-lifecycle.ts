@@ -29,7 +29,7 @@ export const STALE_PAID_ORDER_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Marqueur (ServiceError.details.reason) d'une annulation refusee parce que de
- * l'argent reste au registre et que la personne n'a pas l'autorite sur l'argent
+ * l'argent reste au registre et que la personne n'a pas l'autorité sur l'argent
  * (owner, admin, manager). L'action le traduit au lieu de montrer le texte brut.
  */
 export const CANCEL_NEEDS_MONEY_AUTHORITY = 'cancel_needs_money_authority';
@@ -46,7 +46,7 @@ const CANCEL_HINT_OVERRIDE_INVALID = 'autorisation_invalide';
 
 /** D5: message of a status change refused on an order still waiting for a waiter. */
 export const AWAITING_VALIDATION_MESSAGE =
-  'Cette commande attend la validation d un serveur : validez-la avant de la preparer.';
+  "Cette commande attend la validation d'un serveur : validez-la avant de la préparer.";
 
 export function createLifecycleMethods(supabase: SupabaseClient) {
   /**
@@ -94,7 +94,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       .eq('status', 'open');
     if (error) throw new ServiceError('Erreur de lecture de la table', 'INTERNAL', error);
     const session = (sessions ?? [])[0] as { id: string } | undefined;
-    if (!session) throw new ServiceError('Cette table est deja libre', 'NOT_FOUND');
+    if (!session) throw new ServiceError('Cette table est déjà libre', 'NOT_FOUND');
 
     // Locked check-and-close in the database: only money due counts here (the
     // staff knows the guests left), and only the service role may ask for that.
@@ -103,16 +103,16 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       { p_session_id: session.id, p_tenant_id: tenantId, p_require_served: false },
     );
     if (closeError) {
-      throw new ServiceError('Erreur de liberation de la table', 'INTERNAL', closeError);
+      throw new ServiceError('Erreur de libération de la table', 'INTERNAL', closeError);
     }
     if (outcome === 'unsettled') {
       throw new ServiceError(
-        "Il reste de l'argent du sur cette table: encaissez-la avant de la liberer",
+        "Il reste de l'argent du sur cette table: encaissez-la avant de la libérer",
         'CONFLICT',
       );
     }
     if (outcome !== 'closed') {
-      throw new ServiceError('Cette table est deja libre', 'NOT_FOUND');
+      throw new ServiceError('Cette table est déjà libre', 'NOT_FOUND');
     }
   }
 
@@ -200,7 +200,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       }
 
       if (from === 'delivered' || from === 'cancelled') {
-        throw new ServiceError('Cette commande est finalisee', 'CONFLICT');
+        throw new ServiceError('Cette commande est finalisée', 'CONFLICT');
       }
 
       const rankFrom = ORDER_STATUS_RANK[from] ?? -1;
@@ -228,7 +228,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         if ((error as { hint?: string }).hint === 'commande_a_valider') {
           throw new ServiceError(AWAITING_VALIDATION_MESSAGE, 'CONFLICT', error);
         }
-        throw new ServiceError('Erreur lors de la mise a jour du statut', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la mise à jour du statut', 'INTERNAL', error);
       }
       if (!Array.isArray(data) || data.length === 0) {
         // Zero ligne touchee a DEUX causes possibles, et les confondre produit
@@ -248,11 +248,11 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
 
         if (apres && (apres.status as string) === from) {
           throw new ServiceError(
-            'Vous n avez pas la permission de modifier cette commande',
+            "Vous n'avez pas le droit de modifier cette commande",
             'UNAUTHORIZED',
           );
         }
-        throw new ServiceError('La commande a deja ete mise a jour', 'CONFLICT');
+        throw new ServiceError('La commande a déjà été mise à jour', 'CONFLICT');
       }
       return true;
     },
@@ -334,28 +334,28 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         const { code, hint } = updateError as { code?: string; hint?: string };
         if (code === '42501' && hint === CANCEL_HINT_OVERRIDE_INVALID) {
           throw new ServiceError(
-            'Validation du responsable expiree ou invalide : redemandez le code.',
+            'Validation du responsable expirée ou invalide : redemandez le code.',
             'UNAUTHORIZED',
             updateError,
           );
         }
         if (code === '42501' && hint === CANCEL_HINT_NEEDS_REFUND) {
           throw new ServiceError(
-            'Une commande payee ne peut pas etre annulee - utiliser un remboursement',
+            'Une commande payée ne peut pas être annulée - utiliser un remboursement',
             'CONFLICT',
             updateError,
           );
         }
         if (code === '42501' && hint === CANCEL_HINT_NEEDS_MONEY_AUTHORITY) {
           throw new ServiceError(
-            "Cette commande a un acompte au registre : l'annuler revient au proprietaire ou a un gerant",
+            "Cette commande a un acompte au registre : l'annuler revient au propriétaire ou à un gérant",
             'CONFLICT',
             { reason: CANCEL_NEEDS_MONEY_AUTHORITY },
           );
         }
         if (code === '42501') {
           throw new ServiceError(
-            'Vous n avez pas la permission d annuler cette commande',
+            "Vous n'avez pas le droit d'annuler cette commande",
             'UNAUTHORIZED',
             updateError,
           );
@@ -388,12 +388,12 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         }
         if (order.payment_status === 'paid') {
           throw new ServiceError(
-            'Une commande payee ne peut pas etre annulee - utiliser un remboursement',
+            'Une commande payée ne peut pas être annulée - utiliser un remboursement',
             'CONFLICT',
           );
         }
         throw new ServiceError(
-          'Vous n avez pas la permission de modifier cette commande',
+          "Vous n'avez pas le droit de modifier cette commande",
           'UNAUTHORIZED',
         );
       }
@@ -460,7 +460,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
           // sum, with the same ceiling (migration 20261120220000).
           const ceiling = toMinorUnits(MAX_TIP_AMOUNT, before.display_currency as string | null);
           if (Number(before.tip_amount || 0) + tipAdded > ceiling) {
-            throw new ServiceError('Pourboire trop eleve', 'VALIDATION');
+            throw new ServiceError('Pourboire trop élève', 'VALIDATION');
           }
         }
       }
@@ -494,13 +494,13 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         // nothing was booked, so a retry cannot collect twice.
         const { code, message = '' } = error as { code?: string; message?: string };
         if (code === '23514' && message.includes('Tips require')) {
-          throw new ServiceError('Pourboire non inclus dans votre plan', 'VALIDATION', error);
+          throw new ServiceError('Pourboire non inclus dans votre offre', 'VALIDATION', error);
         }
         if (code === '23514' && message.includes('orders_payment_method_check')) {
           throw new ServiceError('Moyen de paiement non accepte', 'VALIDATION', error);
         }
         if (code === '23514' || code === '22023' || code === '42501') {
-          throw new ServiceError("Le paiement n'a pas pu etre enregistre", 'VALIDATION', error);
+          throw new ServiceError("Le paiement n'a pas pu être enregistré", 'VALIDATION', error);
         }
         throw new ServiceError('Erreur interne', 'INTERNAL', error);
       }
@@ -517,7 +517,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       // reach (another restaurant, deleted) comes back without any state.
       if (!result.paid && result.status === 'cancelled') {
         throw new ServiceError(
-          'Cette commande est annulee : elle ne peut pas etre encaissee.',
+          'Cette commande est annulée : elle ne peut pas être encaissée.',
           'VALIDATION',
         );
       }
@@ -531,7 +531,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       // was in.
       if (!result.paid && result.payment_status === 'partial') {
         throw new ServiceError(
-          'Cette commande a deja recu un paiement partiel. Encaissez le reste depuis le detail de la commande.',
+          'Cette commande a déjà reçu un paiement partiel. Encaissez le reste depuis le detail de la commande.',
           'VALIDATION',
         );
       }

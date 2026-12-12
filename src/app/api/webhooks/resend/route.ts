@@ -29,7 +29,7 @@ const TAILLE_MAX_CORPS = 64 * 1024;
 export async function POST(request: Request) {
   const limite = await kitchenItemLimiter.check(`webhook-resend:${getClientIp(request)}`);
   if (!limite.success) {
-    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
+    return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 });
   }
 
   const secret = process.env.RESEND_WEBHOOK_SECRET;

@@ -39,4 +39,4 @@ export function isRenderableImageUrl(value: string): boolean {
 export const renderableImageUrlSchema = z
   .string()
   .max(2048)
-  .refine(isRenderableImageUrl, { message: "L'image doit etre envoyee depuis l'application." });
+  .refine(isRenderableImageUrl, { message: "L'image doit être envoyée depuis l'application." });

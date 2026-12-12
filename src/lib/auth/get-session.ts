@@ -252,7 +252,7 @@ export async function getAuthenticatedUserWithTenant(
       userId: user.id,
       tenantSlug,
     });
-    throw new AuthError('Acces non autorise pour ce tenant', 403);
+    throw new AuthError('Accès non autorise pour ce tenant', 403);
   }
 
   // Fallback (no tenant header, or user not a member of the header's tenant):
@@ -318,7 +318,7 @@ export async function getAuthenticatedUserForTenant(
       userId: user.id,
       attemptedTenantId: clientTenantId,
     });
-    throw new AuthError('Acces non autorise pour ce tenant', 403);
+    throw new AuthError('Accès non autorise pour ce tenant', 403);
   }
 
   return resolveMembership(supabase, user, adminUser, requiredPermission);

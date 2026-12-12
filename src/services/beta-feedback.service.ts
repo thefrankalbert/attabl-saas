@@ -102,7 +102,7 @@ export function createBetaFeedbackService(supabase: SupabaseClient) {
         .from('beta_feedback')
         .update({ statut: input.statut, note_interne: input.noteInterne }, { count: 'exact' })
         .eq('id', input.id);
-      if (error) throw new ServiceError('Mise a jour du retour impossible', 'INTERNAL', error);
+      if (error) throw new ServiceError('Mise à jour du retour impossible', 'INTERNAL', error);
       // PostgREST ne leve rien quand la RLS ou l'id ne laisse passer aucune ligne.
       if (!count) throw new ServiceError('Retour introuvable', 'NOT_FOUND');
     },

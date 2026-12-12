@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await adminResetLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (!isOwner) {
       return NextResponse.json(
         {
-          error: 'Seul le proprietaire du restaurant peut effectuer cette action.',
+          error: 'Seul le propriétaire du restaurant peut effectuer cette action.',
         },
         { status: 403 },
       );
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
     const parseResult = resetSchema.safeParse(body);
     if (!parseResult.success) {
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       });
     } catch {
       return NextResponse.json(
-        { error: "La remise a zero n'a pas ete faite: la trace d'audit n'a pas pu etre ecrite." },
+        { error: "La remise a zéro n'a pas été faite: la trace d'audit n'a pas pu être écrite." },
         { status: 500 },
       );
     }
@@ -136,7 +136,7 @@ export async function POST(request: Request) {
     if (rpcError) {
       logger.error('Reset RPC failed', rpcError, { tenantId, resetType, userId: user.id });
       return NextResponse.json(
-        { error: 'Erreur lors de la reinitialisation des donnees' },
+        { error: 'Erreur lors de la réinitialisation des données' },
         { status: 500 },
       );
     }

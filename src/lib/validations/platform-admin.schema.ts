@@ -34,5 +34,5 @@ export const supportContactSchema = z.object({
     .refine((v) => {
       const n = v.replace(/\D/g, '').length;
       return n >= 8 && n <= 15;
-    }, 'Le numero doit compter de 8 a 15 chiffres, indicatif compris'),
+    }, 'Le numéro doit compter de 8 à 15 chiffres, indicatif compris'),
 });

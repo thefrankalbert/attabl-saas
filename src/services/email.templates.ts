@@ -123,19 +123,19 @@ export function buildPasswordResetEmail(data: PasswordResetEmailData): EmailCont
   const rawUrl = escapeHtml(data.resetUrl);
 
   const html = wrap(
-    'Reinitialiser votre mot de passe ATTABL.',
+    'Réinitialiser votre mot de passe ATTABL.',
     card(
-      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Reinitialiser votre mot de passe</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Vous avez demande a reinitialiser votre mot de passe. Cliquez ci-dessous pour en choisir un nouveau.</p>
+      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Réinitialiser votre mot de passe</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Vous avez demandé à réinitialiser votre mot de passe. Cliquez ci-dessous pour en choisir un nouveau.</p>
           ${cta(data.resetUrl, 'Choisir un nouveau mot de passe')}
-          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Ce lien expire dans 1 heure. Si vous n'avez pas fait cette demande, ignorez cet email.</p>
+          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Ce lien expire dans 1 heure. Si vous n'avez pas fait cette demande, ignorez cet e-mail.</p>
           <p style="margin:12px 0 0;font-size:11px;color:#6b7280;word-break:break-all;">Lien : ${rawUrl}</p>`,
     ),
   );
 
-  const text = `Reinitialiser votre mot de passe\n\nCliquez sur le lien ci-dessous :\n${data.resetUrl}\n\nCe lien expire dans 1 heure.\n\n${FOOTER}`;
+  const text = `Réinitialiser votre mot de passe\n\nCliquez sur le lien ci-dessous :\n${data.resetUrl}\n\nCe lien expire dans 1 heure.\n\n${FOOTER}`;
 
-  return { subject: 'Reinitialiser votre mot de passe', html, text };
+  return { subject: 'Réinitialiser votre mot de passe', html, text };
 }
 
 export function buildEmailChangeEmail(data: EmailChangeEmailData): EmailContent {
@@ -145,14 +145,14 @@ export function buildEmailChangeEmail(data: EmailChangeEmailData): EmailContent 
     'Confirmez votre nouvelle adresse ATTABL.',
     card(
       `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Confirmez votre nouvelle adresse</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Un administrateur de votre restaurant a demande que cette adresse devienne celle de votre compte ATTABL. Elle ne change qu'apres votre confirmation.</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Un administrateur de votre restaurant a demandé que cette adresse devienne celle de votre compte ATTABL. Elle ne change qu'après votre confirmation.</p>
           ${cta(data.confirmUrl, 'Confirmer cette adresse')}
           <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Ce lien expire dans 24 heures. Si vous n'attendiez pas ce message, ignorez-le: rien ne change.</p>
           <p style="margin:12px 0 0;font-size:11px;color:#6b7280;word-break:break-all;">Lien : ${rawUrl}</p>`,
     ),
   );
 
-  const text = `Confirmez votre nouvelle adresse\n\nUn administrateur de votre restaurant a demande que cette adresse devienne celle de votre compte ATTABL. Elle ne change qu'apres votre confirmation :\n${data.confirmUrl}\n\nCe lien expire dans 24 heures. Si vous n'attendiez pas ce message, ignorez-le.\n\n${FOOTER}`;
+  const text = `Confirmez votre nouvelle adresse\n\nUn administrateur de votre restaurant a demandé que cette adresse devienne celle de votre compte ATTABL. Elle ne change qu'après votre confirmation :\n${data.confirmUrl}\n\nCe lien expire dans 24 heures. Si vous n'attendiez pas ce message, ignorez-le.\n\n${FOOTER}`;
 
   return { subject: 'Confirmez votre nouvelle adresse', html, text };
 }
@@ -162,17 +162,17 @@ export function buildEmailChangeApprovalEmail(data: EmailChangeApprovalEmailData
   const safeNew = escapeHtml(data.newEmail);
 
   const html = wrap(
-    "Un changement d'adresse est demande pour votre compte ATTABL.",
+    "Un changement d'adresse est demandé pour votre compte ATTABL.",
     card(
-      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Changement d'adresse demande</p>
+      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Changement d'adresse demandé</p>
           <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Un administrateur de votre restaurant demande que l'adresse de votre compte ATTABL devienne <strong style="color:#111827;">${safeNew}</strong>. Rien ne change sans votre accord.</p>
           ${cta(data.approveUrl, 'Autoriser ce changement')}
-          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Ce lien expire dans 24 heures. Si vous n'etes pas a l'origine de cette demande, ignorez ce message et contactez votre responsable: rien ne change.</p>
+          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Ce lien expire dans 24 heures. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message et contactez votre responsable : rien ne change.</p>
           <p style="margin:12px 0 0;font-size:11px;color:#6b7280;word-break:break-all;">Lien : ${rawUrl}</p>`,
     ),
   );
 
-  const text = `Changement d'adresse demande\n\nUn administrateur de votre restaurant demande que l'adresse de votre compte ATTABL devienne ${data.newEmail}. Rien ne change sans votre accord :\n${data.approveUrl}\n\nCe lien expire dans 24 heures. Si vous n'etes pas a l'origine de cette demande, ignorez ce message et contactez votre responsable.\n\n${FOOTER}`;
+  const text = `Changement d'adresse demandé\n\nUn administrateur de votre restaurant demande que l'adresse de votre compte ATTABL devienne ${data.newEmail}. Rien ne change sans votre accord :\n${data.approveUrl}\n\nCe lien expire dans 24 heures. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message et contactez votre responsable.\n\n${FOOTER}`;
 
   return { subject: "Autorisez le changement d'adresse de votre compte", html, text };
 }
@@ -181,19 +181,19 @@ export function buildAccountExistsEmail(data: AccountExistsEmailData): EmailCont
   const safeForgot = escapeHtml(data.forgotPasswordUrl);
 
   const html = wrap(
-    'Vous avez deja un compte ATTABL.',
+    'Vous avez déjà un compte ATTABL.',
     card(
-      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez deja un compte</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essaye de creer un compte ATTABL avec votre adresse. Elle en a deja un: connectez-vous.</p>
+      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez déjà un compte</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essayé de créer un compte ATTABL avec votre adresse. Elle en a déjà un : connectez-vous.</p>
           ${cta(data.loginUrl, 'Me connecter')}
-          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Mot de passe oublie ? Reinitialisez-le ici : ${safeForgot}</p>
-          <p style="margin:12px 0 0;font-size:12px;color:#6b7280;">Si ce n'etait pas vous, ignorez ce message.</p>`,
+          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Mot de passe oublié ? Réinitialisez-le ici : ${safeForgot}</p>
+          <p style="margin:12px 0 0;font-size:12px;color:#6b7280;">Si ce n'était pas vous, ignorez ce message.</p>`,
     ),
   );
 
-  const text = `Vous avez deja un compte\n\nQuelqu'un a essaye de creer un compte ATTABL avec votre adresse. Elle en a deja un.\n\nConnexion : ${data.loginUrl}\nMot de passe oublie : ${data.forgotPasswordUrl}\n\nSi ce n'etait pas vous, ignorez ce message.\n\n${FOOTER}`;
+  const text = `Vous avez déjà un compte\n\nQuelqu'un a essayé de créer un compte ATTABL avec votre adresse. Elle en a déjà un.\n\nConnexion : ${data.loginUrl}\nMot de passe oublié : ${data.forgotPasswordUrl}\n\nSi ce n'était pas vous, ignorez ce message.\n\n${FOOTER}`;
 
-  return { subject: 'Vous avez deja un compte ATTABL', html, text };
+  return { subject: 'Vous avez déjà un compte ATTABL', html, text };
 }
 
 /**
@@ -205,17 +205,17 @@ export function buildSignupPasswordRejectedEmail(
   data: SignupPasswordRejectedEmailData,
 ): EmailContent {
   const html = wrap(
-    'Votre mot de passe a ete refuse. Choisissez-en un plus solide.',
+    'Votre mot de passe a été refusé. Choisissez-en un plus solide.',
     card(
       `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Choisissez un mot de passe plus solide</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essaye de creer un compte ATTABL avec votre adresse. Le mot de passe choisi a ete refuse : il est trop simple, trop long (plus de 72 caracteres), ou il circule deja dans des fuites de donnees connues.</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Aucun compte n'a ete cree. Recommencez avec un mot de passe d'au moins 12 caracteres, avec une majuscule, une minuscule, un chiffre et un symbole.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essayé de créer un compte ATTABL avec votre adresse. Le mot de passe choisi a été refusé : il est trop simple, trop long (plus de 72 caractères), ou il circule déjà dans des fuites de données connues.</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Aucun compte n'a été créé. Recommencez avec un mot de passe d'au moins 12 caractères, avec une majuscule, une minuscule, un chiffre et un symbole.</p>
           ${cta(data.signupUrl, 'Recommencer mon inscription')}
-          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Si ce n'etait pas vous, ignorez ce message : rien n'a change.</p>`,
+          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Si ce n'était pas vous, ignorez ce message : rien n'a changé.</p>`,
     ),
   );
 
-  const text = `Choisissez un mot de passe plus solide\n\nQuelqu'un a essaye de creer un compte ATTABL avec votre adresse. Le mot de passe choisi a ete refuse : il est trop simple, trop long (plus de 72 caracteres), ou il circule deja dans des fuites de donnees connues.\n\nAucun compte n'a ete cree. Recommencez avec un mot de passe d'au moins 12 caracteres, avec une majuscule, une minuscule, un chiffre et un symbole :\n${data.signupUrl}\n\nSi ce n'etait pas vous, ignorez ce message : rien n'a change.\n\n${FOOTER}`;
+  const text = `Choisissez un mot de passe plus solide\n\nQuelqu'un a essayé de créer un compte ATTABL avec votre adresse. Le mot de passe choisi a été refusé : il est trop simple, trop long (plus de 72 caractères), ou il circule déjà dans des fuites de données connues.\n\nAucun compte n'a été créé. Recommencez avec un mot de passe d'au moins 12 caractères, avec une majuscule, une minuscule, un chiffre et un symbole :\n${data.signupUrl}\n\nSi ce n'était pas vous, ignorez ce message : rien n'a changé.\n\n${FOOTER}`;
 
   return { subject: 'Choisissez un mot de passe plus solide', html, text };
 }
@@ -230,20 +230,20 @@ export function buildSignupFailedEmail(data: SignupFailedEmailData): EmailConten
     "Votre inscription n'a pas abouti. Recommencez dans quelques minutes.",
     card(
       `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Votre inscription n'a pas abouti</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essaye de creer un compte ATTABL avec votre adresse, mais nous n'avons pas pu aller au bout. Votre compte n'a pas pu etre finalise. Recommencez dans quelques minutes.</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;">Quelqu'un a essayé de créer un compte ATTABL avec votre adresse, mais nous n'avons pas pu aller au bout. Votre compte n'a pas pu être finalisé. Recommencez dans quelques minutes.</p>
           ${cta(data.signupUrl, 'Recommencer mon inscription')}
-          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Si ce n'etait pas vous, ignorez ce message : rien n'a change.</p>`,
+          <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Si ce n'était pas vous, ignorez ce message : rien n'a changé.</p>`,
     ),
   );
 
-  const text = `Votre inscription n'a pas abouti\n\nQuelqu'un a essaye de creer un compte ATTABL avec votre adresse, mais nous n'avons pas pu aller au bout. Votre compte n'a pas pu etre finalise. Recommencez dans quelques minutes :\n${data.signupUrl}\n\nSi ce n'etait pas vous, ignorez ce message : rien n'a change.\n\n${FOOTER}`;
+  const text = `Votre inscription n'a pas abouti\n\nQuelqu'un a essayé de créer un compte ATTABL avec votre adresse, mais nous n'avons pas pu aller au bout. Votre compte n'a pas pu être finalisé. Recommencez dans quelques minutes :\n${data.signupUrl}\n\nSi ce n'était pas vous, ignorez ce message : rien n'a changé.\n\n${FOOTER}`;
 
   return { subject: "Votre inscription n'a pas abouti", html, text };
 }
 
 /**
  * Libelle francais d'un poste : lu dans `users.role<Poste>` des messages, la
- * source unique des noms de postes (l'ecran Equipe et l'ecran des droits
+ * source unique des noms de postes (l'écran Equipe et l'ecran des droits
  * lisent les memes cles). Les e-mails partent en francais.
  */
 const USERS_FR: Record<string, unknown> = frMessages.users;
@@ -261,10 +261,10 @@ export function buildTeamInvitationEmail(data: TeamInvitationEmailData): EmailCo
   const safePostes = escapeHtml(posteLabel);
 
   const html = wrap(
-    `${data.restaurantName} vous invite a rejoindre son equipe.`,
+    `${data.restaurantName} vous invite à rejoindre son équipe.`,
     card(
-      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez ete invite</p>
-          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;"><strong style="color:#111827;">${safeName}</strong> vous invite a rejoindre son equipe en tant que <strong style="color:#111827;">${safePostes}</strong>.</p>
+      `<p style="margin:0 0 8px;font-size:20px;font-weight:600;color:#111827;">Vous avez été invité</p>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#4b5563;"><strong style="color:#111827;">${safeName}</strong> vous invite à rejoindre son équipe en tant que <strong style="color:#111827;">${safePostes}</strong>.</p>
           ${cta(data.inviteUrl, "Accepter l'invitation")}
           <p style="margin:16px 0 0;font-size:12px;color:#6b7280;">Cette invitation est valide pendant 24 heures.</p>`,
     ),
@@ -293,7 +293,7 @@ export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailCont
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
         <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Alerte stock</p>
-        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} produit(s) necessitent votre attention.</p>
+        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} produit(s) nécessitent votre attention.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:6px;">
         <thead><tr style="background:#f9fafb;"><th style="padding:8px 12px;text-align:left;font-size:12px;font-weight:600;color:#6b7280;">Produit</th>${sh('Stock')}${sh('Seuil')}</tr></thead>
         <tbody>${rows}</tbody></table>${cta(data.dashboardUrl, "Voir l'inventaire")}`,
@@ -311,36 +311,36 @@ export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailCont
 export function buildFirstOrderTriggerEmail(data: MarketingEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
   const html = wrap(
-    'Bravo pour votre premiere commande ! Decouvrez 3 fonctionnalites Pro.',
+    'Bravo pour votre première commande ! Découvrez 3 fonctionnalités Pro.',
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
-          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Bravo ! Premiere commande recue.</p>
-          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre menu digital fonctionne. Voici 3 fonctionnalites Pro qui changeront votre quotidien :</p>
-          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>1. Ecran cuisine (KDS)</strong> - Les commandes arrivent directement a la cuisine. Fini les tickets papier.</p>
-          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingredients se destockent automatiquement apres chaque commande.</p>
-          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancees</strong> - Voyez quels articles se vendent, a quelle heure, pour combien.</p>
+          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Bravo ! Première commande reçue.</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre menu digital fonctionne. Voici 3 fonctionnalités Pro qui changeront votre quotidien :</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>1. Écran cuisine</strong> - Les commandes arrivent directement à la cuisine. Fini les tickets papier.</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingrédients se déstockent automatiquement après chaque commande.</p>
+          <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancées</strong> - Voyez quels articles se vendent, à quelle heure, pour combien.</p>
           ${cta(data.dashboardUrl, 'Voir mon tableau de bord')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
   );
-  const text = `Bravo ${data.restaurantName} !\n\nPremiere commande recue. Voici 3 fonctionnalites Pro pour aller plus loin :\n1. Ecran cuisine (KDS)\n2. Suivi des stocks automatique\n3. Stats avancees\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
-  return { subject: `Bravo ${data.restaurantName} - Premiere commande !`, html, text };
+  const text = `Bravo ${data.restaurantName} !\n\nPremière commande reçue. Voici 3 fonctionnalités Pro pour aller plus loin :\n1. Écran cuisine\n2. Suivi des stocks automatique\n3. Stats avancées\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
+  return { subject: `Bravo ${data.restaurantName} - Première commande !`, html, text };
 }
 
 export function buildTenthOrderTriggerEmail(data: MarketingEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
   const html = wrap(
-    '10 commandes ! Le KDS vous ferait gagner 30 secondes par commande.',
+    "10 commandes ! L'écran cuisine vous ferait gagner 30 secondes par commande.",
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">10 commandes. Vous avez la cadence.</p>
-          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">A ce rythme, le KDS (ecran cuisine) vous ferait gagner 30 secondes par commande. Sur 10 commandes par jour, c'est 5 minutes recuperees. Par jour. Tous les jours.</p>
-          <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">Les commandes arrivent directement sur l'ecran cuisine. Vos cuisiniers ne lisent plus les tickets papier. Moins d'erreurs, service plus rapide.</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">À ce rythme, l'écran cuisine vous ferait gagner 30 secondes par commande. Sur 10 commandes par jour, c'est 5 minutes récupérées. Par jour. Tous les jours.</p>
+          <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">Les commandes arrivent directement sur l'écran cuisine. Vos cuisiniers ne lisent plus les tickets papier. Moins d'erreurs, service plus rapide.</p>
           ${cta(data.dashboardUrl, 'Decouvrir le KDS')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
   );
-  const text = `${data.restaurantName} - 10 commandes !\n\nLe KDS vous ferait gagner 30 secondes par commande. Decouvrez-le : ${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
+  const text = `${data.restaurantName} - 10 commandes !\n\nL'écran cuisine vous ferait gagner 30 secondes par commande. Découvrez-le : ${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
   return {
-    subject: `${data.restaurantName} - Le KDS peut vous faire gagner 30s/commande`,
+    subject: `${data.restaurantName} - L'écran cuisine peut vous faire gagner 30s/commande`,
     html,
     text,
   };
@@ -349,16 +349,16 @@ export function buildTenthOrderTriggerEmail(data: MarketingEmailData): EmailCont
 export function buildTrialIdleEmail(data: MarketingEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
   const html = wrap(
-    'Votre essai gratuit est actif. On est la si vous avez besoin.',
+    'Votre essai gratuit est actif. On est là si vous avez besoin.',
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
-          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">On est la si vous avez besoin.</p>
-          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - repondez directement a cet email. On repond vite.</p>
+          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">On est là si vous avez besoin.</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - répondez directement à cet e-mail. On répond vite.</p>
           <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">Sinon, votre tableau de bord vous attend.</p>
           ${cta(data.dashboardUrl, 'Reprendre ou poser une question')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
   );
-  const text = `${data.restaurantName} - On est la si vous avez besoin.\n\nVotre essai est actif. Une question ? Repondez directement a cet email.\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
+  const text = `${data.restaurantName} - On est là si vous avez besoin.\n\nVotre essai est actif. Une question ? Répondez directement à cet e-mail.\n\n${data.dashboardUrl}\n\n${unsubscribeFooterText(data.unsubscribe.pageUrl)}\n${FOOTER}`;
   return { subject: `${data.restaurantName} - On peut vous aider ?`, html, text };
 }
 
@@ -370,15 +370,15 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
       : `Votre essai gratuit se termine dans ${data.daysLeft} jours.`;
   const subject = `${data.restaurantName} - ${title}`;
   const html = wrap(
-    'A la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot).',
+    'À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt).',
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">A la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot). Choisissez votre plan maintenant : vos commandes continuent sans coupure.</p>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.</p>
           ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nA la fin des 14 jours, vous payez par carte bancaire (mobile money : bientot). Choisissez votre plan maintenant : vos commandes continuent sans coupure.\n\nSans plan, les commandes s'arretent. Votre menu et vos donnees restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\nÀ la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.\n\nSans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }

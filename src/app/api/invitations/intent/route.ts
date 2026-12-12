@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await invitationValidateLimiter.check(tokenHash);
     if (!ipBudget.success || !allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -94,7 +94,7 @@ export async function DELETE(request: Request) {
   );
   if (!allowed) {
     return NextResponse.json(
-      { error: 'Trop de requetes. Reessayez plus tard.' },
+      { error: 'Trop de requêtes. Réessayez plus tard.' },
       { status: 429, headers: { 'Retry-After': '60' } },
     );
   }

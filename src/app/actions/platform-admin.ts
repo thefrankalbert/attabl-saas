@@ -73,7 +73,7 @@ export async function actionSuspendTenant(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la suspension');
+    return toFailure(err, 'Échec de la suspension');
   }
 }
 
@@ -105,7 +105,7 @@ export async function actionSetTenantCustomDomain(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, "Echec de l'enregistrement du domaine");
+    return toFailure(err, "Échec de l'enregistrement du domaine");
   }
 }
 
@@ -120,7 +120,7 @@ export async function actionUnsuspendTenant(tenantId: string): Promise<ActionRes
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la reactivation');
+    return toFailure(err, 'Échec de la réactivation');
   }
 }
 
@@ -142,7 +142,7 @@ export async function actionSoftDeleteTenant(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la suppression');
+    return toFailure(err, 'Échec de la suppression');
   }
 }
 
@@ -157,7 +157,7 @@ export async function actionRestoreTenant(tenantId: string): Promise<ActionRespo
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la restauration');
+    return toFailure(err, 'Échec de la restauration');
   }
 }
 
@@ -179,7 +179,7 @@ export async function actionBanAdminUser(
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec du bannissement');
+    return toFailure(err, 'Échec du bannissement');
   }
 }
 
@@ -194,7 +194,7 @@ export async function actionUnbanAdminUser(adminUserId: string): Promise<ActionR
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec du debannissement');
+    return toFailure(err, 'Échec du debannissement');
   }
 }
 
@@ -216,7 +216,7 @@ export async function actionSoftDeleteAdminUser(
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la suppression du compte');
+    return toFailure(err, 'Échec de la suppression du compte');
   }
 }
 
@@ -231,7 +231,7 @@ export async function actionRestoreAdminUser(adminUserId: string): Promise<Actio
     revalidatePath('/admin/tenants');
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la restauration du compte');
+    return toFailure(err, 'Échec de la restauration du compte');
   }
 }
 
@@ -255,10 +255,10 @@ export async function actionImpersonateTenant(tenantId: string): Promise<Imperso
       .select('slug')
       .eq('id', parsed.data.tenantId)
       .maybeSingle();
-    if (slugError) return { error: "Echec de l'acces" };
+    if (slugError) return { error: "Échec de l'accès" };
     return { success: true, slug: data?.slug };
   } catch (err) {
-    return toFailure(err, "Echec de l'acces");
+    return toFailure(err, "Échec de l'accès");
   }
 }
 
@@ -267,7 +267,7 @@ export async function actionUpdateSupportContact(phone: string): Promise<ActionR
   try {
     const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = supportContactSchema.safeParse({ phone });
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Numero invalide' };
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Numéro invalide' };
     await saveSupportContact(createAdminClient(), parsed.data.phone, {
       userId: user.id,
       email: user.email,

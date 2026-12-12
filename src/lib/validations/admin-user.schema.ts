@@ -11,7 +11,7 @@ export const updateUserEmailSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Adresse email invalide')
-    .max(255, "L'email ne doit pas depasser 255 caracteres"),
+    .max(255, "L'email ne doit pas dépasser 255 caractères"),
 });
 
 /**

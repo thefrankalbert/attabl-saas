@@ -69,7 +69,7 @@ describe('B122: nom de table egal au numero d une autre table', () => {
 
     await expect(service.updateTableDisplayName('t-1', 'table-1', 'T2')).rejects.toMatchObject({
       code: 'CONFLICT',
-      message: "Ce nom est deja le numero d'une autre table du restaurant.",
+      message: "Ce nom est déjà le numéro d\'une autre table du restaurant.",
     });
   });
 

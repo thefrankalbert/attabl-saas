@@ -149,7 +149,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash', 500);
     // Message vrai: aucun chemin "depuis sa fiche" pour un pourboire n'existe.
     expect(res.error).toBe(
-      'Un pourboire ne peut pas etre ajoute a une commande deja payee en partie. Encaissez le solde sans pourboire.',
+      'Un pourboire ne peut pas être ajouté à une commande déjà payée en partie. Encaissez le solde sans pourboire.',
     );
     expect(mockRecordTender).not.toHaveBeenCalled();
     expect(mockMarkPaid).not.toHaveBeenCalled();

@@ -68,7 +68,10 @@ export async function actionSaveQrDesign(input: unknown) {
     // a custom style/template requires the paid tier. The client dims the controls,
     // but the action must enforce it so a crafted call cannot bypass the paywall.
     if (!(await assertQrCustomizationEntitled(supabase, tenantId))) {
-      return { success: false as const, error: 'La personnalisation QR est reservee au plan Pro.' };
+      return {
+        success: false as const,
+        error: "La personnalisation QR est réservée à l'offre Pro.",
+      };
     }
 
     const service = createQrDesignService(supabase);
@@ -116,7 +119,10 @@ export async function actionAssignQrDesign(input: unknown) {
     // Same paywall as saving: a downgraded tenant must not keep applying paid
     // custom designs to tables/zones (SEC-03, hard enforcement per product).
     if (!(await assertQrCustomizationEntitled(supabase, tenantId))) {
-      return { success: false as const, error: 'La personnalisation QR est reservee au plan Pro.' };
+      return {
+        success: false as const,
+        error: "La personnalisation QR est réservée à l'offre Pro.",
+      };
     }
 
     const service = createQrDesignService(supabase);

@@ -52,7 +52,7 @@ describe('import des fiches techniques: quantites', () => {
     );
     expect(rows.map((r) => r.ingredientName)).toEqual(['Riz']);
     expect(errors.map((e) => e.row)).toEqual([2, 3, 4]);
-    expect(errors[0].message).toContain('ambigue');
+    expect(errors[0].message).toContain('ambiguë');
     expect(errors[0].message).toContain('1500');
   });
 
@@ -75,7 +75,7 @@ describe('import des fiches techniques: quantites', () => {
       ['Eau', 25],
     ]);
     expect(errors.map((e) => e.row)).toEqual([2, 3, 4]);
-    expect(errors[0].message).toContain('Quantite illisible');
+    expect(errors[0].message).toContain('Quantité illisible');
     expect(errors[0].message).toContain('0,5 kg');
   });
 
@@ -97,7 +97,7 @@ describe('import des fiches techniques: quantites', () => {
       ['Eau', 1500],
     ]);
     expect(errors.map((e) => e.row)).toEqual([3, 4, 6]);
-    expect(errors.every((e) => e.message.includes('Quantite illisible'))).toBe(true);
+    expect(errors.every((e) => e.message.includes('Quantité illisible'))).toBe(true);
   });
 
   // Contre-audit 4: "0 500" et deux valeurs sur deux lignes sont refuses.
@@ -153,7 +153,7 @@ describe('import des fiches techniques: quantites', () => {
     expect(payload.map((r) => r.ingredient_name)).toEqual(['Poulet']);
     expect(payload[0].quantity_needed).toBe(0.5);
     expect(result.errors.map((e) => e.row)).toEqual([2, 3]);
-    expect(result.errors[0].message).toContain('3 decimales');
+    expect(result.errors[0].message).toContain('3 décimales');
   });
 
   it('B82: quantite au-dela de la colonne (10^7) -> erreur de ligne', async () => {

@@ -266,7 +266,7 @@ describe('InvitationService', () => {
         })
         .catch((e: unknown) => e);
       expect(err).toMatchObject({ code: 'VALIDATION' });
-      expect((err as ServiceError).message).toContain('deja en attente');
+      expect((err as ServiceError).message).toContain('déjà en attente');
     });
 
     it('B53: une erreur de lecture du garde est une panne, pas un feu vert', async () => {

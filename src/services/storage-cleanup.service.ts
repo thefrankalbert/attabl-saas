@@ -210,13 +210,13 @@ export function createStorageCleanupService(admin: SupabaseClient): StorageClean
             if (paths.length === 0) break;
             const { error: removeError } = await admin.storage.from(bucket).remove(paths);
             if (removeError) {
-              logger.warn('Dossier du restaurant non vide apres purge', { bucket });
+              logger.warn('Dossier du restaurant non vide après purge', { bucket });
               break;
             }
           }
         }
       } catch (err) {
-        logger.warn('Nettoyage stockage: purge du restaurant echouee', { error: err });
+        logger.warn('Nettoyage stockage: purge du restaurant échouée', { error: err });
       }
     },
   };

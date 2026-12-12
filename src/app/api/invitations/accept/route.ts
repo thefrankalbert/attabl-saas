@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     );
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     // Lot 4: un lien WhatsApp ne s'accepte pas ici (session, ou conversion en
     // invitation par e-mail d'abord). Meme reponse qu'un jeton inconnu.
     if (invitation.canal === 'lien' || !invitation.email) {
-      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+      throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
     }
     const invitationEmail = invitation.email;
 

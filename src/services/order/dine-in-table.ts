@@ -55,7 +55,7 @@ export async function checkDineInTable(
     .eq('is_active', true)
     .maybeSingle();
 
-  if (error) throw new ServiceError('Erreur de verification de la table', 'INTERNAL', error);
+  if (error) throw new ServiceError('Erreur de vérification de la table', 'INTERNAL', error);
   if (!data) return 'UNKNOWN_TABLE';
   if (!guestQr) return null;
 

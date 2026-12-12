@@ -1079,7 +1079,7 @@ describe('OrderService', () => {
         createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' }),
       ).rejects.toMatchObject({
         code: 'VALIDATION',
-        message: 'Pourboire non inclus dans votre plan',
+        message: 'Pourboire non inclus dans votre offre',
       });
     });
 
@@ -1106,7 +1106,7 @@ describe('OrderService', () => {
         createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' }),
       ).rejects.toMatchObject({
         code: 'VALIDATION',
-        message: "Le paiement n'a pas pu etre enregistre",
+        message: "Le paiement n\'a pas pu être enregistré",
       });
     });
 
@@ -1119,7 +1119,7 @@ describe('OrderService', () => {
       });
       await expect(
         createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' }),
-      ).rejects.toMatchObject({ code: 'VALIDATION', message: expect.stringMatching(/annulee/) });
+      ).rejects.toMatchObject({ code: 'VALIDATION', message: expect.stringMatching(/annulée/) });
     });
 
     it('commande introuvable (autre restaurant, supprimee): NOT_FOUND', async () => {
@@ -1466,7 +1466,7 @@ describe('OrderService', () => {
     it('maps a guard refusal (42501) to UNAUTHORIZED', async () => {
       const m = makeSupabase({
         order: { id: 'o1', status: 'preparing', payment_status: 'pending', coupon_id: 'c1' },
-        updateError: { code: '42501', message: 'exige le droit d encaisser' },
+        updateError: { code: '42501', message: "exige le droit d'encaisser" },
       });
       const service = createOrderService(m.client);
 

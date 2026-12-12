@@ -91,7 +91,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         .single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la creation de l'article", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'article", 'INTERNAL', error);
       }
       if (!data?.id) {
         throw new ServiceError('Article non cree (RLS ou contrainte DB)', 'INTERNAL');
@@ -121,7 +121,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
             .maybeSingle();
           if (readError) {
             throw new ServiceError(
-              "Erreur lors de la mise a jour de l'article",
+              "Erreur lors de la mise à jour de l'article",
               'INTERNAL',
               readError,
             );
@@ -141,7 +141,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
       }
       assertTouched(
         await updateMenuItemScoped(supabase, itemId, tenantId, pickMenuItemColumns(payload)),
-        "Erreur lors de la mise a jour de l'article",
+        "Erreur lors de la mise à jour de l'article",
       );
     },
 
@@ -163,7 +163,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
         await updateMenuItemScoped(supabase, itemId, tenantId, {
           is_available: isAvailable,
         }),
-        'Erreur lors du changement de disponibilite',
+        'Erreur lors du changement de disponibilité',
       );
     },
 
@@ -185,7 +185,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
     async updatePrice(itemId: string, price: number, tenantId: string): Promise<void> {
       assertTouched(
         await updateMenuItemScoped(supabase, itemId, tenantId, { price }),
-        'Erreur lors de la mise a jour du prix',
+        'Erreur lors de la mise à jour du prix',
       );
     },
 

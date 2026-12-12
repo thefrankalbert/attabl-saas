@@ -30,7 +30,7 @@ export function createAdService(supabase: SupabaseClient): AdService {
       const { data: ad, error } = await supabase.from('ads').insert(data).select().single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la creation de l'annonce", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'annonce", 'INTERNAL', error);
       }
       return ad as Ad;
     },
@@ -63,7 +63,7 @@ export function createAdService(supabase: SupabaseClient): AdService {
         .single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la mise a jour de l'annonce", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la mise à jour de l'annonce", 'INTERNAL', error);
       }
       return data as Ad;
     },

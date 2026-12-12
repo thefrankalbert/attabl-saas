@@ -64,7 +64,7 @@ export async function actionAssignServer(
     // La page Service est fermee, mais une Server Action est un endpoint POST
     // adressable par son Action ID. Liberer une assignation reste permis.
     if (!(await isFeatureEntitled(supabase, tenantId, 'canAccessService'))) {
-      return { error: "Assigner des serveurs aux tables n'est pas inclus dans votre plan." };
+      return { error: "Assigner des serveurs aux tables n'est pas inclus dans votre offre." };
     }
     const assignmentService = createAssignmentService(supabase);
     const data = await assignmentService.assignServerToTable(tenantId, tableId, serverId);

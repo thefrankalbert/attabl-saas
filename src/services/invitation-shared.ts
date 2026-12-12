@@ -24,14 +24,14 @@ export function membershipError(data: unknown): string | null {
 }
 
 export const INVITER_NOT_ALLOWED_MESSAGE =
-  "La personne qui vous a invite n'a plus le droit de le faire. Demandez une nouvelle invitation.";
+  "La personne qui vous a invité n'a plus le droit de le faire. Demandez une nouvelle invitation.";
 
 /**
  * Verification de l'invitant impossible pour le moment (lecture en panne).
  * Refus technique reessayable : ni l'invitation ni le compte ne sont touches.
  */
 export const INVITER_CHECK_UNAVAILABLE_MESSAGE =
-  'Verification impossible pour le moment. Reessayez dans un instant.';
+  'Vérification impossible pour le moment. Réessayez dans un instant.';
 
 export function getExpiresAt(): string {
   const date = new Date();

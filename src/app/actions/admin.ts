@@ -188,7 +188,7 @@ export async function actionDeleteAdminUser(
   //    un autre restaurant), pour aucun gain de securite.
   const scope = await checkTargetAccountScope(adminClient, targetUser.user_id, tenantId);
   if (!scope.allowed && scope.reason !== 'cross_tenant') {
-    logger.warn('actionDeleteAdminUser refuse: compte cible hors perimetre du tenant', {
+    logger.warn('actionDeleteAdminUser refuse: compte cible hors périmètre du tenant', {
       tenantId,
       adminUserId: userId,
       reason: scope.reason,
@@ -204,7 +204,7 @@ export async function actionDeleteAdminUser(
   });
 
   if (rpcError) {
-    logger.error('actionDeleteAdminUser: suppression atomique refusee', {
+    logger.error('actionDeleteAdminUser: suppression atomique refusée', {
       tenantId,
       adminUserId: userId,
       error: rpcError.message,
@@ -353,7 +353,7 @@ export async function actionUpdateAdminUser(
 
   // Only send keys that were provided. permission_overrides: un objet pose le
   // reglage, null l'efface (le membre retombe sur ses postes), undefined n'y
-  // touche pas. `role` n'est jamais ecrit (projete depuis `postes` jusqu'a MIG5,
+  // touche pas. `role` n'est jamais écrit (projeté depuis `postes` jusqu'a MIG5,
   // qui retire la colonne).
   const updatePayload: UpdateAdminUserInput = {
     postes: parsed.data.postes,
@@ -374,7 +374,7 @@ export async function actionUpdateAdminUser(
   // base tranche sous verrou, migration 20261205190000).
   if (isSeatLimitError(error)) return { error: t('seatLimitReached') };
   if (error) {
-    logger.error('actionUpdateAdminUser: mise a jour refusee', {
+    logger.error('actionUpdateAdminUser: mise à jour refusée', {
       tenantId,
       adminUserId: userId,
       error: error.message,
@@ -429,7 +429,7 @@ export async function actionUpdateAdminUser(
  * titulaire peut desormais choisir son mot de passe, via le lien recu sur sa
  * propre adresse.
  *
- * L'action ne prend plus de mot de passe en parametre: il n'y a plus rien a en
+ * L'action ne prend plus de mot de passe en paramètre: il n'y a plus rien a en
  * faire, et le conserver faisait transiter un secret par le reseau pour le
  * jeter (l'UI affichait "utilisateur mis a jour" sans que rien ne change).
  */
@@ -459,7 +459,7 @@ export async function actionResetUserPassword(
     getClientIpFromHeaders(await headers()),
   );
   if (!withinIpQuota) {
-    logger.warn('actionResetUserPassword refuse: quota d envoi atteint pour cette IP', {
+    logger.warn("actionResetUserPassword refuse: quota d'envoi atteint pour cette IP", {
       tenantId,
     });
     return { error: t('permissionDenied') };
@@ -491,7 +491,7 @@ export async function actionResetUserPassword(
     `${tenantId}:${userId}`,
   );
   if (!withinResetQuota) {
-    logger.warn('actionResetUserPassword refuse: quota d envoi atteint sur le compte cible', {
+    logger.warn("actionResetUserPassword refuse: quota d'envoi atteint sur le compte cible", {
       tenantId,
       adminUserId: userId,
     });
@@ -548,7 +548,7 @@ export async function actionResetUserPassword(
     ignoreSoftDeletedMemberships: true,
   });
   if (!scope.allowed) {
-    logger.warn('actionResetUserPassword refuse: compte cible hors perimetre du tenant', {
+    logger.warn('actionResetUserPassword refuse: compte cible hors périmètre du tenant', {
       tenantId,
       adminUserId: userId,
       reason: scope.reason,
@@ -578,7 +578,7 @@ export async function actionResetUserPassword(
   });
 
   if (linkError || !linkData?.properties?.hashed_token) {
-    logger.error('actionResetUserPassword: generation du lien de recuperation echouee', {
+    logger.error('actionResetUserPassword: génération du lien de récupération échouée', {
       tenantId,
       adminUserId: userId,
       error: linkError?.message,
@@ -589,7 +589,7 @@ export async function actionResetUserPassword(
   const resetUrl = `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=recovery`;
   const emailSent = await sendPasswordResetEmail(ownerEmail, { resetUrl });
   if (!emailSent) {
-    logger.error('actionResetUserPassword: envoi du lien de reinitialisation echoue', {
+    logger.error('actionResetUserPassword: envoi du lien de réinitialisation échoué', {
       tenantId,
       adminUserId: userId,
     });
@@ -659,7 +659,7 @@ export async function actionUpdateUserEmail(
 
   if (!targetUser) return { error: t('userNotFound') };
 
-  // SECURITE: pas de changement d'email du proprietaire, de soi ni d'un pair
+  // SECURITE: pas de changement d'email du propriétaire, de soi ni d'un pair
   // (l'adresse sert ensuite a reprendre le compte).
   const target = await loadTeamTarget(adminClient, tenantId, userId, targetUser);
   if (!target || !canActOnMember(actorOf(actor), target)) {
@@ -682,7 +682,7 @@ export async function actionUpdateUserEmail(
   // compte auth de cet employe.
   const scope = await checkTargetAccountScope(adminClient, targetUser.user_id, tenantId);
   if (!scope.allowed) {
-    logger.warn('actionUpdateUserEmail refuse: compte cible hors perimetre du tenant', {
+    logger.warn('actionUpdateUserEmail refuse: compte cible hors périmètre du tenant', {
       tenantId,
       adminUserId: userId,
       reason: scope.reason,
@@ -692,7 +692,7 @@ export async function actionUpdateUserEmail(
 
   // SECURITE (A-09). Cette action ne reecrit PLUS l'identite du compte auth, ni
   // le miroir admin_users.email. Avant, `updateUserById({ email })` changeait
-  // l'adresse du compte immediatement: l'administrateur choisissait une adresse
+  // l'adresse du compte immédiatement: l'administrateur choisissait une adresse
   // qu'il ne prouvait pas posseder, puis la reprenait via "mot de passe oublie".
   // Desormais le changement exige l'accord des DEUX adresses, en chaine: lien
   // d'approbation a l'adresse ACTUELLE, puis lien a la NOUVELLE. Chaque etape est
@@ -709,7 +709,7 @@ export async function actionUpdateUserEmail(
     `email-change:${tenantId}:${userId}`,
   );
   if (!withinEmailChangeQuota) {
-    logger.warn('actionUpdateUserEmail refuse: quota d envoi atteint sur le compte cible', {
+    logger.warn("actionUpdateUserEmail refuse: quota d'envoi atteint sur le compte cible", {
       tenantId,
       adminUserId: userId,
     });
@@ -764,7 +764,7 @@ export async function actionUpdateUserEmail(
     newEmail: nextEmail,
   });
   if (!emailSent) {
-    logger.error('actionUpdateUserEmail: envoi du lien d approbation echoue', {
+    logger.error("actionUpdateUserEmail: envoi du lien d'approbation échoué", {
       tenantId,
       adminUserId: userId,
     });
