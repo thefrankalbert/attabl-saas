@@ -76,7 +76,9 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
 
   if (!site) return null;
 
-  const basePath = `/sites/${site}/admin`;
+  // Sur le sous-domaine (slug.attabl.com) l'URL visible est `/admin/...`: la
+  // reecriture vers `/sites/<slug>/...` ne se voit pas dans usePathname.
+  const basePath = pathname.startsWith(`/sites/${site}/admin`) ? `/sites/${site}/admin` : '/admin';
 
   // Strip the base path to get relative segments. Anchored guard: if the
   // pathname does not start with the rewritten base (e.g. middleware behavior
@@ -103,8 +105,9 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
 
     return { href, label, current: index === segments.length - 1 };
   });
-  // Sous md, seule la page courante tient dans l'en-tete (375 px).
-  const ancestorOnly = 'hidden md:inline-flex';
+  // Sous lg, seule la page courante tient dans l'en-tete (a 768 px barre
+  // laterale depliee, la zone utile fait ~500 px).
+  const ancestorOnly = 'hidden lg:inline-flex';
 
   return (
     <Breadcrumb className="min-w-0 overflow-hidden">

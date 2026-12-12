@@ -73,7 +73,7 @@ export function ShellHeader({
         className={cn(
           // Mobile: tout l'espace libre (les icones de droite ne rapetissent pas).
           // Des md: jusqu'a 70 % pour qu'un fil d'Ariane profond ne soit pas coupe.
-          'flex min-w-0 flex-1 items-center gap-2 md:max-w-[70%] md:flex-none md:shrink md:pr-2',
+          'flex min-w-0 flex-1 items-center gap-2 md:pr-2 lg:max-w-[70%] lg:flex-none lg:shrink',
         )}
       >
         {tenantName ? (
@@ -129,7 +129,8 @@ export function ShellHeader({
         </div>
       </div>
 
-      <TopbarSearch />
+      {/* Sous lg la recherche est le bouton-icone: la place revient au titre. */}
+      <TopbarSearch className="md:hidden lg:inline-flex" />
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Button
@@ -147,7 +148,7 @@ export function ShellHeader({
               }),
             )
           }
-          className="h-7 w-7 rounded-[0.625rem] text-[var(--foreground)] hover:bg-[var(--accent)] md:hidden"
+          className="h-7 w-7 rounded-[0.625rem] text-[var(--foreground)] hover:bg-[var(--accent)] lg:hidden"
         >
           <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
         </Button>
