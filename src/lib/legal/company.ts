@@ -12,7 +12,7 @@ export interface CompanyIdentity {
   legalForm: string;
   /** Numero RCCM. */
   rccm: string;
-  /** Numero d'identifiant unique (NIU). */
+  /** Numero d'identification fiscale (NIF au Tchad). */
   niu: string;
   /** Adresse du siege social. */
   headOffice: string;
@@ -21,11 +21,11 @@ export interface CompanyIdentity {
 }
 
 export const COMPANY: CompanyIdentity = {
-  legalName: '',
-  legalForm: '',
-  rccm: '',
-  niu: '',
-  headOffice: '',
+  legalName: 'JEUX DE MAIN (JDM)',
+  legalForm: 'Entreprise individuelle',
+  rccm: 'TD-NDJ-01-2023-A11-00440',
+  niu: '9046124 O',
+  headOffice: "Quartier Paris Congo, N'Djamena, Tchad",
   burkinaAddress: '',
 };
 
@@ -51,11 +51,12 @@ export function filledCompanyFields(
 
 /**
  * Ligne de pied des e-mails. Meme source que la politique de confidentialite:
- * tant que la raison sociale et le siege ne sont pas renseignes ci-dessus, le pied
- * ne porte que le nom du produit (aucune forme juridique ni ville inventee).
+ * le nom du produit, puis la raison sociale et le siege quand ils sont
+ * renseignes ci-dessus (aucune forme juridique ni ville inventee).
  */
 export function emailFooterLine(company: CompanyIdentity = COMPANY): string {
-  const name = company.legalName.trim() || 'ATTABL';
-  const place = company.headOffice.trim();
-  return place ? `${name} - ${place}` : name;
+  // Le nom du produit reste en tete: c'est lui que le destinataire reconnait.
+  return ['ATTABL', company.legalName.trim(), company.headOffice.trim()]
+    .filter(Boolean)
+    .join(' - ');
 }

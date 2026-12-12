@@ -478,7 +478,7 @@
               "dashboard": "Tableau de bord (chiffre d'affaires, commandes)",
               "salesReports": "Rapports de vente",
               "bestSellers": "Meilleures ventes",
-              "advancedReports": "Rapports avancés (marge par plat, heures fortes, comparaison, paiements, pertes)",
+              "advancedReports": "Rapports avancés (marge par article, heures fortes, comparaison, paiements, pertes)",
               "venueReports": "Rapports par espace (terrasse, bar, bord de piscine...)",
               "aiSuggestions": "Suggestions automatiques (IA)"
             }
@@ -615,7 +615,7 @@
       "companyLegalName": "Raison sociale",
       "companyLegalForm": "Forme juridique",
       "companyRccm": "RCCM",
-      "companyNiu": "NIU",
+      "companyNiu": "NIF",
       "companyHeadOffice": "Siège social",
       "companyBurkinaAddress": "Établissement au Burkina Faso",
       "section2Title": "2. Données collectées",
@@ -719,7 +719,7 @@
       "retentionContact": "Messages envoyés par le formulaire de contact : ils nous arrivent par e-mail, nous ne les enregistrons pas dans notre base et nous les supprimons de notre messagerie après {months} mois.",
       "retentionBeta": "Retours envoyés par le formulaire de la bêta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la bêta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert à vous écrire au sujet de votre retour et de la bêta. Vous pouvez demander la suppression de votre retour à tout moment.",
       "section9Title": "9. Application mobile Atfood",
-      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les plats, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
+      "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les articles, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
       "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
     },
     "features": {
@@ -743,7 +743,7 @@
           "items": {
             "qr": {
               "title": "Menu en ligne par QR code",
-              "desc": "Vos plats en photo, en français et en anglais, sur le téléphone du client."
+              "desc": "Vos articles en photo, en français et en anglais, sur le téléphone du client."
             },
             "brand": {
               "title": "QR code personnalisé",
@@ -814,7 +814,7 @@
             },
             "recipes": {
               "title": "Fiches techniques",
-              "desc": "Le coût matière réel de chaque plat."
+              "desc": "Le coût matière réel de chaque article."
             }
           }
         },
@@ -838,7 +838,7 @@
             },
             "cost": {
               "title": "Coût matière",
-              "desc": "La marge réelle de chaque plat."
+              "desc": "La marge réelle de chaque article."
             }
           }
         },
@@ -968,8 +968,8 @@
             "title": "Votre activité, d'un coup d'œil.",
             "body": "Le chiffre du jour, le ticket moyen, le stock et les fournisseurs. Sur l'ordinateur du bureau, pour un ou plusieurs établissements.",
             "points": {
-              "p1": "Rapports de vente et meilleurs plats",
-              "p2": "Stock, fiches techniques et coût matière par plat",
+              "p1": "Rapports de vente et meilleurs articles",
+              "p2": "Stock, fiches techniques et coût matière par article",
               "p3": "Équipe, rôles et accès de chacun"
             },
             "cta": "Découvrir Attabl Bureau",
@@ -1112,15 +1112,15 @@
         "note": "Captures de l'application sur un restaurant de démonstration.",
         "caisse": {
           "alt": "Écran de caisse Attabl : la carte à gauche, le panier en cours et le bouton Encaisser à droite",
-          "caption": "La caisse : un plat touché, un ticket, un paiement."
+          "caption": "La caisse : un article touché, un ticket, un paiement."
         },
         "cuisine": {
-          "alt": "Écran cuisine Attabl : une carte par commande, avec les plats, le temps écoulé et l'état",
+          "alt": "Écran cuisine Attabl : une carte par commande, avec les articles, le temps écoulé et l'état",
           "caption": "La cuisine voit chaque commande arriver, en temps réel."
         },
         "rapport": {
           "alt": "Rapport de ventes Attabl : chiffre d'affaires, nombre de commandes, ticket moyen, évolution des revenus et top 5 des produits",
-          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos plats les plus vendus."
+          "caption": "Le rapport : ce que vous avez vendu, jour par jour, et vos articles les plus vendus."
         }
       }
     },
@@ -1234,7 +1234,7 @@
       "section7Title": "7. Contact",
       "section7Body": "Pour toute question relative aux présentes CGU, contactez-nous à",
       "section8Title": "8. Éditeur du site",
-      "section8Body": "ATTABL, société de droit camerounais en cours d'immatriculation. Ses numéros d'immatriculation (RCCM) et d'identification fiscale (NIU) seront publiés ici dès leur délivrance.\nSiège social : Cameroun.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : le représentant légal d'ATTABL.\nContact : contact@attabl.com",
+      "section8Body": "ATTABL est exploité par JEUX DE MAIN (JDM), entreprise individuelle de droit tchadien.\nATTABL est développé par ODC Agence Support, sa cellule de communication, de solutions numériques et de transformation digitale.\nRCCM : TD-NDJ-01-2023-A11-00440. NIF : 9046124 O.\nSiège : Quartier Paris Congo, N'Djamena, Tchad.\nExploitation : Ouagadougou, Burkina Faso.\nDirecteur de la publication : FEGUEMA Jean Didier.\nContact : contact@attabl.com",
       "section9Title": "9. Hébergement",
       "section9Body": "Site et application : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.\nBase de données : Supabase Inc., données stockées dans l'Union européenne (Irlande).",
       "section10Title": "10. Données personnelles et sous-traitance",
@@ -1283,7 +1283,7 @@
         },
         "r4": {
           "title": "Déstockage automatique par recette",
-          "body": "À chaque plat vendu, les ingrédients de la fiche technique sont retirés du stock. Vos niveaux restent justes sans saisie.",
+          "body": "À chaque article vendu, les ingrédients de la fiche technique sont retirés du stock. Vos niveaux restent justes sans saisie.",
           "i1": "Lien fiche technique et stock",
           "i2": "Alertes de seuil recalculées",
           "i3": "Coût matière à jour en temps réel"
@@ -1419,7 +1419,7 @@
         },
         "s2": {
           "title": "Montez votre carte",
-          "body": "Vos plats, vos photos, vos prix en FCFA. Le QR de chaque table se génère tout seul."
+          "body": "Vos articles, vos photos, vos prix en FCFA. Le QR de chaque table se génère tout seul."
         },
         "s3": {
           "title": "Lancez le service",
@@ -1933,7 +1933,7 @@
           "g2": {
             "time": "15 min",
             "title": "Monter votre carte et vos QR codes",
-            "body": "Vos plats, vos photos, un QR code par table."
+            "body": "Vos articles, vos photos, un QR code par table."
           },
           "g3": {
             "time": "10 min",
@@ -1943,7 +1943,7 @@
           "g4": {
             "time": "10 min",
             "title": "Suivre votre stock et vos recettes",
-            "body": "Ajoutez vos ingrédients et liez-les à vos plats : le stock baisse à chaque vente et une alerte arrive avant la rupture. Disponible avec Pro."
+            "body": "Ajoutez vos ingrédients et liez-les à vos articles : le stock baisse à chaque vente et une alerte arrive avant la rupture. Disponible avec Pro."
           }
         },
         "perks": {
@@ -6212,7 +6212,7 @@
     "adOpen": "Ouvrir l'offre",
     "featured": "Populaire",
     "seeAll": "Tout voir",
-    "platDuJour": "Plat du jour",
+    "platDuJour": "Article du jour",
     "dispoHeure": "JUSQU'À 22 H",
     "suggestionChef": "Suggestion du chef",
     "commander": "Commander",
