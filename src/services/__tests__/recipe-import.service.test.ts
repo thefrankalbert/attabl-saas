@@ -38,6 +38,20 @@ describe('recipe-import.service parseExcel', () => {
     expect(rows[2].unit).toBe('L');
   });
 
+  it('lit un ancien fichier de fiches (en-tete "Plat") comme le modele actuel ("Article", "Nom de l\'article")', async () => {
+    const { supabase } = makeSupabase();
+    const svc = createRecipeImportService(supabase);
+    for (const entete of ['Plat', 'Article', "Nom de l'article", 'Nom de l\u2019article']) {
+      const buffer = await buildXlsx([
+        [entete, 'Ingrédient', 'Unité', 'Quantité'],
+        ['Poulet DG', 'Poulet', 'kg', 0.3],
+      ]);
+      const { rows, errors } = await svc.parseExcel(buffer);
+      expect(errors).toHaveLength(0);
+      expect(rows[0]).toMatchObject({ dishName: 'Poulet DG', unit: 'kg' });
+    }
+  });
+
   it('collects row errors for unknown unit, non-positive qty and missing ingredient', async () => {
     const { supabase } = makeSupabase();
     const svc = createRecipeImportService(supabase);
@@ -170,7 +184,7 @@ describe('recipe-import.service importFromExcel', () => {
     expect(Buffer.isBuffer(buf)).toBe(true);
     const aoa = await readFirstSheetRows(toArrayBuffer(buf));
     // Styled workbook adds a branded title band + subtitle before the header row.
-    const headerRow = aoa.find((r) => (r as string[])?.includes('Plat')) as string[] | undefined;
-    expect(headerRow).toEqual(['Catégorie', 'Plat', 'Ingrédient', 'Unité', 'Quantité', 'Notes']);
+    const headerRow = aoa.find((r) => (r as string[])?.includes('Article')) as string[] | undefined;
+    expect(headerRow).toEqual(['Catégorie', 'Article', 'Ingrédient', 'Unité', 'Quantité', 'Notes']);
   });
 });

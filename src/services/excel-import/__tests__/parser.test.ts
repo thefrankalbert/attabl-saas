@@ -171,7 +171,7 @@ describe('parseExcelBuffer - ligne par ligne', () => {
     const { rows, errors } = await parseExcelBuffer(tampon);
 
     expect(rows).toHaveLength(0);
-    expect(errors[0].message).toMatch(/plat non importé : prix illisible/i);
+    expect(errors[0].message).toMatch(/article non importé : prix illisible/i);
   });
 
   it('saute les lignes entierement vides sans les compter en erreur', async () => {
@@ -195,7 +195,7 @@ describe('parseExcelBuffer - ligne par ligne', () => {
     const { rows, errors } = await parseExcelBuffer(tampon);
 
     expect(rows).toHaveLength(0);
-    expect(errors[0].message).toMatch(/nom du plat obligatoire/i);
+    expect(errors[0].message).toMatch(/nom de l'article obligatoire/i);
   });
 
   it('nettoie les espaces autour des textes', async () => {
@@ -260,6 +260,17 @@ describe('parseExcelBuffer - colonnes en desordre', () => {
     const { rows } = await parseExcelBuffer(tampon);
 
     expect(rows[0]).toMatchObject({ price: 1200, name: 'Poulet', category: 'Plats' });
+  });
+
+  it('lit les en-tetes "Nom de l\'article" (modele actuel) et "Nom du plat" (anciens fichiers)', async () => {
+    feuille([['Plats', 'Poulet', 1200]], ['Catégorie', "Nom de l'article", 'Prix']);
+    expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
+
+    feuille([['Plats', 'Poulet', 1200]], ['Catégorie', 'Nom de l\u2019article', 'Prix']);
+    expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
+
+    feuille([['Plats', 'Poulet', 1200]], ['Catégorie', 'Nom du plat', 'Prix']);
+    expect((await parseExcelBuffer(tampon)).rows[0]).toMatchObject({ name: 'Poulet', price: 1200 });
   });
 
   it('accepte un fichier anglais', async () => {

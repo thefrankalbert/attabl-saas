@@ -34,7 +34,7 @@ export async function parseExcelBuffer(
   const headerIndex = findHeaderRow(COLUMN_ALIASES, rawData, ['category', 'name', 'price']);
   if (headerIndex === -1) {
     throw new ServiceError(
-      'Colonnes obligatoires introuvables : Catégorie, Nom du plat, Prix. ' +
+      "Colonnes obligatoires introuvables : Catégorie, Nom de l'article, Prix. " +
         "Gardez la ligne d'en-têtes du modèle telle quelle.",
       'VALIDATION',
     );
@@ -77,7 +77,7 @@ export async function parseExcelBuffer(
       const lu = rawRow.price == null ? '' : String(rawRow.price).trim();
       errors.push({
         row: rowNumber,
-        message: `Plat non importé : ${MENU_PRICE_REJECTION_LABEL[priceReading.reason]}${lu ? ` ("${lu}")` : ''}. Corrigez le prix dans le fichier.`,
+        message: `Article non importé : ${MENU_PRICE_REJECTION_LABEL[priceReading.reason]}${lu ? ` ("${lu}")` : ''}. Corrigez le prix dans le fichier.`,
       });
       continue;
     }

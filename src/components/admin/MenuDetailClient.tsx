@@ -26,6 +26,9 @@ export default function MenuDetailClient(props: MenuDetailClientProps) {
       {/* Item Edit Modal */}
       <ItemEditModal vm={vm} />
 
+      {/* Formulaire complet d'ajout d'un article (bouton + d'une categorie) */}
+      {vm.addItem.modal}
+
       {/* Modifier Editor Modal */}
       <AdminModal
         isOpen={!!editingModifiersItem}

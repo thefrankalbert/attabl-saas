@@ -225,10 +225,11 @@ export default function CategoryNav({
               }}
               onClick={() => scrollToCategory(category.id)}
               // ZONE TACTILE. La pastille mesure 36px de haut; la regle du
-              // depot demande 44px au doigt. La rangee collante en fait 48, on
-              // elargit donc la zone sensible de 4px en haut et en bas sans
-              // changer le rendu de la pastille.
-              className="relative h-auto px-[15px] py-2 before:absolute before:-inset-y-[4px] before:inset-x-0 before:content-[''] active:scale-[0.98]"
+              // depot demande 44px au doigt. Le pseudo-element part de
+              // l'interieur de la bordure (1px): 34 + 2 x 5 = 44px, sans
+              // changer le rendu de la pastille (mesure du 2026-12-06: avec
+              // 4px, la zone reelle faisait 42px).
+              className="relative h-auto px-[15px] py-2 before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-[''] active:scale-[0.98]"
               style={{
                 flexShrink: 0,
                 whiteSpace: 'nowrap',

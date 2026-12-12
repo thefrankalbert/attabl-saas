@@ -170,7 +170,7 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
 
       if (rows.length === 0) {
         throw new ServiceError(
-          "Aucun plat trouvé sous la ligne d'en-têtes du fichier",
+          "Aucun article trouvé sous la ligne d'en-têtes du fichier",
           'VALIDATION',
         );
       }

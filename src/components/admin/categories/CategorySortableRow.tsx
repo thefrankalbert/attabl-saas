@@ -17,15 +17,17 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useItemTermParams } from '@/hooks/useItemTermParams';
+import { AddItemToCategoryButton } from '@/components/admin/items/AddItemToCategoryButton';
 import type { CategoryWithCount } from './types';
 
 interface SortableRowProps {
   cat: CategoryWithCount;
   onEdit: (cat: CategoryWithCount) => void;
   onDelete: (cat: CategoryWithCount) => void;
+  onAddItem: (cat: CategoryWithCount) => void;
 }
 
-export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
+export function SortableRow({ cat, onEdit, onDelete, onAddItem }: SortableRowProps) {
   const tc = useTranslations('common');
   const t = useTranslations('categories');
   const itemTerms = useItemTermParams();
@@ -98,6 +100,7 @@ export function SortableRow({ cat, onEdit, onDelete }: SortableRowProps) {
       </div>
       {canEdit && (
         <div className="flex items-center gap-1 shrink-0">
+          <AddItemToCategoryButton categoryName={cat.name} onClick={() => onAddItem(cat)} />
           <Button
             variant="ghost"
             size="sm"

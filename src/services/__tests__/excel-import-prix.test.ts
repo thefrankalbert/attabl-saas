@@ -70,11 +70,11 @@ describe('import Excel de la carte: lecture des prix par devise', () => {
     ['EUR', '-12', 'nul ou négatif'],
     ['EUR', '1500 / 2500', 'illisible'],
     ['XOF', 999999999999, 'trop élevé'],
-  ])('%s: cellule %j refusee, plat non importe', async (currency, cell, raison) => {
+  ])('%s: cellule %j refusee, article non importe', async (currency, cell, raison) => {
     const { prices, errors } = await prix(cell, currency);
     expect(prices).toEqual([]);
     expect(errors).toHaveLength(1);
-    expect(errors[0].message).toContain('Plat non importé');
+    expect(errors[0].message).toContain('Article non importé');
     expect(errors[0].message).toContain(raison);
   });
 });
