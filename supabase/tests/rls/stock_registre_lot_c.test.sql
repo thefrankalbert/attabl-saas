@@ -1,4 +1,4 @@
--- Programme STOCK, lot C (migration 20261213100000_stock_registre_lot_c).
+-- Programme STOCK, lot C (migration 20261213130000_stock_registre_lot_c).
 --
 -- D7 : le controle "cette commande est-elle deja deduite ?" (destock_order,
 --      restock_order) lit le registre par reference : il doit passer par un

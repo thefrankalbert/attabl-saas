@@ -19,13 +19,13 @@
 
 BEGIN;
 
--- 0. Apres le lot C (20261213100000), le registre de stock est en ajout seul :
+-- 0. Apres le lot C (20261213130000), le registre de stock est en ajout seul :
 -- l'UPDATE de l'etape 1 serait refuse. Jouer d'abord
--- supabase/retour-arriere/20261213100000_stock_registre_lot_c.sql.
+-- supabase/retour-arriere/20261213130000_stock_registre_lot_c.sql.
 DO $lotc$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_registre_stock_immuable') THEN
-    RAISE EXCEPTION 'Retour lot 2-A refuse apres le lot C : jouer d''abord supabase/retour-arriere/20261213100000_stock_registre_lot_c.sql';
+    RAISE EXCEPTION 'Retour lot 2-A refuse apres le lot C : jouer d''abord supabase/retour-arriere/20261213130000_stock_registre_lot_c.sql';
   END IF;
 END
 $lotc$;

@@ -1,4 +1,4 @@
--- Retour arriere de 20261213100000_stock_registre_lot_c.sql.
+-- Retour arriere de 20261213130000_stock_registre_lot_c.sql.
 -- On retire l'index, les declencheurs, la voie d'effacement et sa trace, on
 -- remet les cles ON DELETE CASCADE (registre et recettes), les privileges
 -- d'avant et les corps d'origine de reset_tenant_data et de

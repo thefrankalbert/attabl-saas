@@ -117,7 +117,7 @@ select is((select count(*)::int from public.stock_movements sm join public.order
 
 -- Le bloc @reprise-stock est une migration de donnees historique (appliquee en
 -- production le 2026-11-28), anterieure au registre en ajout seul du lot C
--- stock (20261213100000). Pour le rejouer tel quel, le declencheur qui refuse
+-- stock (20261213130000). Pour le rejouer tel quel, le declencheur qui refuse
 -- toute modification est suspendu dans cette transaction seulement (annulee
 -- par le rollback final), puis remis avant la fin du test.
 alter table public.stock_movements disable trigger trg_registre_stock_immuable;

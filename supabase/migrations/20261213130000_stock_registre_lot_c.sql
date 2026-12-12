@@ -70,7 +70,7 @@
 -- cost_per_unit reecrit la table ingredients. Tables petites (prod : 14
 -- produits, 21 mouvements) : quelques millisecondes, mais A APPLIQUER HORS
 -- SERVICE, car pendant l'attente du verrou les ventes font la queue.
--- Retour arriere : supabase/retour-arriere/20261213100000_stock_registre_lot_c.sql.
+-- Retour arriere : supabase/retour-arriere/20261213130000_stock_registre_lot_c.sql.
 
 SET lock_timeout = '5s';
 
