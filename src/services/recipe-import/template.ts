@@ -13,16 +13,18 @@ export interface RecipeTemplateData {
     ingredient: { name: string; unit: IngredientUnit } | null;
   }>;
   ingredientNames: string[];
+  /** The segment's stock words ({@link getStockWords}). */
+  stockItem: string;
+  stockItems: string;
 }
 
-// French headers, read by the restaurateur. The parser keeps the old English
-// aliases (Dish / Ingredient / Unit / Quantity), so files downloaded before
-// this change still import. "Catégorie" is for reading only: the import
+// French headers. The parser accepts both "Ingrédient" and "Article en stock",
+// plus the old English aliases, so older files still import. "Catégorie" is for reading only: the import
 // ignores it (the dish name alone identifies the dish).
-const RECIPE_COLUMNS: StyledColumn[] = [
+const recipeColumns = (stockItem: string): StyledColumn[] => [
   { header: 'Catégorie', width: 22 },
   { header: 'Article', width: 30 },
-  { header: 'Ingrédient', width: 26 },
+  { header: stockItem, width: 26 },
   { header: 'Unité', width: 11 },
   { header: 'Quantité', width: 11, numeric: true },
   { header: 'Notes', width: 30 },
@@ -30,22 +32,22 @@ const RECIPE_COLUMNS: StyledColumn[] = [
 
 const NO_CATEGORY = 'Sans catégorie';
 
-const GUIDE = [
+const guide = (stockItem: string) => [
   "Mode d'emploi - fiches techniques",
   '',
   'Ce fichier contient déjà vos articles et leurs fiches :',
-  "  Une ligne = un ingrédient d'un article. Le nom de l'article est répété sur chaque ligne.",
-  '  Un article sans fiche a une ligne vide : remplissez Ingrédient, Unité et Quantité.',
-  "  Pour ajouter un ingrédient, ajoutez une ligne avec le même nom d'article.",
+  `  Une ligne = un ${stockItem.toLowerCase()} d'un article. Le nom de l'article est répété sur chaque ligne.`,
+  `  Un article sans fiche a une ligne vide : remplissez ${stockItem}, Unité et Quantité.`,
+  `  Pour ajouter un ${stockItem.toLowerCase()}, ajoutez une ligne avec le même nom d'article.`,
   '',
   'Les unités :',
   '  kg, g, L, cl, pièce ou bouteille.',
   '  g et kg se convertissent tout seuls (50 g = 0,05 kg), cl et L aussi.',
-  "  Une unité d'une autre nature (pièce pour un ingrédient en kg) est refusée.",
+  `  Une unité d'une autre nature (pièce pour un ${stockItem.toLowerCase()} en kg) est refusée.`,
   '',
   'Modifier ou retirer :',
   '  Changez la quantité ou les notes, puis rechargez le fichier.',
-  "  Pour retirer un ingrédient d'un article, mettez sa quantité à 0.",
+  `  Pour retirer un ${stockItem.toLowerCase()} d'un article, mettez sa quantité à 0.`,
   '  Effacer une ligne ne retire rien : utilisez la quantité 0.',
   '',
   'Recharger :',
@@ -56,7 +58,7 @@ const GUIDE = [
 
 /**
  * Build the pre-filled recipe workbook: one row per recipe line, ordered like
- * the menu (category order, then dish name, then ingredient name). Dishes
+ * the menu (category order, then dish name, then stock item name). Dishes
  * without a recipe get one empty line to fill in.
  */
 export async function buildRecipeWorkbook(data: RecipeTemplateData): Promise<Buffer> {
@@ -107,19 +109,18 @@ export async function buildRecipeWorkbook(data: RecipeTemplateData): Promise<Buf
   return buildStyledWorkbook({
     sheetName: 'Fiches techniques',
     title: 'Fiches techniques - ATTABL',
-    subtitle:
-      "Une ligne par ingrédient. Quantité 0 = retirer l'ingrédient. Mode d'emploi dans le 2e onglet.",
-    columns: RECIPE_COLUMNS,
+    subtitle: `Une ligne par ${data.stockItem.toLowerCase()}. Quantité 0 = retirer l'${data.stockItem.toLowerCase()}. Mode d'emploi dans le 2e onglet.`,
+    columns: recipeColumns(data.stockItem),
     rows,
     lists: [
       {
         column: 2,
-        title: 'Ingrédients',
+        title: data.stockItems,
         values: data.ingredientNames.toSorted(collator.compare),
         strict: false,
       },
       { column: 3, title: 'Unités', values: RECIPE_UNITS, strict: true },
     ],
-    guide: { sheetName: "Mode d'emploi", lines: GUIDE },
+    guide: { sheetName: "Mode d'emploi", lines: guide(data.stockItem) },
   });
 }

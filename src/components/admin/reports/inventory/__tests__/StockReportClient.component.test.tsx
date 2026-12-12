@@ -56,7 +56,7 @@ describe('StockReportClient: export', () => {
     expect(input.restaurantName).toBe('Chez Mariam');
     expect(input.orientation).toBe('portrait');
     expect(input.columns.map((c: { label: string }) => c.label)).toEqual([
-      'Ingrédient',
+      'Article',
       'Catégorie',
       'Unité',
       'Stock',

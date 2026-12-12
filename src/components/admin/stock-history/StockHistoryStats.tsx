@@ -1,4 +1,4 @@
-import { useStockTranslations } from '@/hooks/useStockTranslations';
+import { useTranslations } from 'next-intl';
 import { ArrowDownRight01Icon, ArrowUpRight01Icon, BoxIcon } from '@hugeicons/core-free-icons';
 import { ReportKpiCard } from '@/components/admin/reports/ReportKpiCard';
 
@@ -8,7 +8,7 @@ interface StockHistoryStatsProps {
 
 /** Trois chiffres sur une seule rangee a toutes les largeurs (la liste garde sa hauteur sur telephone). */
 export default function StockHistoryStats({ stats }: StockHistoryStatsProps) {
-  const t = useStockTranslations('stockHistory');
+  const t = useTranslations('stockHistory');
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-4">
       <ReportKpiCard

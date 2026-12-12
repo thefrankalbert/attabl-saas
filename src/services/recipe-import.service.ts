@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
 import { logger } from '@/lib/logger';
+import frMessages from '@/messages/fr-FR.json';
+import { getSegmentFamily } from '@/lib/segment-terms';
 import type { ImportRowError } from '@/lib/excel-parse';
 import type {
   IngredientUnit,
@@ -16,8 +18,12 @@ import { buildRecipeWorkbook, type RecipeTemplateData } from './recipe-import/te
 
 export interface RecipeImportService {
   parseExcel(buffer: ArrayBuffer): Promise<ParsedRecipeSheet>;
-  importFromExcel(tenantId: string, buffer: ArrayBuffer): Promise<RecipeImportResult>;
-  generateTemplate(tenantId: string): Promise<Buffer>;
+  importFromExcel(
+    tenantId: string,
+    buffer: ArrayBuffer,
+    establishmentType?: string | null,
+  ): Promise<RecipeImportResult>;
+  generateTemplate(tenantId: string, establishmentType?: string | null): Promise<Buffer>;
 }
 
 interface StoredIngredient {
@@ -50,13 +56,23 @@ interface StoredRecipe {
  * - Quantity 0 removes the line. Deleting a row in Excel removes nothing.
  * Upserts go through the all-or-nothing import_recipes_tx RPC.
  */
+/** Stock words of the establishment: "Ingrédient" or "Article en stock". */
+function getStockWords(establishmentType?: string | null) {
+  const terms = frMessages.segment[getSegmentFamily(establishmentType)];
+  return { stockItem: terms.stockItemFull, stockItems: terms.stockItemsFull };
+}
+
 export function createRecipeImportService(supabase: SupabaseClient): RecipeImportService {
   return {
     parseExcel(buffer: ArrayBuffer): Promise<ParsedRecipeSheet> {
       return parseRecipeSheet(buffer);
     },
 
-    async importFromExcel(tenantId: string, buffer: ArrayBuffer): Promise<RecipeImportResult> {
+    async importFromExcel(
+      tenantId: string,
+      buffer: ArrayBuffer,
+      establishmentType?: string | null,
+    ): Promise<RecipeImportResult> {
       logger.info('Starting Excel recipe import', { tenantId });
 
       const { rows, removals, errors: parseErrors } = await this.parseExcel(buffer);
@@ -99,7 +115,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         throw new ServiceError('Erreur chargement des articles', 'INTERNAL', menuRes.error);
       }
       if (ingRes.error) {
-        throw new ServiceError('Erreur chargement des ingrédients', 'INTERNAL', ingRes.error);
+        throw new ServiceError('Erreur chargement du stock', 'INTERNAL', ingRes.error);
       }
       if (recipeRes.error) {
         throw new ServiceError('Erreur chargement des fiches', 'INTERNAL', recipeRes.error);
@@ -162,7 +178,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         if (quantity === null) {
           errors.push({
             row: row.rowNumber,
-            message: `Unité incompatible pour "${row.ingredientName}" : l'ingrédient est suivi en ${targetUnit}, le fichier indique ${row.unit}`,
+            message: `Unité incompatible pour "${row.ingredientName}" : l'${getStockWords(establishmentType).stockItem.toLowerCase()} est suivi en ${targetUnit}, le fichier indique ${row.unit}`,
           });
           continue;
         }
@@ -271,7 +287,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
       });
     },
 
-    async generateTemplate(tenantId: string): Promise<Buffer> {
+    async generateTemplate(tenantId: string, establishmentType?: string | null): Promise<Buffer> {
       const [catRes, itemRes, recipeRes, ingRes] = await Promise.all([
         supabase.from('categories').select('id, name, display_order').eq('tenant_id', tenantId),
         supabase
@@ -294,6 +310,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         categories: (catRes.data as RecipeTemplateData['categories']) ?? [],
         menuItems: (itemRes.data as RecipeTemplateData['menuItems']) ?? [],
         recipes: (recipeRes.data as unknown as RecipeTemplateData['recipes']) ?? [],
+        ...getStockWords(establishmentType),
         ingredientNames: ((ingRes.data as { name: string }[]) ?? []).map((i) => i.name),
       });
     },

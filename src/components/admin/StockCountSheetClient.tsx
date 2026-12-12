@@ -3,7 +3,6 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { useQueryClient } from '@tanstack/react-query';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowLeft02Icon, Calendar03Icon } from '@hugeicons/core-free-icons';
@@ -75,7 +74,7 @@ function StatusBadge({ status }: { status: StockCountStatus }) {
 
 export default function StockCountSheetClient({ tenantId, countId }: StockCountSheetClientProps) {
   const locale = useLocale();
-  const t = useStockTranslations('inventory');
+  const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const router = useRouter();
   const { toast } = useToast();

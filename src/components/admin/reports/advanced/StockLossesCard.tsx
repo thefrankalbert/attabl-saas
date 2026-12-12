@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { TradeDownIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -56,7 +55,7 @@ function CostMissingBadge() {
 
 /** Pertes et gaspillage par ingredient, en quantite et en valeur. */
 export function StockLossesCard({ rows, currency, fmt, withCosts = true }: StockLossesCardProps) {
-  const t = useStockTranslations('reports.advanced');
+  const t = useTranslations('reports.advanced');
   const tl = useTranslations('losses');
 
   // Valeurs en unites majeures (cout des ingredients) converties dans la devise.
