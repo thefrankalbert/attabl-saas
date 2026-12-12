@@ -74,6 +74,10 @@ CREATE TABLE IF NOT EXISTS public.subscription_mm_sms (
   -- Declaration que ce SMS a payee (rapprochement, ou SMS supplementaire d'un
   -- paiement en plusieurs envois confirme par le super administrateur).
   consumed_by uuid,
+  -- Un autre SMS au contenu different est arrive pour ce meme numero : l'un des
+  -- deux est faux. Le solde n'est pas declasse (la ligne a pu etre verifiee),
+  -- mais ce SMS ne paie plus rien sans une personne (motif conflit_numero).
+  conflict_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT subscription_mm_sms_balance_check CHECK (balance_check IN ('ok', 'mismatch', 'unknown')),
   CONSTRAINT subscription_mm_sms_operator_check CHECK (operator IN ('orange_money')),
@@ -289,6 +293,7 @@ BEGIN
     END IF;
     v_reason := CASE
       WHEN v_sms.id IS NULL THEN 'sms_absent'
+      WHEN v_sms.conflict_at IS NOT NULL THEN 'conflit_numero'
       WHEN v_sms.balance_check = 'mismatch' THEN 'solde_incoherent'
       WHEN v_sms.balance_check <> 'ok' THEN 'solde_inconnu'
       WHEN v_sms.payer_msisdn IS NULL THEN 'payeur_inconnu'
@@ -532,6 +537,7 @@ DECLARE
   v_res jsonb;
   v_extra uuid[];
   v_count integer;
+  v_free_sms uuid;
   v_reason text := nullif(left(btrim(coalesce(p_reason, '')), 200), '');
 BEGIN
   SELECT * INTO v_pay FROM public.subscription_mm_payments WHERE id = p_payment_id FOR UPDATE;
@@ -571,7 +577,8 @@ BEGIN
       IF coalesce(cardinality(v_extra), 0) <> cardinality(p_extra_refs) OR EXISTS (
         SELECT 1 FROM public.subscription_mm_sms s
          WHERE s.id = ANY (v_extra)
-           AND (s.consumed_by IS NOT NULL OR s.id = v_pay.sms_id OR EXISTS (
+           AND (s.consumed_by IS NOT NULL OR s.id = v_pay.sms_id
+                OR s.transaction_ref = v_pay.transaction_ref OR EXISTS (
              SELECT 1 FROM public.subscription_mm_payments p WHERE p.sms_id = s.id))
       ) THEN
         RETURN jsonb_build_object('outcome', 'extra_sms_unavailable');
@@ -581,6 +588,26 @@ BEGIN
       IF EXISTS (SELECT 1 FROM public.subscription_mm_sms s
                   WHERE s.id = ANY (v_extra) AND s.balance_check <> 'ok') THEN
         RETURN jsonb_build_object('outcome', 'extra_sms_unverified');
+      END IF;
+    END IF;
+
+    -- Declaration sans SMS rattache (payeur different, SMS en retard) : le SMS
+    -- du meme numero, s'il est libre, lui est rattache et sera consomme par
+    -- l'application. Il ne peut donc plus etre recompte ailleurs comme envoi
+    -- supplementaire. Numero deja applique a une autre declaration : refus net.
+    IF v_pay.sms_id IS NULL THEN
+      IF EXISTS (SELECT 1 FROM public.subscription_mm_payments p
+                  WHERE p.operator = v_pay.operator AND p.transaction_ref = v_pay.transaction_ref
+                    AND p.status = 'applied') THEN
+        RETURN jsonb_build_object('outcome', 'ref_used');
+      END IF;
+      SELECT s.id INTO v_free_sms FROM public.subscription_mm_sms s
+       WHERE s.operator = v_pay.operator AND s.transaction_ref = v_pay.transaction_ref
+         AND s.consumed_by IS NULL
+         AND NOT EXISTS (SELECT 1 FROM public.subscription_mm_payments p WHERE p.sms_id = s.id)
+       FOR UPDATE;
+      IF v_free_sms IS NOT NULL THEN
+        UPDATE public.subscription_mm_payments SET sms_id = v_free_sms WHERE id = p_payment_id;
       END IF;
     END IF;
 
@@ -787,7 +814,7 @@ BEGIN
                 -- vaut qu'un report, comme une declaration sans SMS.
                 (p.sms_id IS NOT NULL AND p.received_amount >= p.amount AND EXISTS (
                    SELECT 1 FROM public.subscription_mm_sms s
-                    WHERE s.id = p.sms_id AND s.balance_check = 'ok'))
+                    WHERE s.id = p.sms_id AND s.balance_check = 'ok' AND s.conflict_at IS NULL))
                 -- Un seul report, le temps que le SMS arrive ou qu'une personne
                 -- tranche : sans SMS, ou SMS au solde douteux qui couvre le
                 -- montant. Un envoi insuffisant ne retient jamais rien (R1).

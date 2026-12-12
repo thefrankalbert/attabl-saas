@@ -2458,6 +2458,7 @@
           "abonnement_stripe": "Card subscription already active",
           "changement_de_formule": "Plan change mid-period",
           "sms_absent": "No SMS linked",
+          "conflit_numero": "Two different SMS for this number (one is fake)",
           "solde_incoherent": "SMS balance does not add up (possible fake SMS)",
           "solde_inconnu": "SMS balance cannot be checked",
           "payeur_inconnu": "Payer number missing from the SMS",

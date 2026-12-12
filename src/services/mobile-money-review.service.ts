@@ -115,6 +115,19 @@ export async function loadMobileMoneyReview(
   }
 
   const late = now.getTime() - SMS_LATE_MS;
+  const orphanRows = (
+    (orphans.data ?? []) as unknown as Array<{
+      transaction_ref: string;
+      amount: number;
+      payer_msisdn: string | null;
+      received_at: string;
+      balance_check: string;
+      linked: { id: string }[] | null;
+    }>
+  ).filter((o) => !o.linked || o.linked.length === 0);
+  // Declaration sans SMS rattache (payeur different) : le payeur lu dans le SMS
+  // libre du meme numero reste visible pour la personne qui tranche.
+  const orphanPayer = new Map(orphanRows.map((o) => [o.transaction_ref, o.payer_msisdn]));
   return {
     items: ((payments.data ?? []) as unknown as PaymentRow[]).map((r) => ({
       id: r.id,
@@ -125,7 +138,7 @@ export async function loadMobileMoneyReview(
       received: r.received_amount === null ? null : Number(r.received_amount),
       transactionRef: r.transaction_ref,
       payerMsisdn: r.payer_msisdn,
-      smsPayerMsisdn: r.sms?.payer_msisdn ?? null,
+      smsPayerMsisdn: r.sms?.payer_msisdn ?? orphanPayer.get(r.transaction_ref) ?? null,
       status: r.status,
       reason:
         r.status === 'pending'
@@ -144,24 +157,13 @@ export async function loadMobileMoneyReview(
       lastSmsAt: (d.last_sms_at as string | null) ?? null,
       balanceSet: Boolean(d.balance_enc),
     })),
-    orphanSms: (
-      (orphans.data ?? []) as unknown as Array<{
-        transaction_ref: string;
-        amount: number;
-        payer_msisdn: string | null;
-        received_at: string;
-        balance_check: string;
-        linked: { id: string }[] | null;
-      }>
-    )
-      .filter((o) => !o.linked || o.linked.length === 0)
-      .map((o) => ({
-        transactionRef: o.transaction_ref,
-        amount: Number(o.amount),
-        payerMsisdn: o.payer_msisdn,
-        receivedAt: o.received_at,
-        balanceVerified: o.balance_check === 'ok',
-      })),
+    orphanSms: orphanRows.map((o) => ({
+      transactionRef: o.transaction_ref,
+      amount: Number(o.amount),
+      payerMsisdn: o.payer_msisdn,
+      receivedAt: o.received_at,
+      balanceVerified: o.balance_check === 'ok',
+    })),
     autoConfirmed30d: auto.count ?? 0,
   };
 }

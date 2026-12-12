@@ -2458,6 +2458,7 @@
           "abonnement_stripe": "Abonnement par carte déjà actif",
           "changement_de_formule": "Changement de formule en cours de période",
           "sms_absent": "Aucun SMS rattaché",
+          "conflit_numero": "Deux SMS différents pour ce numéro (l'un est faux)",
           "solde_incoherent": "Solde du SMS incohérent (faux SMS possible)",
           "solde_inconnu": "Solde du SMS non vérifiable",
           "payeur_inconnu": "Numéro du payeur absent du SMS",

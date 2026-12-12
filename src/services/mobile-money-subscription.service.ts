@@ -158,35 +158,43 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
       const receipt = parseOrangeMoneyReceipt(input.text);
       if (!receipt) return { outcome: 'ignored' };
 
-      const readExisting = async () => {
+      type PriorSms = {
+        id: string;
+        amount: number;
+        payer_msisdn: string | null;
+        body_redacted: string;
+      };
+      const readExisting = async (): Promise<PriorSms | null> => {
         const { data, error } = await admin
           .from('subscription_mm_sms')
-          .select('id, amount, payer_msisdn')
+          .select('id, amount, payer_msisdn, body_redacted')
           .eq('operator', MM_OPERATOR)
           .eq('transaction_ref', receipt.transactionRef)
           .maybeSingle();
         if (error) throw new ServiceError('SMS illisible', 'INTERNAL');
-        return data as { id: string; amount: number; payer_msisdn: string | null } | null;
+        return data as PriorSms | null;
       };
-      // Meme numero, contenu different : un des deux SMS est faux (numero
-      // preempte). Jamais en silence : alerte, et la ligne deja la (non
-      // consommee) passe en solde douteux pour qu'une personne tranche.
-      const flagConflict = async (prior: {
-        id: string;
-        amount: number;
-        payer_msisdn: string | null;
-      }) => {
-        if (Number(prior.amount) === receipt.amount && prior.payer_msisdn === receipt.payerMsisdn) {
+      // Meme numero, texte different (montant, payeur ou reste du message) : un
+      // des deux SMS est faux. Jamais en silence : alerte, et la ligne deja la
+      // est marquee en conflit. Son solde n'est PAS declasse (elle peut etre la
+      // vraie) ; elle ne paie simplement plus rien sans une personne.
+      const flagConflict = async (prior: PriorSms) => {
+        if (
+          Number(prior.amount) === receipt.amount &&
+          prior.payer_msisdn === receipt.payerMsisdn &&
+          prior.body_redacted === receipt.bodyRedacted
+        ) {
           return;
         }
         logger.error('Orange Money: deux SMS differents pour le meme numero de transaction', {
           transactionRef: receipt.transactionRef,
         });
-        await admin
+        const { error } = await admin
           .from('subscription_mm_sms')
-          .update({ balance_check: 'mismatch' })
+          .update({ conflict_at: now.toISOString() })
           .eq('id', prior.id)
-          .is('consumed_by', null);
+          .is('conflict_at', null);
+        if (error) throw new ServiceError('SMS non enregistre', 'INTERNAL');
       };
 
       const existing = await readExisting();

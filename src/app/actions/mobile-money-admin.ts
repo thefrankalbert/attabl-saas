@@ -21,6 +21,7 @@ type ActionResponse = { success?: boolean; error?: string; code?: string };
 const MESSAGES: Record<string, string> = {
   reason_required: 'Indiquez la raison.',
   already_settled: 'Ce paiement a déjà été traité.',
+  ref_used: 'Ce numéro de transaction a déjà payé un autre abonnement.',
   tenant_suspended: 'Restaurant suspendu : levez la suspension avant de confirmer.',
   tenant_not_found: 'Restaurant introuvable.',
   unknown_payment: 'Paiement introuvable.',

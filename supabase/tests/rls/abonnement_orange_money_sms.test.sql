@@ -19,7 +19,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(79);
+select plan(84);
 
 insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
                             subscription_plan, trial_ends_at, freeze_reason,
@@ -66,6 +66,8 @@ values
   -- Alerte "SMS non recu" puis passage a regarder (B5).
   ('bbbb0000-0000-0000-0000-00000000001b', 'om-faux-sms', 'Resto Faux SMS', true, 'XOF', 'active',
    'starter', null, null, now() - interval '4 days', null),
+  ('bbbb0000-0000-0000-0000-00000000001d', 'om-telephone', 'Resto Telephone', true, 'XOF', 'trial',
+   'starter', now() + interval '5 days', null, null, null),
   ('bbbb0000-0000-0000-0000-00000000001c', 'om-victime', 'Resto Victime', true, 'XOF', 'trial',
    'starter', now() + interval '5 days', null, null, null),
   ('bbbb0000-0000-0000-0000-00000000001a', 'om-alerte', 'Resto Alerte', true, 'XOF', 'trial',
@@ -90,6 +92,8 @@ insert into sms_fixture values
   ('CI261211.2136.00000018', 39000, 'ok', '70112233'),
   ('CI261211.2136.00000040', 39000, 'ok', '70112233'),
   ('CI261211.2136.00000047', 39000, 'mismatch', '70112233'),
+  ('CI261211.2136.00000048', 39000, 'ok', '76999999'),
+  ('CI261211.2136.00000049', 39000, 'ok', '70112233'),
   ('CI261211.2136.00000041', 39000, 'mismatch', '70112233'),
   ('CI261211.2136.00000042', 39000, 'ok', '70112233'),
   ('CI261211.2136.00000043', 19000, 'mismatch', '70112233'),
@@ -250,8 +254,30 @@ select is((select sms_id from public.subscription_mm_payments
 select is(public.mm_declare('bbbb0000-0000-0000-0000-00000000001c', null, 'CI261211.2136.00000012',
                             'starter', 'monthly', 39000, 'XOF', '76999999', now())->>'outcome',
           'applied', 'numero libere : le vrai payeur n est pas bloque par le squat (M2)');
+select is(public.mm_admin_decide(pg_temp.pay('CI261211.2136.00000012'), 'confirm', 39000,
+                                 'x', null, null)->>'outcome',
+          'ref_used', 'numero deja applique ailleurs : confirmation refusee en clair (B7)');
 select lives_ok($q$ select public.mm_admin_decide(pg_temp.pay('CI261211.2136.00000012'), 'refuse',
                        null, 'x', null, null) $q$, 'refus');
+-- Paiement legitime depuis un autre telephone : confirme, son SMS est consomme
+-- et ne peut plus etre recompte ailleurs (B7).
+select pg_temp.sms('CI261211.2136.00000048');
+select is(pg_temp.declare('bbbb0000-0000-0000-0000-00000000001d', 'CI261211.2136.00000048',
+                          'starter', 'monthly', 39000)->>'outcome',
+          'needs_review', 'autre telephone : a regarder');
+select is(public.mm_admin_decide(pg_temp.pay('CI261211.2136.00000048'), 'confirm', 39000,
+                                 'paye depuis le telephone du gerant', null, null)->>'outcome',
+          'applied', 'confirmation du paiement legitime');
+select is((select consumed_by from public.subscription_mm_sms
+            where transaction_ref = 'CI261211.2136.00000048'),
+          pg_temp.pay('CI261211.2136.00000048'), 'SMS rattache et consomme a la confirmation (B7)');
+-- Deux SMS differents pour un numero : celui deja la ne paie plus rien seul (B8).
+select pg_temp.sms('CI261211.2136.00000049');
+update public.subscription_mm_sms set conflict_at = now()
+ where transaction_ref = 'CI261211.2136.00000049';
+select is(pg_temp.declare('bbbb0000-0000-0000-0000-00000000001d', 'CI261211.2136.00000049',
+                          'starter', 'monthly', 39000)->>'reason',
+          'conflit_numero', 'SMS en conflit : a regarder, motif dedie (B8)');
 select pg_temp.sms('CI261211.2136.00000013');
 select is(pg_temp.declare('bbbb0000-0000-0000-0000-000000000012', 'CI261211.2136.00000013',
                           'starter', 'monthly', 39000)->>'reason',
