@@ -16,12 +16,12 @@ import {
  */
 
 export const PAYMENT_REFERENCE_REQUIRED_MESSAGE =
-  'Entrez le numero de reference recu sur le telephone.';
+  'Entrez le numéro de référence reçu sur le téléphone.';
 export const PAYMENT_REFERENCE_INVALID_MESSAGE =
-  'Numero de reference invalide : 4 a 64 caracteres, lettres, chiffres et - _ / .';
-export const PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE = 'Choisissez d abord le moyen de paiement.';
+  'Numéro de référence invalide : 4 à 64 caractères, lettres, chiffres et - _ / .';
+export const PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE = "Choisissez d'abord le moyen de paiement.";
 export const PAYMENT_REFERENCE_USED_MESSAGE =
-  'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone.';
+  'Ce numéro de référence a déjà servi pour un autre encaissement. Vérifiez-le sur le téléphone.';
 
 /**
  * Code stable d'un refus de reference, traduit par la caisse (les messages

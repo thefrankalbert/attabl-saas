@@ -89,6 +89,7 @@ export default async function SingleOrderPage({ params }: PageProps) {
     <div className="flex-1 flex flex-col">
       <SingleOrderClient
         order={transformedOrder}
+        tenant={tenant}
         currency={(order.display_currency as CurrencyCode) || 'XAF'}
       />
     </div>
