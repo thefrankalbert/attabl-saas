@@ -44,7 +44,7 @@ const DEFAULTS: Partial<ExperienceFormValues> = {
   whatsapp: '',
 };
 
-const BTN = 'h-auto min-h-[48px] rounded-[10px] px-6 py-3 text-[15px] font-semibold [&_svg]:size-4';
+const BTN = 'h-auto min-h-[44px] rounded-[10px] px-6 py-2 text-[15px] font-semibold [&_svg]:size-4';
 
 /** Parcours "Mon experience" : une question par ecran, progression en haut. */
 export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => void }) {
@@ -128,31 +128,31 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
                 initial={false}
                 animate={{ opacity: active ? 1 : 0 }}
                 transition={{ duration: reduce ? 0 : 0.2, ease: 'easeOut' }}
-                className={`${BETA_CARD} col-start-1 row-start-1 flex flex-col gap-6 ${active ? '' : 'pointer-events-none invisible'}`}
+                className={`${BETA_CARD} col-start-1 row-start-1 flex flex-col gap-3 sm:gap-4 ${active ? '' : 'pointer-events-none invisible'}`}
                 aria-hidden={!active}
                 inert={!active}
               >
-                <div className="flex flex-col gap-2">
-                  <p className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center gap-3">
+                  <p className="shrink-0 text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                     {label}
                   </p>
                   <Progress
                     value={((i + 1) / EXPERIENCE_STEPS.length) * 100}
                     aria-label={label}
-                    className="h-1.5 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-zinc-900 dark:[&>div]:bg-zinc-50"
+                    className="h-1.5 min-w-0 flex-1 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-zinc-900 dark:[&>div]:bg-zinc-50"
                   />
                 </div>
 
-                <div className="flex flex-col gap-5">
-                  <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
                     <h2
                       id={stepTitleId(s)}
                       tabIndex={-1}
-                      className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-zinc-950 outline-none sm:text-2xl dark:text-zinc-50"
+                      className="text-lg font-semibold leading-tight tracking-[-0.02em] text-zinc-950 outline-none sm:text-xl dark:text-zinc-50"
                     >
                       {t(`steps.${s}.title`)}
                     </h2>
-                    <p className="text-[15px] leading-[1.5] text-zinc-500 dark:text-zinc-400">
+                    <p className="text-[13px] leading-[1.4] text-zinc-500 sm:text-sm dark:text-zinc-400">
                       {t(`steps.${s}.hint`)}
                     </p>
                   </div>

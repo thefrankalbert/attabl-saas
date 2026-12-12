@@ -119,6 +119,7 @@ describe('BetaIdeaForm : numero WhatsApp (M1)', () => {
       'Placer mes tables sur un plan.',
     );
     await user.click(screen.getByRole('radio', { name: /Utile/ }));
+    await user.click(next());
     await fillContact(user, '70 00 00 00');
     await user.click(screen.getByRole('button', { name: b.idea.submit }));
     expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument();
@@ -137,9 +138,7 @@ describe('BetaIdeaForm : numero WhatsApp (M1)', () => {
       screen.getByLabelText(b.idea.descriptionLabel),
       'Placer mes tables sur un plan.',
     );
-    await user.type(screen.getByLabelText(b.firstName), 'Awa');
-    await user.selectOptions(screen.getByLabelText('activite'), 'restaurant');
-    await user.click(screen.getByRole('button', { name: b.idea.submit }));
+    await user.click(next());
     const group = await screen.findByRole('radiogroup');
     await waitFor(() => expect(group).toHaveAttribute('aria-invalid', 'true'));
     expect(group.getAttribute('aria-describedby')).toBeTruthy();

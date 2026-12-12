@@ -39,7 +39,7 @@ import type {
  * epouse son contenu, les cartes cachees reservent la hauteur dessous.
  */
 export const BETA_CARD =
-  'rounded-xl border border-trait bg-white p-5 shadow-[0_30px_60px_-40px_rgba(9,9,11,0.18)] sm:p-8 dark:bg-zinc-950';
+  'rounded-xl border border-trait bg-white p-4 shadow-[0_30px_60px_-40px_rgba(9,9,11,0.18)] sm:p-6 dark:bg-zinc-950';
 
 /** Une icone par niveau de note, du plus decu au plus enthousiaste (index = note - 1). */
 export const NOTE_ICONS: IconSvgElement[] = [

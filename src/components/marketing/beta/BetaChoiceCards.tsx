@@ -52,7 +52,7 @@ export function BetaChoiceCards<T extends string>({
       aria-invalid={invalid}
       value={value ?? ''}
       onValueChange={(v) => onChange(v as T)}
-      className={cn('gap-2.5', className)}
+      className={cn('gap-2', className)}
     >
       {options.map((o) => {
         const id = `${name}-${o.value}`;
@@ -60,17 +60,17 @@ export function BetaChoiceCards<T extends string>({
           <Label
             key={o.value}
             htmlFor={id}
-            className="group flex min-h-[56px] min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 text-left text-zinc-950 transition-colors hover:border-zinc-300 hover:bg-zinc-50 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-900"
+            className="group flex min-h-[48px] min-w-0 cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2 sm:gap-3 text-left text-zinc-950 transition-colors hover:border-zinc-300 hover:bg-zinc-50 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-900"
           >
             <RadioGroupItem id={id} value={o.value} className="sr-only" />
             <BetaIconTile
               icon={o.icon}
-              className="group-has-[[data-state=checked]]:border-zinc-900 group-has-[[data-state=checked]]:bg-zinc-900 group-has-[[data-state=checked]]:from-zinc-900 group-has-[[data-state=checked]]:to-zinc-800 group-has-[[data-state=checked]]:text-zinc-50 dark:group-has-[[data-state=checked]]:border-zinc-50 dark:group-has-[[data-state=checked]]:from-zinc-50 dark:group-has-[[data-state=checked]]:to-zinc-200 dark:group-has-[[data-state=checked]]:text-zinc-900"
+              className="size-8 group-has-[[data-state=checked]]:border-zinc-900 group-has-[[data-state=checked]]:bg-zinc-900 group-has-[[data-state=checked]]:from-zinc-900 group-has-[[data-state=checked]]:to-zinc-800 group-has-[[data-state=checked]]:text-zinc-50 dark:group-has-[[data-state=checked]]:border-zinc-50 dark:group-has-[[data-state=checked]]:from-zinc-50 dark:group-has-[[data-state=checked]]:to-zinc-200 dark:group-has-[[data-state=checked]]:text-zinc-900"
             />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="break-words text-sm font-semibold leading-tight">{o.label}</span>
               {o.hint && (
-                <span className="break-words text-xs font-normal leading-snug text-zinc-500 dark:text-zinc-400">
+                <span className="hidden break-words text-xs font-normal leading-snug sm:block text-zinc-500 dark:text-zinc-400">
                   {o.hint}
                 </span>
               )}

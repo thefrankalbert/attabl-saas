@@ -41,21 +41,21 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
         };
 
   return (
-    <div className={`${BETA_CARD} flex flex-col gap-7`}>
-      <motion.div {...appear(0)} className="flex flex-col items-center gap-4 text-center">
+    <div className={`${BETA_CARD} flex flex-col gap-3 sm:gap-4`}>
+      <motion.div {...appear(0)} className="flex flex-col items-center gap-2 text-center">
         <motion.div
           initial={reduce ? false : { scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          className="flex size-14 items-center justify-center rounded-full bg-zinc-900 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
+          className="flex size-11 items-center justify-center rounded-full bg-zinc-900 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-900"
         >
-          <HugeiconsIcon icon={Tick02Icon} size={28} strokeWidth={2} />
+          <HugeiconsIcon icon={Tick02Icon} size={22} strokeWidth={2} />
         </motion.div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           <h2
             ref={titleRef}
             tabIndex={-1}
-            className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950 outline-none sm:text-[28px] dark:text-zinc-50"
+            className="text-xl font-semibold tracking-[-0.02em] text-zinc-950 outline-none sm:text-2xl dark:text-zinc-50"
           >
             {t('thanks.title', { name: recap.prenom })}
           </h2>
@@ -67,7 +67,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
 
       <motion.div
         {...appear(0.12)}
-        className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900"
+        className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900"
       >
         <BetaIconTile
           icon={recap.kind === 'experience' ? NOTE_ICONS[recap.note - 1] : BookOpen01Icon}
@@ -97,19 +97,19 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
         </div>
       </motion.div>
 
-      <motion.div {...appear(0.24)} className="flex flex-col gap-3">
+      <motion.div {...appear(0.24)} className="flex flex-col gap-2">
         <h3 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
           {t('thanks.nextTitle')}
         </h3>
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col gap-2">
           {NEXT_STEPS.map((s) => (
-            <li key={s.key} className="flex items-start gap-3">
+            <li key={s.key} className="flex items-center gap-3">
               <BetaIconTile icon={s.icon} />
-              <div className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
                   {t(`thanks.next.${s.key}.title`)}
                 </span>
-                <span className="text-sm leading-snug text-zinc-500 dark:text-zinc-400">
+                <span className="hidden text-sm leading-snug text-zinc-500 sm:block dark:text-zinc-400">
                   {t(`thanks.next.${s.key}.text`)}
                 </span>
               </div>
@@ -122,7 +122,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
         <Button
           type="button"
           onClick={onOther}
-          className="h-auto min-h-[48px] flex-1 rounded-[10px] bg-zinc-900 px-6 py-3 text-[15px] font-semibold text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          className="h-auto min-h-[44px] flex-1 rounded-[10px] bg-zinc-900 px-6 py-2 text-[15px] font-semibold text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
           {isExperience ? t('thanks.proposeIdea') : t('thanks.tellExperience')}
         </Button>
@@ -130,7 +130,7 @@ export function BetaFeedbackThanks({ recap, onOther, onAnother }: BetaFeedbackTh
           type="button"
           variant="outline"
           onClick={onAnother}
-          className="h-auto min-h-[48px] flex-1 rounded-[10px] border-zinc-200 px-6 py-3 text-[15px] font-semibold dark:border-zinc-800"
+          className="h-auto min-h-[44px] flex-1 rounded-[10px] border-zinc-200 px-6 py-2 text-[15px] font-semibold dark:border-zinc-800"
         >
           {t('thanks.another')}
         </Button>

@@ -20,7 +20,7 @@ export function BetaNoteCards({ labelledBy, value, onChange }: BetaNoteCardsProp
   const t = useTranslations('betaFeedback');
   const reduce = useReducedMotion();
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex flex-col items-center gap-3">
       <RadioGroup
         aria-labelledby={labelledBy}
         value={value ? String(value) : ''}
@@ -34,7 +34,7 @@ export function BetaNoteCards({ labelledBy, value, onChange }: BetaNoteCardsProp
             <Label
               key={n}
               htmlFor={id}
-              className="flex min-h-[76px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-1 py-3 text-zinc-500 transition-all hover:-translate-y-0.5 hover:border-zinc-300 hover:text-zinc-950 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-900 has-[[data-state=checked]]:text-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-50 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-50 dark:has-[[data-state=checked]]:text-zinc-900"
+              className="flex min-h-[68px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-zinc-200 bg-white px-1 py-2 text-zinc-500 transition-all hover:-translate-y-0.5 hover:border-zinc-300 hover:text-zinc-950 has-[[data-state=checked]]:border-zinc-900 has-[[data-state=checked]]:bg-zinc-900 has-[[data-state=checked]]:text-zinc-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-400 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-50 dark:has-[[data-state=checked]]:border-zinc-50 dark:has-[[data-state=checked]]:bg-zinc-50 dark:has-[[data-state=checked]]:text-zinc-900"
             >
               <RadioGroupItem
                 id={id}
@@ -50,7 +50,7 @@ export function BetaNoteCards({ labelledBy, value, onChange }: BetaNoteCardsProp
           );
         })}
       </RadioGroup>
-      <div className="flex h-9 items-center justify-center" aria-live="polite">
+      <div className="flex h-8 items-center justify-center" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           {value ? (
             <motion.p

@@ -35,12 +35,12 @@ export function BetaContactFields() {
   const recontact = form.watch('recontact');
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="grid gap-3 sm:grid-cols-2">
       <FormField
         control={form.control}
         name="prenom"
         render={({ field }) => (
-          <FormItem className="space-y-2">
+          <FormItem className="space-y-1">
             <FormLabel className={LABEL_CLASS}>{t('firstName')}</FormLabel>
             <FormControl>
               <Input
@@ -59,7 +59,7 @@ export function BetaContactFields() {
         control={form.control}
         name="typeCommerce"
         render={({ field }) => (
-          <FormItem className="space-y-2">
+          <FormItem className="space-y-1">
             <FormLabel className={LABEL_CLASS}>{t('business')}</FormLabel>
             <Select value={field.value ?? ''} onValueChange={field.onChange}>
               <FormControl>
@@ -80,7 +80,7 @@ export function BetaContactFields() {
         )}
       />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
+      <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 sm:col-span-2 dark:border-zinc-800">
         <FormField
           control={form.control}
           name="recontact"
@@ -112,7 +112,7 @@ export function BetaContactFields() {
             control={form.control}
             name="whatsapp"
             render={({ field }) => (
-              <FormItem className="space-y-2">
+              <FormItem className="space-y-1">
                 <FormLabel className={LABEL_CLASS}>{t('whatsapp')}</FormLabel>
                 <FormControl>
                   <Input

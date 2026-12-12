@@ -70,7 +70,7 @@ function StepPlait() {
   const t = useTranslations('betaFeedback');
   const form = useExperienceForm();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <BetaLongText
         labelledBy={stepTitleId('plait')}
         value={form.watch('ceQuiPlait') ?? ''}
@@ -99,7 +99,7 @@ function StepCoince() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <BetaLongText
         labelledBy={stepTitleId('coince')}
         value={form.watch('ceQuiCoince') ?? ''}
@@ -110,7 +110,7 @@ function StepCoince() {
         placeholder={t('steps.coince.placeholder')}
       />
       <TextError name="ceQuiCoince" />
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <p id="beta-blocage-label" className={LABEL_CLASS}>
           {t('blocage.question')}
         </p>
@@ -119,7 +119,7 @@ function StepCoince() {
           labelledBy="beta-blocage-label"
           value={blocage}
           onChange={chooseBlocage}
-          className="grid-cols-1 sm:grid-cols-2"
+          className="grid-cols-2"
           options={BLOCAGES.map((b) => ({
             value: b,
             label: t(`blocage.options.${b}`),
@@ -138,7 +138,7 @@ function StepCoince() {
           control={form.control}
           name="ecran"
           render={({ field }) => (
-            <FormItem className="space-y-2">
+            <FormItem className="space-y-1">
               <FormLabel className={LABEL_CLASS}>{t('blocage.screen')}</FormLabel>
               <FormControl>
                 <Input
@@ -167,7 +167,7 @@ function StepAppareil() {
       labelledBy={stepTitleId('appareil')}
       value={form.watch('appareil')}
       onChange={(a) => form.setValue('appareil', a, { shouldDirty: true })}
-      className="grid-cols-1 sm:grid-cols-2"
+      className="grid-cols-2"
       options={APPAREILS.map((a) => ({
         value: a,
         label: t(`devices.${a}`),
