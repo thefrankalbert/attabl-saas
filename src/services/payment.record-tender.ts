@@ -94,8 +94,8 @@ export async function callRecordTender(
     p_require_pending: call.requirePending === true,
     p_tip_ajout: call.tipAdded ?? 0,
     p_reference: call.reference ?? null,
-    // Envoyee seulement si saisie : sans elle, l'appel reste valable sur une
-    // base qui n'a pas encore la migration 20261213090000 (pas de PGRST202).
+    // Envoyee seulement si saisie (sinon la fonction SQL prend NULL). Le code lit
+    // aussi cash_tendered : la migration 20261213090000 passe AVANT le code.
     ...(call.cashTendered != null ? { p_cash_tendered: call.cashTendered } : {}),
   });
 

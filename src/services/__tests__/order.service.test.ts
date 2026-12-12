@@ -946,7 +946,7 @@ describe('OrderService', () => {
         p_created_by: null,
         p_reference: null,
       });
-      // Sans somme remise, la cle ne part pas (base sans la migration : pas de PGRST202).
+      // Sans somme remise, la cle ne part pas (la fonction SQL prend alors NULL).
       expect(payCall(m)).not.toHaveProperty('p_cash_tendered');
     });
 

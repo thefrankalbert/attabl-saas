@@ -489,8 +489,8 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         p_client_request_id: payload.clientRequestId ?? null,
         p_created_by: payload.createdBy ?? null,
         p_reference: payload.reference ?? null,
-        // Envoyee seulement si saisie : sans elle, l'appel reste valable sur une
-        // base qui n'a pas encore la migration 20261213090000 (pas de PGRST202).
+        // Envoyee seulement si saisie (sinon la fonction SQL prend NULL). Le code lit
+        // aussi cash_tendered : la migration 20261213090000 passe AVANT le code.
         ...(payload.cashTendered != null ? { p_cash_tendered: payload.cashTendered } : {}),
       });
 

@@ -114,6 +114,7 @@ export default function OrderPaymentPanel({
   const tenderNeedsReference = tenderMethod !== null && requiresPaymentReference(tenderMethod);
   // Somme remise saisie mais inferieure au versement : on bloque avec un
   // message au lieu de l'envoyer pour que la base l'ignore en silence.
+  // Compare en unites mineures (entiers) : 12,50 pour 12,504 n'est pas trop bas.
   const givenMajor = parseFloat(cashGiven);
   const tenderMajor = parseFloat(tenderAmount);
   const cashGivenTooLow =
@@ -121,7 +122,7 @@ export default function OrderPaymentPanel({
     Number.isFinite(givenMajor) &&
     givenMajor > 0 &&
     Number.isFinite(tenderMajor) &&
-    givenMajor < tenderMajor;
+    toMinorUnits(givenMajor, currency) < toMinorUnits(tenderMajor, currency);
   const tenderReady =
     tenderMethod !== null &&
     (!tenderNeedsReference || isValidPaymentReference(tenderReference)) &&

@@ -12,12 +12,10 @@
 -- perte : s'arreter avant la section "colonne" et garder la colonne inerte.
 -- Le rattrapage de statut (notes soldees puis remboursees, repassees `paid`)
 -- n'est PAS defait : un futur recalcul de ces notes les remettrait `partial`
--- selon l'ancienne regle. Sa fonction est retiree.
+-- selon l'ancienne regle. Sa fonction n'existe plus (supprimee par la migration).
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
-
-DROP FUNCTION IF EXISTS private.rattraper_notes_soldees_remboursees();
 
 DROP FUNCTION IF EXISTS public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid, text, bigint);
 DROP FUNCTION IF EXISTS public.record_tender(uuid, uuid, bigint, text, uuid, uuid, boolean, bigint, text, bigint);

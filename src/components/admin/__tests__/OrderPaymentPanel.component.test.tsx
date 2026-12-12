@@ -64,7 +64,7 @@ vi.mock('@/components/admin/useManagerOverride', () => ({
 // toujours calcules par la vraie resolution.
 const actor: { poste: Poste; overrides: PermissionMap } = { poste: 'manager', overrides: {} };
 
-function renderPanel(methods: readonly string[] | null = null) {
+function renderPanel(methods: readonly string[] | null = null, currency: 'XAF' | 'EUR' = 'XAF') {
   // onError rethrows: a message rendered without its {amount} value (or a
   // missing key) fails the test instead of silently showing the raw key.
   const onError = (err: Error) => {
@@ -81,7 +81,7 @@ function renderPanel(methods: readonly string[] | null = null) {
           })}
         >
           <PaymentMethodsProvider methods={methods}>
-            <OrderPaymentPanel tenantId="t" orderId="o1" currency="XAF" onUpdate={() => {}} />
+            <OrderPaymentPanel tenantId="t" orderId="o1" currency={currency} onUpdate={() => {}} />
           </PaymentMethodsProvider>
         </PermissionsProvider>
       </NextIntlClientProvider>
@@ -164,6 +164,23 @@ describe('OrderPaymentPanel', () => {
     fireEvent.click(recordButton);
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][6]).toBe(6000);
+  });
+
+  it('somme remise comparee en unites mineures : 12,50 pour 12,504 en EUR est valide, 12,49 non', async () => {
+    renderPanel(['cash'], 'EUR');
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '12.504' } });
+    const given = screen.getByLabelText('Somme remise par le client (facultatif)');
+    const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+
+    // Positif : 12,50 et 12,504 donnent le meme montant (1250 centimes).
+    fireEvent.change(given, { target: { value: '12.50' } });
+    expect(recordButton).toBeEnabled();
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+
+    // Negatif : 12,49 (1249 centimes) est bien trop bas.
+    fireEvent.change(given, { target: { value: '12.49' } });
+    expect(recordButton).toBeDisabled();
+    expect(screen.getByText(messages.payment.cashTenderedTooLow)).toBeInTheDocument();
   });
 
   it('somme remise vide : facultative, le versement part sans elle', async () => {

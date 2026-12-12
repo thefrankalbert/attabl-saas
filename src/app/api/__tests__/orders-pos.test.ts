@@ -425,8 +425,7 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_tip_ajout: 0,
       p_reference: null,
     });
-    // Sans somme remise, la cle ne part pas : le code reste compatible avec une
-    // base qui n'a pas encore la migration 20261213090000.
+    // Sans somme remise, la cle ne part pas (la fonction SQL prend alors NULL).
     expect(mockRpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),

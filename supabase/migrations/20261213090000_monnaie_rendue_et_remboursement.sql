@@ -63,6 +63,12 @@ BEGIN;
 -- `payments` ou `orders` (relancer plus tard), comme 20261212120000.
 SET LOCAL lock_timeout = '5s';
 
+-- Meme ordre de verrous que record_tender (la commande d'abord, puis les
+-- paiements) : sans ce verrou, ADD COLUMN (paiements) puis le rattrapage
+-- (commandes) pouvaient s'interbloquer avec un encaissement en cours.
+-- Les lectures continuent ; les ecritures sur `orders` attendent (5 s max).
+LOCK TABLE public.orders IN EXCLUSIVE MODE;
+
 -- ---------------------------------------------------------------------------
 -- A.1 Somme remise
 -- ---------------------------------------------------------------------------
@@ -569,15 +575,20 @@ GRANT EXECUTE ON FUNCTION public.encaisser_commande(uuid, uuid, text, bigint, uu
 -- B.4 Rattrapage : notes soldees au registre puis repassees `partial` par un
 -- remboursement partiel (ancienne regle). Une note est retenue seulement si
 -- son DERNIER passage a un net cumule >= du vient APRES son dernier passage a
--- un net cumule <= 0 (ordre created_at, id). Une note remboursee en totalite
+-- un net cumule <= 0 (ordre created_at, remboursements d'abord, id). A
+-- horodatage egal (meme transaction), le remboursement passe AVANT
+-- l'encaissement : l'ordre est deterministe et le plus prudent (une note
+-- douteuse reste `partial`, son reste reste encaissable). Une note remboursee en totalite
 -- puis reencaissee en partie doit encore de l'argent : elle reste `partial`,
 -- comme la regle d'execution le ferait aujourd'hui.
 -- Pour chaque note retenue, memes effets que recalculer_reglement : statut,
 -- paid_at (garde s'il existe), moyen de reglement au plus fort net, table
 -- liberee si tout est solde et servi.
--- Fonction gardee (proprietaire seul, idempotente) pour que le rattrapage
--- soit teste sur des donnees creees AVANT lui
--- (supabase/tests/rls/monnaie_rattrapage_m5.test.sql).
+-- Fonction jetable : appelee une fois puis SUPPRIMEE en fin de migration (une
+-- fonction SECURITY DEFINER qui ecrit dans tous les restaurants ne reste pas en
+-- base). Le test pgTAP (supabase/tests/rls/monnaie_rattrapage_m5.test.sql)
+-- en rejoue une copie sur des donnees creees AVANT elle ; le test vitest
+-- monnaie-rattrapage-parity garantit que la copie est identique.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION "private"."rattraper_notes_soldees_remboursees"() RETURNS integer
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -594,9 +605,11 @@ BEGIN
       SELECT p.order_id, p.tenant_id, p.status,
              CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END AS signe,
              sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END)
-               OVER (PARTITION BY p.order_id ORDER BY p.created_at, p.id) AS cumul,
-             row_number() OVER (PARTITION BY p.order_id ORDER BY p.created_at, p.id) AS rang
+               OVER w AS cumul,
+             row_number() OVER w AS rang
         FROM public.payments p
+      WINDOW w AS (PARTITION BY p.order_id
+                   ORDER BY p.created_at, (p.status = 'refunded') DESC, p.id)
     ),
     bilan AS (
       SELECT l.order_id, l.tenant_id,
@@ -663,5 +676,7 @@ $$;
 REVOKE ALL ON FUNCTION "private"."rattraper_notes_soldees_remboursees"() FROM PUBLIC;
 
 SELECT "private"."rattraper_notes_soldees_remboursees"();
+
+DROP FUNCTION "private"."rattraper_notes_soldees_remboursees"();
 
 COMMIT;
