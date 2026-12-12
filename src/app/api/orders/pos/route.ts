@@ -25,6 +25,7 @@ import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-sessio
 import { SERVICE_POSTES } from '@/lib/admin-roles';
 import { TENANT_LOCK_COLUMNS, tenantLockReason } from '@/lib/billing/tenant-lock';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
+import { cashTenderedFor } from '@/lib/validations/cash-tendered.schema';
 
 /**
  * Final answer of the route. A payment that could not be booked answers 503:
@@ -107,6 +108,7 @@ export async function POST(request: Request) {
       delivery_address,
       payment_method,
       payment_reference,
+      cash_tendered_minor,
       tip_amount,
       notes,
       coupon_code,
@@ -167,6 +169,7 @@ export async function POST(request: Request) {
         adminUser.id,
         client_request_id ?? null,
         paymentReferenceFor(payment_method, payment_reference),
+        cashTenderedFor(payment_method, cash_tendered_minor),
       );
     };
 

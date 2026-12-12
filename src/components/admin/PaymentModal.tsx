@@ -41,6 +41,8 @@ export interface PaymentData {
   tipAmount: number;
   /** Transaction reference from the phone (mobile money only; absent for cash and card). */
   paymentReference?: string;
+  /** Cash handed over by the customer, integer MINOR units (cash only, receipt information). */
+  cashTenderedMinor?: number;
 }
 
 interface PaymentModalProps {
@@ -189,6 +191,7 @@ export default function PaymentModal({
           tipMinor,
           payRequestIdRef.current,
           sentReference,
+          isCash ? toMinorUnits(receivedAmount, displayCurrency) : undefined,
         );
         setIsProcessing(false);
         if (outcome.kind === 'error') {
@@ -212,7 +215,14 @@ export default function PaymentModal({
       }
       // POS cart: the caller creates the order (and shows its own toast). Keep
       // the spinner until it is done.
-      await onSuccess({ paymentMethod: method, tipAmount, paymentReference: sentReference });
+      await onSuccess({
+        paymentMethod: method,
+        tipAmount,
+        paymentReference: sentReference,
+        // Somme remise (recu "Remis / Rendu"). La base l'ignore si elle ne
+        // couvre pas le montant reellement encaisse.
+        cashTenderedMinor: isCash ? toMinorUnits(receivedAmount, displayCurrency) : undefined,
+      });
       setIsProcessing(false);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : undefined;

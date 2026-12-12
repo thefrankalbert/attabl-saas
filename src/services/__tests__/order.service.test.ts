@@ -946,6 +946,8 @@ describe('OrderService', () => {
         p_created_by: null,
         p_reference: null,
       });
+      // Sans somme remise, la cle ne part pas (la fonction SQL prend alors NULL).
+      expect(payCall(m)).not.toHaveProperty('p_cash_tendered');
     });
 
     it('transmet la reference de la transaction (ordre 2026-12-05)', async () => {

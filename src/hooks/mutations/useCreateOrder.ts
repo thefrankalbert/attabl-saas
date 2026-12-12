@@ -19,6 +19,8 @@ interface CreateOrderInput {
   payment_method?: string;
   /** Transaction reference from the phone (mobile money only; not for cash or card). */
   payment_reference?: string;
+  /** Cash handed over by the customer, integer minor units (cash only, receipt). */
+  cash_tendered_minor?: number;
   tip_amount?: number;
   notes?: string;
   coupon_code?: string;
@@ -79,6 +81,7 @@ export function useCreateOrder(tenantId: string) {
         delivery_address: input.delivery_address,
         payment_method: input.payment_method,
         payment_reference: input.payment_reference,
+        cash_tendered_minor: input.cash_tendered_minor,
         tip_amount: input.tip_amount,
         notes: input.notes,
         coupon_code: input.coupon_code,

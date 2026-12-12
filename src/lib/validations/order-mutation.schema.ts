@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MAX_TIP_AMOUNT } from './order.schema';
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { paymentReferenceField } from './payment-reference.schema';
+import { cashTenderedField } from '@/lib/validations/cash-tendered.schema';
 
 // Body schema for POST /api/orders/mutations - the single idempotent endpoint
 // that carries offline-replayable order mutations (status change, server
@@ -56,6 +57,10 @@ export const orderMutationSchema = z.discriminatedUnion('type', [
       .nonnegative()
       .max(MAX_TIP_AMOUNT * 100)
       .optional(),
+    // Somme remise par le client (especes), unites mineures. Abandonnee si
+    // invalide, jamais un refus : une entree hors ligne ancienne n'a pas ce
+    // champ et l'outbox ne rejoue pas un 400.
+    cashTenderedMinor: cashTenderedField,
   }),
   // OFF-12. Les actions AU NIVEAU ARTICLE de l'ecran cuisine passaient en direct,
   // hors outbox. Un cuisinier qui marque 14 articles "prets" pendant une coupure

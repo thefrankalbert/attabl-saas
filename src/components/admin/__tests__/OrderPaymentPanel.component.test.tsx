@@ -27,6 +27,7 @@ const summary: PaymentSummary = {
       method: 'cash',
       status: 'completed',
       reference: null,
+      cashTendered: null,
       createdBy: null,
       createdAt: '2026-11-09T10:00:00Z',
     },
@@ -36,6 +37,7 @@ const summary: PaymentSummary = {
       method: 'wave',
       status: 'completed',
       reference: 'MP241109.1000',
+      cashTendered: null,
       createdBy: null,
       createdAt: '2026-11-09T10:05:00Z',
     },
@@ -62,7 +64,7 @@ vi.mock('@/components/admin/useManagerOverride', () => ({
 // toujours calcules par la vraie resolution.
 const actor: { poste: Poste; overrides: PermissionMap } = { poste: 'manager', overrides: {} };
 
-function renderPanel(methods: readonly string[] | null = null) {
+function renderPanel(methods: readonly string[] | null = null, currency: 'XAF' | 'EUR' = 'XAF') {
   // onError rethrows: a message rendered without its {amount} value (or a
   // missing key) fails the test instead of silently showing the raw key.
   const onError = (err: Error) => {
@@ -79,7 +81,7 @@ function renderPanel(methods: readonly string[] | null = null) {
           })}
         >
           <PaymentMethodsProvider methods={methods}>
-            <OrderPaymentPanel tenantId="t" orderId="o1" currency="XAF" onUpdate={() => {}} />
+            <OrderPaymentPanel tenantId="t" orderId="o1" currency={currency} onUpdate={() => {}} />
           </PaymentMethodsProvider>
         </PermissionsProvider>
       </NextIntlClientProvider>
@@ -132,6 +134,66 @@ describe('OrderPaymentPanel', () => {
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][3]).toBe('card');
     expect(record.mock.calls[0][5]).toBeUndefined();
+  });
+
+  it('somme remise inferieure au versement : bouton desactive et message, jamais ignoree en silence', async () => {
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    const record = vi.mocked(actionRecordTender);
+    record.mockClear();
+    record.mockResolvedValue({ success: true } as Awaited<ReturnType<typeof actionRecordTender>>);
+    renderPanel(['cash']);
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '5000' } });
+    const given = screen.getByLabelText('Somme remise par le client (facultatif)');
+    const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+
+    // Negatif : 4 000 remis pour 5 000.
+    fireEvent.change(given, { target: { value: '4000' } });
+    expect(recordButton).toBeDisabled();
+    expect(screen.getByText(messages.payment.cashTenderedTooLow)).toBeInTheDocument();
+    expect(given).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(recordButton);
+    expect(record).not.toHaveBeenCalled();
+
+    // Positif de la borne : appoint exact.
+    fireEvent.change(given, { target: { value: '5000' } });
+    expect(recordButton).toBeEnabled();
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+
+    // Positif : 6 000 remis, transmis en unites mineures.
+    fireEvent.change(given, { target: { value: '6000' } });
+    fireEvent.click(recordButton);
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    expect(record.mock.calls[0][6]).toBe(6000);
+  });
+
+  it('somme remise comparee en unites mineures : 12,50 pour 12,504 en EUR est valide, 12,49 non', async () => {
+    renderPanel(['cash'], 'EUR');
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '12.504' } });
+    const given = screen.getByLabelText('Somme remise par le client (facultatif)');
+    const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+
+    // Positif : 12,50 et 12,504 donnent le meme montant (1250 centimes).
+    fireEvent.change(given, { target: { value: '12.50' } });
+    expect(recordButton).toBeEnabled();
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+
+    // Negatif : 12,49 (1249 centimes) est bien trop bas.
+    fireEvent.change(given, { target: { value: '12.49' } });
+    expect(recordButton).toBeDisabled();
+    expect(screen.getByText(messages.payment.cashTenderedTooLow)).toBeInTheDocument();
+  });
+
+  it('somme remise vide : facultative, le versement part sans elle', async () => {
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    const record = vi.mocked(actionRecordTender);
+    record.mockClear();
+    record.mockResolvedValue({ success: true } as Awaited<ReturnType<typeof actionRecordTender>>);
+    renderPanel(['cash']);
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '5000' } });
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer le paiement/ }));
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    expect(record.mock.calls[0][6]).toBeUndefined();
   });
 
   it('affiche la reference d un versement dans l historique', async () => {

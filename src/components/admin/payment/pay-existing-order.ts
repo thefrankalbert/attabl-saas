@@ -17,7 +17,9 @@ export type PayExistingOutcome =
  * payment went through, so a second tap after a failure replays the same key
  * instead of collecting twice. `tipMinor` is in integer MINOR units.
  * `reference` is the transaction reference typed from the phone or the card
- * terminal (required for every method but cash).
+ * terminal (required for every method but cash). `cashTenderedMinor` is the
+ * cash handed over by the customer (cash only, integer minor units, receipt
+ * information): it travels in the queued body like the rest.
  */
 export async function payExistingOrder(
   orderId: string,
@@ -25,11 +27,12 @@ export async function payExistingOrder(
   tipMinor: number | undefined,
   clientRequestId: string,
   reference?: string,
+  cashTenderedMinor?: number,
 ): Promise<PayExistingOutcome> {
   const result = await submitOrder({
     endpoint: '/api/orders/mutations',
     clientRequestId,
-    body: { type: 'pay', orderId, method, tipMinor, reference },
+    body: { type: 'pay', orderId, method, tipMinor, reference, cashTenderedMinor },
   });
   if (result.status === 'rejected' || result.status === 'failed') {
     return { kind: 'error', message: result.error };

@@ -2073,6 +2073,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number;
+          cash_tendered: number | null;
           client_request_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -2086,6 +2087,7 @@ export type Database = {
         };
         Insert: {
           amount: number;
+          cash_tendered?: number | null;
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -2099,6 +2101,7 @@ export type Database = {
         };
         Update: {
           amount?: number;
+          cash_tendered?: number | null;
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -3869,6 +3872,7 @@ export type Database = {
       };
       encaisser_commande: {
         Args: {
+          p_cash_tendered?: number;
           p_client_request_id?: string;
           p_created_by?: string;
           p_method: string;
@@ -4369,6 +4373,7 @@ export type Database = {
       record_tender: {
         Args: {
           p_amount?: number;
+          p_cash_tendered?: number;
           p_client_request_id?: string;
           p_created_by?: string;
           p_method?: string;
