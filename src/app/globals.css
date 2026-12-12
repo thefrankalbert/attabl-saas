@@ -136,7 +136,8 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
-  --color-accent-foreground: var(--accent-foreground);
+  /* Paire de --color-accent (= --app-accent): sinon texte noir sur fond noir au survol. */
+  --color-accent-foreground: var(--app-accent-text);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-input: var(--input);
