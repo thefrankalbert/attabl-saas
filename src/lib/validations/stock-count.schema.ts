@@ -8,8 +8,8 @@ export const openStockCountSchema = z.object({
   tenantId: z.string().uuid('ID tenant invalide'),
   reference: z.string().max(120, 'Référence trop longue (max 120 caractères)').optional(),
   ingredientIds: z
-    .array(z.string().uuid('ID ingrédient invalide'))
-    .max(5000, "Trop d'ingrédients")
+    .array(z.string().uuid('ID article en stock invalide'))
+    .max(5000, "Trop d'articles en stock")
     .optional(),
 });
 
@@ -19,7 +19,7 @@ export const saveStockCountLinesSchema = z.object({
   lines: z
     .array(
       z.object({
-        ingredient_id: z.string().uuid('ID ingrédient invalide'),
+        ingredient_id: z.string().uuid('ID article en stock invalide'),
         counted_qty: z
           .number()
           .finite('Quantite invalide')

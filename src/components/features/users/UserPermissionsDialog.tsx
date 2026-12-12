@@ -191,7 +191,7 @@ export default function UserPermissionsDialog({
 
   return (
     <AdminModal isOpen onClose={isOwner ? onClose : handleClose} title={t('userTitle')}>
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <p className="text-sm text-app-text-secondary">
           {t('userSubtitle', { name: user.full_name || user.email })}
         </p>

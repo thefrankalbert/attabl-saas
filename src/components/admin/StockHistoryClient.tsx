@@ -4,7 +4,6 @@ import { useState, useMemo, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSessionState } from '@/hooks/useSessionState';
 import { useTranslations, useLocale } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Search01Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
@@ -33,7 +32,7 @@ interface StockHistoryClientProps {
 }
 
 export default function StockHistoryClient({ tenantId }: StockHistoryClientProps) {
-  const t = useStockTranslations('stockHistory');
+  const t = useTranslations('stockHistory');
   const tc = useTranslations('common');
   const locale = useLocale();
   const pathname = usePathname();

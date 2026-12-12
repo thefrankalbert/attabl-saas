@@ -5,7 +5,6 @@
  */
 
 import frMessages from '@/messages/fr-FR.json';
-import { getSegmentFamily } from '@/lib/segment-terms';
 import { posteLabelKey } from '@/lib/permission-catalogue-ui';
 import { POSTE_CODES, type Poste } from '@/types/permission.types';
 import {
@@ -279,8 +278,6 @@ export function buildTeamInvitationEmail(data: TeamInvitationEmailData): EmailCo
 export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailContent {
   const safeName = escapeHtml(data.restaurantName);
   const count = data.items.length;
-  const terms = frMessages.segment[getSegmentFamily(data.establishmentType)];
-  const word = terms.stockItem.toLowerCase();
 
   const rows = data.items
     .map(
@@ -292,13 +289,13 @@ export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailCont
   const sh = (t: string) =>
     `<th style="padding:8px 12px;text-align:center;font-size:12px;font-weight:600;color:#6b7280;">${t}</th>`;
   const html = wrap(
-    `${count} ${word}(s) sous le seuil de stock.`,
+    `${count} article(s) sous le seuil de stock.`,
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
         <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Alerte stock</p>
-        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} ${word}(s) ${count > 1 ? 'nécessitent' : 'nécessite'} votre attention.</p>
+        <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">${count} article(s) ${count > 1 ? 'nécessitent' : 'nécessite'} votre attention.</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e5e7eb;border-radius:6px;">
-        <thead><tr style="background:#f9fafb;"><th style="padding:8px 12px;text-align:left;font-size:12px;font-weight:600;color:#6b7280;">${terms.stockItem}</th>${sh('Stock')}${sh('Seuil')}</tr></thead>
+        <thead><tr style="background:#f9fafb;"><th style="padding:8px 12px;text-align:left;font-size:12px;font-weight:600;color:#6b7280;">Article</th>${sh('Stock')}${sh('Seuil')}</tr></thead>
         <tbody>${rows}</tbody></table>${cta(data.dashboardUrl, "Voir l'inventaire")}`,
     ),
   );
@@ -308,7 +305,7 @@ export function buildLowStockAlertEmail(data: LowStockAlertEmailData): EmailCont
     .join('\n');
   const text = `Alerte stock - ${data.restaurantName}\n\n${itemsText}\n\nVoir l'inventaire : ${data.dashboardUrl}\n\n${FOOTER}`;
 
-  return { subject: `Alerte stock : ${count} ${word}(s) - ${data.restaurantName}`, html, text };
+  return { subject: `Alerte stock : ${count} article(s) - ${data.restaurantName}`, html, text };
 }
 
 export function buildFirstOrderTriggerEmail(data: MarketingEmailData): EmailContent {
@@ -320,7 +317,7 @@ export function buildFirstOrderTriggerEmail(data: MarketingEmailData): EmailCont
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">Bravo ! Première commande reçue.</p>
           <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre menu digital fonctionne. Voici 3 fonctionnalités Pro qui changeront votre quotidien :</p>
           <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>1. Écran cuisine</strong> - Les commandes arrivent directement à la cuisine. Fini les tickets papier.</p>
-          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Vos ingrédients se déstockent automatiquement après chaque commande.</p>
+          <p style="margin:0 0 8px;font-size:14px;color:#111827;"><strong>2. Suivi des stocks</strong> - Votre stock se met à jour automatiquement après chaque commande.</p>
           <p style="margin:0 0 20px;font-size:14px;color:#111827;"><strong>3. Stats avancées</strong> - Voyez quels articles se vendent, à quelle heure, pour combien.</p>
           ${cta(data.dashboardUrl, 'Voir mon tableau de bord')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),

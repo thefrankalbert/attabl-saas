@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
-import { getStockTermParams } from '@/lib/segment-terms';
 
 /**
  * Parametres ICU des guides et de la FAQ: les mots du metier du segment
@@ -18,7 +17,6 @@ export function useSupportTermParams(): Record<string, string> {
       catalogsLabel: terms.catalogs,
       productionKdsLabel: terms.productionKds,
       recipesLabel: terms.recipes,
-      ...getStockTermParams(terms),
     }),
     [terms],
   );

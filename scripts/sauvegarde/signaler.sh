@@ -4,9 +4,10 @@
 # fois: les alertes suivantes s'y ajoutent en commentaire.
 #
 # usage: signaler.sh "<message>"   (GH_TOKEN et GITHUB_REPOSITORY requis)
+# TITRE_ALERTE change le titre de l issue (une issue par sujet d alerte).
 set -euo pipefail
 MESSAGE="${1:?message requis}"
-TITRE="Sauvegarde nocturne: alerte"
+TITRE="${TITRE_ALERTE:-Sauvegarde nocturne: alerte}"
 EXISTANTE="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITRE\"" --json number --jq '.[0].number // empty')"
 if [ -n "$EXISTANTE" ]; then
   gh issue comment "$EXISTANTE" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"

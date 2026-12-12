@@ -30,6 +30,7 @@ const RECIPE_ALIASES: Record<string, string[]> = {
   ],
   ingredientName: [
     'ingredient',
+    'articleenstock',
     'ingredientname',
     'nomingredient',
     'produit',
@@ -55,9 +56,9 @@ const recipeNameSchema = z.object({
     .min(1, "Le nom de l'article est requis")
     .max(200, "Le nom de l'article doit faire 200 caractères ou moins"),
   ingredientName: z
-    .string({ error: "Le nom de l'ingrédient est requis" })
-    .min(1, "Le nom de l'ingrédient est requis")
-    .max(200, "Le nom de l'ingrédient doit faire 200 caractères ou moins"),
+    .string({ error: "Le nom de l'article en stock est requis" })
+    .min(1, "Le nom de l'article en stock est requis")
+    .max(200, "Le nom de l'article en stock doit faire 200 caractères ou moins"),
   notes: z.string().max(1000).nullable(),
 });
 
@@ -94,7 +95,7 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
   const headerIndex = findHeaderRow(RECIPE_ALIASES, rawData, required);
   if (headerIndex === -1) {
     throw new ServiceError(
-      'Colonnes obligatoires manquantes. Colonnes attendues : Article, Ingrédient, Unité, Quantité, Notes',
+      'Colonnes obligatoires manquantes. Colonnes attendues : Article, Ingrédient (ou Article en stock), Unité, Quantité, Notes',
       'VALIDATION',
     );
   }

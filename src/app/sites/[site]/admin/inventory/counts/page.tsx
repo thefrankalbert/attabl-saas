@@ -37,7 +37,6 @@ export default async function StockCountsPage({ params }: { params: Promise<{ si
       <div className="flex-1 min-h-0 flex flex-col">
         <FeatureUpgradeWall
           feature="inventory"
-          establishmentType={tenant.establishment_type}
           checkoutUrl={`/sites/${tenantSlug}/admin/subscription`}
           tenantId={tenant.id}
         />

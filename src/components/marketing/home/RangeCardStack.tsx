@@ -32,9 +32,9 @@ const IMAGE_CLASS: Record<string, string> = {
 // garde en cache une image par adresse, un nouveau nom force la nouvelle version.
 const IMAGE_FILE: Record<string, string> = {
   service: 'serveuse',
-  comptoir: 'comptoir-caisse',
+  comptoir: 'comptoir-caisse-reel',
   cuisine: 'cuisine-ecran',
-  bureau: 'bureau-tableau',
+  bureau: 'bureau-tableau-reel',
 };
 
 const LG_QUERY = '(min-width: 1024px)';

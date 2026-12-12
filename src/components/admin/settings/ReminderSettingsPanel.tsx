@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FloppyDiskIcon, Loading03Icon, Notification01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -34,7 +33,7 @@ const READY_CHOICES = [2, 3, 5, 8, 10, 15];
 const NOT_STARTED_CHOICES = [3, 5, 8, 10, 15, 20, 30];
 
 export function ReminderSettingsPanel({ initial, hasOpeningHours }: ReminderSettingsPanelProps) {
-  const t = useStockTranslations('settings.reminders');
+  const t = useTranslations('settings.reminders');
   const tc = useTranslations('common');
   const { toast } = useToast();
   const [settings, setSettings] = useState<ReminderSettings>(initial);

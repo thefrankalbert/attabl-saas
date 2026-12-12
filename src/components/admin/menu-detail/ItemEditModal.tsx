@@ -41,7 +41,7 @@ export function ItemEditModal({ vm }: Props) {
       title={t('editItemTitle')}
     >
       {editingItem && (
-        <form onSubmit={handleItemSubmit} className="space-y-4 pt-2">
+        <form onSubmit={handleItemSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="item-name">{t('itemName')}</Label>
             <Input

@@ -7,7 +7,6 @@ export function useEntityLabel(): (type: string) => string {
   const terms = useSegmentTerms();
   return (type) => {
     if (type === 'item') return terms.item;
-    if (type === 'ingredient') return terms.stockItemFull;
     const key = `entity_${type}` as Parameters<typeof t>[0];
     try {
       return t(key);

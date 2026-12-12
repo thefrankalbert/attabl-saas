@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useStockTranslations } from '@/hooks/useStockTranslations';
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import {
@@ -22,7 +21,7 @@ interface UpgradePromptModalProps {
 }
 
 export function UpgradePromptModal({ feature, checkoutUrl, onClose }: UpgradePromptModalProps) {
-  const t = useStockTranslations('admin.upgradeWall');
+  const t = useTranslations('admin.upgradeWall');
   const tc = useTranslations('common');
 
   return (

@@ -12,15 +12,22 @@ describe('canContinue', () => {
     expect(canContinue('note', { noteGlobale: 3 })).toBe(true);
   });
 
-  it('appareil : obligatoire', () => {
-    expect(canContinue('appareil', {})).toBe(false);
-    expect(canContinue('appareil', { appareil: 'iphone' })).toBe(true);
+  it('avenir et prix : obligatoires, le frein reste facultatif', () => {
+    expect(canContinue('avenir', {})).toBe(false);
+    expect(canContinue('avenir', { continuer: 'non' })).toBe(true);
+    expect(canContinue('prix', {})).toBe(false);
+    expect(canContinue('prix', { avisPrix: 'trop_cher' })).toBe(true);
   });
 
-  it('vous : prenom non vide ET activite', () => {
-    expect(canContinue('vous', { prenom: 'Awa' })).toBe(false);
-    expect(canContinue('vous', { prenom: '   ', typeCommerce: 'hotel' })).toBe(false);
-    expect(canContinue('vous', { prenom: 'Awa', typeCommerce: 'hotel' })).toBe(true);
+  it('vous : prenom non vide, appareil ET activite', () => {
+    expect(canContinue('vous', { prenom: 'Awa', typeCommerce: 'hotel' })).toBe(false);
+    expect(canContinue('vous', { prenom: '   ', appareil: 'iphone', typeCommerce: 'hotel' })).toBe(
+      false,
+    );
+    expect(canContinue('vous', { prenom: 'Awa', appareil: 'iphone' })).toBe(false);
+    expect(canContinue('vous', { prenom: 'Awa', appareil: 'iphone', typeCommerce: 'hotel' })).toBe(
+      true,
+    );
   });
 
   it('fonctions, plait et coince sont facultatifs', () => {
@@ -29,8 +36,8 @@ describe('canContinue', () => {
     }
   });
 
-  it('le parcours compte six ecrans', () => {
-    expect(EXPERIENCE_STEPS).toHaveLength(6);
+  it('le parcours compte sept ecrans', () => {
+    expect(EXPERIENCE_STEPS).toHaveLength(7);
   });
 });
 

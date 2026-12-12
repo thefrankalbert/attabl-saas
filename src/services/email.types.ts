@@ -56,7 +56,6 @@ export interface TeamInvitationEmailData {
 }
 
 export interface LowStockAlertEmailData {
-  establishmentType?: string | null;
   restaurantName: string;
   items: { name: string; currentStock: number; threshold: number }[];
   dashboardUrl: string;

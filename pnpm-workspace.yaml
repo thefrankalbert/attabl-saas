@@ -63,7 +63,8 @@ overrides:
   # toujours .sync. Si le build ou la regeneration de public/sw.js casse un jour
   # ici, c'est la premiere ligne a remettre en arriere.
   # 2026-12-03: 11.0.1 -> 11.0.7 (avis HAUT, compilation quadratique de jokers longs).
-  minimatch: '>=11.0.7'
+  # 2026-12-12: 11.0.7 -> 11.0.10 (avis bas Dependabot #119).
+  minimatch: '>=11.0.10'
   # 2026-12-03: cross-spawn 7.0.x (critique, tire par eslint) corrige en 7.1.0.
   # Borne haute <8: la 8.0.0 est une majeure, hors besoin du correctif.
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8'
@@ -105,7 +106,9 @@ overrides:
   sharp@<0.35.0: 0.35.3
   rollup@>=4.0.0 <4.59.0: '>=4.59.0'
   serialize-javascript: '>=7.0.3'
-  uuid@<11.1.1: '>=11.1.1'
+  # exceljs (charge par Node, hors bundle) fait require('uuid') : uuid 12+ est ESM
+  # seul et casse l'import et l'export Excel en production (ERR_REQUIRE_ESM).
+  uuid@<11.1.1: '>=11.1.1 <12'
   # --- Ajouts du 2026-11-04 (lot de montee next 16.4.5 / sentry 10.78) --------
   # zod est une dependance DIRECTE montee a ^4.6.7 dans package.json, mais une
   # seconde copie 4.4.1 restait tiree transitivement et portait l'avis HAUT

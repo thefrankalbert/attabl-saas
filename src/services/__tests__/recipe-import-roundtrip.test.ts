@@ -49,6 +49,30 @@ async function exportFile(fx: RecipeDbFixture = RESTO): Promise<ArrayBuffer> {
   return toArrayBuffer(await createRecipeImportService(supabase).generateTemplate('t1'));
 }
 
+describe('fiches techniques: le mot du stock suit le metier', () => {
+  it('commerce: colonne "Article en stock", et le fichier rempli se recharge sans rien changer', async () => {
+    const { supabase } = makeRecipeDb(RESTO);
+    const svc = createRecipeImportService(supabase);
+    const file = toArrayBuffer(await svc.generateTemplate('t1', 'retail'));
+    const sheet = await readFirstSheetRows(file);
+    expect(sheet.find((r) => (r as unknown[])[0] === 'Catégorie')).toEqual(
+      HEADERS.map((h) => (h === 'Ingrédient' ? 'Article en stock' : h)),
+    );
+    const result = await svc.importFromExcel('t1', file, 'retail');
+    expect(result).toMatchObject({ recipesUnchanged: 4, errors: [] });
+  });
+
+  it.each(['Ingrédient', 'Article en stock'])('en-tete %s accepte', async (header) => {
+    const { supabase } = makeRecipeDb(RESTO);
+    const file = await buildXlsx([
+      ['Article', header, 'Unité', 'Quantité'],
+      ['Alloco', 'Huile', 'L', 0.05],
+    ]);
+    const result = await createRecipeImportService(supabase).importFromExcel('t1', file);
+    expect(result).toMatchObject({ recipesUnchanged: 1, errors: [] });
+  });
+});
+
 describe('fiches techniques: le fichier telecharge est rempli', () => {
   it('suit la carte: categorie, article, ingredients; un article sans fiche a une ligne vide', async () => {
     const sheet = await readFirstSheetRows(await exportFile());

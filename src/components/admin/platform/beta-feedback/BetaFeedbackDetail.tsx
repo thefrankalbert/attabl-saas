@@ -85,6 +85,14 @@ function ExperienceDetail({ row }: { row: BetaFeedbackRow }) {
       <dl className="grid grid-cols-2 gap-4">
         <Info label={t('colDevice')}>{row.appareil ? t(`devices.${row.appareil}`) : ''}</Info>
         {row.gravite && <Info label={t('colScreen')}>{row.ecran ?? t('noScreen')}</Info>}
+        {/* null : retour envoye avant ces questions. */}
+        <Info label={t('colContinue')}>
+          {row.continuer ? t(`continuers.${row.continuer}`) : t('notAsked')}
+        </Info>
+        {row.frein && <Info label={t('colBrake')}>{t(`freins.${row.frein}`)}</Info>}
+        <Info label={t('colPrice')}>
+          {row.avis_prix ? t(`avisPrix.${row.avis_prix}`) : t('notAsked')}
+        </Info>
       </dl>
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-app-text-muted">{t('colFunctions')}</span>

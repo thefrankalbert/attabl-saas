@@ -44,8 +44,8 @@ export const MOSAIC_TILES = [
 // Tuiles dont l'ecran a ete retouche : nouveau nom de fichier, pour que le cache
 // de l'optimiseur d'images ne serve plus l'ancienne version.
 const MOSAIC_FILE: Partial<Record<(typeof MOSAIC_TILES)[number], string>> = {
-  comptoir: 'comptoir-caisse',
-  bureau: 'bureau-tableau',
+  comptoir: 'comptoir-caisse-reel',
+  bureau: 'bureau-tableau-reel',
 };
 
 export function mosaicSrc(tile: (typeof MOSAIC_TILES)[number]): string {

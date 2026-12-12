@@ -8,8 +8,6 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createPushService } from '@/services/push.service';
 import { sendStockAlertEmail } from '@/services/email.service';
-import frMessages from '@/messages/fr-FR.json';
-import { getSegmentFamily } from '@/lib/segment-terms';
 import { logger } from '@/lib/logger';
 
 interface StockAlertRow {
@@ -117,7 +115,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
   // 4. Fetch tenant info for email
   const { data: tenant, error: tenantError } = await supabase
     .from('tenants')
-    .select('name, slug, establishment_type')
+    .select('name, slug')
     .eq('id', tenantId)
     .single();
 
@@ -146,7 +144,6 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
     emails.length > 0 &&
     (await sendStockAlertEmail(emails, {
       tenantName: tenant.name,
-      establishmentType: tenant.establishment_type,
       items: emailItems,
       dashboardUrl,
     }));
@@ -184,7 +181,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
     const titre =
       itemsToNotify.length === 1
         ? `Stock bas : ${premier.name}`
-        : `Stock bas : ${itemsToNotify.length} ${frMessages.segment[getSegmentFamily(tenant.establishment_type)].stockItems.toLowerCase()}`;
+        : `Stock bas : ${itemsToNotify.length} articles`;
     const corps =
       itemsToNotify.length === 1
         ? `${premier.current_stock} ${premier.unit} restant(s)`
@@ -303,7 +300,7 @@ export async function notifyDestockFailed(params: {
       user_id: null,
       type: 'stock_alert',
       title: `${DESTOCK_FAILED_TITLE_PREFIX} ${label}`,
-      body: "Les ingrédients de cette commande n'ont pas pu être déduits. Vérifiez le stock à la main.",
+      body: "Le stock de cette commande n'a pas pu être déduit. Vérifiez le stock à la main.",
       // /inventory, NOT /stock-history: a deduction that FAILED has, by
       // definition, no line in the history - sending the owner there would show
       // them nothing. The actionable screen is the stock itself.

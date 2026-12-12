@@ -93,19 +93,15 @@ const TERM_KEYS_BY_FAMILY: Record<
 ) as Record<SegmentFamily, Record<SegmentTermKey, string>>;
 
 /**
- * ICU params for stock screens: "ingredient" for food and hotels, "item" for shops and salons.
+ * ICU params for the recipe sheet: "ingredient" for food and hotels, "item" for shops and salons.
+ * Stock screens say "item" for every segment.
  * French "ingredient" / "article" share gender and initial vowel, so one sentence fits both.
  */
-export function getStockTermParams(
-  terms: Record<'stockItem' | 'stockItems' | 'stockItemFull' | 'stockItemsFull', string>,
-) {
+export function getStockTermParams(terms: Record<'stockItem' | 'stockItems', string>) {
   return {
     stockItem: terms.stockItem.toLowerCase(),
     stockItems: terms.stockItems.toLowerCase(),
     stockItemLabel: terms.stockItem,
-    stockItemsLabel: terms.stockItems,
-    stockItemFull: terms.stockItemFull.toLowerCase(),
-    stockItemsFull: terms.stockItemsFull.toLowerCase(),
   };
 }
 

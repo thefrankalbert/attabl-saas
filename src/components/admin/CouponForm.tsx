@@ -128,7 +128,7 @@ export default function CouponForm({
       onClose={onClose}
       title={initialData ? t('editCoupon') : t('newCoupon')}
     >
-      <form onSubmit={handleSubmit} className="pt-5 space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-5">
         {/* Code */}
         <div className="space-y-2">
           <Label htmlFor="code">{t('codeField')}</Label>

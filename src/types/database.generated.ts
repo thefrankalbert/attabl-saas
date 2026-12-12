@@ -424,12 +424,15 @@ export type Database = {
       beta_feedback: {
         Row: {
           appareil: string | null;
+          avis_prix: string | null;
           ce_qui_coince: string | null;
           ce_qui_plait: string | null;
+          continuer: string | null;
           created_at: string;
           description: string | null;
           ecran: string | null;
           fonctions_testees: string[];
+          frein: string | null;
           gravite: string | null;
           id: string;
           importance: string | null;
@@ -447,12 +450,15 @@ export type Database = {
         };
         Insert: {
           appareil?: string | null;
+          avis_prix?: string | null;
           ce_qui_coince?: string | null;
           ce_qui_plait?: string | null;
+          continuer?: string | null;
           created_at?: string;
           description?: string | null;
           ecran?: string | null;
           fonctions_testees?: string[];
+          frein?: string | null;
           gravite?: string | null;
           id?: string;
           importance?: string | null;
@@ -470,12 +476,15 @@ export type Database = {
         };
         Update: {
           appareil?: string | null;
+          avis_prix?: string | null;
           ce_qui_coince?: string | null;
           ce_qui_plait?: string | null;
+          continuer?: string | null;
           created_at?: string;
           description?: string | null;
           ecran?: string | null;
           fonctions_testees?: string[];
+          frein?: string | null;
           gravite?: string | null;
           id?: string;
           importance?: string | null;
