@@ -30,6 +30,13 @@ interface POSProductBrowserProps {
 }
 
 const SCROLL_ANIMATION_MS = 800;
+/** Part haute de la liste (en %) ou une section devient la categorie active. */
+const ACTIVE_BAND_RATIO = 0.3;
+
+/** Vrai quand la liste est defilee jusqu'en bas (tolerance de 2 px pour les ecrans a fraction de pixel). */
+function isScrolledToBottom(el: HTMLElement) {
+  return el.scrollTop > 0 && el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
+}
 
 export default function POSProductBrowser({
   items,
@@ -134,6 +141,8 @@ export default function POSProductBrowser({
       (entries) => {
         // Skip observer updates during programmatic scrolling
         if (isScrollingFromClick.current) return;
+        // Tout en bas, la derniere categorie gagne (voir onScroll plus bas)
+        if (isScrolledToBottom(container)) return;
 
         // Find the topmost visible section
         let topEntry: IntersectionObserverEntry | null = null;
@@ -154,7 +163,7 @@ export default function POSProductBrowser({
       },
       {
         root: container,
-        // Trigger when a section enters the top 30% of the viewport
+        // Trigger when a section enters the top 30% of the viewport (ACTIVE_BAND_RATIO)
         rootMargin: '0px 0px -70% 0px',
         threshold: 0,
       },
@@ -164,7 +173,33 @@ export default function POSProductBrowser({
     const sections = sectionRefs.current;
     sections.forEach((el) => observer.observe(el));
 
-    return () => observer.disconnect();
+    // La derniere section est souvent trop courte pour atteindre la bande du haut:
+    // l'observateur ne la choisirait jamais. Tout en bas de la liste, on la selectionne
+    // et, en quittant le bas, on redonne la main a la section qui croise la bande.
+    let pinnedToLast = false;
+    const onScroll = () => {
+      if (isScrollingFromClick.current || groupedItems.length === 0) return;
+      if (isScrolledToBottom(container)) {
+        pinnedToLast = true;
+        setSelectedCategory(groupedItems[groupedItems.length - 1].category.id);
+      } else if (pinnedToLast) {
+        pinnedToLast = false;
+        const bandY =
+          container.getBoundingClientRect().top + container.clientHeight * ACTIVE_BAND_RATIO;
+        let current = groupedItems[0].category.id;
+        for (const { category } of groupedItems) {
+          const el = sectionRefs.current.get(category.id);
+          if (el && el.getBoundingClientRect().top <= bandY) current = category.id;
+        }
+        setSelectedCategory(current);
+      }
+    };
+    container.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      container.removeEventListener('scroll', onScroll);
+    };
   }, [groupedItems, setSelectedCategory]);
 
   // Auto-scroll the active pill into view in the horizontal bar
