@@ -8,6 +8,8 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createPushService } from '@/services/push.service';
 import { sendStockAlertEmail } from '@/services/email.service';
+import frMessages from '@/messages/fr-FR.json';
+import { getSegmentFamily } from '@/lib/segment-terms';
 import { logger } from '@/lib/logger';
 
 interface StockAlertRow {
@@ -115,7 +117,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
   // 4. Fetch tenant info for email
   const { data: tenant, error: tenantError } = await supabase
     .from('tenants')
-    .select('name, slug')
+    .select('name, slug, establishment_type')
     .eq('id', tenantId)
     .single();
 
@@ -144,6 +146,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
     emails.length > 0 &&
     (await sendStockAlertEmail(emails, {
       tenantName: tenant.name,
+      establishmentType: tenant.establishment_type,
       items: emailItems,
       dashboardUrl,
     }));
@@ -181,7 +184,7 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
     const titre =
       itemsToNotify.length === 1
         ? `Stock bas : ${premier.name}`
-        : `Stock bas : ${itemsToNotify.length} ingredients`;
+        : `Stock bas : ${itemsToNotify.length} ${frMessages.segment[getSegmentFamily(tenant.establishment_type)].stockItems.toLowerCase()}`;
     const corps =
       itemsToNotify.length === 1
         ? `${premier.current_stock} ${premier.unit} restant(s)`

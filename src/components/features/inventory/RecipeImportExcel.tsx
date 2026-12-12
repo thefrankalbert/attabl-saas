@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   AlertCircleIcon,
@@ -46,7 +46,7 @@ function formatFileSize(bytes: number): string {
 // --- Component ------------------------------------------
 
 export default function RecipeImportExcel({ onImportComplete, onCancel }: RecipeImportExcelProps) {
-  const t = useTranslations('inventoryImport');
+  const t = useStockTranslations('inventoryImport');
   const { toast } = useToast();
 
   const [importFile, setImportFile] = useState<File | null>(null);

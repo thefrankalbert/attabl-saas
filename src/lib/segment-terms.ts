@@ -73,6 +73,10 @@ const SEGMENT_TERM_KEYS = [
   'printProductionTicket',
   'productionTicketPrinted',
   'productionZone',
+  'stockItem',
+  'stockItems',
+  'stockItemFull',
+  'stockItemsFull',
 ] as const;
 
 export type SegmentTermKey = (typeof SEGMENT_TERM_KEYS)[number];
@@ -87,6 +91,23 @@ const TERM_KEYS_BY_FAMILY: Record<
     Object.fromEntries(SEGMENT_TERM_KEYS.map((k) => [k, `${family}.${k}`])),
   ]),
 ) as Record<SegmentFamily, Record<SegmentTermKey, string>>;
+
+/**
+ * ICU params for stock screens: "ingredient" for food and hotels, "item" for shops and salons.
+ * French "ingredient" / "article" share gender and initial vowel, so one sentence fits both.
+ */
+export function getStockTermParams(
+  terms: Record<'stockItem' | 'stockItems' | 'stockItemFull' | 'stockItemsFull', string>,
+) {
+  return {
+    stockItem: terms.stockItem.toLowerCase(),
+    stockItems: terms.stockItems.toLowerCase(),
+    stockItemLabel: terms.stockItem,
+    stockItemsLabel: terms.stockItems,
+    stockItemFull: terms.stockItemFull.toLowerCase(),
+    stockItemsFull: terms.stockItemsFull.toLowerCase(),
+  };
+}
 
 // --- Public API -----------------------------------------
 
