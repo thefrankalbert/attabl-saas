@@ -1190,8 +1190,7 @@
             "about": "À propos",
             "contact": "Contact",
             "blog": "Blog",
-            "support": "Support",
-            "betaFeedback": "Donner mon avis (bêta)"
+            "support": "Support"
           }
         },
         "legal": {
@@ -3669,7 +3668,6 @@
     "navSettings": "Paramètres",
     "navSubscription": "Abonnement",
     "navSupport": "Support",
-    "navBetaFeedback": "Donner mon avis (bêta)",
     "navTheme": "Mode sombre / clair",
     "navInvoices": "Factures",
     "navAuditLogs": "Journal d'audit",
