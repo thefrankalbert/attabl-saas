@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -110,9 +110,22 @@ export default function OrderPaymentPanel({
   const [tenderReference, setTenderReference] = useState('');
   // Somme remise par le client (especes, facultative) : recu "Remis / Rendu".
   const [cashGiven, setCashGiven] = useState('');
+  const cashGivenErrorId = useId();
   const tenderNeedsReference = tenderMethod !== null && requiresPaymentReference(tenderMethod);
+  // Somme remise saisie mais inferieure au versement : on bloque avec un
+  // message au lieu de l'envoyer pour que la base l'ignore en silence.
+  const givenMajor = parseFloat(cashGiven);
+  const tenderMajor = parseFloat(tenderAmount);
+  const cashGivenTooLow =
+    tenderMethod === 'cash' &&
+    Number.isFinite(givenMajor) &&
+    givenMajor > 0 &&
+    Number.isFinite(tenderMajor) &&
+    givenMajor < tenderMajor;
   const tenderReady =
-    tenderMethod !== null && (!tenderNeedsReference || isValidPaymentReference(tenderReference));
+    tenderMethod !== null &&
+    (!tenderNeedsReference || isValidPaymentReference(tenderReference)) &&
+    !cashGivenTooLow;
   // null = pas encore choisi: on propose le moyen du dernier encaissement.
   const [refundMethodChoice, setRefundMethodChoice] = useState<PaymentMethodId | null>(null);
   // Cles d'idempotence, une par geste d'encaissement en cours. Declarees avec
@@ -190,11 +203,10 @@ export default function OrderPaymentPanel({
     // cle, et l'index unique en base refuse le second mouvement de caisse. Sans
     // elle, la commande passait 'paid' avec le double encaisse.
     tenderKeyRef.current ??= crypto.randomUUID();
-    // Facultative ; la base l'ignore si elle ne couvre pas le versement.
-    const given = parseFloat(cashGiven);
+    // Facultative. Inferieure au versement : bouton desactive (tenderReady).
     const cashTenderedMinor =
-      tenderMethod === 'cash' && Number.isFinite(given) && given > 0
-        ? toMinorUnits(given, currency)
+      tenderMethod === 'cash' && Number.isFinite(givenMajor) && givenMajor > 0
+        ? toMinorUnits(givenMajor, currency)
         : undefined;
     setLoading(true);
     const res = await actionRecordTender(
@@ -378,8 +390,15 @@ export default function OrderPaymentPanel({
                 value={cashGiven}
                 onChange={(e) => setCashGiven(e.target.value)}
                 aria-label={t('cashTendered')}
+                aria-invalid={cashGivenTooLow}
+                aria-describedby={cashGivenTooLow ? cashGivenErrorId : undefined}
                 className="h-9 min-w-0 flex-1 basis-24 text-base md:text-sm"
               />
+            )}
+            {cashGivenTooLow && (
+              <p id={cashGivenErrorId} role="alert" className="w-full text-xs text-status-error">
+                {t('cashTenderedTooLow')}
+              </p>
             )}
             <Button
               size="sm"

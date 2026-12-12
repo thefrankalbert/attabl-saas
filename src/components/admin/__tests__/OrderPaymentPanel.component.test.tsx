@@ -136,6 +136,49 @@ describe('OrderPaymentPanel', () => {
     expect(record.mock.calls[0][5]).toBeUndefined();
   });
 
+  it('somme remise inferieure au versement : bouton desactive et message, jamais ignoree en silence', async () => {
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    const record = vi.mocked(actionRecordTender);
+    record.mockClear();
+    record.mockResolvedValue({ success: true } as Awaited<ReturnType<typeof actionRecordTender>>);
+    renderPanel(['cash']);
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '5000' } });
+    const given = screen.getByLabelText('Somme remise par le client (facultatif)');
+    const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+
+    // Negatif : 4 000 remis pour 5 000.
+    fireEvent.change(given, { target: { value: '4000' } });
+    expect(recordButton).toBeDisabled();
+    expect(screen.getByText(messages.payment.cashTenderedTooLow)).toBeInTheDocument();
+    expect(given).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(recordButton);
+    expect(record).not.toHaveBeenCalled();
+
+    // Positif de la borne : appoint exact.
+    fireEvent.change(given, { target: { value: '5000' } });
+    expect(recordButton).toBeEnabled();
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+
+    // Positif : 6 000 remis, transmis en unites mineures.
+    fireEvent.change(given, { target: { value: '6000' } });
+    fireEvent.click(recordButton);
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    expect(record.mock.calls[0][6]).toBe(6000);
+  });
+
+  it('somme remise vide : facultative, le versement part sans elle', async () => {
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    const record = vi.mocked(actionRecordTender);
+    record.mockClear();
+    record.mockResolvedValue({ success: true } as Awaited<ReturnType<typeof actionRecordTender>>);
+    renderPanel(['cash']);
+    fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '5000' } });
+    expect(screen.queryByText(messages.payment.cashTenderedTooLow)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer le paiement/ }));
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    expect(record.mock.calls[0][6]).toBeUndefined();
+  });
+
   it('affiche la reference d un versement dans l historique', async () => {
     renderPanel();
     const history = await screen.findByRole('list');

@@ -4872,6 +4872,7 @@
     "tenderReference": "Ref. {reference}",
     "cashTendered": "Cash given by the customer (optional)",
     "cashTenderedShort": "Given",
+    "cashTenderedTooLow": "The cash given is less than the amount paid. Fix it or clear the field.",
     "tenderCashGiven": "Given {given}, change {change}"
   },
   "orderNote": {

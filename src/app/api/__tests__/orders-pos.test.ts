@@ -424,8 +424,10 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_require_pending: true,
       p_tip_ajout: 0,
       p_reference: null,
-      p_cash_tendered: null,
     });
+    // Sans somme remise, la cle ne part pas : le code reste compatible avec une
+    // base qui n'a pas encore la migration 20261213090000.
+    expect(mockRpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),
     );
@@ -456,8 +458,9 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     );
     expect(mockRpc).toHaveBeenCalledWith(
       'record_tender',
-      expect.objectContaining({ p_method: 'card', p_cash_tendered: null }),
+      expect.objectContaining({ p_method: 'card' }),
     );
+    expect(mockRpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
   });
 
   // Ordre 2026-12-05 : en mobile money, la reference de la transaction est

@@ -631,8 +631,9 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       p_require_pending: false,
       p_tip_ajout: 0,
       p_reference: null,
-      p_cash_tendered: null,
     });
+    // Sans somme remise, la cle ne part pas (base sans la migration : pas de PGRST202).
+    expect(mock.rpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
     // Lectures seulement: aucun insert ni update applicatif.
     for (const result of mock.from.mock.results) {
       const api = result.value as {

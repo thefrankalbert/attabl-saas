@@ -101,9 +101,13 @@ export function usePosUnpaidOrders(tenantId: string) {
         }
       }
 
-      // Un remboursement rend aussi une commande 'partial', mais c'est de
-      // l'argent RENDU volontairement, pas un solde a reclamer: la proposer a
-      // l'encaissement ferait repayer au client ce qu'on vient de lui rendre.
+      // Depuis M5 (migration 20261213090000), un remboursement ne rouvre plus
+      // une note soldee : elle reste 'paid' et n'arrive jamais ici. Une note
+      // 'partial' qui porte un remboursement est un acompte rembourse en
+      // partie, ou une note remboursee en totalite puis reencaissee en partie :
+      // le geste depend du cas (reclamer ou non le reste), il se fait depuis la
+      // fiche de la commande, qui affiche le solde exact. Elle reste donc hors
+      // de la file "A encaisser".
       const refundedIds = new Set(
         [...tendersByOrder.entries()]
           .filter(([, liste]) => liste.some((t) => t.status === 'refunded'))

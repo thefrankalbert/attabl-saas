@@ -945,8 +945,9 @@ describe('OrderService', () => {
         p_client_request_id: null,
         p_created_by: null,
         p_reference: null,
-        p_cash_tendered: null,
       });
+      // Sans somme remise, la cle ne part pas (base sans la migration : pas de PGRST202).
+      expect(payCall(m)).not.toHaveProperty('p_cash_tendered');
     });
 
     it('transmet la reference de la transaction (ordre 2026-12-05)', async () => {

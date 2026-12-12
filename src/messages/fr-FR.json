@@ -4872,6 +4872,7 @@
     "tenderReference": "Réf. {reference}",
     "cashTendered": "Somme remise par le client (facultatif)",
     "cashTenderedShort": "Remis",
+    "cashTenderedTooLow": "La somme remise est inférieure au montant encaissé. Corrigez-la ou videz le champ.",
     "tenderCashGiven": "Remis {given}, rendu {change}"
   },
   "orderNote": {

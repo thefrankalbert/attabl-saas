@@ -16,7 +16,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(62);
+select plan(66);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('a1000000-0000-4000-8000-000000000001', '00000000-0000-0000-0000-000000000000',
@@ -32,7 +32,7 @@ values ('a3000000-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-0000000
 insert into public.house_accounts (id, tenant_id, name)
 values ('a6000000-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-00000000000a', 'Ardoise M');
 
--- Commandes 01 a 14 : 5 000 (monnaie rendue). 20 a 24 : 8 500 (M5).
+-- Commandes 01 a 16 : 5 000 (monnaie rendue). 20 a 24 : 8 500 (M5).
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status,
                            tip_amount, house_account_id)
 select ('a4000000-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid,
@@ -41,7 +41,7 @@ select ('a4000000-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid,
        'served', 'pending', 0,
        case when g = 23 then 'a6000000-0000-4000-8000-000000000001'::uuid end
   from generate_series(1, 24) g
- where g <= 14 or g >= 20;
+ where g <= 16 or g >= 20;
 
 -- ---------------------------------------------------------------------------
 -- A. Schema et droits
@@ -315,6 +315,34 @@ select throws_ok(
   '42501', 'Une commande ne passe payee que si le registre des paiements couvre son du',
   'temoin negatif : une note remboursee en totalite ne repasse pas payee');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- A. Plafond en base de la somme remise : 1 000 000 000 unites mineures, la
+--    meme borne que la validation zod (CASH_TENDERED_MAX_MINOR).
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select public.record_tender('a4000000-0000-4000-8000-000000000015', 'a2000000-0000-4000-8000-00000000000a',
+  p_method => 'cash', p_cash_tendered => 1000000001);
+select public.record_tender('a4000000-0000-4000-8000-000000000016', 'a2000000-0000-4000-8000-00000000000a',
+  p_method => 'cash', p_cash_tendered => 1000000000);
+reset role;
+select results_eq(
+  $$ select amount, cash_tendered from public.payments where order_id = 'a4000000-0000-4000-8000-000000000015' $$,
+  $$ values (5000::bigint, null::bigint) $$,
+  'negatif : au-dessus du plafond, la somme remise est ignoree et l encaissement passe');
+select is((select cash_tendered from public.payments where order_id = 'a4000000-0000-4000-8000-000000000016'),
+  1000000000::bigint, 'positif de la borne : le plafond exact est garde');
+select throws_ok(
+  $$ insert into public.payments (tenant_id, order_id, amount, method, status, currency, cash_tendered)
+     values ('a2000000-0000-4000-8000-00000000000a', 'a4000000-0000-4000-8000-000000000013', 1000, 'cash',
+             'completed', 'XOF', 1000000001) $$,
+  '23514', null, 'negatif : une ecriture directe au-dessus du plafond est refusee par la contrainte');
+select lives_ok(
+  $$ insert into public.payments (tenant_id, order_id, amount, method, status, currency, cash_tendered)
+     values ('a2000000-0000-4000-8000-00000000000a', 'a4000000-0000-4000-8000-000000000013', 1000, 'cash',
+             'completed', 'XOF', 1000000000) $$,
+  'positif : une ecriture directe au plafond exact passe');
 
 select * from finish();
 rollback;

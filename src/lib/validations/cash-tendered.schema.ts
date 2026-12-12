@@ -9,8 +9,9 @@ import { z } from 'zod';
  * ABANDONNEE, jamais un refus : un 400 bloquerait l'encaissement entier avant
  * la base, et l'outbox hors ligne ne le rejouerait pas. La base refait le
  * controle sur le montant reellement encaisse et ignore ce qui ne colle pas.
- * ponytail: plafond grossier (1 milliard d'unites mineures), il ne sert qu'a
- * borner ce qui voyage ; la base n'impose que remis >= montant.
+ * ponytail: plafond grossier (1 milliard d'unites mineures). La base applique
+ * la meme borne (contrainte payments_cash_tendered_valide et record_tender) :
+ * les deux valeurs doivent rester egales.
  */
 export const CASH_TENDERED_MAX_MINOR = 1_000_000_000;
 

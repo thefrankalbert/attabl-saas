@@ -1,8 +1,9 @@
 -- Retour arriere de 20261213090000_monnaie_rendue_et_remboursement.sql.
 --
--- A JOUER SEULEMENT APRES le retour du code precedent : sinon le code envoie
--- `p_cash_tendered` a des fonctions qui ne l'ont plus (PGRST202, tous les
--- encaissements en echec).
+-- A JOUER SEULEMENT APRES le retour du code precedent : sinon le code lit
+-- `payments.cash_tendered` (colonne retiree, detail des versements en echec)
+-- et envoie `p_cash_tendered` quand la somme remise est saisie (PGRST202 sur
+-- ces encaissements en especes).
 --
 -- Remet les quatre fonctions a l'identique de 20261212120000 (corps
 -- recopies), puis retire la contrainte et la colonne `cash_tendered`.
@@ -11,10 +12,12 @@
 -- perte : s'arreter avant la section "colonne" et garder la colonne inerte.
 -- Le rattrapage de statut (notes soldees puis remboursees, repassees `paid`)
 -- n'est PAS defait : un futur recalcul de ces notes les remettrait `partial`
--- selon l'ancienne regle.
+-- selon l'ancienne regle. Sa fonction est retiree.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
+
+DROP FUNCTION IF EXISTS private.rattraper_notes_soldees_remboursees();
 
 DROP FUNCTION IF EXISTS public.encaisser_commande(uuid, uuid, text, bigint, uuid, uuid, text, bigint);
 DROP FUNCTION IF EXISTS public.record_tender(uuid, uuid, bigint, text, uuid, uuid, boolean, bigint, text, bigint);

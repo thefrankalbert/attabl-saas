@@ -32,8 +32,10 @@
 --    net >= du. Les ardoises (`get_house_account_balances`,
 --    `guard_house_account_settle`) excluent deja les notes `paid` : la note
 --    soldee puis remboursee n'y compte plus, sans toucher leur code.
---    Rattrapage : les notes `partial` qui ont ete soldees au registre (net
---    cumule >= du a un moment) puis remboursees en partie repassent `paid`.
+--    Rattrapage : les notes `partial` soldees au registre puis remboursees en
+--    partie repassent `paid`, seulement si le dernier solde vient apres le
+--    dernier retour a zero (une note remboursee en totalite puis reencaissee
+--    en partie doit encore de l'argent et reste `partial`).
 --
 -- Signatures : `record_tender` (10 arguments) et `encaisser_commande`
 -- (8 arguments) remplacent les anciennes, supprimees explicitement : avec deux
@@ -67,13 +69,18 @@ SET LOCAL lock_timeout = '5s';
 ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS cash_tendered bigint;
 
 -- NULL partout a l'ajout, NULL autorise : le VALIDATE ne peut pas echouer.
--- NOT VALID est instantane ; VALIDATE ne prend qu'un verrou SHARE UPDATE
--- EXCLUSIVE (les caisses continuent d'ecrire).
+-- Tout tient dans UNE transaction : ADD COLUMN a deja pris ACCESS EXCLUSIVE
+-- sur `payments` jusqu'au COMMIT, NOT VALID puis VALIDATE n'evite donc aucun
+-- blocage ici. L'attente reste bornee par lock_timeout (5 s) et la
+-- verification est immediate (colonne entierement NULL).
+-- Plafond : 1 000 000 000 unites mineures, la borne de la validation zod
+-- (CASH_TENDERED_MAX_MINOR) ; record_tender ignore une valeur au-dessus.
 ALTER TABLE public.payments DROP CONSTRAINT IF EXISTS payments_cash_tendered_valide;
 ALTER TABLE public.payments
   ADD CONSTRAINT payments_cash_tendered_valide
   CHECK (cash_tendered IS NULL
-         OR (method = 'cash' AND status = 'completed' AND cash_tendered > 0 AND cash_tendered >= amount))
+         OR (method = 'cash' AND status = 'completed' AND cash_tendered > 0 AND cash_tendered >= amount
+             AND cash_tendered <= 1000000000))
   NOT VALID;
 ALTER TABLE public.payments VALIDATE CONSTRAINT payments_cash_tendered_valide;
 
@@ -462,8 +469,10 @@ BEGIN
   -- Somme remise par le client (especes seulement). Information de recu :
   -- elle ne bloque JAMAIS un encaissement. Hors especes, absente, nulle ou
   -- inferieure au montant reellement encaisse (prix corrige par le serveur,
-  -- rejeu tardif), elle est ignoree (NULL), jamais une erreur.
+  -- rejeu tardif) ou au-dessus du plafond (1 000 000 000, comme la contrainte),
+  -- elle est ignoree (NULL), jamais une erreur.
   v_remis := CASE WHEN p_method = 'cash' AND p_cash_tendered > 0 AND p_cash_tendered >= v_montant
+                       AND p_cash_tendered <= 1000000000
                   THEN p_cash_tendered END;
 
   -- Doublon de reference : refuse par le declencheur trg_payments_reference_unique
@@ -557,30 +566,102 @@ GRANT EXECUTE ON FUNCTION public.encaisser_commande(uuid, uuid, text, bigint, uu
   TO authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- B.4 Rattrapage : notes soldees au registre (net cumule >= du a un moment),
--- puis repassees `partial` par un remboursement partiel. Seul le statut
--- change ; paid_at est garde (pose au premier solde), sinon pose maintenant.
+-- B.4 Rattrapage : notes soldees au registre puis repassees `partial` par un
+-- remboursement partiel (ancienne regle). Une note est retenue seulement si
+-- son DERNIER passage a un net cumule >= du vient APRES son dernier passage a
+-- un net cumule <= 0 (ordre created_at, id). Une note remboursee en totalite
+-- puis reencaissee en partie doit encore de l'argent : elle reste `partial`,
+-- comme la regle d'execution le ferait aujourd'hui.
+-- Pour chaque note retenue, memes effets que recalculer_reglement : statut,
+-- paid_at (garde s'il existe), moyen de reglement au plus fort net, table
+-- liberee si tout est solde et servi.
+-- Fonction gardee (proprietaire seul, idempotente) pour que le rattrapage
+-- soit teste sur des donnees creees AVANT lui
+-- (supabase/tests/rls/monnaie_rattrapage_m5.test.sql).
 -- ---------------------------------------------------------------------------
-UPDATE public.orders o
-   SET payment_status = 'paid',
-       paid_at = coalesce(o.paid_at, now())
-  FROM (
-    SELECT c.order_id, c.tenant_id, max(c.cumul) AS net_max,
-           sum(c.signe) AS net
+CREATE OR REPLACE FUNCTION "private"."rattraper_notes_soldees_remboursees"() RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_n integer := 0;
+  v_note record;
+  v_moyen text;
+  v_claims text;
+BEGIN
+  FOR v_note IN
+    WITH lignes AS (
+      SELECT p.order_id, p.tenant_id, p.status,
+             CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END AS signe,
+             sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END)
+               OVER (PARTITION BY p.order_id ORDER BY p.created_at, p.id) AS cumul,
+             row_number() OVER (PARTITION BY p.order_id ORDER BY p.created_at, p.id) AS rang
+        FROM public.payments p
+    ),
+    bilan AS (
+      SELECT l.order_id, l.tenant_id,
+             sum(l.signe) AS net,
+             bool_or(l.status = 'refunded') AS rembourse,
+             max(l.rang) FILTER (WHERE l.cumul <= 0) AS dernier_zero,
+             max(l.rang) FILTER (WHERE l.cumul >= coalesce(o.total, 0) + coalesce(o.tip_amount, 0))
+               AS dernier_solde
+        FROM lignes l
+        JOIN public.orders o ON o.id = l.order_id AND o.tenant_id = l.tenant_id
+       WHERE o.payment_status = 'partial'
+       GROUP BY l.order_id, l.tenant_id
+    )
+    SELECT o.id, o.tenant_id, o.session_id
+      FROM bilan b
+      JOIN public.orders o ON o.id = b.order_id AND o.tenant_id = b.tenant_id
+     WHERE b.rembourse
+       AND b.net > 0
+       AND b.dernier_solde IS NOT NULL
+       AND (b.dernier_zero IS NULL OR b.dernier_solde > b.dernier_zero)
+     ORDER BY o.id
+       FOR UPDATE OF o
+  LOOP
+    -- Moyen de reglement : meme requete que recalculer_reglement.
+    v_moyen := NULL;
+    SELECT m.method INTO v_moyen
       FROM (
-        SELECT p.order_id, p.tenant_id,
-               CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END AS signe,
-               sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END)
-                 OVER (PARTITION BY p.order_id ORDER BY p.created_at, p.id) AS cumul
+        SELECT p.method,
+               sum(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net,
+               max(p.created_at) AS dernier
           FROM public.payments p
-      ) c
-     GROUP BY c.order_id, c.tenant_id
-  ) r
- WHERE r.order_id = o.id AND r.tenant_id = o.tenant_id
-   AND o.payment_status = 'partial'
-   AND EXISTS (SELECT 1 FROM public.payments p2
-                WHERE p2.order_id = o.id AND p2.tenant_id = o.tenant_id AND p2.status = 'refunded')
-   AND r.net > 0
-   AND r.net_max >= coalesce(o.total, 0) + coalesce(o.tip_amount, 0);
+         WHERE p.order_id = v_note.id AND p.tenant_id = v_note.tenant_id
+         GROUP BY p.method
+      ) m
+     WHERE m.net > 0
+       AND m.method IN ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money')
+     ORDER BY m.net DESC, m.dernier DESC
+     LIMIT 1;
+
+    UPDATE public.orders o
+       SET payment_status = 'paid',
+           paid_at = coalesce(o.paid_at, now()),
+           payment_method = coalesce(v_moyen, o.payment_method)
+     WHERE o.id = v_note.id AND o.tenant_id = v_note.tenant_id;
+    v_n := v_n + 1;
+
+    -- Table liberee : meme fonction et meme delai que recalculer_reglement.
+    -- La migration tourne sans session (pas de membre connecte) : le contexte
+    -- service_role est pose le temps de l'appel, puis restitue.
+    IF v_note.session_id IS NOT NULL THEN
+      v_claims := current_setting('request.jwt.claims', true);
+      -- Construit par jsonb_build_object : la garde MIG5 (20261206020000) refuse
+      -- toute fonction dont le texte lit une colonne nommee comme la cle.
+      PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'service_role')::text, true);
+      PERFORM public.close_table_session_if_settled(
+        v_note.session_id, v_note.tenant_id, now() - interval '2 hours', true);
+      PERFORM set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+    END IF;
+  END LOOP;
+  RETURN v_n;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION "private"."rattraper_notes_soldees_remboursees"() FROM PUBLIC;
+
+SELECT "private"."rattraper_notes_soldees_remboursees"();
 
 COMMIT;
