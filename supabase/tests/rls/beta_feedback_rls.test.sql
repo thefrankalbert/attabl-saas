@@ -13,7 +13,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -179,6 +179,9 @@ select throws_ok(
 select throws_ok(
   $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, continuer, frein) values ('A', 'autre', 'experience', 3, 'iphone', 'oui', 'prix')$$,
   '23514', null, 'CHECK: frein avec un oui refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, frein) values ('A', 'autre', 'experience', 3, 'iphone', 'prix')$$,
+  '23514', null, 'CHECK: frein sans continuer refuse');
 select throws_ok(
   $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, avis_prix) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', 'correct')$$,
   '23514', null, 'CHECK: idee portant un avis sur le prix refusee');

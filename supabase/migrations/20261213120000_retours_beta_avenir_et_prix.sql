@@ -46,10 +46,11 @@ ALTER TABLE public.beta_feedback
   ADD CONSTRAINT beta_feedback_avis_prix_check
     CHECK (avis_prix IS NULL OR avis_prix IN ('correct', 'un_peu_cher', 'trop_cher')),
   -- Une idee ne porte aucune de ces reponses ; un frein n'a de sens que si la
-  -- personne ne compte pas (ou pas surement) continuer.
+  -- personne ne compte pas (ou pas surement) continuer. `continuer IS NOT NULL`
+  -- explicite : sans lui, un frein sans continuer donnerait NULL, que CHECK accepte.
   ADD CONSTRAINT beta_feedback_avenir_par_sorte CHECK (
     (type_retour = 'experience' OR (continuer IS NULL AND frein IS NULL AND avis_prix IS NULL))
-    AND (frein IS NULL OR continuer IN ('peut_etre', 'non'))
+    AND (frein IS NULL OR (continuer IS NOT NULL AND continuer IN ('peut_etre', 'non')))
   );
 
 COMMIT;
