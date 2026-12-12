@@ -287,10 +287,22 @@ contient "Storage refuse : commande de reprise donnee" "scripts/effacer-tenants-
 egal "Storage refuse : restaurants effaces en base" 3 "$(compte "select count(*) from public.tenants")"
 egal "Storage refuse : fichiers encore la" 5 "$(compte "select count(*) from storage.objects")"
 LISTE_R="$(sed -n 's/.*scripts\/effacer-tenants-test.sh fichiers \(.*\.liste\)$/\1/p' "$FAUX/sortie" | tail -1)"
-printf 'menu-items\t%s/riz.jpg\n' "$T" > "$t/vivant.liste"
+egal "liste des identifiants effaces ecrite en 600" 600 "$(stat -f %Lp "$LISTE_R.ids" 2>/dev/null || stat -c %a "$LISTE_R.ids")"
+egal "liste des identifiants = les 2 effaces" "$L,$M" "$(sort "$LISTE_R.ids" | paste -sd, -)"
+# UUID absent de la base mais hors des 2 identifiants effaces (restaurant efface plus tot) : refuse.
+printf 'menu-items\t%s/vieux.jpg\n' "77777777-7777-7777-7777-777777777777" > "$t/orphelin.liste"; cp "$LISTE_R.ids" "$t/orphelin.liste.ids"
+psql "$U" -X -q -c "insert into storage.objects (bucket_id, name) values ('menu-items','77777777-7777-7777-7777-777777777777/vieux.jpg')"
+c=$(lancer --banc-test fichiers "$t/orphelin.liste")
+code_est "fichiers : UUID absent de la base hors des 2 ids -> code 1" 1 "$c"; contient "UUID orphelin -> motif" "ni un des deux identifiants effaces"
+egal "UUID orphelin : fichier non supprime" 1 "$(compte "select count(*) from storage.objects where name like '77777777-%'")"
+psql "$U" -X -q -c "delete from storage.objects where name like '77777777-%'"
+printf 'menu-items\t%s/a.jpg\n' "$L" > "$t/sans-ids.liste"
+c=$(lancer --banc-test fichiers "$t/sans-ids.liste")
+code_est "fichiers : liste sans fichier .ids -> code 1" 1 "$c"; contient "liste sans .ids -> motif" "seule une liste ecrite par l'etape effacer"
+printf 'menu-items\t%s/riz.jpg\n' "$T" > "$t/vivant.liste"; printf '%s\n%s\n' "$T" "$M" > "$t/vivant.liste.ids"
 c=$(lancer --banc-test fichiers "$t/vivant.liste")
 code_est "fichiers : dossier d'un restaurant vivant -> code 1" 1 "$c"; contient "dossier vivant -> motif" "encore en base"
-printf 'menu-items\tautre/x.jpg\n' > "$t/etranger.liste"
+printf 'menu-items\tautre/x.jpg\n' > "$t/etranger.liste"; cp "$LISTE_R.ids" "$t/etranger.liste.ids"
 c=$(lancer --banc-test fichiers "$t/etranger.liste")
 code_est "fichiers : dossier etranger -> code 1" 1 "$c"; contient "dossier etranger -> motif" "ni un des deux slugs"
 egal "refus fichiers : rien supprime" 5 "$(compte "select count(*) from storage.objects")"

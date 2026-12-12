@@ -269,12 +269,18 @@ supprimer_et_verifier() { # $1 = liste ; $2 = dossiers '{...}'
 if [ "$ETAPE" = fichiers ]; then
   echo "effacer-tenants: reprise des fichiers de $LISTE_REPRISE"
   grep -v -q -E $'^[^\t]+\t[^\t]+$' "$LISTE_REPRISE" && refus "liste mal formee (attendu : bucket<TAB>nom par ligne)"
-  DOSS_LISTE="$(cut -f2 "$LISTE_REPRISE" | cut -d/ -f1 | sort -u)"
+  # Les 2 identifiants effaces, ecrits par l'etape `effacer` a cote de la liste :
+  # un identifiant d'un AUTRE restaurant absent de la base (efface plus tot) est refuse.
+  IDS_FICHIER="$LISTE_REPRISE.ids"
+  [ -f "$IDS_FICHIER" ] || refus "$IDS_FICHIER introuvable : seule une liste ecrite par l'etape effacer est acceptee"
   UUID_RE='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  { [ "$(grep -c . "$IDS_FICHIER" || true)" = 2 ] && ! grep -v -q -E "$UUID_RE" "$IDS_FICHIER"; } \
+    || refus "$IDS_FICHIER illisible (attendu : les 2 identifiants effaces, un par ligne)"
+  DOSS_LISTE="$(cut -f2 "$LISTE_REPRISE" | cut -d/ -f1 | sort -u)"
   while read -r d; do
     [ -n "$d" ] || continue
-    [ "$d" = "${CIBLES[0]}" ] || [ "$d" = "${CIBLES[1]}" ] || [[ "$d" =~ $UUID_RE ]] \
-      || refus "dossier '$d' : ni un des deux slugs vises ni un identifiant de restaurant"
+    [ "$d" = "${CIBLES[0]}" ] || [ "$d" = "${CIBLES[1]}" ] || grep -q -x -F -- "$d" "$IDS_FICHIER" \
+      || refus "dossier '$d' : ni un des deux slugs vises ni un des deux identifiants effaces ($IDS_FICHIER)"
   done <<< "$DOSS_LISTE"
   DOSSIERS="{$(printf '%s\n' "$DOSS_LISTE" | grep . | paste -sd, -)}"
   VIVANTS="$(pgq "select string_agg(slug, ',' order by slug) from public.tenants where id::text = any(:'dossiers'::text[]) or slug = any(:'dossiers'::text[])" \
@@ -364,6 +370,7 @@ LISTE="$HOME/attabl-backup-$STAMP-fichiers.liste"
 ( umask 077; pgq "select bucket_id, name from storage.objects where split_part(name, '/', 1) = any(:'dossiers'::text[]) order by 1, 2" \
     -At -F "$(printf '\t')" -v ON_ERROR_STOP=1 -v dossiers="$DOSSIERS" > "$LISTE" ) \
   || echec "liste des fichiers Storage illisible, rien efface"
+( umask 077; printf '%s\n' "$RESOLU" | cut -d' ' -f1 > "$LISTE.ids" ) || echec "liste des identifiants impossible a ecrire, rien efface"
 NFICH="$(grep -c . "$LISTE" || true)"
 COPIE="$HOME/attabl-backup-$STAMP-fichiers"
 while IFS="$(printf '\t')" read -r b chemin; do
