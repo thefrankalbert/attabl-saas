@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PencilEdit01Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -23,14 +24,16 @@ export function useInventoryColumns(
   /** `inventory.edit`: sans lui, pas de colonne d'actions (ajuster, perte, modifier). */
   canEdit: boolean,
 ) {
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
 
   return useMemo<ColumnDef<Ingredient, unknown>[]>(
     () => [
       {
         accessorKey: 'name',
-        header: ({ column }) => <SortableHeader column={column}>{tc('product')}</SortableHeader>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>{t('recipeIngredientLabel')}</SortableHeader>
+        ),
         cell: ({ row }) => (
           <div className="min-w-0 max-w-[220px]">
             <p className="truncate font-medium text-app-text" title={row.original.name}>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/use-toast';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import {
   actionCreateIngredient,
   actionUpdateIngredient,
@@ -60,7 +61,7 @@ export function useInventoryActions(tenantId: string) {
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   const { toast } = useToast();
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
   const queryClient = useQueryClient();
 

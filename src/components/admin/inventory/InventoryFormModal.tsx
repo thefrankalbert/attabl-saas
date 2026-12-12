@@ -2,6 +2,7 @@
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
@@ -81,7 +82,7 @@ export default function InventoryFormModal({
   handleDeactivate,
   originalUnit,
 }: InventoryFormModalProps) {
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
   const baseUnitShort = INGREDIENT_UNITS[formUnit]?.labelShort ?? formUnit;
   const parsedUpp = parseFloat(formUnitsPerPurchase);

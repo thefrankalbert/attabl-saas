@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ResponsiveDataTable } from '@/components/admin/ResponsiveDataTable';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import RoleGuard from '@/components/admin/RoleGuard';
 import { usePermissions } from '@/hooks/usePermissions';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
@@ -48,7 +49,7 @@ export default function InventoryClient({ tenantId, currency, tenantSlug }: Inve
   );
 
   const { toast } = useToast();
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
   const tr = useTranslations('reports');
   const queryClient = useQueryClient();
