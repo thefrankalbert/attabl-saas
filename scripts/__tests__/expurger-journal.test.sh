@@ -25,10 +25,17 @@ cas "postgresql" "postgresql://admin:FAUXMOTDEPASSE@127.0.0.1:5432/db" "FAUXMOTD
 cas "jwt" "eyJFAUX.FAUXFAUX.FAUXFAUX" "FAUXFAUX"
 cas "bearer" "Bearer FAUXTOKEN123" "FAUXTOKEN123"
 cas "basic" "Basic FAUXTOKEN123" "FAUXTOKEN123"
+cas "bearer minuscule" "bearer FAUXTOKEN123" "FAUXTOKEN123"
+cas "bearer espaces" "Bearer   FAUXTOKEN123" "FAUXTOKEN123"
+cas "bearer encode" "Bearer FAUX%2BTOKEN123" "TOKEN123"
+cas "postgres @ dans le mot de passe" "postgres://admin:FAUX@MOTDEPASSE@127.0.0.1/db" "MOTDEPASSE"
+cas "redis" "redis://user:FAUXMOTDEPASSE@127.0.0.1:6379" "FAUXMOTDEPASSE"
+cas "https" "https://user:FAUXMOTDEPASSE@exemple.test/x" "FAUXMOTDEPASSE"
+cas "re_" "re_""FAUXFAUX_FAUXSECRET123" "FAUXSECRET123"
 # Les URL gardent leur utilisateur et leur hote (seul le mot de passe part).
 u=$(printf 'postgres://admin:FAUX@127.0.0.1:5432/db\n' | bash scripts/expurger-journal.sh)
 [ "$u" = "postgres://admin:[expurge]@127.0.0.1:5432/db" ] && echo "ok - url conserve user et hote" || { echo "not ok - url: $u"; echec=1; }
 # Temoin negatif: une ligne ordinaire reste intacte.
-l='GET /api/menu 200 in 12ms tenant=3f2a-uuid session_id=abc postgres is fine'
+l='GET /api/menu 200 in 12ms tenant=3f2a-uuid session_id=abc postgres is fine pre_order store_id=12 https://attabl.com/x'
 [ "$(printf '%s\n' "$l" | bash scripts/expurger-journal.sh)" = "$l" ] && echo "ok - ligne ordinaire intacte" || { echo "not ok - ligne ordinaire modifiee"; echec=1; }
-[ "$echec" = 0 ] && echo "expurger-journal: 18/18 passed" || { echo "expurger-journal: FAIL"; exit 1; }
+[ "$echec" = 0 ] && echo "expurger-journal: 25/25 passed" || { echo "expurger-journal: FAIL"; exit 1; }

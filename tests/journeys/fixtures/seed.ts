@@ -78,7 +78,8 @@ async function findAuthUserByEmail(email: string): Promise<{ id: string } | null
   for (let page = 1; ; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage });
     if (error) throw new Error(`findAuthUserByEmail(${email}): ${error.message}`);
-    const found = data.users.find((u) => u.email === email);
+    const cible = email.toLowerCase();
+    const found = data.users.find((u) => u.email?.toLowerCase() === cible);
     if (found) return found;
     if (data.users.length < perPage) return null;
   }
