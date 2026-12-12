@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,8 @@ export function StockReportClient({
   generatedAt,
 }: StockReportClientProps) {
   const t = useTranslations('reports');
+  const locale = useLocale();
+  const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();
   const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [model, setModel] = useState<StockReportModel>('detailed');
@@ -89,13 +91,21 @@ export function StockReportClient({
   async function downloadPdf() {
     setBusy('pdf');
     try {
+      // Decimales au format de la langue dans le PDF (l'ecran et le CSV gardent "3.50").
+      const pdfTable = buildStockReport(stock, model, currency, labels, locale);
       const doc = await buildTablePdf({
-        title: t('stockReportTitle'),
+        title: model === 'count-sheet' ? t('model_count-sheet') : t('stockReportTitle'),
+        footer: tPdf('footer'),
+        signature:
+          model === 'count-sheet'
+            ? [tPdf('countedBy'), tPdf('date'), tPdf('signature')]
+            : undefined,
+        emphasize: (_col, text) => text === labels.low,
         restaurantName: tenant.name,
         meta: [subtitle],
-        columns: table.columns,
-        rows: table.rows,
-        totals: table.totals,
+        columns: pdfTable.columns,
+        rows: pdfTable.rows,
+        totals: pdfTable.totals,
         orientation,
       });
       doc.save(`stock-${model}-${format(new Date(), 'yyyyMMdd')}.pdf`);

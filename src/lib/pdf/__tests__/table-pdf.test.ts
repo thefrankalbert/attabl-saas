@@ -3,6 +3,7 @@ import { buildTablePdf, pdfText, type TablePdfInput } from '../table-pdf';
 
 const base: TablePdfInput = {
   title: 'Rapport de stock',
+  footer: 'Généré avec ATTABL',
   restaurantName: "L'Epicurien",
   meta: ['Généré le 12/12/2026 - 3 ingrédients'],
   columns: [
@@ -36,7 +37,7 @@ describe('buildTablePdf', () => {
       '36 000 FCFA',
       'Total',
       '81 000 FCFA',
-      'Powered by ATTABL',
+      'ATTABL',
       '1/1',
     ]) {
       expect(out).toContain(s);
@@ -80,5 +81,20 @@ describe('buildTablePdf', () => {
     const doc = await buildTablePdf({ ...base, restaurantName: long });
     const lines = (doc.output().match(/Restaurant gastronomique/g) ?? []).length;
     expect(lines).toBeGreaterThan(1);
+  });
+
+  it('pied de page traduit (jamais "Powered by"), bloc de signature, gras demande', async () => {
+    const out = (
+      await buildTablePdf({
+        ...base,
+        footer: 'Generated with ATTABL',
+        signature: ['Compte par', 'Date', 'Signature'],
+        emphasize: (_c, t) => t === 'L',
+      })
+    ).output();
+    expect(out).toContain('Generated with ATTABL');
+    expect(out).not.toContain('Powered by');
+    for (const s of ['Compte par', 'Signature']) expect(out).toContain(s);
+    expect(out).toContain('Helvetica-Bold');
   });
 });

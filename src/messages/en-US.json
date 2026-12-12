@@ -4025,6 +4025,13 @@
     "colLastLogin": "Last sign-in",
     "noPendingInvitationsDesc": "Invited people appear here until they accept."
   },
+  "pdfExport": {
+    "footer": "Generated with ATTABL",
+    "total": "Total",
+    "countedBy": "Counted by",
+    "date": "Date",
+    "signature": "Signature"
+  },
   "billingExport": {
     "ordersTitle": "My orders",
     "menuTitle": "My menu",

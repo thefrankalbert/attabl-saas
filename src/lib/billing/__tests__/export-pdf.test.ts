@@ -6,6 +6,8 @@ const labels: BillingPdfLabels = {
   generatedOn: 'Généré le 12/12/2026 11:40',
   count: '2 lignes',
   truncated: 'Export tronqué',
+  footer: 'Généré avec ATTABL',
+  totalLabel: 'Total',
   yes: 'Oui',
   no: 'Non',
   columns: {
@@ -58,7 +60,11 @@ describe('buildBillingPdf', () => {
       'Esp',
       '5 500 FCFA',
       '1 250 FCFA',
-      'Powered by ATTABL',
+      // ligne Total: 5500 + 1250, 5000 + 1250, 500 + 0
+      '6 750 FCFA',
+      '6 250 FCFA',
+      '500 FCFA',
+      'ATTABL',
     ]) {
       expect(out).toContain(s);
     }

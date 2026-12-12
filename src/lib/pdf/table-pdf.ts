@@ -5,7 +5,7 @@ import { pdfSafe } from '@/lib/receipt/receipt-pdf';
  * Document A4 "en-tete + tableau" des exports PDF (stock, commandes, facturation).
  * Meme mise en page que le rapport d'activite (useReportExports): palette
  * neutre, titre, restaurant, lignes de contexte, tableau autoTable qui coupe
- * proprement les pages, pied "Powered by ATTABL" et pagination sur chaque page.
+ * proprement les pages, pied de page traduit et pagination sur chaque page.
  */
 
 /** Format d'un export: PDF (principal) ou CSV. */
@@ -25,6 +25,12 @@ export interface TablePdfInput {
   rows: string[][];
   /** Ligne de totaux alignee sur les colonnes (cellule vide ou texte). */
   totals?: string[];
+  /** Pied de page traduit ("Genere avec ATTABL"). */
+  footer: string;
+  /** Feuille a remplir a la main: libelles du bloc de signature en bas du dernier feuillet. */
+  signature?: string[];
+  /** Cellule du corps a mettre en gras (ex: statut "Bas"). */
+  emphasize?: (column: number, text: string) => boolean;
   /** Impose le sens de la page; sinon paysage des que le tableau a plus de 6 colonnes. */
   orientation?: 'portrait' | 'landscape';
 }
@@ -37,9 +43,10 @@ export const PDF_LINE: [number, number, number] = [228, 228, 231];
 export const PDF_MARGIN = 16;
 const INK = PDF_INK;
 const MUTED = PDF_MUTED;
-const FAINT = PDF_FAINT;
 const LINE = PDF_LINE;
 const M = PDF_MARGIN;
+// En-tete de colonne: assez fonce pour rester lisible une fois imprime en noir et blanc.
+const HEAD_INK: [number, number, number] = [82, 82, 91];
 const MAX_PORTRAIT_COLUMNS = 6;
 
 /**
@@ -57,10 +64,10 @@ export function pdfText(text: string): string {
 }
 
 /**
- * Pied de page de chaque page: "Powered by ATTABL" et "p/N". A appeler APRES
+ * Pied de page de chaque page: mention traduite et "p/N". A appeler APRES
  * les tableaux (le nombre de pages n'est connu qu'alors).
  */
-export function drawPdfFooter(doc: JsPDF, right: number): void {
+export function drawPdfFooter(doc: JsPDF, right: number, footer: string): void {
   const pageCount = doc.getNumberOfPages();
   const pageH = doc.internal.pageSize.getHeight();
   doc.setFont('helvetica', 'normal');
@@ -68,7 +75,7 @@ export function drawPdfFooter(doc: JsPDF, right: number): void {
   doc.setTextColor(...PDF_FAINT);
   for (let p = 1; p <= pageCount; p++) {
     doc.setPage(p);
-    doc.text('Powered by ATTABL', PDF_MARGIN, pageH - 8);
+    doc.text(pdfText(footer), PDF_MARGIN, pageH - 8);
     doc.text(`${p}/${pageCount}`, right, pageH - 8, { align: 'right' });
   }
 }
@@ -130,6 +137,10 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
       i,
       {
         halign: c.align ?? 'left',
+        // Colonne de texte collee a une colonne de chiffres: on l'ecarte.
+        ...(i > 0 && columns[i - 1].align === 'right' && c.align !== 'right'
+          ? { cellPadding: { top: 2, right: 1.5, bottom: 2, left: 6 } }
+          : {}),
         cellWidth: blank[i] ? 32 : c.align === 'right' ? ('wrap' as const) : ('auto' as const),
       },
     ]),
@@ -146,7 +157,12 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
       font: 'helvetica',
       fontSize: 9,
       textColor: INK,
-      cellPadding: { top: blank.some(Boolean) ? 4 : 2, right: 1.5, bottom: 2, left: 1.5 },
+      cellPadding: {
+        top: blank.some(Boolean) ? 5 : 2,
+        right: 1.5,
+        bottom: blank.some(Boolean) ? 5 : 2,
+        left: 1.5,
+      },
       overflow: 'linebreak',
       lineColor: [245, 245, 245],
       lineWidth: { bottom: 0.1 },
@@ -154,7 +170,7 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
     headStyles: {
       fontStyle: 'bold',
       fontSize: 7.5,
-      textColor: FAINT,
+      textColor: HEAD_INK,
       fillColor: [255, 255, 255],
       cellPadding: { top: 0, right: 1.5, bottom: 2, left: 1.5 },
       lineColor: LINE,
@@ -168,8 +184,45 @@ export async function buildTablePdf(input: TablePdfInput): Promise<JsPDF> {
       lineWidth: { top: 0.3 },
     },
     columnStyles,
+    didParseCell: (d) => {
+      if (
+        d.section === 'body' &&
+        input.emphasize?.(d.column.index, String(d.cell.text.join(' ')))
+      ) {
+        d.cell.styles.fontStyle = 'bold';
+      }
+    },
+    // Colonnes a remplir: cadre pour ecrire dedans.
+    didDrawCell: (d) => {
+      if (d.section === 'body' && blank[d.column.index]) {
+        doc.setDrawColor(...HEAD_INK);
+        doc.setLineWidth(0.2);
+        doc.rect(d.cell.x, d.cell.y, d.cell.width, d.cell.height);
+      }
+    },
   });
 
-  drawPdfFooter(doc, right);
+  if (input.signature?.length) {
+    const pageH = doc.internal.pageSize.getHeight();
+    let sy = (doc as typeof doc & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 18;
+    if (sy > pageH - 30) {
+      doc.addPage();
+      sy = 30;
+    }
+    const gap = 8;
+    const w = (right - M - gap * (input.signature.length - 1)) / input.signature.length;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...MUTED);
+    doc.setDrawColor(...HEAD_INK);
+    doc.setLineWidth(0.3);
+    input.signature.forEach((label, i) => {
+      const x = M + i * (w + gap);
+      doc.text(pdfText(label), x, sy);
+      doc.line(x, sy + 14, x + w, sy + 14);
+    });
+  }
+
+  drawPdfFooter(doc, right, input.footer);
   return doc;
 }

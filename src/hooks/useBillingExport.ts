@@ -27,6 +27,7 @@ export type BillingExportOutcome = 'ok' | 'forbidden' | 'too_large' | 'error';
  */
 export function useBillingExport() {
   const t = useTranslations('billingExport');
+  const tPdf = useTranslations('pdfExport');
   const tOrders = useTranslations('orders');
   const tAdmin = useTranslations('admin');
   const tSettings = useTranslations('admin.settings');
@@ -81,6 +82,8 @@ export function useBillingExport() {
           truncated: t(kind === 'orders' ? 'truncatedOrders' : 'truncatedMenu'),
           method: (v) =>
             tSettings.has(`paymentMethod.${v}.label`) ? tSettings(`paymentMethod.${v}.label`) : v,
+          footer: tPdf('footer'),
+          totalLabel: tPdf('total'),
           yes: t('yes'),
           no: t('no'),
           columns: Object.fromEntries(

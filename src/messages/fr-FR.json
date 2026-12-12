@@ -4025,6 +4025,13 @@
     "colLastLogin": "Dernière connexion",
     "noPendingInvitationsDesc": "Les personnes invitées apparaissent ici jusqu'à ce qu'elles acceptent."
   },
+  "pdfExport": {
+    "footer": "Généré avec ATTABL",
+    "total": "Total",
+    "countedBy": "Compté par",
+    "date": "Date",
+    "signature": "Signature"
+  },
   "billingExport": {
     "ordersTitle": "Mes commandes",
     "menuTitle": "Ma carte",

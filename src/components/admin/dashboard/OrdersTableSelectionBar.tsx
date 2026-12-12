@@ -36,11 +36,11 @@ export function OrdersTableSelectionBar({
   const canCancel = usePermissions().can('orders.cancel');
 
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-[0.625rem] border border-[var(--ring)] bg-[var(--accent)] px-3 py-[7px]">
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[0.625rem] border border-[var(--ring)] bg-[var(--accent)] px-3 py-[7px]">
       <span className="text-[13px] font-semibold text-[var(--foreground)]">
         {t('selectedCount', { count })}
       </span>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
           variant="outline"

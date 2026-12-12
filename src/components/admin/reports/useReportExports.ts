@@ -56,6 +56,7 @@ export function useReportExports({
   withMoney = true,
 }: UseReportExportsArgs) {
   const t = useTranslations('reports');
+  const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();
   const [exporting, setExporting] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -192,7 +193,7 @@ export function useReportExports({
         });
       }
 
-      drawPdfFooter(doc, RIGHT);
+      drawPdfFooter(doc, RIGHT, tPdf('footer'));
 
       doc.save(`rapport_${format(new Date(), 'yyyyMMdd')}.pdf`);
       toast({ title: t('pdfDownloaded') });

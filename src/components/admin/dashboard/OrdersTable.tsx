@@ -66,6 +66,7 @@ export function OrdersTable({
   const t = useTranslations('admin');
   const { can } = usePermissions();
   const to = useTranslations('orders');
+  const tPdf = useTranslations('pdfExport');
   const tc = useTranslations('common');
 
   const [tab, setTab] = useState<TabKey>('all');
@@ -166,7 +167,7 @@ export function OrdersTable({
   };
 
   // Export the current view (selected rows, else the active tab) as PDF or CSV.
-  const exportTable = () => {
+  const exportTable = (pdf = false) => {
     const source = selected.size > 0 ? filtered.filter((o) => selected.has(o.id)) : filtered;
     const header = [
       t('colOrder'),
@@ -178,7 +179,10 @@ export function OrdersTable({
     ];
     const lines = source.map((o) => [
       o.order_number || o.id.slice(0, 8),
-      new Date(o.created_at).toLocaleString(locale),
+      new Date(o.created_at).toLocaleString(
+        locale,
+        pdf ? { dateStyle: 'short', timeStyle: 'short' } : undefined,
+      ),
       to((STATUS_META[o.status] ?? STATUS_META.pending).labelKey),
       o.payment_status ? t(PAYMENT_META[o.payment_status].labelKey) : '-',
       // total_price is integer minor units - format via formatValue (minor-aware)
@@ -186,7 +190,7 @@ export function OrdersTable({
       formatValue(o.total_price),
       String((o.items ?? []).reduce((s, it) => s + (it.quantity || 0), 0)),
     ]);
-    return { header, lines };
+    return { header, lines, source };
   };
 
   const exportCsv = () => {
@@ -206,8 +210,17 @@ export function OrdersTable({
   const exportPdf = async () => {
     setExportingPdf(true);
     try {
-      const { header, lines } = exportTable();
+      const { header, lines, source } = exportTable(true);
       const doc = await buildTablePdf({
+        footer: tPdf('footer'),
+        totals: [
+          tPdf('total'),
+          '',
+          '',
+          '',
+          formatValue(source.reduce((sum, o) => sum + (o.total_price || 0), 0)),
+          String(lines.reduce((sum, l) => sum + Number(l[5]), 0)),
+        ],
         title: t('ordersPdfTitle'),
         restaurantName,
         meta: [

@@ -99,4 +99,13 @@ describe('buildStockReport', () => {
     expect(csv).toContain('"\'=HYPERLINK');
     expect(csv).not.toContain(',=HYPERLINK');
   });
+
+  it('quantites decimales: "3.50" par defaut (ecran, CSV), format de la langue pour le PDF', () => {
+    const dec = [{ ...rows[0], current_stock: 3.5, min_stock_alert: 1.25 }];
+    const stockCells = (locale?: string) =>
+      buildStockReport(dec, 'simple', 'XAF', LABELS, locale).rows[0].slice(2, 4);
+    expect(stockCells()).toEqual(['3.50', '1.25']);
+    expect(stockCells('fr-FR')).toEqual(['3,50', '1,25']);
+    expect(stockCells('en-US')).toEqual(['3.50', '1.25']);
+  });
 });

@@ -30,6 +30,9 @@ export interface BillingPdfLabels {
   /** Mention de troncature propre au contenu (commandes ou carte). */
   truncated: string;
   method: (value: string) => string;
+  /** Pied de page traduit et libelle de la ligne de total. */
+  footer: string;
+  totalLabel: string;
   yes: string;
   no: string;
   columns: Record<string, string>;
@@ -51,8 +54,15 @@ export async function buildBillingPdf(
   const money = (v: string) => formatCurrency(Number(v), data.currency);
   const c = labels.columns;
   const orders = kind === 'orders';
+  // Somme arrondie au centime: evite 0.1 + 0.2 en flottant.
+  const sum = (i: number) =>
+    Math.round(data.rows.reduce((t, r) => t + Number(r[i]), 0) * 100) / 100;
   const doc = await buildTablePdf({
     title: labels.title,
+    footer: labels.footer,
+    totals: orders
+      ? [labels.totalLabel, '', '', '', '', ...[5, 6, 7].map((i) => money(String(sum(i))))]
+      : undefined,
     restaurantName: data.restaurantName,
     meta: [labels.generatedOn, labels.count, ...(data.truncated ? [labels.truncated] : [])],
     columns: orders
@@ -77,7 +87,7 @@ export async function buildBillingPdf(
       orders
         ? [
             r[0],
-            new Date(r[1]).toLocaleString(locale),
+            new Date(r[1]).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
             labels.status(r[2]),
             r[3] ? labels.payment(r[3]) : '-',
             r[4] ? labels.method(r[4]) : '-',
