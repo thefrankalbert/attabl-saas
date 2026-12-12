@@ -29,9 +29,9 @@ interface PaymentReferenceInputProps {
 
 /**
  * Numero de reference de la transaction (ordre du proprietaire 2026-12-05).
- * Le paiement mobile money ou carte se fait sur le telephone ou le terminal ;
- * la caisse recopie ici la reference qu'il a generee. Affiche pour tout moyen
- * sauf les especes. L'avertissement de format ne bloque rien. L'erreur de format n'apparait qu'une fois la saisie
+ * Le paiement mobile money se fait sur le telephone ; la caisse recopie ici
+ * la reference qu'il a generee. Affiche pour le mobile money seulement (ni
+ * especes ni carte, decision du proprietaire du 2026-12-12). L'avertissement de format ne bloque rien. L'erreur de format n'apparait qu'une fois la saisie
  * commencee : un champ vide garde l'aide, et le bouton d'encaissement reste
  * desactive.
  */

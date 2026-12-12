@@ -69,17 +69,19 @@ export const MERCHANT_ONLY_MESSAGE =
 
 /**
  * Numero de reference de la transaction (ordre du proprietaire 2026-12-05).
- * Le paiement se fait hors d'ATTABL : le telephone (mobile money) ou le
- * terminal (carte) genere une reference, la caisse la recopie. Obligatoire pour
- * tout moyen sauf les especes. MIROIR de `record_tender` et de la contrainte
+ * Le mobile money se paie hors d'ATTABL : le telephone genere une reference,
+ * la caisse la recopie. Obligatoire pour le mobile money SEULEMENT. Decision du
+ * proprietaire du 2026-12-12 ("on va connecter le service, que ce soit Stripe,
+ * que ce soit notre service") : la carte ne demande aucune reference saisie a
+ * la main, ni les especes. MIROIR de `record_tender` et de la contrainte
  * `payments_reference_format` (migration 20261212120000) : 4 a 64 caracteres,
  * lettres, chiffres et - _ / . apres retrait des espaces autour.
  */
 export const PAYMENT_REFERENCE_PATTERN = /^[A-Za-z0-9._/-]{4,64}$/;
 
-/** Vrai si le moyen exige le numero de reference de la transaction. */
+/** Vrai si le moyen exige le numero de reference : le mobile money seul. */
 export function requiresPaymentReference(method: string): boolean {
-  return method !== 'cash';
+  return isMerchantMethod(method);
 }
 
 /** Reference telle qu'elle sera enregistree : sans espaces, en majuscules. */

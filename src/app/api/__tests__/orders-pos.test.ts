@@ -430,15 +430,15 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     );
   });
 
-  // Ordre 2026-12-05 : hors especes, la reference de la transaction est
+  // Ordre 2026-12-05 : en mobile money, la reference de la transaction est
   // obligatoire. Sans elle (vente en file hors ligne d'avant le deploiement),
   // la vente n'est pas perdue : commande creee NON payee, raison renvoyee,
   // aucun encaissement tente.
-  it('carte sans reference: vente gardee non payee, raison claire, aucun encaissement', async () => {
+  it('mobile money sans reference: vente gardee non payee, raison claire, aucun encaissement', async () => {
     vi.mocked(canAccessFeature).mockReturnValue(true);
     mockDestockOrder.mockResolvedValue(0);
     const { POST } = await import('@/app/api/orders/pos/route');
-    const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'card' }));
+    const response = await POST(createMockRequest({ ...validPosBody(), payment_method: 'wave' }));
     const { status, body } = await parseResponse(response);
     expect(status).toBe(200);
     expect(body.paid).toBe(false);
@@ -446,6 +446,28 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     expect(body).not.toHaveProperty('paymentError');
     expect(mockCreateOrderWithItems).toHaveBeenCalled();
     expect(mockRpc).not.toHaveBeenCalledWith('record_tender', expect.anything());
+  });
+
+  // Decision du proprietaire du 2026-12-12 : la carte ne demande aucune
+  // reference saisie a la main. Une reference envoyee quand meme ne part pas.
+  it('carte sans reference: encaissee, aucune reference transmise', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'card',
+        payment_reference: 'TPE-0001',
+      }),
+    );
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body).not.toHaveProperty('paymentErrorCode');
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'card', p_reference: null }),
+    );
   });
 
   it('reference sans moyen de paiement: refusee, aucune commande creee', async () => {

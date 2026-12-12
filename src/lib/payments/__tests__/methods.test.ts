@@ -27,9 +27,10 @@ describe('moyens de paiement declares (D10)', () => {
 });
 
 describe('numero de reference de la transaction (ordre 2026-12-05)', () => {
-  it('obligatoire pour tout moyen sauf les especes', () => {
+  it('obligatoire pour le mobile money seulement (carte : decision du 2026-12-12)', () => {
     expect(requiresPaymentReference('cash')).toBe(false);
-    for (const id of ALL_PAYMENT_METHOD_IDS.filter((m) => m !== 'cash')) {
+    expect(requiresPaymentReference('card')).toBe(false);
+    for (const id of ALL_PAYMENT_METHOD_IDS.filter((m) => m !== 'cash' && m !== 'card')) {
       expect(requiresPaymentReference(id)).toBe(true);
     }
   });

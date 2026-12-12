@@ -17,7 +17,7 @@ interface CreateOrderInput {
   room_number?: string;
   delivery_address?: string;
   payment_method?: string;
-  /** Transaction reference from the phone or the card terminal (not for cash). */
+  /** Transaction reference from the phone (mobile money only; not for cash or card). */
   payment_reference?: string;
   tip_amount?: number;
   notes?: string;

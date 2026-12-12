@@ -2,9 +2,16 @@
 --
 -- POURQUOI. ATTABL n'execute aucun paiement : le mobile money se fait sur le
 -- telephone du client ou du restaurant, la carte sur le terminal du restaurant.
--- La caisse note le portefeuille utilise ET le numero de reference genere par
--- le telephone ou le terminal qui a fait l'operation. Sans reference, rien ne
--- permet de rapprocher un encaissement declare du releve du compte marchand.
+-- Pour le mobile money, la caisse note le portefeuille utilise ET le numero de
+-- reference genere par le telephone. Sans reference, rien ne permet de
+-- rapprocher un encaissement declare du releve du compte marchand.
+--
+-- CARTE : AUCUNE reference saisie a la main. Decision du proprietaire du
+-- 2026-12-12, ses mots : "on va connecter le service, que ce soit Stripe, que
+-- ce soit notre service. On va pas le faire avec un [code]". La carte suit les
+-- especes : `record_tender` ignore `p_reference`, la contrainte
+-- `payments_reference_required` ne l'exige pas, l'ecran de caisse n'affiche
+-- pas le champ. Le rapprochement carte viendra du service connecte.
 --
 -- CE QUE CETTE MIGRATION AJOUTE (additive, aucun historique modifie) :
 --   1. `moov_money` (Moov Money) partout ou la liste des moyens est recopiee :
@@ -23,8 +30,10 @@
 --      (restaurant, moyen, reference sans casse, commande) : jamais deux fois
 --      la meme reference sur la meme commande.
 --   3. `record_tender` recoit `p_reference` :
---        - OBLIGATOIRE pour carte, Wave, Orange Money, Moov Money, MTN et Free ;
---        - IGNOREE pour les especes (jamais stockee) ;
+--        - OBLIGATOIRE pour le mobile money : Wave, Orange Money, Moov Money,
+--          MTN et Free ;
+--        - IGNOREE pour les especes et la carte (jamais stockee, decision du
+--          2026-12-12 ci-dessus) ;
 --        - DOUBLON refuse A JAMAIS (decision du proprietaire, ordre
 --          2026-12-05-1925-decision-reference-unique : un numero de reference
 --          ne revient jamais) : meme restaurant, meme moyen, meme reference
@@ -56,14 +65,14 @@
 --
 -- Insertion directe dans `payments` (policy `payments_tenant_insert`) : la
 -- contrainte `payments_reference_required` (NOT VALID, les lignes anterieures
--- restent exemptees) exige aussi la reference pour tout versement encaisse
--- hors especes, quel que soit le chemin d'ecriture. Les remboursements
+-- restent exemptees) exige aussi la reference pour tout versement encaisse en
+-- mobile money (ni especes ni carte), quel que soit le chemin d'ecriture. Les remboursements
 -- (`status = 'refunded'`, `record_refund`) n'en ont pas besoin.
 --
 -- Ordre de mise en production : migration PUIS code. L'ancien code appelle
 -- `record_tender` sans `p_reference` : avec cette migration, un encaissement
--- carte ou mobile money de l'ancien code est refuse avec un message clair
--- (especes inchangees) jusqu'au deploiement du nouveau code.
+-- mobile money de l'ancien code est refuse avec un message clair (especes et
+-- carte inchangees) jusqu'au deploiement du nouveau code.
 --
 -- Retour arriere : supabase/retour-arriere/20261212120000_reference_paiement_mobile_money.sql
 -- (dans cet ordre : nouvelles fonctions supprimees, anciennes recreees depuis
@@ -109,7 +118,7 @@ ALTER TABLE public.payments
 ALTER TABLE public.payments DROP CONSTRAINT IF EXISTS payments_reference_required;
 ALTER TABLE public.payments
   ADD CONSTRAINT payments_reference_required
-  CHECK (method = 'cash' OR status = 'refunded' OR reference IS NOT NULL)
+  CHECK (method IN ('cash', 'card') OR status = 'refunded' OR reference IS NOT NULL)
   NOT VALID;
 
 -- Unicite PERMANENTE (ordre 2026-12-05-1925, exception "Meme table autorisee"
@@ -176,7 +185,7 @@ CREATE TRIGGER trg_payments_reference_unique
   FOR EACH ROW EXECUTE FUNCTION private.garder_reference_paiement_unique();
 
 COMMENT ON COLUMN public.payments.reference IS
-  'Numero de reference de la transaction, genere par le telephone (mobile money) ou le terminal (carte) qui a fait l operation. NULL pour les especes et les lignes anterieures.';
+  'Numero de reference de la transaction, genere par le telephone qui a fait l operation (mobile money). NULL pour les especes, la carte (decision du 2026-12-12) et les lignes anterieures.';
 
 -- ---------------------------------------------------------------------------
 -- 2. Moov Money dans les listes recopiees
@@ -475,9 +484,11 @@ BEGIN
      OR p_method NOT IN ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money') THEN
     RAISE EXCEPTION 'Moyen de paiement inconnu' USING ERRCODE = '22023', HINT = 'payments_moyen_inconnu';
   END IF;
-  -- Reference de la transaction : ignoree pour les especes (rien a rapprocher),
-  -- obligatoire pour tout autre moyen, au format de payments_reference_format.
-  IF p_method = 'cash' THEN
+  -- Reference de la transaction : ignoree pour les especes (rien a rapprocher)
+  -- et la carte (decision du 2026-12-12 : le service carte sera connecte, pas
+  -- de saisie a la main), obligatoire pour le mobile money, au format de
+  -- payments_reference_format.
+  IF p_method IN ('cash', 'card') THEN
     v_reference := NULL;
   ELSE
     v_reference := nullif(btrim(coalesce(p_reference, '')), '');

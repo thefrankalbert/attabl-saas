@@ -11,6 +11,10 @@
 -- private.sauvegarde_references_paiement_20261211, hors API et fermee aux cles
 -- publiques. Donnees de rapprochement comptable : ne la supprimer qu'apres
 -- export et accord ecrit du proprietaire.
+-- Carte sans reference (decision du proprietaire du 2026-12-12) : rien de
+-- particulier a defaire, la contrainte `payments_reference_required` et le
+-- corps de record_tender qui portent l'exception carte sont supprimes ou
+-- remplaces ci-dessous comme le reste.
 -- Corps d'origine recopies de supabase/schema.sql (instantane 20261205210000, identiques depuis 20261205150000).
 BEGIN;
 

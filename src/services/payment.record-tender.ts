@@ -29,9 +29,9 @@ interface RecordTenderCall {
   /** Tip ADDED at the till, integer minor units, booked under the same lock. */
   tipAdded?: number;
   /**
-   * Transaction reference typed from the phone (mobile money) or the card
-   * terminal. Required by the database for every method except cash, ignored
-   * for cash (migration 20261212120000).
+   * Transaction reference typed from the phone (mobile money). Required by the
+   * database for mobile money only, ignored for cash and card (migration
+   * 20261212120000, owner decision 2026-12-12).
    */
   reference?: string | null;
 }

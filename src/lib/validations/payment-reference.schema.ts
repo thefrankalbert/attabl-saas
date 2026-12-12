@@ -8,20 +8,20 @@ import {
 /**
  * Numero de reference de la transaction (ordre du proprietaire 2026-12-05).
  *
- * ATTABL n'execute aucun paiement : le mobile money se fait sur le telephone,
- * la carte sur le terminal du restaurant. La caisse choisit le moyen, puis
- * recopie la reference generee par le telephone ou le terminal. La base
+ * ATTABL n'execute aucun paiement : le mobile money se fait sur le telephone.
+ * La caisse choisit le moyen, puis recopie la reference generee par le
+ * telephone. Especes et carte : aucune reference (decision du 2026-12-12). La base
  * (`record_tender`) refait les memes controles : ce schema donne un message
  * clair avant tout appel.
  */
 
 export const PAYMENT_REFERENCE_REQUIRED_MESSAGE =
-  'Entrez le numero de reference recu sur le telephone ou le terminal.';
+  'Entrez le numero de reference recu sur le telephone.';
 export const PAYMENT_REFERENCE_INVALID_MESSAGE =
   'Numero de reference invalide : 4 a 64 caracteres, lettres, chiffres et - _ / .';
 export const PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE = 'Choisissez d abord le moyen de paiement.';
 export const PAYMENT_REFERENCE_USED_MESSAGE =
-  'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone ou le terminal.';
+  'Ce numero de reference a deja servi pour un autre encaissement. Verifiez-le sur le telephone.';
 
 /**
  * Code stable d'un refus de reference, traduit par la caisse (les messages
@@ -46,8 +46,8 @@ export const paymentReferenceField = z.string().max(200).optional();
 /**
  * Regle moyen / reference. Renvoie le message a afficher, ou null si tout va.
  * - aucune reference sans moyen ;
- * - especes : la reference est ignoree (jamais une erreur) ;
- * - tout autre moyen : reference obligatoire, au format de la base.
+ * - especes et carte : la reference est ignoree (jamais une erreur) ;
+ * - mobile money : reference obligatoire, au format de la base.
  */
 export function paymentReferenceIssue(
   method: string | null | undefined,
@@ -61,7 +61,7 @@ export function paymentReferenceIssue(
   return null;
 }
 
-/** Reference a transmettre a la base : nettoyee, ou null pour les especes. */
+/** Reference a transmettre a la base : nettoyee, ou null hors mobile money. */
 export function paymentReferenceFor(
   method: string,
   reference: string | null | undefined,

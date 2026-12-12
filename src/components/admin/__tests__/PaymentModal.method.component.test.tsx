@@ -53,25 +53,27 @@ describe('PaymentModal - moyen de paiement', () => {
   });
   afterEach(cleanup);
 
-  it('envoie "card" et la reference du terminal, sans saisie de montant', async () => {
+  // Decision du proprietaire du 2026-12-12 : la carte ne demande aucune
+  // reference saisie a la main (le service carte sera connecte).
+  it('envoie "card" sans champ ni reference, sans saisie de montant', async () => {
     renderModal();
     fireEvent.click(await screen.findByRole('radio', { name: 'Carte (terminal)' }));
+    expect(
+      screen.queryByRole('textbox', { name: 'Numéro de référence de la transaction' }),
+    ).toBeNull();
     const validate = screen.getByRole('button', { name: /Valider/ });
-    // Ordre 2026-12-05 : pas d'encaissement carte sans la reference du terminal.
-    expect(validate).toBeDisabled();
-    fireEvent.change(referenceField(), { target: { value: '  TPE-0001  ' } });
     expect(validate).toBeEnabled();
     fireEvent.click(validate);
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
     expect(sentMethod()).toBe('card');
-    expect(sentReference()).toBe('TPE-0001');
+    expect(sentReference()).toBeUndefined();
   });
 
-  it('changer de moyen vide la reference : une reference Wave ne part pas avec la carte', async () => {
+  it('changer de portefeuille vide la reference : une reference Wave ne part pas avec Orange', async () => {
     renderModal();
     fireEvent.click(await screen.findByRole('radio', { name: 'Wave' }));
     fireEvent.change(referenceField(), { target: { value: 'WAVE-2412' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'Carte (terminal)' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Orange Money' }));
     expect(referenceField()).toHaveValue('');
     expect(screen.getByRole('button', { name: /Valider/ })).toBeDisabled();
   });
@@ -81,7 +83,7 @@ describe('PaymentModal - moyen de paiement', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Moov Money' }));
     const validate = screen.getByRole('button', { name: /Valider/ });
     expect(
-      screen.getByText('Entrez le numéro de référence reçu sur le téléphone ou le terminal.'),
+      screen.getByText('Entrez le numéro de référence reçu sur le téléphone.'),
     ).toBeInTheDocument();
     fireEvent.change(referenceField(), { target: { value: 'AB' } });
     expect(
@@ -161,7 +163,6 @@ describe('PaymentModal - moyen de paiement', () => {
     expect(screen.queryByRole('button', { name: /Montant exact/ })).toBeNull();
     expect(validate).toBeDisabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Carte (terminal)' }));
-    fireEvent.change(referenceField(), { target: { value: 'TPE-77' } });
     expect(validate).toBeEnabled();
     fireEvent.click(validate);
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));

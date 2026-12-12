@@ -4835,7 +4835,7 @@
     "paymentQueued": "Encaissement en attente de réseau",
     "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau.",
     "referenceLabel": "Numéro de référence de la transaction",
-    "referenceHelp": "Entrez le numéro de référence reçu sur le téléphone ou le terminal.",
+    "referenceHelp": "Entrez le numéro de référence reçu sur le téléphone.",
     "referencePlaceholder": "Ex. MP261205.1730.12345678",
     "referenceOff": "Ce numéro ne ressemble pas au format habituel de ce moyen. Vérifiez-le avant de valider : {example}.",
     "referenceInvalid": "4 à 64 caractères : lettres, chiffres et - _ / .",

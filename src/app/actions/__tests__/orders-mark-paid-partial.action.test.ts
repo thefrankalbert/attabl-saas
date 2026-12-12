@@ -133,7 +133,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
   it('temoin negatif: partial en Orange Money sans reference, rien n est encaisse', async () => {
     orderRow.value = { payment_status: 'partial' };
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'orange_money');
-    expect(res.error).toBe('Entrez le numero de reference recu sur le telephone ou le terminal.');
+    expect(res.error).toBe('Entrez le numero de reference recu sur le telephone.');
     expect(mockRecordTender).not.toHaveBeenCalled();
   });
 

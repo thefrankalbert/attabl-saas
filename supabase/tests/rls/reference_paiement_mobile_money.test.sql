@@ -1,7 +1,10 @@
--- Ordre du proprietaire 2026-12-05-1730 : le paiement mobile money ou carte se
--- fait HORS d'ATTABL ; la caisse choisit le portefeuille et recopie le numero
--- de reference genere par le telephone ou le terminal (migration
+-- Ordre du proprietaire 2026-12-05-1730 : le paiement mobile money se fait
+-- HORS d'ATTABL ; la caisse choisit le portefeuille et recopie le numero de
+-- reference genere par le telephone (migration
 -- 20261212120000_reference_paiement_mobile_money.sql).
+-- Decision du proprietaire du 2026-12-12 ("on va connecter le service, que ce
+-- soit Stripe, que ce soit notre service") : la CARTE ne demande aucune
+-- reference saisie a la main ; elle suit les especes.
 -- Ordre 2026-12-05-1925 : une reference ne revient jamais (unicite permanente,
 -- par restaurant et par moyen ; un remboursement n'y change rien). Exception,
 -- decision ecrite du proprietaire du 2026-12-11 ("Meme table autorisee") :
@@ -11,7 +14,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(49);
+select plan(54);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -92,15 +95,15 @@ select throws_ok(
   '42501', null, 'chef sans Encaisser et sans reference : refus de droit (42501), pas de format');
 
 -- ---------------------------------------------------------------------------
--- Reference obligatoire hors especes
+-- Reference obligatoire pour le mobile money
 -- ---------------------------------------------------------------------------
 set local request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select throws_ok(
   $$ select public.record_tender('f4000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave') $$,
   '22023', 'Numero de reference de la transaction requis', 'Wave sans reference : refuse');
 select throws_ok(
-  $$ select public.record_tender('f4000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 1000, 'card', p_reference => '   ') $$,
-  '22023', 'Numero de reference de la transaction requis', 'carte avec une reference vide : refusee');
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 1000, 'moov_money', p_reference => '   ') $$,
+  '22023', 'Numero de reference de la transaction requis', 'Moov Money avec une reference vide : refusee');
 select throws_ok(
   $$ select public.record_tender('f4000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a', 1000, 'orange_money', p_reference => 'AB1') $$,
   '22023', 'Numero de reference invalide', 'reference trop courte (3 caracteres) : refusee');
@@ -213,11 +216,23 @@ select is((public.record_tender('f4000000-0000-4000-8000-0000000000b2', 'f200000
 
 -- Rejeu : la meme cle ne bute jamais sur sa propre reference.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000007', 'f2000000-0000-4000-8000-00000000000a',
-             1000, 'card', 'f6000000-0000-4000-8000-000000000007', p_reference => 'TPE-000777') ->> 'inserted')::boolean, true,
-  'carte avec reference et cle : encaissee');
+             1000, 'wave', 'f6000000-0000-4000-8000-000000000007', p_reference => 'WAVE-000777') ->> 'inserted')::boolean, true,
+  'Wave avec reference et cle : encaissee');
 select is((public.record_tender('f4000000-0000-4000-8000-000000000007', 'f2000000-0000-4000-8000-00000000000a',
-             1000, 'card', 'f6000000-0000-4000-8000-000000000007', p_reference => 'TPE-000777') ->> 'inserted')::boolean, false,
+             1000, 'wave', 'f6000000-0000-4000-8000-000000000007', p_reference => 'WAVE-000777') ->> 'inserted')::boolean, false,
   'rejeu de la meme cle : aucun mouvement, aucune erreur de doublon');
+
+-- Carte (decision du 2026-12-12) : aucune reference demandee ni stockee.
+select is((public.record_tender('f4000000-0000-4000-8000-000000000013', 'f2000000-0000-4000-8000-00000000000a',
+             1000, 'card', 'f6000000-0000-4000-8000-000000000013') ->> 'inserted')::boolean, true,
+  'temoin : carte sans reference : acceptee');
+select is((public.record_tender('f4000000-0000-4000-8000-000000000014', 'f2000000-0000-4000-8000-00000000000a',
+             1000, 'card', 'f6000000-0000-4000-8000-000000000014', p_reference => 'TPE 0001 !') ->> 'inserted')::boolean, true,
+  'carte avec une reference envoyee quand meme (ancien client) : acceptee, reference ignoree');
+select is((select count(*)::int from public.payments
+            where order_id in ('f4000000-0000-4000-8000-000000000013', 'f4000000-0000-4000-8000-000000000014')
+              and method = 'card' and reference is null), 2,
+  'carte : aucune reference stockee');
 
 -- Un remboursement ne libere pas la reference.
 select is((public.record_tender('f4000000-0000-4000-8000-000000000008', 'f2000000-0000-4000-8000-00000000000a',
@@ -236,8 +251,11 @@ select throws_ok(
 
 -- encaisser_commande (bouton Payer de la caisse) transmet la reference.
 select throws_ok(
-  $$ select public.encaisser_commande('f4000000-0000-4000-8000-000000000010', 'f2000000-0000-4000-8000-00000000000a', 'card') $$,
-  '22023', 'Numero de reference de la transaction requis', 'Payer en carte sans reference : refuse');
+  $$ select public.encaisser_commande('f4000000-0000-4000-8000-000000000010', 'f2000000-0000-4000-8000-00000000000a', 'orange_money') $$,
+  '22023', 'Numero de reference de la transaction requis', 'Payer en Orange Money sans reference : refuse');
+select lives_ok(
+  $$ select public.encaisser_commande('f4000000-0000-4000-8000-000000000015', 'f2000000-0000-4000-8000-00000000000a', 'card') $$,
+  'temoin : Payer en carte sans reference : accepte');
 
 -- Insertion directe (POST /rest/v1/payments, policy payments_tenant_insert) :
 -- la reference est exigee aussi par ce chemin (contrainte payments_reference_required).
@@ -247,8 +265,12 @@ select throws_ok(
   '23514', null, 'insertion directe Wave sans reference : refusee');
 select throws_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status)
-     values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000011', 500, 'card', 'completed') $$,
-  '23514', null, 'insertion directe carte sans reference : refusee');
+     values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000011', 500, 'moov_money', 'completed') $$,
+  '23514', null, 'insertion directe Moov Money sans reference : refusee');
+select lives_ok(
+  $$ insert into public.payments (tenant_id, order_id, amount, method, status)
+     values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000016', 500, 'card', 'completed') $$,
+  'temoin : insertion directe carte sans reference : acceptee');
 select lives_ok(
   $$ insert into public.payments (tenant_id, order_id, amount, method, status, reference)
      values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-000000000011', 500, 'wave', 'completed', 'DIRECT-0011') $$,

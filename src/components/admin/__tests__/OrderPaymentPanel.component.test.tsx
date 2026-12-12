@@ -121,18 +121,17 @@ describe('OrderPaymentPanel', () => {
     record.mockClear();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Carte (terminal)' })[0]);
     fireEvent.change(screen.getByLabelText('Montant'), { target: { value: '1000' } });
-    // Ordre 2026-12-05 : sans la reference du terminal, le bouton reste bloque.
+    // Decision du proprietaire du 2026-12-12 : la carte ne demande aucune
+    // reference, aucun champ n'est affiche.
+    expect(
+      screen.queryByRole('textbox', { name: 'Numéro de référence de la transaction' }),
+    ).toBeNull();
     const recordButton = screen.getByRole('button', { name: /Enregistrer le paiement/ });
-    expect(recordButton).toBeDisabled();
-    fireEvent.change(
-      screen.getByRole('textbox', { name: 'Numéro de référence de la transaction' }),
-      { target: { value: ' TPE-4242 ' } },
-    );
     expect(recordButton).toBeEnabled();
     fireEvent.click(recordButton);
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][3]).toBe('card');
-    expect(record.mock.calls[0][5]).toBe('TPE-4242');
+    expect(record.mock.calls[0][5]).toBeUndefined();
   });
 
   it('affiche la reference d un versement dans l historique', async () => {

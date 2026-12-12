@@ -319,7 +319,7 @@ export default function OrderPaymentPanel({
             <PaymentMethodPicker
               value={tenderMethod}
               onChange={(m) => {
-                // A Wave reference must never leave with the card: retype it.
+                // A Wave reference must never leave with another wallet: retype it.
                 setTenderMethodChoice(m);
                 setTenderReference('');
               }}

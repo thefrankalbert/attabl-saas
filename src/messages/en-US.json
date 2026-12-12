@@ -4835,7 +4835,7 @@
     "paymentQueued": "Payment waiting for network",
     "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back.",
     "referenceLabel": "Transaction reference number",
-    "referenceHelp": "Enter the reference number shown on the phone or the card terminal.",
+    "referenceHelp": "Enter the reference number shown on the phone.",
     "referencePlaceholder": "e.g. MP261205.1730.12345678",
     "referenceOff": "This number does not look like the usual format for this method. Check it before confirming: {example}.",
     "referenceInvalid": "4 to 64 characters: letters, digits and - _ / .",

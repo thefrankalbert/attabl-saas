@@ -39,7 +39,7 @@ import type { Order, CurrencyCode } from '@/types/admin.types';
 export interface PaymentData {
   paymentMethod: PaymentMethod;
   tipAmount: number;
-  /** Transaction reference from the phone or the card terminal (absent for cash). */
+  /** Transaction reference from the phone (mobile money only; absent for cash and card). */
   paymentReference?: string;
 }
 
@@ -128,8 +128,9 @@ export default function PaymentModal({
   // null = aucun moyen choisi (pas d'especes proposees) : l'encaissement attend.
   const method = effectivePaymentMethod(chosenMethod, methodChoices);
   const isCash = method === 'cash';
-  // Ordre 2026-12-05 : hors especes, le paiement se fait sur le telephone ou le
-  // terminal ; la caisse recopie le numero de reference qu'il a genere.
+  // Ordre 2026-12-05 : le mobile money se paie sur le telephone ; la caisse
+  // recopie le numero de reference qu'il a genere. Especes et carte : aucun
+  // champ reference (decision du proprietaire du 2026-12-12).
   const [reference, setReference] = useState('');
   const needsReference = method !== null && requiresPaymentReference(method);
   const sentReference = needsReference ? normalizePaymentReference(reference) : undefined;
@@ -166,9 +167,11 @@ export default function PaymentModal({
       ? t('tipFromCustomer', { amount: formatCurrency(recordedTip, displayCurrency) })
       : null;
   // Carte et mobile money: l'operation est deja faite sur le terminal ou le
-  // telephone, aucune saisie de montant, mais la reference est obligatoire.
+  // telephone, aucune saisie de montant. Reference obligatoire pour le mobile
+  // money seulement (carte : decision du 2026-12-12).
   const canValidate =
-    method !== null && (isCash ? cashIsValid : isValidPaymentReference(reference));
+    method !== null &&
+    (isCash ? cashIsValid : !needsReference || isValidPaymentReference(reference));
 
   const handleProcessPayment = async () => {
     if (method === null || !canValidate) return;
@@ -318,7 +321,7 @@ export default function PaymentModal({
                 <PaymentMethodPicker
                   value={method}
                   onChange={(m) => {
-                    // A Wave reference must never leave with the card: retype it.
+                    // A Wave reference must never leave with another wallet: retype it.
                     setChosenMethod(m);
                     setReference('');
                   }}

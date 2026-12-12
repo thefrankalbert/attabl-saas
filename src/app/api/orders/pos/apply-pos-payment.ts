@@ -40,8 +40,8 @@ export interface PosPaymentResult {
  *
  * The route already checked the session and `orders.pay`: it acts with the
  * service role and names the member who took the money. `reference` is the
- * transaction reference typed from the phone or the card terminal (validated
- * by the route schema, re-checked by the database; null for cash).
+ * transaction reference typed from the phone for mobile money (validated by
+ * the route schema, re-checked by the database; null for cash and card).
  *
  * Fulfillment is not touched: every POS order goes to the kitchen ('pending').
  */

@@ -141,8 +141,9 @@ export async function POST(request: Request) {
     });
     if (gateRefusal) return gateRefusal;
 
-    // Ordre 2026-12-05 : hors especes, la reference de la transaction (telephone
-    // ou terminal) est obligatoire. Verifiee apres les droits du poste. Une
+    // Ordre 2026-12-05 : pour le mobile money, la reference de la transaction
+    // (telephone) est obligatoire ; especes et carte n'en ont pas (decision du
+    // 2026-12-12). Verifiee apres les droits du poste. Une
     // reference sans moyen est refusee. Un moyen sans reference valide (vente
     // mise en file hors ligne avant ce deploiement, ancien client) ne fait PAS
     // perdre la vente : la commande est creee (ou retrouvee au rejeu) et part

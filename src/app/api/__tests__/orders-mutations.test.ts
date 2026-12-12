@@ -366,7 +366,7 @@ describe('POST /api/orders/mutations (idempotency)', () => {
 
   it('pay: un refus de reference par l action est definitif (422), jamais rejoue', async () => {
     mockActionMarkPaid.mockResolvedValue({
-      error: 'Entrez le numero de reference recu sur le telephone ou le terminal.',
+      error: 'Entrez le numero de reference recu sur le telephone.',
       code: 'VALIDATION',
     });
     const { POST } = await import('@/app/api/orders/mutations/route');

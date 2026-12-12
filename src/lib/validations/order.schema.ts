@@ -171,8 +171,8 @@ export const createPOSOrderSchema = z
     // string passed validation, created the order, then failed the paid update
     // in silence while the cashier was told the sale was recorded.
     payment_method: z.enum(ALL_PAYMENT_METHOD_IDS as [string, ...string[]]).optional(),
-    // Ordre 2026-12-05 : numero de reference de la transaction (telephone ou
-    // terminal). La regle fine est appliquee par la route, APRES les droits du
+    // Ordre 2026-12-05 : numero de reference de la transaction (telephone,
+    // mobile money seulement ; ni especes ni carte, decision du 2026-12-12). La regle fine est appliquee par la route, APRES les droits du
     // poste : une reference sans moyen est refusee (400, aucune commande) ; un
     // moyen sans reference valide ne fait pas perdre la vente : la commande est
     // creee et part en cuisine NON payee, avec la raison, puis s'encaisse
