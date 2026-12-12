@@ -36,5 +36,5 @@ incruster() {
   cwebp -quiet -q 80 -resize 360 360 "$tmp/final.png" -o "$home/mosaique/$publie.webp"
 }
 
-incruster comptoir comptoir-caisse 305 475 916 405 1024 835 421 976
-incruster bureau bureau-tableau 848 476 1355 458 1321 894 819 855
+incruster comptoir comptoir-caisse-reel 305 475 916 405 1024 835 421 976
+incruster bureau bureau-tableau-reel 848 476 1355 458 1321 894 819 855

@@ -10,9 +10,9 @@ const THIRD = { span: 'lg:col-span-2', sizes: '(min-width: 1024px) 33vw, 100vw' 
 const SHOTS = [
   { key: 'tableau', file: 'tableau-de-bord', ...WIDE },
   { key: 'salle', file: 'salle', ...WIDE },
-  { key: 'caisse', file: 'caisse', ...THIRD },
-  { key: 'cuisine', file: 'cuisine', ...THIRD },
-  { key: 'rapport', file: 'rapport', ...THIRD },
+  { key: 'caisse', file: 'caisse-reel', ...THIRD },
+  { key: 'cuisine', file: 'cuisine-reel', ...THIRD },
+  { key: 'rapport', file: 'rapport-reel', ...THIRD },
 ] as const;
 
 export async function HomeScreens() {

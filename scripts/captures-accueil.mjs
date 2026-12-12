@@ -6,7 +6,9 @@
  *         CAPTURE_PASSWORD=... node scripts/captures-accueil.mjs <dossier>
  * Le serveur (pnpm build puis next start) doit tourner sur CAPTURE_PORT (3293).
  * Ecrit des PNG dans <dossier>. Ecrans de la section "Le vrai produit" :
- *   cwebp -q 82 <nom>.png -o public/marketing/home/captures/<nom>.webp
+ *   cwebp -q 82 <nom>.png -o public/marketing/home/captures/<nom publie>.webp
+ * Nom publie : champ "file" de HomeScreens.tsx. Le changer quand l image change
+ * (l optimiseur garde en cache une image par adresse).
  * Les fichiers ecran-*.png sont incrustes dans les photos par
  * scripts/incruster-ecrans.sh.
  */
