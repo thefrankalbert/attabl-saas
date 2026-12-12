@@ -50,7 +50,7 @@ export function summarize(order: PaymentOrderRow, tenders: PaymentTender[]): Pay
   // this short-circuit deriveStatus would relabel it 'pending' and silently
   // revert the comp. Comp is columns-only on orders - never a payments row.
   // A refund never reopens a settled order (constat M5, migration
-  // 20261213090000, same rule as recalculer_reglement): a 'paid' order refunded
+  // 20261213140000, same rule as recalculer_reglement): a 'paid' order refunded
   // in part stays 'paid', with nothing left to collect.
   const settledThenRefunded = order.payment_status === 'paid' && refunded > 0 && net > 0;
   const paymentStatus: PaymentStatus =

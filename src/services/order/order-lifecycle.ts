@@ -490,7 +490,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         p_created_by: payload.createdBy ?? null,
         p_reference: payload.reference ?? null,
         // Envoyee seulement si saisie (sinon la fonction SQL prend NULL). Le code lit
-        // aussi cash_tendered : la migration 20261213090000 passe AVANT le code.
+        // aussi cash_tendered : la migration 20261213140000 passe AVANT le code.
         ...(payload.cashTendered != null ? { p_cash_tendered: payload.cashTendered } : {}),
       });
 

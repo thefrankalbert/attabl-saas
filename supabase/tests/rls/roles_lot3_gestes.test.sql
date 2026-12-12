@@ -134,7 +134,7 @@ reset role;
 select results_eq($$ select o.payment_status::text, o.caisse_at is not null,
                             (select count(*)::int from public.payments p where p.order_id = o.id and p.status = 'refunded')
                        from public.orders o where o.id = 'c2000000-0000-4000-8000-000000000315' $$,
-                  -- Note soldee remboursee en partie : reste paid (20261213090000, M5).
+                  -- Note soldee remboursee en partie : reste paid (20261213140000, M5).
                   $$ values ('paid'::text, true, 1) $$,
                   'remboursement : ligne au registre, statut recalcule et marque de caisse dans la transaction');
 set local role authenticated;

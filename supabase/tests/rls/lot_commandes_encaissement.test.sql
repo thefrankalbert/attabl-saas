@@ -212,7 +212,7 @@ select lives_ok(
   'le proprietaire rembourse 1000');
 reset role;
 select is((select payment_status from public.orders where id = 'c4000000-0000-4000-8000-000000000001'),
-  'paid', 'remboursement: statut recalcule sans appel applicatif (note soldee, remboursement partiel: reste paid, migration 20261213090000)');
+  'paid', 'remboursement: statut recalcule sans appel applicatif (note soldee, remboursement partiel: reste paid, migration 20261213140000)');
 
 -- ---------------------------------------------------------------------------
 -- D7 : devise

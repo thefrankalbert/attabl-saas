@@ -1,4 +1,4 @@
--- Rattrapage de la migration 20261213090000 (section B.4), joue sur des
+-- Rattrapage de la migration 20261213140000 (section B.4), joue sur des
 -- donnees creees AVANT lui, comme en production : des notes `partial` laissees
 -- par l'ancienne regle (un remboursement rouvrait une note soldee).
 --

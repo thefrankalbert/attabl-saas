@@ -56,7 +56,7 @@ describe('generateReceiptHTML: versements du registre', () => {
     }),
   ];
   // Note soldee puis remboursee en partie : elle reste "paid" (constat M5,
-  // migration 20261213090000).
+  // migration 20261213140000).
   const html = generateReceiptHTML(order, tenant, summary(tenders, 8500, 'paid'));
   const t = texte(html);
 

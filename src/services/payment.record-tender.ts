@@ -36,7 +36,7 @@ interface RecordTenderCall {
   reference?: string | null;
   /**
    * Cash handed over by the customer for THIS cash tender, integer minor units
-   * (migration 20261213090000). Receipt information only: the database keeps
+   * (migration 20261213140000). Receipt information only: the database keeps
    * it for cash when it covers the amount actually booked, and ignores it
    * (NULL) otherwise - it never blocks a tender.
    */
@@ -95,7 +95,7 @@ export async function callRecordTender(
     p_tip_ajout: call.tipAdded ?? 0,
     p_reference: call.reference ?? null,
     // Envoyee seulement si saisie (sinon la fonction SQL prend NULL). Le code lit
-    // aussi cash_tendered : la migration 20261213090000 passe AVANT le code.
+    // aussi cash_tendered : la migration 20261213140000 passe AVANT le code.
     ...(call.cashTendered != null ? { p_cash_tendered: call.cashTendered } : {}),
   });
 

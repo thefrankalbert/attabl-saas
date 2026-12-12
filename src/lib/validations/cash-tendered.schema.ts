@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Somme remise par le client pour un versement en especes, en unites MINEURES
- * (migration 20261213090000). Information de recu : la monnaie rendue se
+ * (migration 20261213140000). Information de recu : la monnaie rendue se
  * calcule (remis - montant), elle n'est jamais stockee.
  *
  * Une valeur invalide (non entiere, nulle, negative, au-dessus du plafond) est

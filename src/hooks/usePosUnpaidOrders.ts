@@ -101,7 +101,7 @@ export function usePosUnpaidOrders(tenantId: string) {
         }
       }
 
-      // Depuis M5 (migration 20261213090000), un remboursement ne rouvre plus
+      // Depuis M5 (migration 20261213140000), un remboursement ne rouvre plus
       // une note soldee : elle reste 'paid' et n'arrive jamais ici. Une note
       // 'partial' qui porte un remboursement est un acompte rembourse en
       // partie, ou une note remboursee en totalite puis reencaissee en partie :

@@ -51,7 +51,7 @@
 -- aucune panne. Le code d'abord ferait echouer TOUS les encaissements
 -- (PGRST202) jusqu'a la migration.
 --
--- Retour arriere : supabase/retour-arriere/20261213090000_monnaie_rendue_et_remboursement.sql
+-- Retour arriere : supabase/retour-arriere/20261213140000_monnaie_rendue_et_remboursement.sql
 --
 -- Numerotation : au-dessus de 20261212120000 (main) et de 20261212150000
 -- (autre session, abonnement Orange Money, qui ne touche ni `payments` ni ces

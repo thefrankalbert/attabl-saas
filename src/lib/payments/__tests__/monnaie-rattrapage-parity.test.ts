@@ -20,7 +20,7 @@ function bloc(fichier: string): string {
   return texte.slice(debut, fin + finMarqueur.length);
 }
 
-const MIGRATION = 'supabase/migrations/20261213090000_monnaie_rendue_et_remboursement.sql';
+const MIGRATION = 'supabase/migrations/20261213140000_monnaie_rendue_et_remboursement.sql';
 const TEST = 'supabase/tests/rls/monnaie_rattrapage_m5.test.sql';
 
 describe('rattrapage M5: migration et test pgTAP', () => {
