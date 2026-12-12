@@ -13,7 +13,7 @@ import type { BetaRecap } from './beta-config';
 type Tab = 'experience' | 'fonctionnalite';
 
 const TRIGGER =
-  'h-auto min-h-[44px] min-w-0 gap-2 whitespace-normal rounded-lg py-2 text-center text-sm leading-tight font-semibold sm:text-[15px] text-zinc-600 data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs dark:text-zinc-400 dark:data-[state=active]:bg-zinc-950 dark:data-[state=active]:text-zinc-50 [&_svg]:size-4';
+  'h-auto min-h-[44px] flex-auto gap-2 whitespace-nowrap rounded-lg px-1.5 py-1 text-center text-[13px] leading-tight font-semibold max-[359px]:text-xs sm:text-[15px] text-zinc-600 data-[state=active]:bg-white data-[state=active]:text-zinc-950 data-[state=active]:shadow-xs dark:text-zinc-400 dark:data-[state=active]:bg-zinc-950 dark:data-[state=active]:text-zinc-50 max-sm:[&_svg]:hidden [&_svg]:size-4';
 
 /** Retours : deux onglets (experience, idee) puis remerciement. L'en-tete est dans la page. */
 export function BetaFeedbackTabs() {
@@ -34,14 +34,14 @@ export function BetaFeedbackTabs() {
       key={round}
       value={tab}
       onValueChange={(v) => setTab(v as Tab)}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-2"
     >
       {/* Zone vive stable : son texte change a l'envoi, les lecteurs d'ecran l'annoncent. */}
       <p role="status" className="sr-only">
         {recap ? t('thanks.title', { name: recap.prenom }) : ''}
       </p>
       <TabsList
-        className={`grid h-auto w-full grid-cols-2 gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${recap ? 'invisible' : ''}`}
+        className={`flex h-auto w-full gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-900 ${recap ? 'invisible' : ''}`}
         aria-hidden={recap !== null}
         inert={recap !== null}
       >
@@ -54,7 +54,6 @@ export function BetaFeedbackTabs() {
           {t('tabs.idea')}
         </TabsTrigger>
       </TabsList>
-      <p className="text-[13px] text-encre/60 dark:text-white/60">{t('note')}</p>
       {/*
         Les deux onglets (forceMount : un retour commence survit au changement d'onglet)
         et le remerciement sont des cartes empilees dans la meme case de grille, alignees

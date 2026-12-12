@@ -136,7 +136,7 @@ export default function SupplierImportExcel({
   };
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-5">
       {/* Download template link */}
       <a
         href="/api/supplier-import"

@@ -33,7 +33,7 @@ export function CategoryFormModal({ vm }: Props) {
       onClose={() => setShowCategoryModal(false)}
       title={editingCategory ? t('editCategoryTitle') : t('newCategoryTitle')}
     >
-      <form onSubmit={handleCategorySubmit} className="space-y-4 pt-2">
+      <form onSubmit={handleCategorySubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="cat-name">{t('categoryNameFr')}</Label>
           <Input

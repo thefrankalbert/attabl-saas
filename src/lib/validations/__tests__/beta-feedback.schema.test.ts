@@ -10,6 +10,9 @@ const experience = {
   ceQuiCoince: 'Le bouton Payer ne repond pas.',
   gravite: 'bloquant',
   ecran: 'Caisse',
+  continuer: 'peut_etre',
+  frein: 'prix',
+  avisPrix: 'un_peu_cher',
   prenom: 'Awa',
   typeCommerce: 'restaurant',
   recontact: true,
@@ -130,6 +133,43 @@ describe('betaFeedbackSchema : fonctionnalite', () => {
     const r = betaFeedbackSchema.safeParse({ ...idee, noteGlobale: 3 });
     expect(r.success).toBe(true);
     if (r.success) expect('noteGlobale' in r.data).toBe(false);
+  });
+});
+
+describe('betaFeedbackSchema : avenir et prix', () => {
+  it('exige continuer et avisPrix dans leurs listes', () => {
+    expect(betaFeedbackSchema.safeParse({ ...experience, continuer: undefined }).success).toBe(
+      false,
+    );
+    expect(betaFeedbackSchema.safeParse({ ...experience, continuer: 'jamais' }).success).toBe(
+      false,
+    );
+    expect(betaFeedbackSchema.safeParse({ ...experience, avisPrix: undefined }).success).toBe(
+      false,
+    );
+    expect(betaFeedbackSchema.safeParse({ ...experience, avisPrix: 'gratuit' }).success).toBe(
+      false,
+    );
+  });
+
+  it('frein : facultatif, borne a sa liste, ignore quand la personne continue', () => {
+    expect(betaFeedbackSchema.safeParse({ ...experience, frein: undefined }).success).toBe(true);
+    expect(betaFeedbackSchema.safeParse({ ...experience, frein: 'meteo' }).success).toBe(false);
+    const r = betaFeedbackSchema.safeParse({ ...experience, continuer: 'oui', frein: 'prix' });
+    expect(r.success).toBe(true);
+    if (r.success && r.data.typeRetour === 'experience') expect(r.data.frein).toBeUndefined();
+    const garde = betaFeedbackSchema.safeParse(experience);
+    if (garde.success && garde.data.typeRetour === 'experience')
+      expect(garde.data.frein).toBe('prix');
+  });
+
+  it('une idee ne porte pas ces reponses', () => {
+    const r = betaFeedbackSchema.safeParse({ ...idee, continuer: 'oui', avisPrix: 'correct' });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect('continuer' in r.data).toBe(false);
+      expect('avisPrix' in r.data).toBe(false);
+    }
   });
 });
 
