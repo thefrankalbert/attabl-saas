@@ -25,8 +25,13 @@ const tender = (over: Partial<PaymentTender>): PaymentTender => ({
   ...over,
 });
 
+const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
 describe('generateReceiptHTML: versements du registre', () => {
+  // Registre realiste: trois encaissements, puis un remboursement partiel d'especes.
   const tenders = [
+    tender({ id: 'a', method: 'cash', amount: 3000, createdAt: '2026-12-12T10:01:00Z' }),
+    tender({ id: 'b', method: 'card', amount: 2500, createdAt: '2026-12-12T10:02:00Z' }),
     tender({
       id: 'c',
       method: 'wave',
@@ -35,28 +40,58 @@ describe('generateReceiptHTML: versements du registre', () => {
       createdAt: '2026-12-12T10:03:00Z',
     }),
     tender({
-      id: 'a',
+      id: 'd',
       method: 'cash',
-      amount: 3000,
-      createdAt: '2026-12-12T10:01:00Z',
+      amount: 1000,
       status: 'refunded',
+      createdAt: '2026-12-12T10:04:00Z',
     }),
-    tender({ id: 'b', method: 'card', amount: 2500, createdAt: '2026-12-12T10:02:00Z' }),
   ];
-  const html = generateReceiptHTML(order, tenant, tenders);
+  const partial = { ...order, payment_status: 'partial' } as Order;
+  const html = generateReceiptHTML(partial, tenant, tenders);
+  const t = texte(html);
 
-  it('liste chaque moyen, pas seulement le dernier', () => {
-    expect(html).toContain('Especes');
-    expect(html).toContain('Carte bancaire');
-    expect(html).toContain('Wave');
+  it('liste chaque moyen, dans l ordre, avec ses montants', () => {
+    expect(t).toMatch(/Espèces 3 000/);
+    expect(t).toMatch(/Carte bancaire 2 500/);
+    expect(t).toMatch(/Wave 3 000/);
+    expect(t.indexOf('Espèces')).toBeLessThan(t.indexOf('Carte bancaire'));
+    expect(t.indexOf('Carte bancaire')).toBeLessThan(t.indexOf('Wave'));
   });
-  it('respecte l ordre chronologique', () => {
-    expect(html.indexOf('Especes')).toBeLessThan(html.indexOf('Carte bancaire'));
-    expect(html.indexOf('Carte bancaire')).toBeLessThan(html.indexOf('Wave'));
+  it('affiche la reference mobile money', () => {
+    expect(t).toContain('Réf. T_ABCD1234');
   });
-  it('affiche la reference mobile money et marque le rembourse', () => {
-    expect(html).toContain('Ref. T_ABCD1234');
-    expect(html).toContain('(rembourse)');
+  it('affiche le remboursement en negatif, non barre', () => {
+    expect(t).toMatch(/Remboursement \(Espèces\) -1 000/);
+    expect(html).not.toContain('line-through');
+  });
+  it('calcule le net paye (8500 - 1000) et le reste a payer (8500 - 7500)', () => {
+    expect(t).toMatch(/Net payé 7 500/);
+    expect(t).toMatch(/Reste à payer 1 000/);
+  });
+  it('apres remboursement total: net 0, pas de reste a payer', () => {
+    const full = [
+      tender({ id: 'a', method: 'cash', amount: 3000, createdAt: '2026-12-12T10:01:00Z' }),
+      tender({
+        id: 'b',
+        method: 'cash',
+        amount: 3000,
+        status: 'refunded',
+        createdAt: '2026-12-12T10:02:00Z',
+      }),
+    ];
+    const r = texte(
+      generateReceiptHTML({ ...order, payment_status: 'refunded' } as Order, tenant, full),
+    );
+    expect(r).toMatch(/Net payé 0/);
+    expect(r).not.toContain('Reste à payer');
+  });
+  it('note payee en partie sans remboursement: reste a payer, pas de net', () => {
+    const r = texte(
+      generateReceiptHTML(partial, tenant, [tender({ id: 'a', method: 'cash', amount: 3000 })]),
+    );
+    expect(r).toMatch(/Reste à payer 5 500/);
+    expect(r).not.toContain('Net payé');
   });
   it('sans registre, garde le badge du dernier moyen', () => {
     expect(generateReceiptHTML(order, tenant)).toContain('r-pay__badge');

@@ -89,7 +89,16 @@ export default async function SingleOrderPage({ params }: PageProps) {
     <div className="flex-1 flex flex-col">
       <SingleOrderClient
         order={transformedOrder}
-        tenant={tenant}
+        // Seulement ce que lit le recu: jamais la ligne complete du restaurant
+        // (abonnement, ecran de verrouillage...) vers un composant client.
+        tenant={{
+          name: tenant.name,
+          slug: tenant.slug,
+          address: tenant.address,
+          phone: tenant.phone,
+          logo_url: tenant.logo_url,
+          primary_color: tenant.primary_color,
+        }}
         currency={(order.display_currency as CurrencyCode) || 'XAF'}
       />
     </div>

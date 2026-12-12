@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
 import type { PaymentSummary } from '@/services/payment.types';
@@ -10,6 +10,7 @@ import type { Order, OrderStatus, Tenant, CurrencyCode } from '@/types/admin.typ
 import { getStatusStyle } from '@/lib/design-tokens';
 import { formatCurrency } from '@/lib/utils/currency';
 import { formatCurrencyMinor } from '@/lib/utils/money';
+import { logger } from '@/lib/logger';
 import { printReceipt } from '@/lib/printing/receipt';
 import { printInvoice } from '@/lib/printing/invoice-html';
 import { printKitchenTicket } from '@/lib/printing/kitchen-ticket';
@@ -99,7 +100,11 @@ export function useOrderDetails({
 
   // Meme requete (meme cle) que le panneau de paiement: le registre est deja en
   // cache quand on imprime, donc window.open reste dans le geste de l'utilisateur.
-  const { data: paymentSummary } = useQuery<PaymentSummary | null>({
+  const {
+    data: paymentSummary,
+    isError: paymentSummaryFailed,
+    error: paymentSummaryError,
+  } = useQuery<PaymentSummary | null>({
     queryKey: ['paymentSummary', order.tenant_id, order.id],
     queryFn: async () => {
       const res = await actionGetPaymentSummary(order.tenant_id, order.id);
@@ -108,9 +113,24 @@ export function useOrderDetails({
     },
   });
 
+  useEffect(() => {
+    if (paymentSummaryFailed) {
+      logger.error('Receipt: payment ledger failed to load', paymentSummaryError, {
+        orderId: order.id,
+        tenantId: order.tenant_id,
+      });
+    }
+  }, [paymentSummaryFailed, paymentSummaryError, order.id, order.tenant_id]);
+
   const handlePrintReceipt = () => {
+    // Pas de repli silencieux sur le dernier moyen: sans registre, le recu serait
+    // faux pour une note payee en plusieurs moyens.
+    if (!paymentSummary) {
+      toast({ title: t('receiptPaymentsUnavailable'), variant: 'destructive' });
+      return;
+    }
     annoncerImpression(
-      printReceipt(order, buildTenantForPrint(), paymentSummary?.tenders ?? []),
+      printReceipt(order, buildTenantForPrint(), paymentSummary.tenders),
       t('clientReceiptPrinted'),
     );
   };
