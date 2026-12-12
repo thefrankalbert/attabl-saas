@@ -116,7 +116,7 @@ export default function OrdersToolbar({
           <Kbd className="absolute right-2 top-2.5 hidden md:inline-flex">F</Kbd>
         </div>
 
-        <div className="flex w-full min-w-0 items-center gap-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
+        <div className="flex w-full min-w-0 items-center gap-2 max-md:mb-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
           <Button
             variant="outline"
             size="sm"
@@ -131,7 +131,10 @@ export default function OrdersToolbar({
           </Button>
           {/* ScrollArea shadcn (barre visible): a 768 px barre depliee, Terminees etait
               coupe net contre En cours. */}
-          <ScrollArea type="auto" className="min-w-0 pb-3">
+          {/* -mb-3 rend la place reservee a la barre de defilement, sinon les puces
+              remontent de 6 px par rapport a "Toutes" et "En cours". Sous md, max-md:mb-2
+              empeche la rangee suivante (Ardoises, son) de recouvrir cette barre. */}
+          <ScrollArea type="auto" className="-mb-3 min-w-0 pb-3">
             <ToggleGroup
               type="multiple"
               variant="outline"
@@ -147,7 +150,7 @@ export default function OrdersToolbar({
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  className="flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+                  className="h-9 flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
                 >
                   {STATUS_LABEL[value]}
                 </ToggleGroupItem>

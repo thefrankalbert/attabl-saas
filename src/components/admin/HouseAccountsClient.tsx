@@ -149,7 +149,7 @@ export default function HouseAccountsClient({
         />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto mt-4">
         {isError && accounts.length === 0 ? (
           // Echec de chargement: on ne propose pas de creer une ardoise qui existe peut-etre.
           <div role="alert">

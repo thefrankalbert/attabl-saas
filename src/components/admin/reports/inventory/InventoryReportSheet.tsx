@@ -50,7 +50,7 @@ export function InventoryReportSheet({
   return (
     <div
       id="report-sheet"
-      className="mx-auto w-full bg-white text-black"
+      className="mx-auto w-full min-w-min bg-white text-black print:min-w-0"
       style={{ maxWidth: orientation === 'landscape' ? '297mm' : '210mm' }}
     >
       <div className="report-body p-6 sm:p-10">
@@ -116,7 +116,7 @@ export function InventoryReportSheet({
                 {table.columns.map((c) => (
                   <TableHead
                     key={c.key}
-                    className={`h-auto py-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-600 ${alignClass(c.align)}`}
+                    className={`h-auto px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-600 ${alignClass(c.align)}`}
                   >
                     {c.label}
                   </TableHead>
@@ -129,7 +129,7 @@ export function InventoryReportSheet({
                   {row.map((cell, ci) => (
                     <TableCell
                       key={ci}
-                      className={`py-2 align-top text-zinc-700 tabular-nums ${
+                      className={`px-2 py-2 align-top text-zinc-700 tabular-nums ${
                         table.columns[ci]?.align === 'right'
                           ? 'whitespace-nowrap text-right'
                           : 'break-words text-left'
@@ -147,7 +147,7 @@ export function InventoryReportSheet({
                   {table.totals.map((cell, ci) => (
                     <TableCell
                       key={ci}
-                      className={`whitespace-nowrap py-2 font-bold text-zinc-900 tabular-nums ${alignClass(
+                      className={`whitespace-nowrap px-2 py-2 font-bold text-zinc-900 tabular-nums ${alignClass(
                         table.columns[ci]?.align ?? 'left',
                       )}`}
                     >
