@@ -330,8 +330,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       knip:
-        specifier: ^6.51.1
-        version: 6.51.1
+        specifier: ^6.52.0
+        version: 6.52.0
       lint-staged:
         specifier: ^16.2.7
         version: 16.2.7
@@ -5405,8 +5405,8 @@ packages:
   keyv@4.5.4:
     resolution: {integrity: sha512-oxVHkHR/EJf2CNXnWxRLW6mg7JyCCUcG0DtEGmL2ctUo1PNTin1PUil+r/+4r5MpVgC/fn1kjsx7mjSujKqIpw==}
 
-  knip@6.51.1:
-    resolution: {integrity: sha512-708u8ARC50tYA/dwMrLFWwD7LeD/FQOX7uO8p2Ms9pY0xHSUtpinClv5laFTPj9dig1uHOrHKNAexOA6bADl0w==}
+  knip@6.52.0:
+    resolution: {integrity: sha512-GAYxjBb/id8DnnXigY3sPDdl+933Gf3urGPcrH6eHWEVThtHDSl6MrrOfn8lnnmJ+0a8903FqTDbZQsKwskKYg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -6781,6 +6781,10 @@ packages:
 
   tinyexec@1.4.0:
     resolution: {integrity: sha512-PV6lIcJQh57aFeJDwx16JNHmgFRh5xguzallrDW1qe8nAghYgr5MKz2K5k7wEyV/ygZhdnIAP8+HZSarHPBCsg==}
+    engines: {node: '>=18'}
+
+  tinyexec@1.5.0:
+    resolution: {integrity: sha512-3ceVRkbEofk74zXCqiwhSlbxt62E8qveDnmC7Fn1d9FZ1cIgk1/fcZWzq+vBpWg+GRpQ8jbzDCFS/ZasEbkp6w==}
     engines: {node: '>=18'}
 
   tinyglobby@0.2.17:
@@ -11573,7 +11577,7 @@ snapshots:
       fd-package-json: 2.0.0
       package-manager-detector: 1.10.0
       parse-standard-args: 0.3.0
-      tinyexec: 1.4.0
+      tinyexec: 1.5.0
       zod: 4.6.7
     transitivePeerDependencies:
       - '@clack/prompts'
@@ -12110,7 +12114,7 @@ snapshots:
     dependencies:
       json-buffer: 3.0.1
 
-  knip@6.51.1:
+  knip@6.52.0:
     dependencies:
       formatly: 0.12.3
       get-tsconfig: 4.14.3
@@ -13567,6 +13571,8 @@ snapshots:
   tinybench@6.2.5: {}
 
   tinyexec@1.4.0: {}
+
+  tinyexec@1.5.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
