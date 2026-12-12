@@ -71,18 +71,21 @@ export function BatchQRPreview({
         return;
       }
 
-      const cards: ExportCard[] = tables.map((table) => ({
-        // Canonical table_number in the URL (matches the single-QR path + scanner).
-        url: buildQRUrl(
-          menuUrl,
-          table.table_number ?? undefined,
-          selectedMenu?.slug,
-          tableTokens[table.id],
-        ),
-        tableName: table.display_name,
-        config: resolved.data[table.id] ?? config,
-        tenantName,
-      }));
+      // Ordre naturel, par zone: le meme que l'apercu (et non l'ordre texte de la base).
+      const cards: ExportCard[] = groupedTables
+        .flatMap((g) => g.tables)
+        .map((table) => ({
+          // Canonical table_number in the URL (matches the single-QR path + scanner).
+          url: buildQRUrl(
+            menuUrl,
+            table.table_number ?? undefined,
+            selectedMenu?.slug,
+            tableTokens[table.id],
+          ),
+          tableName: table.display_name,
+          config: resolved.data[table.id] ?? config,
+          tenantName,
+        }));
 
       const { skipped } = await exportResolvedCardsToPdf(
         cards,

@@ -3,7 +3,8 @@ import { groupTablesByZone } from '../group-tables';
 import type { Table, Zone } from '@/types/admin.types';
 
 const zone = (id: string, name: string) => ({ id, name }) as Zone;
-const table = (id: string, zone_id: string) => ({ id, zone_id }) as Table;
+const table = (id: string, zone_id: string, table_number = id.replace('t', '')) =>
+  ({ id, zone_id, table_number }) as Table;
 
 describe('groupTablesByZone', () => {
   it('groups tables under their zone, preserving zone order', () => {
@@ -13,6 +14,16 @@ describe('groupTablesByZone', () => {
     expect(result.map((g) => g.zone.id)).toEqual(['z1', 'z2']);
     expect(result[0].tables.map((t) => t.id)).toEqual(['t1', 't3']);
     expect(result[1].tables.map((t) => t.id)).toEqual(['t2']);
+  });
+
+  it('sorts tables naturally inside a zone (Salle 2 before Salle 10)', () => {
+    const tables = [
+      table('a', 'z1', 'Salle 10'),
+      table('b', 'z1', 'Salle 1'),
+      table('c', 'z1', 'Salle 2'),
+    ];
+    const result = groupTablesByZone([zone('z1', 'Salle')], tables);
+    expect(result[0].tables.map((t) => t.table_number)).toEqual(['Salle 1', 'Salle 2', 'Salle 10']);
   });
 
   it('drops zones with no tables', () => {
