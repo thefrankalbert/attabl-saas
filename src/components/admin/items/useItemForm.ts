@@ -12,7 +12,8 @@ import { galleryExtras } from './gallery-extras';
 interface UseItemFormParams {
   tenantId: string;
   secondaryCurrencies: CurrencyCode[];
-  onSaved: () => void;
+  /** Recoit la categorie de l'article enregistre (pour deplier / recompter). */
+  onSaved: (categoryId: string) => void;
 }
 
 export function useItemForm({ tenantId, secondaryCurrencies, onSaved }: UseItemFormParams) {
@@ -57,9 +58,11 @@ export function useItemForm({ tenantId, secondaryCurrencies, onSaved }: UseItemF
     setFormStep(1);
   };
 
-  const openNewModal = () => {
+  // `onClick={openNewModal}` passe l'evenement du clic: seule une chaine est une categorie.
+  const openNewModal = (initialCategoryId?: unknown) => {
     setEditingItem(null);
     resetForm();
+    if (typeof initialCategoryId === 'string') setCategoryId(initialCategoryId);
     setShowModal(true);
   };
 
@@ -134,7 +137,7 @@ export function useItemForm({ tenantId, secondaryCurrencies, onSaved }: UseItemF
         toast({ title: t('itemCreated') });
       }
       setShowModal(false);
-      onSaved();
+      onSaved(categoryId);
     } catch (err: unknown) {
       const pgErr = err as { message?: string; code?: string; details?: string; hint?: string };
       logger.error('Failed to save menu item', pgErr.message || err, {

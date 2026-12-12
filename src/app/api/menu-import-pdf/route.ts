@@ -31,7 +31,7 @@ const pdfItemSchema = z.object({
   price: z
     .number()
     .finite()
-    .positive('Un plat sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.')
+    .positive('Un article sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.')
     .max(MENU_PRICE_MAX, 'Prix trop élevé (99 999 999 au plus).'),
   description: z.string().max(1000).nullish(),
 });
@@ -216,7 +216,7 @@ export async function POST(request: Request) {
           .join(', ');
         return NextResponse.json(
           {
-            error: `Rien n'a été importé. Ces plats ont un prix que nous ne pouvons pas lire : ${noms}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.`,
+            error: `Rien n'a été importé. Ces articles ont un prix que nous ne pouvons pas lire : ${noms}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.`,
           },
           { status: 400 },
         );

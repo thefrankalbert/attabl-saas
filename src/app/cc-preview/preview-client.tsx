@@ -64,7 +64,7 @@ const FIRST_STEPS = [
   {
     key: 'dishes',
     icon: 'dishes' as const,
-    title: 'Ajouter des plats',
+    title: 'Ajouter des articles',
     hint: 'Completer votre carte',
     onClick: noop,
   },

@@ -452,7 +452,7 @@ async function createMenuIfMissing(
           })),
         );
         if (itemsError) {
-          throw new ServiceError('Creation des plats impossible', 'INTERNAL', itemsError);
+          throw new ServiceError('Creation des articles impossible', 'INTERNAL', itemsError);
         }
       }),
     );

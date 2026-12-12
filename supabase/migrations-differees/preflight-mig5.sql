@@ -107,9 +107,13 @@ SELECT 'sans poste, actif, sans drapeau (hors role super_admin)', count(*)::text
    AND is_active IS NOT FALSE AND deleted_at IS NULL AND role <> 'super_admin';
 
 -- 9. Restaurants vivants sans proprietaire actif (avertissement de MIG5).
+--    Le restaurant technique `__platform` (20260629010000_platform_tenant_seed,
+--    rattachement des super administrateurs) n'a jamais de proprietaire : il
+--    est exclu, par son slug, comme le seed l'identifie.
 SELECT 'restaurants vivants sans proprietaire actif', count(*)::text, '0 (sinon etat anterieur a expliquer)'
   FROM public.tenants t
  WHERE t.deleted_at IS NULL
+   AND t.slug <> '__platform'
    AND NOT EXISTS (SELECT 1 FROM public.admin_users o
                     WHERE o.tenant_id = t.id AND 'owner' = ANY (o.postes)
                       AND o.is_active IS TRUE AND o.deleted_at IS NULL);

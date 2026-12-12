@@ -93,7 +93,7 @@ describe('ShellSidebar: sections et permissions', () => {
     expect(link('QR codes')).toBeInTheDocument();
     for (const folder of [
       'Commandes',
-      'Menus et plats',
+      'Menus et articles',
       'Marketing',
       'Stock et recettes',
       'Rapports',

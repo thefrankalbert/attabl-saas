@@ -34,7 +34,7 @@ describe('useSegmentTerms: admin (sans TenantProvider) et vitrine', () => {
     expect(screen.getByTestId('mots')).toHaveTextContent('Articles');
   });
 
-  it('temoin admin, restaurant: Plats', () => {
+  it('temoin admin, restaurant: Articles', () => {
     render(
       wrap(
         <SegmentFamilyProvider establishmentType="restaurant">
@@ -42,7 +42,7 @@ describe('useSegmentTerms: admin (sans TenantProvider) et vitrine', () => {
         </SegmentFamilyProvider>,
       ),
     );
-    expect(screen.getByTestId('mots')).toHaveTextContent('Plats');
+    expect(screen.getByTestId('mots')).toHaveTextContent('Articles');
   });
 
   it('vitrine: le TenantProvider reste prioritaire', () => {

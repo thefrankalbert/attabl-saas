@@ -16,9 +16,9 @@ cat > "$t/bin/psql" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAUX/argv.log"
 printf 'PGPASSWORD=%s PGPORT=%s PGHOSTADDR=%s PGOPTIONS=%s PGPASSFILE=%s PGSYSCONFDIR=%s PGCONNECT_TIMEOUT=%s PGAPPNAME=%s\n' "${PGPASSWORD:-}" "${PGPORT:-}" "${PGHOSTADDR:-}" "${PGOPTIONS:-}" "${PGPASSFILE:-}" "${PGSYSCONFDIR:-}" "${PGCONNECT_TIMEOUT:-}" "${PGAPPNAME:-}" >> "$FAUX/env.log"
-sql=""; fichier=""; deux=0
+sql=""; fichier=""; fichiers=""
 while [ $# -gt 0 ]; do
-  case "$1" in -c) sql="$2"; shift ;; -f) fichier="$2"; shift ;; esac
+  case "$1" in -c) sql="$sql$2"; shift ;; -f) fichier="$2"; fichiers="$fichiers $2"; shift ;; esac
   shift
 done
 lire() { cat "$FAUX/$1" 2>/dev/null || printf '%s' "$2"; }
@@ -29,8 +29,11 @@ if [ -n "$fichier" ]; then
   # Application : enregistrement + migration dans une seule transaction (tout ou rien).
   v=$(printf '%s' "$sql" | sed -n "s/.*values ('\([0-9]*\)'.*/\1/p")
   [ -e "$FAUX/application_echoue" ] && exit 1
-  grep -q "^$v$" "$FAUX/enregistrees" && exit 1   # cle primaire
-  echo "$v" >> "$FAUX/enregistrees"; echo "$fichier" >> "$FAUX/appliques"
+  if [ -n "$v" ]; then
+    grep -q "^$v$" "$FAUX/enregistrees" && exit 1   # cle primaire
+    echo "$v" >> "$FAUX/enregistrees"
+  fi
+  echo "$fichiers" >> "$FAUX/appliques"
   exit 0
 fi
 case "$sql" in
@@ -48,6 +51,9 @@ case "$sql" in
   *"is_super_admin is true"*) cut -d'|' -f3 "$FAUX/verif_mig5" 2>/dev/null || echo 2 ;;
   *empreinte_avant*) lire empreinte_avant f73382354098a6cb8c7993325d585439 ;;
   *verif_l3b*) lire verif_l3b e8b2de97ab06ad6bd71dd232ad93d57c ;;
+  *etat_demo*) lire etat_demo "{manager} actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false proprietaires=0" ;;
+  *empreinte_garde*) lire empreinte_garde 352e04ff301967fcb1ab9fca996572a8 ;;
+  *verif_demo*) lire verif_demo "05cf8f77d2954033bc194a6c08d48ae7|{owner} actif=true supprime=false|1|1" ;;
   *) echo "inattendu" ;;
 esac
 exit 0
@@ -95,6 +101,8 @@ monde() {
   echo "select 1;" > "$FAUX/repo/supabase/migrations-differees/A_DATER_roles_lot3_b_fin_interim.sql"
   echo "select 2;" > "$FAUX/repo/supabase/migrations-differees/A_DATER_retrait_admin_et_colonne_role.sql"
   echo "select 3;" > "$FAUX/repo/supabase/migrations-differees/preflight-mig5.sql"
+  echo "select 4;" > "$FAUX/repo/supabase/migrations/20261205235000_octroi_proprietaire_par_operateur.sql"
+  echo "select 5;" > "$FAUX/repo/supabase/migrations-differees/proprietaire-demo-atfood.sql"
   preflight_complet > "$FAUX/preflight_sortie"
   printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nDATABASE_URL=%s\n' "${PUB:-$URL_PUB}" "${1:-$URL_DIRECTE}" > "$FAUX/repo/.env.local"
 }
@@ -301,6 +309,55 @@ c=$(lancer . mig5); code_est "colonne role encore la -> code 1" 1 "$c"; absent "
 echo "0|1|2" > "$FAUX/verif_mig5"; c=$(lancer . mig5); code_est "colonne token encore la -> code 1" 1 "$c"
 echo "0|0|0" > "$FAUX/verif_mig5"; c=$(lancer . mig5); code_est "aucun super admin -> code 1" 1 "$c"
 echo "" > "$FAUX/verif_mig5"; c=$(lancer . mig5); code_est "verification muette -> code 1" 1 "$c"
+
+# --- proprietaire-demo (decision du 2026-12-11) ------------------------------------
+monde; echo "{manager,cashier} actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false proprietaires=0" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : postes differents de {manager}" "etat de depart inattendu" "$c"; non_enregistree "demo : postes differents, rien enregistre" 20261205235000
+monde; echo "{manager} actif=false supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false proprietaires=0" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : ligne inactive" "etat de depart inattendu" "$c"
+monde; echo "{manager} actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false proprietaires=1" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : un proprietaire existe deja" "etat de depart inattendu" "$c"
+monde; echo "{manager} actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=true proprietaires=0" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : restaurant ferme" "etat de depart inattendu" "$c"
+monde; echo "absente" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : ligne absente" "etat de depart inattendu" "$c"
+monde; echo "" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); refuse "demo : etat illisible" "etat de depart inattendu" "$c"
+monde; echo 20261206020000 >> "$FAUX/enregistrees"
+c=$(lancer . proprietaire-demo); refuse "demo : MIG5 deja enregistree" "AVANT mig5" "$c"
+monde; echo "abc" > "$FAUX/empreinte_garde"
+c=$(lancer . proprietaire-demo); refuse "demo : corps de garder_proprietaire inconnu" "corps de garder_proprietaire inattendu" "$c"
+monde; echo 20261205235000 >> "$FAUX/enregistrees"
+c=$(lancer . proprietaire-demo); refuse "demo : version enregistree mais corps d'avant" "historique incoherent" "$c"
+monde; echo 05cf8f77d2954033bc194a6c08d48ae7 > "$FAUX/empreinte_garde"
+c=$(lancer . proprietaire-demo); refuse "demo : corps d'apres sans version enregistree" "historique incoherent" "$c"
+monde; rm -f "$FAUX/repo/supabase/migrations-differees/proprietaire-demo-atfood.sql"
+c=$(lancer . proprietaire-demo); refuse "demo : operation introuvable" "operation introuvable" "$c"
+monde; rm -f "$FAUX/repo/supabase/migrations/20261205235000_octroi_proprietaire_par_operateur.sql"
+c=$(lancer . proprietaire-demo); refuse "demo : migration introuvable" "introuvable" "$c"
+monde; echo 3 > "$FAUX/retard"
+c=$(lancer . proprietaire-demo); refuse "demo : branche en retard" "en retard sur origin/main" "$c"
+monde "postgresql://postgres:${MDP}@127.0.0.1:54322/postgres"
+c=$(lancer . proprietaire-demo); refuse "demo : base locale" "ne vise la production" "$c"
+monde; touch "$FAUX/pgdump_echoue"
+c=$(lancer . proprietaire-demo); refuse "demo : sauvegarde en echec" "ECHEC SAUVEGARDE" "$c"
+monde; touch "$FAUX/application_echoue"
+c=$(lancer . proprietaire-demo); code_est "demo : echec d'application -> code 1" 1 "$c"; rien_joue "demo : echec, rien joue"
+non_enregistree "demo : echec, version non enregistree" 20261205235000; absent "demo : echec, pas de TERMINE" "TERMINE"
+monde; echo "05cf8f77d2954033bc194a6c08d48ae7|{manager} actif=true supprime=false|0|1" > "$FAUX/verif_demo"
+c=$(lancer . proprietaire-demo); code_est "demo : verification en ecart -> code 1" 1 "$c"; contient "demo : ECHEC VERIFICATION" "ECHEC VERIFICATION"; absent "demo : pas de TERMINE" "TERMINE"
+# Temoins positifs
+monde
+c=$(lancer . proprietaire-demo); code_est "demo sain -> applique" 0 "$c"; contient "demo appliquee" "proprietaire-demo APPLIQUEE"; contient "demo TERMINE" "jour-j: TERMINE"
+enregistree "demo : version 20261205235000 enregistree" 20261205235000
+grep -q -- "-q -1 -v ON_ERROR_STOP=1 -c insert into supabase_migrations.schema_migrations (version, name) values ('20261205235000'.* -f supabase/migrations/20261205235000_octroi_proprietaire_par_operateur.sql -f supabase/migrations-differees/proprietaire-demo-atfood.sql" "$FAUX/argv.log"; verdict "demo : un seul appel psql -1 : enregistrement, porte puis octroi" $?
+ls "$t"/home/attabl-backup-*-donnees-roles.sql >/dev/null 2>&1; verdict "demo : sauvegarde faite avant l'ecriture" $?
+monde; echo 20261205235000 >> "$FAUX/enregistrees"; echo 05cf8f77d2954033bc194a6c08d48ae7 > "$FAUX/empreinte_garde"
+c=$(lancer . proprietaire-demo); code_est "demo : porte deja en place -> operation seule" 0 "$c"; contient "demo : porte deja en place annoncee" "seule l'operation"
+grep -q -- "-q -1 -v ON_ERROR_STOP=1 -f supabase/migrations-differees/proprietaire-demo-atfood.sql$" "$FAUX/argv.log"; verdict "demo : operation seule, sans enregistrement ni porte" $?
+monde; echo "{owner} actif=true supprime=false drapeau=false restaurant=atfood-demo-apple ferme=false proprietaires=1" > "$FAUX/etat_demo"
+c=$(lancer . proprietaire-demo); code_est "demo deja faite -> code 0" 0 "$c"; contient "demo : DEJA FAIT annonce" "DEJA FAIT"; rien_joue "demo deja faite : rien joue"
+! ls "$t"/home/attabl-backup-* >/dev/null 2>&1; verdict "demo deja faite : aucune sauvegarde ni ecriture" $?
 
 # --- Temoins positifs ----------------------------------------------------------
 monde

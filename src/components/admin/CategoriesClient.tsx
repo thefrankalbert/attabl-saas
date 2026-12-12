@@ -4,12 +4,7 @@ import { useState, useCallback, useId, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  DragDropVerticalIcon,
-  Folder01Icon,
-  PlusSignIcon,
-  Restaurant01Icon,
-} from '@hugeicons/core-free-icons';
+import { Folder01Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import {
   DndContext,
   closestCenter,
@@ -38,6 +33,8 @@ import { ListPagination } from '@/components/admin/ListPagination';
 import type { ServerListPagination } from '@/lib/pagination';
 import type { CategoryWithCount } from '@/components/admin/categories/types';
 import { SortableRow } from '@/components/admin/categories/CategorySortableRow';
+import { CategoryDragPreview } from '@/components/admin/categories/CategoryDragPreview';
+import { useAddItemToCategory } from '@/components/admin/items/useAddItemToCategory';
 import { CategoryFormModal } from '@/components/admin/categories/CategoryFormModal';
 import { CategoryDeleteDialog } from '@/components/admin/categories/CategoryDeleteDialog';
 import { useCategoryForm } from '@/components/admin/categories/useCategoryForm';
@@ -48,6 +45,8 @@ interface CategoriesClientProps {
   tenantId: string;
   tenantSlug: string;
   initialCategories: Category[];
+  /** Toutes les categories (la liste est paginee cote serveur), pour le formulaire d'ajout d'article. */
+  allCategories: Category[];
   menus: Pick<Menu, 'id' | 'name'>[];
   serverListPagination?: ServerListPagination;
 }
@@ -56,6 +55,7 @@ export default function CategoriesClient({
   tenantId,
   tenantSlug,
   initialCategories,
+  allCategories,
   menus,
   serverListPagination,
 }: CategoriesClientProps) {
@@ -159,6 +159,12 @@ export default function CategoriesClient({
     openEditModal,
     handleSubmit,
   } = useCategoryForm({ tenantId, tenantSlug, menus, categories, loadCategories });
+  const addItem = useAddItemToCategory({
+    tenantId,
+    tenantSlug,
+    categories: allCategories,
+    onSaved: loadCategories,
+  });
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveDragId(String(event.active.id));
@@ -299,6 +305,7 @@ export default function CategoriesClient({
                         cat={cat}
                         onEdit={openEditModal}
                         onDelete={handleDelete}
+                        onAddItem={(c) => addItem.openFor(c.id)}
                       />
                     ))}
                   </SortableContext>
@@ -306,30 +313,7 @@ export default function CategoriesClient({
                     {activeDragId
                       ? (() => {
                           const cat = categories.find((c) => c.id === activeDragId);
-                          if (!cat) return null;
-                          return (
-                            <div className="flex items-center gap-4 px-4 py-3 bg-app-bg border-b border-accent shadow-sm">
-                              <HugeiconsIcon
-                                size={16}
-                                icon={DragDropVerticalIcon}
-                                strokeWidth={1.5}
-                                className="text-app-text-secondary"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-app-text text-sm">{cat.name}</p>
-                              </div>
-                              <div className="flex items-center gap-1.5 text-xs text-app-text-secondary">
-                                <HugeiconsIcon
-                                  size={14}
-                                  icon={Restaurant01Icon}
-                                  strokeWidth={1.5}
-                                />
-                                <span className="font-medium">
-                                  {t('dishCount', { count: cat.items_count || 0, ...itemTerms })}
-                                </span>
-                              </div>
-                            </div>
-                          );
+                          return cat ? <CategoryDragPreview cat={cat} /> : null;
                         })()
                       : null}
                   </DragOverlay>
@@ -357,6 +341,8 @@ export default function CategoriesClient({
             />
           )}
         </div>
+
+        {addItem.modal}
 
         {/* Modal */}
         <CategoryFormModal
