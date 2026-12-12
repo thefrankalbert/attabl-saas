@@ -64,11 +64,15 @@ afterAll(async () => {
 });
 
 describe('or-filtered updates on a real PostgREST', () => {
-  // Le defaut est celui de PostgREST v14 (mesure le 2026-11-08 sur v14.3) ; la CI
-  // tourne sur la pile de la CLI Supabase 3.1.0 (PostgREST v16.5), ou la forme
-  // passe. Le temoin fige les deux comportements : les services n'emploient pas
-  // cette forme tant qu'un PostgREST v14 peut la servir.
-  it('witness: or + select is rejected (42703) on PostgREST v14, accepted from v16', async () => {
+  // Ce que ce temoin prouve : le comportement de la forme update + or + select
+  // sur le PostgREST de CE banc. v14 (mesure sur v14.3, CLI Supabase 2.75 en
+  // local) la refuse en 42703 ; v16 (v16.5, CLI 3.1.0 en CI) l'accepte. v15
+  // n'a pas ete mesure : le temoin echoue plutot que de deviner.
+  // Ce qu'il ne prouve PAS : qu'aucun service n'emploie cette forme. En CI
+  // (v16), un service qui la reprendrait passerait ici. La garde qui protege
+  // quel que soit le PostgREST est statique : src/__tests__/postgrest-or-returning.test.ts
+  // (dans `pnpm test`), qui balaie src/ a chaque PR.
+  it('witness: or + select is rejected (42703) on PostgREST v14, accepted on v16', async () => {
     const id = await newOrder();
     const major = await postgrestMajor();
     const { data, error } = await getAdmin()
@@ -77,11 +81,15 @@ describe('or-filtered updates on a real PostgREST', () => {
       .eq('id', id)
       .or('customer_name.is.null,customer_name.eq.x')
       .select('id');
-    if (major <= 14) {
+    if (major === 14) {
       expect(error?.code).toBe('42703');
-    } else {
+    } else if (major >= 16) {
       expect(error).toBeNull();
       expect(data).toEqual([{ id }]);
+    } else {
+      throw new Error(
+        `PostgREST v${major} : comportement non mesure, a mesurer avant de l'accepter`,
+      );
     }
   });
 

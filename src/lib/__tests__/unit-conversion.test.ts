@@ -161,4 +161,23 @@ describe('purchase unit, case and same unit', () => {
     expect(isFixedPurchaseFactor('kg', 'g')).toBe(true);
     expect(isFixedPurchaseFactor('casier', 'bouteille')).toBe(false);
   });
+
+  // Recontrole PR #618 : unites d'achat ecrites en toutes lettres.
+  it('units written in full words take the SI factor', () => {
+    expect(purchaseFactor({ baseUnit: 'cl', purchaseUnit: 'litre', unitsPerPurchase: 1 })).toBe(
+      100,
+    );
+    expect(purchaseFactor({ baseUnit: 'cl', purchaseUnit: 'Litres', unitsPerPurchase: 1 })).toBe(
+      100,
+    );
+    expect(purchaseFactor({ baseUnit: 'g', purchaseUnit: 'kilo', unitsPerPurchase: 1 })).toBe(1000);
+    expect(purchaseFactor({ baseUnit: 'g', purchaseUnit: 'Kilogramme', unitsPerPurchase: 1 })).toBe(
+      1000,
+    );
+    expect(purchaseFactor({ baseUnit: 'kg', purchaseUnit: 'grammes', unitsPerPurchase: 1 })).toBe(
+      0.001,
+    );
+    expect(isSiConvertible('centilitre', 'l')).toBe(true);
+    expect(isSiConvertible('kilo', 'cl')).toBe(false);
+  });
 });

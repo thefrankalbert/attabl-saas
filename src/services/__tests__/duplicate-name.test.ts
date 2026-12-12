@@ -124,4 +124,10 @@ describe('formatUnitCost', () => {
   it('affiche un entier sans decimales en XAF', () => {
     expect(formatUnitCost(250, 'XAF')).not.toContain(',');
   });
+
+  // Recontrole PR #618 : le cout est stocke a 4 decimales, au-dessus de 1 F aussi.
+  it('garde 4 decimales au-dessus de 1 F (1,385 ne devient pas 1,39)', () => {
+    expect(formatUnitCost(1.385, 'XAF')).toMatch(/^1,385 /);
+    expect(formatUnitCost(1500.1234, 'XAF').replace(/\s/g, ' ')).toContain('500,1234');
+  });
 });

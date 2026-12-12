@@ -19,7 +19,7 @@ import type { IngredientUnit } from '@/types/inventory.types';
 // quantity q expressed in unit A to unit B (same dimension) is:
 //   q * FACTOR[A] / FACTOR[B]
 // e.g. 500 g -> kg: 500 * 1 / 1000 = 0.5.
-// Keys are lower case: the purchase unit is free text ("Kg", "l").
+// Keys are lower case: the purchase unit is free text ("Kg", "l", "litre").
 const SI_FACTORS: Record<string, { dimension: 'mass' | 'volume'; perBase: number }> = {
   // mass, base = g
   g: { dimension: 'mass', perBase: 1 },
@@ -29,7 +29,19 @@ const SI_FACTORS: Record<string, { dimension: 'mass' | 'volume'; perBase: number
   l: { dimension: 'volume', perBase: 100 },
 };
 
-const unitKey = (u: string) => u.trim().toLowerCase();
+// Units written in full words, singular or plural ("litre", "Kilos").
+const FULL_WORDS: Record<string, string> = {
+  gramme: 'g',
+  kilo: 'kg',
+  kilogramme: 'kg',
+  centilitre: 'cl',
+  litre: 'l',
+};
+
+const unitKey = (u: string) => {
+  const k = u.trim().toLowerCase();
+  return FULL_WORDS[k] ?? FULL_WORDS[k.replace(/s$/, '')] ?? k;
+};
 const siFactor = (u: string) => SI_FACTORS[unitKey(u)];
 
 /**

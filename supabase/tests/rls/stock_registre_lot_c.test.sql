@@ -16,7 +16,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(49);
+select plan(55);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('f9000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-000000000000', 'authenticated',
@@ -25,7 +25,9 @@ values ('f9000000-0000-4000-8000-0000000000a1', '00000000-0000-0000-0000-0000000
 insert into public.tenants (id, slug, name, is_active, subscription_plan, subscription_status)
 values ('f9000000-0000-4000-8000-00000000000a', 'lotc-a', 'Lot C A', true, 'business', 'active'),
        ('f9000000-0000-4000-8000-00000000000b', 'lotc-b', 'Lot C B', true, 'business', 'active'),
-       ('f9000000-0000-4000-8000-00000000000c', 'lotc-c', 'Lot C C', true, 'business', 'active');
+       ('f9000000-0000-4000-8000-00000000000c', 'lotc-c', 'Lot C C', true, 'business', 'active'),
+       ('f9000000-0000-4000-8000-00000000000e', 'lotc-e', 'Lot C E', true, 'business', 'active'),
+       ('f9000000-0000-4000-8000-00000000000f', 'lotc-f', 'Lot C F', true, 'business', 'active');
 
 insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
 values ('f9000000-0000-4000-8000-00000000000a', 'f9000000-0000-4000-8000-0000000000a1',
@@ -199,6 +201,13 @@ select is(coalesce(current_setting('attabl.effacement_registre_stock', true), ''
 select throws_ok(
   $$delete from public.stock_movements where tenant_id = 'f9000000-0000-4000-8000-00000000000a'$$,
   '42501', null, 'Voie: apres la remise a zero, une suppression directe est de nouveau refusee');
+-- Reposer le drapeau a la main apres la remise a zero (meme transaction, la
+-- ligne d'audit de la remise existe encore) ne rouvre pas la voie.
+select pg_catalog.set_config('attabl.effacement_registre_stock', 'f9000000-0000-4000-8000-00000000000a', true);
+select throws_ok(
+  $$delete from public.stock_movements where tenant_id = 'f9000000-0000-4000-8000-00000000000a'$$,
+  '42501', null, 'Voie: le drapeau repose a la main apres la remise a zero ne permet pas un second effacement');
+select pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
 select is((select count(*)::int from public.stock_movements where tenant_id = 'f9000000-0000-4000-8000-00000000000b'), 1,
   'Voie: le registre de l''autre restaurant est intact');
 
@@ -224,6 +233,10 @@ select ok(not has_function_privilege('authenticated', 'public.registre_stock_mou
           and not has_function_privilege('service_role', 'public.registre_stock_mouvements_immuables()', 'EXECUTE')
           and not has_function_privilege('anon', 'public.registre_stock_mouvements_immuables()', 'EXECUTE'),
   'N2: la fonction de garde n''est executable ni par anon, ni par authenticated, ni par service_role');
+select ok(not has_function_privilege('authenticated', 'public.tracer_effacement_registre_restaurant()', 'EXECUTE')
+          and not has_function_privilege('service_role', 'public.tracer_effacement_registre_restaurant()', 'EXECUTE')
+          and not has_function_privilege('anon', 'public.tracer_effacement_registre_restaurant()', 'EXECUTE'),
+  'N2: la fonction de trace n''est executable ni par anon, ni par authenticated, ni par service_role');
 
 -- ===========================================================================
 -- Cout d'achat a 4 decimales (controle PR #618) : 385 F/kg = 0,385 F/g
@@ -298,6 +311,39 @@ select is((select count(*)::int from public.recipes where tenant_id = 'f9000000-
 select is((select count(*)::int from public.platform_audit_log
             where target_id = 'f9000000-0000-4000-8000-00000000000a' and action = 'stock_ledger.erased_with_tenant'), 0,
   'Effacement temoin: aucun restaurant vivant n''est trace comme efface');
+
+-- E1 : le drapeau seul, pose a la main, ne dispense pas de la trace de la
+-- suppression du restaurant (la voie exige aussi sa ligne d'audit).
+insert into public.ingredients (id, tenant_id, name, unit, current_stock)
+values ('f9100000-0000-4000-8000-0000000002e1', 'f9000000-0000-4000-8000-00000000000e', 'Mil E', 'g', 0),
+       ('f9100000-0000-4000-8000-0000000002f1', 'f9000000-0000-4000-8000-00000000000f', 'Mil F', 'g', 0);
+insert into public.stock_movements (tenant_id, ingredient_id, movement_type, quantity)
+values ('f9000000-0000-4000-8000-00000000000e', 'f9100000-0000-4000-8000-0000000002e1', 'opening', 5),
+       ('f9000000-0000-4000-8000-00000000000f', 'f9100000-0000-4000-8000-0000000002f1', 'opening', 7);
+select pg_catalog.set_config('attabl.effacement_registre_stock', 'f9000000-0000-4000-8000-00000000000e', true);
+delete from public.tenants where id = 'f9000000-0000-4000-8000-00000000000e';
+select pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
+select is((select count(*)::int from public.platform_audit_log
+            where action = 'stock_ledger.erased_with_tenant'
+              and target_id = 'f9000000-0000-4000-8000-00000000000e'
+              and (metadata->>'mouvements')::int = 1), 1,
+  'Effacement: le drapeau pose a la main ne supprime pas la trace de la suppression du restaurant');
+
+-- Un jeton dont sub n'est pas un uuid ne bloque pas la suppression : l'auteur
+-- est alors inconnu (NULL), la trace est ecrite.
+set local request.jwt.claims = '{"role":"service_role","sub":"service_role"}';
+select lives_ok(
+  $$delete from public.tenants where id = 'f9000000-0000-4000-8000-00000000000f'$$,
+  'Effacement: un sub de jeton qui n''est pas un uuid ne bloque pas la suppression du restaurant');
+reset request.jwt.claims;
+select is((select count(*)::int from public.platform_audit_log
+            where action = 'stock_ledger.erased_with_tenant'
+              and target_id = 'f9000000-0000-4000-8000-00000000000f' and actor_user_id is null), 1,
+  'Effacement: avec un sub invalide, la trace est ecrite sans auteur');
+select is((select count(*)::int from public.platform_audit_log
+            where action = 'stock_ledger.erased_with_tenant'
+              and target_id = 'f9000000-0000-4000-8000-00000000000a'), 0,
+  'Effacement temoin: le restaurant A, vivant, n''a toujours aucune trace de suppression');
 
 select * from finish();
 rollback;

@@ -78,6 +78,15 @@ describe('buildStockReport', () => {
     expect(t.totals?.[6].replace(/\D/g, '')).toBe('9625');
   });
 
+  // Recontrole PR #618 : le stock est a 3 decimales ; 0,385 kg ne s'exporte pas "0,39".
+  it('quantities keep 3 decimals (screen/CSV and PDF)', () => {
+    const sac: StockStatus = { ...rows[0], name: 'Riz', unit: 'kg', current_stock: 0.385 };
+    expect(buildStockReport([sac], 'detailed', 'XAF', LABELS).rows[0][3]).toBe('0.385');
+    expect(buildStockReport([sac], 'detailed', 'XAF', LABELS, 'fr-FR').rows[0][3]).toBe('0,385');
+    const demi: StockStatus = { ...rows[0], current_stock: 3.5 };
+    expect(buildStockReport([demi], 'detailed', 'XAF', LABELS).rows[0][3]).toBe('3.50');
+  });
+
   it('count-sheet leaves counted + gap blank for manual entry', () => {
     const t = buildStockReport(rows, 'count-sheet', 'XAF', LABELS);
     expect(t.columns.map((c) => c.key)).toContain('counted');

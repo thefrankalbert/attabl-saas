@@ -41,7 +41,8 @@
 --   Trace : chaque effacement du registre laisse une ligne dans
 --       platform_audit_log. Voie explicite : la ligne est ecrite par
 --       autoriser_effacement_registre_stock ET exigee par le declencheur (le
---       drapeau seul, pose a la main, ne suffit plus). Suppression d'un
+--       drapeau seul, pose a la main, ne suffit plus : la ligne porte un jeton
+--       que le drapeau seul ne porte pas). Suppression d'un
 --       restaurant : un declencheur sur tenants ecrit la ligne (qui, quand,
 --       combien de mouvements, quel restaurant) si la voie ne l'a pas deja fait.
 --   Ecart assume avec l'etude : la politique DELETE des produits est GARDEE.
@@ -63,7 +64,8 @@
 -- produits, la migration echoue en 5 s au lieu de bloquer les ventes. La
 -- migration se joue en UNE transaction (--single-transaction) : les ALTER
 -- TABLE prennent un verrou ACCESS EXCLUSIVE sur stock_movements, ingredients
--- et recipes, garde jusqu'au COMMIT (le decoupage NOT VALID / VALIDATE n'y
+-- et recipes, et CREATE TRIGGER un verrou SHARE ROW EXCLUSIVE sur tenants (les
+-- ecritures sur les restaurants attendent, les lectures passent), gardes jusqu'au COMMIT (le decoupage NOT VALID / VALIDATE n'y
 -- change rien dans une seule transaction). Le changement de type de
 -- cost_per_unit reecrit la table ingredients. Tables petites (prod : 14
 -- produits, 21 mouvements) : quelques millisecondes, mais A APPLIQUER HORS
@@ -172,6 +174,8 @@ RETURNS void
 LANGUAGE plpgsql
 SET search_path TO ''
 AS $$
+DECLARE
+  v_jeton text := pg_catalog.gen_random_uuid()::text;
 BEGIN
   IF p_tenant_ids IS NULL OR cardinality(p_tenant_ids) = 0 OR array_position(p_tenant_ids, NULL) IS NOT NULL THEN
     RAISE EXCEPTION 'autoriser_effacement_registre_stock: liste de restaurants vide ou incomplete'
@@ -185,13 +189,17 @@ BEGIN
   INSERT INTO public.platform_audit_log (action, target_type, target_id, tenant_id, reason, metadata)
   SELECT 'stock_ledger.erase_authorized', 'tenant', t.id, t.id, btrim(p_motif),
          jsonb_build_object('mouvements',
-           (SELECT count(*) FROM public.stock_movements sm WHERE sm.tenant_id = t.id))
+           (SELECT count(*) FROM public.stock_movements sm WHERE sm.tenant_id = t.id),
+           'jeton', v_jeton)
     FROM public.tenants t
    WHERE t.id = ANY (p_tenant_ids);
 
   -- Local a la transaction : retire au COMMIT ou au ROLLBACK, jamais herite.
   PERFORM pg_catalog.set_config('attabl.effacement_registre_stock',
                                 array_to_string(p_tenant_ids, ','), true);
+  -- Le jeton lie le drapeau a CETTE autorisation : un drapeau repose a la
+  -- main plus tard dans la transaction (sans le jeton) ne rouvre pas la voie.
+  PERFORM pg_catalog.set_config('attabl.effacement_registre_jeton', v_jeton, true);
 END;
 $$;
 
@@ -228,14 +236,17 @@ BEGIN
 
   -- DELETE. Voie explicite : le drapeau ET la ligne d'audit que
   -- autoriser_effacement_registre_stock a ecrite dans cette transaction
-  -- (created_at = now(), l'heure de debut de la transaction). Le drapeau seul,
-  -- pose a la main par set_config, ne suffit pas.
+  -- (created_at = now(), l'heure de debut de la transaction) avec le jeton en
+  -- cours. Le drapeau seul, pose a la main par set_config, ne suffit pas.
+  -- (Meme condition dans tracer_effacement_registre_restaurant.)
   IF OLD.tenant_id::text = ANY (string_to_array(
        coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ','))
      AND EXISTS (SELECT 1 FROM public.platform_audit_log a
                   WHERE a.target_type = 'tenant' AND a.target_id = OLD.tenant_id
                     AND a.action = 'stock_ledger.erase_authorized'
-                    AND a.created_at = now()) THEN
+                    AND a.created_at = now()
+                    AND a.metadata ->> 'jeton' =
+                        nullif(current_setting('attabl.effacement_registre_jeton', true), '')) THEN
     RETURN OLD;
   END IF;
   -- Cascade de la suppression du restaurant : il n'existe deja plus.
@@ -264,7 +275,8 @@ CREATE TRIGGER trg_registre_stock_non_vidable
 -- SECURITY DEFINER : ecrire au journal ne doit pas dependre des droits de
 -- celui qui supprime (sinon la suppression echouerait). Le "qui" est lu ici :
 -- l'utilisateur du jeton (appel par l'API) et session_user (editeur SQL,
--- scripts). Le jeton est lu en tolerant un reglage vide (session hors API).
+-- scripts). Le jeton est lu en tolerant un reglage vide (session hors API) et
+-- un sub qui n'est pas un uuid (auteur inconnu : NULL, la suppression passe).
 CREATE OR REPLACE FUNCTION public.tracer_effacement_registre_restaurant()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -273,11 +285,22 @@ SET search_path TO ''
 AS $$
 DECLARE
   v_n bigint;
-  v_acteur uuid := nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid;
+  v_sub text := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub';
+  v_acteur uuid := CASE WHEN v_sub ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN v_sub::uuid END;
 BEGIN
   -- Deja trace par la voie explicite (effacer-tenants-test) : pas de doublon.
+  -- Meme condition que la garde du registre : drapeau ET ligne d'audit de
+  -- cette transaction avec le jeton en cours. Le drapeau seul ne dispense pas
+  -- de la trace.
   IF OLD.id::text = ANY (string_to_array(
-       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ',')) THEN
+       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ','))
+     AND EXISTS (SELECT 1 FROM public.platform_audit_log a
+                  WHERE a.target_type = 'tenant' AND a.target_id = OLD.id
+                    AND a.action = 'stock_ledger.erase_authorized'
+                    AND a.created_at = now()
+                    AND a.metadata ->> 'jeton' =
+                        nullif(current_setting('attabl.effacement_registre_jeton', true), '')) THEN
     RETURN OLD;
   END IF;
   SELECT count(*) INTO v_n FROM public.stock_movements sm WHERE sm.tenant_id = OLD.id;
@@ -368,6 +391,7 @@ CREATE OR REPLACE FUNCTION public.reset_tenant_data(p_tenant_id uuid, p_reset_ty
         DELETE FROM stock_movements WHERE tenant_id = p_tenant_id RETURNING 1
       ) SELECT count(*) INTO movements_deleted FROM del_mov;
       PERFORM pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
+      PERFORM pg_catalog.set_config('attabl.effacement_registre_jeton', '', true);
       -- Le registre repart du stock actuel, qui n'est pas efface: une ligne
       -- d'ouverture par ingredient a stock non nul, pour que registre et stock
       -- concordent (verify_stock_ledger). Seulement si le restaurant a le

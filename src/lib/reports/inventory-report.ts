@@ -24,13 +24,16 @@ export interface ReportTable {
   totals?: string[];
 }
 
-/** Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("1 500", "3,50" en fr). */
+/**
+ * Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("1 500", "3,50" en fr).
+ * Le stock est a 3 decimales : 0,385 kg reste 0,385 (au moins 2 decimales hors entier).
+ */
 function fmtQty(n: number, locale?: string): string {
-  if (!locale) return Number.isInteger(n) ? String(n) : n.toFixed(2);
-  const digits = Number.isInteger(n) ? 0 : 2;
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+  const fraction = Number.isInteger(n) ? 0 : 2;
+  return new Intl.NumberFormat(locale ?? 'en-US', {
+    minimumFractionDigits: fraction,
+    maximumFractionDigits: fraction && 3,
+    useGrouping: locale !== undefined,
   }).format(n);
 }
 
