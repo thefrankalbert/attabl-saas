@@ -45,6 +45,7 @@ import {
   paymentReferenceFor,
   paymentReferenceIssue,
 } from '@/lib/validations/payment-reference.schema';
+import { cashTenderedField, cashTenderedFor } from '@/lib/validations/cash-tendered.schema';
 
 const deleteOrdersSchema = z.array(z.string().uuid()).min(1).max(200);
 
@@ -86,6 +87,9 @@ const markOrderPaidSchema = z.object({
   // Cle d'idempotence du geste (la mutation hors ligne la porte) : un rejeu
   // retombe sur le versement d'origine (record_tender).
   clientRequestId: z.string().uuid().optional(),
+  // Somme remise par le client (especes), unites mineures. Une valeur invalide
+  // est abandonnee, jamais un refus (voir cash-tendered.schema.ts).
+  cashTendered: cashTenderedField,
 });
 
 const paymentSummarySchema = z.object({
@@ -107,6 +111,7 @@ const recordTenderSchema = z.object({
   // F5: cle d'idempotence frappee par le client. Optionnelle pour ne pas casser
   // un appelant existant, mais la garantie n'existe que si elle est fournie.
   clientRequestId: z.string().uuid().optional(),
+  cashTendered: cashTenderedField,
 });
 
 const refundOrderSchema = z.object({
@@ -713,6 +718,7 @@ async function settlePartialBalance(
   reference: string | null,
   tipAmount: number | undefined,
   adminUserId: string,
+  cashTendered: number | null,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string }> {
   const paymentService = createPaymentService(supabase);
   const summary = await paymentService.getSummary(orderId, tenantId);
@@ -743,6 +749,7 @@ async function settlePartialBalance(
       amount: balance,
       method: parsedMethod.data,
       reference,
+      cashTendered,
       createdBy: adminUserId,
     });
     // `paid` seulement si CET appel a fait entrer de l'argent.
@@ -775,6 +782,7 @@ export async function actionMarkOrderPaid(
   tipAmount?: number,
   clientRequestId?: string,
   reference?: string,
+  cashTendered?: number,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
   const parsed = markOrderPaidSchema.safeParse({
     tenantId,
@@ -783,11 +791,13 @@ export async function actionMarkOrderPaid(
     reference,
     tipAmount,
     clientRequestId,
+    cashTendered,
   });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
   }
   const tenderReference = paymentReferenceFor(parsed.data.method, parsed.data.reference);
+  const tenderCash = cashTenderedFor(parsed.data.method, parsed.data.cashTendered);
 
   try {
     const { supabase, adminUserId, levels } = await getAuthenticatedUserForTenant(
@@ -839,6 +849,7 @@ export async function actionMarkOrderPaid(
         tenderReference,
         parsed.data.tipAmount,
         adminUserId,
+        tenderCash,
       );
     }
 
@@ -850,6 +861,7 @@ export async function actionMarkOrderPaid(
       {
         method: parsed.data.method,
         reference: tenderReference,
+        cashTendered: tenderCash,
         tipAmount: parsed.data.tipAmount,
         clientRequestId: parsed.data.clientRequestId,
         createdBy: adminUserId,
@@ -880,6 +892,7 @@ export async function actionRecordTender(
   method: string,
   clientRequestId?: string,
   reference?: string,
+  cashTendered?: number,
 ): Promise<{
   success?: boolean;
   paymentStatus?: PaymentStatus;
@@ -894,6 +907,7 @@ export async function actionRecordTender(
     method,
     reference,
     clientRequestId,
+    cashTendered,
   });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
@@ -921,6 +935,7 @@ export async function actionRecordTender(
         amount: parsed.data.amount,
         method: parsed.data.method,
         reference: paymentReferenceFor(parsed.data.method, parsed.data.reference),
+        cashTendered: cashTenderedFor(parsed.data.method, parsed.data.cashTendered),
         createdBy: adminUserId,
         clientRequestId: parsed.data.clientRequestId,
       },

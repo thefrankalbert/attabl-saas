@@ -82,7 +82,7 @@ select ok(
   'un restaurant cree ensuite recoit Moov Money par defaut');
 select ok(to_regprocedure('public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint)') is null,
   'l ancienne signature de record_tender (sans reference) n existe plus');
-select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.record_tender(uuid,uuid,bigint,text,uuid,uuid,boolean,bigint,text,bigint)', 'EXECUTE'),
   'anon ne peut pas appeler record_tender');
 
 -- ---------------------------------------------------------------------------

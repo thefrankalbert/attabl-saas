@@ -345,7 +345,15 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     expect(res.status).toBe(200);
     // 't1' vient du lookup tenant serveur, JAMAIS du corps de la requete.
     // La cle du geste devient la cle du versement (record_tender).
-    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'cash', 500, rid, undefined);
+    expect(mockActionMarkPaid).toHaveBeenCalledWith(
+      't1',
+      oid,
+      'cash',
+      500,
+      rid,
+      undefined,
+      undefined,
+    );
   });
 
   it('pay en Wave: la reference de la transaction voyage jusqu a l action', async () => {
@@ -361,7 +369,59 @@ describe('POST /api/orders/mutations (idempotency)', () => {
       }),
     );
     expect(res.status).toBe(200);
-    expect(mockActionMarkPaid).toHaveBeenCalledWith('t1', oid, 'wave', undefined, rid, 'MP-2412');
+    expect(mockActionMarkPaid).toHaveBeenCalledWith(
+      't1',
+      oid,
+      'wave',
+      undefined,
+      rid,
+      'MP-2412',
+      undefined,
+    );
+  });
+
+  it('pay en especes: la somme remise voyage jusqu a l action ; invalide, elle est abandonnee', async () => {
+    mockActionMarkPaid.mockResolvedValue({ success: true, paid: true });
+    const { POST } = await import('@/app/api/orders/mutations/route');
+    const ok = await POST(
+      post({
+        type: 'pay',
+        client_request_id: rid,
+        orderId: oid,
+        method: 'cash',
+        cashTenderedMinor: 10000,
+      }),
+    );
+    expect(ok.status).toBe(200);
+    expect(mockActionMarkPaid).toHaveBeenLastCalledWith(
+      't1',
+      oid,
+      'cash',
+      undefined,
+      rid,
+      undefined,
+      10000,
+    );
+    // Temoin negatif: une valeur invalide ne bloque jamais l encaissement.
+    const bad = await POST(
+      post({
+        type: 'pay',
+        client_request_id: rid,
+        orderId: oid,
+        method: 'cash',
+        cashTenderedMinor: -5,
+      }),
+    );
+    expect(bad.status).toBe(200);
+    expect(mockActionMarkPaid).toHaveBeenLastCalledWith(
+      't1',
+      oid,
+      'cash',
+      undefined,
+      rid,
+      undefined,
+      undefined,
+    );
   });
 
   it('pay: un refus de reference par l action est definitif (422), jamais rejoue', async () => {

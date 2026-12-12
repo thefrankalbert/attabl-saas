@@ -4869,7 +4869,10 @@
     "referenceOff": "Ce numéro ne ressemble pas au format habituel de ce moyen. Vérifiez-le avant de valider : {example}.",
     "referenceInvalid": "4 à 64 caractères : lettres, chiffres et - _ / .",
     "chooseMethod": "Choisissez le moyen de paiement : espèces, carte ou le portefeuille utilisé.",
-    "tenderReference": "Réf. {reference}"
+    "tenderReference": "Réf. {reference}",
+    "cashTendered": "Somme remise par le client (facultatif)",
+    "cashTenderedShort": "Remis",
+    "tenderCashGiven": "Remis {given}, rendu {change}"
   },
   "orderNote": {
     "title": "Notes du gérant",

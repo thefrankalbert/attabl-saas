@@ -430,6 +430,11 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
          * mobile money only, ignored for cash and card (migration 20261212120000).
          */
         reference?: string | null;
+        /**
+         * Cash handed over by the customer, integer minor units (cash only,
+         * receipt information; the database ignores an inconsistent value).
+         */
+        cashTendered?: number | null;
         tipAmount?: number;
         /** Idempotency key of the gesture: a replay finds the original tender. */
         clientRequestId?: string;
@@ -484,6 +489,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         p_client_request_id: payload.clientRequestId ?? null,
         p_created_by: payload.createdBy ?? null,
         p_reference: payload.reference ?? null,
+        p_cash_tendered: payload.cashTendered ?? null,
       });
 
       if (error) {

@@ -4869,7 +4869,10 @@
     "referenceOff": "This number does not look like the usual format for this method. Check it before confirming: {example}.",
     "referenceInvalid": "4 to 64 characters: letters, digits and - _ / .",
     "chooseMethod": "Choose the payment method: cash, card or the wallet used.",
-    "tenderReference": "Ref. {reference}"
+    "tenderReference": "Ref. {reference}",
+    "cashTendered": "Cash given by the customer (optional)",
+    "cashTenderedShort": "Given",
+    "tenderCashGiven": "Given {given}, change {change}"
   },
   "orderNote": {
     "title": "Manager notes",
