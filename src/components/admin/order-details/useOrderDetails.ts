@@ -130,7 +130,7 @@ export function useOrderDetails({
       return;
     }
     annoncerImpression(
-      printReceipt(order, buildTenantForPrint(), paymentSummary.tenders),
+      printReceipt(order, buildTenantForPrint(), paymentSummary),
       t('clientReceiptPrinted'),
     );
   };

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { generateReceiptHTML } from '../receipt-html';
 import type { Order, Tenant } from '@/types/admin.types';
-import type { PaymentTender } from '@/services/payment.types';
+import type { PaymentSummary, PaymentTender } from '@/services/payment.types';
+import type { PaymentStatus } from '@/types/admin.types';
 
 const order = {
   id: 'o1',
@@ -27,8 +28,14 @@ const tender = (over: Partial<PaymentTender>): PaymentTender => ({
 
 const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
+const summary = (
+  tenders: PaymentTender[],
+  due: number,
+  paymentStatus: PaymentStatus,
+): Pick<PaymentSummary, 'tenders' | 'due' | 'paymentStatus'> => ({ tenders, due, paymentStatus });
+
 describe('generateReceiptHTML: versements du registre', () => {
-  // Registre realiste: trois encaissements, puis un remboursement partiel d'especes.
+  // Registre realiste: trois encaissements (note soldee), puis remboursement partiel d'especes.
   const tenders = [
     tender({ id: 'a', method: 'cash', amount: 3000, createdAt: '2026-12-12T10:01:00Z' }),
     tender({ id: 'b', method: 'card', amount: 2500, createdAt: '2026-12-12T10:02:00Z' }),
@@ -47,8 +54,8 @@ describe('generateReceiptHTML: versements du registre', () => {
       createdAt: '2026-12-12T10:04:00Z',
     }),
   ];
-  const partial = { ...order, payment_status: 'partial' } as Order;
-  const html = generateReceiptHTML(partial, tenant, tenders);
+  // Un remboursement repasse la note en "partial" dans la base.
+  const html = generateReceiptHTML(order, tenant, summary(tenders, 8500, 'partial'));
   const t = texte(html);
 
   it('liste chaque moyen, dans l ordre, avec ses montants', () => {
@@ -61,13 +68,13 @@ describe('generateReceiptHTML: versements du registre', () => {
   it('affiche la reference mobile money', () => {
     expect(t).toContain('Réf. T_ABCD1234');
   });
-  it('affiche le remboursement en negatif, non barre', () => {
+  it('affiche le remboursement en negatif, non barre, avec le net paye', () => {
     expect(t).toMatch(/Remboursement \(Espèces\) -1 000/);
     expect(html).not.toContain('line-through');
-  });
-  it('calcule le net paye (8500 - 1000) et le reste a payer (8500 - 7500)', () => {
     expect(t).toMatch(/Net payé 7 500/);
-    expect(t).toMatch(/Reste à payer 1 000/);
+  });
+  it('un remboursement ne cree jamais de reste a payer', () => {
+    expect(t).not.toContain('Reste à payer');
   });
   it('apres remboursement total: net 0, pas de reste a payer', () => {
     const full = [
@@ -80,20 +87,52 @@ describe('generateReceiptHTML: versements du registre', () => {
         createdAt: '2026-12-12T10:02:00Z',
       }),
     ];
-    const r = texte(
-      generateReceiptHTML({ ...order, payment_status: 'refunded' } as Order, tenant, full),
-    );
+    const r = texte(generateReceiptHTML(order, tenant, summary(full, 3000, 'refunded')));
     expect(r).toMatch(/Net payé 0/);
     expect(r).not.toContain('Reste à payer');
   });
   it('note payee en partie sans remboursement: reste a payer, pas de net', () => {
     const r = texte(
-      generateReceiptHTML(partial, tenant, [tender({ id: 'a', method: 'cash', amount: 3000 })]),
+      generateReceiptHTML(
+        order,
+        tenant,
+        summary([tender({ id: 'a', method: 'cash', amount: 3000 })], 8500, 'partial'),
+      ),
     );
     expect(r).toMatch(/Reste à payer 5 500/);
     expect(r).not.toContain('Net payé');
   });
   it('sans registre, garde le badge du dernier moyen', () => {
     expect(generateReceiptHTML(order, tenant)).toContain('r-pay__badge');
+  });
+});
+
+describe('generateReceiptHTML: pourboire (commande 8 000 + 500)', () => {
+  const avecPourboire = { ...order, total: 8000, tip_amount: 500 } as Order;
+  const cash = (amount: number) => [tender({ id: 'a', method: 'cash', amount })];
+
+  it('8 000 encaisses sur 8 500 dus: total 8 500, reste 500', () => {
+    const r = texte(
+      generateReceiptHTML(avecPourboire, tenant, summary(cash(8000), 8500, 'partial')),
+    );
+    expect(r).toMatch(/Total 8 500/);
+    expect(r).toMatch(/Pourboire \+500/);
+    expect(r).toMatch(/Reste à payer 500/);
+  });
+  it('soldee a 8 500: total coherent avec les versements, pas de reste', () => {
+    const r = texte(generateReceiptHTML(avecPourboire, tenant, summary(cash(8500), 8500, 'paid')));
+    expect(r).toMatch(/Total 8 500/);
+    expect(r).toMatch(/Espèces 8 500/);
+    expect(r).not.toContain('Reste à payer');
+  });
+  it('temoin negatif: sans tip_amount sur la commande, le total est faux (8 000)', () => {
+    const r = texte(
+      generateReceiptHTML(
+        { ...order, total: 8000 } as Order,
+        tenant,
+        summary(cash(8500), 8500, 'paid'),
+      ),
+    );
+    expect(r).toMatch(/Total 8 000/);
   });
 });

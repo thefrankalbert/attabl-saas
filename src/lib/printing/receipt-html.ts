@@ -1,5 +1,5 @@
 import type { Order, Tenant } from '@/types/admin.types';
-import type { PaymentTender } from '@/services/payment.types';
+import type { PaymentSummary } from '@/services/payment.types';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
 import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
@@ -65,7 +65,7 @@ const RECEIPT_CSS = `
 export function generateReceiptHTML(
   order: Order,
   tenant: Tenant,
-  tenders: PaymentTender[] = [],
+  summary?: Pick<PaymentSummary, 'tenders' | 'due' | 'paymentStatus'>,
 ): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
@@ -152,13 +152,19 @@ export function generateReceiptHTML(
   // remboursement est une ligne de compensation (montant en moins), pas un
   // versement annule. Sans registre (commande jamais encaissee en caisse), on
   // garde le badge du dernier moyen.
-  const sorted = [...tenders].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const sorted = [...(summary?.tenders ?? [])].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  );
   const paid = sorted.filter((x) => x.status === 'completed').reduce((n, x) => n + x.amount, 0);
   const refundedTotal = sorted
     .filter((x) => x.status === 'refunded')
     .reduce((n, x) => n + x.amount, 0);
   const net = paid - refundedTotal;
-  const remaining = order.payment_status === 'partial' ? Math.max(0, total + tipAmount - net) : 0;
+  // Un remboursement ne cree jamais de reste a payer: le reste est ce qui n'a
+  // pas ete encaisse (hors remboursements), et seulement si la note n'etait pas
+  // soldee. Le du vient du registre (pourboire compris), pas de la commande.
+  const remaining =
+    summary && summary.paymentStatus === 'partial' ? Math.max(0, summary.due - paid) : 0;
   const tenderRow = (label: string, value: string, cls = '') =>
     `<div class="r-tender${cls}"><div class="r-tender__row"><span>${escapeHtml(label)}</span><span>${value}</span></div></div>`;
   const tendersHTML = sorted

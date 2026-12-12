@@ -310,7 +310,7 @@
     "kitchenTicketPrinted": "Kitchen ticket printing started",
     "clientReceiptPrinted": "Client receipt printing started",
     "invoicePrinted": "Invoice printing started",
-    "receiptPaymentsUnavailable": "The order payments are not loaded yet. Try again in a moment.",
+    "receiptPaymentsUnavailable": "Could not load the payments. Try printing again.",
     "printWindowBlocked": "The print window was blocked by the browser. Allow pop-ups for this site, then try again.",
     "statusUpdated": "Status updated",
     "checkoutWarning": "Warning: Order must be 'Ready' before checkout.",

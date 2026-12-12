@@ -310,7 +310,7 @@
     "kitchenTicketPrinted": "Impression ticket cuisine lancée",
     "clientReceiptPrinted": "Impression reçu client lancée",
     "invoicePrinted": "Impression facture lancée",
-    "receiptPaymentsUnavailable": "Les paiements de la commande ne sont pas encore chargés. Réessayez dans un instant.",
+    "receiptPaymentsUnavailable": "Impossible de charger les paiements. Réessayez l'impression.",
     "printWindowBlocked": "La fenêtre d'impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.",
     "statusUpdated": "Statut mis à jour",
     "checkoutWarning": "Attention : la commande doit être prête avant l'encaissement.",
