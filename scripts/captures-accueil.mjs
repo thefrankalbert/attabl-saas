@@ -39,7 +39,9 @@ const base = `http://lepicurien.localhost:${process.env.CAPTURE_PORT ?? 3293}`;
 
 // Passe la liste "Pour bien demarrer" : les chiffres du jour en haut de l'ecran.
 async function showFigures(page) {
-  await page.getByText('7j', { exact: true }).first().click();
+  await page.getByText('7j', { exact: true }).first().press('Enter');
+  // Le graphique ouvre d'office l'infobulle du dernier jour complet : masquee ici.
+  await page.addStyleTag({ content: '.recharts-tooltip-wrapper { display: none !important }' });
   await page.evaluate(() => {
     const main = document.querySelector('#main-content');
     const label = [...main.querySelectorAll('*')].find(
@@ -70,7 +72,7 @@ async function openPos(page) {
 
 // nom, chemin, largeur, hauteur, echelle, geste avant la capture
 const SHOTS = [
-  ['tableau-de-bord', '/admin', 1280, 800, 1.25, showFigures],
+  ['tableau-de-bord', '/admin', 1536, 960, 25 / 24, showFigures],
   ['salle', '/admin/service', 1440, 900, 10 / 9, openPlan],
   ['caisse', '/admin/pos', 1280, 800, 1.25, openPos],
   ['cuisine', '/admin/kitchen', 1280, 800, 1.25, openKitchen],
@@ -96,6 +98,7 @@ for (const [name, path, width, height, deviceScaleFactor, gesture] of SHOTS) {
     if (!source?.startsWith(url)) return route.continue();
     return route.fulfill({ response: await route.fetch({ url: source }) });
   });
+  context.setDefaultTimeout(120000);
   const page = await context.newPage();
   await page.goto(base + path, { waitUntil: 'networkidle' });
   await page.waitForTimeout(3000);
