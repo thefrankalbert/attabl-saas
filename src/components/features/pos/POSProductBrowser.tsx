@@ -95,6 +95,9 @@ export default function POSProductBrowser({
   const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const pillBarRef = useRef<HTMLDivElement>(null);
   const isScrollingFromClick = useRef(false);
+  // Apres un clic sur une pastille, la categorie cliquee reste active meme si le defilement
+  // finit tout en bas, jusqu'au prochain defilement de l'utilisateur (molette, doigt, barre).
+  const clickLock = useRef(false);
 
   // Extract translated label outside memo to avoid unstable tc reference in deps
   const otherLabel = tc('other');
@@ -180,6 +183,7 @@ export default function POSProductBrowser({
     const onScroll = () => {
       if (isScrollingFromClick.current || groupedItems.length === 0) return;
       if (isScrolledToBottom(container)) {
+        if (clickLock.current) return;
         pinnedToLast = true;
         setSelectedCategory(groupedItems[groupedItems.length - 1].category.id);
       } else if (pinnedToLast) {
@@ -195,10 +199,16 @@ export default function POSProductBrowser({
       }
     };
     container.addEventListener('scroll', onScroll, { passive: true });
+    const releaseClickLock = () => {
+      clickLock.current = false;
+    };
+    const userEvents = ['wheel', 'touchmove', 'pointerdown'] as const;
+    userEvents.forEach((e) => container.addEventListener(e, releaseClickLock, { passive: true }));
 
     return () => {
       observer.disconnect();
       container.removeEventListener('scroll', onScroll);
+      userEvents.forEach((e) => container.removeEventListener(e, releaseClickLock));
     };
   }, [groupedItems, setSelectedCategory]);
 
@@ -218,6 +228,7 @@ export default function POSProductBrowser({
   const handleCategoryClick = useCallback(
     (categoryId: string) => {
       setSelectedCategory(categoryId);
+      clickLock.current = true;
 
       if (categoryId === 'all') {
         // Scroll to top

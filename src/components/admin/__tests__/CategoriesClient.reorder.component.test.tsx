@@ -156,4 +156,31 @@ describe('CategoriesClient reordonnancement (liste paginee cote serveur)', () =>
     expect(names()).toEqual(['A', 'B', 'C', 'D']);
     expect(h.refresh).not.toHaveBeenCalled();
   });
+
+  it('un rafraichissement perime (arrive apres un 2e glisser) ne fait pas reculer l ecran', async () => {
+    const view = mount();
+    await drag('d', 'a'); // D A B C
+    await drag('c', 'a'); // D C A B
+    const byIds = (ids: string[]) => ids.map((id) => INITIAL.find((c) => c.id === id)!);
+    const rerender = (list: Category[]) =>
+      view.rerender(
+        <CategoriesClient
+          tenantId="t1"
+          tenantSlug="demo"
+          initialCategories={list}
+          allCategories={INITIAL}
+          menus={[]}
+          serverListPagination={{ page: 1, pageSize: 25, total: 4 }}
+        />,
+      );
+    // reponse du 1er rafraichissement: ordre apres le 1er glisser seulement
+    rerender(byIds(['d', 'a', 'b', 'c']));
+    expect(names()).toEqual(['D', 'C', 'A', 'B']);
+    // reponse du 2e rafraichissement: le serveur a rattrape l ecran
+    rerender(byIds(['d', 'c', 'a', 'b']));
+    expect(names()).toEqual(['D', 'C', 'A', 'B']);
+    // ensuite l ecran suit de nouveau le serveur
+    rerender(byIds(['a', 'b', 'c', 'd']));
+    expect(names()).toEqual(['A', 'B', 'C', 'D']);
+  });
 });

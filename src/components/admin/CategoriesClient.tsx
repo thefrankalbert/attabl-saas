@@ -38,7 +38,7 @@ import { useAddItemToCategory } from '@/components/admin/items/useAddItemToCateg
 import { CategoryFormModal } from '@/components/admin/categories/CategoryFormModal';
 import { CategoryDeleteDialog } from '@/components/admin/categories/CategoryDeleteDialog';
 import { useCategoryForm } from '@/components/admin/categories/useCategoryForm';
-import { moveCategory } from '@/components/admin/categories/reorder';
+import { moveCategory, isStaleOrder } from '@/components/admin/categories/reorder';
 
 const LIST_PAGE_SIZE = 25;
 
@@ -95,7 +95,9 @@ export default function CategoriesClient({
   const [localOrder, setLocalOrder] = useState<CategoryWithCount[] | null>(null);
   if (serverCategories !== initialCategories) {
     setServerCategories(initialCategories);
-    setLocalOrder(null);
+    if (!localOrder || !isStaleOrder(initialCategories as CategoryWithCount[], localOrder)) {
+      setLocalOrder(null);
+    }
   }
   const categories = useServerPagination
     ? (localOrder ?? (initialCategories as CategoryWithCount[]))

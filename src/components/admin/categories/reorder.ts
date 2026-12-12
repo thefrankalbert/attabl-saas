@@ -2,6 +2,19 @@ import { arrayMove } from '@dnd-kit/sortable';
 import type { CategoryWithCount } from './types';
 
 /**
+ * Vrai quand `fresh` (nouvelle prop du serveur) contient les memes categories que
+ * l'ordre local mais dans un autre ordre: c'est la reponse d'un rafraichissement
+ * plus ancien qu'un deplacement deja fait. L'ecran garde alors l'ordre local, il
+ * ne recule pas en attendant le dernier rafraichissement.
+ */
+export function isStaleOrder(fresh: CategoryWithCount[], local: CategoryWithCount[]): boolean {
+  if (fresh.length !== local.length) return false;
+  const ids = new Set(local.map((c) => c.id));
+  if (!fresh.every((c) => ids.has(c.id))) return false;
+  return fresh.some((c, i) => c.id !== local[i].id);
+}
+
+/**
  * Deplace une categorie et renumerote TOUTE la liste affichee avec une seule
  * convention: la premiere ligne garde la plus petite valeur actuelle de la
  * liste (ou 0), les suivantes ajoutent 1 chacune. Les valeurs restent donc

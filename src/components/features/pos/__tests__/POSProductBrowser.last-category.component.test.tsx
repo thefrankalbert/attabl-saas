@@ -12,7 +12,15 @@ import POSProductBrowser from '../POSProductBrowser';
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('../POSItemCustomizer', () => ({ default: () => null }));
-vi.mock('../POSProductFilters', () => ({ POSProductFilters: () => null }));
+const captured: { filtersProps: { onCategoryClick: (id: string) => void } | null } = {
+  filtersProps: null,
+};
+vi.mock('../POSProductFilters', () => ({
+  POSProductFilters: (props: { onCategoryClick: (id: string) => void }) => {
+    captured.filtersProps = props;
+    return null;
+  },
+}));
 
 class FakeObserver {
   observe() {}
@@ -82,5 +90,22 @@ describe('POSProductBrowser - derniere categorie', () => {
     vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect);
     setScroll(container, 300);
     expect(setSelectedCategory).toHaveBeenLastCalledWith('c2');
+  });
+
+  it('apres un clic sur une pastille, le bas atteint par ce defilement ne reprend pas la main', () => {
+    vi.useFakeTimers();
+    const { container, setSelectedCategory, view } = mount();
+    const section = view.container.querySelector('section') as HTMLElement;
+    section.scrollIntoView = vi.fn();
+    captured.filtersProps!.onCategoryClick('c1');
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    setSelectedCategory.mockClear();
+    setScroll(container, 500);
+    expect(setSelectedCategory).not.toHaveBeenCalled();
+    // des que l'utilisateur defile (molette), le bas redevient la derniere categorie
+    fireEvent.wheel(container);
+    setScroll(container, 500);
+    expect(setSelectedCategory).toHaveBeenLastCalledWith('c3');
   });
 });
