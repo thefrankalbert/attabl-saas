@@ -30,7 +30,9 @@ export function useInventoryColumns(
     () => [
       {
         accessorKey: 'name',
-        header: ({ column }) => <SortableHeader column={column}>{tc('product')}</SortableHeader>,
+        header: ({ column }) => (
+          <SortableHeader column={column}>{t('recipeIngredientLabel')}</SortableHeader>
+        ),
         cell: ({ row }) => (
           <div className="min-w-0 max-w-[220px]">
             <p className="truncate font-medium text-app-text" title={row.original.name}>
