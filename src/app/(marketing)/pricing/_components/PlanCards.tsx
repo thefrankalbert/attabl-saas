@@ -21,7 +21,7 @@ const PLANS: {
   { key: 'starter', featCount: 6, cta: 'button', href: '/signup', dark: false },
   { key: 'pro', featCount: 11, cta: 'button', href: '/signup', dark: true },
   { key: 'business', featCount: 7, cta: 'primaryButton', href: '/signup', dark: false },
-  { key: 'enterprise', featCount: 6, cta: 'button', href: '/contact', dark: false },
+  { key: 'enterprise', featCount: 5, cta: 'button', href: '/contact', dark: false },
 ];
 
 export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod }) {
@@ -68,7 +68,12 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
                         <span className="font-titre text-[44px] leading-none">{fmt(perMonth)}</span>
                         <span className={cn('whitespace-nowrap text-sm', soft)}>{suffix}</span>
                       </div>
-                      <p className="mt-2 text-sm font-medium">
+                      <p
+                        className={cn(
+                          'mt-3 rounded-xl px-3 py-2.5 text-balance text-[18px] font-semibold leading-snug',
+                          plan.dark ? 'bg-white/10' : 'bg-gris',
+                        )}
+                      >
                         {t('perDay', { amount: fmt(perDay as number) })}
                       </p>
                     </div>
@@ -83,7 +88,7 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
                   <Link
                     href={plan.href}
                     className={cn(
-                      'mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-[15px] font-medium transition-colors',
+                      'mt-6 inline-flex h-11 items-center justify-center rounded-full px-5 text-center text-[15px] font-medium leading-tight transition-colors',
                       plan.dark
                         ? 'bg-white text-encre hover:bg-white/90'
                         : 'border border-encre/30 hover:bg-encre/5 dark:border-white/40 dark:hover:bg-white/10',

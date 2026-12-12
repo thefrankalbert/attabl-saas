@@ -413,7 +413,7 @@
             "f4": "Jusqu'à 10 établissements",
             "f5": "Admins et employés illimités",
             "f6": "Rapports avancés et par espace",
-            "f7": "Suggestions automatiques (IA)"
+            "f7": "Suggestions automatiques"
           }
         },
         "enterprise": {
@@ -427,8 +427,7 @@
             "f2": "Établissements illimités",
             "f3": "Disponibilité garantie à 99,9 %",
             "f4": "Un interlocuteur dédié",
-            "f5": "Intégrations API selon vos besoins",
-            "f6": "Support téléphone prioritaire, réponse en 1 h"
+            "f5": "Support téléphone prioritaire, réponse en 1 h"
           }
         }
       },
@@ -481,7 +480,7 @@
               "bestSellers": "Meilleures ventes",
               "advancedReports": "Rapports avancés (marge par plat, heures fortes, comparaison, paiements, pertes)",
               "venueReports": "Rapports par espace (terrasse, bar, bord de piscine...)",
-              "aiSuggestions": "Suggestions automatiques (IA)"
+              "aiSuggestions": "Suggestions automatiques"
             }
           },
           "team": {
@@ -521,7 +520,7 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et analyses IA. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et suggestions automatiques. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
@@ -529,7 +528,7 @@
           },
           "q3": {
             "question": "Puis-je changer d'offre ?",
-            "answer": "Oui, à tout moment. Pour passer à une offre supérieure, c'est immédiat. Pour redescendre, le changement prend effet à la fin de la période en cours."
+            "answer": "Oui, à tout moment. Le changement est immédiat."
           },
           "q4": {
             "question": "Y a-t-il un engagement ?",

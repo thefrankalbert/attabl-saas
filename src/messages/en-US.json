@@ -413,7 +413,7 @@
             "f4": "Up to 10 establishments",
             "f5": "Unlimited admins and staff",
             "f6": "Advanced and per-area reports",
-            "f7": "Automatic suggestions (AI)"
+            "f7": "Automatic suggestions"
           }
         },
         "enterprise": {
@@ -427,8 +427,7 @@
             "f2": "Unlimited establishments",
             "f3": "Guaranteed uptime (99.9% SLA)",
             "f4": "Account manager",
-            "f5": "API integrations to fit your needs",
-            "f6": "Priority phone support, 1 h response"
+            "f5": "Priority phone support, 1 h response"
           }
         }
       },
@@ -481,7 +480,7 @@
               "bestSellers": "Best sellers",
               "advancedReports": "Advanced reports (margin per dish, busy hours, comparison, payments, losses)",
               "venueReports": "Reports by space (terrace, bar, poolside...)",
-              "aiSuggestions": "Automatic suggestions (AI)"
+              "aiSuggestions": "Automatic suggestions"
             }
           },
           "team": {
@@ -521,7 +520,7 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and AI analytics. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and automatic suggestions. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
@@ -529,7 +528,7 @@
           },
           "q3": {
             "question": "Can I change plans?",
-            "answer": "Yes, at any time. Moving up to a higher plan is immediate. Moving down takes effect at the end of the current period."
+            "answer": "Yes, at any time. The change is immediate."
           },
           "q4": {
             "question": "Is there a commitment?",
