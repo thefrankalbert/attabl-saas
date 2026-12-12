@@ -10,6 +10,10 @@
 # apres `git pull` :
 #   bash scripts/effacer-tenants-test.sh inventaire   lecture seule, rien n'est modifie
 #   bash scripts/effacer-tenants-test.sh effacer      sauvegarde verifiee, puis effacement
+# Reprise, seulement si l'etape `effacer` a dit que la suppression Storage a echoue :
+#   bash scripts/effacer-tenants-test.sh fichiers ~/attabl-backup-<date>-fichiers.liste
+#     rejoue la suppression des fichiers de cette liste (et d'elle seule), refuse
+#     tout dossier d'un restaurant encore en base ; sans effet si c'est deja fait.
 #
 # Modele de securite : celui de scripts/roles-jour-j.sh (fonctions de connexion
 # recopiees a l'identique, ce script-la ne se source pas : il s'execute) :
@@ -30,14 +34,16 @@
 #      memes images que .github/workflows/sauvegarde.yml) : chaque table doit
 #      revenir avec le meme nombre de lignes. Refus sinon ;
 #   4. copie locale des fichiers Storage des deux restaurants ;
-#   5. UNE transaction (scripts/effacer-tenants-test/effacer.sql) : gardes
-#      (exactement les 2 ids attendus, aucun protege, aucune ligne d'un autre
-#      restaurant liee, memes comptes pour tous les autres restaurants avant et
-#      apres, sinon ROLLBACK). Aucun declencheur desactive ;
+#   5. UNE transaction en repeatable read (scripts/effacer-tenants-test/effacer.sql) :
+#      gardes (exactement les 2 ids attendus, aucun protege, aucune ligne d'un
+#      autre restaurant liee, memes comptes ET memes empreintes de lignes pour
+#      tous les autres restaurants avant et apres, sinon ROLLBACK). Aucun
+#      declencheur desactive ; les declencheurs differes sont forces avant la garde ;
 #   6. fichiers Storage effaces par l'API Storage officielle (cle service lue dans
 #      .env.local, passee a curl par l'entree standard, jamais affichee) ;
 #   7. verifications : restaurants absents, comptes identiques, plus aucun
-#      fichier, controle 9 du pre-vol MIG5 = __platform et atfood-demo-apple.
+#      fichier vise, fichiers des autres dossiers intacts, controle 9 du pre-vol
+#      MIG5 = __platform et atfood-demo-apple ; residus conserves listes.
 # Les comptes de connexion (auth.users) ne sont PAS effaces : hors decision,
 # l'inventaire les liste.
 #
@@ -47,9 +53,11 @@
 # cle EFFACER_BANC_CLE ; EFFACER_BANC_CIBLES remplace les deux slugs (tests de
 # refus). Il saute les controles du depot et de .env.local, rien d'autre.
 #
-# RETOUR ARRIERE : pg_restore de la sauvegarde ~/attabl-backup-<date>-avant-effacement.dump
-# (restauration selective des lignes : voir le rapport) et fichiers dans
-# ~/attabl-backup-<date>-fichiers/<bucket>/<chemin>.
+# RETOUR ARRIERE : JAMAIS de restauration de la sauvegarde ENTIERE sur la production
+# (elle effacerait tout ce qui a ete ecrit depuis). Restauration SELECTIVE des
+# lignes des deux restaurants depuis ~/attabl-backup-<date>-avant-effacement.dump
+# (pg_restore vers une base jetable, puis copie des seules lignes voulues) et
+# fichiers dans ~/attabl-backup-<date>-fichiers/<bucket>/<chemin>.
 set -uo pipefail
 
 REF_PROD=nqufpobuozrzwpeijkxt
@@ -59,17 +67,22 @@ CONTROLE9_ATTENDU="__platform,atfood-demo-apple"
 
 refus() { echo "effacer-tenants: REFUS $*"; exit 1; }
 echec() { echo "effacer-tenants: ECHEC $*"; exit 1; }
-usage() { echo "usage: bash scripts/effacer-tenants-test.sh [--banc-test] inventaire|effacer"; exit 2; }
+usage() { echo "usage: bash scripts/effacer-tenants-test.sh [--banc-test] inventaire|effacer|fichiers <liste>"; exit 2; }
 
-ETAPE=""; BANC=0
+ETAPE=""; BANC=0; LISTE_REPRISE=""
 for a in "$@"; do
   case "$a" in
-    inventaire|effacer) ETAPE="$a" ;;
+    inventaire|effacer|fichiers) [ -z "$ETAPE" ] || usage; ETAPE="$a" ;;
     --banc-test) BANC=1 ;;
-    *) usage ;;
+    *) { [ "$ETAPE" = fichiers ] && [ -z "$LISTE_REPRISE" ]; } || usage; LISTE_REPRISE="$a" ;;
   esac
 done
 [ -n "$ETAPE" ] || usage
+if [ "$ETAPE" = fichiers ]; then
+  [ -n "$LISTE_REPRISE" ] || usage
+  [ -f "$LISTE_REPRISE" ] && [ -r "$LISTE_REPRISE" ] || { echo "effacer-tenants: REFUS liste illisible : $LISTE_REPRISE"; exit 1; }
+  LISTE_REPRISE="$(cd "$(dirname "$LISTE_REPRISE")" && pwd -P)/$(basename "$LISTE_REPRISE")"
+fi
 
 SCRIPTS="$(cd "$(dirname "$0")" && pwd -P)"
 SQL="$SCRIPTS/effacer-tenants-test"
@@ -211,6 +224,67 @@ RAPPORT="$HOME/attabl-effacement-$STAMP-$ETAPE.txt"
 exec > >(tee -a "$RAPPORT") 2>&1
 echo "effacer-tenants: rapport $RAPPORT"
 
+# --- Outils Storage (API officielle, cle par l'entree standard de curl) -----------
+cle_curl() { printf 'header = "apikey: %s"\nheader = "Authorization: Bearer %s"\n' "$CLE" "$CLE"; }
+uri() { jq -rn --arg c "$1" '$c | split("/") | map(@uri) | join("/")'; }
+# Fichiers HORS des dossiers vises, crees avant l'instant $2 : ce compte ne doit
+# pas bouger pendant la suppression (une suppression qui deborderait le verrait).
+compte_autres() { # $1 = dossiers '{...}' ; $2 = instant
+  pgq "select count(*) from storage.objects where not (split_part(name, '/', 1) = any(:'dossiers'::text[])) and created_at <= :'t0'::timestamptz" \
+    -At -v ON_ERROR_STOP=1 -v dossiers="$1" -v t0="$2" 2>/dev/null
+}
+# Supprime par l'API les fichiers d'une liste bucket<TAB>nom. Sans effet sur un
+# fichier deja absent : relancer est sans danger.
+supprimer_fichiers() { # $1 = liste
+  local tmp b lot corps rep
+  tmp="$(mktemp -d)"
+  cut -f1 "$1" | sort -u > "$tmp/buckets"
+  while read -r b; do
+    awk -F '\t' -v b="$b" '$1 == b { print $2 }' "$1" | split -l 100 - "$tmp/lot-"
+    for lot in "$tmp"/lot-*; do
+      corps="$(jq -Rn '{prefixes: [inputs]}' < "$lot")"; rm -f "$lot"
+      rep="$(cle_curl | curl -sS --fail --retry 3 -K - -X DELETE -H 'Content-Type: application/json' \
+        --data-binary "$corps" "$SUPA/storage/v1/object/$(uri "$b")")" || { rm -rf "$tmp"; return 1; }
+      echo "effacer-tenants: Storage $b : $(printf '%s' "$rep" | jq 'length' 2>/dev/null || echo '?') fichier(s) supprime(s)"
+    done
+  done < "$tmp/buckets"
+  rm -rf "$tmp"
+}
+# Suppression + controles : plus rien dans les dossiers vises, rien ne bouge ailleurs.
+supprimer_et_verifier() { # $1 = liste ; $2 = dossiers '{...}'
+  local t0 avant apres reste
+  t0="$(pg -At -c "select now()" 2>/dev/null)"; avant="$(compte_autres "$2" "$t0")"
+  [ -n "$t0" ] && [ -n "$avant" ] || { echo "effacer-tenants: ECHEC lecture de storage.objects impossible avant suppression"; return 1; }
+  if [ "$(grep -c . "$1" || true)" -gt 0 ]; then
+    supprimer_fichiers "$1" || { echo "effacer-tenants: ECHEC suppression Storage refusee par l'API"; return 1; }
+  fi
+  reste="$(pgq "select count(*) from storage.objects where split_part(name, '/', 1) = any(:'dossiers'::text[])" -At -v dossiers="$2" 2>/dev/null)"
+  [ "$reste" = 0 ] || { echo "effacer-tenants: ECHEC VERIFICATION Storage : ${reste:-?} fichier(s) encore presents dans les dossiers vises"; return 1; }
+  apres="$(compte_autres "$2" "$t0")"
+  [ "$apres" = "$avant" ] || { echo "effacer-tenants: ECHEC VERIFICATION Storage : fichiers des AUTRES dossiers $avant avant, ${apres:-?} apres. A examiner, ne rien restaurer en bloc"; return 1; }
+  echo "effacer-tenants: verification Storage OK (0 fichier restant dans les dossiers vises, $avant fichier(s) des autres dossiers intacts)"
+}
+
+# --- Etape fichiers : reprise de la seule suppression Storage ---------------------
+if [ "$ETAPE" = fichiers ]; then
+  echo "effacer-tenants: reprise des fichiers de $LISTE_REPRISE"
+  grep -v -q -E $'^[^\t]+\t[^\t]+$' "$LISTE_REPRISE" && refus "liste mal formee (attendu : bucket<TAB>nom par ligne)"
+  DOSS_LISTE="$(cut -f2 "$LISTE_REPRISE" | cut -d/ -f1 | sort -u)"
+  UUID_RE='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  while read -r d; do
+    [ -n "$d" ] || continue
+    [ "$d" = "${CIBLES[0]}" ] || [ "$d" = "${CIBLES[1]}" ] || [[ "$d" =~ $UUID_RE ]] \
+      || refus "dossier '$d' : ni un des deux slugs vises ni un identifiant de restaurant"
+  done <<< "$DOSS_LISTE"
+  DOSSIERS="{$(printf '%s\n' "$DOSS_LISTE" | grep . | paste -sd, -)}"
+  VIVANTS="$(pgq "select string_agg(slug, ',' order by slug) from public.tenants where id::text = any(:'dossiers'::text[]) or slug = any(:'dossiers'::text[])" \
+    -At -v ON_ERROR_STOP=1 -v dossiers="$DOSSIERS" 2>&1)" || echec "lecture des restaurants : $VIVANTS"
+  [ -z "$VIVANTS" ] || refus "la liste vise des dossiers de restaurant(s) encore en base ($VIVANTS) : rien supprime"
+  echo "effacer-tenants: $(grep -c . "$LISTE_REPRISE" || true) fichier(s) liste(s) dans les dossiers $DOSSIERS (aucun restaurant en base)"
+  supprimer_et_verifier "$LISTE_REPRISE" "$DOSSIERS" || exit 1
+  echo "effacer-tenants: FICHIERS TERMINE"; exit 0
+fi
+
 # --- 4. Resolution des slugs (et rien d'autre) ---------------------------------
 SLUGS="{${CIBLES[0]},${CIBLES[1]}}"
 RESOLU="$(pgq "select id, slug from public.tenants where slug = any(:'slugs'::text[]) order by slug" -At -F ' ' -v ON_ERROR_STOP=1 -v slugs="$SLUGS" 2>&1)" || echec "lecture des restaurants : $RESOLU"
@@ -253,6 +327,7 @@ done
 [ ! -e "$RACINE/out" ] || refus "$RACINE/out existe deja : la verification de restauration l'utilise, le deplacer d'abord"
 
 DUMP="$HOME/attabl-backup-$STAMP-avant-effacement.dump"
+( umask 077; : > "$DUMP.err" ) || echec "fichier d'erreur de sauvegarde impossible a creer"
 ( umask 077; poser_env; "$PGDUMP" --format=custom -f "$DUMP" ) 2>"$DUMP.err" \
   || { echo "effacer-tenants: ECHEC SAUVEGARDE (pg_dump). Message :"; tail -3 "$DUMP.err" | sed 's/^/  /'; exit 1; }
 chmod 600 "$DUMP"; rm -f "$DUMP.err"
@@ -285,8 +360,6 @@ echo "effacer-tenants: SAUVEGARDE VERIFIEE par restauration complete"
 nettoyer; trap 'rm -f "$INV"' EXIT
 
 # --- 8. Copie locale des fichiers Storage ---------------------------------------
-cle_curl() { printf 'header = "apikey: %s"\nheader = "Authorization: Bearer %s"\n' "$CLE" "$CLE"; }
-uri() { jq -rn --arg c "$1" '$c | split("/") | map(@uri) | join("/")'; }
 LISTE="$HOME/attabl-backup-$STAMP-fichiers.liste"
 ( umask 077; pgq "select bucket_id, name from storage.objects where split_part(name, '/', 1) = any(:'dossiers'::text[]) order by 1, 2" \
     -At -F "$(printf '\t')" -v ON_ERROR_STOP=1 -v dossiers="$DOSSIERS" > "$LISTE" ) \
@@ -309,30 +382,24 @@ printf '%s\n' "$SORTIE"
 if ! printf '%s\n' "$SORTIE" | grep -q '^effacer: TRANSACTION VALIDEE'; then
   echo "effacer-tenants: ECHEC transaction annulee (garde ou declencheur), RIEN efface en base ni dans Storage"; exit 1
 fi
-[ "$CODE" = 0 ] || echec "VERIFICATION apres effacement en ecart (voir ci-dessus). L'effacement EST fait : retour arriere par $DUMP"
+if [ "$CODE" != 0 ]; then
+  echo "effacer-tenants: ECHEC VERIFICATION apres COMMIT (voir ci-dessus). L'effacement EST fait."
+  echo "effacer-tenants: NE PAS restaurer la sauvegarde entiere : elle effacerait tout ce qui a ete ecrit depuis. La garde 3 a prouve, dans la transaction, que les autres restaurants etaient intacts au COMMIT."
+  echo "effacer-tenants: fichiers Storage NON supprimes. Envoyer ce rapport ($RAPPORT) avant toute autre action."
+  exit 1
+fi
+if printf '%s\n' "$SORTIE" | grep -q '^effacer: AVERTISSEMENT'; then
+  echo "effacer-tenants: AVERTISSEMENT comptes relus apres COMMIT differents (voir la ligne effacer: AVERTISSEMENT). C'est l'activite normale de la production pendant l'effacement : la garde 3 a prouve l'invariance dans la transaction. NE PAS restaurer la sauvegarde entiere."
+fi
 echo "effacer-tenants: BASE EFFACEE (2 restaurants)"
 
 # --- 10. Fichiers Storage : API officielle --------------------------------------
-if [ "$NFICH" -gt 0 ]; then
-  cut -f1 "$LISTE" | sort -u > "$COPIE.buckets"
-  while read -r b; do
-    awk -F '\t' -v b="$b" '$1 == b { print $2 }' "$LISTE" | split -l 100 - "$COPIE.lot-"
-    for lot in "$COPIE".lot-*; do
-      CORPS="$(jq -Rn '{prefixes: [inputs]}' < "$lot")"; rm -f "$lot"
-      REP="$(cle_curl | curl -sS --fail --retry 3 -K - -X DELETE -H 'Content-Type: application/json' \
-        --data-binary "$CORPS" "$SUPA/storage/v1/object/$(uri "$b")")" \
-        || echec "suppression Storage refusee (bucket $b). La base EST effacee ; fichiers restants : relancer la suppression a partir de $LISTE"
-      echo "effacer-tenants: Storage $b : $(printf '%s' "$REP" | jq 'length' 2>/dev/null || echo '?') fichier(s) supprime(s)"
-    done
-  done < "$COPIE.buckets"
-  rm -f "$COPIE.buckets"
-fi
-RESTE="$(pgq "select count(*) from storage.objects where split_part(name, '/', 1) = any(:'dossiers'::text[])" -At -v dossiers="$DOSSIERS" 2>/dev/null)"
-[ "$RESTE" = 0 ] || echec "VERIFICATION Storage : $RESTE fichier(s) encore presents. La base EST effacee"
-echo "effacer-tenants: verification Storage OK (0 fichier restant, $NFICH supprimes)"
+supprimer_et_verifier "$LISTE" "$DOSSIERS" \
+  || echec "la base EST effacee, les fichiers pas tous. Reprendre SEULEMENT les fichiers : bash scripts/effacer-tenants-test.sh fichiers $LISTE"
 
 # --- 11. Controle 9 ---------------------------------------------------------------
 C9="$(printf '%s\n' "$SORTIE" | sed -n 's/^effacer: restaurants vivants sans proprietaire actif = //p' | tail -1)"
 [ "$C9" = "$CONTROLE9_ATTENDU" ] || echec "VERIFICATION controle 9 : restaurants vivants sans proprietaire actif = '$C9', attendu '$CONTROLE9_ATTENDU'. L'effacement EST fait"
 echo "effacer-tenants: controle 9 OK ($C9)"
+printf '%s\n' "$SORTIE" | sed -n 's/^effacer: residus conserves = /effacer-tenants: RESIDUS CONSERVES (par construction) : /p' | tail -1
 echo "effacer-tenants: TERMINE"

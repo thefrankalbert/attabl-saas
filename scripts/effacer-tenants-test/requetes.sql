@@ -9,9 +9,11 @@
 -- production est donc couvert, comme public et private.
 \set schemas_exclus '^(pg_|information_schema$|auth$|storage$|realtime$|_realtime$|extensions$|graphql|vault$|pgsodium|net$|supabase_|cron$|pgbouncer$|_analytics$|pgtle$|topology$|tiger)'
 
--- 1. :photo, une requete (tab, loc, n) : nombre de lignes de chaque table
---    applicative, par restaurant. loc vaut l'id du restaurant, '(null)' pour une
---    ligne sans restaurant, '(global)' pour une table sans lien avec tenants.
+-- 1. :photo, une requete (tab, loc, n, h) : nombre de lignes de chaque table
+--    applicative, par restaurant, et empreinte h (somme des hashtextextended des
+--    lignes entieres) qui change si une ligne est MODIFIEE sans que le compte
+--    bouge. loc vaut l'id du restaurant, '(null)' pour une ligne sans
+--    restaurant, '(global)' pour une table sans lien avec tenants.
 --    Table sans tenant_id mais rattachee par cle etrangere a une table qui en a
 --    une (user_preferences -> admin_users) : comptee au restaurant du parent.
 --    ponytail: un seul saut de parent ; aucune chaine de deux tables sans
@@ -33,10 +35,10 @@ with t as (
    order by f.conrelid, f.oid
 )
 select string_agg(case
-         when t.a_tid then format('select %L::text as tab, coalesce(tenant_id::text, %L) as loc, count(*)::bigint as n from %s group by 2', t.nom, '(null)', t.nom)
-         when t.oid = 'public.tenants'::regclass then format('select %L::text, id::text, count(*)::bigint from public.tenants group by 2', t.nom)
-         when p.conrelid is not null then format('select %L::text, coalesce(p.tenant_id::text, %L), count(*)::bigint from %s e left join %s p on %s group by 2', t.nom, '(null)', t.nom, p.confrelid::regclass, p.cond)
-         else format('select %L::text, %L, count(*)::bigint from %s', t.nom, '(global)', t.nom)
+         when t.a_tid then format('select %L::text as tab, coalesce(e.tenant_id::text, %L) as loc, count(*)::bigint as n, coalesce(sum(hashtextextended(e::text, 0)), 0) as h from %s e group by 2', t.nom, '(null)', t.nom)
+         when t.oid = 'public.tenants'::regclass then format('select %L::text, e.id::text, count(*)::bigint, coalesce(sum(hashtextextended(e::text, 0)), 0) from public.tenants e group by 2', t.nom)
+         when p.conrelid is not null then format('select %L::text, coalesce(p.tenant_id::text, %L), count(*)::bigint, coalesce(sum(hashtextextended(e::text, 0)), 0) from %s e left join %s p on %s group by 2', t.nom, '(null)', t.nom, p.confrelid::regclass, p.cond)
+         else format('select %L::text, %L, count(*)::bigint, coalesce(sum(hashtextextended(e::text, 0)), 0) from %s e', t.nom, '(global)', t.nom)
        end, E'\nunion all ' order by t.nom) as photo
   from t left join parent p on p.conrelid = t.oid
 \gset

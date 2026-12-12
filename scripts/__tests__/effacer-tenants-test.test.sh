@@ -53,7 +53,7 @@ semer() {
   psql "$U" -X -q -v ON_ERROR_STOP=1 >/dev/null 2>"$t/seed.err" <<SQL || { echo "effacer-tenants-test: ERROR semences"; grep -v WARNING "$t/seed.err"; exit 1; }
 truncate public.tenants cascade;
 delete from auth.users where email like '%@banc.test';
-create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null);
+create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null, name text not null, created_at timestamptz not null default now());
 truncate storage.objects;
 insert into public.tenants (id, slug, name) values
  ('$L','lepicurien','L Epicurien'), ('$M','mon-etablissement-2','Mon etablissement 2'),
@@ -84,6 +84,8 @@ insert into public.order_items (tenant_id, order_id, order_kitchen_id, menu_item
 insert into public.payments (tenant_id, order_id, amount, method, currency)
  select tenant_id, id, total, 'cash', 'XOF' from public.orders;
 insert into public.platform_audit_log (action, target_type, tenant_id) values ('essai','tenant','$L');
+-- journal en ajout seul, sans cle vers tenants : sa ligne doit rester (residu annonce)
+insert into public.account_deletion_log (user_id, role, tenant_id, channel) values ('99999999-9999-9999-9999-999999999999','staff','$L','web');
 insert into storage.objects (bucket_id, name) values
  ('menu-items','lepicurien/poulet.jpg'), ('menu-items','$L/a.jpg'), ('logos','$L/logo.png'),
  ('menu-items','$T/riz.jpg'), ('menu-items','lepicurien-bis/x.jpg');
@@ -112,6 +114,7 @@ while [ $# -gt 0 ]; do
   esac; shift
 done
 chemin="${url#*/storage/v1/object/}"
+[ "$methode" = DELETE ] && [ -e "$FAUX/refus_delete" ] && { echo "curl: (22) The requested URL returned error: 500" >&2; exit 22; }
 if [ "$methode" = GET ]; then echo "contenu $chemin" > "$out"; exit 0; fi
 printf '%s' "$corps" | jq -c '.prefixes' > "$FAUX/noms.json"
 psql "$EFFACER_BANC_URL" -X -At -v b="$chemin" -v n="$(cat "$FAUX/noms.json")" <<'SQL'
@@ -179,6 +182,34 @@ DATABASE_URL=$EFFACER_BANC_URL")
 code_est "hors banc, DATABASE_URL locale -> code 1" 1 "$c"; contient "DATABASE_URL locale -> motif" "ne vise la production"; rien_efface "hors banc 2"
 ( cd "$d" && mkdir sub ) ; c=$( cd "$d/sub" && HOME="$t/home" bash ../scripts/effacer-tenants-test.sh effacer > "$FAUX/sortie" 2>&1; echo $? )
 code_est "hors racine -> code 1" 1 "$c"; contient "hors racine -> motif" "depuis la racine"
+ENV_PROD="NEXT_PUBLIC_SUPABASE_URL=https://nqufpobuozrzwpeijkxt.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_banc
+DATABASE_URL=$EFFACER_BANC_URL"
+echo "# modifie" >> "$d/scripts/effacer-tenants-test.sh"
+c=$(hors_banc "$ENV_PROD")
+code_est "hors banc, script modifie localement -> code 1" 1 "$c"; contient "script modifie -> motif" "l'arbre doit etre propre"
+( cd "$d" && git checkout -q -- scripts/effacer-tenants-test.sh )
+( cd "$d" && git -c core.hooksPath=/dev/null -c user.email=t@t -c user.name=t commit -q --allow-empty -m suite \
+  && git push -q origin main && git reset -q --hard HEAD~1 ) || { echo "effacer-tenants-test: ERROR retard"; exit 1; }
+c=$(hors_banc "$ENV_PROD")
+code_est "hors banc, branche en retard sur origin/main -> code 1" 1 "$c"; contient "branche en retard -> motif" "en retard sur origin/main"
+( cd "$d" && git reset -q --hard origin/main )
+JWT_AUTRE="x.$(printf '{"role":"service_role","ref":"autreprojet00000000"}' | base64 | tr -d '=\n' | tr '/+' '_-').y"
+c=$(hors_banc "NEXT_PUBLIC_SUPABASE_URL=https://nqufpobuozrzwpeijkxt.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=$JWT_AUTRE
+DATABASE_URL=$EFFACER_BANC_URL")
+code_est "hors banc, cle JWT d'un autre projet -> code 1" 1 "$c"; contient "cle JWT d'un autre projet -> motif" "n'est pas une cle service de la production"
+rien_efface "hors banc 3"
+
+# --- Negatifs : garde SQL 1 atteinte directement (le shell refuse avant) ----------
+semer
+sql_direct() { # $1 ids, $2 slugs
+  psql "$U" -X -v ON_ERROR_STOP=1 -v ids="$1" -v slugs="$2" -v dossiers='{}' -f scripts/effacer-tenants-test/effacer.sql > "$FAUX/sortie" 2>&1; echo $?
+}
+c=$(sql_direct "{$L,$A}" "{lepicurien,atfood-demo-apple}")
+code_est "garde SQL 1, slug protege -> erreur" 3 "$c"; contient "garde SQL 1 protege -> motif" "GARDE: slug protege"; rien_efface "garde SQL 1 protege"
+c=$(sql_direct "{$L,$T}" "{lepicurien,mon-etablissement-2}")
+code_est "garde SQL 1, ids et slugs discordants -> erreur" 3 "$c"; contient "garde SQL 1 discordance -> motif" "ne resolvent pas exactement"; rien_efface "garde SQL 1 discordance"
 
 # --- Negatif : une ligne d'un autre restaurant liee a un restaurant vise ---------
 semer
@@ -191,6 +222,26 @@ c=$(lancer --banc-test effacer)
 code_est "ligne d'un autre restaurant liee -> code 1" 1 "$c"; contient "ligne liee -> motif" "lignes d'autres restaurants sont liees"
 absent "ligne liee : refus AVANT la sauvegarde" "SAUVEGARDE"
 
+# --- Negatif : une commande d'un autre restaurant pointe un membre vise (SET NULL) --
+semer
+psql "$U" -X -q -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" \
+  -c "insert into auth.users (id, email) values ('88888888-8888-8888-8888-888888888888','membre@banc.test')" \
+  -c "insert into public.admin_users (id, tenant_id, user_id, email, role, postes, is_active) values ('a8888888-0000-0000-0000-000000000001','$L','88888888-8888-8888-8888-888888888888','membre@banc.test','manager','{manager}',true)" \
+  -c "update public.orders set assigned_to = 'a8888888-0000-0000-0000-000000000001' where tenant_id = '$T'" \
+  || { echo "effacer-tenants-test: ERROR set null croise"; exit 1; }
+c=$(lancer --banc-test effacer)
+code_est "commande d'un autre restaurant -> membre vise (SET NULL) -> code 1" 1 "$c"
+contient "SET NULL croise -> motif" "lignes d'autres restaurants sont liees"; contient "SET NULL croise -> contrainte nommee" "orders_assigned_to_fkey"
+absent "SET NULL croise : refus AVANT la sauvegarde" "SAUVEGARDE"
+
+# --- Negatif : un autre restaurant cite un fichier vise ---------------------------
+semer
+psql "$U" -X -q -c "update public.menu_items set image_url = 'https://x.supabase.co/storage/v1/object/public/menu-items/lepicurien/poulet.jpg' where tenant_id = '$T'"
+c=$(lancer --banc-test effacer)
+code_est "fichier vise cite par un autre restaurant -> code 1" 1 "$c"
+contient "fichier cite ailleurs -> motif" "citent des fichiers des restaurants vises"
+absent "fichier cite ailleurs : refus AVANT la sauvegarde" "SAUVEGARDE"; rien_efface "fichier cite ailleurs"
+
 # --- Negatif : un autre restaurant perdrait une ligne -> ROLLBACK -----------------
 semer
 psql "$U" -X -q <<SQL
@@ -202,12 +253,54 @@ SQL
 c=$(lancer --banc-test effacer)
 code_est "autre restaurant ampute par un declencheur -> code 1" 1 "$c"
 contient "sauvegarde verifiee avant la tentative" "SAUVEGARDE VERIFIEE par restauration complete"
-contient "garde de comptage declenchee" "un autre restaurant perdrait ou gagnerait des lignes"
+contient "garde de comptage declenchee" "un autre restaurant perdrait, gagnerait ou verrait modifiees"
 contient "transaction annulee annoncee" "transaction annulee"
 absent "pas de TRANSACTION VALIDEE" "effacer: TRANSACTION VALIDEE"
 rien_efface "rollback"
 egal "zone du temoin intacte" 1 "$(compte "select count(*) from public.zones where tenant_id = '$T'")"
 psql "$U" -X -q -c "drop trigger banc_effet_cache on public.zones; drop function public.banc_effet_cache()"
+
+# --- Negatif : declencheur DIFFERE qui MODIFIE (sans effacer) un autre restaurant ---
+semer
+psql "$U" -X -q <<SQL
+create function public.banc_modif_cachee() returns trigger language plpgsql as \$\$
+begin update public.zones set name = 'Modifiee' where tenant_id = '$T'; return old; end \$\$;
+create constraint trigger banc_modif_cachee after delete on public.zones deferrable initially deferred
+  for each row when (old.tenant_id = '$L') execute function public.banc_modif_cachee();
+SQL
+c=$(lancer --banc-test effacer)
+code_est "autre restaurant modifie par un declencheur differe -> code 1" 1 "$c"
+contient "empreinte : modification vue" "contenu modifie"
+absent "modification : pas de TRANSACTION VALIDEE" "effacer: TRANSACTION VALIDEE"
+rien_efface "modification differee"
+egal "zone du temoin non modifiee" Terrasse "$(compte "select name from public.zones where tenant_id = '$T'")"
+psql "$U" -X -q -c "drop trigger banc_modif_cachee on public.zones; drop function public.banc_modif_cachee()"
+
+# --- Reprise : Storage refuse apres COMMIT, puis etape fichiers --------------------
+semer
+touch "$FAUX/refus_delete"
+c=$(lancer --banc-test effacer)
+rm -f "$FAUX/refus_delete"
+code_est "Storage refuse apres COMMIT -> code 1" 1 "$c"
+contient "Storage refuse : base effacee annoncee" "effacer: TRANSACTION VALIDEE"
+contient "Storage refuse : commande de reprise donnee" "scripts/effacer-tenants-test.sh fichiers "
+egal "Storage refuse : restaurants effaces en base" 3 "$(compte "select count(*) from public.tenants")"
+egal "Storage refuse : fichiers encore la" 5 "$(compte "select count(*) from storage.objects")"
+LISTE_R="$(sed -n 's/.*scripts\/effacer-tenants-test.sh fichiers \(.*\.liste\)$/\1/p' "$FAUX/sortie" | tail -1)"
+printf 'menu-items\t%s/riz.jpg\n' "$T" > "$t/vivant.liste"
+c=$(lancer --banc-test fichiers "$t/vivant.liste")
+code_est "fichiers : dossier d'un restaurant vivant -> code 1" 1 "$c"; contient "dossier vivant -> motif" "encore en base"
+printf 'menu-items\tautre/x.jpg\n' > "$t/etranger.liste"
+c=$(lancer --banc-test fichiers "$t/etranger.liste")
+code_est "fichiers : dossier etranger -> code 1" 1 "$c"; contient "dossier etranger -> motif" "ni un des deux slugs"
+egal "refus fichiers : rien supprime" 5 "$(compte "select count(*) from storage.objects")"
+c=$(lancer --banc-test fichiers "$LISTE_R")
+code_est "fichiers : reprise -> code 0" 0 "$c"; contient "reprise terminee" "FICHIERS TERMINE"
+contient "reprise : autres dossiers controles" "des autres dossiers intacts"
+egal "reprise : fichiers vises effaces, autres intacts" "menu-items/$T/riz.jpg,menu-items/lepicurien-bis/x.jpg" \
+  "$(compte "select string_agg(bucket_id || '/' || name, ',' order by name) from storage.objects")"
+c=$(lancer --banc-test fichiers "$LISTE_R")
+code_est "fichiers : relance (idempotente) -> code 0" 0 "$c"; contient "relance terminee" "FICHIERS TERMINE"
 
 # --- Temoin positif ------------------------------------------------------------------
 semer
@@ -221,6 +314,9 @@ c=$(lancer --banc-test effacer)
 code_est "effacer -> code 0" 0 "$c"; contient "TERMINE" "effacer-tenants: TERMINE"
 contient "restauration verifiee" "restauration: OK"
 contient "controle 9" "controle 9 OK (__platform,atfood-demo-apple)"
+contient "residus annonces : journal en ajout seul" "RESIDUS CONSERVES (par construction) : account_deletion_log : "
+contient "residus annonces : journal de plateforme" "platform_audit_log : 1 ligne(s) passees a tenant_id NULL"
+contient "verification apres commit" "effacer: verification comptes OK"
 egal "les 2 restaurants vises n'existent plus" 0 "$(compte "select count(*) from public.tenants where slug in ('lepicurien','mon-etablissement-2')")"
 egal "commandes de lepicurien effacees" 0 "$(compte "select count(*) from public.orders where tenant_id = '$L'")"
 egal "les 3 autres restaurants sont la" "__platform,atfood-demo-apple,temoin" "$(compte "select string_agg(slug, ',' order by slug) from public.tenants")"
@@ -235,6 +331,10 @@ ls "$t"/home/attabl-backup-*-avant-effacement.dump >/dev/null 2>&1; verdict "sau
 g=$(find "$t/home" -maxdepth 1 -name 'attabl-backup-*-fichiers' | sort | tail -1)
 egal "3 fichiers copies avant suppression" 3 "$(find "$g" -type f | wc -l | tr -d ' ')"
 f=$(find "$t/home" -name 'attabl-effacement-*-effacer.txt' | sort | tail -1); egal "rapport en 600" 600 "$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f")"
-[ ! -e "$RACINE/out" ]; verdict "out/ nettoye apres la restauration" $?
+if [ -e "$RACINE/out" ]; then verdict "out/ nettoye apres la restauration" 1; else verdict "out/ nettoye apres la restauration" 0; fi
+c=$(lancer --banc-test effacer)
+code_est "relance apres succes -> code 1" 1 "$c"; contient "relance apres succes -> motif" "ne designent pas exactement deux"
+absent "relance apres succes : rien entrepris" "SAUVEGARDE"
+egal "relance apres succes : autres restaurants intacts" 3 "$(compte "select count(*) from public.tenants")"
 
 if [ "$echec" = 0 ]; then echo "effacer-tenants-test: $reussis/$total passed"; else echo "effacer-tenants-test: FAILED ($reussis/$total)"; exit 1; fi

@@ -8,7 +8,11 @@
 \pset footer off
 \ir requetes.sql
 
-begin;
+-- Repeatable read : les photos avant et apres voient le MEME instantane, donc
+-- l'activite des autres restaurants pendant ces secondes ne fausse pas la garde 3.
+-- Une ecriture concurrente sur une ligne visee donne une erreur de
+-- serialisation, donc ROLLBACK : rien efface.
+begin isolation level repeatable read;
 select set_config('effacer.ids', :'ids', true), set_config('effacer.slugs', :'slugs', true) \g /dev/null
 -- Verrou : personne ne modifie ces restaurants pendant la transaction.
 select id from public.tenants where id = any(:'ids'::uuid[]) for update \g /dev/null
@@ -55,6 +59,10 @@ create temp table avant as :photo;
 create temp table vers_null as
 select conrelid::regclass::text as tab from pg_constraint
  where contype = 'f' and confrelid = 'public.tenants'::regclass and confdeltype in ('n', 'd');
+-- Groupes des restaurants vises : la ligne restaurant_groups n'est pas effacee
+-- par la cascade (cle de tenants vers groupes), elle est signalee en fin de rapport.
+create temp table groupes as
+select distinct group_id from public.tenants where id = any(:'ids'::uuid[]) and group_id is not null;
 
 set client_min_messages = error;  -- un avertissement par commande effacee sinon (diffusion cuisine)
 do $$
@@ -64,29 +72,37 @@ begin
   get diagnostics n = row_count;
   if n <> 2 then raise exception 'GARDE: % restaurant(s) efface(s), attendu 2', n; end if;
 end $$;
+-- Declencheurs et contraintes DIFFERES : executes maintenant, pas au COMMIT,
+-- pour que la garde 3 voie aussi leurs effets.
+set constraints all immediate;
 reset client_min_messages;
 
--- Garde 3 : pour chaque table et chaque AUTRE restaurant, le meme nombre de lignes.
+-- Garde 3 : pour chaque table et chaque AUTRE restaurant, le meme nombre de lignes
+-- et la meme empreinte (aucune ligne modifiee). Les lignes des restaurants vises
+-- passees a tenant_id NULL (cle SET NULL) sont attendues dans '(null)' ; leur
+-- contenu change par construction, l'empreinte de ce groupe n'est pas comparee.
 create temp table apres as :photo;
-create function pg_temp.ecarts() returns table (tab text, loc text, attendu bigint, lu bigint)
+create function pg_temp.ecarts(empreinte boolean) returns table (tab text, loc text, attendu bigint, lu bigint, motif text)
 language sql as $f$
   with ids as (select current_setting('effacer.ids')::uuid[]::text[] as v),
   att as (
-    select a.tab, a.loc, a.n from avant a, ids where not (a.loc = any(ids.v))
+    select a.tab, a.loc, a.n, a.h, true as comparable from avant a, ids where not (a.loc = any(ids.v))
     union all
-    select a.tab, '(null)', a.n from avant a, ids where a.loc = any(ids.v) and a.tab in (select tab from vers_null)
-  ), att2 as (select tab, loc, sum(n)::bigint as n from att group by 1, 2),
-  obs as (select p.tab, p.loc, p.n from apres p, ids where not (p.loc = any(ids.v)))
-  select coalesce(att2.tab, obs.tab), coalesce(att2.loc, obs.loc), coalesce(att2.n, 0), coalesce(obs.n, 0)
+    select a.tab, '(null)', a.n, 0, false from avant a, ids where a.loc = any(ids.v) and a.tab in (select tab from vers_null)
+  ), att2 as (select tab, loc, sum(n)::bigint as n, sum(h) as h, bool_and(comparable) as comparable from att group by 1, 2),
+  obs as (select p.tab, p.loc, p.n, p.h from apres p, ids where not (p.loc = any(ids.v)))
+  select coalesce(att2.tab, obs.tab), coalesce(att2.loc, obs.loc), coalesce(att2.n, 0), coalesce(obs.n, 0),
+         case when coalesce(att2.n, 0) <> coalesce(obs.n, 0) then 'lignes' else 'contenu modifie' end
     from att2 full join obs on obs.tab = att2.tab and obs.loc = att2.loc
    where coalesce(att2.n, 0) <> coalesce(obs.n, 0)
+      or (empreinte and coalesce(att2.comparable, true) and att2.h is distinct from obs.h)
 $f$;
 do $$
 declare v text;
 begin
-  select string_agg(format('%s [%s] attendu %s lu %s', tab, loc, attendu, lu), '; ') into v from pg_temp.ecarts();
+  select string_agg(format('%s [%s] %s : attendu %s lu %s', tab, loc, motif, attendu, lu), '; ') into v from pg_temp.ecarts(true);
   if v is not null then
-    raise exception 'GARDE: un autre restaurant perdrait ou gagnerait des lignes: %', v;
+    raise exception 'GARDE: un autre restaurant perdrait, gagnerait ou verrait modifiees des lignes: %', v;
   end if;
 end $$;
 
@@ -96,22 +112,42 @@ commit;
 \echo 'effacer: TRANSACTION VALIDEE'
 
 -- Verification apres COMMIT (meme session : la photo d'avant est encore la).
--- Une erreur ici = l'effacement EST fait, mais l'etat n'est pas celui attendu.
 -- Les reglages locaux a la transaction sont perdus au COMMIT : reposes pour la session.
 select set_config('effacer.ids', :'ids', false), set_config('effacer.slugs', :'slugs', false) \g /dev/null
 truncate apres;
 insert into apres :photo;
 do $$
-declare v text;
 begin
   if exists (select 1 from public.tenants
               where id = any(current_setting('effacer.ids')::uuid[]) or slug = any(current_setting('effacer.slugs')::text[])) then
     raise exception 'VERIFICATION: un restaurant vise existe encore';
   end if;
-  select string_agg(format('%s [%s] attendu %s lu %s', tab, loc, attendu, lu), '; ') into v from pg_temp.ecarts();
-  if v is not null then raise exception 'VERIFICATION: comptes differents apres commit: %', v; end if;
 end $$;
-select 'effacer: verification comptes OK (' || count(distinct tab) || ' tables, autres restaurants identiques)' from apres;
+-- Les comptes relus ici sont ceux de la production VIVANTE : l'activite normale
+-- des autres restaurants depuis le debut peut les faire bouger. Un ecart est donc
+-- un AVERTISSEMENT, pas une preuve de dommage : la garde 3 a prouve l'invariance
+-- dans l'instantane de la transaction, juste avant le COMMIT.
+select coalesce(
+         'effacer: AVERTISSEMENT comptes differents apres commit (activite concurrente probable) : '
+           || string_agg(format('%s [%s] attendu %s lu %s', tab, loc, attendu, lu), '; '),
+         'effacer: verification comptes OK (autres restaurants identiques)') as verif
+  from pg_temp.ecarts(false)
+\gset
+\echo :verif
+
+-- Ce qui reste en base par construction (rapport final).
+select 'effacer: residus conserves = ' || concat_ws(' ; ',
+         (select string_agg(format('%s : %s ligne(s) portant encore un identifiant efface', tab, n), ', ' order by tab)
+            from apres where loc = any(:'ids'::text[])),
+         (select string_agg(format('%s : %s ligne(s) passees a tenant_id NULL', a.tab, a.n), ', ' order by a.tab)
+            from avant a where a.loc = any(:'ids'::text[]) and a.tab in (select tab from vers_null)),
+         (select string_agg(format('groupe %s : %s restaurant(s) restant(s)', g.group_id,
+                                   (select count(*) from public.tenants t where t.group_id = g.group_id)), ', ')
+            from groupes g),
+         'comptes auth.users non effaces (hors decision)',
+         'Stripe non touche (client ou abonnement de test eventuel)') as residus
+\gset
+\echo :residus
 
 -- Controle 9 de supabase/migrations-differees/preflight-mig5.sql (meme predicat).
 select 'effacer: restaurants vivants sans proprietaire actif = ' || coalesce(string_agg(t.slug, ',' order by t.slug), '(aucun)') as controle9
