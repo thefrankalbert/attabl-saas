@@ -150,9 +150,12 @@ BEGIN
        AND p.method = NEW.method
        AND lower(p.reference) = lower(NEW.reference)
        AND p.id IS DISTINCT FROM NEW.id
-       AND NOT (v_session IS NOT NULL
-                AND o.session_id = v_session
-                AND p.order_id IS DISTINCT FROM NEW.order_id)
+       -- coalesce OBLIGATOIRE : si la ligne existante n'a pas de session (ou
+       -- pas de commande retrouvee), `o.session_id = v_session` vaut NULL, le
+       -- NOT aussi, et le WHERE ecarterait la ligne : le doublon passerait.
+       AND NOT coalesce(v_session IS NOT NULL
+                        AND o.session_id = v_session
+                        AND p.order_id IS DISTINCT FROM NEW.order_id, false)
   ) THEN
     RAISE EXCEPTION 'Ce numero de reference a deja servi pour un autre encaissement'
       USING ERRCODE = '23505', HINT = 'reference_deja_utilisee';

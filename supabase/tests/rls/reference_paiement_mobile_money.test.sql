@@ -11,7 +11,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(47);
+select plan(49);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -41,10 +41,10 @@ insert into public.orders (id, tenant_id, order_number, subtotal, total, status,
                            tip_amount, session_id, table_number)
 select ('f4000000-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid,
        'f2000000-0000-4000-8000-00000000000a', 'REF-' || g, 2000, 2000, 'served', 'pending', 0,
-       case when g in (20, 21, 23, 24) then 'f5000000-0000-4000-8000-000000000001'::uuid
+       case when g in (20, 21, 23, 24, 25, 26) then 'f5000000-0000-4000-8000-000000000001'::uuid
             when g = 22 then 'f5000000-0000-4000-8000-000000000002'::uuid end,
-       case when g between 20 and 24 then 'T7' end
-  from generate_series(1, 24) g;
+       case when g between 20 and 26 then 'T7' end
+  from generate_series(1, 26) g;
 -- Restaurant B : meme reference permise (une reference est propre a un restaurant).
 insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
 values ('f3000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-00000000000b',
@@ -187,6 +187,26 @@ select throws_ok(
 select throws_ok(
   $$ select public.record_tender('f4000000-0000-4000-8000-000000000006', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'TABLE-T7-01') $$,
   '23505', null, 'la reference de la table T7 sur une commande SANS session : refusee');
+-- Sens inverse (recontrole HAUT-1) : une reference deja servie sur une commande
+-- SANS session (vente a emporter, commande 1) ne se reprend pas a table.
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000025', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'MP-2412.05/A1_x') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'reference deja servie SANS session, reprise par une commande AVEC session : refusee');
+reset role;
+-- Ligne existante dont la commande est introuvable pour ce restaurant (etat
+-- fabrique, declencheurs coupes le temps de l'insertion) : elle bloque aussi.
+set local session_replication_role = replica;
+insert into public.payments (tenant_id, order_id, amount, method, status, reference, currency)
+values ('f2000000-0000-4000-8000-00000000000a', 'f4000000-0000-4000-8000-0000000000b1', 100, 'wave',
+        'completed', 'INTROUVABLE-01', 'XOF');
+set local session_replication_role = origin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+select throws_ok(
+  $$ select public.record_tender('f4000000-0000-4000-8000-000000000026', 'f2000000-0000-4000-8000-00000000000a', 1000, 'wave', p_reference => 'INTROUVABLE-01') $$,
+  '23505', 'Ce numero de reference a deja servi pour un autre encaissement',
+  'reference deja servie sur une ligne sans commande retrouvee, reprise a table : refusee');
 select is((public.record_tender('f4000000-0000-4000-8000-0000000000b2', 'f2000000-0000-4000-8000-00000000000b',
              1000, 'wave', p_reference => 'TABLE-T7-01') ->> 'inserted')::boolean, true,
   'temoin : la reference de la table T7 dans un AUTRE restaurant : acceptee');
