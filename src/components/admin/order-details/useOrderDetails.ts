@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations, useLocale } from 'next-intl';
-import { actionUpdateOrderStatus } from '@/app/actions/orders';
+import type { PaymentSummary } from '@/services/payment.types';
+import { actionGetPaymentSummary, actionUpdateOrderStatus } from '@/app/actions/orders';
 import { useToast } from '@/components/ui/use-toast';
 import type { Order, OrderStatus, Tenant, CurrencyCode } from '@/types/admin.types';
 import { getStatusStyle } from '@/lib/design-tokens';
@@ -95,8 +97,22 @@ export function useOrderDetails({
       primary_color: tenant?.primary_color || '#18181b',
     }) as Tenant;
 
+  // Meme requete (meme cle) que le panneau de paiement: le registre est deja en
+  // cache quand on imprime, donc window.open reste dans le geste de l'utilisateur.
+  const { data: paymentSummary } = useQuery<PaymentSummary | null>({
+    queryKey: ['paymentSummary', order.tenant_id, order.id],
+    queryFn: async () => {
+      const res = await actionGetPaymentSummary(order.tenant_id, order.id);
+      if (res.error) throw new Error(res.error);
+      return res.summary ?? null;
+    },
+  });
+
   const handlePrintReceipt = () => {
-    annoncerImpression(printReceipt(order, buildTenantForPrint()), t('clientReceiptPrinted'));
+    annoncerImpression(
+      printReceipt(order, buildTenantForPrint(), paymentSummary?.tenders ?? []),
+      t('clientReceiptPrinted'),
+    );
   };
 
   const handlePrintInvoice = () => {

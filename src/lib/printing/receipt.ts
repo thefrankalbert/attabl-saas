@@ -1,4 +1,5 @@
 import type { Order, Tenant } from '@/types/admin.types';
+import type { PaymentTender } from '@/services/payment.types';
 import { generateReceiptHTML } from './receipt-html';
 import { ouvrirEtImprimer } from './ouvrir-et-imprimer';
 
@@ -13,6 +14,6 @@ const FENETRE_THERMIQUE = { width: 350, height: 600 };
  * mot pour mot ici, dans la facture et dans le ticket cuisine, avec le meme
  * defaut dans les trois.
  */
-export function printReceipt(order: Order, tenant: Tenant): boolean {
-  return ouvrirEtImprimer(generateReceiptHTML(order, tenant), FENETRE_THERMIQUE);
+export function printReceipt(order: Order, tenant: Tenant, tenders: PaymentTender[] = []): boolean {
+  return ouvrirEtImprimer(generateReceiptHTML(order, tenant, tenders), FENETRE_THERMIQUE);
 }

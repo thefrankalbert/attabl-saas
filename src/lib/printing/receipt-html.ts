@@ -1,4 +1,5 @@
 import type { Order, Tenant } from '@/types/admin.types';
+import type { PaymentTender } from '@/services/payment.types';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
 import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
@@ -14,6 +15,11 @@ const PAYMENT_LABELS: Record<string, string> = {
   cash: 'Especes',
   card: 'Carte bancaire',
   mobile_money: 'Mobile money',
+  wave: 'Wave',
+  orange_money: 'Orange Money',
+  moov_money: 'Moov Money',
+  mtn_momo: 'MTN MoMo',
+  free_money: 'Free Money',
 };
 
 /** Receipt-specific styles layered on top of the shared document shell. */
@@ -41,6 +47,10 @@ const RECEIPT_CSS = `
   .r-total__currency { font-size: 12px; font-weight: 600; color: var(--faint); margin-left: 4px; }
   .r-pay { text-align: center; padding: 4px 0; }
   .r-pay__badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--subtle); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  .r-tender { padding: 3px 0; }
+  .r-tender__row { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .r-tender__ref { font-size: 10px; color: var(--muted); }
+  .r-tender--refunded { color: var(--neg); text-decoration: line-through; }
   .r-footer { text-align: center; padding-top: 8px; }
   .r-footer__thanks { font-size: 13px; font-weight: 600; }
   .r-footer__url { font-size: 10px; color: var(--faint); margin-top: 2px; }
@@ -51,7 +61,11 @@ const RECEIPT_CSS = `
  * Genere le HTML d'un recu client premium (imprimante thermique 80mm),
  * aligne sur le langage visuel du dashboard via le shell de document partage.
  */
-export function generateReceiptHTML(order: Order, tenant: Tenant): string {
+export function generateReceiptHTML(
+  order: Order,
+  tenant: Tenant,
+  tenders: PaymentTender[] = [],
+): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
   const items = order.items || [];
@@ -133,6 +147,20 @@ export function generateReceiptHTML(order: Order, tenant: Tenant): string {
   const paymentLabel = order.payment_method
     ? PAYMENT_LABELS[order.payment_method] || order.payment_method
     : '';
+  // Registre des versements: une ligne par encaissement, dans l'ordre, les
+  // rembourses marques comme tels. Sans registre (commande jamais encaissee en
+  // caisse), on garde le badge du dernier moyen.
+  const tendersHTML = [...tenders]
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((tender) => {
+      const label = PAYMENT_LABELS[tender.method] || tender.method;
+      const refunded = tender.status === 'refunded';
+      const ref = tender.reference
+        ? `<div class="r-tender__ref">Ref. ${escapeHtml(tender.reference)}</div>`
+        : '';
+      return `<div class="r-tender${refunded ? ' r-tender--refunded' : ''}"><div class="r-tender__row"><span>${escapeHtml(label)}${refunded ? ' (rembourse)' : ''}</span><span>${formatAmountMinor(tender.amount, currency)}</span></div>${ref}</div>`;
+    })
+    .join('');
   const tenantUrl = tenant.slug ? `${tenant.slug}.attabl.com` : '';
   const numberLabel =
     order.order_number || (order.table_number ? `Table ${order.table_number}` : ' - ');
@@ -161,7 +189,7 @@ export function generateReceiptHTML(order: Order, tenant: Tenant): string {
       <span><span class="r-total__amount">${formatAmountMinor(total + tipAmount, currency)}</span><span class="r-total__currency">${escapeHtml(currencySymbol)}</span></span>
     </div>
 
-    ${paymentLabel ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-pay"><span class="r-pay__badge">${escapeHtml(paymentLabel)}</span></div>` : ''}
+    ${tendersHTML ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-section-label">Paiements</div>${tendersHTML}` : paymentLabel ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-pay"><span class="r-pay__badge">${escapeHtml(paymentLabel)}</span></div>` : ''}
 
     <hr class="doc-hr" style="margin:12px 0;" />
 
