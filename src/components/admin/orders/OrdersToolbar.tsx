@@ -108,7 +108,7 @@ export default function OrdersToolbar({
           <Input
             data-search-input
             placeholder={t('searchTable')}
-            className="pl-9 md:pr-9"
+            className="h-9 pl-9 md:pr-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -192,7 +192,7 @@ export default function OrdersToolbar({
             onPointerUp={handleSoundPointerUp}
             onPointerLeave={handleSoundPointerLeave}
             className={cn(
-              'select-none',
+              'h-9 w-9 select-none',
               soundEnabled && 'text-accent border-accent bg-accent-muted',
             )}
             title={soundEnabled ? tc('soundEnabled') : tc('soundDisabled')}
