@@ -1941,7 +1941,7 @@
           "g4": {
             "time": "10 min",
             "title": "Track your stock and recipes",
-            "body": "Add your ingredients and link them to your items: stock goes down with every sale and an alert comes before you run out. Available with Pro."
+            "body": "Add your stock items and link them to your menu: stock goes down with every sale and an alert comes before you run out. Available with Pro."
           }
         },
         "perks": {
@@ -4104,7 +4104,7 @@
       "methodRefunded": "{amount} refunded",
       "marginsTitle": "Margin per {item}",
       "marginsTotal": "Margin: {margin} on {coverage}% of sales",
-      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current item cost. With no recipe card, or with an item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
+      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
       "noRecipe": "No recipe card",
       "costIncomplete": "Incomplete cost",
       "colSold": "Sold",
@@ -4124,7 +4124,7 @@
       "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current item cost. An item without a cost carries the Missing cost badge: its value is not counted.",
       "noLosses": "No losses recorded in this period.",
       "colFoodCostPct": "Food cost %",
-      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current item cost. With no recipe, or with an item that has no cost, no percentage is calculated."
+      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated."
     },
     "venueReport": {
       "title": "Reports by space",
@@ -6558,8 +6558,8 @@
     "suppliersSkipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
     "recipesCreated": "{count, plural, one {# recipe line created} other {# recipe lines created}}",
     "recipesUpdated": "{count, plural, one {# recipe line updated} other {# recipe lines updated}}",
-    "ingredientsCreated": "{count, plural, one {# item created} other {# items created}}",
-    "ingredientsCreatedNames": "New items: {names}. A misspelled name creates a duplicate: check the spelling in Stock.",
+    "ingredientsCreated": "{count, plural, one {# stock item created} other {# stock items created}}",
+    "ingredientsCreatedNames": "New stock items: {names}. A misspelled name creates a duplicate: check the spelling in Stock.",
     "itemsSkipped": "{count, plural, one {# row skipped} other {# rows skipped}}",
     "errorsFound": "{count, plural, one {# error found} other {# errors found}}",
     "rowError": "Row {row}: {message}",
