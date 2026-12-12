@@ -27,11 +27,11 @@ insert into public.tenants (id, slug, name, is_active, subscription_plan, subscr
 values ('f2000000-0000-4000-8000-00000000000a', 'ref-a', 'REF A', true, 'pro', 'active', 'XOF'),
        ('f2000000-0000-4000-8000-00000000000b', 'ref-b', 'REF B', true, 'pro', 'active', 'XOF');
 
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values ('f3000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a',
-        'f1000000-0000-4000-8000-000000000001', 'proprio-ref@test.local', 'owner', true),
+        'f1000000-0000-4000-8000-000000000001', 'proprio-ref@test.local', array['owner'], true),
        ('f3000000-0000-4000-8000-000000000002', 'f2000000-0000-4000-8000-00000000000a',
-        'f1000000-0000-4000-8000-000000000002', 'chef-ref@test.local', 'chef', true);
+        'f1000000-0000-4000-8000-000000000002', 'chef-ref@test.local', array['chef'], true);
 
 -- Session 1 : la table T7 aujourd'hui. Session 2 : la meme table un autre jour.
 insert into public.table_sessions (id, tenant_id, table_number, status, opened_at, closed_at)
@@ -49,9 +49,9 @@ select ('f4000000-0000-4000-8000-0000000000' || lpad(g::text, 2, '0'))::uuid,
        case when g between 20 and 26 then 'T7' end
   from generate_series(1, 26) g;
 -- Restaurant B : meme reference permise (une reference est propre a un restaurant).
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active)
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active)
 values ('f3000000-0000-4000-8000-000000000003', 'f2000000-0000-4000-8000-00000000000b',
-        'f1000000-0000-4000-8000-000000000001', 'proprio-ref@test.local', 'owner', true);
+        'f1000000-0000-4000-8000-000000000001', 'proprio-ref@test.local', array['owner'], true);
 insert into public.orders (id, tenant_id, order_number, subtotal, total, status, payment_status, tip_amount)
 values ('f4000000-0000-4000-8000-0000000000b1', 'f2000000-0000-4000-8000-00000000000b',
         'REF-B1', 2000, 2000, 'served', 'pending', 0),

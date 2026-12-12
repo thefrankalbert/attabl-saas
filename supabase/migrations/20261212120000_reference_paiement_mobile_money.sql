@@ -93,6 +93,9 @@
 -- main (instantane 20261205210000, aucune migration posterieure, 20261212090000
 -- comprise, ni differee ne
 -- les redefinit) : seuls les changements decrits plus bas different.
+-- Recontrole le 2026-12-12 apres #574 : dans l'instantane regenere apres MIG5
+-- (marqueur 20261212090000), les cinq corps et leurs droits sont identiques
+-- octet pour octet a ceux de l'instantane 20261205210000.
 
 BEGIN;
 
