@@ -15,6 +15,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminModal from '@/components/admin/AdminModal';
 import RecipeImportExcel from '@/components/features/inventory/RecipeImportExcel';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { createInventoryService } from '@/services/inventory.service';
 import { actionSetRecipe } from '@/app/actions/inventory';
 import { ServiceError } from '@/services/errors';
@@ -46,7 +47,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const [saving, setSaving] = useState(false);
 
   const { toast } = useToast();
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
   const params = useParams();
   const siteSlug = typeof params?.site === 'string' ? params.site : '';

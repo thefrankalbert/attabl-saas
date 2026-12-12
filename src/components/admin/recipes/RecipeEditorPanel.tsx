@@ -10,6 +10,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
@@ -50,7 +51,7 @@ export default function RecipeEditorPanel({
   onAddLine,
   onSave,
 }: RecipeEditorPanelProps) {
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
 
   return (

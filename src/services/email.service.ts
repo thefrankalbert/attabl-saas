@@ -387,6 +387,7 @@ export const sendStockAlertEmail = async (
   to: string[],
   data: {
     tenantName: string;
+    establishmentType?: string | null;
     items: {
       name: string;
       unit: string;
@@ -401,6 +402,7 @@ export const sendStockAlertEmail = async (
   return (
     await _svc.sendLowStockAlertEmail(to, {
       restaurantName: data.tenantName,
+      establishmentType: data.establishmentType,
       items: data.items.map((i) => ({
         name: i.name,
         currentStock: i.current_stock,
