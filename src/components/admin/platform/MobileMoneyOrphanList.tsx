@@ -26,6 +26,7 @@ export function MobileMoneyOrphanList({ sms }: { sms: MobileMoneyOrphanSms[] }) 
             <li key={o.transactionRef} className="flex flex-wrap items-baseline gap-x-3 py-2">
               <span className="font-mono text-sm break-all">{o.transactionRef}</span>
               <span className="text-sm tabular-nums">{fcfa(o.amount)}</span>
+              {o.conflict && <Badge variant="destructive">{t('orphanConflict')}</Badge>}
               {!o.balanceVerified && <Badge variant="warning">{t('orphanUnverified')}</Badge>}
               <span className="text-xs text-app-text-muted">
                 {t('orphanFrom', { phone: o.payerMsisdn ?? '?' })},{' '}

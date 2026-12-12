@@ -2431,6 +2431,7 @@
         "balanceSubmit": "Save balance",
         "orphansTitle": "SMS received without a declaration",
         "orphansHint": "For a payment sent in several parts: copy these numbers into the confirmation.",
+        "orphanConflict": "Two different SMS for this number",
         "orphanUnverified": "Balance not verified",
         "reasonShownHint": "The restaurant sees this text: no internal notes.",
         "balanceRead": "Balance read: {amount} FCFA",

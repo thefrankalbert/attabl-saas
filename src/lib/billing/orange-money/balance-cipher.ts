@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 
 /**
  * Chiffrement du solde Orange Money d'ATTABL (AES-256-GCM, module standard
@@ -30,6 +30,17 @@ export function encryptBalance(cents: number): string | null {
   return [PREFIX, iv, cipher.getAuthTag(), data]
     .map((p) => (typeof p === 'string' ? p : p.toString('base64url')))
     .join('.');
+}
+
+/**
+ * Empreinte du solde lu dans un SMS (HMAC-SHA256, meme cle) : permet de voir
+ * que deux SMS d'un meme numero annoncent des soldes differents sans jamais
+ * stocker le solde. Null sans cle valide ou sans solde.
+ */
+export function balanceFingerprint(cents: number | null): string | null {
+  const k = key();
+  if (!k || cents === null) return null;
+  return createHmac('sha256', k).update(`solde:${cents}`).digest('base64url');
 }
 
 /** Texte chiffre -> centimes, ou null (cle absente, texte altere ou illisible). */

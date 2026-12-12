@@ -2431,6 +2431,7 @@
         "balanceSubmit": "Enregistrer le solde",
         "orphansTitle": "SMS reçus sans déclaration",
         "orphansHint": "Pour un paiement fait en plusieurs envois : recopiez ces numéros dans la confirmation.",
+        "orphanConflict": "Deux SMS différents pour ce numéro",
         "orphanUnverified": "Solde non vérifié",
         "reasonShownHint": "Ce texte est montré au restaurant : pas de note interne.",
         "balanceRead": "Solde compris : {amount} FCFA",

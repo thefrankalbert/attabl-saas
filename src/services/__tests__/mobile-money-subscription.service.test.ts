@@ -2,7 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createMobileMoneySubscriptionService } from '@/services/mobile-money-subscription.service';
-import { decryptBalance, encryptBalance } from '@/lib/billing/orange-money/balance-cipher';
+import {
+  balanceFingerprint,
+  decryptBalance,
+  encryptBalance,
+} from '@/lib/billing/orange-money/balance-cipher';
 import { parseOrangeMoneyReceipt } from '@/lib/billing/orange-money/parse-sms';
 
 // Valeurs INVENTEES : jamais de vrai SMS, numero ou solde dans le depot public.
@@ -15,7 +19,14 @@ const smsText = (amount: string, balance: string) =>
 interface Mock {
   tenant?: Record<string, unknown> | null;
   device?: { balance_enc: string | null } | null;
-  existingSms?: boolean | { amount?: number; payer_msisdn?: string | null; body_redacted?: string };
+  existingSms?:
+    | boolean
+    | {
+        amount?: number;
+        payer_msisdn?: string | null;
+        body_redacted?: string;
+        balance_fp?: string | null;
+      };
   rpcResult?: Record<string, unknown> | boolean;
   swapRows?: number;
   anchorWriteFails?: boolean;
@@ -45,6 +56,8 @@ function mockAdmin(opts: Mock) {
                   amount: 39000,
                   payer_msisdn: '70112233',
                   body_redacted: parseOrangeMoneyReceipt(smsText('39000.0', '0'))?.bodyRedacted,
+                  // Le meme solde que le SMS rejoue des tests (49000.50 FCFA).
+                  balance_fp: balanceFingerprint(4900050),
                   ...(typeof opts.existingSms === 'object' ? opts.existingSms : {}),
                 }
               : null,
@@ -260,6 +273,14 @@ describe('recordSms : continuite du solde', () => {
     expect(
       updates.filter((u) => 'balance_check' in u && u.balance_check === 'mismatch'),
     ).toHaveLength(0);
+  });
+
+  it('meme numero, meme texte, autre solde : conflit signale (B10)', async () => {
+    const { client, updates } = mockAdmin({
+      existingSms: { balance_fp: balanceFingerprint(100) },
+    });
+    await createMobileMoneySubscriptionService(client).recordSms(sms('39000.0', '49000.50'), NOW);
+    expect(updates).toContainEqual(expect.objectContaining({ conflict_at: NOW.toISOString() }));
   });
 
   it('meme numero, meme montant et payeur, autre texte : conflit signale aussi', async () => {

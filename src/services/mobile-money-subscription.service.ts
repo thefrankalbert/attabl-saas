@@ -6,7 +6,11 @@ import {
   normalizeTransactionRef,
   parseOrangeMoneyReceipt,
 } from '@/lib/billing/orange-money/parse-sms';
-import { decryptBalance, encryptBalance } from '@/lib/billing/orange-money/balance-cipher';
+import {
+  decryptBalance,
+  encryptBalance,
+  balanceFingerprint,
+} from '@/lib/billing/orange-money/balance-cipher';
 
 /**
  * Abonnement par Orange Money verifie par SMS (decision du proprietaire du
@@ -158,16 +162,18 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
       const receipt = parseOrangeMoneyReceipt(input.text);
       if (!receipt) return { outcome: 'ignored' };
 
+      const balanceFp = balanceFingerprint(receipt.balanceCents);
       type PriorSms = {
         id: string;
         amount: number;
         payer_msisdn: string | null;
         body_redacted: string;
+        balance_fp: string | null;
       };
       const readExisting = async (): Promise<PriorSms | null> => {
         const { data, error } = await admin
           .from('subscription_mm_sms')
-          .select('id, amount, payer_msisdn, body_redacted')
+          .select('id, amount, payer_msisdn, body_redacted, balance_fp')
           .eq('operator', MM_OPERATOR)
           .eq('transaction_ref', receipt.transactionRef)
           .maybeSingle();
@@ -182,7 +188,8 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
         if (
           Number(prior.amount) === receipt.amount &&
           prior.payer_msisdn === receipt.payerMsisdn &&
-          prior.body_redacted === receipt.bodyRedacted
+          prior.body_redacted === receipt.bodyRedacted &&
+          prior.balance_fp === balanceFp
         ) {
           return;
         }
@@ -215,6 +222,7 @@ export function createMobileMoneySubscriptionService(admin: SupabaseClient) {
           payer_msisdn: receipt.payerMsisdn,
           received_at: input.receivedAt.toISOString(),
           body_redacted: receipt.bodyRedacted,
+          balance_fp: balanceFp,
           balance_check: verdict,
         });
         if (error && error.code !== UNIQUE_VIOLATION) {

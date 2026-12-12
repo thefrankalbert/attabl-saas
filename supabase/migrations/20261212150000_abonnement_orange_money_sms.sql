@@ -78,6 +78,9 @@ CREATE TABLE IF NOT EXISTS public.subscription_mm_sms (
   -- deux est faux. Le solde n'est pas declasse (la ligne a pu etre verifiee),
   -- mais ce SMS ne paie plus rien sans une personne (motif conflit_numero).
   conflict_at timestamptz,
+  -- Empreinte HMAC du solde lu (jamais le solde) : deux SMS d'un meme numero
+  -- qui ne different que par le solde sont aussi un conflit.
+  balance_fp text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT subscription_mm_sms_balance_check CHECK (balance_check IN ('ok', 'mismatch', 'unknown')),
   CONSTRAINT subscription_mm_sms_operator_check CHECK (operator IN ('orange_money')),

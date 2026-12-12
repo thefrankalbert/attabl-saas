@@ -43,6 +43,8 @@ export interface MobileMoneyOrphanSms {
   receivedAt: string;
   /** Solde verifie : sinon peut-etre un faux SMS, jamais compte comme argent recu. */
   balanceVerified: boolean;
+  /** Un autre SMS au contenu different a ete recu pour ce numero (l'un est faux). */
+  conflict: boolean;
 }
 
 export interface MobileMoneyReview {
@@ -103,7 +105,7 @@ export async function loadMobileMoneyReview(
     admin
       .from('subscription_mm_sms')
       .select(
-        'transaction_ref, amount, payer_msisdn, received_at, balance_check, linked:subscription_mm_payments!subscription_mm_payments_sms_id_fkey(id)',
+        'transaction_ref, amount, payer_msisdn, received_at, balance_check, conflict_at, linked:subscription_mm_payments!subscription_mm_payments_sms_id_fkey(id)',
       )
       .is('consumed_by', null)
       .gt('received_at', appliedSince)
@@ -122,6 +124,7 @@ export async function loadMobileMoneyReview(
       payer_msisdn: string | null;
       received_at: string;
       balance_check: string;
+      conflict_at: string | null;
       linked: { id: string }[] | null;
     }>
   ).filter((o) => !o.linked || o.linked.length === 0);
@@ -163,6 +166,7 @@ export async function loadMobileMoneyReview(
       payerMsisdn: o.payer_msisdn,
       receivedAt: o.received_at,
       balanceVerified: o.balance_check === 'ok',
+      conflict: o.conflict_at !== null,
     })),
     autoConfirmed30d: auto.count ?? 0,
   };
