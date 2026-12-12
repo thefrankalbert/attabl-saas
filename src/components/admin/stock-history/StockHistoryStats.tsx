@@ -15,14 +15,14 @@ export default function StockHistoryStats({ stats }: StockHistoryStatsProps) {
         compact
         icon={ArrowUpRight01Icon}
         label={t('statsAdditions')}
-        value={`+${stats.additions}`}
+        value={stats.additions > 0 ? `+${stats.additions}` : '0'}
         valueClassName={stats.additions > 0 ? 'text-status-success' : 'text-app-text-muted'}
       />
       <ReportKpiCard
         compact
         icon={ArrowDownRight01Icon}
         label={t('statsRemovals')}
-        value={`-${stats.removals}`}
+        value={stats.removals > 0 ? `-${stats.removals}` : '0'}
         valueClassName={stats.removals > 0 ? 'text-status-error' : 'text-app-text-muted'}
       />
       <ReportKpiCard

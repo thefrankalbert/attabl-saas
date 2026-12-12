@@ -3747,6 +3747,10 @@ export type Database = {
         Returns: undefined;
       };
       audit_personal_keys: { Args: never; Returns: string[] };
+      autoriser_effacement_registre_stock: {
+        Args: { p_motif: string; p_tenant_ids: string[] };
+        Returns: undefined;
+      };
       cancel_comp: {
         Args: { p_order_id: string; p_reason: string; p_tenant_id: string };
         Returns: Json;

@@ -37,6 +37,8 @@ function renderModal(opts: {
   mode: ModalMode;
   formUnit: IngredientUnit;
   originalUnit?: IngredientUnit;
+  purchaseUnit?: string;
+  unitsPerPurchase?: string;
 }) {
   return render(
     <InventoryFormModal
@@ -55,9 +57,9 @@ function renderModal(opts: {
       setFormCostPerUnit={vi.fn()}
       formCategory=""
       setFormCategory={vi.fn()}
-      formPurchaseUnit=""
+      formPurchaseUnit={opts.purchaseUnit ?? ''}
       setFormPurchaseUnit={vi.fn()}
-      formUnitsPerPurchase="1"
+      formUnitsPerPurchase={opts.unitsPerPurchase ?? '1'}
       setFormUnitsPerPurchase={vi.fn()}
       confirmDeactivate={false}
       setConfirmDeactivate={vi.fn()}
@@ -103,5 +105,36 @@ describe('InventoryFormModal - unit change warning', () => {
   it('stays quiet when creating an ingredient (nothing to reinterpret yet)', () => {
     renderModal({ mode: 'add', formUnit: 'g', originalUnit: 'kg' });
     expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+});
+
+// D5 (lot C stock): bought in kg for a product counted in g, the factor is the
+// SI ratio (1000), never the "units per purchase" field (left at 1).
+describe('InventoryFormModal - purchase unit factor', () => {
+  const field = () => document.getElementById('ingredient-form-units-per-purchase');
+
+  it('kg for a product in g: real factor shown, field locked', () => {
+    renderModal({ mode: 'edit', formUnit: 'g', originalUnit: 'g', purchaseUnit: 'kg' });
+    expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=1000');
+    expect(field()).toBeDisabled();
+    expect(field()).toHaveValue(1000);
+  });
+
+  it('L for a product in cl: factor 100', () => {
+    renderModal({ mode: 'add', formUnit: 'cl', purchaseUnit: 'L', unitsPerPurchase: '' });
+    expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=100');
+    expect(screen.queryByText('purchaseFactorInvalid')).not.toBeInTheDocument();
+  });
+
+  it('casier for a product in bouteille: the typed factor applies, field editable', () => {
+    renderModal({
+      mode: 'edit',
+      formUnit: 'bouteille',
+      originalUnit: 'bouteille',
+      purchaseUnit: 'casier',
+      unitsPerPurchase: '24',
+    });
+    expect(screen.getByText(/unitsPerPurchaseHint/)).toHaveTextContent('units=24');
+    expect(field()).toBeEnabled();
   });
 });
