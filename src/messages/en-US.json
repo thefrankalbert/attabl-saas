@@ -6953,5 +6953,11 @@
       "tellExperience": "Tell my experience",
       "another": "Tell us something else"
     }
+  },
+  "importErrors": {
+    "network": "Your connection seems to be down. Check it, then try again.",
+    "timeout": "The server is taking too long to answer. Check whether your data is there before trying again.",
+    "server": "Something went wrong on our side. Check whether your data is there before trying again.",
+    "tooLarge": "This file is too large. Send a smaller file."
   }
 }

@@ -11,6 +11,7 @@ import {
   Upload01Icon,
 } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
+import { useImportPost } from '@/hooks/useImportPost';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { IconTile } from '@/components/admin/dashboard/IconTile';
@@ -48,6 +49,7 @@ function formatFileSize(bytes: number): string {
 export default function RecipeImportExcel({ onImportComplete, onCancel }: RecipeImportExcelProps) {
   const t = useTranslations('inventoryImport');
   const { toast } = useToast();
+  const postImport = useImportPost();
 
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -96,27 +98,25 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
       const formData = new FormData();
       formData.append('file', importFile);
 
-      const response = await fetch('/api/recipe-import', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
+      const response = await postImport('/api/recipe-import', formData, t('importError'));
       if (!response.ok) {
-        toast({ title: data.error || t('importError'), variant: 'destructive' });
-        setImportResult({
-          recipesCreated: 0,
-          recipesUpdated: 0,
-          recipesRemoved: 0,
-          recipesUnchanged: 0,
-          ingredientsCreated: 0,
-          ingredientsCreatedNames: [],
-          itemsSkipped: 0,
-          errors: data.errors || [],
-        });
+        // Le detail par ligne n'existe que pour un refus du serveur.
+        if (response.errors.length > 0) {
+          setImportResult({
+            recipesCreated: 0,
+            recipesUpdated: 0,
+            recipesRemoved: 0,
+            recipesUnchanged: 0,
+            ingredientsCreated: 0,
+            ingredientsCreatedNames: [],
+            itemsSkipped: 0,
+            errors: response.errors,
+          });
+        }
         return;
       }
+      // Reponse du serveur de cette application, champs completes un a un ci-dessous.
+      const data = response.data as Partial<RecipeImportResult>;
 
       const result: RecipeImportResult = {
         recipesCreated: data.recipesCreated ?? 0,
