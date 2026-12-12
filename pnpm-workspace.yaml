@@ -63,7 +63,8 @@ overrides:
   # toujours .sync. Si le build ou la regeneration de public/sw.js casse un jour
   # ici, c'est la premiere ligne a remettre en arriere.
   # 2026-12-03: 11.0.1 -> 11.0.7 (avis HAUT, compilation quadratique de jokers longs).
-  minimatch: '>=11.0.7'
+  # 2026-12-12: 11.0.7 -> 11.0.10 (avis bas Dependabot #119).
+  minimatch: '>=11.0.10'
   # 2026-12-03: cross-spawn 7.0.x (critique, tire par eslint) corrige en 7.1.0.
   # Borne haute <8: la 8.0.0 est une majeure, hors besoin du correctif.
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8'
