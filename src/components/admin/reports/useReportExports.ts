@@ -8,6 +8,14 @@ import { logger } from '@/lib/logger';
 import { fromMinorUnits } from '@/lib/utils/money';
 import { csvCell } from '@/lib/utils/csv';
 import { pdfSafe } from '@/lib/receipt/receipt-pdf';
+import {
+  PDF_FAINT,
+  PDF_INK,
+  PDF_LINE,
+  PDF_MARGIN,
+  PDF_MUTED,
+  drawPdfFooter,
+} from '@/lib/pdf/table-pdf';
 import type { CurrencyCode } from '@/types/admin.types';
 import type {
   CurrencyFormatter,
@@ -48,6 +56,7 @@ export function useReportExports({
   withMoney = true,
 }: UseReportExportsArgs) {
   const t = useTranslations('reports');
+  const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();
   const [exporting, setExporting] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -63,11 +72,11 @@ export function useReportExports({
       const fmtPdf = (minor: number): string => pdfSafe(fmt(minor));
 
       // Neutral document palette (matches the print documents).
-      const INK: [number, number, number] = [24, 24, 27];
-      const MUTED: [number, number, number] = [113, 113, 122];
-      const FAINT: [number, number, number] = [161, 161, 170];
-      const LINE: [number, number, number] = [228, 228, 231];
-      const M = 16; // margin
+      const INK = PDF_INK;
+      const MUTED = PDF_MUTED;
+      const FAINT = PDF_FAINT;
+      const LINE = PDF_LINE;
+      const M = PDF_MARGIN;
       const RIGHT = 210 - M;
       let y = 22;
 
@@ -184,17 +193,7 @@ export function useReportExports({
         });
       }
 
-      // --- Footer on every page (page count is known only after the tables) ---
-      const pageCount = doc.getNumberOfPages();
-      const pageH = doc.internal.pageSize.getHeight();
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(...FAINT);
-      for (let p = 1; p <= pageCount; p++) {
-        doc.setPage(p);
-        doc.text('Powered by ATTABL', M, pageH - 8);
-        doc.text(`${p}/${pageCount}`, RIGHT, pageH - 8, { align: 'right' });
-      }
+      drawPdfFooter(doc, RIGHT, tPdf('footer'));
 
       doc.save(`rapport_${format(new Date(), 'yyyyMMdd')}.pdf`);
       toast({ title: t('pdfDownloaded') });

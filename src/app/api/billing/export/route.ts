@@ -15,7 +15,10 @@ import { createDataExportService } from '@/services/data-export.service';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 
 /**
- * GET /api/billing/export?type=orders|menu
+ * GET /api/billing/export?type=orders|menu[&format=csv|table]
+ *
+ * `format=table` rend les memes lignes que le CSV en JSON (le navigateur en fait
+ * le PDF); sans `format`, le fichier CSV, inchange.
  *
  * Le proprietaire telecharge ses commandes et sa carte en CSV: depuis les
  * Reglages tant que l'acces est ouvert (abonnement ou essai en cours), depuis
@@ -34,8 +37,10 @@ export async function GET(request: Request) {
     );
   }
 
+  const params = new URL(request.url).searchParams;
   const parsed = dataExportQuerySchema.safeParse({
-    type: new URL(request.url).searchParams.get('type'),
+    type: params.get('type'),
+    format: params.get('format') ?? undefined,
   });
   if (!parsed.success) {
     return NextResponse.json({ error: 'Export inconnu' }, { status: 400 });
@@ -81,13 +86,26 @@ export async function GET(request: Request) {
     );
   }
 
+  const currency = tenant.currency || 'XAF';
+  const basename = `${tenant.slug}-${parsed.data.type === 'orders' ? 'commandes' : 'carte'}`;
   try {
+    if (parsed.data.format === 'table') {
+      const table = await createDataExportService(supabase).exportTable(
+        tenant.id,
+        parsed.data.type,
+        currency,
+      );
+      return NextResponse.json(
+        { ...table, currency, restaurantName: tenant.name, basename },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
     const csv = await createDataExportService(supabase).exportCsv(
       tenant.id,
       parsed.data.type,
-      tenant.currency || 'XAF',
+      currency,
     );
-    const filename = `${tenant.slug}-${parsed.data.type === 'orders' ? 'commandes' : 'carte'}.csv`;
+    const filename = `${basename}.csv`;
     return new NextResponse(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

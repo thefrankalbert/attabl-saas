@@ -9,6 +9,7 @@ import { logger } from '@/lib/logger';
 import type { QRDesignConfig } from '@/types/qr-design.types';
 import { TEMPLATE_DEFAULTS } from '@/types/qr-design.types';
 import { TEMPLATE_REGISTRY } from '@/components/qr/templates';
+import { createQrPdf, addQrPng } from '@/lib/qr/pdf';
 
 interface LaunchQRProps {
   config: QRDesignConfig;
@@ -57,14 +58,14 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
           const pdfWidth = defaults.width;
           const pdfHeight = defaults.height;
 
-          const pdf = new jsPDF({
+          const pdf = createQrPdf(jsPDF, {
             orientation: pdfWidth > pdfHeight ? 'landscape' : 'portrait',
             unit: 'mm',
             format: [pdfWidth, pdfHeight],
           });
 
           const imgData = canvas.toDataURL('image/png');
-          pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+          addQrPng(pdf, imgData, 0, 0, pdfWidth, pdfHeight);
           pdf.save(`qr-${slug}.pdf`);
         }
       } catch (err) {

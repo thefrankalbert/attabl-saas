@@ -1,11 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { format } from 'date-fns';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Download01Icon, PrinterIcon } from '@hugeicons/core-free-icons';
+import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/components/ui/use-toast';
+import { logger } from '@/lib/logger';
+import { buildTablePdf, type ExportFormat } from '@/lib/pdf/table-pdf';
+import { ExportFormatButtons } from '@/components/admin/shared/ExportFormatButtons';
 import {
   Select,
   SelectContent,
@@ -39,6 +44,10 @@ export function StockReportClient({
   generatedAt,
 }: StockReportClientProps) {
   const t = useTranslations('reports');
+  const locale = useLocale();
+  const tPdf = useTranslations('pdfExport');
+  const { toast } = useToast();
+  const [busy, setBusy] = useState<ExportFormat | null>(null);
   const [model, setModel] = useState<StockReportModel>('detailed');
   const [orientation, setOrientation] = useState<Orientation>('portrait');
 
@@ -79,6 +88,39 @@ export function StockReportClient({
     URL.revokeObjectURL(url);
   }
 
+  async function downloadPdf() {
+    setBusy('pdf');
+    try {
+      // Decimales au format de la langue dans le PDF (l'ecran et le CSV gardent "3.50").
+      const pdfTable = buildStockReport(stock, model, currency, labels, locale);
+      const doc = await buildTablePdf({
+        title: model === 'count-sheet' ? t('model_count-sheet') : t('stockReportTitle'),
+        footer: tPdf('footer'),
+        signature:
+          model === 'count-sheet'
+            ? [tPdf('countedBy'), tPdf('date'), tPdf('signature')]
+            : undefined,
+        emphasize: (col, text) =>
+          col === pdfTable.columns.findIndex((c) => c.key === 'status') && text === labels.low,
+        restaurantName: tenant.name,
+        meta: [subtitle],
+        columns: pdfTable.columns,
+        rows: pdfTable.rows,
+        totals: pdfTable.totals,
+        orientation,
+      });
+      doc.save(`stock-${model}-${format(new Date(), 'yyyyMMdd')}.pdf`);
+      toast({ title: t('pdfDownloaded') });
+    } catch (err: unknown) {
+      logger.error('Failed to export stock PDF', err);
+      toast({ title: t('exportPdfError'), variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const exportAs = (f: ExportFormat) => (f === 'pdf' ? void downloadPdf() : downloadCsv());
+
   return (
     <div className="flex flex-col gap-6 py-6">
       {/* Controls */}
@@ -117,14 +159,16 @@ export function StockReportClient({
         </div>
 
         <div className="flex gap-2">
-          <Button onClick={() => window.print()} className="gap-2">
+          <Button variant="outline" onClick={() => window.print()} className="gap-2">
             <HugeiconsIcon icon={PrinterIcon} size={16} strokeWidth={1.5} />
             {t('print')}
           </Button>
-          <Button variant="outline" onClick={downloadCsv} className="gap-2">
-            <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
-            {t('exportCsv')}
-          </Button>
+          <ExportFormatButtons
+            onExport={exportAs}
+            busy={busy}
+            label={t('stockReportTitle')}
+            size="default"
+          />
         </div>
       </div>
 

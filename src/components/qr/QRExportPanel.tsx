@@ -23,6 +23,7 @@ import { TEMPLATE_REGISTRY } from '@/components/qr/templates';
 import { captureElementToCanvas } from '@/lib/qr/capture-template';
 import { computeTiling } from '@/lib/qr/pdf-tiling';
 import { logger } from '@/lib/logger';
+import { createQrPdf, addQrPng } from '@/lib/qr/pdf';
 import {
   CARD_FORMAT_PRESETS,
   QR_MESSAGE_MAX_LENGTH,
@@ -137,13 +138,13 @@ export function QRExportPanel({
       );
       const imgData = canvas.toDataURL('image/png');
 
-      const pdf = new jsPDF({
+      const pdf = createQrPdf(jsPDF, {
         orientation: tiling.orientation,
         unit: 'mm',
         format: 'a4',
       });
       tiling.cells.forEach((cell) => {
-        pdf.addImage(imgData, 'PNG', cell.x, cell.y, cell.w, cell.h);
+        addQrPng(pdf, imgData, cell.x, cell.y, cell.w, cell.h);
       });
       pdf.save(`qr-${tenantName.toLowerCase().replace(/\s+/g, '-')}.pdf`);
       toast.success(t('exportDone'));
