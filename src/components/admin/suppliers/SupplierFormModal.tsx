@@ -27,7 +27,7 @@ export default function SupplierFormModal({ form }: SupplierFormModalProps) {
       title={form.modalMode === 'add' ? t('addSupplierTitle') : t('editSupplierTitle')}
       size="lg"
     >
-      <div className="space-y-4 pt-4">
+      <div className="space-y-4">
         <div>
           <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
             {t('nameLabel')}

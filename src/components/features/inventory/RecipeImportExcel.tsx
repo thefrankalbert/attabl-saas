@@ -152,7 +152,7 @@ export default function RecipeImportExcel({ onImportComplete, onCancel }: Recipe
   };
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-5">
       {/* Download template link */}
       <a
         href="/api/recipe-import"

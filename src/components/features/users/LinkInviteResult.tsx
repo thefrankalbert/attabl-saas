@@ -24,7 +24,7 @@ export default function LinkInviteResult({ link }: LinkInviteResultProps) {
   return (
     <AdminModal isOpen={!!issued} onClose={link.clearIssued} title={t('linkResultTitle')}>
       {issued && (
-        <div className="space-y-4 pt-2">
+        <div className="space-y-4">
           <p className="text-sm text-app-text-secondary">
             {issued.firstName ? t('linkReadyFor', { name: issued.firstName }) : t('linkReady')}
           </p>
