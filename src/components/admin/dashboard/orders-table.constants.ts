@@ -17,10 +17,10 @@ export const HEAD_CLS =
   'h-10 px-2 text-[13px] font-medium normal-case tracking-normal whitespace-nowrap text-[var(--muted-foreground)]';
 export const CELL_CLS = 'px-2 py-2.5 text-[13px] whitespace-nowrap';
 
-// The card shares the row with the rail and, from xl, the KPI column: Payment
-// and Type (opt-in) step aside wherever they would push Amount out of the card.
-export const PAYMENT_COL_CLS = 'max-lg:hidden xl:max-2xl:hidden';
-export const TYPE_COL_CLS = 'max-2xl:hidden';
+// A checked column always shows, except in the md to lg table (card about
+// 640px): there the columns AND their "Columns" checkboxes are hidden together.
+export const OPTIONAL_COL_CLS = 'md:max-lg:hidden';
+
 // The order column absorbs the leftover width: its item names truncate.
 export const ORDER_COL_CLS = 'w-full max-w-0 min-w-20';
 
