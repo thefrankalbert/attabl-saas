@@ -466,7 +466,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
           // sum, with the same ceiling (migration 20261120220000).
           const ceiling = toMinorUnits(MAX_TIP_AMOUNT, before.display_currency as string | null);
           if (Number(before.tip_amount || 0) + tipAdded > ceiling) {
-            throw new ServiceError('Pourboire trop élève', 'VALIDATION');
+            throw new ServiceError('Pourboire trop élevé', 'VALIDATION');
           }
         }
       }
