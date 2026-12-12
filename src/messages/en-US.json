@@ -2839,19 +2839,23 @@
         },
         "wave": {
           "label": "Wave",
-          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method at the register."
+          "desc": "The customer pays with Wave, the money goes to your merchant account. You record the method and the reference at the register."
         },
         "orange_money": {
           "label": "Orange Money",
-          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method at the register."
+          "desc": "The customer pays with Orange Money, the money goes to your merchant account. You record the method and the reference at the register."
+        },
+        "moov_money": {
+          "label": "Moov Money",
+          "desc": "The customer pays with Moov Money, the money goes to your merchant account. You record the method and the reference at the register."
         },
         "mtn_momo": {
           "label": "MTN MoMo",
-          "desc": "The customer pays with MTN MoMo, the money goes to your merchant account. You record the method at the register."
+          "desc": "The customer pays with MTN MoMo, the money goes to your merchant account. You record the method and the reference at the register."
         },
         "free_money": {
           "label": "Free Money",
-          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method at the register."
+          "desc": "The customer pays with Free Money, the money goes to your merchant account. You record the method and the reference at the register."
         }
       }
     },
@@ -3853,6 +3857,9 @@
     "toSettleTruncated": "Only the {count} most recent orders are shown.",
     "paymentNotRecorded": "Payment not recorded",
     "paymentNotRecordedDesc": "The order was sent, but the payment is not recorded. Record it from \"To settle\".",
+    "paymentReferenceMissing": "The transaction reference number is missing.",
+    "paymentReferenceInvalid": "The reference number is invalid: 4 to 64 characters, letters, digits and - _ / .",
+    "paymentReferenceUsed": "This reference number was already used for another payment.",
     "totalDiffers": "The recorded total changed",
     "totalDiffersDesc": "A price was changed. Amount recorded: {amount}.",
     "applyCoupon": "Apply promo code",
@@ -4827,7 +4834,14 @@
     "cancelCompError": "Could not cancel",
     "compError": "Could not comp the order",
     "paymentQueued": "Payment waiting for network",
-    "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back."
+    "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back.",
+    "referenceLabel": "Transaction reference number",
+    "referenceHelp": "Enter the reference number shown on the phone.",
+    "referencePlaceholder": "e.g. MP261205.1730.12345678",
+    "referenceOff": "This number does not look like the usual format for this method. Check it before confirming: {example}.",
+    "referenceInvalid": "4 to 64 characters: letters, digits and - _ / .",
+    "chooseMethod": "Choose the payment method: cash, card or the wallet used.",
+    "tenderReference": "Ref. {reference}"
   },
   "orderNote": {
     "title": "Manager notes",

@@ -25,7 +25,13 @@ import {
   effectivePaymentMethod,
   usePaymentMethodChoices,
 } from '@/components/admin/payment/PaymentMethodPicker';
-import type { PaymentMethodId } from '@/lib/payments/methods';
+import { PaymentReferenceInput } from '@/components/admin/payment/PaymentReferenceInput';
+import {
+  isValidPaymentReference,
+  normalizePaymentReference,
+  requiresPaymentReference,
+  type PaymentMethodId,
+} from '@/lib/payments/methods';
 import type { Order, CurrencyCode } from '@/types/admin.types';
 
 // --- Types --------------------------------------
@@ -33,6 +39,8 @@ import type { Order, CurrencyCode } from '@/types/admin.types';
 export interface PaymentData {
   paymentMethod: PaymentMethod;
   tipAmount: number;
+  /** Transaction reference from the phone (mobile money only; absent for cash and card). */
+  paymentReference?: string;
 }
 
 interface PaymentModalProps {
@@ -117,8 +125,15 @@ export default function PaymentModal({
 
   const methodChoices = usePaymentMethodChoices();
   const [chosenMethod, setChosenMethod] = useState<PaymentMethod | null>(null);
+  // null = aucun moyen choisi (pas d'especes proposees) : l'encaissement attend.
   const method = effectivePaymentMethod(chosenMethod, methodChoices);
   const isCash = method === 'cash';
+  // Ordre 2026-12-05 : le mobile money se paie sur le telephone ; la caisse
+  // recopie le numero de reference qu'il a genere. Especes et carte : aucun
+  // champ reference (decision du proprietaire du 2026-12-12).
+  const [reference, setReference] = useState('');
+  const needsReference = method !== null && requiresPaymentReference(method);
+  const sentReference = needsReference ? normalizePaymentReference(reference) : undefined;
   const [isProcessing, setIsProcessing] = useState(false);
   // Cle d'idempotence de l'encaissement, stable tant que le paiement n'a pas
   // abouti (voir handleProcessPayment).
@@ -151,10 +166,15 @@ export default function PaymentModal({
     recordedTip > 0
       ? t('tipFromCustomer', { amount: formatCurrency(recordedTip, displayCurrency) })
       : null;
-  // Carte: le terminal du restaurant a deja encaisse, aucune saisie de montant.
-  const canValidate = !isCash || cashIsValid;
+  // Carte et mobile money: l'operation est deja faite sur le terminal ou le
+  // telephone, aucune saisie de montant. Reference obligatoire pour le mobile
+  // money seulement (carte : decision du 2026-12-12).
+  const canValidate =
+    method !== null &&
+    (isCash ? cashIsValid : !needsReference || isValidPaymentReference(reference));
 
   const handleProcessPayment = async () => {
+    if (method === null || !canValidate) return;
     setIsProcessing(true);
     try {
       if (order?.id) {
@@ -163,7 +183,13 @@ export default function PaymentModal({
         // twice. MAJOR keypad value -> integer MINOR units at the boundary.
         const tipMinor = extraTip > 0 ? toMinorUnits(extraTip, orderCurrency) : undefined;
         payRequestIdRef.current ??= crypto.randomUUID();
-        const outcome = await payExistingOrder(order.id, method, tipMinor, payRequestIdRef.current);
+        const outcome = await payExistingOrder(
+          order.id,
+          method,
+          tipMinor,
+          payRequestIdRef.current,
+          sentReference,
+        );
         setIsProcessing(false);
         if (outcome.kind === 'error') {
           toast({ title: t('paymentError'), description: outcome.message, variant: 'destructive' });
@@ -186,7 +212,7 @@ export default function PaymentModal({
       }
       // POS cart: the caller creates the order (and shows its own toast). Keep
       // the spinner until it is done.
-      await onSuccess({ paymentMethod: method, tipAmount });
+      await onSuccess({ paymentMethod: method, tipAmount, paymentReference: sentReference });
       setIsProcessing(false);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : undefined;
@@ -294,10 +320,27 @@ export default function PaymentModal({
               <div className="flex-1 shrink-0 flex flex-col gap-2 sm:gap-3">
                 <PaymentMethodPicker
                   value={method}
-                  onChange={setChosenMethod}
+                  onChange={(m) => {
+                    // A Wave reference must never leave with another wallet: retype it.
+                    setChosenMethod(m);
+                    setReference('');
+                  }}
                   choices={methodChoices}
                   disabled={isProcessing}
                 />
+
+                {method === null && (
+                  <p className="text-sm text-app-text-secondary">{t('chooseMethod')}</p>
+                )}
+
+                {needsReference && (
+                  <PaymentReferenceInput
+                    method={method}
+                    value={reference}
+                    onChange={setReference}
+                    disabled={isProcessing}
+                  />
+                )}
 
                 {isCash && (
                   <CashPanel

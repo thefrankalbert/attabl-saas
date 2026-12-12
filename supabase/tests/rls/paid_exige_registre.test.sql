@@ -131,8 +131,8 @@ select throws_ok(
   '42501', null, 'caissier: registre 400 sur 1000, partial -> paid refuse');
 -- ... temoin positif: le caissier verse le solde (recordTender), et le meme
 -- passage a paid (recompute) est accepte.
-insert into public.payments (tenant_id, order_id, amount, method, status)
-values ('da000000-0000-4000-8000-00000000000a', 'dc000000-0000-4000-8000-000000000002', 600, 'card', 'completed');
+insert into public.payments (tenant_id, order_id, amount, method, status, reference)
+values ('da000000-0000-4000-8000-00000000000a', 'dc000000-0000-4000-8000-000000000002', 600, 'card', 'completed', 'TPE-0002');
 select lives_ok(
   $$select public.test_b150_valider($q$update public.orders set payment_status = 'paid', payment_method = 'card', paid_at = now()
       where id = 'dc000000-0000-4000-8000-000000000002' and tenant_id = 'da000000-0000-4000-8000-00000000000a'$q$)$$,

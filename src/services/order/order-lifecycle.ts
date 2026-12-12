@@ -3,6 +3,7 @@ import { ServiceError } from '../errors';
 import { logger } from '@/lib/logger';
 import { toMinorUnits } from '@/lib/utils/money';
 import { MAX_TIP_AMOUNT } from '@/lib/validations/order.schema';
+import { paymentReferenceServiceError } from '../payment.record-tender';
 
 /**
  * Forward-only rank of the kitchen/fulfillment axis of order.status (audit H13).
@@ -424,6 +425,11 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       tenantId: string,
       payload: {
         method: string;
+        /**
+         * Transaction reference from the phone, required by the database for
+         * mobile money only, ignored for cash and card (migration 20261212120000).
+         */
+        reference?: string | null;
         tipAmount?: number;
         /** Idempotency key of the gesture: a replay finds the original tender. */
         clientRequestId?: string;
@@ -460,7 +466,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
           // sum, with the same ceiling (migration 20261120220000).
           const ceiling = toMinorUnits(MAX_TIP_AMOUNT, before.display_currency as string | null);
           if (Number(before.tip_amount || 0) + tipAdded > ceiling) {
-            throw new ServiceError('Pourboire trop élève', 'VALIDATION');
+            throw new ServiceError('Pourboire trop élevé', 'VALIDATION');
           }
         }
       }
@@ -477,6 +483,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         p_tip_ajout: tipAdded,
         p_client_request_id: payload.clientRequestId ?? null,
         p_created_by: payload.createdBy ?? null,
+        p_reference: payload.reference ?? null,
       });
 
       if (error) {
@@ -492,7 +499,15 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         // message tells them apart. 22023 / 42501 = guard, ceiling, rights.
         // Anything else is transient: 'Erreur interne' keeps it retryable, and
         // nothing was booked, so a retry cannot collect twice.
-        const { code, message = '' } = error as { code?: string; message?: string };
+        const {
+          code,
+          message = '',
+          hint,
+        } = error as { code?: string; message?: string; hint?: string };
+        // Reference de la transaction refusee (manquante, invalide, deja
+        // servie) : reponse definitive, jamais rejouee par la file hors ligne.
+        const referenceError = paymentReferenceServiceError(hint, error);
+        if (referenceError) throw referenceError;
         if (code === '23514' && message.includes('Tips require')) {
           throw new ServiceError('Pourboire non inclus dans votre offre', 'VALIDATION', error);
         }

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ServiceError } from '@/services/errors';
 import { MERCHANT_ONLY_MESSAGE } from '@/lib/payments/methods';
+import { PAYMENT_REFERENCE_REQUIRED_MESSAGE } from '@/lib/validations/payment-reference.schema';
 
 /**
  * Decision du proprietaire (2026-11-09):
@@ -179,16 +180,37 @@ describe('argent: chef refuse, serveur mobile money seulement, caissier accepte'
     expect(mockMarkPaid).not.toHaveBeenCalled();
   });
 
-  it.each(['wave', 'orange_money', 'mtn_momo', 'free_money'])(
-    'temoin : le serveur encaisse en %s',
+  it.each(['wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money'])(
+    'temoin : le serveur encaisse en %s, avec la reference de la transaction',
     async (method) => {
       member.poste = 'waiter';
       const { actionMarkOrderPaid } = await import('@/app/actions/orders');
-      const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, method);
+      const res = await actionMarkOrderPaid(
+        TENANT_ID,
+        ORDER_ID,
+        method,
+        undefined,
+        undefined,
+        ' MP-0001 ',
+      );
       expect(res.success).toBe(true);
-      expect(mockMarkPaid).toHaveBeenCalled();
+      expect(mockMarkPaid).toHaveBeenCalledWith(
+        ORDER_ID,
+        TENANT_ID,
+        expect.objectContaining({ method, reference: 'MP-0001' }),
+      );
     },
   );
+
+  // Ordre 2026-12-05 : sans reference, le mobile money est refuse APRES les
+  // droits (un poste sans droit recoit d'abord le refus de droit, ci-dessus).
+  it('le serveur en Wave sans reference : refuse, rien n est encaisse', async () => {
+    member.poste = 'waiter';
+    const { actionMarkOrderPaid } = await import('@/app/actions/orders');
+    const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, 'wave');
+    expect(res.error).toBe(PAYMENT_REFERENCE_REQUIRED_MESSAGE);
+    expect(mockMarkPaid).not.toHaveBeenCalled();
+  });
 
   it('le caissier marque une commande payee', async () => {
     member.poste = 'cashier';
@@ -213,7 +235,18 @@ describe('argent: chef refuse, serveur mobile money seulement, caissier accepte'
       MERCHANT_ONLY_MESSAGE,
     );
     expect(mockRecordTender).not.toHaveBeenCalled();
-    expect((await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'wave')).success).toBe(true);
+    expect((await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'wave')).error).toBe(
+      PAYMENT_REFERENCE_REQUIRED_MESSAGE,
+    );
+    expect(mockRecordTender).not.toHaveBeenCalled();
+    expect(
+      (await actionRecordTender(TENANT_ID, ORDER_ID, 100, 'wave', undefined, 'WAVE-0001')).success,
+    ).toBe(true);
+    expect(mockRecordTender).toHaveBeenCalledWith(
+      ORDER_ID,
+      TENANT_ID,
+      expect.objectContaining({ method: 'wave', reference: 'WAVE-0001' }),
+    );
   });
 
   it('le caissier inscrit un tender', async () => {

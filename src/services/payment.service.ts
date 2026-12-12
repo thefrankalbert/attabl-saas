@@ -47,14 +47,15 @@ export function createPaymentService(supabase: SupabaseClient) {
      * Everything happens in ONE database transaction (`record_tender`, audit
      * 2026-12-03 constat 3.2): under the order lock it checks the rights, the
      * replay key, a cancelled or offered order and the balance ceiling, writes
-     * the ledger row, recomputes payment_status / paid_at / payment_method and
+     * the ledger row (with the transaction reference, required for every method
+     * but cash), recomputes payment_status / paid_at / payment_method and
      * frees the table once settled. There is no intermediate state left to
      * repair, hence no "stuck partial" case any more. Tenant-scoped.
      */
     async recordTender(
       orderId: string,
       tenantId: string,
-      { amount, method, createdBy, clientRequestId }: TenderInput,
+      { amount, method, reference, createdBy, clientRequestId }: TenderInput,
     ): Promise<PaymentSummary> {
       if (amount <= 0) {
         throw new ServiceError('Le montant doit être supérieur à zéro', 'VALIDATION');
@@ -64,6 +65,7 @@ export function createPaymentService(supabase: SupabaseClient) {
         tenantId,
         amount,
         method,
+        reference: reference ?? null,
         createdBy: createdBy ?? null,
         clientRequestId: clientRequestId ?? null,
       });

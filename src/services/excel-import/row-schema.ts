@@ -36,7 +36,7 @@ export const excelRowSchema = z.object({
     .positive('Le prix doit être supérieur à zéro')
     // Audit B46: colonne numeric(10,2). Sans borne, une faute de frappe passait
     // ici et Postgres refusait tout le lot de 50 plats a l'insertion.
-    .max(99_999_999, 'Prix trop élève (99 999 999 maximum)'),
+    .max(99_999_999, 'Prix trop élevé (99 999 999 maximum)'),
   // null = case laissee vide (voir le parser).
   isAvailable: z.boolean().nullable(),
   isFeatured: z.boolean().nullable(),

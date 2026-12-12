@@ -9,7 +9,8 @@ import { isMerchantMethod, MERCHANT_METHOD_IDS } from '../methods';
  */
 describe('moyens du compte marchand : parite application / base', () => {
   const sql = readFileSync(
-    'supabase/migrations/20261204190000_roles_lot3_a_code_responsable_additif.sql',
+    // Derniere definition de la fonction (ajout de Moov Money, ordre 2026-12-05).
+    'supabase/migrations/20261212120000_reference_paiement_mobile_money.sql',
     'utf8',
   );
   const body = sql.slice(sql.indexOf('FUNCTION private.moyens_compte_marchand()'));
@@ -25,5 +26,6 @@ describe('moyens du compte marchand : parite application / base', () => {
     expect(isMerchantMethod('cash')).toBe(false);
     expect(isMerchantMethod('card')).toBe(false);
     expect(isMerchantMethod('orange_money')).toBe(true);
+    expect(isMerchantMethod('moov_money')).toBe(true);
   });
 });

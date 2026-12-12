@@ -14,6 +14,16 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 export type PosPaymentOutcome = 'paid' | 'not_payable' | 'failed';
 
 /**
+ * Outcome plus, for a definitive refusal, the reason the cashier can act on
+ * (e.g. a transaction reference already used): the order went to the kitchen
+ * unpaid, the till must say why.
+ */
+export interface PosPaymentResult {
+  outcome: PosPaymentOutcome;
+  reason?: string;
+}
+
+/**
  * Records a cash-desk payment of the REMAINING balance of an order that already
  * exists, and says how it ended, so the route can tell the cashier the truth.
  *
@@ -29,7 +39,9 @@ export type PosPaymentOutcome = 'paid' | 'not_payable' | 'failed';
  * here with the remaining balance.
  *
  * The route already checked the session and `orders.pay`: it acts with the
- * service role and names the member who took the money.
+ * service role and names the member who took the money. `reference` is the
+ * transaction reference typed from the phone for mobile money (validated by
+ * the route schema, re-checked by the database; null for cash and card).
  *
  * Fulfillment is not touched: every POS order goes to the kitchen ('pending').
  */
@@ -40,7 +52,8 @@ export async function applyPosPayment(
   paymentMethod: string,
   createdBy: string | null = null,
   clientRequestId: string | null = null,
-): Promise<PosPaymentOutcome> {
+  reference: string | null = null,
+): Promise<PosPaymentResult> {
   try {
     const result = await callRecordTender(supabase, {
       orderId,
@@ -50,16 +63,18 @@ export async function applyPosPayment(
       createdBy,
       clientRequestId,
       requirePending: true,
+      reference,
     });
-    if (result.payment_status === 'paid') return 'paid';
+    if (result.payment_status === 'paid') return { outcome: 'paid' };
     // Not booked: partly paid or otherwise settled by another gesture.
-    return result.inserted ? 'failed' : 'not_payable';
+    return { outcome: result.inserted ? 'failed' : 'not_payable' };
   } catch (err) {
     if (err instanceof ServiceError && err.code !== 'INTERNAL') {
-      // Cancelled, offered, unknown method, out of reach: a definitive answer.
-      return 'not_payable';
+      // Cancelled, offered, unknown method, reference refused, out of reach:
+      // a definitive answer, with its reason for the cashier.
+      return { outcome: 'not_payable', reason: err.message };
     }
     logger.error('POS order: payment not recorded', err, { orderId });
-    return 'failed';
+    return { outcome: 'failed' };
   }
 }

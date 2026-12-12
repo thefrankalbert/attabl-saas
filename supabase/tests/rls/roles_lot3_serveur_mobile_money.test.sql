@@ -23,20 +23,20 @@ select ('c2000000-0000-4000-8000-0000000003' || g)::uuid, 'c2000000-0000-4000-80
        case when g = 27 then 'T9' end
   from generate_series(20, 27) g;
 
-select is(private.moyens_compte_marchand(), array['wave', 'orange_money', 'mtn_momo', 'free_money'],
+select is(private.moyens_compte_marchand(), array['wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money'],
           'liste du compte marchand (miroir de MERCHANT_METHOD_IDS)');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"c2000000-0000-4000-8000-000000000111","role":"authenticated"}';
 select is((public.record_tender('c2000000-0000-4000-8000-000000000320', 'c2000000-0000-4000-8000-00000000000a',
-             1000, 'orange_money') ->> 'inserted')::boolean, true,
+             1000, 'orange_money', p_reference => 'OM-C2-0320') ->> 'inserted')::boolean, true,
           'serveur borne : Orange Money accepte');
 select throws_ok($$ select public.record_tender('c2000000-0000-4000-8000-000000000321', 'c2000000-0000-4000-8000-00000000000a', 1000, 'cash') $$,
                  '42501', null, 'serveur borne : especes refusees par la base');
 select throws_ok($$ select public.record_tender('c2000000-0000-4000-8000-000000000321', 'c2000000-0000-4000-8000-00000000000a', 1000, 'card') $$,
                  '42501', null, 'serveur borne : carte refusee par la base');
 select is((public.encaisser_commande('c2000000-0000-4000-8000-000000000322', 'c2000000-0000-4000-8000-00000000000a',
-             'wave') ->> 'paid')::boolean, true,
+             'wave', p_reference => 'WAVE-C2-0322') ->> 'paid')::boolean, true,
           'serveur borne : encaisser_commande en Wave accepte');
 select throws_ok($$ select public.encaisser_commande('c2000000-0000-4000-8000-000000000323', 'c2000000-0000-4000-8000-00000000000a', 'cash') $$,
                  '42501', null, 'serveur borne : encaisser_commande en especes refuse');
@@ -52,7 +52,7 @@ select throws_ok($$ update public.orders set house_account_id = 'c2000000-0000-4
                  '42501', null, 'serveur : mettre sur une ardoise refuse');
 -- Table liberee apres un encaissement mobile money (fermeture ouverte au niveau borne).
 select is((public.record_tender('c2000000-0000-4000-8000-000000000327', 'c2000000-0000-4000-8000-00000000000a',
-             null, 'mtn_momo') ->> 'inserted')::boolean, true, 'serveur : solde de la table en MTN');
+             null, 'mtn_momo', p_reference => 'MTN-C2-0327') ->> 'inserted')::boolean, true, 'serveur : solde de la table en MTN');
 reset role;
 select is((select status from public.table_sessions where id = 'c2000000-0000-4000-8000-000000000701'), 'closed',
           'la table est liberee dans la meme transaction');
@@ -84,7 +84,8 @@ select throws_ok($$ select public.record_tender('c2000000-0000-4000-8000-0000000
                     1000, 'cash', null, 'c2000000-0000-4000-8000-000000000211') $$,
                  '42501', null, 'role service + auteur serveur : especes refusees');
 select is((public.record_tender('c2000000-0000-4000-8000-000000000325', 'c2000000-0000-4000-8000-00000000000a',
-             1000, 'free_money', null, 'c2000000-0000-4000-8000-000000000211') ->> 'inserted')::boolean, true,
+             1000, 'free_money', null, 'c2000000-0000-4000-8000-000000000211',
+             p_reference => 'FREE-C2-0325') ->> 'inserted')::boolean, true,
           'role service + auteur serveur : Free Money accepte');
 select is((public.record_tender('c2000000-0000-4000-8000-000000000326', 'c2000000-0000-4000-8000-00000000000a',
              1000, 'cash', null, 'c2000000-0000-4000-8000-000000000206') ->> 'inserted')::boolean, true,
