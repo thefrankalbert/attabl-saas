@@ -414,10 +414,10 @@ async function cleanup() {
   const tablesToClean = [
     'stock_count_lines',
     'stock_counts',
-    'stock_movements',
+    // stock_movements and ingredients: removed by the tenant cascade below (the
+    // ledger is append-only since lot C stock, a direct DELETE is refused).
     'recipes',
     'item_suggestions',
-    'ingredients',
     'suppliers',
     'payments',
     'order_items',
@@ -775,16 +775,10 @@ async function createInventory() {
     if (error) throw new Error(`Opening stock for ${ing.slug} failed: ${error.message}`);
   }
 
-  // Backdate the opening movements to the dossier's day 0 (before service) so
-  // the stock history reads correctly day by day (REQ-STK-04).
-  const openingAt = dayAt(expected.period.from, 6, 0).toISOString();
-  const { error: bdError } = await supabase
-    .from('stock_movements')
-    .update({ created_at: openingAt })
-    .eq('tenant_id', ID.tenant)
-    .eq('movement_type', 'opening');
-  if (bdError) throw new Error(`Backdating opening movements failed: ${bdError.message}`);
-  log(`Opening stock booked for ${ingredientsDef.length} ingredients (dated ${openingAt})`);
+  // Lot C stock: the ledger is append-only (no UPDATE, even with the service
+  // key), so movements keep the date they were booked; they are no longer
+  // backdated to the dossier's day 0.
+  log(`Opening stock booked for ${ingredientsDef.length} ingredients`);
 }
 
 // ─── STEP 7: SALES WEEK -> POS ORDERS ──────────────────────────────────────
@@ -914,9 +908,9 @@ async function createSalesOrders(): Promise<SeededOrder[]> {
 // ─── STEP 8: CHRONOLOGICAL DESTOCK + MID-WEEK DELIVERY ─────────────────────
 // destock_order enforces current_stock >= required, so the ledger must be
 // replayed in real chronology: opening -> sales before the delivery date ->
-// delivery entry -> remaining sales. Every RPC stamps created_at = now(), so
-// each movement is backdated right after booking (the ledger invariant
-// SUM(quantity) == current_stock is date-independent).
+// delivery entry -> remaining sales. Every RPC stamps created_at = now(), and
+// the ledger is append-only (lot C stock): movements keep their booking date,
+// only their ORDER follows the dossier's chronology.
 
 async function destockChronological(refs: SeededOrder[]) {
   logStep(8, 'Replay stock ledger chronologically (destock + delivery)');
@@ -945,15 +939,8 @@ async function destockChronological(refs: SeededOrder[]) {
       });
       if (error) throw new Error(`Delivery line ${line.ingredient} failed: ${error.message}`);
     }
-    const deliveredAt = dayAt(delivery.date, 9, 30).toISOString();
-    const { error: bdErr } = await supabase
-      .from('stock_movements')
-      .update({ created_at: deliveredAt })
-      .eq('tenant_id', ID.tenant)
-      .eq('movement_type', 'manual_add');
-    if (bdErr) throw new Error(`Backdating delivery failed: ${bdErr.message}`);
     deliveryBooked = true;
-    log(`Delivery booked: ${delivery.lines.length} lines (dated ${deliveredAt})`);
+    log(`Delivery booked: ${delivery.lines.length} lines (${delivery.date})`);
   };
 
   for (const ref of ordered) {
@@ -967,17 +954,10 @@ async function destockChronological(refs: SeededOrder[]) {
       p_created_by: chef?.userId ?? undefined,
     });
     if (error) throw new Error(`Destock ${ref.id} failed: ${error.message}`);
-    const { error: bdErr } = await supabase
-      .from('stock_movements')
-      .update({ created_at: ref.createdAt.toISOString() })
-      .eq('tenant_id', ID.tenant)
-      .eq('movement_type', 'order_destock')
-      .eq('reference_id', ref.id);
-    if (bdErr) throw new Error(`Backdating destock ${ref.id} failed: ${bdErr.message}`);
     destocked++;
   }
   if (!deliveryBooked) await bookDelivery();
-  log(`Orders destocked: ${destocked} (each movement dated to its order)`);
+  log(`Orders destocked: ${destocked}`);
 }
 
 // ─── STEP 9: VERIFY AGAINST resultats-attendus.json ────────────────────────
