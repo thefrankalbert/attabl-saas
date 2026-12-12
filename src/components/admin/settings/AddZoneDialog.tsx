@@ -34,7 +34,7 @@ export function AddZoneDialog({
 
   return (
     <AdminModal isOpen={isOpen} onClose={onClose} title={t('modalAddZoneTitle')}>
-      <form onSubmit={onSubmit} noValidate className="space-y-4 pt-2">
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="zone-name" className="text-sm text-app-text">
             {t('zoneNameLabel')}

@@ -38,7 +38,7 @@ export default function MenuImportPDF({ menus, onImportComplete, onCancel }: Men
   // --- Render ---------------------------------------------
 
   return (
-    <div className="space-y-5 pt-2">
+    <div className="space-y-5">
       {/* Step: Upload */}
       {(step === 'upload' || step === 'extracting') && (
         <MenuImportPDFUploadStep
