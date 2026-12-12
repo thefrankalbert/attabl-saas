@@ -29,7 +29,9 @@ const TRANSACTION_REF = /^[A-Z0-9][A-Z0-9._-]{5,39}$/;
 
 /** Forme canonique d'un numero de transaction, la meme pour le SMS et le restaurant. */
 export function normalizeTransactionRef(raw: string): string | null {
-  const ref = raw.normalize('NFKC').replace(/\s+/g, '').replace(/\.+$/, '').toUpperCase();
+  let ref = raw.slice(0, 100).normalize('NFKC').replace(/\s+/g, '').toUpperCase();
+  // Points finaux retires sans expression reguliere (pas de retour arriere).
+  while (ref.endsWith('.')) ref = ref.slice(0, -1);
   return TRANSACTION_REF.test(ref) ? ref : null;
 }
 
@@ -66,15 +68,18 @@ export function redactBalance(text: string): string {
 }
 
 function readBalanceCents(body: string): number | null {
-  const m = /solde[^0-9]{0,60}?(\d[\d\s.,  ]*?)\s*FCFA/i.exec(body);
+  // Quantificateurs bornes : un SMS anormal ne peut pas faire exploser le temps de lecture.
+  const m = /solde[^0-9]{0,60}?(\d[\d\s.,  ]{0,30}?)\s{0,5}FCFA/i.exec(body);
   return m ? parseBalanceCents(m[1]) : null;
 }
 
 export function parseOrangeMoneyReceipt(text: string): OrangeMoneyReceipt | null {
+  // Un SMS fait au plus quelques centaines de caracteres.
+  if (text.length > 2000) return null;
   const body = text.normalize('NFKC');
   // Reception seulement : "vous avez recu" / "recu" accentue. Un envoi, un retrait ou un
   // message promotionnel ne correspond pas.
-  const amountMatch = /vous avez re[cç]u\s+([\d\s.,  ]+?)\s*FCFA/i.exec(body);
+  const amountMatch = /vous avez re[cç]u\s{1,5}([\d\s.,  ]{1,30}?)\s{0,5}FCFA/i.exec(body);
   const refMatch = /ID\s*Trans\s*:\s*([A-Za-z0-9][A-Za-z0-9._-]{5,40})/i.exec(body);
   if (!amountMatch || !refMatch) return null;
 

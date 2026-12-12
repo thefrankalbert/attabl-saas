@@ -25,7 +25,7 @@ export function encryptBalance(cents: number): string | null {
   const k = key();
   if (!k) return null;
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', k, iv);
+  const cipher = createCipheriv('aes-256-gcm', k, iv, { authTagLength: 16 });
   const data = Buffer.concat([cipher.update(String(cents), 'utf8'), cipher.final()]);
   return [PREFIX, iv, cipher.getAuthTag(), data]
     .map((p) => (typeof p === 'string' ? p : p.toString('base64url')))
@@ -50,8 +50,13 @@ export function decryptBalance(stored: string | null | undefined): number | null
   const [prefix, iv, tag, data] = stored.split('.');
   if (prefix !== PREFIX || !iv || !tag || !data) return null;
   try {
-    const decipher = createDecipheriv('aes-256-gcm', k, Buffer.from(iv, 'base64url'));
-    decipher.setAuthTag(Buffer.from(tag, 'base64url'));
+    const authTag = Buffer.from(tag, 'base64url');
+    // Etiquette de 16 octets exigee : une etiquette courte affaiblirait GCM.
+    if (authTag.length !== 16) return null;
+    const decipher = createDecipheriv('aes-256-gcm', k, Buffer.from(iv, 'base64url'), {
+      authTagLength: 16,
+    });
+    decipher.setAuthTag(authTag);
     const text = Buffer.concat([
       decipher.update(Buffer.from(data, 'base64url')),
       decipher.final(),

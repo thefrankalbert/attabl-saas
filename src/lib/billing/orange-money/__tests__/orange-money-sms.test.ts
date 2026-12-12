@@ -56,6 +56,18 @@ describe('parseOrangeMoneyReceipt', () => {
   });
 });
 
+describe('lecture d un SMS anormal (pas de blocage)', () => {
+  it('message geant ou fabrique : rendu vite, sans resultat', () => {
+    const start = performance.now();
+    expect(parseOrangeMoneyReceipt('vous avez recu ' + '1 '.repeat(5000) + 'x')).toBeNull();
+    expect(
+      parseOrangeMoneyReceipt('vous avez recu 1' + ' 1'.repeat(400) + ' x ID Trans: ABCDEF'),
+    ).toBeNull();
+    expect(normalizeTransactionRef('A' + '.'.repeat(50000))).toBeNull();
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+});
+
 describe('normalizeTransactionRef', () => {
   it('rend la meme forme que le SMS, quoi que tape le restaurant', () => {
     expect(normalizeTransactionRef(' ci261201.0930.11223344. ')).toBe('CI261201.0930.11223344');
