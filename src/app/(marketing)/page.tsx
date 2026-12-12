@@ -29,7 +29,9 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <>
+    // text-pretty (herite): pas de mot seul sur la derniere ligne sur telephone.
+    // `contents`: aucune boite ajoutee, la mise en page ne bouge pas.
+    <div className="contents text-pretty [&_:is(h1,h2,h3)]:text-balance">
       <HeroScene>
         <HomeHero />
         <HomeMosaic />
@@ -43,6 +45,6 @@ export default function HomePage() {
         <HomeFaq />
         <FinalCta />
       </HomeMotion>
-    </>
+    </div>
   );
 }
