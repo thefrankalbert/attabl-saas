@@ -71,12 +71,18 @@ export function ShellHeader({
       <Separator orientation="vertical" className="mx-1 h-4 md:hidden" />
       <div
         className={cn(
-          'flex min-w-0 max-w-[45%] shrink items-center gap-2 pr-2 md:max-w-[40%]',
-          collapsed && 'md:max-w-[55%]',
+          // Mobile: tout l'espace libre (les icones de droite ne rapetissent pas).
+          // Des md: jusqu'a 70 % pour qu'un fil d'Ariane profond ne soit pas coupe.
+          'flex min-w-0 flex-1 items-center gap-2 pr-2 md:max-w-[70%] md:flex-none md:shrink',
         )}
       >
         {tenantName ? (
-          <Avatar className={cn('size-6 shrink-0 rounded-md', !collapsed && 'md:hidden')}>
+          <Avatar
+            className={cn(
+              'size-6 shrink-0 rounded-md max-[359px]:hidden',
+              !collapsed && 'md:hidden',
+            )}
+          >
             {tenantLogoUrl ? (
               <AvatarImage src={tenantLogoUrl} alt="" className="object-cover" />
             ) : null}
