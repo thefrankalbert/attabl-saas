@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AuthError } from '@/lib/auth/get-session';
 import type { Fonction } from '@/lib/validations/beta-feedback.schema';
 
-const { check, insert, requireSuperAdmin, loggerError, updateSpy } = vi.hoisted(() => ({
+const { check, insert, requireSuperAdmin, loggerError, updateSpy, requete } = vi.hoisted(() => ({
+  requete: { cookie: '' },
   check: vi.fn(),
   insert: vi.fn(),
   requireSuperAdmin: vi.fn(),
@@ -11,7 +12,9 @@ const { check, insert, requireSuperAdmin, loggerError, updateSpy } = vi.hoisted(
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(requete.cookie ? { cookie: requete.cookie } : {}),
+}));
 vi.mock('@/lib/logger', () => ({
   logger: { error: loggerError, warn: vi.fn(), info: vi.fn() },
 }));
@@ -72,6 +75,8 @@ describe('actionSubmitBetaFeedback', () => {
     check.mockReset().mockResolvedValue({ success: true });
     insert.mockReset().mockResolvedValue({ error: null });
     requireSuperAdmin.mockReset();
+    vi.unstubAllEnvs();
+    requete.cookie = '';
   });
 
   it('refuse quand le limiteur bloque, sans rien inserer', async () => {
@@ -105,6 +110,59 @@ describe('actionSubmitBetaFeedback', () => {
       success: true,
     });
     expect(insert).not.toHaveBeenCalled();
+  });
+
+  describe("code d'acces testeurs (BETA_ACCESS_CODE)", () => {
+    it('variable absente : le formulaire reste ouvert', async () => {
+      expect(await actionSubmitBetaFeedback({ ...valeurs }, '')).toEqual({ success: true });
+    });
+
+    it('variable definie, bon code : le retour est enregistre', async () => {
+      vi.stubEnv('BETA_ACCESS_CODE', 'secret-groupe-12345');
+      expect(await actionSubmitBetaFeedback({ ...valeurs }, '', 'secret-groupe-12345')).toEqual({
+        success: true,
+      });
+      expect(insert).toHaveBeenCalledTimes(1);
+    });
+
+    it('variable definie, code absent ou faux, non connecte : refuse sans inserer', async () => {
+      vi.stubEnv('BETA_ACCESS_CODE', 'secret-groupe-12345');
+      for (const code of ['', 'mauvais']) {
+        expect(await actionSubmitBetaFeedback({ ...valeurs }, '', code)).toEqual({
+          success: false,
+          error: 'access',
+        });
+      }
+      expect(insert).not.toHaveBeenCalled();
+    });
+
+    it('variable definie, compte connecte mais sans code : refuse (inscription publique)', async () => {
+      vi.stubEnv('BETA_ACCESS_CODE', 'secret-groupe-12345');
+      requete.cookie = 'sb-projet-auth-token=session-simulee';
+      expect(await actionSubmitBetaFeedback({ ...valeurs }, '')).toEqual({
+        success: false,
+        error: 'access',
+      });
+      expect(insert).not.toHaveBeenCalled();
+    });
+
+    it('code non texte envoye par un client : refuse sans lever', async () => {
+      vi.stubEnv('BETA_ACCESS_CODE', 'secret-groupe-12345');
+      const mauvais = { a: 1 } as unknown as string;
+      expect(await actionSubmitBetaFeedback({ ...valeurs }, '', mauvais)).toEqual({
+        success: false,
+        error: 'access',
+      });
+    });
+
+    it('code configure trop court : formulaire ferme pour tous, meme avec le bon code', async () => {
+      vi.stubEnv('BETA_ACCESS_CODE', 'court');
+      expect(await actionSubmitBetaFeedback({ ...valeurs }, '', 'court')).toEqual({
+        success: false,
+        error: 'failed',
+      });
+      expect(insert).not.toHaveBeenCalled();
+    });
   });
 
   it('refuse des donnees invalides', async () => {

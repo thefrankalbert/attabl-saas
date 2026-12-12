@@ -477,6 +477,17 @@ export const betaFeedbackLimiter = createLimiter(
 );
 
 /**
+ * Export des retours beta vers l'atelier local (/api/beta-feedback/export) : 30 par
+ * heure et par IP, fail-closed. Le script passe toutes les 10 minutes (lecture puis
+ * accuse de reception) ; le plafond borne un jeton vole ou un essai par force brute.
+ */
+export const betaFeedbackExportLimiter = createLimiter(
+  'beta-feedback-export',
+  Ratelimit.slidingWindow(30, '1 h'),
+  true,
+);
+
+/**
  * Import de menu Excel: 30 par heure.
  *
  * POURQUOI 5 ETAIT TROP BAS: importer un menu est ITERATIF. On se trompe de

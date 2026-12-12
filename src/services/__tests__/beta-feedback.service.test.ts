@@ -160,3 +160,48 @@ describe('createBetaFeedbackService.update', () => {
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });
+
+describe('createBetaFeedbackService : export vers l atelier', () => {
+  it('listForExport : les "nouveau" du plus ancien au plus recent, JAMAIS le numero', async () => {
+    const limit = vi.fn().mockResolvedValue({ data: [{ id: ID }], error: null });
+    const order = vi.fn(() => ({ limit }));
+    const eq = vi.fn(() => ({ order }));
+    const select = vi.fn<(colonnes: string) => { eq: typeof eq }>(() => ({ eq }));
+    const { client } = clientFor({ select });
+    const rows = await createBetaFeedbackService(client).listForExport(100);
+    expect(rows).toEqual([{ id: ID }]);
+    const colonnes = select.mock.calls[0][0];
+    expect(colonnes).not.toMatch(/whatsapp|note_interne|statut/);
+    // Temoin : les colonnes utiles a la fiche sont bien demandees.
+    expect(colonnes).toMatch(/prenom/);
+    expect(eq).toHaveBeenCalledWith('statut', 'nouveau');
+    expect(order).toHaveBeenCalledWith('created_at', { ascending: true });
+    expect(limit).toHaveBeenCalledWith(100);
+  });
+
+  it('markExported : passe en cours SEULEMENT ce qui est encore nouveau', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: null, count: 1 });
+    const inFn = vi.fn(() => ({ eq }));
+    const update = vi.fn(() => ({ in: inFn }));
+    const { client } = clientFor({ update });
+    expect(await createBetaFeedbackService(client).markExported([ID])).toBe(1);
+    expect(update).toHaveBeenCalledWith({ statut: 'en_cours' }, { count: 'exact' });
+    expect(inFn).toHaveBeenCalledWith('id', [ID]);
+    expect(eq).toHaveBeenCalledWith('statut', 'nouveau');
+  });
+
+  it('markExported sans id : aucun appel a la base', async () => {
+    const update = vi.fn();
+    const { client, from } = clientFor({ update });
+    expect(await createBetaFeedbackService(client).markExported([])).toBe(0);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('markExported : erreur PostgREST -> ServiceError INTERNAL', async () => {
+    const eq = vi.fn().mockResolvedValue({ error: { message: 'boom' }, count: null });
+    const { client } = clientFor({ update: vi.fn(() => ({ in: vi.fn(() => ({ eq })) })) });
+    await expect(createBetaFeedbackService(client).markExported([ID])).rejects.toBeInstanceOf(
+      ServiceError,
+    );
+  });
+});
