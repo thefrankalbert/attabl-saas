@@ -6,17 +6,20 @@ import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import OrderDetails from '@/components/admin/OrderDetails';
-import type { Order, CurrencyCode } from '@/types/admin.types';
+import type { Order, CurrencyCode, Tenant } from '@/types/admin.types';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 
 interface SingleOrderClientProps {
   order: Order;
   currency?: CurrencyCode;
+  /** Nom, adresse, telephone et logo du restaurant, imprimes sur le recu. */
+  tenant?: Partial<Tenant>;
 }
 
 export default function SingleOrderClient({
   order: initialOrder,
   currency = 'XAF',
+  tenant,
 }: SingleOrderClientProps) {
   const router = useRouter();
   const t = useTranslations('orders');
@@ -49,6 +52,7 @@ export default function SingleOrderClient({
       <OrderDetails
         order={initialOrder}
         currency={currency}
+        tenant={tenant}
         onClose={() => router.back()}
         onUpdate={() => router.refresh()}
       />

@@ -74,3 +74,19 @@ describe('code de refus de reference, traduit par la caisse', () => {
     expect(paymentReferenceErrorCode('Impossible d encaisser une commande annulee')).toBeNull();
   });
 });
+
+describe('orthographe des messages montres tels quels par la fiche commande', () => {
+  // Banc d'encaissements 2026-12-12: la fiche commande affiche `res.error`
+  // sans traduction; les messages sortaient sans accents ("numero", "deja").
+  it.each([
+    [PAYMENT_REFERENCE_REQUIRED_MESSAGE, 'numéro'],
+    [PAYMENT_REFERENCE_INVALID_MESSAGE, 'Numéro'],
+    [PAYMENT_REFERENCE_INVALID_MESSAGE, 'caractères'],
+    [PAYMENT_REFERENCE_USED_MESSAGE, 'déjà'],
+    [PAYMENT_REFERENCE_USED_MESSAGE, 'Vérifiez'],
+    [PAYMENT_REFERENCE_USED_MESSAGE, 'téléphone'],
+    [PAYMENT_REFERENCE_WITHOUT_METHOD_MESSAGE, "d'abord"],
+  ])('%s contient %s', (message, mot) => {
+    expect(message).toContain(mot);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Order, Tenant } from '@/types/admin.types';
+import type { PaymentSummary } from '@/services/payment.types';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
 import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
@@ -11,9 +12,14 @@ const SERVICE_LABELS: Record<string, string> = {
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'Especes',
+  cash: 'Espèces',
   card: 'Carte bancaire',
   mobile_money: 'Mobile money',
+  wave: 'Wave',
+  orange_money: 'Orange Money',
+  moov_money: 'Moov Money',
+  mtn_momo: 'MTN MoMo',
+  free_money: 'Free Money',
 };
 
 /** Receipt-specific styles layered on top of the shared document shell. */
@@ -41,6 +47,11 @@ const RECEIPT_CSS = `
   .r-total__currency { font-size: 12px; font-weight: 600; color: var(--faint); margin-left: 4px; }
   .r-pay { text-align: center; padding: 4px 0; }
   .r-pay__badge { display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--subtle); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  .r-tender { padding: 3px 0; }
+  .r-tender__row { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .r-tender__ref { font-size: 10px; color: var(--muted); }
+  .r-tender--refunded { color: var(--neg); }
+  .r-tender--net { font-weight: 700; }
   .r-footer { text-align: center; padding-top: 8px; }
   .r-footer__thanks { font-size: 13px; font-weight: 600; }
   .r-footer__url { font-size: 10px; color: var(--faint); margin-top: 2px; }
@@ -51,7 +62,11 @@ const RECEIPT_CSS = `
  * Genere le HTML d'un recu client premium (imprimante thermique 80mm),
  * aligne sur le langage visuel du dashboard via le shell de document partage.
  */
-export function generateReceiptHTML(order: Order, tenant: Tenant): string {
+export function generateReceiptHTML(
+  order: Order,
+  tenant: Tenant,
+  summary?: Pick<PaymentSummary, 'tenders' | 'due' | 'paymentStatus'>,
+): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
   const items = order.items || [];
@@ -133,6 +148,41 @@ export function generateReceiptHTML(order: Order, tenant: Tenant): string {
   const paymentLabel = order.payment_method
     ? PAYMENT_LABELS[order.payment_method] || order.payment_method
     : '';
+  // Registre des versements: une ligne par mouvement, dans l'ordre. Un
+  // remboursement est une ligne de compensation (montant en moins), pas un
+  // versement annule. Sans registre (commande jamais encaissee en caisse), on
+  // garde le badge du dernier moyen.
+  const sorted = [...(summary?.tenders ?? [])].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  );
+  const paid = sorted.filter((x) => x.status === 'completed').reduce((n, x) => n + x.amount, 0);
+  const refundedTotal = sorted
+    .filter((x) => x.status === 'refunded')
+    .reduce((n, x) => n + x.amount, 0);
+  const net = paid - refundedTotal;
+  // Un remboursement ne cree jamais de reste a payer: le reste est ce qui n'a
+  // pas ete encaisse (hors remboursements), et seulement si la note n'etait pas
+  // soldee. Le du vient du registre (pourboire compris), pas de la commande.
+  const remaining =
+    summary && summary.paymentStatus === 'partial' ? Math.max(0, summary.due - paid) : 0;
+  const tenderRow = (label: string, value: string, cls = '') =>
+    `<div class="r-tender${cls}"><div class="r-tender__row"><span>${escapeHtml(label)}</span><span>${value}</span></div></div>`;
+  const tendersHTML = sorted
+    .map((tender) => {
+      const label = PAYMENT_LABELS[tender.method] || tender.method;
+      const refunded = tender.status === 'refunded';
+      const ref = tender.reference
+        ? `<div class="r-tender__ref">Réf. ${escapeHtml(tender.reference)}</div>`
+        : '';
+      return `<div class="r-tender${refunded ? ' r-tender--refunded' : ''}"><div class="r-tender__row"><span>${escapeHtml(refunded ? `Remboursement (${label})` : label)}</span><span>${refunded ? '-' : ''}${formatAmountMinor(tender.amount, currency)}</span></div>${ref}</div>`;
+    })
+    .concat(
+      sorted.length > 0 && refundedTotal > 0
+        ? [tenderRow('Net payé', formatAmountMinor(net, currency), ' r-tender--net')]
+        : [],
+      remaining > 0 ? [tenderRow('Reste à payer', formatAmountMinor(remaining, currency))] : [],
+    )
+    .join('');
   const tenantUrl = tenant.slug ? `${tenant.slug}.attabl.com` : '';
   const numberLabel =
     order.order_number || (order.table_number ? `Table ${order.table_number}` : ' - ');
@@ -161,7 +211,7 @@ export function generateReceiptHTML(order: Order, tenant: Tenant): string {
       <span><span class="r-total__amount">${formatAmountMinor(total + tipAmount, currency)}</span><span class="r-total__currency">${escapeHtml(currencySymbol)}</span></span>
     </div>
 
-    ${paymentLabel ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-pay"><span class="r-pay__badge">${escapeHtml(paymentLabel)}</span></div>` : ''}
+    ${tendersHTML ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-section-label">Paiements</div>${tendersHTML}` : paymentLabel ? `<hr class="doc-hr" style="margin:12px 0;" /><div class="r-pay"><span class="r-pay__badge">${escapeHtml(paymentLabel)}</span></div>` : ''}
 
     <hr class="doc-hr" style="margin:12px 0;" />
 
