@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { TEMPLATE_REGISTRY } from '@/components/qr/templates';
 import { captureElementToCanvas } from '@/lib/qr/capture-template';
 import { computeTiling } from '@/lib/qr/pdf-tiling';
+import { createQrPdf } from '@/lib/qr/pdf';
 import type { QRDesignConfig } from '@/types/qr-design.types';
 
 export interface ExportCard {
@@ -88,7 +89,7 @@ export async function exportResolvedCardsToPdf(
     typeof captureElementToCanvas
   >[1];
 
-  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pdf = createQrPdf(jsPDF, { orientation: 'portrait', unit: 'mm', format: 'a4' });
   const skipped: string[] = [];
   let placed = 0;
 

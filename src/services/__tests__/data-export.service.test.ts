@@ -125,4 +125,23 @@ describe('createDataExportService', () => {
     const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
     expect(csv).not.toContain('tronque');
   });
+
+  it('exportTable: les memes lignes que le CSV, sans mise en forme (base du PDF)', async () => {
+    const { client } = fakeDb([
+      [
+        {
+          name: 'Poulet',
+          description: null,
+          price: 3500,
+          is_available: true,
+          category: { name: 'Plats' },
+        },
+      ],
+    ]);
+    expect(await createDataExportService(client).exportTable('t1', 'menu', 'XAF')).toEqual({
+      header: ['Article', 'Categorie', 'Description', 'Prix (XAF)', 'Disponible'],
+      rows: [['Poulet', 'Plats', '', '3500', 'oui']],
+      truncated: false,
+    });
+  });
 });
