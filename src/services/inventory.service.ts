@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError, uniqueConflictOr } from '@/services/errors';
 import { logger } from '@/lib/logger';
 import { withActiveMenuItems } from '@/lib/menu-items-query';
-import { convertToBaseUnit } from '@/lib/inventory/unit-conversion';
+import { convertToBaseUnit, purchaseFactor } from '@/lib/inventory/unit-conversion';
 import type {
   Ingredient,
   IngredientUnit,
@@ -468,8 +468,9 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
       let autoNote: string;
       // The price is typed in the SAME unit as the quantity. The ledger and the
       // cost are per base unit: a price per purchase unit is divided by the
-      // conversion factor (1 casier of 24 at 12000 = 500 per bouteille). The
-      // RPC rounds it to 4 decimals and computes the weighted average cost.
+      // SAME factor as the quantity (1 casier of 24 at 12000 = 500 per
+      // bouteille; 1 kg at 4500 = 4.5 per g). The RPC rounds it to 4 decimals
+      // and computes the weighted average cost.
       let baseUnitCost: number | undefined = input.unit_cost;
       if (input.inPurchaseUnit) {
         try {
@@ -483,7 +484,13 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
           throw new ServiceError('Facteur de conversion invalide', 'VALIDATION');
         }
         if (baseUnitCost !== undefined) {
-          baseUnitCost = baseUnitCost / Number(ing.units_per_purchase);
+          baseUnitCost =
+            baseUnitCost /
+            purchaseFactor({
+              baseUnit: ing.unit,
+              purchaseUnit: ing.purchase_unit,
+              unitsPerPurchase: Number(ing.units_per_purchase),
+            });
         }
         // ASCII-only ledger note describing the receipt, e.g. "Recu: 2 casier (48 bouteille)".
         autoNote = `Recu: ${input.quantity} ${ing.purchase_unit ?? ing.unit} (${baseQty} ${ing.unit})`;

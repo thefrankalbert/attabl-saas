@@ -75,14 +75,25 @@ export function convertToBaseUnit({
     throw new RangeError('unitsPerPurchase must be > 0');
   }
 
-  if (purchaseUnit == null || purchaseUnit === baseUnit) {
-    return round3(quantity);
-  }
+  return round3(quantity * purchaseFactor({ baseUnit, purchaseUnit, unitsPerPurchase }));
+}
 
+/**
+ * How many base units one purchase unit holds: 1 for the base unit itself,
+ * the SI ratio for g/kg and cl/L (1 kg = 1000 g, whatever units_per_purchase
+ * says), units_per_purchase otherwise (1 casier = 24 bouteilles).
+ *
+ * The SAME factor converts the quantity (multiply) and the price (divide), as
+ * in Odoo, ERPNext and Tryton: 1 kg at 4500 = 1000 g at 4.5 per g.
+ */
+export function purchaseFactor({
+  baseUnit,
+  purchaseUnit,
+  unitsPerPurchase,
+}: Omit<ConvertToBaseUnitInput, 'quantity'>): number {
+  if (purchaseUnit == null || purchaseUnit === baseUnit) return 1;
   if (isSiConvertible(purchaseUnit, baseUnit)) {
-    const converted = (quantity * SI_FACTORS[purchaseUnit].perBase) / SI_FACTORS[baseUnit].perBase;
-    return round3(converted);
+    return SI_FACTORS[purchaseUnit].perBase / SI_FACTORS[baseUnit].perBase;
   }
-
-  return round3(quantity * unitsPerPurchase);
+  return unitsPerPurchase;
 }

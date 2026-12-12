@@ -777,6 +777,40 @@ describe('InventoryService', () => {
       );
     });
 
+    // D5 (lot C stock) : un seul facteur pour la quantite ET le prix, comme
+    // Odoo, ERPNext et Tryton. 1 kg a 4 500 F pour un produit en g : +1000 g a
+    // 4,5 F/g. Avant : 4 500 F/g (prix divise par units_per_purchase = 1),
+    // soit un cout moyen, une valorisation et des marges faux d'un facteur 1000.
+    it.each([
+      { unit: 'g', purchase: 'kg', upp: 1, qty: 1, cost: 4500, delta: 1000, unitCost: 4.5 },
+      { unit: 'cl', purchase: 'L', upp: 1, qty: 2, cost: 1500, delta: 200, unitCost: 15 },
+      { unit: 'kg', purchase: 'g', upp: 1, qty: 500, cost: 4.5, delta: 0.5, unitCost: 4500 },
+    ])(
+      'receiveStock: achat en $purchase pour un produit en $unit, prix converti par le meme facteur',
+      async ({ unit, purchase, upp, qty, cost, delta, unitCost }) => {
+        mockIngredientFetch({
+          id: 'ing-1',
+          unit,
+          purchase_unit: purchase,
+          units_per_purchase: upp,
+        });
+        const rpc = vi.fn().mockResolvedValue({ data: delta, error: null });
+        supabase.rpc = rpc;
+
+        await service.receiveStock('t1', {
+          ingredient_id: 'ing-1',
+          quantity: qty,
+          inPurchaseUnit: true,
+          unit_cost: cost,
+        });
+
+        expect(rpc).toHaveBeenCalledWith(
+          'adjust_ingredient_stock_tx',
+          expect.objectContaining({ p_delta: delta, p_unit_cost: unitCost }),
+        );
+      },
+    );
+
     it('receiveStock: en unite de base, le prix passe tel quel', async () => {
       mockIngredientFetch({
         id: 'ing-1',

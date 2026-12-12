@@ -17,6 +17,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import AdminModal from '@/components/admin/AdminModal';
 import { INGREDIENT_UNITS } from '@/types/inventory.types';
+import { isSiConvertible, purchaseFactor } from '@/lib/inventory/unit-conversion';
 import type { IngredientUnit, INGREDIENT_UNITS as UNITS_TYPE } from '@/types/inventory.types';
 
 export type ModalMode = 'add' | 'edit' | 'adjust' | 'loss' | null;
@@ -84,8 +85,17 @@ export default function InventoryFormModal({
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const baseUnitShort = INGREDIENT_UNITS[formUnit]?.labelShort ?? formUnit;
-  const parsedUpp = parseFloat(formUnitsPerPurchase);
   const hasPurchaseUnit = formPurchaseUnit.trim() !== '';
+  // D5 (lot C stock): kg for a product in g, L for one in cl: the factor is
+  // fixed (1 kg = 1000 g), the "units per purchase" field does not apply.
+  const siPurchase = hasPurchaseUnit && isSiConvertible(formPurchaseUnit.trim(), formUnit);
+  const parsedUpp = siPurchase
+    ? purchaseFactor({
+        baseUnit: formUnit,
+        purchaseUnit: formPurchaseUnit.trim(),
+        unitsPerPurchase: 1,
+      })
+    : parseFloat(formUnitsPerPurchase);
   const showPurchaseHint = hasPurchaseUnit && parsedUpp > 0;
   const showFactorError = hasPurchaseUnit && !(parsedUpp > 0);
   // Recipe lines and current_stock are bare numbers in the ingredient's unit:
@@ -258,7 +268,8 @@ export default function InventoryFormModal({
               type="number"
               step="0.001"
               min="0"
-              value={formUnitsPerPurchase}
+              value={siPurchase ? String(parsedUpp) : formUnitsPerPurchase}
+              disabled={siPurchase}
               onChange={(e) => setFormUnitsPerPurchase(e.target.value)}
               placeholder="1"
             />

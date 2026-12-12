@@ -115,6 +115,13 @@ select is((select count(*)::int from public.stock_movements sm join public.order
             where sm.movement_type in ('order_destock', 'order_restock')), 2,
   'temoin: avant la reprise, deux lignes de commande portent un orders.id');
 
+-- Le bloc @reprise-stock est une migration de donnees historique (appliquee en
+-- production le 2026-11-28), anterieure au registre en ajout seul du lot C
+-- stock (20261213100000). Pour le rejouer tel quel, le declencheur qui refuse
+-- toute modification est suspendu dans cette transaction seulement (annulee
+-- par le rollback final), puis remis avant la fin du test.
+alter table public.stock_movements disable trigger trg_registre_stock_immuable;
+
 \set bloc `sed -n '/@reprise-stock:debut/,/@reprise-stock:fin/p' supabase/migrations/20261128130000_lot2_a_lectures_argent_additif.sql`
 :bloc
 
@@ -138,6 +145,8 @@ select is((select count(*)::int from public.stock_movements
 select is((select count(*)::int from public.stock_movements
             where reference_id = (select kitchen_id from public.orders where id = 'c2000000-0000-4000-8000-000000000306')), 1,
   'reprise: un second rejeu ne change rien');
+
+alter table public.stock_movements enable trigger trg_registre_stock_immuable;
 
 select * from finish();
 rollback;
