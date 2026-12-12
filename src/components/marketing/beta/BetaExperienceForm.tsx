@@ -11,8 +11,9 @@ import {
   Loading03Icon,
   SentIcon,
 } from '@hugeicons/core-free-icons';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import type { z } from 'zod';
+import { PLAN_AMOUNTS } from '@/lib/billing/pricing';
 import {
   experienceFormSchema,
   type ExperienceFormValues,
@@ -50,6 +51,8 @@ const BTN =
 /** Parcours "Mon experience" : une question par ecran, progression en haut. */
 export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => void }) {
   const t = useTranslations('betaFeedback');
+  // Prix de l'ecran "prix", lu dans le catalogue (jamais en dur dans les textes).
+  const prix = new Intl.NumberFormat(useLocale()).format(PLAN_AMOUNTS.starter.monthly);
   const reduce = useReducedMotion();
   const [step, setStep] = useState(0);
   // Pot de miel : etat local, hors schema.
@@ -151,7 +154,7 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
                       tabIndex={-1}
                       className="text-lg font-semibold leading-tight tracking-[-0.02em] text-zinc-950 outline-none sm:text-xl dark:text-zinc-50"
                     >
-                      {t(`steps.${s}.title`)}
+                      {t(`steps.${s}.title`, { prix })}
                     </h2>
                     <p className="text-[13px] leading-[1.4] text-zinc-500 sm:text-sm dark:text-zinc-400">
                       {t(`steps.${s}.hint`)}

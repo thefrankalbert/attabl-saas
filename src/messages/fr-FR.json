@@ -2317,6 +2317,10 @@
         "colBlocage": "Blocage",
         "colScreen": "Écran",
         "colDevice": "Appareil",
+        "colContinue": "Va continuer",
+        "colBrake": "Ce qui l'en empêcherait",
+        "colPrice": "Avis sur le prix",
+        "notAsked": "Pas demandé",
         "colStatus": "Statut",
         "colTitle": "Idée",
         "colImportance": "Importance",
@@ -2353,6 +2357,23 @@
           "android": "Android",
           "ordinateur": "Ordinateur",
           "tablette": "Tablette"
+        },
+        "continuers": {
+          "oui": "Oui",
+          "peut_etre": "Peut-être",
+          "non": "Non"
+        },
+        "freins": {
+          "prix": "Le prix",
+          "complique": "Trop compliqué",
+          "manque": "Il manque quelque chose",
+          "internet": "Internet",
+          "materiel": "Le matériel"
+        },
+        "avisPrix": {
+          "correct": "Correct",
+          "un_peu_cher": "Un peu cher",
+          "trop_cher": "Trop cher"
         },
         "businessTypes": {
           "restaurant": "Restaurant",
@@ -6834,9 +6855,13 @@
         "hint": "Facultatif. Un bouton introuvable, un message confus, un truc qui ne marche pas.",
         "placeholder": "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé."
       },
-      "appareil": {
-        "title": "Sur quel appareil avez-vous testé ?",
-        "hint": "Celui que vous avez le plus utilisé."
+      "avenir": {
+        "title": "Allez-vous continuer à l'utiliser ?",
+        "hint": "Après l'essai, pour de vrai."
+      },
+      "prix": {
+        "title": "À {prix} FCFA par mois, c'est pour vous...",
+        "hint": "Le prix de l'offre Starter. Répondez franchement."
       },
       "vous": {
         "title": "Et vous, c'est qui ?",
@@ -6860,16 +6885,40 @@
       "screen": "Sur quel écran ?",
       "screenPlaceholder": "Ex. Caisse, Menu client"
     },
+    "avenir": {
+      "options": {
+        "oui": "Oui",
+        "peut_etre": "Peut-être",
+        "non": "Non"
+      },
+      "frein": "Qu'est-ce qui vous en empêcherait ?",
+      "freins": {
+        "prix": "Le prix",
+        "complique": "Trop compliqué",
+        "manque": "Il manque quelque chose",
+        "internet": "Internet",
+        "materiel": "Le matériel"
+      }
+    },
+    "prix": {
+      "options": {
+        "correct": "Correct",
+        "un_peu_cher": "Un peu cher",
+        "trop_cher": "Trop cher"
+      }
+    },
     "devices": {
       "iphone": "iPhone",
       "android": "Android",
       "ordinateur": "Ordinateur",
       "tablette": "Tablette"
     },
+    "device": "Votre appareil",
+    "devicePlaceholder": "Choisir",
     "firstName": "Comment vous appelez-vous ?",
     "firstNamePlaceholder": "Votre prénom",
     "business": "Vous tenez quoi ?",
-    "businessPlaceholder": "Choisir mon activité",
+    "businessPlaceholder": "Choisir",
     "businessTypes": {
       "restaurant": "Restaurant",
       "hotel": "Hôtel",

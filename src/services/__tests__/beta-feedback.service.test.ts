@@ -20,6 +20,9 @@ describe('createBetaFeedbackService.create', () => {
     ceQuiCoince: undefined,
     gravite: undefined,
     ecran: undefined,
+    continuer: 'non',
+    frein: 'internet',
+    avisPrix: 'correct',
     prenom: 'Awa',
     typeCommerce: 'restaurant',
     recontact: false,
@@ -56,6 +59,9 @@ describe('createBetaFeedbackService.create', () => {
       ce_qui_coince: null,
       gravite: null,
       ecran: null,
+      continuer: 'non',
+      frein: 'internet',
+      avis_prix: 'correct',
       recontact: false,
       whatsapp: null,
     });
@@ -83,6 +89,8 @@ describe('createBetaFeedbackService.create', () => {
     expect(colonnes).not.toContain('note_globale');
     expect(colonnes).not.toContain('appareil');
     expect(colonnes).not.toContain('fonctions_testees');
+    expect(colonnes).not.toContain('continuer');
+    expect(colonnes).not.toContain('avis_prix');
   });
 
   it('leve INTERNAL quand la base refuse', async () => {

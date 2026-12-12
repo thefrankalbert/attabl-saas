@@ -43,14 +43,14 @@ function setup() {
 const next = () => screen.getByRole('button', { name: fr.betaFeedback.next });
 
 describe('BetaExperienceForm : navigation par etapes', () => {
-  it('Continuer reste desactive sans note, puis passe a l etape 2 sur 6', async () => {
+  it('Continuer reste desactive sans note, puis passe a l etape 2 sur 7', async () => {
     const { user } = setup();
-    expect(screen.getAllByText('Étape 1 sur 6').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Étape 1 sur 7').length).toBeGreaterThan(0);
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: '5 sur 5 : Excellent' }));
     expect(next()).toBeEnabled();
     await user.click(next());
-    expect(screen.getAllByText('Étape 2 sur 6').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Étape 2 sur 7').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('heading', { level: 2, name: fr.betaFeedback.steps.fonctions.title }),
     ).toBeInTheDocument();
@@ -73,15 +73,25 @@ describe('BetaExperienceForm : navigation par etapes', () => {
     ).toBeInTheDocument();
   });
 
-  it('l appareil est obligatoire : Continuer ne s active qu apres le choix', async () => {
+  it('avenir puis prix sont obligatoires ; le frein n est atteignable que sans oui', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('radio', { name: '4 sur 5 : Bien' }));
     for (let i = 0; i < 4; i += 1) await user.click(next());
     expect(
-      screen.getByRole('heading', { level: 2, name: fr.betaFeedback.steps.appareil.title }),
+      screen.getByRole('heading', { level: 2, name: fr.betaFeedback.steps.avenir.title }),
     ).toBeInTheDocument();
     expect(next()).toBeDisabled();
-    await user.click(screen.getByRole('radio', { name: 'Android' }));
+    const frein = () => screen.queryByRole('radio', { name: fr.betaFeedback.avenir.freins.prix });
+    await user.click(screen.getByRole('radio', { name: fr.betaFeedback.avenir.options.oui }));
+    expect(frein()).toBeNull();
+    await user.click(screen.getByRole('radio', { name: fr.betaFeedback.avenir.options.non }));
+    expect(frein()).not.toBeNull();
+    expect(next()).toBeEnabled();
+    await user.click(next());
+    // Le prix du titre vient du catalogue (39000 FCFA), pas d'un texte en dur.
+    expect(screen.getByRole('heading', { level: 2, name: /39\s?000 FCFA/ })).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: fr.betaFeedback.prix.options.un_peu_cher }));
     expect(next()).toBeEnabled();
     await user.click(next());
     expect(screen.getByRole('button', { name: fr.betaFeedback.submit })).toBeDisabled();

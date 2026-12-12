@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useFormContext } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
@@ -29,18 +30,23 @@ interface ContactValues {
   whatsapp?: string;
 }
 
-export function BetaContactFields() {
+/**
+ * `extra` : un champ de plus place a cote de l'activite (l'appareil, pour le parcours
+ * "Mon experience"), sur deux colonnes des le telephone pour que l'ecran tienne sans
+ * defiler ; le prenom et le recontact prennent alors toute la ligne.
+ */
+export function BetaContactFields({ extra }: { extra?: ReactNode }) {
   const t = useTranslations('betaFeedback');
   const form = useFormContext<ContactValues>();
   const recontact = form.watch('recontact');
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className={extra ? 'grid grid-cols-2 gap-3' : 'grid gap-3 sm:grid-cols-2'}>
       <FormField
         control={form.control}
         name="prenom"
         render={({ field }) => (
-          <FormItem className="space-y-1">
+          <FormItem className={extra ? 'col-span-2 space-y-1' : 'space-y-1'}>
             <FormLabel className={LABEL_CLASS}>{t('firstName')}</FormLabel>
             <FormControl>
               <Input
@@ -80,7 +86,11 @@ export function BetaContactFields() {
         )}
       />
 
-      <div className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 sm:col-span-2 dark:border-zinc-800">
+      {extra}
+
+      <div
+        className={`flex flex-col gap-2 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800 ${extra ? 'col-span-2' : 'sm:col-span-2'}`}
+      >
         <FormField
           control={form.control}
           name="recontact"

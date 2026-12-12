@@ -2,18 +2,34 @@
 
 import { useFormContext } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { APPAREILS, type ExperienceFormValues } from '@/lib/validations/beta-feedback.schema';
+import {
+  APPAREILS,
+  AVIS_PRIX,
+  CONTINUERS,
+  FREINS,
+  type Continuer,
+  type ExperienceFormValues,
+} from '@/lib/validations/beta-feedback.schema';
 import { Input } from '@/components/ui/input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { BetaChoiceCards } from './BetaChoiceCards';
 import { BetaContactFields, FIELD_CLASS, LABEL_CLASS } from './BetaContactFields';
 import { BetaFonctionsPicker } from './BetaFonctionsPicker';
 import { BetaLongText } from './BetaLongText';
 import { BetaNoteCards } from './BetaNoteCards';
 import {
-  APPAREIL_ICONS,
+  AVIS_PRIX_ICONS,
   BLOCAGES,
   BLOCAGE_ICONS,
+  CONTINUER_ICONS,
+  FREIN_ICONS,
   blocageFromGravite,
   graviteFromBlocage,
   type Blocage,
@@ -155,21 +171,111 @@ function StepCoince() {
   );
 }
 
-function StepAppareil() {
+function StepAvenir() {
+  const t = useTranslations('betaFeedback');
+  const form = useExperienceForm();
+  const continuer = form.watch('continuer');
+  // Le frein n'a de sens que si la personne ne compte pas (surement) continuer.
+  const askFrein = continuer === 'peut_etre' || continuer === 'non';
+
+  function chooseContinuer(c: Continuer) {
+    form.setValue('continuer', c, { shouldDirty: true });
+    // Elle continue : on ne garde pas un frein choisi avant, devenu cache.
+    if (c === 'oui') form.setValue('frein', undefined);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <BetaChoiceCards
+        name="continuer"
+        labelledBy={stepTitleId('avenir')}
+        value={continuer}
+        onChange={chooseContinuer}
+        className="grid-cols-3"
+        options={CONTINUERS.map((c) => ({
+          value: c,
+          label: t(`avenir.options.${c}`),
+          icon: CONTINUER_ICONS[c],
+        }))}
+      />
+      {/* Place reservee : masque tant que la reponse n'appelle pas de frein, pour que la
+          carte ne change pas de hauteur. */}
+      <div
+        className={askFrein ? 'flex flex-col gap-2' : 'invisible flex flex-col gap-2'}
+        aria-hidden={!askFrein}
+        inert={!askFrein}
+      >
+        <p id="beta-frein-label" className={LABEL_CLASS}>
+          {t('avenir.frein')}
+        </p>
+        <BetaChoiceCards
+          name="frein"
+          labelledBy="beta-frein-label"
+          value={form.watch('frein')}
+          onChange={(f) => form.setValue('frein', f, { shouldDirty: true })}
+          className="grid-cols-2 [&>label:last-child]:col-span-2"
+          options={FREINS.map((f) => ({
+            value: f,
+            label: t(`avenir.freins.${f}`),
+            icon: FREIN_ICONS[f],
+          }))}
+        />
+      </div>
+    </div>
+  );
+}
+
+function StepPrix() {
   const t = useTranslations('betaFeedback');
   const form = useExperienceForm();
   return (
     <BetaChoiceCards
-      name="appareil"
-      labelledBy={stepTitleId('appareil')}
-      value={form.watch('appareil')}
-      onChange={(a) => form.setValue('appareil', a, { shouldDirty: true })}
-      className="grid-cols-2"
-      options={APPAREILS.map((a) => ({
+      name="avisPrix"
+      labelledBy={stepTitleId('prix')}
+      value={form.watch('avisPrix')}
+      onChange={(a) => form.setValue('avisPrix', a, { shouldDirty: true })}
+      className="grid-cols-3 max-[359px]:grid-cols-1"
+      options={AVIS_PRIX.map((a) => ({
         value: a,
-        label: t(`devices.${a}`),
-        icon: APPAREIL_ICONS[a],
+        label: t(`prix.options.${a}`),
+        icon: AVIS_PRIX_ICONS[a],
       }))}
+    />
+  );
+}
+
+/** Qui est la personne, et l'appareil le plus utilise (a cote de son activite). */
+function StepVous() {
+  const t = useTranslations('betaFeedback');
+  const form = useExperienceForm();
+  return (
+    <BetaContactFields
+      extra={
+        <FormField
+          control={form.control}
+          name="appareil"
+          render={({ field }) => (
+            <FormItem className="space-y-1">
+              <FormLabel className={LABEL_CLASS}>{t('device')}</FormLabel>
+              <Select value={field.value ?? ''} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger className={FIELD_CLASS}>
+                    <SelectValue placeholder={t('devicePlaceholder')} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {APPAREILS.map((a) => (
+                    <SelectItem key={a} value={a} className="min-h-[44px]">
+                      {t(`devices.${a}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      }
     />
   );
 }
@@ -185,9 +291,11 @@ export function ExperienceStepBody({ step }: { step: ExperienceStep }) {
       return <StepPlait />;
     case 'coince':
       return <StepCoince />;
-    case 'appareil':
-      return <StepAppareil />;
+    case 'avenir':
+      return <StepAvenir />;
+    case 'prix':
+      return <StepPrix />;
     case 'vous':
-      return <BetaContactFields />;
+      return <StepVous />;
   }
 }

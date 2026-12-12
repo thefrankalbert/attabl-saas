@@ -13,7 +13,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(37);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -162,6 +162,32 @@ select throws_ok(
 select throws_ok(
   $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, titre) values ('A', 'autre', 'experience', 3, 'iphone', 'Titre')$$,
   '23514', null, 'CHECK: experience portant un titre refusee');
+
+-- Avenir et prix (20261213120000_retours_beta_avenir_et_prix): listes fermees,
+-- frein seulement sans "oui", rien sur une idee, et le super administrateur ne
+-- reecrit pas ces reponses (droits de colonne inchanges).
+select lives_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, continuer, frein, avis_prix)
+    values ('A', 'autre', 'experience', 3, 'iphone', 'peut_etre', 'prix', 'un_peu_cher')$$,
+  'CHECK: experience avec avenir, frein et avis sur le prix passe');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, continuer) values ('A', 'autre', 'experience', 3, 'iphone', 'jamais')$$,
+  '23514', null, 'CHECK: continuer hors liste refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, avis_prix) values ('A', 'autre', 'experience', 3, 'iphone', 'gratuit')$$,
+  '23514', null, 'CHECK: avis sur le prix hors liste refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, note_globale, appareil, continuer, frein) values ('A', 'autre', 'experience', 3, 'iphone', 'oui', 'prix')$$,
+  '23514', null, 'CHECK: frein avec un oui refuse');
+select throws_ok(
+  $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, avis_prix) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', 'correct')$$,
+  '23514', null, 'CHECK: idee portant un avis sur le prix refusee');
+set local role authenticated;
+set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+select throws_ok(
+  $$update public.beta_feedback set avis_prix = 'correct' where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
+  '42501', null, 'super administrateur aal2: reponse du testeur non reecrivable');
+reset role;
 
 -- 22-24. Suppression (effacement sur demande d'un testeur): super administrateur aal2 seulement.
 set local role anon;
