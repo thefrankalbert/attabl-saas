@@ -1,4 +1,4 @@
--- Abonnement Orange Money verifie par SMS (migration 20261212150000).
+-- Abonnement Orange Money verifie par SMS (migration 20261213150000).
 --
 -- Ce que ce test prouve, dans la BASE :
 --   - personne d'autre que service_role n'ecrit ni n'execute (droits Postgres) ;
