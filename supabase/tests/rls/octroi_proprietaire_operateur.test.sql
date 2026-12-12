@@ -1,5 +1,6 @@
 -- Redonner un proprietaire a un restaurant qui n'en a plus (decision du
--- proprietaire du 2026-12-11, pre-vol MIG5), et pre-vol sans `__platform`.
+-- proprietaire du 2026-12-11, pre-vol MIG5). La colonne `role` n'existe plus
+-- (MIG5, 20261206020000) : l'etat de depart est lu dans `postes` seuls.
 --
 -- POURQUOI CE TEST EXISTE.
 --   1. 20261205235000_octroi_proprietaire_par_operateur.sql ouvre UNE porte
@@ -9,23 +10,20 @@
 --   2. supabase/migrations-differees/proprietaire-demo-atfood.sql (lance par
 --      scripts/roles-jour-j.sh proprietaire-demo) refuse tout etat de depart
 --      different de celui mesure en production, et donne {owner} sinon.
---   3. Le controle 9 du pre-vol MIG5 ignore `__platform`, et lui seul. La
---      requete est LUE dans supabase/migrations-differees/preflight-mig5.sql
---      (pas recopiee) : modifier le fichier change ce que ce test mesure.
 --
 -- Les temoins negatifs de l'operation suivent le patron de
 -- roles_lot4_mig5.test.sql : SAVEPOINT, inclusion, `\gset` qui n'aboutit que
 -- si l'inclusion a reussi. Les messages "ERROR: proprietaire-demo refuse" et
 -- "current transaction is aborted" dans la sortie sont donc ATTENDUS.
 --
--- Execution: scripts/run-pgtap.sh (depuis la racine du depot : la requete du
--- pre-vol est lue par un chemin relatif a la racine).
+-- Execution: scripts/run-pgtap.sh. Le pre-vol MIG5 (et son controle 9) a ete
+-- retire du depot avec la PR du jour J, MIG5 etant appliquee en production.
 
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(24);
+select plan(20);
 
 -- Un essai annule par ROLLBACK TO SAVEPOINT annulerait aussi le compteur de
 -- pgTAP : le resultat est donc lu dans une variable psql, puis compare apres.
@@ -48,16 +46,16 @@ insert into public.tenants (id, slug, name, is_active) values
   ('e1000000-0000-4000-8000-00000000000a', 'atfood-demo-apple', 'Demo Apple', true),
   ('e1000000-0000-4000-8000-00000000000b', 'octroi-autre', 'Autre', true);
 select set_config('request.jwt.claim.role', 'service_role', true);
-insert into public.admin_users (id, tenant_id, user_id, email, role, is_active) values
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values
   ('9c910202-be7e-456f-a486-c3a3391f27a8', 'e1000000-0000-4000-8000-00000000000a',
-   '9c910202-be7e-456f-a486-c3a3391f27a8', 'demo@octroi.test', 'admin', true);
+   '9c910202-be7e-456f-a486-c3a3391f27a8', 'demo@octroi.test', '{manager}', true);
 insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values
   ('e1000000-0000-4000-8000-000000000202', 'e1000000-0000-4000-8000-00000000000b',
    'e1000000-0000-4000-8000-000000000102', 'autre@octroi.test', '{owner}', true);
 select set_config('request.jwt.claim.role', '', true);
 
-select is((select postes::text || ' ' || role from public.admin_users where id = '9c910202-be7e-456f-a486-c3a3391f27a8'),
-  '{manager} admin', 'depart : la demo porte {manager}, role admin, comme en production');
+select is((select postes::text from public.admin_users where id = '9c910202-be7e-456f-a486-c3a3391f27a8'),
+  '{manager}', 'depart : la demo porte {manager}, comme en production');
 
 -- ===========================================================================
 -- 1. La porte de garder_proprietaire : chaque condition a son temoin
@@ -153,8 +151,8 @@ select is(:'etat_slug'::text, 'refuse'::text, 'operation : restaurant qui n est 
 \ir ../../migrations-differees/proprietaire-demo-atfood.sql
 select 'applique' as etat_ok \gset
 select is(:'etat_ok'::text, 'applique'::text, 'operation : etat de depart exact -> applique');
-select is((select postes::text || ' ' || role from public.admin_users where id = '9c910202-be7e-456f-a486-c3a3391f27a8'),
-  '{owner} owner', 'operation : postes {owner}, role recalcule owner par le declencheur');
+select is((select postes::text from public.admin_users where id = '9c910202-be7e-456f-a486-c3a3391f27a8'),
+  '{owner}', 'operation : postes {owner}');
 select is((select count(*)::int from public.admin_users
             where tenant_id = 'e1000000-0000-4000-8000-00000000000a' and 'owner' = any (postes)
               and is_active and deleted_at is null), 1,
@@ -164,9 +162,6 @@ select ok((select is_active and deleted_at is null and is_super_admin is not tru
   'operation : ligne toujours active, vivante, sans drapeau de plateforme (rien supprime)');
 select is(coalesce(current_setting('attabl.octroi_proprietaire', true), ''), '',
   'operation : le reglage d octroi est remis a vide apres usage');
-select is((select count(*)::int from public.admin_users
-            where role not in ('super_admin', 'admin') and role is distinct from private.role_depuis_postes(postes)), 0,
-  'pre-vol controle 7 : projection role <-> postes toujours exacte');
 
 \set etat_rejoue refuse
 savepoint op_rejoue;
@@ -175,27 +170,8 @@ select 'applique' as etat_rejoue \gset
 rollback to savepoint op_rejoue;
 select is(:'etat_rejoue'::text, 'refuse'::text, 'operation : rejouee une seconde fois -> refus explicite');
 
--- ===========================================================================
--- 3. Pre-vol MIG5, controle 9 : `__platform` ignore, et lui seul
--- ===========================================================================
--- Chemin depuis la racine du depot (git), pas depuis le dossier courant.
-\set q9 `sed -n '/^-- 9\./,/;$/p' "$(git rev-parse --show-toplevel)/supabase/migrations-differees/preflight-mig5.sql" | grep -v '^--' | tr -d ';'`
--- __platform est d'abord retire (transaction annulee a la fin) : la mesure de
--- reference se prend SANS lui, et l'insertion ci-dessous l'ajoute vraiment.
--- Sinon, s'il existait deja, le temoin positif ne prouverait rien.
-delete from public.tenants where slug = '__platform';
-create temp table c9_avant on commit drop as
-  select c.valeur::int as n from (:q9) as c(nom, valeur, attendu);
-insert into public.tenants (slug, name, subscription_plan, subscription_status, is_active, onboarding_completed)
-values ('__platform', 'Platform', 'enterprise', 'frozen', false, false);
-select is((select c.valeur::int from (:q9) as c(nom, valeur, attendu)), (select n from c9_avant),
-  'pre-vol controle 9 (temoin positif) : __platform sans proprietaire n est pas compte');
 insert into public.tenants (id, slug, name, is_active) values
   ('e1000000-0000-4000-8000-00000000000c', 'octroi-sans-proprio', 'Sans proprio', true);
-select is((select c.valeur::int from (:q9) as c(nom, valeur, attendu)), (select n from c9_avant) + 1,
-  'pre-vol controle 9 (temoin negatif) : un autre restaurant vivant sans proprietaire est compte');
-select ok((select c.valeur <> split_part(c.attendu, ' ', 1) from (:q9) as c(nom, valeur, attendu)),
-  'pre-vol controle 9 (temoin negatif) : l ecart reste donc refuse par le script');
 
 -- Temoin request.jwt.claims (jeton d'API moderne), sur une ligne encore {manager}.
 savepoint jeton_claims;

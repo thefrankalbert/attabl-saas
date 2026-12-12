@@ -149,7 +149,7 @@ select 'effacer: residus conserves = ' || concat_ws(' ; ',
 \gset
 \echo :residus
 
--- Controle 9 de supabase/migrations-differees/preflight-mig5.sql (meme predicat).
+-- Controle 9 de l ancien pre-vol MIG5 (fichier retire apres l application de MIG5, meme predicat).
 select 'effacer: restaurants vivants sans proprietaire actif = ' || coalesce(string_agg(t.slug, ',' order by t.slug), '(aucun)') as controle9
   from public.tenants t
  where t.deleted_at is null

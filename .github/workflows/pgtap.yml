@@ -91,6 +91,16 @@ jobs:
           # Contrat de sortie: la derniere ligne dit PASS ou FAIL.
           grep -qE '^pgtap: [0-9]+/[0-9]+ passed$' pgtap.log
 
+      - name: Retour arriere de L3-B hors transaction (temoin hors pgTAP)
+        # Un fichier pgTAP tourne dans BEGIN ... ROLLBACK : l'autocommit ne peut
+        # pas s'y produire. Ce test joue le retour par psql sur la base que
+        # run-pgtap.sh vient de construire, puis la remet en etat.
+        run: |
+          set -euo pipefail
+          RETOUR_L3B_TEST_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/attabl_pgtap" \
+            bash scripts/__tests__/retour-l3b-transaction.test.sh | tee retour-l3b.log
+          grep -qE '^retour-l3b-transaction: [0-9]+/[0-9]+ passed$' retour-l3b.log
+
       # Etape SEPAREE, apres les tests et quel que soit leur resultat : un
       # instantane en retard ne doit jamais empecher les tests RLS de tourner.
       # En pull request : simple avertissement. Sur push main et a la veille

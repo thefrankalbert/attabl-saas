@@ -27,6 +27,12 @@
 --      espaces de stockage, tables publiees en temps reel.
 --   3. EN PIED, la seule ligne de donnees posee par une migration : le
 --      restaurant technique `__platform`.
+--   4. (2026-12-06, PR du jour J des roles) Le corps de public.is_super_admin()
+--      est celui de la PRODUCTION (aal2 stricte, supabase/schema.sql d'avant
+--      MIG5), et non celui des migrations (mfa_satisfait()). MIG5
+--      (20261206020000), rejouee ici comme delta, garde l'empreinte de ce corps
+--      et refuserait sinon de s'appliquer. Apres MIG5 le banc porte de toute
+--      facon le corps de production, sans `role`.
 -- ============================================================================
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" REVOKE ALL ON TABLES FROM "anon", "authenticated", "service_role";
@@ -3895,13 +3901,14 @@ CREATE OR REPLACE FUNCTION "public"."is_super_admin"() RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
-  SELECT public.mfa_satisfait() AND EXISTS (
-    SELECT 1 FROM admin_users
-    WHERE user_id = auth.uid()
-      AND (is_super_admin = true OR role = 'super_admin')
-      AND COALESCE(is_active, true)
-      AND deleted_at IS NULL
-  );
+  SELECT coalesce((SELECT auth.jwt() ->> 'aal'), 'aal1') = 'aal2'
+    AND EXISTS (
+      SELECT 1 FROM admin_users
+      WHERE user_id = auth.uid()
+        AND (is_super_admin = true OR role = 'super_admin')
+        AND COALESCE(is_active, true)
+        AND deleted_at IS NULL
+    );
 $$;
 
 

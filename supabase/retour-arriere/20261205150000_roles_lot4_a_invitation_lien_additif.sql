@@ -1,5 +1,11 @@
 -- Retour arriere de 20261205150000_roles_lot4_a_invitation_lien_additif.sql.
 --
+-- ATTENTION DEPUIS MIG5 (20261206020000) : ce fichier lit et ecrit
+-- `admin_users.role`, `invitations.role` et `invitations.token`, colonnes
+-- retirees par MIG5. Il echoue tel quel. Le jouer seulement APRES le retour de
+-- MIG5 (supabase/retour-arriere/20261206020000_roles_lot4_c_retrait_role_et_jeton.sql),
+-- qui recree ces colonnes.
+--
 -- PROCEDURE (conception-lot4 A.7, F7), dans cet ordre :
 --   1. Revenir d'abord a l'ANCIEN CODE (celui d'avant la PR A). Le nouveau code
 --      appelle accept_link_invitation et n'ecrit que `token_hash` : il casse

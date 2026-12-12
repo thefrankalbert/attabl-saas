@@ -96,9 +96,9 @@ insert into public.admin_users (id, user_id, tenant_id, email, full_name, phone,
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at) values
   ('eeee0004-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'super@exemple.test', 'x', now(), now());
 set local request.jwt.claim.role = 'service_role';
-insert into public.admin_users (id, user_id, tenant_id, email, full_name, role, is_active, is_super_admin) values
-  ('dddd0005-0000-0000-0000-00000000000e', 'eeee0004-0000-0000-0000-00000000000d', 'cccc0001-0000-0000-0000-00000000000a', 'super@exemple.test', 'Super', 'manager', true, false),
-  ('dddd0006-0000-0000-0000-00000000000f', 'eeee0004-0000-0000-0000-00000000000d', 'cccc0003-0000-0000-0000-00000000000c', 'super@exemple.test', 'Super', 'super_admin', true, true);
+insert into public.admin_users (id, user_id, tenant_id, email, full_name, postes, is_active, is_super_admin) values
+  ('dddd0005-0000-0000-0000-00000000000e', 'eeee0004-0000-0000-0000-00000000000d', 'cccc0001-0000-0000-0000-00000000000a', 'super@exemple.test', 'Super', '{manager}', true, false),
+  ('dddd0006-0000-0000-0000-00000000000f', 'eeee0004-0000-0000-0000-00000000000d', 'cccc0003-0000-0000-0000-00000000000c', 'super@exemple.test', 'Super', '{}', true, true);
 set local request.jwt.claim.role = '';
 
 insert into public.invitations (tenant_id, email, postes, invited_by, token_hash, expires_at) values

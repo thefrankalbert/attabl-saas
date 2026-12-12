@@ -158,10 +158,9 @@ const ecritures = (pg) => pg.sql.filter((q) => /^(UPDATE|DELETE)/.test(q.text));
       await q("INSERT INTO public.tenants (id, slug, name) VALUES ($1,'msa-plateforme','P'),($2,'msa-resto','R')", [T1, T2]);
       await q('INSERT INTO auth.users (id, email) VALUES ($1,$3),($2,$4)', [UP, UO, MAIL, 'patron@essai.test']);
       // Le MEME email dans deux restaurants : une seule ligne doit etre touchee.
-      // Ligne de plateforme : sans poste. `role` (colonne encore presente avant
-      // MIG5) est le seul moyen de l'inserer ; apres MIG5 il suffit de l'omettre.
-      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, role, is_super_admin, is_active)
-               VALUES ($1,$2,$3,'super_admin',true,true)`, [UP, T1, MAIL]);
+      // Ligne de plateforme : sans poste, drapeau pose (`role` n'existe plus depuis MIG5).
+      await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, postes, is_super_admin, is_active)
+               VALUES ($1,$2,$3,'{}',true,true)`, [UP, T1, MAIL]);
       await q(`INSERT INTO public.admin_users (user_id, tenant_id, email, postes, is_super_admin, is_active)
                VALUES ($1,$2,'patron@essai.test',ARRAY['owner'],true,true)`, [UO, T2]);
       await q("INSERT INTO auth.users (id, email) VALUES ('bbbb0003-0000-0000-0000-000000000003','double@essai.test')");

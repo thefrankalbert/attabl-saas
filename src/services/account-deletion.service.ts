@@ -105,16 +105,15 @@ function estIntrouvableChezStripe(err: unknown): boolean {
 
 /**
  * Le compte d'authentification doit-il etre garde ? Meme predicat que
- * `closed_tenant_auth_users` (purge de conservation) apres MIG5: le DRAPEAU
+ * `closed_tenant_auth_users` (purge de conservation) depuis MIG5: le DRAPEAU
  * `is_super_admin` sur N'IMPORTE quelle ligne, sans regarder l'etat du
  * restaurant ni la suppression de la ligne, garde le compte. (`tenant_id` est
  * NOT NULL avec cle etrangere: la jointure de `lireAppartenances` ne perd
  * aucune ligne.)
  *
- * Un operateur REVOQUE (drapeau retire par scripts/manage-super-admin.js, meme
- * si sa ligne porte encore `role = 'super_admin'` avant MIG5) n'est PAS garde :
- * c'est un compte ordinaire, il peut supprimer son compte. Decision du
- * proprietaire (recommandation de l'audit PR #570, regressions M2).
+ * Un operateur REVOQUE (drapeau retire par scripts/manage-super-admin.js) n'est
+ * PAS garde : c'est un compte ordinaire, il peut supprimer son compte. Decision
+ * du proprietaire (recommandation de l'audit PR #570, regressions M2).
  */
 function isPlatformAccount(rows: { is_super_admin: boolean | null }[]): boolean {
   return rows.some((r) => r.is_super_admin === true);
