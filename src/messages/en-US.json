@@ -478,7 +478,7 @@
               "dashboard": "Dashboard (revenue, orders)",
               "salesReports": "Sales reports",
               "bestSellers": "Best sellers",
-              "advancedReports": "Advanced reports (margin per dish, busy hours, comparison, payments, losses)",
+              "advancedReports": "Advanced reports (margin per item, busy hours, comparison, payments, losses)",
               "venueReports": "Reports by space (terrace, bar, poolside...)",
               "aiSuggestions": "Automatic suggestions (AI)"
             }
@@ -610,12 +610,14 @@
       "heading": "Privacy Policy",
       "lastUpdate": "Last updated: December 12, 2026",
       "section1Title": "1. Who is responsible for your data",
-      "section1Body": "ATTABL is the data controller for its website and for the accounts of restaurant and hotel owners (account, subscription, login). For a restaurant's customers (name, phone, delivery address on an order) and for a restaurant's team, the restaurant decides how the data is used. ATTABL then acts on its behalf, as a processor.",
+      "section1Body": "JEUX DE MAIN (JDM), which operates ATTABL, is the data controller for its website and for the accounts of restaurant and hotel owners (account, subscription, login). For a restaurant's customers (name, phone, delivery address on an order) and for a restaurant's team, the restaurant decides how the data is used. ATTABL then acts on its behalf, as a processor.",
       "companyHeading": "Company details",
       "companyLegalName": "Company name",
       "companyLegalForm": "Legal form",
       "companyRccm": "RCCM",
-      "companyNiu": "NIU",
+      "companyNiu": "NIF",
+      "companyLegalFormValue": "Sole proprietorship",
+      "companyHeadOfficeValue": "Quartier Paris Congo, N'Djamena, Chad",
       "companyHeadOffice": "Head office",
       "companyBurkinaAddress": "Establishment in Burkina Faso",
       "section2Title": "2. Data we collect",
@@ -719,7 +721,7 @@
       "retentionContact": "Messages sent through the contact form: they reach us by email, we do not store them in our database and we delete them from our mailbox after {months} months.",
       "retentionBeta": "Feedback sent through the beta form (first name, business type, device, rating, features tested, idea title, message): kept for the duration of the beta, only to fix the app. Your WhatsApp number, if you gave it, is used to message you about your feedback and the beta. You can ask us to delete your feedback at any time.",
       "section9Title": "9. Atfood mobile app",
-      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph dishes, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, hosted in Germany, in the European Union) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
+      "section9Body": "Atfood is the ATTABL iPhone app for restaurant staff. It uses the camera only to photograph items, with your permission, which you can withdraw at any time in iOS Settings > Atfood. Photos are uploaded to the restaurant's menu storage (Supabase) and shown publicly on the restaurant's menu. Optional background removal and photo quality checks run on the phone (Apple Vision): nothing is sent to third parties. The app uses your account data: email address, user ID, the restaurant you belong to, and it reads and displays the name saved on your account. In the published version of the app, Sentry (a project reserved for Atfood, hosted in Germany, in the European Union) receives a report when the app crashes, performance measurements on about 10% of operations, the device model and iOS version, session stability status, the trail of recent actions and network requests, and a random installation identifier specific to the device. We add neither your email, nor your IP address, nor screenshots to these reports, but they stay tied to the installation: they are not anonymous data. You can request the deletion of your account from the app: Profil > Supprimer mon compte (Profile > Delete my account).",
       "cookieCc": "attabl-cc-theme: remembers the theme of the ATTABL administration console, one year. Reserved for the ATTABL team."
     },
     "features": {
@@ -743,7 +745,7 @@
           "items": {
             "qr": {
               "title": "Online QR menu",
-              "desc": "Your dishes in photos, in French and English, on your guests' phones."
+              "desc": "Your items in photos, in French and English, on your guests' phones."
             },
             "brand": {
               "title": "Custom QR code",
@@ -814,7 +816,7 @@
             },
             "recipes": {
               "title": "Recipe sheets",
-              "desc": "The real food cost of each dish."
+              "desc": "The real food cost of each item."
             }
           }
         },
@@ -838,7 +840,7 @@
             },
             "cost": {
               "title": "Food cost",
-              "desc": "The real margin on every dish."
+              "desc": "The real margin on every item."
             }
           }
         },
@@ -968,8 +970,8 @@
             "title": "Your business, at a glance.",
             "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several establishments.",
             "points": {
-              "p1": "Sales reports and best-selling dishes",
-              "p2": "Stock, recipe cards and food cost per dish",
+              "p1": "Sales reports and best-selling items",
+              "p2": "Stock, recipe cards and food cost per item",
               "p3": "Team, roles and access for everyone"
             },
             "cta": "Discover Attabl Bureau",
@@ -1112,15 +1114,15 @@
         "note": "Screenshots of the app on a demo restaurant.",
         "caisse": {
           "alt": "ATTABL register screen: the menu on the left, the current order and the Collect payment button on the right",
-          "caption": "The register: tap a dish, get a ticket, take payment."
+          "caption": "The register: tap an item, get a ticket, take payment."
         },
         "cuisine": {
-          "alt": "ATTABL preparation screen: one card per order, with its dishes, elapsed time and status",
+          "alt": "ATTABL preparation screen: one card per order, with its items, elapsed time and status",
           "caption": "The kitchen sees every order arrive, in real time."
         },
         "rapport": {
           "alt": "ATTABL sales report: revenue, number of orders, average ticket, revenue trend and top 5 products",
-          "caption": "The report: what you sold, day by day, and your best-selling dishes."
+          "caption": "The report: what you sold, day by day, and your best-selling items."
         }
       }
     },
@@ -1216,9 +1218,9 @@
       "metaTitle": "Terms of Service",
       "metaDescription": "Terms of service for ATTABL.",
       "heading": "Terms of Service",
-      "lastUpdate": "Last updated: December 4, 2026",
+      "lastUpdate": "Last updated: December 12, 2026",
       "section1Title": "1. Purpose",
-      "section1Body": "These Terms of Service (ToS) govern access to and use of ATTABL, a SaaS service for digital restaurant and hospitality management.",
+      "section1Body": "These Terms of Service (ToS) govern access to and use of ATTABL, a SaaS service for digital restaurant and hospitality management, operated by JEUX DE MAIN (JDM).",
       "section2Title": "2. Access to the service",
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
@@ -1234,7 +1236,7 @@
       "section7Title": "7. Contact",
       "section7Body": "For any question regarding these ToS, contact us at",
       "section8Title": "8. Site publisher",
-      "section8Body": "ATTABL, a company under Cameroonian law currently being registered. Its trade register (RCCM) and tax (NIU) numbers will be published here as soon as they are issued.\nRegistered office: Cameroon.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: the legal representative of ATTABL.\nContact: contact@attabl.com",
+      "section8Body": "ATTABL is operated by JEUX DE MAIN (JDM), a sole proprietorship under Chadian law.\nATTABL is developed by ODC Agence Support, its communication, digital solutions and digital transformation unit.\nTrade register (RCCM): TD-NDJ-01-2023-A11-00440. Tax ID (NIF): 9046124 O.\nRegistered office: Quartier Paris Congo, N'Djamena, Chad.\nOperations: Ouagadougou, Burkina Faso.\nPublication director: FEGUEMA Jean Didier.\nContact: contact@attabl.com",
       "section9Title": "9. Hosting",
       "section9Body": "Website and application: Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States.\nDatabase: Supabase Inc., data stored in the European Union (Ireland).",
       "section10Title": "10. Personal data and processing",
@@ -1283,7 +1285,7 @@
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
-          "body": "For each dish sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
+          "body": "For each item sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
           "i1": "Recipe and stock linked",
           "i2": "Thresholds recalculated",
           "i3": "Food cost updated in real time"
@@ -1419,7 +1421,7 @@
         },
         "s2": {
           "title": "Build your menu",
-          "body": "Your dishes, your photos, your prices in FCFA. Each table's QR code is created for you."
+          "body": "Your items, your photos, your prices in FCFA. Each table's QR code is created for you."
         },
         "s3": {
           "title": "Start the service",
@@ -1933,7 +1935,7 @@
           "g2": {
             "time": "15 min",
             "title": "Build your menu and your QR codes",
-            "body": "Your dishes, your photos, one QR code per table."
+            "body": "Your items, your photos, one QR code per table."
           },
           "g3": {
             "time": "10 min",
@@ -1943,7 +1945,7 @@
           "g4": {
             "time": "10 min",
             "title": "Track your stock and recipes",
-            "body": "Add your ingredients and link them to your dishes: stock goes down with every sale and an alert comes before you run out. Available with Pro."
+            "body": "Add your ingredients and link them to your items: stock goes down with every sale and an alert comes before you run out. Available with Pro."
           }
         },
         "perks": {
@@ -6212,7 +6214,7 @@
     "adOpen": "Open the offer",
     "featured": "Popular",
     "seeAll": "See all",
-    "platDuJour": "Dish of the day",
+    "platDuJour": "Today's special",
     "dispoHeure": "UNTIL 10PM",
     "suggestionChef": "Chef's suggestion",
     "commander": "Order now",
