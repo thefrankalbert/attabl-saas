@@ -68,6 +68,23 @@ export async function teardownTenantBySlug(slug = journeyEnv.tenantSlug): Promis
 }
 
 /**
+ * Retrouve un utilisateur auth par e-mail en parcourant TOUTES les pages de
+ * listUsers (l'API admin n'a pas de recherche par e-mail et ne renvoie que 50
+ * comptes par page).
+ */
+async function findAuthUserByEmail(email: string): Promise<{ id: string } | null> {
+  const db = getAdmin();
+  const perPage = 200;
+  for (let page = 1; ; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage });
+    if (error) throw new Error(`findAuthUserByEmail(${email}): ${error.message}`);
+    const found = data.users.find((u) => u.email === email);
+    if (found) return found;
+    if (data.users.length < perPage) return null;
+  }
+}
+
+/**
  * Cree (ou confirme) un utilisateur auth de test, email confirme.
  * Utile pour provisionner les rôles staff rapidement.
  */
@@ -86,8 +103,7 @@ export async function ensureAuthUser(email: string, password: string): Promise<s
   // L'utilisateur existe deja (ex: cree non-confirme par le flux signup d'un
   // autre parcours). On le retrouve et on FORCE email_confirm + password, sinon
   // /api/login renvoie 403 "email non confirme".
-  const { data: list } = await db.auth.admin.listUsers();
-  const existing = list?.users.find((u) => u.email === email);
+  const existing = await findAuthUserByEmail(email);
   if (!existing) return '';
   await db.auth.admin.updateUserById(existing.id, { email_confirm: true, password });
   return existing.id;
@@ -101,8 +117,7 @@ export async function ensureAuthUser(email: string, password: string): Promise<s
 export async function getOwnerTenantSlug(email: string): Promise<string> {
   assertNotProduction();
   const db = getAdmin();
-  const { data: list } = await db.auth.admin.listUsers();
-  const user = list?.users.find((u) => u.email === email);
+  const user = await findAuthUserByEmail(email);
   if (!user) throw new Error(`getOwnerTenantSlug: aucun utilisateur auth pour ${email}`);
   const { data, error } = await db
     .from('admin_users')
@@ -125,9 +140,7 @@ export async function getOwnerTenantSlug(email: string): Promise<string> {
 /** true si un utilisateur auth existe pour cet email (verifie un signup reel). */
 export async function authUserExists(email: string): Promise<boolean> {
   assertNotProduction();
-  const db = getAdmin();
-  const { data } = await db.auth.admin.listUsers();
-  return Boolean(data?.users.some((u) => u.email === email));
+  return (await findAuthUserByEmail(email)) !== null;
 }
 
 export interface SeededMenu {

@@ -119,7 +119,7 @@ jobs:
         run: |
           mkdir -p journal-serveur
           if [ -f /tmp/journeys-dev.log ]; then
-            sed -E 's/(sk|rk|pk)_(test|live)_[A-Za-z0-9_*]+/[cle-expurgee]/g; s/whsec_[A-Za-z0-9_]+/[secret-expurge]/g; s/eyJ[A-Za-z0-9_.-]+/[jwt-expurge]/g; s/(Bearer|Basic) [A-Za-z0-9._~+\/=-]+/\1 [expurge]/g' /tmp/journeys-dev.log > journal-serveur/dev.log
+            bash scripts/expurger-journal.sh < /tmp/journeys-dev.log > journal-serveur/dev.log
           else
             echo "pas de journal serveur" > journal-serveur/dev.log
           fi
