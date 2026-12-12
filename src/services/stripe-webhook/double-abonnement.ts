@@ -65,7 +65,7 @@ async function annulerOuLever(
       try {
         await stripe.invoices.voidInvoice(facture.id);
       } catch (err) {
-        logger.warn('Double abonnement: facture ouverte de l ancien non annulee', {
+        logger.warn('Double abonnement: facture ouverte de l ancien non annulée', {
           ...contexte,
           subscriptionId,
           factureId: facture.id,

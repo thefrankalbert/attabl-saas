@@ -33,7 +33,7 @@ function orderResponse(
 ) {
   if (payment === 'failed') {
     return NextResponse.json(
-      { error: "Le paiement n'a pas pu etre enregistre, nouvel essai automatique", ...body },
+      { error: "Le paiement n'a pas pu être enregistré, nouvel essai automatique", ...body },
       { status: 503 },
     );
   }
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await orderLimiter.check(`pos:${tenant_id}:${user.id}`);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -78,14 +78,14 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
 
     const parseResult = createPOSOrderSchema.safeParse(body);
     if (!parseResult.success) {
       const errors = parseResult.error.issues.map((issue) => issue.message);
       return NextResponse.json(
-        { error: 'Donnees de commande invalides', details: errors },
+        { error: 'Données de commande invalides', details: errors },
         { status: 400 },
       );
     }
@@ -249,7 +249,7 @@ export async function POST(request: Request) {
     const { data: menuItems, error: menuError } = menuResult;
     if (menuError) {
       logger.error('POS order: error fetching menu items', menuError);
-      throw new ServiceError('Erreur lors de la verification du menu', 'INTERNAL', menuError);
+      throw new ServiceError('Erreur lors de la vérification du menu', 'INTERNAL', menuError);
     }
 
     const { data: tenant, error: tenantError } = tenantResult;

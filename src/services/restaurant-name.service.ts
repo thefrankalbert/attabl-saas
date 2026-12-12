@@ -25,7 +25,7 @@ export async function isRestaurantNameTaken(
   const { data, error } = await supabase.rpc('is_tenant_name_taken', { p_name: trimmed });
   if (error || typeof data !== 'boolean') {
     logger.error('isRestaurantNameTaken: lecture impossible', { error: error?.message });
-    throw new ServiceError('Verification du nom impossible', 'INTERNAL', error);
+    throw new ServiceError('Vérification du nom impossible', 'INTERNAL', error);
   }
   return data;
 }

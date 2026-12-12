@@ -33,7 +33,7 @@ export async function notifyMemberJoined(
     user_id: null,
     type: 'success',
     title: 'Nouveau membre',
-    body: `${joined.memberName} a rejoint votre equipe.`,
+    body: `${joined.memberName} a rejoint votre équipe.`,
     read: false,
   });
   if (error) {
@@ -46,7 +46,7 @@ export async function notifyMemberJoined(
   try {
     await notifyOwner(supabase, joined);
   } catch (err) {
-    logger.warn('Invitation: notification au proprietaire impossible', {
+    logger.warn('Invitation: notification au propriétaire impossible', {
       tenantId: joined.tenantId,
       error: err instanceof Error ? err.message : String(err),
     });
@@ -81,17 +81,17 @@ async function notifyOwner(supabase: SupabaseClient, joined: MemberJoined): Prom
   if (!owner?.user_id || owner.id === joined.invitedBy) return;
 
   const postes = joined.postes.map(posteLabelFr).join(', ');
-  const inviterName = inviter?.full_name?.trim() || 'un membre de l equipe';
+  const inviterName = inviter?.full_name?.trim() || "un membre de l'équipe";
   const { error: ownerError } = await supabase.from('notifications').insert({
     tenant_id: joined.tenantId,
     user_id: owner.user_id,
     type: 'info',
     title: 'Nouveau membre',
-    body: `${joined.memberName} (${joined.memberEmail}) a rejoint l'equipe comme ${postes}, invite par ${inviterName}.`,
+    body: `${joined.memberName} (${joined.memberEmail}) a rejoint l'équipe comme ${postes}, invité par ${inviterName}.`,
     read: false,
   });
   if (ownerError) {
-    logger.warn('Invitation: notification au proprietaire non enregistree', {
+    logger.warn('Invitation: notification au propriétaire non enregistrée', {
       tenantId: joined.tenantId,
       error: ownerError.message,
     });

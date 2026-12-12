@@ -558,7 +558,7 @@ describe('pourboire a l encaissement: refuse au plan Starter', () => {
     tenantPlan.value = 'starter';
     const { actionMarkOrderPaid } = await import('@/app/actions/orders');
     const res = await actionMarkOrderPaid(TENANT_ID, ORDER_ID, 'cash', 500);
-    expect(res.error).toBe('Les pourboires ne sont pas inclus dans votre plan.');
+    expect(res.error).toBe('Les pourboires ne sont pas inclus dans votre offre.');
     expect(mockMarkPaid).not.toHaveBeenCalled();
   });
 

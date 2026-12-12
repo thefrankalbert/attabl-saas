@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     );
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
       token ? undefined : intent?.invitationId,
     );
     if (invitation.canal !== 'lien') {
-      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+      throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
     }
 
     // Le gerant ne consomme pas son propre lien avec son compte (la base le
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
       freshAccount = null;
       return NextResponse.json(
         {
-          error: "Vous avez cree ce lien : envoyez-le a votre employe, c'est lui qui l'ouvre.",
+          error: "Vous avez créé ce lien : envoyez-le à votre employé, c'est lui qui l'ouvre.",
           code: 'INVITER_SELF',
         },
         { status: 403 },
@@ -225,7 +225,7 @@ export async function DELETE(request: Request) {
     const { success: allowed } = await invitationAcceptLimiter.check(`cancel:${ip}`);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }

@@ -96,7 +96,7 @@ export function createQrDesignService(supabase: SupabaseClient): QrDesignService
       .eq('id', designId)
       .eq('tenant_id', tenantId)
       .maybeSingle();
-    if (error) throw new ServiceError('Erreur lors de la verification du design', 'INTERNAL');
+    if (error) throw new ServiceError('Erreur lors de la vérification du design', 'INTERNAL');
     if (!data) throw new ServiceError('Design QR introuvable', 'NOT_FOUND');
   }
 
@@ -167,7 +167,7 @@ export function createQrDesignService(supabase: SupabaseClient): QrDesignService
           .update({ is_default: false })
           .eq('tenant_id', tenantId);
         const { error: clearErr } = input.id ? await clear.neq('id', input.id) : await clear;
-        if (clearErr) throw new ServiceError('Erreur lors de la mise a jour', 'INTERNAL');
+        if (clearErr) throw new ServiceError('Erreur lors de la mise à jour', 'INTERNAL');
       }
 
       if (input.id) {

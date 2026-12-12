@@ -238,7 +238,7 @@ export async function GET(request: Request) {
         return clearInviteIntent(NextResponse.redirect(`${requestUrl.origin}/onboarding`));
       } catch (signupError) {
         const message =
-          signupError instanceof ServiceError ? signupError.message : 'Erreur creation compte';
+          signupError instanceof ServiceError ? signupError.message : 'Erreur création compte';
         // Duplicate/existing-user case: log softly, otherwise treat as a real error.
         if (message.includes('already') || message.includes('existe')) {
           logger.warn('OAuth user exists but has no tenant - redirecting to signup', {

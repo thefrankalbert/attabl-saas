@@ -45,7 +45,7 @@ export function createMemberSessionService(supabase: SupabaseClient) {
 
       const { error } = await supabase.rpc('revoke_user_sessions', { p_user_id: authUserId });
       if (error) {
-        logger.error('revokeSessionsAfterRemoval: revocation des sessions refusee', {
+        logger.error('revokeSessionsAfterRemoval: revocation des sessions refusée', {
           tenantId,
           error: error.message,
         });

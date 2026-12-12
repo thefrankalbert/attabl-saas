@@ -120,7 +120,7 @@ export async function actionUnsuspendTenant(tenantId: string): Promise<ActionRes
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Echec de la reactivation');
+    return toFailure(err, 'Echec de la réactivation');
   }
 }
 

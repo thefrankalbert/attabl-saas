@@ -203,7 +203,7 @@ describe('recuperation apres inscription partielle', () => {
     expect(r).toEqual({
       ok: false,
       status: 403,
-      error: 'Email requis pour creer votre etablissement',
+      error: 'Email requis pour créer votre établissement',
     });
     expect(ensureTenantForOnboarding).not.toHaveBeenCalled();
   });
@@ -217,7 +217,7 @@ describe('recuperation apres inscription partielle', () => {
     expect(r).toEqual({
       ok: false,
       status: 403,
-      error: 'Impossible de creer votre etablissement',
+      error: 'Impossible de créer votre établissement',
     });
     expect(loggerError).toHaveBeenCalled();
   });

@@ -93,10 +93,10 @@ describe('table-config: suppression d une table occupee', () => {
   // Troisieme contre-audit: les refus du declencheur de la base (course que la
   // verification applicative n'a pas vue) sont des conflits au message clair.
   it.each([
-    ['55P03', 'table', "Cette table est en cours d'utilisation. Reessayez dans un instant."],
-    ['23514', 'table', 'Une table est occupee. Encaissez et liberez-la avant de la supprimer.'],
-    ['55P03', 'zone', "Cette table est en cours d'utilisation. Reessayez dans un instant."],
-    ['23514', 'zone', 'Une table est occupee. Encaissez et liberez-la avant de la supprimer.'],
+    ['55P03', 'table', "Cette table est en cours d'utilisation. Réessayez dans un instant."],
+    ['23514', 'table', 'Une table est occupée. Encaissez et libérez-la avant de la supprimer.'],
+    ['55P03', 'zone', "Cette table est en cours d'utilisation. Réessayez dans un instant."],
+    ['23514', 'zone', 'Une table est occupée. Encaissez et libérez-la avant de la supprimer.'],
   ])('refus %s de la base sur une %s: CONFLICT, message sans prefixe', async (code, cible, msg) => {
     state.deleteError = { code, message: 'texte brut du declencheur' };
     const service = createTableConfigService(makeSupabase());

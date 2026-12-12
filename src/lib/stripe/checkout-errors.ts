@@ -36,7 +36,7 @@ export function toCheckoutApiError(error: unknown): { status: number; body: Chec
     return {
       status: 503,
       body: {
-        error: 'Paiement temporairement indisponible. Reessayez dans quelques instants.',
+        error: 'Paiement temporairement indisponible. Réessayez dans quelques instants.',
         code: 'STRIPE_UNAVAILABLE',
       },
     };
@@ -46,7 +46,7 @@ export function toCheckoutApiError(error: unknown): { status: number; body: Chec
     return {
       status: 502,
       body: {
-        error: 'Erreur Stripe lors de la creation du paiement',
+        error: 'Erreur Stripe lors de la création du paiement',
         code: error.code ?? 'STRIPE_ERROR',
       },
     };

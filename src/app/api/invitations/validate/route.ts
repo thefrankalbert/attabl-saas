@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await invitationValidateLimiter.check(limiterKey);
     if (!ipBudget.success || !allowed) {
       return NextResponse.json(
-        { valid: false, error: 'Trop de requetes. Reessayez plus tard.' },
+        { valid: false, error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }

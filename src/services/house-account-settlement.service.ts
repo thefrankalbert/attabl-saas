@@ -66,7 +66,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         .maybeSingle();
 
       if (accountError) {
-        throw new ServiceError('Erreur lors du chargement de l ardoise', 'INTERNAL', accountError);
+        throw new ServiceError("Erreur lors du chargement de l'ardoise", 'INTERNAL', accountError);
       }
       if (!account) {
         throw new ServiceError('Ardoise introuvable', 'NOT_FOUND');
@@ -92,7 +92,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
 
       if (ordersError) {
         throw new ServiceError(
-          'Erreur lors du chargement des commandes de l ardoise',
+          "Erreur lors du chargement des commandes de l'ardoise",
           'INTERNAL',
           ordersError,
         );
@@ -116,7 +116,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         // "Annuler la commande", CancelOrderButton).
         if (summary.refunded > 0) {
           throw new ServiceError(
-            "Une commande de cette ardoise a ete remboursee. Encaissez son reste ou annulez-la depuis sa fiche, puis soldez l'ardoise.",
+            "Une commande de cette ardoise a été remboursée. Encaissez son reste ou annulez-la depuis sa fiche, puis soldez l'ardoise.",
             'CONFLICT',
           );
         }
@@ -132,7 +132,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         // dette.
         if (apres.due - apres.net > 0) {
           throw new ServiceError(
-            'Le solde d une commande n a pas pu etre encaisse. L ardoise reste ouverte.',
+            "Le solde d'une commande n'a pas pu être encaisse. L ardoise reste ouverte.",
             'CONFLICT',
           );
         }

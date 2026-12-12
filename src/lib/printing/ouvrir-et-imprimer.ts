@@ -55,7 +55,7 @@ export function ouvrirEtImprimer(
     `width=${width},height=${height}`,
   ) as FenetreImprimable | null;
   if (!fenetre) {
-    logger.warn('Impression impossible: la fenetre a ete bloquee par le navigateur');
+    logger.warn('Impression impossible: la fenêtre a été bloquee par le navigateur');
     return false;
   }
 

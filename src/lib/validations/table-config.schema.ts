@@ -22,15 +22,15 @@ export const tableNumberSchema = z
   .string()
   .min(1)
   .max(20)
-  .regex(/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/, 'Numero de table invalide');
+  .regex(/^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/, 'Numéro de table invalide');
 
 export const zoneSchema = z.object({
   name: z.string().min(1, 'Le nom de la zone est requis').max(50, 'Maximum 50 caracteres'),
   prefix: z
     .string()
-    .min(1, 'Le prefixe est requis')
+    .min(1, 'Le préfixe est requis')
     .max(5, 'Maximum 5 caracteres')
-    .regex(/^[A-Z0-9]+$/, 'Le prefixe doit etre en majuscules (lettres et chiffres)'),
+    .regex(/^[A-Z0-9]+$/, 'Le préfixe doit être en majuscules (lettres et chiffres)'),
   tableCount: z.number().int().min(1, 'Minimum 1 table').max(100, 'Maximum 100 tables par zone'),
   defaultCapacity: z
     .number()

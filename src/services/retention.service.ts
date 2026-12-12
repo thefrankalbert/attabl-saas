@@ -350,7 +350,7 @@ export function createRetentionService(supabase: SupabaseClient) {
         }
       }
 
-      logger.info('Purge des donnees personnelles', {
+      logger.info('Purge des données personnelles', {
         retentionJours: RETENTION_JOURS,
         ...resultat,
         echecs,

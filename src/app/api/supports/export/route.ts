@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   const ip = getClientIp(request);
   const { success: allowed } = await supportsExportLimiter.check(ip);
   if (!allowed) {
-    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
+    return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 });
   }
 
   // 2. Validate input (before auth to fail fast on bad payloads)

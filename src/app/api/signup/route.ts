@@ -142,7 +142,7 @@ export async function POST(request: Request) {
       const rawMessage = parseResult.error.issues[0]?.message ?? t('invalidDataFallback');
       const firstError =
         rawMessage.includes('received undefined') || rawMessage.includes('required')
-          ? 'Donnees invalides ou manquantes'
+          ? 'Données invalides ou manquantes'
           : rawMessage;
       return NextResponse.json({ error: firstError, code: 'VALIDATION' }, { status: 400 });
     }

@@ -15,7 +15,7 @@ function planLabel(tenant: Tenant): string {
   ) {
     return 'pendant votre essai (offre Business)';
   }
-  return `pour votre plan ${tenant.subscription_plan || 'starter'}`;
+  return `pour votre offre ${tenant.subscription_plan || 'starter'}`;
 }
 
 /**
@@ -51,7 +51,7 @@ export function isSeatLimitError(
 
 /** Pour la personne invitee : elle ne peut rien changer a la formule. */
 export const SEAT_LIMIT_INVITEE_MESSAGE =
-  "Ce restaurant n'a plus de place libre dans sa formule. Demandez a votre responsable d'en liberer une, puis reessayez.";
+  "Ce restaurant n'a plus de place libre dans sa formule. Demandez à votre responsable d'en libérer une, puis réessayez.";
 
 /** Pour la console de la plateforme. */
 export const SEAT_LIMIT_PLATFORM_MESSAGE =
@@ -76,23 +76,23 @@ export function assertOrderFeaturesAllowed(
   defaultCurrency: string,
 ): void {
   if (input.service_type === 'delivery' && !limits.canAccessDelivery) {
-    throw new ServiceError("La livraison n'est pas incluse dans votre plan.", 'UNAUTHORIZED');
+    throw new ServiceError("La livraison n'est pas incluse dans votre offre.", 'UNAUTHORIZED');
   }
   if (input.service_type === 'room_service' && !limits.canAccessRoomService) {
     throw new ServiceError(
-      "Le service en chambre n'est pas inclus dans votre plan.",
+      "Le service en chambre n'est pas inclus dans votre offre.",
       'UNAUTHORIZED',
     );
   }
   if ((input.tip_amount ?? 0) > 0 && !limits.canAccessTips) {
-    throw new ServiceError('Les pourboires ne sont pas inclus dans votre plan.', 'UNAUTHORIZED');
+    throw new ServiceError('Les pourboires ne sont pas inclus dans votre offre.', 'UNAUTHORIZED');
   }
   if (
     input.display_currency &&
     input.display_currency !== defaultCurrency &&
     !limits.canAccessMultiCurrency
   ) {
-    throw new ServiceError("Le multi-devise n'est pas inclus dans votre plan.", 'UNAUTHORIZED');
+    throw new ServiceError("Le multi-devise n'est pas inclus dans votre offre.", 'UNAUTHORIZED');
   }
 }
 
@@ -302,7 +302,7 @@ export function createPlanEnforcementService(
         .is('deleted_at', null);
 
       if (error) {
-        throw new ServiceError('Erreur de verification des limites', 'INTERNAL', error);
+        throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
       if ((count || 0) + batchSize > limits.maxItems) {
@@ -335,7 +335,7 @@ export function createPlanEnforcementService(
         .is('deleted_at', null);
 
       if (error) {
-        throw new ServiceError('Erreur de verification des limites', 'INTERNAL', error);
+        throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
       return Math.max(0, limits.maxItems - (count || 0));

@@ -44,7 +44,7 @@ export function detectBillingInterval(subscription: Stripe.Subscription): Billin
 
   // Au plus proche: une periode en annees reste annuelle, le reste mensuel.
   const approchee: BillingInterval = interval === 'year' ? 'yearly' : 'monthly';
-  logger.warn('Periode Stripe non prise en charge, enregistree au plus proche', {
+  logger.warn('Periode Stripe non prise en charge, enregistrée au plus proche', {
     subscriptionId: subscription.id,
     interval,
     intervalCount,
@@ -261,7 +261,7 @@ export function freezeReasonPreservingCause(
   const next = freezeReasonForStatus(nextStatus, fallbackReason);
   if (next === null) return null;
   if (keepsExistingFreezeCause(current)) {
-    logger.info('Gel deja en place: la cause existante est conservee', {
+    logger.info('Gel déjà en place: la cause existante est conservee', {
       ...context,
       keptReason: current?.freeze_reason,
       refusedReason: next,

@@ -39,6 +39,6 @@ describe('actionUpdatePaymentMethods', () => {
     updateResult.value = { error: null, count: 0 };
     const res = await actionUpdatePaymentMethods(['cash']);
     expect(res.success).toBe(false);
-    expect(res.error).toMatch(/role/);
+    expect(res.error).toMatch(/rôle/);
   });
 });

@@ -166,7 +166,7 @@ function lireClesVapid(): ClesVapid | null {
   if (!publique || !privee) return null;
 
   if (publique.includes('=') || privee.includes('=')) {
-    logger.error('Cles VAPID invalides: elles doivent etre en base64 URL-safe, sans caractere "="');
+    logger.error('Cles VAPID invalides: elles doivent être en base64 URL-safe, sans caractere "="');
     return null;
   }
   const lPub = longueurDecodee(publique);
@@ -261,7 +261,7 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
         if (toutes.length === 0) return RESULTAT_VIDE;
         if (toutes.length >= MAX_APPAREILS_PAR_ENVOI) {
           logger.warn(
-            'Borne d appareils push par envoi atteinte: certains n ont pas ete contactes',
+            'Borne d appareils push par envoi atteinte: certains n ont pas été contactes',
             {
               tenantId,
               borne: MAX_APPAREILS_PAR_ENVOI,

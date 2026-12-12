@@ -140,8 +140,10 @@ export function ShellAccountMenu({
               {blockedBy && blockedBy.lost > 0
                 ? t('logoutLostDesc', { count: blockedBy.lost })
                 : t('logoutBlockedDesc', { count: blockedBy?.pending ?? 0 })}
+              {!(blockedBy && blockedBy.lost > 0) && (
+                <span className="mt-2 block">{t('logoutForceExplain')}</span>
+              )}
             </AlertDialogDescription>
-            <AlertDialogDescription>{t('logoutForceExplain')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loggingOut}>{t('logoutStay')}</AlertDialogCancel>

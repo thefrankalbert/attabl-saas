@@ -99,14 +99,14 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
           .single();
 
         if (error) {
-          throw new ServiceError('Erreur lors de la creation de la categorie', 'INTERNAL', error);
+          throw new ServiceError('Erreur lors de la création de la categorie', 'INTERNAL', error);
         }
         return category as Category;
       }
 
       const { error } = await supabase.from('categories').insert([row]);
       if (error) {
-        throw new ServiceError('Erreur lors de la creation de la categorie', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création de la categorie', 'INTERNAL', error);
       }
       return null;
     },
@@ -137,7 +137,7 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
         .eq('tenant_id', data.tenant_id);
 
       if (error) {
-        throw new ServiceError('Erreur lors de la mise a jour de la categorie', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la mise à jour de la categorie', 'INTERNAL', error);
       }
       // Un UPDATE qui ne touche rien ne rend aucune erreur: categorie supprimee
       // entre-temps, ou d'un autre restaurant.
@@ -207,7 +207,7 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
       if (error) {
         if (error.code === 'P0002') {
           throw new ServiceError(
-            'Une categorie a ete modifiee ou supprimee entre-temps. Rechargez la page.',
+            'Une categorie a été modifiée ou supprimée entre-temps. Rechargez la page.',
             'CONFLICT',
           );
         }

@@ -25,7 +25,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
         .maybeSingle();
 
       if (error) {
-        throw new ServiceError('Erreur lors de la verification de la commande', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la vérification de la commande', 'INTERNAL', error);
       }
       if (!data) return null;
 
@@ -64,7 +64,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
       const currency = input.display_currency;
       if (!currency) {
         throw new ServiceError(
-          'Devise de comptabilisation manquante a la creation de commande',
+          'Devise de comptabilisation manquante a la création de commande',
           'VALIDATION',
         );
       }
@@ -131,7 +131,7 @@ export function createCreationMethods(supabase: SupabaseClient) {
 
       if (error) {
         logger.error('Atomic order creation failed', error);
-        throw new ServiceError('Erreur lors de la creation de la commande', 'INTERNAL', error);
+        throw new ServiceError('Erreur lors de la création de la commande', 'INTERNAL', error);
       }
 
       const result = data as {

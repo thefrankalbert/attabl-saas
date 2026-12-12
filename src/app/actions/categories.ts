@@ -106,7 +106,7 @@ export async function actionToggleCategoryActive(
       categoryId,
       error: error.message,
     });
-    return { error: 'Erreur lors de la mise a jour de la categorie' };
+    return { error: 'Erreur lors de la mise à jour de la categorie' };
   }
 
   // Fire-and-forget audit log

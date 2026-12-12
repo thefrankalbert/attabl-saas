@@ -54,7 +54,7 @@ function mapRpcError(error: { code?: string; hint?: string }, fallback: string):
   }
   if (error.code === '42501') {
     return new ServiceError(
-      'Vos droits ne permettent pas ce geste, meme avec un code.',
+      'Vos droits ne permettent pas ce geste, même avec un code.',
       'UNAUTHORIZED',
       error,
     );
@@ -72,7 +72,7 @@ export function createManagerCodeService(supabase: SupabaseClient) {
         p_tenant: tenantId,
         p_code: code,
       });
-      if (error) throw mapRpcError(error, 'Le code n a pas pu etre enregistre');
+      if (error) throw mapRpcError(error, "Le code n'a pas pu être enregistré");
     },
 
     /** L'appelant a-t-il un code dans ce restaurant ? */
@@ -88,7 +88,7 @@ export function createManagerCodeService(supabase: SupabaseClient) {
         p_tenant: tenantId,
         p_admin_user_id: adminUserId,
       });
-      if (error) throw mapRpcError(error, 'Le code n a pas pu etre efface');
+      if (error) throw mapRpcError(error, "Le code n'a pas pu être efface");
       return data === true;
     },
 
@@ -116,7 +116,7 @@ export function createManagerCodeService(supabase: SupabaseClient) {
         p_coupon_id: input.couponId ?? null,
         p_montant: input.amount ?? null,
       });
-      if (error) throw mapRpcError(error, 'La validation n a pas abouti');
+      if (error) throw mapRpcError(error, "La validation n'a pas abouti");
       const answer = (data ?? {}) as {
         ok?: boolean;
         autorisation_id?: string;
@@ -146,7 +146,7 @@ export function createManagerCodeService(supabase: SupabaseClient) {
       });
       if (error) {
         throw new ServiceError(
-          'Validation du responsable expiree ou invalide : redemandez le code.',
+          'Validation du responsable expirée ou invalide : redemandez le code.',
           'UNAUTHORIZED',
           error,
         );

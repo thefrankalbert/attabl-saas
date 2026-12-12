@@ -40,7 +40,7 @@ export async function actionUpdatePaymentMethods(
 
     if (error) {
       logger.error('actionUpdatePaymentMethods: DB error', { error, tenantId });
-      return { success: false, error: 'Erreur lors de la mise a jour' };
+      return { success: false, error: 'Erreur lors de la mise à jour' };
     }
     // Un UPDATE refuse par la RLS ne leve aucune erreur: il ne touche aucune
     // ligne. Sans ce controle, un role a qui `settings.edit` a ete accorde mais
@@ -50,7 +50,7 @@ export async function actionUpdatePaymentMethods(
       logger.warn('actionUpdatePaymentMethods: update matched no row', { tenantId });
       return {
         success: false,
-        error: 'Votre role ne permet pas de modifier les moyens de paiement. Demandez au gerant.',
+        error: 'Votre rôle ne permet pas de modifier les moyens de paiement. Demandez au gérant.',
       };
     }
 

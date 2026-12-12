@@ -136,7 +136,7 @@ export async function bulkImportMenuRows(
       logger.error('Bulk import: failed to create categories', createCatError, { tenantId });
       for (const [, group] of createMeta) {
         for (const item of group.items) {
-          skip(item.rowKey, 'Impossible de creer la categorie');
+          skip(item.rowKey, 'Impossible de créer la categorie');
         }
       }
       return result;
@@ -254,7 +254,7 @@ export async function bulkImportMenuRows(
     outcomes.forEach(({ error }, j) => {
       if (error) {
         logger.error('Bulk import: menu_items update failed', error, { tenantId });
-        skip(batch[j].key, "Mise a jour de l'article impossible");
+        skip(batch[j].key, "Mise à jour de l'article impossible");
       } else {
         result.itemsUpdated += 1;
       }

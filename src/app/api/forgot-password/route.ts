@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const refus = (reset: number) =>
       NextResponse.json(
         {
-          error: `Trop de tentatives. Reessayez dans ${minutesAvantLiberation(reset)} minutes.`,
+          error: `Trop de tentatives. Réessayez dans ${minutesAvantLiberation(reset)} minutes.`,
         },
         {
           status: 429,
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
 
     const parseResult = forgotPasswordSchema.safeParse(body);
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     // should be monitored via Sentry/log aggregation for operational awareness.
     const successResponse = NextResponse.json({
       success: true,
-      message: 'Si un compte existe avec cet email, vous recevrez un lien de reinitialisation.',
+      message: 'Si un compte existe avec cet e-mail, vous recevrez un lien de réinitialisation.',
     });
 
     // 2.6 LE PLAFOND PAR COMPTE NE REFUSE RIEN, VOLONTAIREMENT.

@@ -50,7 +50,7 @@ async function refusDeDroit(
   return {
     ok: false,
     status: 403,
-    error: 'Seul le proprietaire peut souscrire un abonnement.',
+    error: 'Seul le propriétaire peut souscrire un abonnement.',
   };
 }
 
@@ -140,11 +140,11 @@ export async function resolveCheckoutTenant(options?: {
       .maybeSingle();
 
     if (membreError || !membre) {
-      logger.warn('Caisse: restaurant demande hors des acces de l utilisateur', {
+      logger.warn("Caisse: restaurant demande hors des acces de l'utilisateur", {
         userId: user.id,
         tenantId: tenant.id,
       });
-      return { ok: false, status: 403, error: 'Acces refuse a ce restaurant' };
+      return { ok: false, status: 403, error: 'Acces refuse à ce restaurant' };
     }
 
     const refus = await refusDeDroit(admin, tenant.id, membre);

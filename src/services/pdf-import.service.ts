@@ -197,7 +197,7 @@ ${pdfText.substring(0, PDF_TEXT_LIMIT)}
       if (response.stop_reason === 'max_tokens') {
         logger.warn('PDF extraction truncated by max_tokens', { pageCount });
         throw new ServiceError(
-          'Cette carte est trop longue pour etre lue en une fois. Coupez le PDF en plusieurs fichiers (par exemple une partie par page) et importez-les un par un.',
+          'Cette carte est trop longue pour être lue en une fois. Coupez le PDF en plusieurs fichiers (par exemple une partie par page) et importez-les un par un.',
           'VALIDATION',
         );
       }

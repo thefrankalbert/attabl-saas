@@ -31,7 +31,7 @@ export const INVITER_NOT_ALLOWED_MESSAGE =
  * Refus technique reessayable : ni l'invitation ni le compte ne sont touches.
  */
 export const INVITER_CHECK_UNAVAILABLE_MESSAGE =
-  'Verification impossible pour le moment. Reessayez dans un instant.';
+  'Vérification impossible pour le moment. Réessayez dans un instant.';
 
 export function getExpiresAt(): string {
   const date = new Date();

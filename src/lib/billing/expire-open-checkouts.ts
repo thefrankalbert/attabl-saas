@@ -78,7 +78,7 @@ export async function expireOtherOpenCheckouts(
       expirees += 1;
     } catch (err) {
       // Deja payee ou deja expiree entre la liste et l'appel: rien a faire.
-      logger.warn('Session de paiement non expiree', {
+      logger.warn('Session de paiement non expirée', {
         tenantId: cible.tenantId,
         sessionId,
         raison: err instanceof Error ? err.message : String(err),

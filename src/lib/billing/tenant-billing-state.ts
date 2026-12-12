@@ -25,7 +25,7 @@ export function refusDEtat(
     return {
       ok: false,
       status: 409,
-      error: 'Ce restaurant est suspendu. Contactez le support ATTABL pour le reactiver.',
+      error: 'Ce restaurant est suspendu. Contactez le support ATTABL pour le réactiver.',
     };
   }
   return null;

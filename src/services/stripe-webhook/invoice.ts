@@ -87,7 +87,7 @@ export async function handleInvoicePaymentFailed(
           await stripe.invoices.voidInvoice(invoice.id);
         } catch (err) {
           // Deja annulee par la route: c'est le cas normal.
-          logger.info('invoice.payment_failed: facture de changement deja traitee', {
+          logger.info('invoice.payment_failed: facture de changement déjà traitee', {
             invoiceId: invoice.id,
             raison: err instanceof Error ? err.message : String(err),
           });
@@ -123,7 +123,7 @@ export async function handleInvoicePaymentFailed(
   }
 
   if (factureDUnAutreAbonnement(tenant, invoice)) {
-    logger.warn('invoice.payment_failed ignore: facture d un autre abonnement', {
+    logger.warn("invoice.payment_failed ignore: facture d'un autre abonnement", {
       tenantId: tenant.id,
       invoiceId: invoice.id,
     });
@@ -228,7 +228,7 @@ export async function handleInvoicePaid(
       .eq('stripe_customer_id', customerId)
       .maybeSingle();
     if (courant && factureDUnAutreAbonnement(courant, invoice)) {
-      logger.warn('invoice.paid ignore: facture d un autre abonnement', {
+      logger.warn("invoice.paid ignore: facture d'un autre abonnement", {
         tenantId: courant.id,
         invoiceId: invoice.id,
       });

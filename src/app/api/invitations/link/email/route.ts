@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await invitationValidateLimiter.check(oldTokenHash);
     if (!ipBudget.success || !allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     const adminClient = createAdminClient();
     const invitation = await createInvitationService(adminClient).validateTokenHash(oldTokenHash);
     if (invitation.canal !== 'lien') {
-      throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+      throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
     }
 
     // Coupure du restaurant: un e-mail part en son nom (meme regle que le renvoi).

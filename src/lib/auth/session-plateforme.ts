@@ -31,7 +31,7 @@ export const FENETRE_SENSIBLE_SECONDES = 15 * 60;
 
 /** Repli hors requete (tests, taches): la langue vient de la requete en temps normal. */
 const REVERIFICATION_MESSAGE_REPLI =
-  'Pour votre securite, confirmez a nouveau votre code : rechargez la page.';
+  'Pour votre securite, confirmez à nouveau votre code : rechargez la page.';
 
 async function messageReverification(): Promise<string> {
   try {

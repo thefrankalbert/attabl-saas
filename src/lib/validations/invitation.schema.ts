@@ -9,7 +9,7 @@ import { INVITATION_TOKEN_PATTERN } from '@/lib/invitation-token';
  */
 export const postesSchema = z
   .array(
-    z.enum(STAFF_POSTES, { error: 'Poste invalide (le proprietaire ne peut pas etre attribue)' }),
+    z.enum(STAFF_POSTES, { error: 'Poste invalide (le propriétaire ne peut pas être attribue)' }),
   )
   .min(1, 'Choisissez au moins un poste')
   .max(STAFF_POSTES.length)
@@ -28,7 +28,7 @@ export const createInvitationSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Adresse email invalide')
-    .max(255, "L'email ne doit pas depasser 255 caracteres"),
+    .max(255, "L'email ne doit pas depasser 255 caractères"),
   postes: postesSchema,
   // Une cle libre finissait telle quelle dans la ligne du membre a l'acceptation.
   permission_overrides: permissionOverridesSchema.optional(),
@@ -67,7 +67,7 @@ export const contactPhoneSchema = z.preprocess(
 
 export const acceptInvitationSchema = z.object({
   token: tokenSchema,
-  full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caracteres').max(100).optional(),
+  full_name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères').max(100).optional(),
   password: passwordSchema.optional(),
   // Jeton Turnstile du formulaire, transmis tel quel au serveur Auth (l'application
   // ne le valide pas: la connexion automatique est le seul appel qui l'exige).
@@ -83,7 +83,7 @@ export const validateInvitationSchema = z.object({
 /** Prenom prevu de l'employe, pour le reconnaitre dans la liste (facultatif). */
 const firstNameSchema = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-  z.string().trim().min(1).max(60, 'Le prenom ne doit pas depasser 60 caracteres').optional(),
+  z.string().trim().min(1).max(60, 'Le prenom ne doit pas depasser 60 caractères').optional(),
 );
 
 /** Creation d'une invitation par lien (WhatsApp) : pas d'adresse. */
@@ -101,7 +101,7 @@ export const linkToEmailSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Adresse email invalide')
-    .max(255, "L'email ne doit pas depasser 255 caracteres"),
+    .max(255, "L'email ne doit pas depasser 255 caractères"),
   phone: contactPhoneSchema,
 });
 

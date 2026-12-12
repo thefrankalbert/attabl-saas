@@ -11,10 +11,10 @@ import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import { verifyOrigin } from '@/lib/csrf';
 
 const FALLBACK_ERRORS: Record<string, string> = {
-  rateLimited: 'Trop de requetes. Reessayez plus tard.',
+  rateLimited: 'Trop de requêtes. Réessayez plus tard.',
   tenantNotIdentified: 'Tenant non identifie',
-  invalidRequestBody: 'Corps de requete invalide',
-  invalidOrderData: 'Donnees de commande invalides',
+  invalidRequestBody: 'Corps de requête invalide',
+  invalidOrderData: 'Données de commande invalides',
   serverError: 'Erreur serveur',
 };
 

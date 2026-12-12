@@ -632,7 +632,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
       'VALIDATION',
       'Montant superieur au solde du',
     ],
-    [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulee'],
+    [{ code: '22023', hint: 'commande_annulee' }, 'CONFLICT', 'annulée'],
     [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
     [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
     [{ code: '23505', hint: 'cle_autre_commande' }, 'CONFLICT', 'autre commande'],

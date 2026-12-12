@@ -182,7 +182,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         userId: entree.userId,
       });
       throw new ServiceError(
-        'Suppression impossible pour le moment, reessayez.',
+        'Suppression impossible pour le moment, réessayez.',
         'INTERNAL',
         error,
       );
@@ -194,7 +194,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       tenantId,
     });
     return new ServiceError(
-      "Impossible d'arreter l'abonnement pour le moment. Rien n'a ete supprime, reessayez.",
+      "Impossible d'arreter l'abonnement pour le moment. Rien n'a été supprimé, réessayez.",
       'INTERNAL',
     );
   }
@@ -236,7 +236,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
 
     for (const id of ids) {
       if (etrangers.has(id)) {
-        logger.warn('Suppression de compte: abonnement d un autre restaurant ignore', {
+        logger.warn("Suppression de compte: abonnement d'un autre restaurant ignore", {
           tenantId: tenant.id,
           subscriptionId: id,
         });
@@ -272,7 +272,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         throw new ServiceError('Acces non autorise pour ce restaurant', 'UNAUTHORIZED');
       }
       if (!toPostes(membre.postes).includes('owner')) {
-        throw new ServiceError('Seul un proprietaire peut fermer le restaurant', 'UNAUTHORIZED');
+        throw new ServiceError('Seul un propriétaire peut fermer le restaurant', 'UNAUTHORIZED');
       }
       if (tenant.deleted_at) return { alreadyClosed: true };
 
@@ -303,13 +303,13 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
           tenantId: tenant.id,
         });
         throw new ServiceError(
-          'Fermeture du restaurant impossible, reessayez.',
+          'Fermeture du restaurant impossible, réessayez.',
           'INTERNAL',
           erreurFermeture,
         );
       }
 
-      logger.info('Restaurant ferme par un proprietaire', {
+      logger.info('Restaurant ferme par un propriétaire', {
         tenantId: tenant.id,
         userId: input.userId,
       });
@@ -340,7 +340,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       );
       if (proprietaireActif) {
         throw new ServiceError(
-          "Vous etes proprietaire d'un restaurant ouvert: fermez-le d'abord",
+          "Vous etes propriétaire d'un restaurant ouvert: fermez-le d'abord",
           'CONFLICT',
         );
       }
@@ -375,7 +375,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       });
       if (erreurSessions) {
         // L'effacement du compte qui suit coupe de toute facon la reconnexion.
-        logger.warn('Suppression de compte: revocation des sessions refusee', {
+        logger.warn('Suppression de compte: revocation des sessions refusée', {
           userId: input.userId,
           error: erreurSessions.message,
         });
@@ -387,7 +387,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         logger.error('Suppression de compte: effacement du compte impossible', erreurAuth, {
           userId: input.userId,
         });
-        throw new ServiceError('Suppression du compte impossible, reessayez.', 'INTERNAL');
+        throw new ServiceError('Suppression du compte impossible, réessayez.', 'INTERNAL');
       }
     },
   };

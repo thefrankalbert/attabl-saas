@@ -13,19 +13,19 @@ import { ORDERS_AWAITING_VALIDATION_PATH, ORDERS_PATH } from '@/lib/auth/order-l
 
 // Fallback translations for API routes where locale may not be resolved
 export const FALLBACK_ERRORS: Record<string, string> = {
-  rateLimited: 'Trop de requetes. Reessayez plus tard.',
+  rateLimited: 'Trop de requêtes. Réessayez plus tard.',
   tenantNotIdentified: 'Tenant non identifie',
-  invalidRequestBody: 'Corps de requete invalide',
-  invalidOrderData: 'Donnees de commande invalides',
+  invalidRequestBody: 'Corps de requête invalide',
+  invalidOrderData: 'Données de commande invalides',
   tableRequired:
-    'Pour manger sur place, scannez le QR de votre table. Sinon, commandez a emporter.',
+    'Pour manger sur place, scannez le QR de votre table. Sinon, commandez à emporter.',
   unknownTable:
-    "Cette table n'existe pas dans ce restaurant. Scannez le QR de votre table ou commandez a emporter.",
-  tableTokenMissing: 'Ce QR doit etre reimprime par le restaurant. Appelez un serveur.',
+    "Cette table n'existe pas dans ce restaurant. Scannez le QR de votre table ou commandez à emporter.",
+  tableTokenMissing: 'Ce QR doit être reimprime par le restaurant. Appelez un serveur.',
   tableTokenInvalid:
-    "Ce QR code n'est plus valide. Scannez le QR pose sur votre table, ou commandez a emporter.",
+    "Ce QR code n'est plus valide. Scannez le QR pose sur votre table, ou commandez à emporter.",
   tableTokenUnavailable:
-    'Commande a table indisponible pour le moment, appelez un serveur. Vous pouvez commander a emporter.',
+    'Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.',
   tenantConfigNotFound: 'Configuration du restaurant non trouvee',
   invalidCoupon: 'Coupon invalide',
   orderSuccess: 'Commande envoyee avec succes',

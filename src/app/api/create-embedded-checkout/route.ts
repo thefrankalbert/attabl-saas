@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await checkoutLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
 
     const parseResult = checkoutBodySchema.safeParse(body);
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
         tenantId: resolved.tenant.tenant_id,
       });
       return NextResponse.json(
-        { error: 'Verification de l abonnement impossible. Reessayez dans un instant.' },
+        { error: "Vérification de l'abonnement impossible. Réessayez dans un instant." },
         { status: 503 },
       );
     }
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
     if (verdictAbonnement.kind === 'live') {
       return NextResponse.json(
         {
-          error: 'Ce tenant a deja un abonnement actif. Utilisez le changement de plan.',
+          error: 'Ce tenant a déjà un abonnement actif. Utilisez le changement de plan.',
           code: 'EXISTING_SUBSCRIPTION',
         },
         { status: 409 },

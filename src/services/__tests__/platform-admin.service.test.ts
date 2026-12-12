@@ -145,7 +145,7 @@ describe('createPlatformAdminService', () => {
 
     await expect(
       createPlatformAdminService(client).setCustomDomain('t-1', actor, 'menu.autre.com'),
-    ).rejects.toThrow('Ce domaine est deja utilise par un autre restaurant');
+    ).rejects.toThrow('Ce domaine est déjà utilisé par un autre restaurant');
   });
 
   it('unsuspendTenant REFUSE de reactiver un restaurant gele', async () => {

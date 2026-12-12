@@ -23,7 +23,7 @@ export const saveStockCountLinesSchema = z.object({
         counted_qty: z
           .number()
           .finite('Quantite invalide')
-          .nonnegative('La quantite ne peut pas etre negative')
+          .nonnegative('La quantité ne peut pas être negative')
           .nullable(),
       }),
     )

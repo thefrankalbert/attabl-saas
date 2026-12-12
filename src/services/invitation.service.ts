@@ -17,7 +17,7 @@ interface CreateInvitationInput {
 }
 
 const DUPLICATE_PENDING_MESSAGE =
-  'Une invitation est deja en attente pour cet email. Renvoyez-la ou annulez-la avant d en creer une nouvelle.';
+  "Une invitation est déjà en attente pour cet e-mail. Renvoyez-la ou annulez-la avant d'en créer une nouvelle.";
 
 export { MAX_TEAM_ROWS, MEMBER_REMOVED } from './invitation-membership';
 
@@ -56,13 +56,13 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       const state = await membershipState(supabase, tenantId, email);
       if (state === 'active') {
         throw new ServiceError(
-          'Cette personne fait deja partie de votre equipe. Modifiez ses postes depuis la liste des membres.',
+          'Cette personne fait déjà partie de votre équipe. Modifiez ses postes depuis la liste des membres.',
           'VALIDATION',
         );
       }
       if (state === 'removed') {
         throw memberRemovedError(
-          "Cette adresse a ete retiree de votre equipe et ne peut pas etre reinvitee. Contactez le support ATTABL si c'est une erreur.",
+          "Cette adresse a été retiree de votre équipe et ne peut pas être reinvitee. Contactez le support ATTABL si c'est une erreur.",
         );
       }
     },
@@ -172,7 +172,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
           tenantId: input.tenantId,
           error,
         });
-        throw new ServiceError("Erreur lors de la creation de l'invitation", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'invitation", 'INTERNAL', error);
       }
 
       return { invitation: invitation as Invitation, token };
@@ -196,7 +196,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       const { data: invitation, error } = await query.single();
 
       if (error || !invitation) {
-        throw new ServiceError('Invitation introuvable ou deja utilisee', 'NOT_FOUND');
+        throw new ServiceError('Invitation introuvable ou déjà utilisée', 'NOT_FOUND');
       }
 
       if (new Date(invitation.expires_at) < new Date()) {
@@ -238,7 +238,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       // coupe un acces qui existe (revue L022, A23).
       if (count === 0) {
         throw new ServiceError(
-          "Cette invitation n'est plus en attente (deja acceptee ou annulee).",
+          "Cette invitation n'est plus en attente (déjà acceptee ou annulée).",
           'CONFLICT',
         );
       }
@@ -270,7 +270,7 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       }
       if (!invitation) {
         throw new ServiceError(
-          "Cette invitation n'est plus en attente (deja acceptee ou annulee).",
+          "Cette invitation n'est plus en attente (déjà acceptee ou annulée).",
           'CONFLICT',
         );
       }

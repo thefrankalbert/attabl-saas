@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const { success: allowed } = await checkoutLimiter.check(ip);
     if (!allowed) {
       return NextResponse.json(
-        { error: 'Trop de requetes. Reessayez plus tard.' },
+        { error: 'Trop de requêtes. Réessayez plus tard.' },
         { status: 429, headers: { 'Retry-After': '60' } },
       );
     }
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     // niveau borne du gerant (voir les factures) ne suffit pas.
     if (member.levels['billing.manage'] !== 'full') {
       return NextResponse.json(
-        { error: "Seul le proprietaire peut modifier l'abonnement." },
+        { error: "Seul le propriétaire peut modifier l'abonnement." },
         { status: 403 },
       );
     }
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requete invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
     }
 
     const parseResult = updateSubscriptionSchema.safeParse(body);
@@ -205,7 +205,7 @@ export async function POST(request: Request) {
             await withStripeBreaker(() => stripe.invoices.voidInvoice(factureId));
             annulee = true;
           } catch (voidError) {
-            logger.error('Changement de formule: facture refusee non annulee', voidError, {
+            logger.error('Changement de formule: facture refusée non annulée', voidError, {
               subscriptionId: updatedSubscription.id,
               tenantId: tenant.id,
               invoiceId: factureId,
@@ -223,14 +223,14 @@ export async function POST(request: Request) {
             statutFacture = (await withStripeBreaker(() => stripe.invoices.retrieve(factureId)))
               .status;
           } catch (lectureError) {
-            logger.error('Changement de formule: facture refusee illisible', lectureError, {
+            logger.error('Changement de formule: facture refusée illisible', lectureError, {
               tenantId: tenant.id,
               invoiceId: factureId,
             });
           }
 
           if (statutFacture === 'paid') {
-            logger.info('Changement de formule: facture payee entre-temps, changement applique', {
+            logger.info('Changement de formule: facture payée entre-temps, changement appliqué', {
               subscriptionId: updatedSubscription.id,
               tenantId: tenant.id,
             });
@@ -244,7 +244,7 @@ export async function POST(request: Request) {
             return NextResponse.json(
               {
                 error:
-                  "Le paiement de la difference n'a pas abouti et la demande n'a pas pu etre annulee. Contactez le support avant de reessayer.",
+                  "Le paiement de la difference n'a pas abouti et la demande n'a pas pu être annulée. Contactez le support avant de réessayer.",
                 code: 'PAYMENT_REQUIRED',
               },
               { status: 402 },
@@ -259,7 +259,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Le paiement de la difference n'a pas abouti: votre formule est inchangee et rien n'a ete preleve. Mettez a jour votre carte dans la facturation, puis reessayez.",
+            "Le paiement de la difference n'a pas abouti: votre offre est inchangée et rien n'a été preleve. Mettez à jour votre carte dans la facturation, puis réessayez.",
           code: 'PAYMENT_REQUIRED',
         },
         { status: 402 },

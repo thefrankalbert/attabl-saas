@@ -27,7 +27,7 @@ export async function assertTenantAcceptsMember(
 
   if (tenantError || !tenant) {
     throw new ServiceError(
-      'Impossible de verifier le restaurant. Reessayez dans un instant.',
+      'Impossible de vérifier le restaurant. Réessayez dans un instant.',
       'INTERNAL',
       tenantError,
     );

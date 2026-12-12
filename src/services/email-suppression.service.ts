@@ -74,7 +74,7 @@ export function createEmailSuppressionService(supabase: SupabaseClient): EmailSu
       { onConflict: 'email_hash' },
     );
     if (error) {
-      throw new ServiceError('Blocage de l adresse impossible', 'INTERNAL', error);
+      throw new ServiceError("Blocage de l'adresse impossible", 'INTERNAL', error);
     }
   }
 

@@ -86,7 +86,7 @@ export async function handleSubscriptionUpdated(
   }
 
   if (concerneUnAutreAbonnement(tenant, subscription.id)) {
-    logger.warn('subscription.updated ignore: ce n est pas l abonnement courant du restaurant', {
+    logger.warn("subscription.updated ignore: ce n est pas l'abonnement courant du restaurant", {
       tenantId: tenant.id,
       subscriptionId: subscription.id,
     });
@@ -332,7 +332,7 @@ export async function handleSubscriptionDeleted(
   }
 
   if (concerneUnAutreAbonnement(tenant, subscription.id)) {
-    logger.warn('subscription.deleted ignore: ce n est pas l abonnement courant du restaurant', {
+    logger.warn("subscription.deleted ignore: ce n est pas l'abonnement courant du restaurant", {
       tenantId: tenant.id,
       subscriptionId: subscription.id,
     });

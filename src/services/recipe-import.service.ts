@@ -99,7 +99,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         throw new ServiceError('Erreur chargement des articles', 'INTERNAL', menuRes.error);
       }
       if (ingRes.error) {
-        throw new ServiceError('Erreur chargement des ingredients', 'INTERNAL', ingRes.error);
+        throw new ServiceError('Erreur chargement des ingrédients', 'INTERNAL', ingRes.error);
       }
       if (recipeRes.error) {
         throw new ServiceError('Erreur chargement des fiches', 'INTERNAL', recipeRes.error);
@@ -174,7 +174,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         if (!quantityCheck.success) {
           errors.push({
             row: row.rowNumber,
-            message: `Quantite invalide pour "${row.ingredientName}" (${quantity} ${targetUnit}) : ${quantityCheck.error.issues[0]?.message ?? ''}`,
+            message: `Quantité invalide pour "${row.ingredientName}" (${quantity} ${targetUnit}) : ${quantityCheck.error.issues[0]?.message ?? ''}`,
           });
           continue;
         }
@@ -241,7 +241,7 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
             message.includes('INVALID_QUANTITY') ||
             message.includes('INVALID_INGREDIENT_NAME')
           ) {
-            throw new ServiceError('Donnees de fiche technique invalides', 'VALIDATION', error);
+            throw new ServiceError('Données de fiche technique invalides', 'VALIDATION', error);
           }
           throw new ServiceError(
             "Erreur lors de l'import des fiches techniques",

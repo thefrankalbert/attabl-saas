@@ -69,7 +69,7 @@ const contact = {
     .string()
     .trim()
     .min(1, 'Dites-nous votre prenom.')
-    .max(60, 'Votre prenom est un peu long (60 caracteres maximum).')
+    .max(60, 'Votre prenom est un peu long (60 caractères maximum).')
     .refine((v) => !CONTROLE.test(v), MSG_CONTROLE),
   typeCommerce: z.enum(TYPES_COMMERCE, { message: 'Choisissez votre activite.' }),
   recontact: z.boolean(),
@@ -115,10 +115,10 @@ const fonctionnaliteSchema = z.object({
   description: z
     .string()
     .trim()
-    .refine((v) => [...v].length >= 10, 'Racontez-nous un peu plus (10 caracteres minimum).')
+    .refine((v) => [...v].length >= 10, 'Racontez-nous un peu plus (10 caractères minimum).')
     .refine((v) => [...v].length <= 4000, 'Votre message depasse 4000 caracteres.')
     .refine((v) => !CONTROLE_SAUF_RETOURS.test(v), MSG_CONTROLE),
-  importance: z.enum(IMPORTANCES, { message: 'Dites-nous a quel point ca vous aiderait.' }),
+  importance: z.enum(IMPORTANCES, { message: 'Dites-nous à quel point ca vous aiderait.' }),
   ...contact,
 });
 

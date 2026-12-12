@@ -37,9 +37,9 @@ import type { PermissionMap, StaffPoste } from '@/types/permission.types';
 export const MAX_PENDING_LINKS = 20;
 
 const LINK_LIMIT_MESSAGE =
-  "Vous avez deja 20 liens en attente. Annulez ceux qui ne servent plus avant d'en creer un autre.";
+  "Vous avez déjà 20 liens en attente. Annulez ceux qui ne servent plus avant d'en créer un autre.";
 
-const NOT_PENDING_MESSAGE = "Cette invitation n'est plus en attente (deja acceptee ou annulee).";
+const NOT_PENDING_MESSAGE = "Cette invitation n'est plus en attente (déjà acceptee ou annulée).";
 
 interface CreateLinkInput {
   tenantId: string;
@@ -74,18 +74,18 @@ interface AcceptLinkInput {
 
 /** Message et statut HTTP de chaque refus de `accept_link_invitation`. */
 const ACCEPT_REFUSALS: Record<string, { message: string; code: ServiceError['code'] }> = {
-  INVITATION_NOT_FOUND: { message: 'Invitation introuvable ou deja utilisee', code: 'NOT_FOUND' },
+  INVITATION_NOT_FOUND: { message: 'Invitation introuvable ou déjà utilisée', code: 'NOT_FOUND' },
   INVITATION_EXPIRED: { message: 'Cette invitation a expire', code: 'VALIDATION' },
   INVITER_NOT_ALLOWED: { message: INVITER_NOT_ALLOWED_MESSAGE, code: 'CONFLICT' },
   INVITER_SELF: {
-    message: "Vous avez cree ce lien : envoyez-le a votre employe, c'est lui qui l'ouvre.",
+    message: "Vous avez créé ce lien : envoyez-le à votre employé, c'est lui qui l'ouvre.",
     code: 'AUTH',
   },
   MEMBER_REMOVED: {
-    message: 'Votre compte a ete retire de ce restaurant. Contactez le support ATTABL.',
+    message: 'Votre compte a été retire de ce restaurant. Contactez le support ATTABL.',
     code: 'CONFLICT',
   },
-  ALREADY_MEMBER: { message: 'Vous faites deja partie de cette equipe.', code: 'CONFLICT' },
+  ALREADY_MEMBER: { message: 'Vous faites déjà partie de cette équipe.', code: 'CONFLICT' },
 };
 
 export function createInvitationLinkService(supabase: SupabaseClient) {
@@ -153,7 +153,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
           tenantId: input.tenantId,
           error: error?.message,
         });
-        throw new ServiceError("Erreur lors de la creation de l'invitation", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'invitation", 'INTERNAL', error);
       }
       return { invitation: data as Invitation, token };
     },
@@ -283,13 +283,13 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
       }
       if (error) {
         // Ni le texte ni le code Postgres ne partent au client (regle S2').
-        logger.error('Lien d invitation: adhesion refusee par la base', {
+        logger.error('Lien d invitation: adhesion refusée par la base', {
           invitationId: invitation.id,
           code: error.code,
           error: error.message,
         });
         throw new ServiceError(
-          'Impossible de vous ajouter a ce restaurant pour le moment. Reessayez plus tard.',
+          'Impossible de vous ajouter à ce restaurant pour le moment. Réessayez plus tard.',
           'INTERNAL',
         );
       }
@@ -299,7 +299,7 @@ export function createInvitationLinkService(supabase: SupabaseClient) {
         if (!refusal) {
           logger.error('Lien d invitation: refus inattendu', { invitationId: invitation.id, code });
           throw new ServiceError(
-            'Impossible de vous ajouter a ce restaurant pour le moment. Reessayez plus tard.',
+            'Impossible de vous ajouter à ce restaurant pour le moment. Réessayez plus tard.',
             'INTERNAL',
           );
         }

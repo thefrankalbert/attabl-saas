@@ -13,10 +13,10 @@ import { logger } from '@/lib/logger';
 
 // Fallback translations for API routes where locale may not be resolved
 const FALLBACK_ERRORS: Record<string, string> = {
-  rateLimited: 'Trop de requetes. Reessayez plus tard.',
+  rateLimited: 'Trop de requêtes. Réessayez plus tard.',
   tenantNotIdentified: 'Tenant non identifie',
   tenantNotFound: 'Restaurant non trouve',
-  invalidRequestBody: 'Corps de requete invalide',
+  invalidRequestBody: 'Corps de requête invalide',
   invalidData: 'Donnees invalides',
   validationError: 'Erreur de validation',
 };

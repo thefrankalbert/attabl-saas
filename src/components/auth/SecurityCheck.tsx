@@ -22,7 +22,7 @@ interface SecurityCheckProps {
    */
   invisible?: boolean;
   /**
-   * Page ouverte dans l'application ATFoods: elle ne peut pas etre rechargee,
+   * Page ouverte dans l'application Atfood: elle ne peut pas etre rechargee,
    * mais la feuille native porte un bouton Reessayer. Les messages le disent.
    */
   native?: boolean;

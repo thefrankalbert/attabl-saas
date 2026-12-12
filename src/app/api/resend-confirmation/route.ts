@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const adresse = grouperAdresse(ip);
     const refus = (reset: number) =>
       NextResponse.json(
-        { error: `Trop de tentatives. Reessayez dans ${minutesAvantLiberation(reset)} minutes.` },
+        { error: `Trop de tentatives. Réessayez dans ${minutesAvantLiberation(reset)} minutes.` },
         {
           status: 429,
           headers: { 'Retry-After': String(Math.max(60, minutesAvantLiberation(reset) * 60)) },
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
     // 2.5 Garde serree par COMPTE.
     const SAFE_MSG =
-      'Si un compte existe avec cet email, un nouveau lien de confirmation a ete envoye.';
+      'Si un compte existe avec cet e-mail, un nouveau lien de confirmation a été envoye.';
 
     // LE PLAFOND PAR COMPTE NE REFUSE RIEN, VOLONTAIREMENT. Rendre 429 ici
     // permettait a quiconque connaissant l'email d'un nouveau client de le

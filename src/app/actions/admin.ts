@@ -578,7 +578,7 @@ export async function actionResetUserPassword(
   });
 
   if (linkError || !linkData?.properties?.hashed_token) {
-    logger.error('actionResetUserPassword: generation du lien de recuperation echouee', {
+    logger.error('actionResetUserPassword: génération du lien de recuperation echouee', {
       tenantId,
       adminUserId: userId,
       error: linkError?.message,
@@ -589,7 +589,7 @@ export async function actionResetUserPassword(
   const resetUrl = `${appUrl}/auth/callback?token_hash=${linkData.properties.hashed_token}&type=recovery`;
   const emailSent = await sendPasswordResetEmail(ownerEmail, { resetUrl });
   if (!emailSent) {
-    logger.error('actionResetUserPassword: envoi du lien de reinitialisation echoue', {
+    logger.error('actionResetUserPassword: envoi du lien de réinitialisation echoue', {
       tenantId,
       adminUserId: userId,
     });

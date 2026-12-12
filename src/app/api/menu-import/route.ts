@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       formData = await request.formData();
     } catch {
       return NextResponse.json(
-        { error: 'Corps de requete invalide. Utilisez FormData.' },
+        { error: 'Corps de requête invalide. Utilisez FormData.' },
         { status: 400 },
       );
     }

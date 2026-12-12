@@ -44,7 +44,7 @@ export function createAnnouncementService(supabase: SupabaseClient): Announcemen
         .single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la creation de l'annonce", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la création de l'annonce", 'INTERNAL', error);
       }
       return announcement as Announcement;
     },
@@ -66,7 +66,7 @@ export function createAnnouncementService(supabase: SupabaseClient): Announcemen
         .single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la mise a jour de l'annonce", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la mise à jour de l'annonce", 'INTERNAL', error);
       }
       return announcement as Announcement;
     },
@@ -103,7 +103,7 @@ export function createAnnouncementService(supabase: SupabaseClient): Announcemen
         .single();
 
       if (error) {
-        throw new ServiceError("Erreur lors de la mise a jour de l'annonce", 'INTERNAL', error);
+        throw new ServiceError("Erreur lors de la mise à jour de l'annonce", 'INTERNAL', error);
       }
       return data as Announcement;
     },

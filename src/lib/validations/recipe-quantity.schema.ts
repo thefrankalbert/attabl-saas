@@ -11,5 +11,5 @@ export const recipeQuantitySchema = z
   .lt(10_000_000, 'elle doit rester sous 10 000 000')
   .refine((q) => Math.abs(Math.round(q * 1000) - q * 1000) < 1e-6, {
     message:
-      "3 decimales au plus dans l'unite de l'ingredient. Saisissez une quantite plus grande ou dans l'unite de l'ingredient.",
+      "3 décimales au plus dans l'unité de l'ingrédient. Saisissez une quantité plus grande ou dans l'unité de l'ingrédient.",
   });

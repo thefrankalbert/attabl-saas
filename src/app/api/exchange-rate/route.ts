@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const { success } = await exchangeRateLimiter.check(getClientIp(request));
   if (!success) {
-    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
+    return NextResponse.json({ error: 'Trop de requêtes' }, { status: 429 });
   }
 
   const rate = await getUsdXafRate();

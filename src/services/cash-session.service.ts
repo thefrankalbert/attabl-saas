@@ -53,19 +53,19 @@ const num = (v: unknown): number | null => (v === null || v === undefined ? null
 function mapError(error: { code?: string; hint?: string; message?: string }, fallback: string) {
   switch (error.hint) {
     case 'caisse_deja_ouverte':
-      return new ServiceError('Une caisse est deja ouverte pour ce restaurant.', 'CONFLICT', error);
+      return new ServiceError('Une caisse est déjà ouverte pour ce restaurant.', 'CONFLICT', error);
     case 'fond_reserve_gerant':
-      return new ServiceError('Seul le gerant change le fond du jour.', 'UNAUTHORIZED', error);
+      return new ServiceError('Seul le gérant change le fond du jour.', 'UNAUTHORIZED', error);
     case 'deja_comptee':
       return new ServiceError(
-        'La caisse est deja comptee. Un nouveau comptage se demande au gerant.',
+        'La caisse est déjà comptée. Un nouveau comptage se demande au gérant.',
         'CONFLICT',
         error,
       );
     case 'pas_de_comptage':
       return new ServiceError('Aucun comptage a refaire.', 'CONFLICT', error);
     case 'deja_cloturee':
-      return new ServiceError('Cette caisse est deja cloturee.', 'CONFLICT', error);
+      return new ServiceError('Cette caisse est déjà clôturée.', 'CONFLICT', error);
     case 'montant_requis':
       return new ServiceError('Saisissez le montant compte.', 'VALIDATION', error);
     default:
@@ -118,7 +118,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         p_tenant: tenantId,
         p_fond: openingFloat ?? null,
       });
-      if (error) throw mapError(error, 'La caisse n a pas pu etre ouverte');
+      if (error) throw mapError(error, "La caisse n'a pas pu être ouverte");
       return data as string;
     },
 
@@ -127,7 +127,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         p_session: sessionId,
         p_montant: amount,
       });
-      if (error) throw mapError(error, 'Le comptage n a pas pu etre enregistre');
+      if (error) throw mapError(error, "Le comptage n'a pas pu être enregistré");
     },
 
     async requestRecount(sessionId: string, reason: string): Promise<void> {
@@ -160,7 +160,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         p_montant: countedAmount ?? null,
         p_note: note ?? null,
       });
-      if (error) throw mapError(error, 'La caisse n a pas pu etre cloturee');
+      if (error) throw mapError(error, "La caisse n'a pas pu être clôturée");
       const raw = (data ?? {}) as Record<string, unknown>;
       return {
         expected: Number(raw.attendu),
@@ -174,7 +174,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         p_tenant: tenantId,
         p_fond: amount,
       });
-      if (error) throw mapError(error, 'Le fond de caisse n a pas pu etre enregistre');
+      if (error) throw mapError(error, "Le fond de caisse n'a pas pu être enregistré");
     },
 
     async listSessions(tenantId: string): Promise<CashSessionRow[]> {

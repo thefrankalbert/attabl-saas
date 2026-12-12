@@ -288,7 +288,7 @@ export async function notifyDestockFailed(params: {
     const latest = recent?.[0] as
       { read?: boolean | null; notification_reads?: { user_id: string }[] | null } | undefined;
     if (latest && !latest.read && (latest.notification_reads?.length ?? 0) === 0) {
-      logger.warn('notifyDestockFailed: deja signale recemment, pas de doublon', {
+      logger.warn('notifyDestockFailed: déjà signale recemment, pas de doublon', {
         tenantId,
         orderId,
       });
@@ -300,7 +300,7 @@ export async function notifyDestockFailed(params: {
       user_id: null,
       type: 'stock_alert',
       title: `${DESTOCK_FAILED_TITLE_PREFIX} ${label}`,
-      body: "Les ingredients de cette commande n'ont pas pu etre deduits. Verifiez le stock a la main.",
+      body: "Les ingrédients de cette commande n'ont pas pu être deduits. Vérifiez le stock a la main.",
       // /inventory, NOT /stock-history: a deduction that FAILED has, by
       // definition, no line in the history - sending the owner there would show
       // them nothing. The actionable screen is the stock itself.

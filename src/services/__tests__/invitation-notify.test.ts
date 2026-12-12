@@ -73,7 +73,7 @@ describe('notifyMemberJoined', () => {
     expect(inserts[0]).toMatchObject({
       tenant_id: 't-1',
       user_id: null,
-      body: 'Awa a rejoint votre equipe.',
+      body: 'Awa a rejoint votre équipe.',
     });
     const toOwner = inserts[1];
     expect(toOwner).toMatchObject({ tenant_id: 't-1', user_id: 'u-owner', type: 'info' });
@@ -110,7 +110,7 @@ describe('notifyMemberJoined', () => {
     expect(filters).toEqual(['postes.cs.{owner}']);
     expect(inserts).toHaveLength(2);
     expect(inserts[1]).toMatchObject({ user_id: 'u-owner' });
-    expect(String(inserts[1].body)).toContain('un membre de l equipe');
+    expect(String(inserts[1].body)).toContain("un membre de l'équipe");
   });
 
   it('temoin : avec un invitant, le filtre le cherche par son id', async () => {
