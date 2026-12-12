@@ -2,7 +2,7 @@
 -- MIG5 (fin du lot 4, PR C). Longtemps gardee dans supabase/migrations-differees/
 -- (sans horodatage), datee 20261206020000 et rangee ici par la PR du jour J,
 -- APRES son application en production (verifiee par existence). Elle fait
--- partie de supabase/schema.sql (marqueur 20261206020000) ; le test pgTAP
+-- partie de supabase/schema.sql (marqueur 20261212090000) ; le test pgTAP
 -- roles_lot4_mig5.test.sql verifie l'etat final de la base construite.
 -- Pas de BEGIN/COMMIT ici.
 -- Appliquer avec : psql "$URL" -X -v ON_ERROR_STOP=1 --single-transaction -f <fichier>

@@ -3,7 +3,7 @@
 -- supabase/migrations-differees/ (sans horodatage), datee 20261206010000 et
 -- rangee ici par la PR du jour J, APRES son application en production
 -- (verifiee par existence). Elle fait partie de supabase/schema.sql (marqueur
--- 20261206020000) ; le test pgTAP roles_lot3_b_fin_interim.test.sql en verifie
+-- 20261212090000) ; le test pgTAP roles_lot3_b_fin_interim.test.sql en verifie
 -- l'effet sur la base construite.
 -- ===========================================================================
 --

@@ -350,4 +350,12 @@ code_est "relance apres succes -> code 1" 1 "$c"; contient "relance apres succes
 absent "relance apres succes : rien entrepris" "SAUVEGARDE"
 egal "relance apres succes : autres restaurants intacts" 3 "$(compte "select count(*) from public.tenants")"
 
+# --- Temoin negatif du controle 9 : un restaurant vivant sans proprietaire en plus ---
+semer
+psql "$U" -X -q -v ON_ERROR_STOP=1 -c "insert into public.tenants (id, slug, name) values ('66666666-6666-6666-6666-666666666666','sans-proprio','Sans proprio')" >/dev/null
+c=$(lancer --banc-test effacer)
+code_est "controle 9 different de __platform -> code non nul" 1 "$c"
+contient "controle 9 different de __platform -> message d'echec" "VERIFICATION controle 9"
+absent "controle 9 different de __platform -> pas de controle 9 OK" "controle 9 OK"
+
 if [ "$echec" = 0 ]; then echo "effacer-tenants-test: $reussis/$total passed"; else echo "effacer-tenants-test: FAILED ($reussis/$total)"; exit 1; fi
