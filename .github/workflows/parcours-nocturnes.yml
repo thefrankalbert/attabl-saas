@@ -111,6 +111,27 @@ jobs:
         # Un seul argument (regex Playwright): un seul demarrage de la pile.
         run: bash scripts/run-journeys-local.sh "01-signup|06-subscription"
 
+      # Sortie du serveur Next des parcours (ecrite par run-journeys-local.sh),
+      # expurgee des cles/jetons avant televersement: un artefact n'est PAS masque
+      # par GitHub comme l'est le journal.
+      - name: Journal du serveur (expurge)
+        if: always()
+        run: |
+          mkdir -p journal-serveur
+          if [ -f /tmp/journeys-dev.log ]; then
+            bash scripts/expurger-journal.sh < /tmp/journeys-dev.log > journal-serveur/dev.log
+          else
+            echo "pas de journal serveur" > journal-serveur/dev.log
+          fi
+
+      - name: Televerser le journal du serveur
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parcours-nocturnes-journal-serveur
+          path: journal-serveur/
+          retention-days: 3
+
       - name: Rapport Playwright (en cas d echec)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
