@@ -31,7 +31,7 @@ overrides:
   sharp@<0.35.0: 0.35.3
   rollup@>=4.0.0 <4.59.0: '>=4.59.0'
   serialize-javascript: '>=7.0.3'
-  uuid@<11.1.1: '>=11.1.1'
+  uuid@<11.1.1: '>=11.1.1 <12'
   zod: '>=4.6.7'
   browserslist: '>=4.28.7'
   source-map-js: '>=1.2.2'
@@ -6886,8 +6886,8 @@ packages:
   utrie@1.0.2:
     resolution: {integrity: sha512-1MLa5ouZiOmQzUbjbu9VmjLzn1QLXBhwpUa7kdLUQK+KQ5KA9I1vk5U4YHe/X2Ch7PYnJfWuWT+VbuxbGwljhw==}
 
-  uuid@14.0.3:
-    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
+  uuid@11.1.1:
+    resolution: {integrity: sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ==}
     hasBin: true
 
   verkit@0.5.0:
@@ -11377,7 +11377,7 @@ snapshots:
       saxes: 5.0.1
       tmp: 0.2.7
       unzipper: 0.12.5
-      uuid: 14.0.3
+      uuid: 11.1.1
 
   expect-type@1.4.0: {}
 
@@ -13635,7 +13635,7 @@ snapshots:
       base64-arraybuffer: 1.0.2
     optional: true
 
-  uuid@14.0.3: {}
+  uuid@11.1.1: {}
 
   verkit@0.5.0: {}
 

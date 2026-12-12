@@ -105,7 +105,9 @@ overrides:
   sharp@<0.35.0: 0.35.3
   rollup@>=4.0.0 <4.59.0: '>=4.59.0'
   serialize-javascript: '>=7.0.3'
-  uuid@<11.1.1: '>=11.1.1'
+  # exceljs (charge par Node, hors bundle) fait require('uuid') : uuid 12+ est ESM
+  # seul et casse l'import et l'export Excel en production (ERR_REQUIRE_ESM).
+  uuid@<11.1.1: '>=11.1.1 <12'
   # --- Ajouts du 2026-11-04 (lot de montee next 16.4.5 / sentry 10.78) --------
   # zod est une dependance DIRECTE montee a ^4.6.7 dans package.json, mais une
   # seconde copie 4.4.1 restait tiree transitivement et portait l'avis HAUT
