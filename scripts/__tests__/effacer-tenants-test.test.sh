@@ -59,9 +59,10 @@ insert into public.tenants (id, slug, name) values
  ('$L','lepicurien','L Epicurien'), ('$M','mon-etablissement-2','Mon etablissement 2'),
  ('$A','atfood-demo-apple','Atfood demo'), ('44444444-4444-4444-4444-444444444444','__platform','Plateforme'),
  ('$T','temoin','Temoin');
-insert into auth.users (id, email) values ('99999999-9999-9999-9999-999999999999','temoin@banc.test');
-insert into public.admin_users (tenant_id, user_id, email, role, postes, is_active)
- values ('$T','99999999-9999-9999-9999-999999999999','temoin@banc.test','owner','{owner}',true);
+insert into auth.users (id, email) values ('99999999-9999-9999-9999-999999999999','temoin@banc.test'), ('77777777-7777-7777-7777-777777777777','demo@banc.test');
+insert into public.admin_users (tenant_id, user_id, email, postes, is_active)
+ values ('$T','99999999-9999-9999-9999-999999999999','temoin@banc.test','{owner}',true),
+        ('$A','77777777-7777-7777-7777-777777777777','demo@banc.test','{owner}',true);
 insert into public.venues (id, tenant_id, slug, name) values
  ('a1111111-0000-0000-0000-000000000001','$L','salle','Salle'), ('a5555555-0000-0000-0000-000000000001','$T','salle','Salle');
 insert into public.zones (id, tenant_id, venue_id, name, prefix) values
@@ -226,7 +227,7 @@ absent "ligne liee : refus AVANT la sauvegarde" "SAUVEGARDE"
 semer
 psql "$U" -X -q -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" \
   -c "insert into auth.users (id, email) values ('88888888-8888-8888-8888-888888888888','membre@banc.test')" \
-  -c "insert into public.admin_users (id, tenant_id, user_id, email, role, postes, is_active) values ('a8888888-0000-0000-0000-000000000001','$L','88888888-8888-8888-8888-888888888888','membre@banc.test','manager','{manager}',true)" \
+  -c "insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active) values ('a8888888-0000-0000-0000-000000000001','$L','88888888-8888-8888-8888-888888888888','membre@banc.test','{manager}',true)" \
   -c "update public.orders set assigned_to = 'a8888888-0000-0000-0000-000000000001' where tenant_id = '$T'" \
   || { echo "effacer-tenants-test: ERROR set null croise"; exit 1; }
 c=$(lancer --banc-test effacer)
@@ -325,7 +326,7 @@ rien_efface "inventaire (lecture seule)"
 c=$(lancer --banc-test effacer)
 code_est "effacer -> code 0" 0 "$c"; contient "TERMINE" "effacer-tenants: TERMINE"
 contient "restauration verifiee" "restauration: OK"
-contient "controle 9" "controle 9 OK (__platform,atfood-demo-apple)"
+contient "controle 9" "controle 9 OK (__platform)"
 contient "residus annonces : journal en ajout seul" "RESIDUS CONSERVES (par construction) : account_deletion_log : "
 contient "residus annonces : journal de plateforme" "platform_audit_log : 1 ligne(s) passees a tenant_id NULL"
 contient "verification apres commit" "effacer: verification comptes OK"

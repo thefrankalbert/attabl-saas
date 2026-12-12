@@ -43,7 +43,8 @@
 #      .env.local, passee a curl par l'entree standard, jamais affichee) ;
 #   7. verifications : restaurants absents, comptes identiques, plus aucun
 #      fichier vise, fichiers des autres dossiers intacts, controle 9 du pre-vol
-#      MIG5 = __platform et atfood-demo-apple ; residus conserves listes.
+#      MIG5 = __platform seul (atfood-demo-apple a un proprietaire depuis
+#      l'etape proprietaire-demo) ; residus conserves listes.
 # Les comptes de connexion (auth.users) ne sont PAS effaces : hors decision,
 # l'inventaire les liste.
 #
@@ -63,7 +64,7 @@ set -uo pipefail
 REF_PROD=nqufpobuozrzwpeijkxt
 CIBLES=(lepicurien mon-etablissement-2)
 PROTEGES=(atfood-demo-apple __platform)
-CONTROLE9_ATTENDU="__platform,atfood-demo-apple"
+CONTROLE9_ATTENDU="__platform"
 
 refus() { echo "effacer-tenants: REFUS $*"; exit 1; }
 echec() { echo "effacer-tenants: ECHEC $*"; exit 1; }
