@@ -12,6 +12,11 @@ import { BillingIntervalToggle } from './subscription/BillingIntervalToggle';
 import { PlanCard } from './subscription/PlanCard';
 import { EnterpriseStrip } from './subscription/EnterpriseStrip';
 import { FrozenAccessPanel } from './subscription/FrozenAccessPanel';
+import { OrangeMoneyPayDialog } from './subscription/OrangeMoneyPayDialog';
+import {
+  MobileMoneyPaymentNotice,
+  type MobileMoneyPaymentSummary,
+} from './subscription/MobileMoneyPaymentNotice';
 import {
   SELF_SERVICE_PLANS,
   BILLING_INTERVALS,
@@ -44,6 +49,8 @@ export function SubscriptionManager({
   canPay,
   trialEnded = false,
   exportUntil = null,
+  orangeMoneyNumber = null,
+  mobileMoneyPayment = null,
 }: {
   tenant: Tenant;
   siteSlug: string;
@@ -57,6 +64,14 @@ export function SubscriptionManager({
   trialEnded?: boolean;
   /** Fin de la fenetre d'export apres le gel d'un essai (ISO), sinon `null`. */
   exportUntil?: string | null;
+  /**
+   * Numero Orange Money d'ATTABL quand le paiement de l'abonnement par Orange
+   * Money est ouvert pour ce restaurant (XOF/XAF), sinon `null` : on garde
+   * alors la caisse Stripe.
+   */
+  orangeMoneyNumber?: string | null;
+  /** Derniere declaration Orange Money a montrer (en cours ou refusee). */
+  mobileMoneyPayment?: MobileMoneyPaymentSummary | null;
 }) {
   const t = useTranslations('admin');
   const router = useRouter();
@@ -67,6 +82,7 @@ export function SubscriptionManager({
   );
   const [isLoading, setIsLoading] = useState<SelfServicePlan | null>(null);
   const [isBillingLoading, setIsBillingLoading] = useState(false);
+  const [orangeMoneyPlan, setOrangeMoneyPlan] = useState<SelfServicePlan | null>(null);
   const hasSubscription = Boolean(tenant.stripe_subscription_id);
 
   const currentPlan = (tenant.subscription_plan || 'starter') as SubscriptionPlan;
@@ -95,6 +111,9 @@ export function SubscriptionManager({
       } finally {
         setIsLoading(null);
       }
+    } else if (orangeMoneyNumber) {
+      setIsLoading(null);
+      setOrangeMoneyPlan(plan);
     } else {
       // `tenant` nomme le restaurant a abonner: sans lui, un proprietaire de
       // plusieurs etablissements se faisait facturer le plus ancien.
@@ -147,8 +166,14 @@ export function SubscriptionManager({
       </div>
 
       {currentStatus === 'frozen' && (
-        <FrozenAccessPanel trialEnded={trialEnded} exportUntil={canPay ? exportUntil : null} />
+        <FrozenAccessPanel
+          trialEnded={trialEnded}
+          exportUntil={canPay ? exportUntil : null}
+          orangeMoney={orangeMoneyNumber !== null}
+        />
       )}
+
+      {mobileMoneyPayment && <MobileMoneyPaymentNotice payment={mobileMoneyPayment} />}
 
       {canPay ? (
         <div className="mt-5 min-h-0 flex-1 overflow-y-auto scrollbar-hide">
@@ -158,7 +183,9 @@ export function SubscriptionManager({
             </h2>
             <BillingIntervalToggle value={billingInterval} onChange={setBillingInterval} />
           </div>
-          <p className="mb-4 text-xs text-app-text-muted">{t('subscription.cardHint')}</p>
+          <p className="mb-4 text-xs text-app-text-muted">
+            {t(orangeMoneyNumber ? 'subscription.orangeMoney.hint' : 'subscription.cardHint')}
+          </p>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {SELF_SERVICE_PLANS.map((plan) => (
@@ -187,6 +214,14 @@ export function SubscriptionManager({
           <div className="mt-3 pb-4">
             <EnterpriseStrip supportHref={`/sites/${siteSlug}/admin/support`} />
           </div>
+          {orangeMoneyNumber && (
+            <OrangeMoneyPayDialog
+              plan={orangeMoneyPlan}
+              billingInterval={billingInterval}
+              number={orangeMoneyNumber}
+              onClose={() => setOrangeMoneyPlan(null)}
+            />
+          )}
         </div>
       ) : (
         <p className="mt-5 text-sm text-app-text-secondary">{t('subscription.ownerPaysOnly')}</p>

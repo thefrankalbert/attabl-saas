@@ -6,6 +6,7 @@ import { logger } from '@/lib/logger';
 import { checkoutBodySchema } from '@/lib/validations/checkout.schema';
 import { checkoutLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
+import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { resolveCheckoutTenant } from '@/lib/billing/checkout-tenant';
 import { classifyExistingSubscription } from '@/lib/billing/existing-subscription';
@@ -176,6 +177,10 @@ export async function POST(request: Request) {
     if (!resolved.ok) {
       return refuser({ status: resolved.status, code: resolved.code, error: resolved.error });
     }
+
+    // Deja paye par Orange Money pour la periode: pas de second abonnement.
+    const refusOrangeMoney = await refuseIfPaidByOrangeMoney(resolved.tenant.tenant_id);
+    if (refusOrangeMoney) return refusOrangeMoney;
 
     const tenantData = resolved.tenant.tenants;
     // Un abonnement MORT laissait son identifiant en base, et cette route

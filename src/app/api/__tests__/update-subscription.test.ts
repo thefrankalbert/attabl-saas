@@ -4,6 +4,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Mocks
 // ---------------------------------------------------------------------------
 
+// Garde Orange Money: lit la base en service_role (`server-only`), donc remplacee ici.
+const mockRefuseOrangeMoney = vi.fn(async (): Promise<Response | null> => null);
+vi.mock('@/lib/billing/orange-money/guard', () => ({
+  refuseIfPaidByOrangeMoney: () => mockRefuseOrangeMoney(),
+}));
+
 vi.mock('@/lib/rate-limit', () => ({
   checkoutLimiter: { check: vi.fn() },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
@@ -201,6 +207,18 @@ describe('POST /api/update-subscription', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getStripePriceId).mockReturnValue('price_pro_yearly');
+  });
+
+  it('refuse (409) le changement de plan Stripe a un restaurant paye par Orange Money', async () => {
+    setupAuthenticatedMocks();
+    mockRefuseOrangeMoney.mockResolvedValueOnce(
+      Response.json({ code: 'EXISTING_ORANGE_MONEY_SUBSCRIPTION' }, { status: 409 }),
+    );
+
+    const res = await POST(buildRequest({ plan: 'pro' }));
+
+    expect(res.status).toBe(409);
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
 
   it('returns 429 when rate limited', async () => {

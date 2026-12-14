@@ -281,6 +281,11 @@ describe('classement de toutes les routes API', () => {
     'create-embedded-checkout',
     'update-subscription',
     'verify-checkout',
+    // Abonnement Orange Money: payer doit rester possible restaurant gele, c'est
+    // ce qui le rouvre. Le webhook SMS et la tache horaire n'ont aucun restaurant appelant.
+    'billing/orange-money/declare',
+    'webhooks/sms-gateway',
+    'cron/mobile-money',
     'invoices',
     'webhooks/stripe',
     // Export des commandes et de la carte: lecture seule, ouvert justement au

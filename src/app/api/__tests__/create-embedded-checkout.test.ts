@@ -28,6 +28,9 @@ vi.mock('next/headers', () => ({
 
 // Importent le client service_role (`server-only`): remplaces ici, testes a part.
 const mockResolveCheckoutTenant = vi.fn();
+vi.mock('@/lib/billing/orange-money/guard', () => ({
+  refuseIfPaidByOrangeMoney: vi.fn().mockResolvedValue(null),
+}));
 vi.mock('@/lib/billing/checkout-tenant', () => ({
   resolveCheckoutTenant: (...args: unknown[]) => mockResolveCheckoutTenant(...args),
 }));
