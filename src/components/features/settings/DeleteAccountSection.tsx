@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { actionDeleteOwnerAccount, actionDeleteStaffAccount } from '@/app/actions/account-deletion';
+import { SecurityCheck } from '@/components/auth/SecurityCheck';
+import { createClient } from '@/lib/supabase/client';
+import { cleControleSupabase } from '@/lib/turnstile-client';
 import { logger } from '@/lib/logger';
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
 interface DeleteAccountSectionProps {
   /**
@@ -44,13 +50,47 @@ export default function DeleteAccountSection({
   const [confirmText, setConfirmText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Audit securite du 2026-12-13 (L2-B6): le mot de passe est redemande, et
+  // verifie cote serveur comme au deverrouillage de l'ecran. Un compte ouvert
+  // par Google n'en a pas: le serveur exige alors une connexion recente.
+  // `null` tant que le type de compte n'est pas connu: le champ est montre.
+  const [hasPassword, setHasPassword] = useState<boolean | null>(null);
+  const [password, setPassword] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const widgetRef = useRef<TurnstileInstance | undefined>(undefined);
 
-  const isConfirmed = expected !== '' && normaliser(confirmText) === normaliser(expected);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (cancelled || !data.user) return;
+        const providers: unknown = data.user.app_metadata?.providers;
+        setHasPassword(
+          Boolean(data.user.email) &&
+            (Array.isArray(providers)
+              ? providers.includes('email')
+              : data.user.app_metadata?.provider === 'email'),
+        );
+      })
+      .catch((err: unknown) => logger.warn('Account deletion: account type unknown', { err }));
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const needsPassword = hasPassword !== false;
+  const isConfirmed =
+    expected !== '' &&
+    normaliser(confirmText) === normaliser(expected) &&
+    (!needsPassword || password !== '');
 
   const close = () => {
     if (loading) return;
     setOpen(false);
     setConfirmText('');
+    setPassword('');
     setError(null);
   };
 
@@ -62,17 +102,29 @@ export default function DeleteAccountSection({
     try {
       // Succes: l'action redirige elle-meme vers /login?deleted=true (la page de
       // connexion nettoie l'appareil). Seul un echec revient ici.
-      const result = await action({ confirmation: confirmText });
+      const result = await action({
+        confirmation: confirmText,
+        ...(needsPassword ? { password, captchaToken } : {}),
+      });
       if (result && !result.success) {
         setError(t(`error_${result.error}`));
         setLoading(false);
+        resetProof();
       }
     } catch (err) {
       logger.error('Account deletion request failed', err);
       setError(t('error_failed'));
       setLoading(false);
+      resetProof();
     }
   };
+
+  // Un jeton Turnstile ne sert qu'une fois; le mot de passe refuse est efface.
+  function resetProof() {
+    setPassword('');
+    setCaptchaToken('');
+    widgetRef.current?.reset();
+  }
 
   return (
     <>
@@ -92,7 +144,7 @@ export default function DeleteAccountSection({
       </div>
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-status-error">{t(`${variant}_dialogTitle`)}</DialogTitle>
             <DialogDescription className="text-app-text-secondary">
@@ -129,6 +181,38 @@ export default function DeleteAccountSection({
                 disabled={loading}
               />
             </div>
+
+            {needsPassword ? (
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="password-account-deletion"
+                  className="text-xs text-app-text-secondary"
+                >
+                  {t('passwordLabel')}
+                </Label>
+                <Input
+                  id="password-account-deletion"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 text-base md:text-sm"
+                  autoComplete="current-password"
+                  maxLength={100}
+                  disabled={loading}
+                />
+                {TURNSTILE_SITE_KEY && (
+                  <SecurityCheck
+                    siteKey={cleControleSupabase(TURNSTILE_SITE_KEY).siteKey}
+                    invisible={cleControleSupabase(TURNSTILE_SITE_KEY).invisible}
+                    token={captchaToken}
+                    onToken={setCaptchaToken}
+                    widgetRef={widgetRef}
+                  />
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-app-text-secondary">{t('googleReauthHint')}</p>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">

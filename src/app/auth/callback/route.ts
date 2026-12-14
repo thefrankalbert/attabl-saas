@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+import { verifyOrigin } from '@/lib/csrf';
 import { hashEmail } from '@/lib/hash-email';
 import { createSignupService } from '@/services/signup.service';
 import { ServiceError } from '@/services/errors';
@@ -31,7 +32,8 @@ import {
  * serveur refuse de changer le mot de passe depuis la page.
  */
 function redirectToResetPassword(origin: string, userId: string | undefined): NextResponse {
-  const response = NextResponse.redirect(`${origin}/reset-password`);
+  // 303: la page de reinitialisation est ouverte en GET apres le POST.
+  const response = NextResponse.redirect(`${origin}/reset-password`, 303);
   if (userId) {
     try {
       response.cookies.set(RECOVERY_MARKER_COOKIE, signRecoveryMarker(userId), {
@@ -58,29 +60,69 @@ function clearInviteIntent(response: NextResponse): NextResponse {
   return response;
 }
 
+/** Longueur maximale d'un `token_hash` accepte (un vrai fait 56 caracteres). */
+const TOKEN_HASH_MAX = 256;
+
+/**
+ * POST /auth/callback (champs `token_hash` et `type=recovery`): consomme le lien
+ * de recuperation du mot de passe.
+ *
+ * Audit securite du 2026-12-13 (L4-B5): le lien etait consomme par un simple
+ * GET. Un analyseur de liens de messagerie pouvait le griller, et un attaquant
+ * pouvait envoyer le lien de SON compte a une victime, connectee d'un clic au
+ * compte de l'attaquant. Desormais le GET n'ouvre que la page /auth/recovery,
+ * dont le bouton "Continuer" poste ici: seule une decision de la personne
+ * consomme le lien.
+ */
+export async function POST(request: Request) {
+  const origin = new URL(request.url).origin;
+
+  const originErr = verifyOrigin(request);
+  if (originErr) return originErr;
+
+  const form = await request.formData().catch(() => null);
+  const tokenHash = form?.get('token_hash');
+  const type = form?.get('type');
+  if (
+    typeof tokenHash !== 'string' ||
+    tokenHash === '' ||
+    tokenHash.length > TOKEN_HASH_MAX ||
+    type !== 'recovery'
+  ) {
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
+  const supabase = await createClient();
+  const { data: recoveryData, error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: 'recovery',
+  });
+
+  if (error) {
+    logger.error('Recovery token verification failed', {
+      errorMessage: error.message,
+      errorCode: error.code,
+    });
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
+  return redirectToResetPassword(origin, recoveryData?.user?.id);
+}
+
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const tokenHash = requestUrl.searchParams.get('token_hash');
   const type = requestUrl.searchParams.get('type');
 
-  // Handle token_hash-based recovery (custom password reset email flow)
+  // Lien de recuperation (courriel "mot de passe oublie"): le GET ne consomme
+  // RIEN, il ouvre la page intermediaire dont le bouton poste vers POST
+  // ci-dessus (audit securite du 2026-12-13, L4-B5). Les liens deja envoyes,
+  // qui pointent ici, restent valables.
   if (tokenHash && type === 'recovery') {
-    const supabase = await createClient();
-    const { data: recoveryData, error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: 'recovery',
-    });
-
-    if (error) {
-      logger.error('Recovery token verification failed', {
-        errorMessage: error.message,
-        errorCode: error.code,
-      });
-      return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=invalid_token`);
-    }
-
-    return redirectToResetPassword(requestUrl.origin, recoveryData?.user?.id);
+    const page = new URL('/auth/recovery', requestUrl.origin);
+    page.searchParams.set('token_hash', tokenHash);
+    return NextResponse.redirect(page, 303);
   }
 
   if (code) {

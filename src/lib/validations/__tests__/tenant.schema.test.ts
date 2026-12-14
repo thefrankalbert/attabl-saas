@@ -105,12 +105,30 @@ describe('updateTenantSettingsSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('should accept valid URL for logoUrl', () => {
+  it('should accept a logo from our own storage', () => {
+    const result = updateTenantSettingsSchema.safeParse({
+      ...validInput,
+      logoUrl: 'https://projet.supabase.co/storage/v1/object/public/logos/t1/logo.png',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  // Audit securite du 2026-12-13 (L4-B4): une adresse tierce ferait charger
+  // l'image chez un tiers par chaque invite et chaque convive.
+  it('should reject a logo hosted on a third-party site', () => {
     const result = updateTenantSettingsSchema.safeParse({
       ...validInput,
       logoUrl: 'https://example.com/logo.png',
     });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
+  });
+
+  it('should reject a protocol-relative logo address', () => {
+    const result = updateTenantSettingsSchema.safeParse({
+      ...validInput,
+      logoUrl: '//example.com/logo.png',
+    });
+    expect(result.success).toBe(false);
   });
 
   it('should reject invalid URL for logoUrl', () => {

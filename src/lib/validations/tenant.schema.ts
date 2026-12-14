@@ -3,6 +3,7 @@ import { establishmentDetailsSchema } from './establishment-details.schema';
 import { phoneSchema } from './common.schema';
 import { teamSizeSchema } from './establishment.schema';
 import { expandShortHex } from '@/lib/utils/hex-color';
+import { renderableImageUrlSchema } from './image-url.schema';
 
 /**
  * Zod schemas for tenant validation.
@@ -65,7 +66,10 @@ export const updateTenantSettingsSchema = z.object({
   city: z.string().max(100, 'La ville ne doit pas dépasser 100 caractères').optional(),
   country: z.string().max(100, 'Le pays ne doit pas dépasser 100 caractères').optional(),
   phone: phoneSchema.optional(),
-  logoUrl: z.string().url().optional().or(z.literal('')),
+  // Audit securite du 2026-12-13 (L4-B4): seulement une image de notre
+  // stockage, comme a l'onboarding. Une adresse tierce ferait partir l'IP des
+  // invites et des convives chez un tiers. La chaine vide retire le logo.
+  logoUrl: z.union([z.literal(''), renderableImageUrlSchema]).optional(),
   notificationSoundId: z.string().max(500).optional(),
   establishmentType: z.string().max(50).optional(),
   teamSize: teamSizeSchema.optional(),

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
-import { createStatelessClient } from '@/lib/supabase/stateless';
+import { verifyAccountPassword } from '@/lib/auth/verify-account-password';
 import { logger } from '@/lib/logger';
 import { unlockSchema } from '@/lib/validations/auth.schema';
 import {
@@ -73,28 +73,23 @@ export async function POST(request: Request) {
     const parCompte = await unlockCompteLimiter.check(user.id);
     if (!parCompte.success) return refus(parCompte.reset);
 
-    const verifieur = createStatelessClient();
-    const { error: authError } = await verifieur.auth.signInWithPassword({
+    const check = await verifyAccountPassword({
       email: user.email,
       password: parsed.data.password,
-      ...(parsed.data.captchaToken ? { options: { captchaToken: parsed.data.captchaToken } } : {}),
+      captchaToken: parsed.data.captchaToken,
     });
-    if (authError) {
-      const code = (authError as { code?: string }).code;
-      if (code === 'invalid_credentials') {
+    if (!check.ok) {
+      if (check.code === 'invalid_credentials') {
         return NextResponse.json({ error: t('invalidCredentials') }, { status: 401 });
       }
-      if (code === 'captcha_failed') {
-        return NextResponse.json({ error: t('captchaFailed'), code }, { status: 400 });
+      if (check.code === 'captcha_failed') {
+        return NextResponse.json({ error: t('captchaFailed'), code: check.code }, { status: 400 });
       }
-      logger.error('Screen unlock failed', authError);
+      logger.error('Screen unlock failed', check.cause);
       return NextResponse.json({ error: t('loginError') }, { status: 401 });
     }
-
-    // Revoque la session de test, et elle seule.
-    const { error: signOutError } = await verifieur.auth.signOut({ scope: 'local' });
-    if (signOutError) {
-      logger.warn('Screen unlock: test session not revoked', { name: signOutError.name });
+    if (check.signOutError) {
+      logger.warn('Screen unlock: test session not revoked', check.signOutError);
     }
 
     return NextResponse.json({ success: true });
