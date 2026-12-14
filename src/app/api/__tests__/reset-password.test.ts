@@ -103,6 +103,25 @@ describe('POST /api/reset-password (A-06)', () => {
     expect(res.status).toBe(500);
   });
 
+  it('retrait rate puis nouvelle tentative: SAME_PASSWORD avec drapeau encore la = drapeau retire, succes', async () => {
+    updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(200);
+    expect(updateUserById).toHaveBeenCalledWith('u-1', { app_metadata: { password_step: null } });
+  });
+
+  it('SAME_PASSWORD et retrait toujours impossible: reste SAME_PASSWORD (400)', async () => {
+    updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { code: string }).code).toBe('SAME_PASSWORD');
+  });
+
   it('refuse une mauvaise adresse: deconnexion locale, drapeau conserve, rien ne change', async () => {
     const res = await POST(req({ ...VALID, accountEmail: 'victime@autre.test' }));
 
@@ -174,11 +193,11 @@ describe('POST /api/reset-password (A-06)', () => {
 
   it('signale un mot de passe identique a l ancien', async () => {
     updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
 
     const res = await POST(req(VALID));
 
     expect(res.status).toBe(400);
     expect(((await res.json()) as { code: string }).code).toBe('SAME_PASSWORD');
-    expect(updateUserById).not.toHaveBeenCalled();
   });
 });

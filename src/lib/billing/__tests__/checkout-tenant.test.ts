@@ -108,6 +108,15 @@ describe('resolveCheckoutTenant', () => {
     expect(r).toMatchObject({ ok: false, status: 403, code: 'MFA_REQUIRED' });
   });
 
+  it('mot de passe a definir (password_step): 403 password_reset_required, pas MFA_REQUIRED', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { ...UTILISATEUR, app_metadata: { password_step: 'recovery' } } },
+      error: null,
+    });
+    const r = await resolveCheckoutTenant();
+    expect(r).toMatchObject({ ok: false, status: 403, code: 'password_reset_required' });
+  });
+
   it('compte sans email: 400', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u', email: null } }, error: null });
     const r = await resolveCheckoutTenant();

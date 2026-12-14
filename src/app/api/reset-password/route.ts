@@ -8,6 +8,14 @@ import { verifyOrigin } from '@/lib/csrf';
 import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
+async function clearFlag(userId: string): Promise<boolean> {
+  try {
+    return await setPasswordStep(createAdminClient(), userId, null);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * POST /api/reset-password (A-06)
  *
@@ -97,6 +105,9 @@ export async function POST(request: Request) {
       const code = (updateError as { code?: string }).code;
       logger.error('Password update failed', { error: updateError.message, code });
       if (code === 'same_password') {
+        // Nouvelle tentative apres un retrait du drapeau en echec: le mot de passe
+        // est deja celui-ci, il ne reste qu'a lever le drapeau.
+        if (await clearFlag(user.id)) return NextResponse.json({ success: true });
         return NextResponse.json({ code: 'SAME_PASSWORD' }, { status: 400 });
       }
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
@@ -113,13 +124,7 @@ export async function POST(request: Request) {
     }
 
     // Mot de passe change: on leve le drapeau (SEULEMENT en cas de succes).
-    let cleared = false;
-    try {
-      cleared = await setPasswordStep(createAdminClient(), user.id, null);
-    } catch {
-      cleared = false;
-    }
-    if (!cleared) {
+    if (!(await clearFlag(user.id))) {
       logger.error('Password step flag not cleared after password change', { userId: user.id });
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
     }
