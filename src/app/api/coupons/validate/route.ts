@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     //      choix. Il n'obtient qu'un verdict valide/invalide pour un code EXACT,
     //      donnee deja accessible a quiconque ouvre la page publique du restaurant,
     //      mais sans borne il pourrait sonder tous les restaurants: ce chemin passe
-    //    //      donc par un limiteur supplementaire par IP, fail-closed.
+    //      donc par un limiteur supplementaire par IP, fail-closed.
     const headersList = await headers();
     const { slug: tenantSlug, trusted } = readTenantSlug(headersList);
 
