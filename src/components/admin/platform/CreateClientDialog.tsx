@@ -104,6 +104,7 @@ export function CreateClientDialog({
       emailDelivered: res.emailDelivered ?? false,
       activationUrl: res.activationUrl ?? null,
       frozen: res.frozen,
+      prefillSaved: res.prefillSaved,
     });
     router.refresh();
   }

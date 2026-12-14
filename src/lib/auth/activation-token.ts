@@ -67,3 +67,17 @@ export function verifyActivationMarker(token: string, now: number = Date.now()):
   }
   return claims && typeof claims.userId === 'string' ? claims.userId : null;
 }
+
+/** Cle de `app_metadata` qui porte le nonce du lien en cours. */
+export const ACTIVATION_NONCE_KEY = 'activation_nonce';
+
+/**
+ * Activation en attente: compte cree par la console (nonce pose) et adresse
+ * pas encore confirmee. Un inscrit ordinaire non confirme n'a pas de nonce.
+ */
+export function isActivationPending(user: {
+  email_confirmed_at?: string | null;
+  app_metadata?: Record<string, unknown> | null;
+}): boolean {
+  return typeof user.app_metadata?.[ACTIVATION_NONCE_KEY] === 'string' && !user.email_confirmed_at;
+}

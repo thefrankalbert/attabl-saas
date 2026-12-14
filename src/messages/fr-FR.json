@@ -2456,7 +2456,9 @@
         "lastLinkSent": "Dernier lien envoyé le {date}",
         "resend": "Renvoyer le lien",
         "resendTitle": "Nouveau lien envoyé",
-        "genericError": "L'opération n'a pas abouti. Réessayez."
+        "genericError": "L'opération n'a pas abouti. Réessayez.",
+        "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
+        "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge."
       }
     },
     "tenants": {

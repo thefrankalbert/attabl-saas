@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import { isEmailAlreadyRegisteredAuthError } from '@/lib/auth/is-email-already-registered';
 import {
+  ACTIVATION_NONCE_KEY,
   newActivationNonce,
   signActivationToken,
   verifyActivationToken,
@@ -9,6 +10,7 @@ import {
 import { buildActivationUrl } from '@/lib/invite-whatsapp';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import type { CreateClientInput } from '@/lib/validations/platform-client.schema';
+import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
 import { ServiceError } from './errors';
 import { createSignupService } from './signup.service';
 import { recordPlatformAudit, type PlatformActor } from './platform-admin.service';
@@ -29,7 +31,12 @@ import { sendClientActivationEmail, sendPasswordResetEmail } from './email.servi
  * l'appelant.
  */
 
-const ACTIVATION_NONCE_KEY = 'activation_nonce';
+/**
+ * Etape du brouillon d'onboarding prepare pour le gerant: la premiere que
+ * l'onboarding reel enregistre (`onboardingSaveSchema`: 1 a 6, comme la
+ * contrainte CHECK `onboarding_progress_step_check`; 0 = accueil, sans ligne).
+ */
+export const ACTIVATION_DRAFT_STEP = 1;
 
 export interface CreateClientResult {
   tenantId: string;
@@ -39,6 +46,8 @@ export interface CreateClientResult {
   emailDelivered: boolean;
   /** Lien a transmettre (WhatsApp); null si le lien n'a pas pu etre prepare. */
   activationUrl: string | null;
+  /** Faux: pays, devise, ville et telephone ne sont pas pre-remplis dans l'onboarding. */
+  prefillSaved: boolean;
 }
 
 export interface ResendActivationResult {
@@ -171,20 +180,29 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
       }
       // Avant la fin de l'onboarding, l'ecran lit pays et devise dans le
       // brouillon (les colonnes portent encore des valeurs par defaut).
+      // Meme garde que l'onboarding (etape 1 a 6): une etape hors bornes
+      // echoue ICI, pas en silence sur la contrainte CHECK de la base.
+      const draftRow = onboardingSaveSchema.parse({
+        step: ACTIVATION_DRAFT_STEP,
+        data: {
+          city: input.city,
+          country: input.country,
+          currency: input.currency,
+          ...(input.phone ? { phone: input.phone } : {}),
+        },
+      });
       const { error: draftError } = await admin.from('onboarding_progress').upsert(
         {
           tenant_id: tenant.tenantId,
-          step: 0,
+          step: draftRow.step,
           completed: false,
-          draft: {
-            city: input.city,
-            country: input.country,
-            currency: input.currency,
-            ...(input.phone ? { phone: input.phone } : {}),
-          },
+          draft: draftRow.data,
         },
         { onConflict: 'tenant_id' },
       );
+      // Sans brouillon, l'onboarding propose Burkina Faso / XOF: le super admin
+      // doit le savoir (avertissement dans la reponse), jamais en silence.
+      const prefillSaved = !draftError;
       if (draftError) {
         logger.error('Creation client: brouillon d onboarding non ecrit', draftError, {
           tenantId: tenant.tenantId,
@@ -211,6 +229,7 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
           currency: input.currency,
           emailDelivered,
           frozen,
+          prefillSaved,
         },
       });
 
@@ -220,6 +239,7 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
         frozen,
         emailDelivered,
         activationUrl,
+        prefillSaved,
       };
     },
 
@@ -356,44 +376,70 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
 
 export type PlatformClientService = ReturnType<typeof createPlatformClientService>;
 
-/** Plafond de lecture de la console (un appel Auth admin par compte). */
-const PENDING_SCAN_LIMIT = 50;
+/**
+ * Plafond de la console: au plus 20 comptes verifies par affichage, 5 appels
+ * Auth admin a la fois. Au-dela, les activations en attente les plus
+ * anciennes n'ont pas de badge et `truncated` le signale a la console.
+ */
+const PENDING_CAP = 20;
+const PENDING_CONCURRENCY = 5;
+/** Lignes du journal lues (une requete): creations, renvois, activations. */
+const PENDING_LOG_ROWS = 500;
+
+export interface PendingActivations {
+  /** tenantId -> date ISO du dernier lien envoye. */
+  pending: Record<string, string>;
+  /** Vrai si plus de PENDING_CAP restaurants restaient a verifier. */
+  truncated: boolean;
+}
 
 /**
  * Restaurants crees par la console dont le gerant n'a pas encore active son
- * compte (adresse non confirmee), avec la date du dernier lien envoye.
- * tenantId -> date ISO. Les plus recents d'abord, borne a 50 comptes.
+ * compte. Le journal ecarte d'abord ceux deja actives (`client_activated`);
+ * seuls les restants sont verifies dans Auth, en lots bornes.
  */
-export async function loadPendingActivations(
-  admin: SupabaseClient,
-): Promise<Record<string, string>> {
+export async function loadPendingActivations(admin: SupabaseClient): Promise<PendingActivations> {
   const { data, error } = await admin
     .from('platform_audit_log')
     .select('action, target_id, metadata, created_at')
-    .in('action', ['create_client', 'resend_activation'])
+    .in('action', ['create_client', 'resend_activation', 'client_activated'])
     .order('created_at', { ascending: false })
-    .limit(PENDING_SCAN_LIMIT * 4);
+    .limit(PENDING_LOG_ROWS);
   if (error) throw new ServiceError('Lecture du journal impossible', 'INTERNAL', error);
 
-  const latest = new Map<string, { ownerUserId: string; sentAt: string }>();
-  for (const row of (data ?? []) as {
+  const rows = (data ?? []) as {
+    action: string;
     target_id: string | null;
     metadata: { ownerUserId?: unknown } | null;
     created_at: string;
-  }[]) {
+  }[];
+  const activated = new Set(
+    rows.filter((r) => r.action === 'client_activated').map((r) => r.target_id),
+  );
+  const latest = new Map<string, { ownerUserId: string; sentAt: string }>();
+  for (const row of rows) {
     const ownerUserId = row.metadata?.ownerUserId;
-    if (!row.target_id || typeof ownerUserId !== 'string' || latest.has(row.target_id)) continue;
+    if (row.action === 'client_activated' || !row.target_id) continue;
+    if (activated.has(row.target_id) || latest.has(row.target_id)) continue;
+    if (typeof ownerUserId !== 'string') continue;
     latest.set(row.target_id, { ownerUserId, sentAt: row.created_at });
-    if (latest.size >= PENDING_SCAN_LIMIT) break;
   }
 
+  const candidates = [...latest].slice(0, PENDING_CAP);
   const pending: Record<string, string> = {};
-  await Promise.all(
-    [...latest].map(async ([tenantId, { ownerUserId, sentAt }]) => {
-      const { data: found, error: userError } = await admin.auth.admin.getUserById(ownerUserId);
-      if (userError || !found?.user) return;
-      if (!found.user.email_confirmed_at) pending[tenantId] = sentAt;
-    }),
-  );
-  return pending;
+  for (let i = 0; i < candidates.length; i += PENDING_CONCURRENCY) {
+    await Promise.all(
+      candidates
+        .slice(i, i + PENDING_CONCURRENCY)
+        .map(async ([tenantId, { ownerUserId, sentAt }]) => {
+          const { data: found, error: userError } = await admin.auth.admin.getUserById(ownerUserId);
+          // Le journal prouve deja l'origine console: l'adresse non confirmee
+          // suffit (un lien jamais prepare, sans nonce, garde son bouton de renvoi).
+          if (!userError && found?.user && !found.user.email_confirmed_at) {
+            pending[tenantId] = sentAt;
+          }
+        }),
+    );
+  }
+  return { pending, truncated: latest.size > PENDING_CAP };
 }

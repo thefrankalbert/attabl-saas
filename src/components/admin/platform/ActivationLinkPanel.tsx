@@ -12,6 +12,8 @@ export interface ActivationLinkOutcome {
   activationUrl: string | null;
   /** Creation: restaurant gele (essai deja consomme par cette adresse). */
   frozen?: boolean;
+  /** Creation: faux si pays, devise et ville ne sont pas pre-remplis dans l'onboarding. */
+  prefillSaved?: boolean;
   /** Renvoi: compte deja active, un lien de mot de passe oublie est parti. */
   recovery?: boolean;
 }
@@ -40,6 +42,11 @@ export function ActivationLinkPanel({ outcome }: { outcome: ActivationLinkOutcom
       {outcome.frozen && (
         <Alert variant="destructive">
           <AlertDescription className="text-sm">{t('frozenNotice')}</AlertDescription>
+        </Alert>
+      )}
+      {outcome.prefillSaved === false && (
+        <Alert variant="destructive">
+          <AlertDescription className="text-sm">{t('prefillNotSaved')}</AlertDescription>
         </Alert>
       )}
       {outcome.activationUrl && (

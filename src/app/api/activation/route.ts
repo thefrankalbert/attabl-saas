@@ -34,8 +34,15 @@ export async function POST(request: Request) {
     if (originErr) return originErr;
 
     const ip = getClientIp(request);
-    const { success: ipAllowed } = await invitationPublicIpLimiter.check(`activation:${ip}`);
-    if (!ipAllowed) return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429 });
+    const ipCheck = await invitationPublicIpLimiter.check(`activation:${ip}`);
+    // Ce limiteur est fail-OPEN dans rate-limit.ts (fichier protege): une panne
+    // de Redis y rend `success: true` avec `limit: 0`, signature que seule une
+    // panne produit (un vrai compteur porte sa limite, 120). La route la traite
+    // comme un refus: les deux limites sont fermees en cas de panne.
+    const ipDown = ipCheck.limit === 0 && process.env.NODE_ENV === 'production';
+    if (!ipCheck.success || ipDown) {
+      return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429 });
+    }
 
     let body: unknown;
     try {
@@ -62,6 +69,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ code: prepared.reason }, { status });
     }
 
+    // Signe AVANT d'ouvrir la session: rien ne peut plus lever entre la
+    // session posee et le marqueur (sinon gerant connecte sans marqueur).
+    const marker = signActivationMarker(prepared.userId);
+
     // Client serveur @supabase/ssr: la session est posee en cookie.
     const supabase = await createClient();
     const { error: verifyError } = await supabase.auth.verifyOtp({
@@ -76,16 +87,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
     }
 
-    await service.finishActivation(prepared.userId, prepared.email);
-
     const response = NextResponse.json({ next: '/reset-password?activation=1' });
-    response.cookies.set(ACTIVATION_MARKER_COOKIE, signActivationMarker(prepared.userId), {
+    response.cookies.set(ACTIVATION_MARKER_COOKIE, marker, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
       maxAge: ACTIVATION_MARKER_TTL_SECONDS,
     });
+    // Le compte est confirme et la session ouverte: un echec du nettoyage
+    // (nonce, journal) ne doit pas laisser le gerant sans marqueur. Le nonce
+    // reste alors en place, mais le compte confirme refuse tout rejeu.
+    try {
+      await service.finishActivation(prepared.userId, prepared.email);
+    } catch (err) {
+      logger.error('Activation client: nettoyage apres activation en echec', err, {
+        userId: prepared.userId,
+      });
+    }
     return response;
   } catch (err) {
     logger.error('Activation client error', err);

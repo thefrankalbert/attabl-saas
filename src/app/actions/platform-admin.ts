@@ -294,6 +294,8 @@ type ActivationLinkResponse = ActionResponse & {
   activationUrl?: string | null;
   /** Creation seulement: restaurant gele (essai deja consomme par l'adresse). */
   frozen?: boolean;
+  /** Creation seulement: faux si l'onboarding n'a pas pu etre pre-rempli. */
+  prefillSaved?: boolean;
   /** Renvoi seulement: `recovery` quand un lien de mot de passe oublie est parti. */
   mode?: 'activation' | 'recovery';
 };
@@ -330,6 +332,7 @@ export async function actionCreateClient(input: unknown): Promise<ActivationLink
       emailDelivered: result.emailDelivered,
       activationUrl: result.activationUrl,
       frozen: result.frozen,
+      prefillSaved: result.prefillSaved,
     };
   } catch (err) {
     if (err instanceof ServiceError && CREATE_CLIENT_MESSAGES[err.message]) {

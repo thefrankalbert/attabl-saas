@@ -42,7 +42,12 @@ describe('dueTrialEndReminder', () => {
   });
 });
 
-function fakeDb(rows: unknown[], claim: (key: string) => boolean, unconfirmed: string[] = []) {
+function fakeDb(
+  rows: unknown[],
+  claim: (key: string) => boolean,
+  pending: string[] = [],
+  unconfirmedPlain: string[] = [],
+) {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'is', 'gt', 'lte', 'contains', 'not', 'order']) {
     query[m] = vi.fn(() => query);
@@ -52,12 +57,17 @@ function fakeDb(rows: unknown[], claim: (key: string) => boolean, unconfirmed: s
     data: claim(args.p_event_key),
     error: null,
   }));
-  // R3: Auth admin, `<id>-owner` non confirme si liste dans `unconfirmed`.
+  // R3: `pending` = cree par la console, pas encore active (nonce, non confirme);
+  // `unconfirmedPlain` = inscrit ordinaire non confirme (sans nonce).
   const getUserById = vi.fn(async (userId: string) => ({
     data: {
       user: {
         id: userId,
-        email_confirmed_at: unconfirmed.includes(userId) ? null : '2026-11-01T00:00:00Z',
+        email_confirmed_at:
+          pending.includes(userId) || unconfirmedPlain.includes(userId)
+            ? null
+            : '2026-11-01T00:00:00Z',
+        app_metadata: pending.includes(userId) ? { activation_nonce: 'n-1' } : {},
       },
     },
     error: null,
@@ -108,6 +118,12 @@ describe('sendTrialEndReminders', () => {
     );
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0]).toBe('b@exemple.com');
+  });
+
+  it('R3 temoin: un inscrit ordinaire non confirme (sans nonce) garde son rappel', async () => {
+    const { client } = fakeDb([row('a', 4.5)], () => true, [], ['a-owner']);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 1 });
+    expect(send.mock.calls[0][0]).toBe('a@exemple.com');
   });
 
   it('creneau deja pris: aucun envoi (idempotence)', async () => {

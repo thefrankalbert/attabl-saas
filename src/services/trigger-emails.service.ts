@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createEmailService, isEmailDeliveryConfigured } from './email.service';
 import { createEmailUnsubscribeService } from './email-unsubscribe.service';
 import { logger } from '@/lib/logger';
+import { isActivationPending } from '@/lib/auth/activation-token';
 import {
   buildUnsubscribeLinks,
   isUnsubscribeConfigured,
@@ -72,14 +73,14 @@ async function prepareMarketingEmail(
 }
 
 /**
- * Le proprietaire a-t-il confirme son adresse ? Un client cree par la console
- * super admin a un compte NON confirme tant qu'il n'a pas clique sur son lien
- * d'activation (risque R3): les relances d'essai ne lui sont pas envoyees,
- * leur lien mene a une connexion qu'il ne peut pas encore faire. Une lecture
- * en echec ou un compte introuvable = non (on n'envoie pas sans savoir).
+ * Le proprietaire attend-il encore d'activer son compte cree par la console
+ * super admin (risque R3) ? Seuls ces comptes sont sautes: leur lien mene a
+ * une connexion qu'ils ne peuvent pas encore faire. Un inscrit ordinaire non
+ * confirme garde ses relances. Une lecture en echec = oui (on n'envoie pas
+ * sans savoir; le creneau n'est pas consomme, le passage suivant reessaie).
  * Client service_role (Auth admin).
  */
-export async function ownerEmailConfirmed(
+export async function ownerActivationPending(
   supabase: SupabaseClient,
   userId: string | null | undefined,
 ): Promise<boolean> {
@@ -87,9 +88,9 @@ export async function ownerEmailConfirmed(
   const { data, error } = await supabase.auth.admin.getUserById(userId);
   if (error || !data?.user) {
     logger.warn('Relance: compte du proprietaire illisible, envoi saute', { userId });
-    return false;
+    return true;
   }
-  return Boolean(data.user.email_confirmed_at);
+  return isActivationPending(data.user);
 }
 
 /** Reserve le creneau de l'evenement; `false` si deja pris ou en erreur. */
@@ -293,7 +294,7 @@ export async function sendTrialIdleEmails(
         continue;
       }
       // R3: compte jamais active (client cree par la console): pas de relance.
-      if (!(await ownerEmailConfirmed(supabase, userId))) continue;
+      if (await ownerActivationPending(supabase, userId)) continue;
       if (!(await claimEvent(supabase, tenant.id, 'idle_email_sent'))) continue;
       attempts++;
 

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createEmailService, isEmailDeliveryConfigured } from './email.service';
-import { claimEvent, ownerEmailConfirmed } from './trigger-emails.service';
+import { claimEvent, ownerActivationPending } from './trigger-emails.service';
 import { logger } from '@/lib/logger';
 
 /**
@@ -114,7 +114,7 @@ export async function sendTrialEndReminders(
     candidates++;
     // R3: compte jamais active (client cree par la console): pas de rappel,
     // son lien mene a une connexion que le gerant ne peut pas encore faire.
-    if (!(await ownerEmailConfirmed(supabase, owner?.user_id))) continue;
+    if (await ownerActivationPending(supabase, owner?.user_id)) continue;
     if (!(await claimEvent(supabase, tenant.id, due.key))) continue;
     // Un delai ou une coupure n'est pas rejoue (l'envoi a pu aboutir chez le
     // prestataire malgre l'erreur). Un refus NET (`refused`): rien n'est parti,

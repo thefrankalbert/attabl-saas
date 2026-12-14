@@ -57,6 +57,7 @@ beforeEach(() => {
     frozen: false,
     emailDelivered: true,
     activationUrl: 'https://attabl.com/auth/activation#t=abc.def',
+    prefillSaved: false,
   });
   clientService.resendActivation.mockResolvedValue({
     mode: 'activation',
@@ -74,7 +75,13 @@ describe('actionCreateClient', () => {
       expect.objectContaining({ email: 'awa@jardin.test', plan: 'starter' }),
       { userId: 'super-1', email: 'ops@attabl.com' },
     );
-    expect(res).toMatchObject({ success: true, emailDelivered: true, frozen: false });
+    // L'echec du pre-remplissage remonte jusqu'au super admin.
+    expect(res).toMatchObject({
+      success: true,
+      emailDelivered: true,
+      frozen: false,
+      prefillSaved: false,
+    });
   });
 
   it.each([

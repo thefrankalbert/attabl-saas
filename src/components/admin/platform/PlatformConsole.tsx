@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { posteLabelKey } from '@/lib/permission-catalogue-ui';
 import { toPostes } from '@/lib/permissions';
@@ -53,6 +53,8 @@ interface PlatformConsoleProps {
   supportPhone: string;
   /** Restaurants crees par la console dont le gerant n'a pas active son compte: id -> date du dernier lien. */
   pendingActivations: Record<string, string>;
+  /** Plus d'activations en attente que la console n'en verifie (les plus anciennes sans badge). */
+  pendingTruncated: boolean;
 }
 
 type ActionResult = { success?: boolean; error?: string; code?: string };
@@ -68,8 +70,10 @@ export function PlatformConsole({
   heartbeats,
   supportPhone,
   pendingActivations,
+  pendingTruncated,
 }: PlatformConsoleProps) {
   const t = useTranslations('admin.platform');
+  const format = useFormatter();
   const tu = useTranslations('users');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -225,6 +229,11 @@ export function PlatformConsole({
             </div>
 
             <TabsContent value="active" className="mt-4">
+              {pendingTruncated && (
+                <p className="mb-3 text-xs text-app-text-secondary">
+                  {t('createClient.pendingTruncated')}
+                </p>
+              )}
               {visible.length === 0 ? (
                 <p className="py-10 text-center text-sm text-app-text-muted">{t('noResults')}</p>
               ) : (
@@ -239,10 +248,8 @@ export function PlatformConsole({
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex min-w-0 flex-col gap-1">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className="truncate font-medium" title={tn.name}>
-                                {tn.name}
-                              </span>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <span className="min-w-0 break-words font-medium">{tn.name}</span>
                               <span className="shrink-0">{statusBadge(tn)}</span>
                               {pendingActivations[tn.id] && (
                                 <Badge variant="warning" className="shrink-0">
@@ -253,9 +260,9 @@ export function PlatformConsole({
                             {pendingActivations[tn.id] && (
                               <span className="text-xs text-app-text-secondary">
                                 {t('createClient.lastLinkSent', {
-                                  date: new Date(pendingActivations[tn.id]).toLocaleDateString(
-                                    'fr-FR',
-                                  ),
+                                  date: format.dateTime(new Date(pendingActivations[tn.id]), {
+                                    dateStyle: 'short',
+                                  }),
                                 })}
                               </span>
                             )}

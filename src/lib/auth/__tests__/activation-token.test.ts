@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ACTIVATION_TOKEN_TTL_MS,
+  isActivationPending,
   signActivationMarker,
   signActivationToken,
   verifyActivationMarker,
@@ -71,5 +72,21 @@ describe('marqueur d activation (15 min)', () => {
     const marker = signActivationMarker('u-1', NOW);
     expect(verifyActivationMarker(marker, NOW + 15 * 60 * 1000)).toBe('u-1');
     expect(verifyActivationMarker(marker, NOW + 15 * 60 * 1000 + 1)).toBeNull();
+  });
+});
+
+describe('isActivationPending (R3)', () => {
+  it('seulement nonce pose ET adresse non confirmee', () => {
+    expect(
+      isActivationPending({ email_confirmed_at: null, app_metadata: { activation_nonce: 'n' } }),
+    ).toBe(true);
+    // Temoins: inscrit ordinaire non confirme, et compte deja active.
+    expect(isActivationPending({ email_confirmed_at: null, app_metadata: {} })).toBe(false);
+    expect(
+      isActivationPending({
+        email_confirmed_at: '2026-12-14',
+        app_metadata: { activation_nonce: 'n' },
+      }),
+    ).toBe(false);
   });
 });

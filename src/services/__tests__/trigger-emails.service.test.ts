@@ -82,8 +82,10 @@ function fakeDb(opts: {
   claim?: boolean;
   unsubscribed?: string[];
   unsubscribeError?: boolean;
-  /** R3: user_id des proprietaires dont l'adresse n'est pas confirmee. */
-  unconfirmed?: string[];
+  /** R3: comptes crees par la console, pas encore actives (nonce, non confirmes). */
+  pending?: string[];
+  /** R3 temoin: inscrits ordinaires non confirmes (sans nonce). */
+  unconfirmedPlain?: string[];
 }) {
   const tenantFilters: unknown[][] = [];
   const claims: string[] = [];
@@ -153,9 +155,16 @@ function fakeDb(opts: {
     auth: {
       admin: {
         async getUserById(userId: string) {
-          const confirmed = !(opts.unconfirmed ?? []).includes(userId);
+          const pending = (opts.pending ?? []).includes(userId);
+          const plain = (opts.unconfirmedPlain ?? []).includes(userId);
           return {
-            data: { user: { id: userId, email_confirmed_at: confirmed ? '2026-11-01' : null } },
+            data: {
+              user: {
+                id: userId,
+                email_confirmed_at: pending || plain ? null : '2026-11-01',
+                app_metadata: pending ? { activation_nonce: 'n-1' } : {},
+              },
+            },
             error: null,
           };
         },
@@ -213,7 +222,7 @@ describe('sendTrialIdleEmails (B104)', () => {
         tenant('t1', ago(72), 'neuf@resto.test'),
         tenant('t2', ago(72), 'actif@resto.test'),
       ],
-      unconfirmed: ['t1-owner'],
+      pending: ['t1-owner'],
     });
     const report = await sendTrialIdleEmails(client, NOW);
     // Temoin positif t2 (confirme) relance; temoin negatif t1 saute.
@@ -221,6 +230,15 @@ describe('sendTrialIdleEmails (B104)', () => {
     expect(report.sent).toBe(1);
     expect(sendTrialIdleEmail).toHaveBeenCalledTimes(1);
     expect(sendTrialIdleEmail.mock.calls[0][0]).toBe('actif@resto.test');
+  });
+
+  it('R3 temoin: un inscrit ordinaire non confirme (sans nonce) est relance', async () => {
+    const { client, claims } = fakeDb({
+      tenants: [tenant('t1', ago(72), 'inscrit@resto.test')],
+      unconfirmedPlain: ['t1-owner'],
+    });
+    expect((await sendTrialIdleEmails(client, NOW)).sent).toBe(1);
+    expect(claims).toEqual(['t1']);
   });
 
   it('contre-audit 1: tri, filtres et plafond poses cote serveur', async () => {

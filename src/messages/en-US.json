@@ -2456,7 +2456,9 @@
         "lastLinkSent": "Last link sent on {date}",
         "resend": "Resend the link",
         "resendTitle": "New link sent",
-        "genericError": "That did not work. Try again."
+        "genericError": "That did not work. Try again.",
+        "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
+        "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge."
       }
     },
     "tenants": {

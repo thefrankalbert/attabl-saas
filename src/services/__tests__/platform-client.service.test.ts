@@ -12,7 +12,12 @@ vi.mock('../email.service', () => ({
   sendWelcomeConfirmationEmail: vi.fn(),
 }));
 
-import { createPlatformClientService, loadPendingActivations } from '../platform-client.service';
+import {
+  ACTIVATION_DRAFT_STEP,
+  createPlatformClientService,
+  loadPendingActivations,
+} from '../platform-client.service';
+import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
 import { ServiceError } from '../errors';
 import { ACTIVATION_TOKEN_TTL_MS, signActivationToken } from '@/lib/auth/activation-token';
 import { signRecoveryMarker } from '@/lib/auth/recovery-marker';
@@ -186,6 +191,50 @@ describe('createClient', () => {
     // Jamais le jeton dans le journal.
     const token = res.activationUrl!.split('#t=')[1];
     expect(JSON.stringify(row)).not.toContain(token);
+  });
+
+  it('brouillon d onboarding: etape 1 (contrainte 1 a 6), pays et devise du super admin', async () => {
+    const fake = fakeAdmin();
+    const res = await service(fake.client).createClient(
+      { ...INPUT, country: 'Cameroun', currency: 'XAF' },
+      ACTOR,
+    );
+    const progress = fake.ops.find((o) => o.table === 'onboarding_progress')!;
+    expect(progress.calls[0]).toEqual([
+      'upsert',
+      {
+        tenant_id: TENANT,
+        step: 1,
+        completed: false,
+        draft: { city: 'Ouagadougou', country: 'Cameroun', currency: 'XAF', phone: INPUT.phone },
+      },
+      { onConflict: 'tenant_id' },
+    ]);
+    expect(res.prefillSaved).toBe(true);
+  });
+
+  it('garde partagee avec l onboarding: 0 et 99 refuses, l etape utilisee acceptee', () => {
+    // Meme bornes que la contrainte CHECK onboarding_progress_step_check (1..6).
+    expect(onboardingSaveSchema.safeParse({ step: ACTIVATION_DRAFT_STEP, data: {} }).success).toBe(
+      true,
+    );
+    expect(onboardingSaveSchema.safeParse({ step: 0, data: {} }).success).toBe(false);
+    expect(onboardingSaveSchema.safeParse({ step: 99, data: {} }).success).toBe(false);
+  });
+
+  it('brouillon refuse par la base: le super admin est averti (prefillSaved faux)', async () => {
+    const fake = fakeAdmin({
+      tables: {
+        onboarding_progress: {
+          data: null,
+          error: { code: '23514', message: 'violates check constraint' },
+        },
+      },
+    });
+    const res = await service(fake.client).createClient(INPUT, ACTOR);
+    expect(res.prefillSaved).toBe(false);
+    const audit = fake.ops.find((o) => o.table === 'platform_audit_log')!;
+    expect(audit.calls[0][1]).toMatchObject({ metadata: { prefillSaved: false } });
   });
 
   it('adresse existante: rien n est cree, la RPC n est jamais appelee', async () => {
@@ -363,40 +412,66 @@ describe('resendActivation', () => {
 });
 
 describe('loadPendingActivations', () => {
-  it('ne garde que les comptes non confirmes, date du dernier lien', async () => {
-    const OTHER_TENANT = '33333333-3333-4333-8333-333333333333';
+  const row = (action: string, target: string, owner: string, at: string) => ({
+    action,
+    target_id: target,
+    metadata: { ownerUserId: owner },
+    created_at: at,
+  });
+
+  it('ecarte les actives par le journal, verifie le reste, date du dernier lien', async () => {
+    const OTHER = '33333333-3333-4333-8333-333333333333';
+    const DONE = '44444444-4444-4444-8444-444444444444';
     const fake = fakeAdmin({
       tables: {
         platform_audit_log: {
           data: [
-            {
-              target_id: TENANT,
-              metadata: { ownerUserId: USER },
-              created_at: '2026-12-14T10:00:00Z',
-            },
-            {
-              target_id: TENANT,
-              metadata: { ownerUserId: USER },
-              created_at: '2026-12-13T10:00:00Z',
-            },
-            {
-              target_id: OTHER_TENANT,
-              metadata: { ownerUserId: 'confirme' },
-              created_at: '2026-12-12T10:00:00Z',
-            },
+            row('resend_activation', TENANT, USER, '2026-12-14T10:00:00Z'),
+            row('client_activated', DONE, 'u-done', '2026-12-13T12:00:00Z'),
+            row('create_client', TENANT, USER, '2026-12-13T10:00:00Z'),
+            row('create_client', OTHER, 'confirme', '2026-12-12T10:00:00Z'),
+            row('create_client', DONE, 'u-done', '2026-12-11T10:00:00Z'),
           ],
           error: null,
         },
       },
     });
     fake.auth.getUserById.mockImplementation((async (id: string) => ({
-      data: {
-        user: { id, email: 'x@y.z', email_confirmed_at: id === 'confirme' ? 'x' : null },
-      },
+      data: { user: { id, email: 'x@y.z', email_confirmed_at: id === 'confirme' ? 'x' : null } },
       error: null,
     })) as never);
     expect(await loadPendingActivations(fake.client)).toEqual({
-      [TENANT]: '2026-12-14T10:00:00Z',
+      pending: { [TENANT]: '2026-12-14T10:00:00Z' },
+      truncated: false,
     });
+    // Le restaurant deja active n'est meme pas lu dans Auth.
+    expect(fake.auth.getUserById).not.toHaveBeenCalledWith('u-done');
+    expect(fake.auth.getUserById).toHaveBeenCalledTimes(2);
+  });
+
+  it('au-dela de 20: 20 comptes lus au plus, 5 a la fois, et `truncated`', async () => {
+    const rows = Array.from({ length: 25 }, (_, i) =>
+      row(
+        'create_client',
+        `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+        `u-${i}`,
+        `2026-12-${String(30 - i).padStart(2, '0')}T10:00:00Z`,
+      ),
+    );
+    const fake = fakeAdmin({ tables: { platform_audit_log: { data: rows, error: null } } });
+    let inFlight = 0;
+    let peak = 0;
+    fake.auth.getUserById.mockImplementation((async (id: string) => {
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight--;
+      return { data: { user: { id, email_confirmed_at: null } }, error: null };
+    }) as never);
+    const res = await loadPendingActivations(fake.client);
+    expect(fake.auth.getUserById).toHaveBeenCalledTimes(20);
+    expect(peak).toBeLessThanOrEqual(5);
+    expect(Object.keys(res.pending)).toHaveLength(20);
+    expect(res.truncated).toBe(true);
   });
 });

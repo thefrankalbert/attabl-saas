@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
 
 /**
@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret-key';
   verifyOrigin.mockReturnValue(null);
-  ipCheck.mockResolvedValue({ success: true });
+  ipCheck.mockResolvedValue({ success: true, limit: 120 });
   tokenCheck.mockResolvedValue({ success: true });
   prepareActivation.mockResolvedValue({
     ok: true,
@@ -58,6 +58,8 @@ beforeEach(() => {
   });
   verifyOtp.mockResolvedValue({ data: {}, error: null });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('POST /api/activation', () => {
   it('active: verifyOtp invite, marqueur pose, nonce efface, suite = mot de passe', async () => {
@@ -104,6 +106,24 @@ describe('POST /api/activation', () => {
     expect(verifyOtp).not.toHaveBeenCalled();
     expect(finishActivation).not.toHaveBeenCalled();
     expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
+  });
+
+  it('panne Redis du limiteur IP (fail-open, limit 0) en production: refus 429', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    ipCheck.mockResolvedValueOnce({ success: true, limit: 0, remaining: 0, reset: 0 });
+    expect((await POST(req({ token: TOKEN }))).status).toBe(429);
+    expect(tokenCheck).not.toHaveBeenCalled();
+    expect(prepareActivation).not.toHaveBeenCalled();
+    // Temoin: un vrai compteur (limit 120) laisse passer.
+    ipCheck.mockResolvedValueOnce({ success: true, limit: 120, remaining: 119, reset: 0 });
+    expect((await POST(req({ token: TOKEN }))).status).toBe(200);
+  });
+
+  it('nettoyage en echec apres la session: marqueur pose quand meme, 200', async () => {
+    finishActivation.mockRejectedValueOnce(new Error('reseau'));
+    const res = await POST(req({ token: TOKEN }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('set-cookie') ?? '').toContain(`${ACTIVATION_MARKER_COOKIE}=`);
   });
 
   it('corps invalide: 400 sans appel', async () => {
