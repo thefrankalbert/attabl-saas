@@ -728,6 +728,7 @@
       "cookieLocale": "NEXT_LOCALE : retient la langue choisie, un an.",
       "cookieRecovery": "attabl_recovery : sécurise le changement de mot de passe, 15 minutes, invisible pour les scripts du site.",
       "cookieStorage": "Stockage local du navigateur : thème clair ou sombre, préférences d'affichage, devise, panier d'un client. Ces données restent sur votre appareil.",
+      "cookieTable": "attabl_[restaurant]_table : retient la table où vous êtes assis, pour n'afficher que la carte de votre espace. Durée : 6 heures.",
       "cookieSentry": "Sentry : si une erreur survient, un rapport technique (page, navigateur, message d'erreur) lui est envoyé. La session n'est pas enregistrée.",
       "section8Title": "8. Combien de temps nous gardons vos données",
       "section8Intro": "Des purges automatiques tournent chaque nuit. Voici les durées appliquées.",

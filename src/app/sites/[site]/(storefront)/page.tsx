@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { NextIntlClientProvider } from 'next-intl';
-import { getCachedTenant, getTableOccupied } from '@/lib/cache';
+import { getCachedMenuData, getCachedTenant, getTableOccupied } from '@/lib/cache';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
-import { keepKnownTable, resolveTableParam } from '@/lib/qr/table-param';
+import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
+import {
+  menusForVenue,
+  resolveTableVenueId,
+} from '@/components/tenant/client-menu-detail/default-venue';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
 import { computeOpeningState } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
@@ -125,89 +130,119 @@ export default async function HomePage({
     return null;
   }
 
-  const [categoriesResult, featuredResult, recentResult, menusResult, tablesResult, adsResult] =
-    await Promise.all([
-      supabase
-        .from('categories')
-        .select(
-          'id, tenant_id, menu_id, name, name_en, icon, image_url, display_order, is_active, is_featured_on_home, created_at, preparation_zone',
-        )
-        .eq('tenant_id', tenant.id)
-        .eq('is_active', true)
-        .order('display_order', { ascending: true }),
+  // The cookie is the table remembered by the client (its localStorage is out of
+  // the server's reach): an in-app link to "/" drops ?table=, the guest stays seated.
+  const rememberedTable = (await cookies()).get(scannedTableCookieName(tenantSlug))?.value;
 
-      supabase
-        .from('menu_items')
-        .select(
-          `
+  const ITEM_SELECT = `
         id, tenant_id, category_id, name, name_en, description, description_en,
         price, prices, image_url, images, is_available, is_featured, is_vegetarian, is_spicy, allergens, calories, rating, rating_count, created_at,
         category:categories(id, name, name_en),
         options:item_options(id, tenant_id, menu_item_id, name_fr, name_en, is_default, display_order, created_at),
         price_variants:item_price_variants(id, tenant_id, menu_item_id, variant_name_fr, variant_name_en, price, prices, display_order:sort_order, created_at),
         modifiers:item_modifiers(id, tenant_id, menu_item_id, name, name_en, price, is_available, display_order, created_at)
-      `,
-        )
-        .eq('tenant_id', tenant.id)
-        .is('deleted_at', null)
-        .eq('is_featured', true)
-        .eq('is_available', true)
-        .order('created_at', { ascending: false })
-        .limit(8),
+      `;
+  // categoryIds: only the dishes of those categories (the seated guest's space).
+  const fetchItems = (categoryIds: string[] | null) => {
+    const featured = supabase
+      .from('menu_items')
+      .select(ITEM_SELECT)
+      .eq('tenant_id', tenant.id)
+      .is('deleted_at', null)
+      .eq('is_featured', true)
+      .eq('is_available', true)
+      .order('created_at', { ascending: false })
+      .limit(8);
+    const recent = supabase
+      .from('menu_items')
+      .select(ITEM_SELECT)
+      .eq('tenant_id', tenant.id)
+      .is('deleted_at', null)
+      .eq('is_available', true)
+      .order('created_at', { ascending: false })
+      .limit(6);
+    return Promise.all(
+      categoryIds
+        ? [featured.in('category_id', categoryIds), recent.in('category_id', categoryIds)]
+        : [featured, recent],
+    );
+  };
+  // Browsing (no table to read): the dishes load alongside the rest, as before.
+  const browsingItems = scannedTable || rememberedTable ? null : fetchItems(null);
 
-      supabase
-        .from('menu_items')
-        .select(
-          `
-        id, tenant_id, category_id, name, name_en, description, description_en,
-        price, prices, image_url, images, is_available, is_featured, is_vegetarian, is_spicy, allergens, calories, rating, rating_count, created_at,
-        category:categories(id, name, name_en),
-        options:item_options(id, tenant_id, menu_item_id, name_fr, name_en, is_default, display_order, created_at),
-        price_variants:item_price_variants(id, tenant_id, menu_item_id, variant_name_fr, variant_name_en, price, prices, display_order:sort_order, created_at),
-        modifiers:item_modifiers(id, tenant_id, menu_item_id, name, name_en, price, is_available, display_order, created_at)
-      `,
-        )
-        .eq('tenant_id', tenant.id)
-        .is('deleted_at', null)
-        .eq('is_available', true)
-        .order('created_at', { ascending: false })
-        .limit(6),
+  const [categoriesResult, menusResult, tablesResult, seatedZones, adsResult] = await Promise.all([
+    supabase
+      .from('categories')
+      .select(
+        'id, tenant_id, menu_id, name, name_en, icon, image_url, display_order, is_active, is_featured_on_home, created_at, preparation_zone',
+      )
+      .eq('tenant_id', tenant.id)
+      .eq('is_active', true)
+      .order('display_order', { ascending: true }),
 
-      supabase
-        .from('menus')
-        .select('id, tenant_id, name, slug, description, image_url, is_active, display_order')
-        .eq('tenant_id', tenant.id)
-        .eq('is_active', true)
-        .order('display_order', { ascending: true })
-        .limit(4),
+    supabase
+      .from('menus')
+      .select(
+        'id, tenant_id, venue_id, parent_menu_id, name, slug, description, image_url, is_active, display_order',
+      )
+      .eq('tenant_id', tenant.id)
+      .eq('is_active', true)
+      .order('display_order', { ascending: true }),
 
-      supabase
-        .from('tables')
-        .select(
-          'id, tenant_id, zone_id, table_number, display_name, capacity, is_active, qr_code_url, created_at',
-        )
-        .eq('tenant_id', tenant.id)
-        .eq('is_active', true),
+    supabase
+      .from('tables')
+      .select(
+        'id, tenant_id, zone_id, table_number, display_name, capacity, is_active, qr_code_url, created_at',
+      )
+      .eq('tenant_id', tenant.id)
+      .eq('is_active', true),
 
-      // Bannieres de la page Publicites. La table reste fermee aux clients:
-      // la fonction ne rend que les annonces actives d'un restaurant visible.
-      supabase.rpc('get_storefront_ads', { p_tenant_id: tenant.id }),
-    ]);
+    // Zones are closed to anon (RLS): read through the per-tenant cached payload
+    // /menu already shares (service_role, bound to this restaurant). Only a
+    // guest who has a table needs it.
+    scannedTable || rememberedTable
+      ? getCachedMenuData(tenant.id).then((data) => data.zones)
+      : Promise.resolve([]),
+
+    // Bannieres de la page Publicites. La table reste fermee aux clients:
+    // la fonction ne rend que les annonces actives d'un restaurant visible.
+    supabase.rpc('get_storefront_ads', { p_tenant_id: tenant.id }),
+  ]);
 
   // C-061: an unknown table in the URL is ignored, never remembered.
-  const initialTable = keepKnownTable(scannedTable, (tablesResult.data || []) as Table[]);
+  const tables = (tablesResult.data || []) as unknown as Table[];
+  const initialTable = keepKnownTable(scannedTable, tables);
 
   // Soft warning when the scanned table already holds an open session, as on /menu.
   const tableOccupied = initialTable ? await getTableOccupied(tenant.id, initialTable) : false;
 
-  const allCategories = (categoriesResult.data || []) as unknown as Category[];
+  // A seated guest sees only the cartes of his table's space (and the shared
+  // ones): the same rule as /menu. Cartes, tables and zones are all of THIS
+  // restaurant, so a table or space of another one resolves to nothing.
+  const allMenus = (menusResult.data || []) as unknown as Menu[];
+  const seatedVenueId = resolveTableVenueId({
+    menus: allMenus.filter((m) => !m.parent_menu_id),
+    zones: seatedZones,
+    tables,
+    tableNumber: initialTable ?? keepKnownTable(rememberedTable, tables),
+  });
+  const scopedMenus = seatedVenueId ? menusForVenue(allMenus, seatedVenueId) : allMenus;
+  const scopedMenuIds = new Set(scopedMenus.map((m) => m.id));
+  const scopedCategories = seatedVenueId
+    ? ((categoriesResult.data || []) as unknown as Category[]).filter(
+        (c) => c.menu_id && scopedMenuIds.has(c.menu_id),
+      )
+    : ((categoriesResult.data || []) as unknown as Category[]);
+
+  const [featuredResult, recentResult] = await (browsingItems ??
+    fetchItems(seatedVenueId ? scopedCategories.map((c) => c.id) : null));
+
   const featuredItems = (featuredResult.data || []) as unknown as MenuItem[];
   const recentItems = (recentResult.data || []) as unknown as MenuItem[];
-  const menus = (menusResult.data || []) as unknown as Menu[];
-  const tables = (tablesResult.data || []) as unknown as Table[];
+  const menus = scopedMenus.slice(0, 4);
   const ads = (adsResult.data || []) as HomeAd[];
 
-  const clientCategories = dedupeCategoriesByName(allCategories)
+  const clientCategories = dedupeCategoriesByName(scopedCategories)
     .slice(0, 8)
     .map((cat) => toClientCategory(cat, lang));
 
