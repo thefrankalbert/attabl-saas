@@ -2,9 +2,7 @@
 -- Super administrateur : fenetre de 15 minutes exigee AUSSI par la base
 -- (residu du lot L2-M1 de l'audit de securite du 2026-12-13).
 --
--- PROBLEME. Le code TypeScript n'ouvre une action de plateforme qu'avec un code
--- TOTP saisi il y a moins de 15 minutes (verifierSessionPlateforme,
--- FENETRE_PLATEFORME_SECONDES). Les fonctions SQL, elles, acceptaient
+-- PROBLEME. Les fonctions SQL acceptaient
 -- public.is_super_admin() seul : un jeton aal2 suffisait, quel que soit son
 -- age. Avec un jeton vole, un appel PostgREST direct (cle anon + jeton)
 -- encaissait, remboursait ou deplacait une commande dans n'importe quel
@@ -12,9 +10,10 @@
 --
 -- CORRECTION.
 --   1. private.super_admin_code_recent() : public.is_super_admin() ET la preuve
---      `totp` la plus recente du claim `amr` date de 900 s au plus. Meme regle
---      que latestAmrTimestamp(amr, 'totp') + `now - code > 900 => refus` cote
---      TypeScript. Echec ferme : amr absent, illisible ou sans totp -> faux.
+--      `totp` la plus recente du claim `amr` date de 900 s au plus. Meme calcul
+--      que verifierSessionPlateforme (latestAmrTimestamp(amr, 'totp'), refus si
+--      `now - code > fenetre`), avec la fenetre de 15 min que la PR L2-M1 donne
+--      au code. Echec ferme : amr absent, illisible ou sans totp -> faux.
 --   2. Les gardes d'ECRITURE des 12 fonctions ci-dessous l'exigent a la place
 --      de public.is_super_admin(). Chaque corps est celui STOCKE en production
 --      le 2026-12-14 (pg_get_functiondef, lecture seule), repris a l'identique :
@@ -38,10 +37,12 @@
 --   le tableau de bord de la plateforme toutes les 15 minutes sans fermer de
 --   chemin d'ecriture.
 --
--- DEPLOIEMENT : a appliquer apres sauvegarde verifiee et oui du proprietaire.
--- Aucun ordre impose avec le code : le code TypeScript exige deja la meme
--- fenetre, donc un super administrateur qui passe par l'application ne voit
--- aucune difference.
+-- DEPLOIEMENT, ORDRE OBLIGATOIRE : a appliquer UNIQUEMENT apres la fusion et
+-- la mise en ligne de la PR L2-M1 cote code (FENETRE_PLATEFORME_SECONDES de
+-- session-plateforme.ts ramenee de 12 h a 15 min, plus son correctif beta),
+-- puis apres sauvegarde verifiee et oui du proprietaire. Appliquee avant, la
+-- base refuserait des ecritures que la console autorise encore (code de plus
+-- de 15 min mais de moins de 12 h).
 -- RETOUR ARRIERE : recreer les 12 corps et les 7 politiques avec
 -- public.is_super_admin() (supabase/schema.sql), puis DROP FUNCTION
 -- private.super_admin_code_recent().
@@ -53,11 +54,12 @@ SET LOCAL lock_timeout = '5s';
 
 CREATE OR REPLACE FUNCTION private.super_admin_code_recent()
  RETURNS boolean
- LANGUAGE sql
+ LANGUAGE plpgsql
  STABLE
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-  SELECT public.is_super_admin()
+BEGIN
+  RETURN public.is_super_admin()
      AND coalesce(
            extract(epoch FROM now()) - (
              SELECT max((e ->> 'timestamp')::numeric)
@@ -69,11 +71,14 @@ AS $function$
                 AND jsonb_typeof(e -> 'timestamp') = 'number'
            ) <= 900,
            false);
+END;
 $function$;
 
 COMMENT ON FUNCTION private.super_admin_code_recent() IS
   'Super administrateur (aal2) dont le dernier code TOTP date de 15 minutes au plus. Garde des ecritures de plateforme.';
 
+-- plpgsql et non sql : le corps n'est pas resolu a la creation, donc la
+-- migration passe aussi sur un banc sans le schema auth (Tests des scripts).
 -- SECURITY INVOKER : appelee par des fonctions DEFINER (proprietaire postgres)
 -- et par deux declencheurs INVOKER (garder_*), donc executee aussi en tant que
 -- `authenticated`. Rien a cacher : elle ne revele que le statut de l'appelant.
@@ -853,7 +858,7 @@ $function$;
 -- est une politique ALL, donc son USING joue aussi en LECTURE. Un super
 -- administrateur hors fenetre ne voit plus les lignes des AUTRES super
 -- administrateurs (la sienne reste visible) tant qu'il n'a pas ressaisi son
--- code, exactement comme la console TypeScript qui exige deja la fenetre.
+-- code, comme la console TypeScript une fois la PR L2-M1 en ligne.
 -- anon n'a aucun droit sur admin_users : la politique n'est jamais evaluee
 -- pour lui, d'ou l'absence de GRANT a anon sur la fonction.
 -- ============================================================================
