@@ -6,8 +6,11 @@ import { createClient } from '@/lib/supabase/server';
 import { currentAssuranceLevel, decideMfaPage, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
 import { isSuperAdmin, superAdminStatus } from '@/lib/auth/require-super-admin';
 import { resolveMfaNext } from '@/lib/auth/post-login-redirect';
-import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
-import { nextExigePreuvePlateforme } from '@/lib/auth/next-exige-plateforme';
+import {
+  FENETRE_SENSIBLE_SECONDES,
+  verifierSessionPlateforme,
+} from '@/lib/auth/session-plateforme';
+import { estEspaceRestaurant, nextExigePreuvePlateforme } from '@/lib/auth/next-exige-plateforme';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,11 +36,14 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
 
   const hasFactor = hasVerifiedFactor(user);
   const level = user && hasFactor ? await currentAssuranceLevel(supabase) : null;
-  // Compte de plateforme deja en aal2 mais dont le dernier code a plus de 12 h:
-  // il resaisit un code ici (les gestes a 15 min passent par la boite de dialogue,
-  // pas par cette page). Seule cette
-  // raison ouvre le formulaire; un facteur non approuve n'y est PAS renvoye
-  // (il n'obtiendrait jamais de preuve valide: boucle).
+  // Compte de plateforme deja en aal2 mais dont le dernier code est trop ancien:
+  // il resaisit un code ici. Plus de 12 h pour la console; plus de 15 min pour
+  // l'espace d'un restaurant dont il n'est pas membre (proprietaire virtuel,
+  // audit L2-M1 : le layout admin l'envoie ici avec cette fenetre, la page doit
+  // donc la reprendre, sinon elle le renverrait au layout, qui le renverrait
+  // ici). Les gestes a 15 min de la console passent par la boite de dialogue.
+  // Seule cette raison ouvre le formulaire; un facteur non approuve n'y est PAS
+  // renvoye (il n'obtiendrait jamais de preuve valide: boucle).
   let reverification = false;
   if (
     user &&
@@ -47,7 +53,11 @@ export default async function MfaPage({ searchParams }: MfaPageProps) {
     // n'a pas besoin de la preuve de plateforme pour y entrer.
     (await nextExigePreuvePlateforme(supabase, user.id, next))
   ) {
-    const verdict = await verifierSessionPlateforme(supabase, user);
+    const verdict = await verifierSessionPlateforme(
+      supabase,
+      user,
+      estEspaceRestaurant(next) ? { recentWithinSeconds: FENETRE_SENSIBLE_SECONDES } : {},
+    );
     reverification = !verdict.ok && verdict.raison === 'reverification_requise';
   }
   // Activation exigee seulement pour un compte plateforme ('oui'). Si la lecture

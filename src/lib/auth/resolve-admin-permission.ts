@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
+import {
+  FENETRE_SENSIBLE_SECONDES,
+  verifierSessionPlateforme,
+} from '@/lib/auth/session-plateforme';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import {
   getEffectiveLevels,
@@ -44,10 +47,13 @@ import type { Poste } from '@/types/permission.types';
  *   2. sinon super-admin plateforme VIVANT -> acces de proprietaire partout.
  *      Il est reconnu par le drapeau `is_super_admin` ET une session de
  *      plateforme conforme (`verifierSessionPlateforme`: aal2, facteurs
- *      approuves, dernier code de moins de 12 h), comme la fonction
- *      `is_super_admin()` de la base (audit PR #570 F3 : sans facteur, aucun
- *      droit de plateforme). Sans cette preuve, une ligne de plateforme qui
- *      porte aussi des postes garde les droits de ses postes ;
+ *      approuves), comme la fonction `is_super_admin()` de la base (audit
+ *      PR #570 F3 : sans facteur, aucun droit de plateforme). Dernier code :
+ *      moins de 15 min pour le proprietaire VIRTUEL (non membre, audit L2-M1,
+ *      meme fenetre que le layout admin et les ecritures), moins de 12 h pour
+ *      une ligne de plateforme membre du restaurant. Sans cette preuve, une
+ *      ligne de plateforme qui porte aussi des postes garde les droits de ses
+ *      postes ;
  *   3. sinon refuse.
  *
  * Puis la resolution de `permissionLevel` : proprietaire, reglage par personne,
@@ -173,7 +179,11 @@ export async function resolveAdminPermission(
         needsMfa: false,
       };
     }
-    const verdict = await verifierSessionPlateforme(authClient, { id: userId });
+    const verdict = await verifierSessionPlateforme(
+      authClient,
+      { id: userId },
+      { recentWithinSeconds: FENETRE_SENSIBLE_SECONDES },
+    );
     return verdict.ok
       ? {
           allowed: true,
