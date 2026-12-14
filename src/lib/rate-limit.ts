@@ -445,9 +445,12 @@ export const mobileMoneyDeclareLimiter = createLimiter(
   true,
 );
 
-/** Checkout: 5 requests / 10 minutes per IP. Fail-closed: block if Redis is down
- * in production to prevent unbounded checkout sessions during an outage. */
-export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(5, '10 m'), true);
+/** Checkout: 10 requests / 10 minutes per IP. Fail-closed: block if Redis is down
+ * in production to prevent unbounded checkout sessions during an outage.
+ * Passe de 5 a 10 le 2026-12-14 (accord ecrit du proprietaire): chaque bascule
+ * mensuel/annuel sur /checkout cree une session, et un proprietaire qui compare
+ * les deux periodes atteignait 5 en moins d'une minute. */
+export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(10, '10 m'), true);
 
 /** Export des donnees (CSV, fin d'essai): 10 requests / 10 minutes per IP.
  * Compartiment separe de `checkout`: un export ne doit pas empecher de payer. */
