@@ -533,6 +533,7 @@ describe('autorite d argent: les quatre droits ensemble (ardoises)', () => {
         (await import('@/app/actions/house-accounts')).actionSettleHouseAccount(
           TENANT_ID,
           ACCOUNT_ID,
+          'cash',
         ),
       () => mockSettle,
     ],

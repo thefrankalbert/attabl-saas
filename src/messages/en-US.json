@@ -4985,6 +4985,7 @@
     "outstanding": "Outstanding",
     "settle": "Settle",
     "settleConfirm": "Mark this account as settled? This confirms the balance has been paid.",
+    "settleChooseMethod": "Choose how the customer paid: cash, card or the wallet used.",
     "settled": "Account settled",
     "statusOpen": "Open",
     "statusSettled": "Settled",
