@@ -428,9 +428,6 @@ export const CartProvider = ({ children }: CartProviderProps) => {
               const modifiersTotal = item.modifiers?.reduce((s, m) => s + m.price, 0) || 0;
               return acc + (item.price + modifiersTotal) * item.quantity;
             }, 0),
-            // Fallback for dev/localhost when middleware subdomain routing
-            // doesn't inject x-tenant-slug. Server still prefers the header when set.
-            tenantSlug: tenantSlug || undefined,
             // D8 (audit 2026-12-03): cle des limites de debit a la place de l'IP.
             device_id: getDeviceId(),
           }),
@@ -455,7 +452,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         return { success: false, errorKey: 'connectionError' };
       }
     },
-    [items, tenantSlug],
+    [items],
   );
 
   const removeCoupon = useCallback(() => {

@@ -332,6 +332,17 @@ export const couponValidateLimiter = createLimiter(
   true,
 );
 
+/**
+ * Verification d'un code promo quand le restaurant ne vient QUE du Referer
+ * (forgeable): 10 par minute et par IP, tous restaurants confondus, FAIL-CLOSED.
+ * Borne le sondage de codes de restaurants differents depuis une seule adresse.
+ */
+export const couponValidateUnprovenLimiter = createLimiter(
+  'coupon-validate-unproven',
+  Ratelimit.slidingWindow(10, '1 m'),
+  true,
+);
+
 /** Filet par (IP, restaurant) de la verification des codes promo, 30 par minute, FAIL-CLOSED. */
 export const couponValidateIpLimiter = createLimiter(
   'coupon-validate-ip',

@@ -185,9 +185,9 @@ jobs:
           # cas qu'il saute sans rien ecrire. Aucun effet ailleurs: rien d'autre ne
           # lit cette variable, et Vercel (qui a le jeton) n'est pas concerne.
           SENTRY_RELEASE: ''
-          # Upstash Redis (rate limiting)
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Upstash Redis (rate limiting): valeurs FACTICES, le build n'appelle jamais Redis
+          UPSTASH_REDIS_REST_URL: https://ci-build-factice.invalid
+          UPSTASH_REDIS_REST_TOKEN: ci-build-jeton-factice
 
   # E2E smoke tests (Playwright). Scoped to the DB-free marketing/landing specs
   # (home + segments) which render without auth or a seeded database. The

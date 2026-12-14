@@ -4,7 +4,12 @@ import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createCouponService } from '@/services/coupon.service';
-import { couponValidateLimiter, couponValidateIpLimiter, getClientIp } from '@/lib/rate-limit';
+import {
+  couponValidateLimiter,
+  couponValidateIpLimiter,
+  couponValidateUnprovenLimiter,
+  getClientIp,
+} from '@/lib/rate-limit';
 import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import { verifyOrigin } from '@/lib/csrf';
 import { validateCouponSchema } from '@/lib/validations/coupon.schema';
@@ -68,15 +73,25 @@ export async function POST(request: Request) {
 
     const { code, subtotal } = parseResult.data;
 
-    // 3. Le restaurant vient UNIQUEMENT du header injecte par le proxy (audit
-    //    L4-B3): le client ne choisit plus le restaurant via le corps.
+    // 3. Le restaurant vient du header pose par le proxy, jamais du corps (audit
+    //    L4-B3). Deux provenances, que `readTenantSlug` distingue:
+    //    - de CONFIANCE (`x-tenant-slug`): sous-domaine, domaine personnalise ou
+    //      chemin /sites/<slug>. C'est le cas de tous les clients en production.
+    //    - INDICE (`x-tenant-slug-hint`): sur attabl.com, le proxy tire le slug du
+    //      `Referer` des appels /api/ venant d'une page /sites/<slug>/. Un client
+    //      hors navigateur peut forger ce Referer et viser le restaurant de son
+    //      choix. Il n'obtient qu'un verdict valide/invalide pour un code EXACT,
+    //      donnee deja accessible a quiconque ouvre la page publique du restaurant,
+    //      mais sans borne il pourrait sonder tous les restaurants: ce chemin passe
+    //    //      donc par un limiteur supplementaire par IP, fail-closed.
     const headersList = await headers();
-    const tenantSlug = readTenantSlug(headersList).slug;
+    const { slug: tenantSlug, trusted } = readTenantSlug(headersList);
 
     if (!tenantSlug) {
       // Mask this internal error with a generic "invalid code" message for users
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
     }
+    if (!trusted && !(await couponValidateUnprovenLimiter.check(ip)).success) return rateLimited();
     if (!(await couponValidateIpLimiter.check(`${ip}:${tenantSlug}`)).success) return rateLimited();
     const subject = rateLimitSubject(parseResult.data.device_id, ip);
     if (!(await couponValidateLimiter.check(`${tenantSlug}:${subject}`)).success)
@@ -108,7 +123,7 @@ export async function POST(request: Request) {
     // est appliquee.
     //
     // Valider cote serveur ne rouvre pas l'enumeration: la route ne repond que
-    // par valide/invalide pour un code EXACT, elle est bornee par `orderLimiter`
+    // par valide/invalide pour un code EXACT, elle est bornee par `couponValidateLimiter` (fail-closed)
     // et exige une origine legitime (verifyOrigin ci-dessus). C'est le meme
     // patron que /api/orders, qui valide deja le coupon avec le client admin.
     const couponService = createCouponService(createAdminClient());

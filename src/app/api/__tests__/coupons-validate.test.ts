@@ -8,6 +8,7 @@ vi.mock('@/lib/rate-limit', () => ({
   couponValidateLimiter: { check: vi.fn() },
   // D8: filet par (IP, restaurant), en plus de la limite par appareil.
   couponValidateIpLimiter: { check: vi.fn().mockResolvedValue({ success: true }) },
+  couponValidateUnprovenLimiter: { check: vi.fn().mockResolvedValue({ success: true }) },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 
@@ -49,7 +50,11 @@ vi.mock('next-intl/server', () => ({
 // ---------------------------------------------------------------------------
 
 import { POST } from '../coupons/validate/route';
-import { couponValidateLimiter, couponValidateIpLimiter } from '@/lib/rate-limit';
+import {
+  couponValidateLimiter,
+  couponValidateIpLimiter,
+  couponValidateUnprovenLimiter,
+} from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { createCouponService } from '@/services/coupon.service';
@@ -180,6 +185,28 @@ describe('POST /api/coupons/validate', () => {
     vi.mocked(createClient).mockResolvedValue(mock as never);
     await POST(buildRequest({ code: 'SAVE10', subtotal: 5000, tenantSlug: 'autre-resto' }));
     expect(mock.rpc).toHaveBeenCalledWith('get_tenant_by_slug', { p_slug: 'my-restaurant' });
+  });
+
+  it('L4-B3 B2: restaurant tire du Referer (hint seul) = limiteur supplementaire par IP', async () => {
+    mockRateLimit(true);
+    vi.mocked(headers).mockResolvedValue(
+      new Headers({ 'x-tenant-slug-hint': 'resto-cible' }) as never,
+    );
+    vi.mocked(couponValidateUnprovenLimiter.check).mockResolvedValueOnce({
+      success: false,
+    } as never);
+    const res = await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
+    expect(res.status).toBe(429);
+    expect(couponValidateUnprovenLimiter.check).toHaveBeenCalledWith('127.0.0.1');
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('L4-B3 B2 temoin: header de confiance = pas de limiteur supplementaire', async () => {
+    mockRateLimit(true);
+    const mock = createMockSupabase({ tenant: null, tenantError: { message: 'nf' } });
+    vi.mocked(createClient).mockResolvedValue(mock as never);
+    await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
+    expect(couponValidateUnprovenLimiter.check).not.toHaveBeenCalled();
   });
 
   it('returns 404 with masked error when tenant is not found', async () => {

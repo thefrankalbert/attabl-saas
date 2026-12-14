@@ -28,8 +28,9 @@ function isTurnstileBypassed(): boolean {
 /** Hote ou le defi a ete resolu: doit etre le domaine de l'application (production Vercel seulement). */
 function isHostnameAllowed(hostname: unknown): boolean {
   if (process.env.VERCEL_ENV !== 'production') return true;
+  // Production: hostname absent ou domaine de l'application non configure = refus.
   const appDomain = process.env.NEXT_PUBLIC_APP_DOMAIN?.split(':')[0]?.trim().toLowerCase();
-  if (!appDomain || typeof hostname !== 'string') return true;
+  if (!appDomain || typeof hostname !== 'string') return false;
   const h = hostname.toLowerCase();
   return h === appDomain || h.endsWith(`.${appDomain}`);
 }
