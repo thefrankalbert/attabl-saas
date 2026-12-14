@@ -24,6 +24,8 @@ export interface ClientMenuDetailPageProps {
   transversalMenus?: Menu[];
   initialMenuSlug?: string;
   initialTable?: string;
+  /** Table kept in the cookie (server-read), so the first render is already scoped. */
+  rememberedTable?: string;
   /** True when the scanned table already has an open session (soft warning). */
   tableOccupied?: boolean;
   initialVenueSlug?: string;
@@ -42,6 +44,7 @@ export function useClientMenuDetail({
   transversalMenus = [],
   initialMenuSlug,
   initialTable,
+  rememberedTable,
   initialVenueSlug,
   initialSection,
   initialItemId,
@@ -109,7 +112,7 @@ export function useClientMenuDetail({
     menus,
     zones,
     tables,
-    tableNumber: tableNum ?? initialTable,
+    tableNumber: tableNum ?? initialTable ?? rememberedTable,
   });
   const [pickedVenueId, setActiveVenueId] = useState<string | null | undefined>(undefined);
   const activeVenueId =
@@ -344,7 +347,9 @@ export function useClientMenuDetail({
   // (?menu=slug). They already chose a carte - showing all the other cartes
   // again is navigation noise. A back link to the cartes list is offered
   // instead via the header back button.
-  const hideMenuTabsRow = !!initialMenuSlug && filteredMenus.length > 1;
+  // A ?menu= of another space (seated guest) is ignored: the tabs stay.
+  const hideMenuTabsRow =
+    filteredMenus.some((m) => m.slug === initialMenuSlug) && filteredMenus.length > 1;
 
   // - Render prep -
   const headerVenueLabel = activeVenueId

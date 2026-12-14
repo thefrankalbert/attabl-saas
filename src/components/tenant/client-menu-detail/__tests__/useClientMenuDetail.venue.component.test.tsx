@@ -83,4 +83,29 @@ describe('useClientMenuDetail - space of the table', () => {
     expect(result.current.activeVenueId).toBeNull();
     expect(result.current.hideVenueRow).toBe(false);
   });
+
+  it('shows the carte tabs again when ?menu= points to another space (seated)', async () => {
+    saveScannedTable('hotel', 'LE10');
+    const { result } = renderHook(() =>
+      useClientMenuDetail({ ...props, initialMenuSlug: 'carte-panorama' }),
+    );
+    await waitFor(() => expect(result.current.activeMenuSlug).toBe('snacks'));
+    expect(result.current.hideMenuTabsRow).toBe(false);
+  });
+
+  it('witness: a ?menu= of the guest space (or browsing) still hides the tabs', async () => {
+    saveScannedTable('hotel', 'LE10');
+    const seated = renderHook(() => useClientMenuDetail({ ...props, initialMenuSlug: 'snacks' }));
+    await waitFor(() => expect(seated.result.current.hideMenuTabsRow).toBe(true));
+    localStorage.clear();
+    const browsing = renderHook(() =>
+      useClientMenuDetail({ ...props, initialMenuSlug: 'carte-panorama' }),
+    );
+    expect(browsing.result.current.hideMenuTabsRow).toBe(true);
+  });
+
+  it('scopes the first render from the server-read cookie table', () => {
+    const { result } = renderHook(() => useClientMenuDetail({ ...props, rememberedTable: 'LE10' }));
+    expect(result.current.activeVenueId).toBe('lobby');
+  });
 });
