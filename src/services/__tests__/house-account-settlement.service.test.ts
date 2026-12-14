@@ -353,6 +353,41 @@ describe('house-account-settlement.service', () => {
       expect(recordTender).toHaveBeenCalledTimes(2);
     });
 
+    it('mobile money, une commande sans session parmi plusieurs a payer: refuse (branche session nulle)', async () => {
+      getSummary.mockResolvedValue({ due: 1000, net: 0, refunded: 0 });
+      const { supabase } = uneCommande([
+        { id: 'o-1', session_id: null as unknown as string },
+        { id: 'o-2', session_id: null as unknown as string },
+      ]);
+      await expect(
+        createHouseAccountSettlementService(supabase).settle(ACCOUNT, TENANT, {
+          method: 'wave',
+          reference: 'T_ABCD1234EFGH5678',
+        }),
+      ).rejects.toMatchObject({ code: 'CONFLICT' });
+      expect(recordTender).not.toHaveBeenCalled();
+    });
+
+    it('mobile money: une commande deja reglee ne compte pas, il n en reste qu une: accepte', async () => {
+      getSummary
+        .mockResolvedValueOnce({ due: 1000, net: 1000, refunded: 0 })
+        .mockResolvedValueOnce({ due: 1000, net: 0, refunded: 0 })
+        // Boucle d'ecriture: meme ordre de lecture.
+        .mockResolvedValueOnce({ due: 1000, net: 1000, refunded: 0 })
+        .mockResolvedValueOnce({ due: 1000, net: 0, refunded: 0 });
+      recordTender.mockResolvedValue({ due: 1000, net: 1000, refunded: 0 });
+      const { supabase } = uneCommande([
+        { id: 'o-1', session_id: 'sess-1' },
+        { id: 'o-2', session_id: 'sess-2' },
+      ]);
+      await createHouseAccountSettlementService(supabase).settle(ACCOUNT, TENANT, {
+        method: 'wave',
+        reference: 'T_ABCD1234EFGH5678',
+      });
+      expect(recordTender).toHaveBeenCalledTimes(1);
+      expect(recordTender.mock.calls[0][0]).toBe('o-2');
+    });
+
     it('plusieurs commandes en carte: aucune reference, aucun blocage', async () => {
       getSummary.mockResolvedValue({ due: 1000, net: 0, refunded: 0 });
       recordTender.mockResolvedValue({ due: 1000, net: 1000, refunded: 0 });

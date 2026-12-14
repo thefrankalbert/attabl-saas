@@ -118,9 +118,17 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
       // meme session de table. Sur plusieurs commandes sans session commune, le
       // 2e encaissement serait refuse apres le 1er: on refuse AVANT d'ecrire,
       // plutot que de laisser une ardoise a moitie encaissee.
+      const payments = createPaymentService(supabase);
       if (paymentReference && (orders ?? []).length > 1) {
-        const sessions = new Set((orders ?? []).map((o) => o.session_id ?? null));
-        if (sessions.size > 1 || sessions.has(null)) {
+        // Seules comptent les commandes que ce solde va VRAIMENT encaisser (meme
+        // regle que la boucle d'ecriture: reste > 0), pas celles deja reglees.
+        const aPayer: Array<{ session_id?: string | null }> = [];
+        for (const order of orders ?? []) {
+          const s = await payments.getSummary(order.id as string, tenantId);
+          if (s.due - s.net > 0) aPayer.push(order);
+        }
+        const sessions = new Set(aPayer.map((o) => o.session_id ?? null));
+        if (aPayer.length > 1 && (sessions.size > 1 || sessions.has(null))) {
           throw new ServiceError(
             "Cette ardoise a plusieurs commandes qui ne viennent pas de la même table : une référence mobile money ne peut servir qu'une fois. Encaissez chaque commande depuis sa fiche avec sa référence, ou soldez en espèces ou par carte.",
             'CONFLICT',
@@ -128,7 +136,6 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         }
       }
 
-      const payments = createPaymentService(supabase);
       let collected = 0;
       let settledOrders = 0;
       for (const order of orders ?? []) {
