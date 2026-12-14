@@ -20,7 +20,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Order } from '@/types/admin.types';
-import { CELL_CLS, ORDER_COL_CLS, OPTIONAL_COL_CLS, type ColKey } from './orders-table.constants';
+import {
+  CELL_CLS,
+  ORDER_COL_CLS,
+  OPTIONAL_COL_CLS,
+  TYPE_COL_CLS,
+  type ColKey,
+} from './orders-table.constants';
 import { useOrderRowView } from './use-order-row-view';
 
 interface OrdersTableRowProps {
@@ -78,7 +84,7 @@ export function OrdersTableRow({
           )}
         </span>
       </TableCell>
-      <TableCell className={cn(CELL_CLS, 'lg:max-xl:min-w-32 lg:max-xl:whitespace-normal')}>
+      <TableCell className={CELL_CLS}>
         <span className="flex flex-col items-start gap-[3px]">
           <span className="text-[13px] font-medium tabular-nums">{v.timeLabel}</span>
           <span
@@ -91,7 +97,7 @@ export function OrdersTableRow({
         </span>
       </TableCell>
       {cols.type && (
-        <TableCell className={cn(CELL_CLS, OPTIONAL_COL_CLS)}>
+        <TableCell className={cn(CELL_CLS, TYPE_COL_CLS)}>
           {v.channel ? (
             <span className="inline-flex items-center rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
               {v.channel}

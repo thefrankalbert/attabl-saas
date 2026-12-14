@@ -22,6 +22,7 @@ import {
   PAGE_SIZE,
   ORDER_COL_CLS,
   OPTIONAL_COL_CLS,
+  TYPE_COL_CLS,
   PAYMENT_META,
   STATUS_META,
   TAB_FILTER,
@@ -377,7 +378,7 @@ export function OrdersTable({
                   </TableHead>
                   <TableHead className={HEAD_CLS}>{sortButton('time', t('colTime'))}</TableHead>
                   {cols.type && (
-                    <TableHead className={cn(HEAD_CLS, OPTIONAL_COL_CLS)}>{t('colType')}</TableHead>
+                    <TableHead className={cn(HEAD_CLS, TYPE_COL_CLS)}>{t('colType')}</TableHead>
                   )}
                   <TableHead className={HEAD_CLS}>{t('colStatus')}</TableHead>
                   {cols.payment && (
