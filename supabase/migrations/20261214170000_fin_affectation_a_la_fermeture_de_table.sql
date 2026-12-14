@@ -26,6 +26,15 @@
 --
 -- Idempotent: CREATE OR REPLACE + DROP TRIGGER IF EXISTS. N'agit que sur la
 -- transition open -> closed; un ended_at deja pose n'est pas retouche.
+--
+-- Pas de bloc EXCEPTION, par choix: un interblocage ou un depassement de
+-- delai sur table_assignments annule la transaction appelante (record_tender
+-- compris). Juge tres improbable; mieux vaut un echec visible qu'une table
+-- liberee avec une affectation restee ouverte.
+--
+-- Retour arriere:
+--   drop trigger if exists trg_terminer_affectation_a_la_fermeture on public.table_sessions;
+--   drop function if exists public.terminer_affectation_a_la_fermeture();
 
 CREATE OR REPLACE FUNCTION public.terminer_affectation_a_la_fermeture()
 RETURNS trigger

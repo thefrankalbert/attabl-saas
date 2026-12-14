@@ -16,7 +16,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(14);
+select plan(20);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at, email_confirmed_at)
 values
@@ -141,9 +141,35 @@ update public.table_sessions set status = 'closed' where id = '5f00000a-0000-400
 select is((select ended_at from public.table_assignments where id = 'ab00000a-0000-4000-8000-000000000001'),
   null, 'closed -> closed ne declenche rien');
 
+-- Reouverture puis nouvelle fermeture de T3 (closed -> open -> closed).
+-- Comportement voulu: la seconde fermeture termine les affectations
+-- commencees apres la reouverture; une affectation qui commence APRES la
+-- fermeture (started_at > closed_at) reste active; le reste n'est pas touche.
+update public.table_sessions set status = 'open', closed_at = null
+ where id = '5f00000a-0000-4000-8000-000000000003';
+insert into public.table_assignments (id, tenant_id, table_id, server_id, started_at)
+values
+  ('ab00000a-0000-4000-8000-000000000031', 'ea000000-0000-4000-8000-00000000000a', 'ef00000a-0000-4000-8000-000000000003', 'ec000000-0000-4000-8000-000000000002', now() - interval '1 minute'),
+  ('ab00000a-0000-4000-8000-000000000032', 'ea000000-0000-4000-8000-00000000000a', 'ef00000a-0000-4000-8000-000000000003', 'ec000000-0000-4000-8000-000000000002', now() + interval '5 minutes');
+select is((select ended_at from public.table_assignments where id = 'ab00000a-0000-4000-8000-000000000031'),
+  null, 'reouverture (closed -> open): rien n est termine');
+
+update public.table_sessions set status = 'closed', closed_at = now()
+ where id = '5f00000a-0000-4000-8000-000000000003';
+select isnt((select ended_at from public.table_assignments where id = 'ab00000a-0000-4000-8000-000000000031'),
+  null, 'seconde fermeture: l affectation prise apres la reouverture est terminee');
+select is((select ended_at from public.table_assignments where id = 'ab00000a-0000-4000-8000-000000000032'),
+  null, 'une affectation commencee apres la fermeture reste active');
+select is((select ended_at from public.table_assignments where id = 'ab00000b-0000-4000-8000-000000000003'),
+  null, 'seconde fermeture: T3 du restaurant B reste affectee');
+select is((select ended_at from public.table_assignments where id = 'ab00000a-0000-4000-8000-000000000005'),
+  null, 'seconde fermeture: T5 du restaurant A reste affectee');
+
 -- La fonction du declencheur n'est pas appelable par les roles exposes.
 select ok(not has_function_privilege('authenticated', 'public.terminer_affectation_a_la_fermeture()', 'EXECUTE'),
   'authenticated ne peut pas appeler la fonction du declencheur');
+select ok(not has_function_privilege('anon', 'public.terminer_affectation_a_la_fermeture()', 'EXECUTE'),
+  'anon ne peut pas appeler la fonction du declencheur');
 
 select * from finish();
 rollback;
