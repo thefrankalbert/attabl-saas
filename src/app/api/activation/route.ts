@@ -10,7 +10,9 @@ import {
   ACTIVATION_MARKER_COOKIE,
   ACTIVATION_MARKER_TTL_SECONDS,
   signActivationMarker,
+  verifyActivationMarker,
 } from '@/lib/auth/activation-token';
+import { cookies } from 'next/headers';
 import { createPlatformClientService } from '@/services/platform-client.service';
 
 /**
@@ -26,21 +28,27 @@ import { createPlatformClientService } from '@/services/platform-client.service'
  * d'activation pour la page de mot de passe, nonce efface, journal.
  *
  * Codes: LIEN_INVALIDE (faux ou expire, meme reponse), LIEN_REMPLACE,
- * DEJA_ACTIVE, RATE_LIMITED, INVALID, GENERIC.
+ * DEJA_ACTIVE, AUTRE_SESSION, RATE_LIMITED, INVALID, GENERIC.
  */
+
+/** Limite par IP, fermee en cas de panne (voir le commentaire dans le corps). */
+async function ipAllowed(ip: string): Promise<boolean> {
+  const ipCheck = await invitationPublicIpLimiter.check(`activation:${ip}`);
+  // Ce limiteur est fail-OPEN dans rate-limit.ts (fichier protege): une panne
+  // de Redis y rend `success: true` avec `limit: 0`, signature que seule une
+  // panne produit (un vrai compteur porte sa limite, 120). La route la traite
+  // comme un refus: les deux limites sont fermees en cas de panne.
+  const ipDown = ipCheck.limit === 0 && process.env.NODE_ENV === 'production';
+  return ipCheck.success && !ipDown;
+}
+
 export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
 
     const ip = getClientIp(request);
-    const ipCheck = await invitationPublicIpLimiter.check(`activation:${ip}`);
-    // Ce limiteur est fail-OPEN dans rate-limit.ts (fichier protege): une panne
-    // de Redis y rend `success: true` avec `limit: 0`, signature que seule une
-    // panne produit (un vrai compteur porte sa limite, 120). La route la traite
-    // comme un refus: les deux limites sont fermees en cas de panne.
-    const ipDown = ipCheck.limit === 0 && process.env.NODE_ENV === 'production';
-    if (!ipCheck.success || ipDown) {
+    if (!(await ipAllowed(ip))) {
       return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429 });
     }
 
@@ -75,6 +83,16 @@ export async function POST(request: Request) {
 
     // Client serveur @supabase/ssr: la session est posee en cookie.
     const supabase = await createClient();
+
+    // Une autre personne est deja connectee dans ce navigateur (un super
+    // admin qui "teste" le lien, un employe sur un poste partage): on refuse
+    // plutot que d'ecraser sa session en silence. Elle se deconnecte d'abord.
+    const {
+      data: { user: current },
+    } = await supabase.auth.getUser();
+    if (current && current.id !== prepared.userId) {
+      return NextResponse.json({ code: 'AUTRE_SESSION' }, { status: 409 });
+    }
     const { error: verifyError } = await supabase.auth.verifyOtp({
       token_hash: prepared.tokenHash,
       type: 'invite',
@@ -99,7 +117,10 @@ export async function POST(request: Request) {
     // (nonce, journal) ne doit pas laisser le gerant sans marqueur. Le nonce
     // reste alors en place, mais le compte confirme refuse tout rejeu.
     try {
-      await service.finishActivation(prepared.userId, prepared.email);
+      await service.finishActivation(prepared.userId, prepared.email, {
+        ipAddress: ip,
+        userAgent: request.headers.get('user-agent') ?? '',
+      });
     } catch (err) {
       logger.error('Activation client: nettoyage apres activation en echec', err, {
         userId: prepared.userId,
@@ -108,6 +129,35 @@ export async function POST(request: Request) {
     return response;
   } catch (err) {
     logger.error('Activation client error', err);
+    return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
+  }
+}
+
+/**
+ * GET /api/activation: compte en cours d'activation, pour la page du mot de
+ * passe. Exige la session ET le marqueur d'activation de ce compte. Ne rend
+ * que l'adresse MASQUEE et le nom du restaurant, jamais l'adresse entiere.
+ */
+export async function GET(request: Request) {
+  try {
+    if (!(await ipAllowed(getClientIp(request)))) {
+      return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429 });
+    }
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const marker = (await cookies()).get(ACTIVATION_MARKER_COOKIE)?.value;
+    if (!user?.email || !marker || verifyActivationMarker(marker) !== user.id) {
+      return NextResponse.json({ code: 'NO_ACTIVATION' }, { status: 403 });
+    }
+    const account = await createPlatformClientService(createAdminClient()).activationAccount(
+      user.id,
+      user.email,
+    );
+    return NextResponse.json(account);
+  } catch (err) {
+    logger.error('Activation client: lecture du compte en echec', err);
     return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
   }
 }

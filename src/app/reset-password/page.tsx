@@ -73,6 +73,12 @@ function ResetPasswordContent() {
   // Client cree par la console super admin: pas d'adresse a retaper (D3). Le
   // serveur exige alors le marqueur d'activation, le parametre ne decide rien.
   const activationMode = searchParams.get('activation') === '1';
+  // Compte active, lu cote serveur (session + marqueur), jamais dans l'URL:
+  // la personne voit QUEL compte elle active avant de choisir le mot de passe.
+  const [account, setAccount] = useState<{
+    maskedEmail: string;
+    restaurantName: string | null;
+  } | null>(null);
   // If the URL already contains ?error=invalid_token the token is known-invalid - skip checking.
   const [checking, setChecking] = useState(searchParams.get('error') !== 'invalid_token');
 
@@ -131,6 +137,25 @@ function ResetPasswordContent() {
       clearTimeout(fallbackTimer);
     };
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!activationMode || !sessionReady) return;
+    const controller = new AbortController();
+    fetch('/api/activation', { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { maskedEmail?: unknown; restaurantName?: unknown } | null) => {
+        if (body && typeof body.maskedEmail === 'string') {
+          setAccount({
+            maskedEmail: body.maskedEmail,
+            restaurantName: typeof body.restaurantName === 'string' ? body.restaurantName : null,
+          });
+        }
+      })
+      .catch(() => {
+        // Annule au demontage, ou lecture impossible: la page reste utilisable.
+      });
+    return () => controller.abort();
+  }, [activationMode, sessionReady]);
 
   const onSubmit = async (data: ResetPasswordInput) => {
     try {
@@ -242,6 +267,17 @@ function ResetPasswordContent() {
               <p className="text-[15px] text-[var(--secondary)]">
                 {activationMode ? t('activationSubtitle') : t('subtitle')}
               </p>
+              {activationMode && account && (
+                <p className="mt-3 break-words text-sm text-[var(--secondary)]">
+                  {account.restaurantName
+                    ? t('activationAccount', {
+                        email: account.maskedEmail,
+                        restaurant: account.restaurantName,
+                      })
+                    : t('activationAccountNoRestaurant', { email: account.maskedEmail })}{' '}
+                  {t('activationNotYou')}
+                </p>
+              )}
             </div>
 
             <AuthCard>

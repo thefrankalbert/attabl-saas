@@ -8,6 +8,7 @@ import {
   verifyActivationToken,
 } from '@/lib/auth/activation-token';
 import { buildActivationUrl } from '@/lib/invite-whatsapp';
+import { maskEmail } from '@/lib/auth/mask-email';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import type { CreateClientInput } from '@/lib/validations/platform-client.schema';
 import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
@@ -56,6 +57,8 @@ export interface CreateClientResult {
   activationUrl: string | null;
   /** Faux: pays, devise, ville et telephone ne sont pas pre-remplis dans l'onboarding. */
   prefillSaved: boolean;
+  /** Faux: journal non ecrit, le renvoi depuis la console sera impossible. */
+  auditSaved: boolean;
 }
 
 export interface ResendActivationResult {
@@ -225,7 +228,9 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
       const frozen =
         (tenantRow as { subscription_status?: string } | null)?.subscription_status === 'frozen';
 
-      await recordPlatformAudit(admin, actor, {
+      // Le renvoi et le badge "en attente" retrouvent le gerant par CETTE
+      // ligne: si elle manque, le super admin doit le savoir (garder le lien).
+      const auditSaved = await recordPlatformAudit(admin, actor, {
         action: 'create_client',
         targetType: 'tenant',
         targetId: tenant.tenantId,
@@ -242,6 +247,15 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
           prefillSaved,
         },
       });
+      if (!auditSaved) {
+        logger.error(
+          'Creation client: journal create_client non ecrit, renvoi impossible',
+          undefined,
+          {
+            tenantId: tenant.tenantId,
+          },
+        );
+      }
 
       return {
         tenantId: tenant.tenantId,
@@ -250,6 +264,7 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
         emailDelivered,
         activationUrl,
         prefillSaved,
+        auditSaved,
       };
     },
 
@@ -278,10 +293,15 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
 
       const { data: tenantRow } = await admin
         .from('tenants')
-        .select('name')
+        .select('name, deleted_at')
         .eq('id', tenantId)
         .maybeSingle();
-      const restaurantName = (tenantRow as { name?: string } | null)?.name ?? 'votre restaurant';
+      const tenantInfo = tenantRow as { name?: string; deleted_at?: string | null } | null;
+      // Restaurant supprime (corbeille) ou introuvable: aucun lien ne part.
+      if (!tenantInfo || tenantInfo.deleted_at) {
+        throw new ServiceError('Ce restaurant est supprimé', 'NOT_FOUND');
+      }
+      const restaurantName = tenantInfo.name ?? 'votre restaurant';
 
       const { data: found, error: userError } = await admin.auth.admin.getUserById(ownerUserId);
       const email = found?.user?.email;
@@ -355,7 +375,11 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
     },
 
     /** Apres `verifyOtp`: le nonce est efface (le lien ne resservira pas), journal. */
-    async finishActivation(userId: string, email: string): Promise<void> {
+    async finishActivation(
+      userId: string,
+      email: string,
+      request: { ipAddress: string; userAgent: string },
+    ): Promise<void> {
       const { error } = await admin.auth.admin.updateUserById(userId, {
         app_metadata: { [ACTIVATION_NONCE_KEY]: null },
       });
@@ -377,9 +401,35 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
           targetType: 'tenant',
           targetId: tenantId ?? userId,
           tenantId,
-          metadata: { ownerUserId: userId },
+          // Memes champs que `user_sessions` (ip_address, user_agent): qui a
+          // active, gerant ou detenteur du lien, se lit apres coup.
+          metadata: {
+            ownerUserId: userId,
+            ip_address: request.ipAddress,
+            user_agent: request.userAgent.slice(0, 512),
+          },
         },
       );
+    },
+
+    /**
+     * Compte en cours d'activation, pour l'afficher AVANT le choix du mot de
+     * passe: adresse MASQUEE et nom du restaurant. Lu cote serveur pour le
+     * compte de la session (jamais depuis l'URL).
+     */
+    async activationAccount(
+      userId: string,
+      email: string,
+    ): Promise<{ maskedEmail: string; restaurantName: string | null }> {
+      const { data: membership } = await admin
+        .from('admin_users')
+        .select('tenant:tenants(name)')
+        .eq('user_id', userId)
+        .contains('postes', ['owner'])
+        .limit(1)
+        .maybeSingle();
+      const tenant = (membership as { tenant?: { name?: string } | null } | null)?.tenant;
+      return { maskedEmail: maskEmail(email), restaurantName: tenant?.name ?? null };
     },
   };
 }

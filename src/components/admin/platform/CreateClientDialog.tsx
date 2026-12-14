@@ -105,6 +105,7 @@ export function CreateClientDialog({
       activationUrl: res.activationUrl ?? null,
       frozen: res.frozen,
       prefillSaved: res.prefillSaved,
+      auditSaved: res.auditSaved,
     });
     router.refresh();
   }

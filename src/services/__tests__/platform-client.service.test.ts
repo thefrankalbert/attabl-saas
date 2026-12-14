@@ -252,6 +252,16 @@ describe('createClient', () => {
     expect(audit.calls[0][1]).toMatchObject({ metadata: { prefillSaved: false } });
   });
 
+  it('journal create_client non ecrit: le super admin est averti (auditSaved faux)', async () => {
+    const fake = fakeAdmin({
+      tables: { platform_audit_log: { data: null, error: { message: 'insert failed' } } },
+    });
+    const res = await service(fake.client).createClient(INPUT, ACTOR);
+    expect(res.auditSaved).toBe(false);
+    // Temoin: le lien reste rendu, a envoyer tout de suite par WhatsApp.
+    expect(res.activationUrl).toContain('#t=');
+  });
+
   it('adresse existante: rien n est cree, la RPC n est jamais appelee', async () => {
     const fake = fakeAdmin();
     fake.auth.createUser.mockResolvedValueOnce({
@@ -386,7 +396,10 @@ describe('finishActivation', () => {
       tables: { admin_users: { data: { tenant_id: TENANT }, error: null } },
     });
     fake.authUser.app_metadata.activation_nonce = 'n-1';
-    await service(fake.client).finishActivation(USER, INPUT.email);
+    await service(fake.client).finishActivation(USER, INPUT.email, {
+      ipAddress: '203.0.113.7',
+      userAgent: 'Mozilla/5.0 Test',
+    });
     expect(fake.auth.updateUserById).toHaveBeenCalledWith(USER, {
       app_metadata: { activation_nonce: null },
     });
@@ -395,11 +408,41 @@ describe('finishActivation', () => {
       action: 'client_activated',
       actor_user_id: USER,
       target_id: TENANT,
+      // Memes champs que user_sessions: qui a active se lit apres coup.
+      metadata: { ownerUserId: USER, ip_address: '203.0.113.7', user_agent: 'Mozilla/5.0 Test' },
+    });
+  });
+});
+
+describe('activationAccount', () => {
+  it('adresse masquee et nom du restaurant du gerant', async () => {
+    const fake = fakeAdmin({
+      tables: { admin_users: { data: { tenant: { name: 'Le Jardin' } }, error: null } },
+    });
+    expect(await service(fake.client).activationAccount(USER, INPUT.email)).toEqual({
+      maskedEmail: 'a***@jardin.test',
+      restaurantName: 'Le Jardin',
     });
   });
 });
 
 describe('resendActivation', () => {
+  it('restaurant supprime (corbeille): refus NOT_FOUND, aucun lien ne part', async () => {
+    const fake = fakeAdmin({
+      tables: {
+        platform_audit_log: { data: { metadata: { ownerUserId: USER } }, error: null },
+        tenants: { data: { name: 'Le Jardin', deleted_at: '2026-12-14T08:00:00Z' }, error: null },
+      },
+    });
+    const sendActivation = vi.fn(async () => true);
+    await expect(
+      service(fake.client, { activation: sendActivation }).resendActivation(TENANT, ACTOR),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(sendActivation).not.toHaveBeenCalled();
+    expect(fake.auth.updateUserById).not.toHaveBeenCalled();
+    expect(fake.auth.generateLink).not.toHaveBeenCalled();
+  });
+
   it('restaurant hors console (pas de ligne create_client): refuse, rien n est envoye', async () => {
     const fake = fakeAdmin();
     const sendActivation = vi.fn(async () => true);

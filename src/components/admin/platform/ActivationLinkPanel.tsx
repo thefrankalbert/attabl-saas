@@ -14,6 +14,8 @@ export interface ActivationLinkOutcome {
   frozen?: boolean;
   /** Creation: faux si pays, devise et ville ne sont pas pre-remplis dans l'onboarding. */
   prefillSaved?: boolean;
+  /** Creation: faux si le journal manque (renvoi impossible depuis la console). */
+  auditSaved?: boolean;
   /** Renvoi: compte deja active, un lien de mot de passe oublie est parti. */
   recovery?: boolean;
 }
@@ -42,6 +44,11 @@ export function ActivationLinkPanel({ outcome }: { outcome: ActivationLinkOutcom
       {outcome.frozen && (
         <Alert variant="destructive">
           <AlertDescription className="text-sm">{t('frozenNotice')}</AlertDescription>
+        </Alert>
+      )}
+      {outcome.auditSaved === false && (
+        <Alert variant="destructive">
+          <AlertDescription className="text-sm">{t('auditNotSaved')}</AlertDescription>
         </Alert>
       )}
       {outcome.prefillSaved === false && (

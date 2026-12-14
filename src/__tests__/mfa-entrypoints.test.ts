@@ -26,6 +26,11 @@ const ENTRYPOINT_EXCEPTIONS: Record<string, string> = {
   // "Connecte en tant que X" sur la page d'invitation. Aucune operation;
   // l'acceptation (accept-link) exige la regle.
   'app/api/invitations/validate/route.ts': 'affichage de l adresse de la session, aucune operation',
+  // Activation d'un compte cree par le super admin: le compte est neuf, il n'a
+  // pas encore de second facteur. POST lit la session seulement pour REFUSER
+  // un autre compte deja connecte; GET rend l'adresse masquee a afficher.
+  'app/api/activation/route.ts':
+    'compte neuf sans second facteur, lecture pour refuser ou afficher',
 };
 
 /**

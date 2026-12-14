@@ -18,6 +18,7 @@ type Phase =
   | { kind: 'submitting'; token: string }
   | { kind: 'invalid' }
   | { kind: 'alreadyActive' }
+  | { kind: 'otherSession' }
   | { kind: 'error'; token: string };
 
 /**
@@ -68,6 +69,7 @@ export default function ActivationPage() {
         return;
       }
       if (data.code === 'DEJA_ACTIVE') setPhase({ kind: 'alreadyActive' });
+      else if (data.code === 'AUTRE_SESSION') setPhase({ kind: 'otherSession' });
       else if (data.code === 'LIEN_INVALIDE' || data.code === 'LIEN_REMPLACE')
         setPhase({ kind: 'invalid' });
       else setPhase({ kind: 'error', token });
@@ -82,6 +84,16 @@ export default function ActivationPage() {
         {phase.kind === 'loading' ? (
           <AuthCard>
             <AuthFormSkeleton />
+          </AuthCard>
+        ) : phase.kind === 'otherSession' ? (
+          <AuthCard>
+            <h1 className="auth-serif auth-title mb-4">{t('otherSessionTitle')}</h1>
+            <Alert
+              variant="destructive"
+              className="rounded-lg border-[var(--err-border)] bg-[var(--err-bg)] text-[var(--err-fg)]"
+            >
+              <AlertDescription className="text-sm">{t('otherSessionBody')}</AlertDescription>
+            </Alert>
           </AuthCard>
         ) : phase.kind === 'invalid' || phase.kind === 'alreadyActive' ? (
           <AuthCard>

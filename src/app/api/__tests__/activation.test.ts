@@ -6,15 +6,27 @@ import { NextResponse } from 'next/server';
  * jeton Supabase invite consomme aussitot, marqueur d'activation pose.
  */
 
-const { verifyOrigin, ipCheck, tokenCheck, prepareActivation, finishActivation, verifyOtp } =
-  vi.hoisted(() => ({
-    verifyOrigin: vi.fn(),
-    ipCheck: vi.fn(),
-    tokenCheck: vi.fn(),
-    prepareActivation: vi.fn(),
-    finishActivation: vi.fn(),
-    verifyOtp: vi.fn(),
-  }));
+const {
+  verifyOrigin,
+  ipCheck,
+  tokenCheck,
+  prepareActivation,
+  finishActivation,
+  activationAccount,
+  verifyOtp,
+  getUser,
+  cookieGet,
+} = vi.hoisted(() => ({
+  verifyOrigin: vi.fn(),
+  ipCheck: vi.fn(),
+  tokenCheck: vi.fn(),
+  prepareActivation: vi.fn(),
+  finishActivation: vi.fn(),
+  activationAccount: vi.fn(),
+  verifyOtp: vi.fn(),
+  getUser: vi.fn(),
+  cookieGet: vi.fn(),
+}));
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/csrf', () => ({ verifyOrigin }));
@@ -25,14 +37,20 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ auth: { verifyOtp } }),
+  createClient: async () => ({ auth: { verifyOtp, getUser } }),
 }));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: cookieGet }) }));
 vi.mock('@/services/platform-client.service', () => ({
-  createPlatformClientService: () => ({ prepareActivation, finishActivation }),
+  createPlatformClientService: () => ({ prepareActivation, finishActivation, activationAccount }),
 }));
 
-import { POST } from '../activation/route';
-import { ACTIVATION_MARKER_COOKIE, verifyActivationMarker } from '@/lib/auth/activation-token';
+import { GET, POST } from '../activation/route';
+import {
+  ACTIVATION_MARKER_COOKIE,
+  signActivationMarker,
+  verifyActivationMarker,
+} from '@/lib/auth/activation-token';
+import { maskEmail } from '@/lib/auth/mask-email';
 
 const TOKEN = 'eyJ1c2VySWQiOiJ1LTEifQ.signature-de-test';
 
@@ -57,6 +75,7 @@ beforeEach(() => {
     tokenHash: 'hash-123',
   });
   verifyOtp.mockResolvedValue({ data: {}, error: null });
+  getUser.mockResolvedValue({ data: { user: null } });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -67,7 +86,7 @@ describe('POST /api/activation', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ next: '/reset-password?activation=1' });
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash-123', type: 'invite' });
-    expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test');
+    expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test', expect.any(Object));
     const cookie = res.headers.get('set-cookie') ?? '';
     expect(cookie).toContain(`${ACTIVATION_MARKER_COOKIE}=`);
     expect(cookie.toLowerCase()).toContain('httponly');
@@ -75,6 +94,25 @@ describe('POST /api/activation', () => {
       cookie.split(`${ACTIVATION_MARKER_COOKIE}=`)[1].split(';')[0],
     );
     expect(verifyActivationMarker(marker)).toBe('u-1');
+  });
+
+  it('journal: IP et navigateur de la personne qui active', async () => {
+    const r = req({ token: TOKEN });
+    r.headers.set('user-agent', 'Mozilla/5.0 Test');
+    await POST(r);
+    expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test', {
+      ipAddress: '203.0.113.7',
+      userAgent: 'Mozilla/5.0 Test',
+    });
+  });
+
+  it('une autre personne deja connectee: refus AUTRE_SESSION, sa session n est pas ecrasee', async () => {
+    getUser.mockResolvedValueOnce({ data: { user: { id: 'super-admin' } } });
+    const res = await POST(req({ token: TOKEN }));
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { code: string }).code).toBe('AUTRE_SESSION');
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
   });
 
   it('origine etrangere: refus CSRF, aucun appel', async () => {
@@ -147,5 +185,35 @@ describe('POST /api/activation', () => {
     expect(res.status).toBe(500);
     expect(finishActivation).not.toHaveBeenCalled();
     expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
+  });
+});
+
+describe('GET /api/activation (compte affiche avant le mot de passe)', () => {
+  const getReq = () => new Request('http://localhost/api/activation');
+
+  it('session + marqueur du compte: adresse MASQUEE et restaurant, jamais l adresse entiere', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'awa@jardin.test' } } });
+    cookieGet.mockReturnValue({ value: signActivationMarker('u-1') });
+    activationAccount.mockImplementation(async (_id: string, email: string) => ({
+      maskedEmail: maskEmail(email),
+      restaurantName: 'Le Jardin',
+    }));
+    const res = await GET(getReq());
+    const text = await res.text();
+    expect(res.status).toBe(200);
+    expect(JSON.parse(text)).toEqual({
+      maskedEmail: 'a***@jardin.test',
+      restaurantName: 'Le Jardin',
+    });
+    expect(text).not.toContain('awa@jardin.test');
+  });
+
+  it('sans marqueur, ou marqueur d un autre compte: 403, rien n est lu', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'awa@jardin.test' } } });
+    cookieGet.mockReturnValue(undefined);
+    expect((await GET(getReq())).status).toBe(403);
+    cookieGet.mockReturnValue({ value: signActivationMarker('autre') });
+    expect((await GET(getReq())).status).toBe(403);
+    expect(activationAccount).not.toHaveBeenCalled();
   });
 });

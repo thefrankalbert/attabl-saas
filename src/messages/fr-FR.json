@@ -2091,7 +2091,10 @@
       "submit": "Mettre à jour le mot de passe",
       "activationTitle": "Choisissez votre mot de passe",
       "activationSubtitle": "Vous seul le connaîtrez. Il servira à ouvrir votre tableau de bord.",
-      "activationSubmit": "Enregistrer mon mot de passe"
+      "activationSubmit": "Enregistrer mon mot de passe",
+      "activationAccount": "Vous activez le compte {email} pour {restaurant}.",
+      "activationAccountNoRestaurant": "Vous activez le compte {email}.",
+      "activationNotYou": "Ce n'est pas vous ? Fermez cette page."
     },
     "passwordRules": {
       "listLabel": "Règles du mot de passe",
@@ -2186,7 +2189,9 @@
       "alreadyActiveBody": "Ce compte est déjà activé. Mot de passe oublié ? Recevez un nouveau lien par e-mail.",
       "forgotPassword": "Mot de passe oublié ?",
       "backToLogin": "Retour à la connexion",
-      "genericError": "L'activation n'a pas abouti. Réessayez dans un instant."
+      "genericError": "L'activation n'a pas abouti. Réessayez dans un instant.",
+      "otherSessionTitle": "Quelqu'un est déjà connecté",
+      "otherSessionBody": "Un autre compte est ouvert dans ce navigateur. Déconnectez-le, puis rouvrez le lien reçu. Le lien reste valable."
     }
   },
   "admin": {
@@ -2458,7 +2463,8 @@
         "resendTitle": "Nouveau lien envoyé",
         "genericError": "L'opération n'a pas abouti. Réessayez.",
         "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
-        "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge."
+        "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge.",
+        "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp."
       }
     },
     "tenants": {

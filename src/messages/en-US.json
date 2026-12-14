@@ -2091,7 +2091,10 @@
       "submit": "Update password",
       "activationTitle": "Choose your password",
       "activationSubtitle": "Only you will know it. You will use it to open your dashboard.",
-      "activationSubmit": "Save my password"
+      "activationSubmit": "Save my password",
+      "activationAccount": "You are activating the account {email} for {restaurant}.",
+      "activationAccountNoRestaurant": "You are activating the account {email}.",
+      "activationNotYou": "Not you? Close this page."
     },
     "passwordRules": {
       "listLabel": "Password rules",
@@ -2186,7 +2189,9 @@
       "alreadyActiveBody": "This account is already active. Forgot your password? Get a new link by email.",
       "forgotPassword": "Forgot your password?",
       "backToLogin": "Back to login",
-      "genericError": "Activation did not go through. Try again in a moment."
+      "genericError": "Activation did not go through. Try again in a moment.",
+      "otherSessionTitle": "Someone is already signed in",
+      "otherSessionBody": "Another account is open in this browser. Sign it out, then open the link again. The link stays valid."
     }
   },
   "admin": {
@@ -2458,7 +2463,8 @@
         "resendTitle": "New link sent",
         "genericError": "That did not work. Try again.",
         "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
-        "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge."
+        "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge.",
+        "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
       }
     },
     "tenants": {

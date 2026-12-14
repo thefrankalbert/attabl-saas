@@ -78,7 +78,7 @@ export async function recordPlatformAudit(
   admin: SupabaseClient,
   actor: PlatformActor,
   input: AuditInput,
-): Promise<void> {
+): Promise<boolean> {
   const { error } = await admin.from('platform_audit_log').insert({
     actor_user_id: actor.userId,
     actor_email: actor.email ?? null,
@@ -95,7 +95,9 @@ export async function recordPlatformAudit(
       action: input.action,
       targetId: input.targetId,
     });
+    return false;
   }
+  return true;
 }
 
 export function createPlatformAdminService(admin: SupabaseClient): PlatformAdminService {

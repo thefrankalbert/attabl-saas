@@ -296,6 +296,8 @@ type ActivationLinkResponse = ActionResponse & {
   frozen?: boolean;
   /** Creation seulement: faux si l'onboarding n'a pas pu etre pre-rempli. */
   prefillSaved?: boolean;
+  /** Creation seulement: faux si le journal manque (renvoi impossible depuis la console). */
+  auditSaved?: boolean;
   /** Renvoi seulement: `recovery` quand un lien de mot de passe oublie est parti. */
   mode?: 'activation' | 'recovery';
 };
@@ -333,6 +335,7 @@ export async function actionCreateClient(input: unknown): Promise<ActivationLink
       activationUrl: result.activationUrl,
       frozen: result.frozen,
       prefillSaved: result.prefillSaved,
+      auditSaved: result.auditSaved,
     };
   } catch (err) {
     if (err instanceof ServiceError && CREATE_CLIENT_MESSAGES[err.message]) {
