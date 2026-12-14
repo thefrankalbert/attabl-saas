@@ -19,6 +19,7 @@ Exemples :
 3. **Toujours ajouter `tenant_id`** sur les nouvelles tables multi-tenant
 4. **Toujours ajouter les politiques RLS** sur les nouvelles tables
 5. **Tester en local** avant d'appliquer en production
+6. **Toujours ecrire les GRANT explicites** d'une nouvelle table, sequence ou fonction de `public` : depuis `20261214120000_securite_lot_base.sql`, plus rien n'est ouvert par defaut a `anon` ni a `authenticated` (une RPC appelee par l'application : `GRANT EXECUTE ... TO authenticated`). Le test `supabase/tests/rls/securite_lot_base_20261214.test.sql` echoue aussi si une table de `public` n'a pas la RLS active.
 
 ## Commandes
 
