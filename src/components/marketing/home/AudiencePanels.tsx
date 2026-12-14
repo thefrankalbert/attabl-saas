@@ -12,7 +12,7 @@ export interface AudiencePanel {
   imageAlt: string;
 }
 
-/** Trois panneaux : celui qui est survole, clique ou au focus s'ouvre. */
+/** Panneaux : celui qui est survole, clique ou au focus s'ouvre. */
 export function AudiencePanels({ panels }: { panels: AudiencePanel[] }) {
   const [active, setActive] = useState(0);
 

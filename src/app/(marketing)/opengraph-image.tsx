@@ -60,7 +60,7 @@ export default function OgImage() {
             style={{ width: '44px', height: '6px', borderRadius: '3px', background: '#ea580c' }}
           />
           <div style={{ color: '#a1a1aa', fontSize: '30px' }}>
-            Menu, caisse, cuisine, stock - pour restaurants et hotels
+            Menu, caisse, cuisine, stock - pour restaurants, hotels et fast-foods
           </div>
         </div>
       </div>
