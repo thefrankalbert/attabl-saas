@@ -1,3 +1,4 @@
+import 'server-only';
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 
 /**
@@ -37,10 +38,12 @@ function sign(label: string, encodedPayload: string): Buffer {
  * depend de la duree de vie du jeton, pas d'une date commune.
  *
  * - Cookie d'appareil connu (400 jours, appareil-connu.ts): ancienne
- *   signature acceptee jusqu'a cette date (livraison + 400 jours, arrondie),
- *   l'appelant la passe explicitement a `verifyPayload`.
+ *   signature acceptee jusqu'au 2027-01-13 (livraison du 2026-12-14 + 30
+ *   jours; audit L2-B7, c'etait 2028). Le cookie ne prouve qu'un appareil deja
+ *   verifie: un cookie ancien refuse redemande simplement la verification a
+ *   la connexion suivante. L'appelant la passe explicitement a `verifyPayload`.
  */
-export const LEGACY_SIGNATURE_ACCEPTED_UNTIL = Date.UTC(2028, 0, 31);
+export const LEGACY_SIGNATURE_ACCEPTED_UNTIL = Date.UTC(2027, 0, 13);
 /**
  * - Tous les autres jetons (lien de changement d'adresse, 24 h ; marqueur de
  *   reinitialisation, 15 min): fenetre coupee a 2 jours apres la mise en

@@ -10,7 +10,7 @@ describe('verifyTurnstileToken', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns true when TURNSTILE_SECRET_KEY is not set (dev mode)', async () => {
+  it('returns true when TURNSTILE_SECRET_KEY is not set (dev mode, NODE_ENV test)', async () => {
     vi.stubEnv('TURNSTILE_SECRET_KEY', '');
     const { verifyTurnstileToken } = await import('@/lib/turnstile');
     expect(await verifyTurnstileToken('any-token')).toBe(true);
@@ -78,5 +78,106 @@ describe('verifyTurnstileToken', () => {
     await verifyTurnstileToken('token', '1.2.3.4');
     const body = mockFetch.mock.calls[0][1].body as URLSearchParams;
     expect(body.get('remoteip')).toBe('1.2.3.4');
+  });
+
+  const ok = () =>
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, hostname: 'evil.example.com' }),
+    });
+
+  it('production: cle manquante REFUSE (fail-closed)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site');
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+  });
+
+  it('production: cle publique manquante REFUSE aussi', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+  });
+
+  it('production Vercel: hostname etranger refuse, hostname attabl accepte', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_DOMAIN', 'attabl.com');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site');
+    vi.stubGlobal('fetch', ok());
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, hostname: 'radisson.attabl.com' }),
+      }),
+    );
+    expect(await verifyTurnstileToken('tok')).toBe(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, hostname: 'notattabl.com' }),
+      }),
+    );
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+  });
+
+  it('hors production Vercel (preview): hostname non controle', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('NEXT_PUBLIC_APP_DOMAIN', 'attabl.com');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site');
+    vi.stubGlobal('fetch', ok());
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(true);
+  });
+
+  it('B3 production: hostname absent REFUSE, NEXT_PUBLIC_APP_DOMAIN absent REFUSE', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_DOMAIN', 'attabl.com');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) }),
+    );
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+
+    vi.stubEnv('NEXT_PUBLIC_APP_DOMAIN', '');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, hostname: 'attabl.com' }),
+      }),
+    );
+    expect(await verifyTurnstileToken('tok')).toBe(false);
+  });
+
+  it('B3 temoin: production avec domaine configure et hostname valide ACCEPTE', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_DOMAIN', 'attabl.com');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, hostname: 'attabl.com' }),
+      }),
+    );
+    const { verifyTurnstileToken } = await import('@/lib/turnstile');
+    expect(await verifyTurnstileToken('tok')).toBe(true);
   });
 });
