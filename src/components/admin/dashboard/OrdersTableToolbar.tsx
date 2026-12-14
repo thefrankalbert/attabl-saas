@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { ColKey, TabKey } from './orders-table.constants';
+import { OPTIONAL_COL_CLS } from './orders-table.constants';
 
 interface OrdersTableToolbarProps {
   tab: TabKey;
@@ -96,12 +97,14 @@ export function OrdersTableToolbar({
             <DropdownMenuLabel>{t('colColumns')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuCheckboxItem
+              className={OPTIONAL_COL_CLS}
               checked={cols.type}
               onCheckedChange={(v) => setCols((c) => ({ ...c, type: !!v }))}
             >
               {t('colType')}
             </DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem
+              className={OPTIONAL_COL_CLS}
               checked={cols.payment}
               onCheckedChange={(v) => setCols((c) => ({ ...c, payment: !!v }))}
             >
