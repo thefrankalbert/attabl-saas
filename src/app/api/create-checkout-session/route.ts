@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     });
     if (!resolved.ok) {
       return NextResponse.json(
-        resolved.code ? { error: resolved.error, code: resolved.code } : { error: resolved.error },
+        { error: resolved.error, code: resolved.code },
         { status: resolved.status },
       );
     }
