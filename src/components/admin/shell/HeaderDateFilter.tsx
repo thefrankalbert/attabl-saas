@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   ArrowDown01Icon,
   Calendar03Icon,
@@ -33,7 +34,10 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
   const current = params.get('range') || 'today';
   const labelKey = PERIODS.find((p) => p.key === current)?.labelKey ?? 'periodToday';
 
+  const [open, setOpen] = useState(false);
+
   const select = (key: string) => {
+    setOpen(false);
     const next = new URLSearchParams(params.toString());
     if (key === 'today') next.delete('range');
     else next.set('range', key);
@@ -42,7 +46,7 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
   };
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
