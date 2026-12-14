@@ -66,10 +66,21 @@ describe('page d invitation: mot de passe', () => {
 
   it('en-US: titre et phrase en anglais', async () => {
     await renderPage('en-US');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('You have been invited!');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Create your access');
     fillAndSubmit('maquis-2026!');
     expect(await screen.findByText('Still missing: an uppercase letter.')).toBeInTheDocument();
     expect(acceptCalls()).toHaveLength(0);
+  });
+
+  it('lien WhatsApp converti en e-mail: le prenom est dit et prerempli', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ canal: 'email', firstName: 'Awa' }), { status: 200 }),
+    );
+    await renderPage('fr-FR');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Bienvenue Awa, créez votre accès',
+    );
+    expect(document.querySelector('#fullName')).toHaveValue('Awa');
   });
 
   it('temoin: un mot de passe conforme est envoye', async () => {

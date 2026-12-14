@@ -28,7 +28,14 @@ const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
  * d'acceptation (lot 4) : la page verifie maintenant le jeton et aiguille entre
  * ce formulaire et le parcours du lien WhatsApp.
  */
-export function EmailInviteForm({ token }: { token: string }) {
+export function EmailInviteForm({
+  token,
+  firstName,
+}: {
+  token: string;
+  /** Prenom saisi par le responsable (lien WhatsApp converti en e-mail). */
+  firstName?: string | null;
+}) {
   const t = useTranslations('auth.invite');
   // La redirection differee est annulee si l'ecran est demonte avant (audit PR #550 F3).
   const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,7 +53,7 @@ export function EmailInviteForm({ token }: { token: string }) {
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [fullName, setFullName] = useState('');
+  const [fullName, setFullName] = useState(firstName ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -184,7 +191,9 @@ export function EmailInviteForm({ token }: { token: string }) {
       <div>
         {/* Header */}
         <div className="mb-6">
-          <h1 className="auth-serif auth-title mb-2">{t('title')}</h1>
+          <h1 className="auth-serif auth-title mb-2">
+            {firstName ? t('titleName', { name: firstName }) : t('title')}
+          </h1>
           <p className="text-[15px] text-[var(--secondary)]">{t('subtitle')}</p>
         </div>
 
