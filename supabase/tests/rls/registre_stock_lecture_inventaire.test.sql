@@ -182,7 +182,10 @@ select is(public.test_rs_lire('ingredients') + public.test_rs_lire('stock_moveme
 reset role;
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
-select is(public.test_rs_lire('ingredients') + public.test_rs_lire('suppliers'), 0, 'B: anon ne lit rien');
+-- Depuis 20261214120000 (audit L1-B3), anon n'a plus aucun droit sur ces
+-- tables : la lecture est REFUSEE, plus seulement vide.
+select throws_ok($$select public.test_rs_lire('ingredients') + public.test_rs_lire('suppliers')$$,
+  '42501', null, 'B: anon ne lit rien (refus)');
 reset role;
 
 -- ===========================================================================
