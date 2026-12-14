@@ -2629,7 +2629,7 @@
         "confirmReference": "Reference",
         "priceWarning": "The amount differs from the {plan} price for this duration ({expected}). Check the amount before confirming.",
         "priceUnknown": "No catalogue price in {currency}: check the amount before confirming.",
-        "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, record a correction with a new reference.",
+        "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, do not activate again: contact the technical lead for a traced correction.",
         "back": "Edit",
         "confirm": "Confirm activation"
       }

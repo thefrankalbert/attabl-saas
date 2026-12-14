@@ -2629,7 +2629,7 @@
         "confirmReference": "Référence",
         "priceWarning": "Le montant diffère du tarif {plan} pour cette durée ({expected}). Vérifiez la somme avant de confirmer.",
         "priceUnknown": "Pas de tarif catalogue en {currency} : vérifiez la somme avant de confirmer.",
-        "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, enregistrez une correction avec une nouvelle référence.",
+        "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, ne refaites pas d'activation : contactez le responsable technique pour une correction tracée.",
         "back": "Modifier",
         "confirm": "Confirmer l'activation"
       }

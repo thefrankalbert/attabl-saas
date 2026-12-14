@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { expectedManualAmount, manualAmountMajor, previewManualPeriod } from '../manual-period';
+import fr from '@/messages/fr-FR.json';
+import en from '@/messages/en-US.json';
 
 // Memes cas que supabase/tests/rls/activation_manuelle_abonnement.test.sql :
 // l'apercu doit annoncer la periode que la fonction SQL enregistre.
@@ -64,5 +66,19 @@ describe('manualAmountMajor', () => {
   it('centimes -> euros, FCFA inchanges', () => {
     expect(manualAmountMajor(5000, 'EUR')).toBe(50);
     expect(manualAmountMajor(5000, 'XOF')).toBe(5000);
+  });
+});
+
+// Une nouvelle activation de la meme formule AJOUTE des mois : elle ne corrige
+// pas une prolongation en trop. L'ecran de confirmation ne doit pas la proposer.
+describe('texte de confirmation (correction d une erreur)', () => {
+  it('renvoie vers le responsable technique, jamais vers une nouvelle activation', () => {
+    const textFr = fr.admin.platform.manualSubscription.confirmIrreversible;
+    const textEn = en.admin.platform.manualSubscription.confirmIrreversible;
+    expect(textFr).toContain('ne refaites pas d');
+    expect(textFr).toContain('responsable technique');
+    expect(textFr).not.toContain('nouvelle référence');
+    expect(textEn).toContain('do not activate again');
+    expect(textEn).not.toContain('new reference');
   });
 });

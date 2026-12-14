@@ -13,9 +13,10 @@
 --   - l'ancrage du jour du mois (anchor_day).
 --
 -- Correction d'une erreur de saisie : aucune annulation automatique (une
--- periode payee ne s'efface pas d'un clic). Procedure : nouvelle activation
--- avec une nouvelle reference pour la bonne formule, ou correction SQL tracee
--- dans platform_audit_log par le super administrateur.
+-- periode payee ne s'efface pas d'un clic). Ne pas refaire d'activation : une
+-- nouvelle activation de la meme formule ajoute des mois, elle ne retire pas
+-- une prolongation en trop. Procedure : le responsable technique corrige en
+-- SQL, correction tracee dans platform_audit_log.
 --
 -- Additive : 3 colonnes nullables, contraintes elargies, une fonction.
 -- EXECUTE reserve a service_role ; l'action serveur exige le super
