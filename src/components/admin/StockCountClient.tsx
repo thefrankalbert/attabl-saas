@@ -66,10 +66,12 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
     {
       accessorKey: 'reference',
       header: ({ column }) => (
-        <SortableHeader column={column}>{t('countReference')}</SortableHeader>
+        <SortableHeader column={column}>{t('countColReference')}</SortableHeader>
       ),
       cell: ({ row }) => (
-        <span className="font-medium text-sm">{row.original.reference ?? '-'}</span>
+        <span className="text-sm font-medium">
+          {row.original.reference ?? t('countNoReference')}
+        </span>
       ),
     },
     {
@@ -92,6 +94,7 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
     },
     {
       id: 'actions',
+      header: () => tc('actions'),
       cell: ({ row }) => (
         <Button
           variant="ghost"

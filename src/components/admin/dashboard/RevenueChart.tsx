@@ -14,6 +14,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { groupByWeek } from '@/lib/dashboard/week-buckets';
 import type { DashboardChannelSeries } from '@/types/dashboard.types';
+import type { DashboardRange } from '@/lib/dashboard/range';
 
 type RangeKey = 'quarter' | 'month' | 'week';
 
@@ -43,6 +44,8 @@ interface RevenueChartProps {
   formatValue: (n: number) => string;
   locale: string;
   labels: RevenueChartLabels;
+  /** Periode du selecteur de l'en-tete: le graphique la suit (7 ou 30 jours). */
+  headerRange?: DashboardRange;
 }
 
 interface ChartBar {
@@ -74,8 +77,18 @@ function dayMonth(date: string, locale: string): string {
 /** La derniere barre est en cours (aujourd'hui, semaine courante): la mise en avant va a l'avant-derniere. */
 const lastComplete = (n: number) => Math.max(0, n - 2);
 
-export function RevenueChart({ series, formatValue, locale, labels }: RevenueChartProps) {
-  const [range, setRange] = useState<RangeKey>('quarter');
+export function RevenueChart({
+  series,
+  formatValue,
+  locale,
+  labels,
+  headerRange,
+}: RevenueChartProps) {
+  // Le choix fait sur le graphique vaut tant que la periode d'en-tete ne change pas.
+  const followed: RangeKey =
+    headerRange === undefined ? 'quarter' : headerRange === '30d' ? 'month' : 'week';
+  const [picked, setPicked] = useState<{ header?: DashboardRange; range: RangeKey }>();
+  const range = picked && picked.header === headerRange ? picked.range : followed;
   // 7 jours: une barre par jour. 30 et 90 jours: une barre par semaine (lundi au
   // dimanche), la premiere et la derniere pouvant etre partielles.
   const data: ChartBar[] = useMemo(
@@ -83,6 +96,7 @@ export function RevenueChart({ series, formatValue, locale, labels }: RevenueCha
     [series, range],
   );
   const [activeByRange, setActiveByRange] = useState<Partial<Record<RangeKey, number>>>({});
+  // Barre mise en avant (couleur pleine); l'infobulle, elle, ne s'ouvre qu'au survol.
   const active = Math.min(activeByRange[range] ?? lastComplete(data.length), data.length - 1);
 
   const config: ChartConfig = useMemo(
@@ -126,7 +140,7 @@ export function RevenueChart({ series, formatValue, locale, labels }: RevenueCha
             type="single"
             size="sm"
             value={range}
-            onValueChange={(v) => v && setRange(v as RangeKey)}
+            onValueChange={(v) => v && setPicked({ header: headerRange, range: v as RangeKey })}
             aria-label={labels.rangeGroup}
             className="h-10 rounded-md bg-muted p-1 text-muted-foreground"
           >
@@ -186,7 +200,6 @@ export function RevenueChart({ series, formatValue, locale, labels }: RevenueCha
               />
               <ChartTooltip
                 cursor={false}
-                defaultIndex={active}
                 content={
                   <ChartTooltipContent
                     indicator="dot"

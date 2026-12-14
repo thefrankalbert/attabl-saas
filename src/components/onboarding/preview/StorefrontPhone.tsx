@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Iphone } from '@/components/ui/iphone';
+import { Skeleton } from '@/components/ui/skeleton';
 import { TenantProvider } from '@/contexts/TenantContext';
 import { CartProvider } from '@/contexts/CartContext';
 import { CurrencyProvider } from '@/contexts/CurrencyContext';
@@ -193,6 +194,25 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                           restaurantId={SLUG}
                           currency={currency}
                         />
+
+                        {/* Tant qu'aucun plat n'est saisi, l'ecran etait blanc sous
+                            la recherche: on montre ou la carte viendra. */}
+                        {clients.length === 0 && (
+                          <div className="space-y-3 px-4">
+                            <Skeleton className="h-36 w-full animate-none rounded-2xl" />
+                            <div className="grid grid-cols-4 gap-2.5">
+                              {[0, 1, 2, 3].map((i) => (
+                                <Skeleton key={i} className="h-16 animate-none rounded-xl" />
+                              ))}
+                            </div>
+                            <p className="pt-2 text-center text-sm text-zinc-500">
+                              {t('previewEmpty')}
+                            </p>
+                            {[0, 1, 2].map((i) => (
+                              <Skeleton key={i} className="h-20 w-full animate-none rounded-xl" />
+                            ))}
+                          </div>
+                        )}
 
                         {hero && full[0] && (
                           <div className="px-4 pb-6">

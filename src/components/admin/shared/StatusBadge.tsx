@@ -35,7 +35,7 @@ export function StatusBadge({ tone = 'neutral', icon, children, className }: Sta
       {icon && (
         <HugeiconsIcon
           icon={icon}
-          size={13}
+          size={14}
           strokeWidth={1.5}
           className={cn('shrink-0', TONE_ICON[tone])}
         />

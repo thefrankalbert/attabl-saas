@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PencilEdit01Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
@@ -28,6 +28,7 @@ export function useInventoryColumns(
   const tc = useTranslations('common');
   // Les ecrans de stock disent "Article" pour tous les metiers : meme libelle que l'historique.
   const th = useTranslations('stockHistory');
+  const locale = useLocale();
 
   return useMemo<ColumnDef<Ingredient, unknown>[]>(
     () => [
@@ -38,13 +39,9 @@ export function useInventoryColumns(
         ),
         cell: ({ row }) => (
           <div className="min-w-0 max-w-[220px]">
-            <p className="truncate font-medium text-app-text" title={row.original.name}>
-              {row.original.name}
-            </p>
+            <p className="break-words font-medium text-app-text">{row.original.name}</p>
             {row.original.category && (
-              <p className="truncate text-xs text-app-text-secondary" title={row.original.category}>
-                {row.original.category}
-              </p>
+              <p className="break-words text-xs text-app-text-secondary">{row.original.category}</p>
             )}
           </div>
         ),
@@ -66,7 +63,7 @@ export function useInventoryColumns(
           // Jusqu'a 3 decimales (la base en garde 3): 0.123 ne s'affiche plus 0.12.
           return (
             <span className="font-mono font-bold text-app-text">
-              {formatQuantity(row.original.current_stock)}
+              {formatQuantity(row.original.current_stock, locale)}
             </span>
           );
         },
@@ -76,7 +73,9 @@ export function useInventoryColumns(
         accessorKey: 'min_stock_alert',
         header: () => t('minAlert'),
         cell: ({ row }) => (
-          <span className="text-app-text-secondary">{row.original.min_stock_alert}</span>
+          <span className="text-app-text-secondary">
+            {formatQuantity(row.original.min_stock_alert, locale)}
+          </span>
         ),
         enableSorting: false,
         meta: { className: 'text-right' },
@@ -153,6 +152,6 @@ export function useInventoryColumns(
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: openAdjust/openEdit are stable dialog openers (only call setState); excluding them keeps the column defs from rebuilding on every render, and a stale reference is harmless here (2026-06-18)
-    [currency, t, tc, th, canEdit],
+    [currency, t, tc, th, canEdit, locale],
   );
 }

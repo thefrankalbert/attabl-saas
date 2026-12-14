@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Search01Icon } from '@hugeicons/core-free-icons';
 import {
   Dialog,
   DialogContent,
@@ -80,8 +81,11 @@ export function TenantsListDialog({
         </DialogHeader>
 
         <div className="relative">
-          <Search
-            className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2"
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={14}
+            strokeWidth={1.5}
+            className="absolute left-3 top-1/2 -translate-y-1/2"
             style={{ color: 'var(--cc-text-3)' }}
           />
           <Input

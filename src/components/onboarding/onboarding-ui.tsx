@@ -4,8 +4,7 @@ import type { ReactNode } from 'react';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
-import { WheelPicker, WheelPickerWrapper } from '@ncdai/react-wheel-picker';
-import '@ncdai/react-wheel-picker/style.css';
+import { WheelPicker, WheelPickerWrapper } from '@/components/wheel-picker';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -75,7 +74,7 @@ export function Row({
 
 export type PickerUnit = 'table' | 'room' | 'seat' | 'register';
 
-/** iOS-style wheel inside a popover (@ncdai/react-wheel-picker) for counts. */
+/** iOS-style wheel inside a popover (shadcn registry `@ncdai/wheel-picker`) for counts. */
 export function CountPicker({
   id,
   value,
@@ -118,17 +117,12 @@ export function CountPicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 p-2">
-        <WheelPickerWrapper className="rounded-md">
+        {/* Reglages d'origine du composant: un visibleCount reduit ecrasait les chiffres. */}
+        <WheelPickerWrapper className="w-full">
           <WheelPicker
             options={options}
             value={String(value)}
             onValueChange={(v) => onChange(Number(v))}
-            optionItemHeight={36}
-            visibleCount={12}
-            classNames={{
-              optionItem: 'text-app-text-muted tabular-nums',
-              highlightWrapper: 'rounded-md bg-app-elevated text-app-text font-medium',
-            }}
           />
         </WheelPickerWrapper>
       </PopoverContent>

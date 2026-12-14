@@ -2,13 +2,12 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 
 /** Classe unique d'une puce de filtre des pages admin (liste, journal): meme rendu partout. */
 export const FILTER_CHIP_CLS =
-  'flex-none gap-1.5 border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text';
+  'flex-none gap-1.5 rounded-md border-app-border px-3 data-[variant=outline]:border-l text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text';
 
 interface FilterChipOption<T extends string> {
   value: T;
@@ -44,37 +43,33 @@ export function FilterChips<T extends string>({
 }: FilterChipsProps<T>) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      {/* ScrollArea shadcn (barre visible): quand la barre laterale depliee reduit la
-          place, les puces defilent avec un indicateur au lieu d'etre coupees net. */}
-      <ScrollArea type="auto" className="min-w-0 pb-3">
-        <ToggleGroup
-          type="multiple"
-          variant="outline"
-          size="sm"
-          value={value}
-          onValueChange={(next) => onChange(next as T[])}
-          aria-label={ariaLabel}
-          className="w-max"
-        >
-          {options.map(({ value: optionValue, label, count, tone }) => (
-            <ToggleGroupItem
-              key={optionValue}
-              value={optionValue}
-              className={cn('group', FILTER_CHIP_CLS)}
-            >
-              <span className={cn(tone && count && count > 0 ? TONE_CLS[tone] : undefined)}>
-                {label}
-              </span>
-              {count !== undefined && (
-                <Badge variant="secondary" className="px-1.5 py-0 text-[11px] tabular-nums">
-                  {count}
-                </Badge>
-              )}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+      {/* Les puces passent a la ligne quand la place manque: jamais coupees. */}
+      <ToggleGroup
+        type="multiple"
+        variant="outline"
+        size="sm"
+        value={value}
+        onValueChange={(next) => onChange(next as T[])}
+        aria-label={ariaLabel}
+        className="w-fit max-w-full flex-wrap justify-start gap-1.5 data-[variant=outline]:shadow-none"
+      >
+        {options.map(({ value: optionValue, label, count, tone }) => (
+          <ToggleGroupItem
+            key={optionValue}
+            value={optionValue}
+            className={cn('group', FILTER_CHIP_CLS)}
+          >
+            <span className={cn(tone && count && count > 0 ? TONE_CLS[tone] : undefined)}>
+              {label}
+            </span>
+            {count !== undefined && (
+              <Badge variant="secondary" className="px-1.5 py-0 text-[11px] tabular-nums">
+                {count}
+              </Badge>
+            )}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
       {clearLabel && value.length > 0 && (
         <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onChange([])}>
           {clearLabel}

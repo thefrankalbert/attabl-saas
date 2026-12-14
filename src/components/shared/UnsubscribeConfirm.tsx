@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Loader2, MailCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, MailValidation01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -61,7 +62,11 @@ export function UnsubscribeConfirm({ token }: { token: string }) {
     <div>
       {step !== 'ask' && (
         <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--ok-border)] bg-[var(--ok-bg)]">
-          <MailCheck className="h-[18px] w-[18px] text-[var(--ok-fg)]" />
+          <HugeiconsIcon
+            icon={MailValidation01Icon}
+            strokeWidth={1.5}
+            className="h-[18px] w-[18px] text-[var(--ok-fg)]"
+          />
         </div>
       )}
       <h1 className="auth-serif auth-title mb-3">{title}</h1>
@@ -84,7 +89,14 @@ export function UnsubscribeConfirm({ token }: { token: string }) {
         disabled={pending !== null}
         className={step === 'unsubscribed' ? 'auth-btn-secondary' : 'auth-btn-primary'}
       >
-        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        {pending ? (
+          <HugeiconsIcon
+            icon={Loading03Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="animate-spin"
+          />
+        ) : null}
         {label}
       </Button>
 

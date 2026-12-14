@@ -2,7 +2,8 @@
 
 import type { ChangeEvent, DragEvent, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
-import { ImagePlus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ImageAdd01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 
 interface ImageUploadDropzoneProps {
@@ -61,7 +62,7 @@ export default function ImageUploadDropzone({
             isDragging ? 'bg-accent/10 text-accent' : 'bg-app-elevated text-app-text-muted',
           )}
         >
-          <ImagePlus className="h-7 w-7" />
+          <HugeiconsIcon icon={ImageAdd01Icon} size={20} strokeWidth={1.5} />
         </div>
 
         <div className="text-center px-4">

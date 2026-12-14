@@ -262,6 +262,7 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                   columns={columns}
                   data={filtered}
                   storageKey="suppliers"
+                  cardsBelowXl
                   mobileConfig={{
                     renderCard: (supplier) => (
                       <SupplierCard

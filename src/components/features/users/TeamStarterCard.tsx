@@ -1,6 +1,7 @@
 'use client';
 
-import { UserPlus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,7 +58,7 @@ export default function TeamStarterCard({ solo, postes, onInvite }: TeamStarterC
               aria-label={t('teamStarterInviteAria', { poste: config[poste].label })}
               className="min-h-[44px] gap-2"
             >
-              <UserPlus className="size-4" aria-hidden />
+              <HugeiconsIcon icon={UserAdd01Icon} size={16} strokeWidth={1.5} aria-hidden />
               {config[poste].label}
             </Button>
           ))}

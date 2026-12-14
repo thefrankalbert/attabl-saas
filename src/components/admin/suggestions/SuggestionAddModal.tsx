@@ -1,5 +1,6 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -95,7 +96,7 @@ export default function SuggestionAddModal({
                     : 'border-app-border text-app-text-secondary hover:bg-app-bg',
                 )}
               >
-                <span>{st.emoji}</span>
+                <HugeiconsIcon icon={st.icon} size={16} strokeWidth={1.5} aria-hidden />
                 <span>{st.label}</span>
               </Button>
             ))}

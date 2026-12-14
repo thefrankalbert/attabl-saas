@@ -50,9 +50,11 @@ import { cn } from '@/lib/utils';
 import CouponForm from '@/components/admin/CouponForm';
 import type { Coupon, CurrencyCode } from '@/types/admin.types';
 
-// Sous md: liste empilee (une carte par coupon). A partir de md: vrai tableau.
-const ROW_STACK = 'max-md:flex max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:p-4';
-const CELL_STACK = 'max-md:block max-md:p-0 max-md:whitespace-normal';
+// Sous xl: liste empilee (une carte par coupon, statut et actions sur la meme
+// ligne). A partir de xl: vrai tableau.
+const ROW_STACK =
+  'max-xl:grid max-xl:grid-cols-[minmax(0,1fr)_auto] max-xl:items-center max-xl:gap-2 max-xl:p-4';
+const CELL_STACK = 'max-xl:block max-xl:p-0 max-xl:whitespace-normal';
 
 const STATUS_VARIANT: Record<CouponDisplayStatus, NonNullable<BadgeProps['variant']>> = {
   active: 'success',
@@ -168,8 +170,8 @@ export default function CouponsClient({
       <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6">
         {coupons.length > 0 ? (
           <Card className="min-w-0 overflow-hidden">
-            <Table className="max-md:block">
-              <TableHeader className="max-md:hidden">
+            <Table className="max-xl:block">
+              <TableHeader className="max-xl:hidden">
                 <TableRow>
                   <TableHead className={HEAD_CLS}>{t('codeField')}</TableHead>
                   <TableHead className={HEAD_CLS}>{t('valueColumn')}</TableHead>
@@ -178,7 +180,7 @@ export default function CouponsClient({
                   <TableHead className={cn(HEAD_CLS, 'text-right')}>{t('actionsColumn')}</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="max-md:block">
+              <TableBody className="max-xl:block">
                 {coupons.map((coupon) => {
                   const percent = couponUsagePercent(coupon);
                   const status = couponDisplayStatus(coupon);
@@ -188,7 +190,7 @@ export default function CouponsClient({
                       className={cn('cursor-pointer border-app-border', ROW_STACK)}
                       onClick={() => openEdit(coupon)}
                     >
-                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK, 'max-xl:col-span-2')}>
                         <div className="flex items-center gap-2">
                           <HugeiconsIcon
                             icon={Tag01Icon}
@@ -238,9 +240,9 @@ export default function CouponsClient({
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK, 'max-xl:col-span-2')}>
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline">
+                          <Badge variant="outline" className="shrink-0 whitespace-nowrap">
                             {coupon.discount_type === 'percentage' ? '%' : t('fixedLabel')}
                           </Badge>
                           <span className="font-semibold text-app-text">
@@ -248,7 +250,7 @@ export default function CouponsClient({
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className={cn(CELL_CLS, CELL_STACK)}>
+                      <TableCell className={cn(CELL_CLS, CELL_STACK, 'max-xl:col-span-2')}>
                         {percent === null ? (
                           <span className="text-app-text-secondary">
                             {t('usageUnlimited', { count: coupon.current_uses })}
@@ -272,7 +274,12 @@ export default function CouponsClient({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="flex items-center gap-2">
-                          <Badge variant={STATUS_VARIANT[status]}>{statusLabel(status)}</Badge>
+                          <Badge
+                            variant={STATUS_VARIANT[status]}
+                            className="shrink-0 whitespace-nowrap"
+                          >
+                            {statusLabel(status)}
+                          </Badge>
                           <Switch
                             checked={coupon.is_active}
                             onCheckedChange={() => toggleActive(coupon)}

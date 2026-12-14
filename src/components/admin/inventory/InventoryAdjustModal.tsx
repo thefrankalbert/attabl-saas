@@ -1,7 +1,8 @@
 'use client';
 
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import type { Dispatch, SetStateAction } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,7 @@ export default function InventoryAdjustModal({
 }: InventoryAdjustModalProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
+  const locale = useLocale();
 
   // Only manual_add on an ingredient with a purchase_unit offers the unit choice.
   const canReceiveInPurchaseUnit =
@@ -110,7 +112,7 @@ export default function InventoryAdjustModal({
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-app-text">{selectedIngredient.name}</span>
             <Badge variant="outline" className="font-normal tabular-nums">
-              {t('currentStock')} : {selectedIngredient.current_stock}{' '}
+              {t('currentStock')} : {formatQuantity(selectedIngredient.current_stock, locale)}{' '}
               {INGREDIENT_UNITS[selectedIngredient.unit]?.labelShort}
             </Badge>
           </div>

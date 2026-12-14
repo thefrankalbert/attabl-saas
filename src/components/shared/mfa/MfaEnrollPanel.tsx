@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
-import { Copy, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Copy01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -94,7 +95,14 @@ export function MfaEnrollPanel({
           disabled={starting}
           className={cn('min-h-[44px] w-full sm:w-auto', buttonClassName)}
         >
-          {starting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {starting && (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
           {starting ? t('loading') : startLabel}
         </Button>
         {startError && (
@@ -132,7 +140,7 @@ export function MfaEnrollPanel({
             onClick={copySecret}
             className={cn('min-h-[44px] gap-1.5', secondaryButtonClassName)}
           >
-            <Copy className="size-3.5" />
+            <HugeiconsIcon icon={Copy01Icon} size={14} strokeWidth={1.5} />
             {t('copyKey')}
           </Button>
         </div>

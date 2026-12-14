@@ -56,15 +56,15 @@ export function ServiceRoomSection({
 
   return (
     <section className="mb-6 last:mb-0">
-      <header className="mb-2.5 flex items-baseline justify-between border-b border-app-border/50 pb-2">
-        <div className="flex items-center gap-2.5 text-[13px] font-semibold text-app-text">
+      <header className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-app-border/50 pb-2">
+        <div className="flex items-center gap-2.5 whitespace-nowrap text-[13px] font-semibold text-app-text">
           <span className={cn('block h-3.5 w-[3px]', swatchClass)} aria-hidden />
           <span>{zoneName}</span>
           {zoneTag && (
             <span className="text-[11px] font-normal text-app-text-muted">{zoneTag}</span>
           )}
         </div>
-        <div className="font-mono text-[11px] text-app-text-muted">
+        <div className="whitespace-nowrap font-mono text-[11px] text-app-text-muted">
           {occ}/{total} {labels.occupiedSummary} - {free} {labels.freeSummary}
           {reserved > 0 && ` - ${reserved} ${labels.reservedSummary}`}
         </div>

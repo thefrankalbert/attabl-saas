@@ -55,6 +55,9 @@ export function InstallPrompt({ className, label }: { className?: string; label:
     if (typeof window === 'undefined') return;
     // Already installed (standalone) or previously dismissed: never show.
     if (isStandalone()) return;
+    // Propose sur tablette et telephone seulement: sur un ordinateur, la carte
+    // "sur cette tablette" recouvrait les boutons de la page.
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
     try {
       if (localStorage.getItem(DISMISS_KEY) === '1') return;
     } catch {

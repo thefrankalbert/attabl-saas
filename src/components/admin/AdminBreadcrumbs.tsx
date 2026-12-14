@@ -6,6 +6,7 @@ import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useNavLabels } from '@/hooks/useNavLabels';
+import { useBreadcrumbLabels } from '@/hooks/useBreadcrumbLabel';
 import { ArrowLeft01Icon, Home01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -73,6 +74,7 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
   const t = useTranslations('sidebar');
   const { itemLabel } = useNavLabels(establishmentType);
   const site = params?.site as string | undefined;
+  const nameOf = useBreadcrumbLabels();
 
   if (!site) return null;
 
@@ -100,7 +102,7 @@ export function AdminBreadcrumbs({ establishmentType }: { establishmentType?: st
     const label = labelKey
       ? itemLabel(labelKey)
       : isUuid
-        ? `#${segment.slice(0, 8).toUpperCase()}`
+        ? (nameOf(segment) ?? `#${segment.slice(0, 8).toUpperCase()}`)
         : safeDecodeSegment(segment);
 
     return { href, label, current: index === segments.length - 1 };

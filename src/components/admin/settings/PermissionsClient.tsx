@@ -98,23 +98,24 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
         )}
 
         {/* Permissions Matrix */}
-        <Card className="overflow-hidden">
+        {/* Defilement horizontal voulu sur tablette, colonne des droits epinglee. */}
+        <Card className="overflow-hidden" data-defilement-voulu>
           <Table>
             {/* Sticky Header Row */}
             <TableHeader>
               <TableRow className="border-b border-app-border">
                 <TableHead
-                  className={`${HEAD_CLS} min-w-[180px] md:min-w-[220px] sticky left-0 bg-app-card z-10`}
+                  className={`${HEAD_CLS} min-w-40 xl:min-w-[220px] sticky left-0 bg-app-card z-10`}
                 >
                   {t('permissionColumn')}
                 </TableHead>
                 {/* Owner column (locked) */}
-                <TableHead className={`${HEAD_CLS} text-center min-w-[100px]`}>
+                <TableHead className={`${HEAD_CLS} text-center min-w-20`}>
                   <Badge variant="warning">{posteLabel('owner')}</Badge>
                 </TableHead>
                 {/* Editable poste columns with individual restore */}
                 {STAFF_POSTES.map((poste) => (
-                  <TableHead key={poste} className={`${HEAD_CLS} text-center min-w-20 md:min-w-28`}>
+                  <TableHead key={poste} className={`${HEAD_CLS} text-center min-w-20 xl:min-w-28`}>
                     <div className="flex flex-col items-center gap-1.5">
                       <Badge variant="muted">{posteLabel(poste)}</Badge>
                       {hasOverrides(poste) && (

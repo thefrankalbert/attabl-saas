@@ -142,7 +142,7 @@ export function SettingsDialog({
                     : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]',
                 )}
               >
-                <HugeiconsIcon icon={Icon} size={15} strokeWidth={1.5} className="shrink-0" />
+                <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} className="shrink-0" />
                 {label}
               </Button>
             ))}

@@ -95,11 +95,13 @@ export function PeriodComparisonCard({ tenantId, timezone, fmt }: PeriodComparis
                   </div>
                   <p className="mt-0.5 text-xs tabular-nums text-app-text-secondary">
                     {t(mode === 'week' ? 'lastWeek' : 'lastMonth')} : {show(previous[key])}{' '}
-                    <span className={toneOf(diff)}>
-                      ({diff > 0 ? '+' : ''}
-                      {show(diff)}
-                      {pct === null ? '' : `, ${pct > 0 ? '+' : ''}${pct}%`})
-                    </span>
+                    {diff !== 0 && (
+                      <span className={toneOf(diff)}>
+                        ({diff > 0 ? '+' : ''}
+                        {show(diff)}
+                        {pct === null ? '' : `, ${pct > 0 ? '+' : ''}${pct}%`})
+                      </span>
+                    )}
                   </p>
                 </li>
               );

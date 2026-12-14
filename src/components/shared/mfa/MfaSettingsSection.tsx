@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,7 +56,7 @@ export function MfaSettingsSection() {
     <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-4">
       <div className="space-y-1">
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--foreground)]">
-          <ShieldCheck className="size-4" />
+          <HugeiconsIcon icon={SecurityCheckIcon} size={16} strokeWidth={1.5} />
           {t('settingsTitle')}
         </h3>
         <p className="text-xs text-[var(--muted-foreground)]">{t('settingsSub')}</p>

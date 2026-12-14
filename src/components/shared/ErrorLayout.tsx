@@ -44,7 +44,7 @@ function BrandMark() {
   return (
     <span className="inline-flex items-center gap-2 text-encre dark:text-white">
       <span className="inline-flex size-[30px] items-center justify-center rounded-[8px] bg-encre text-white dark:bg-white dark:text-encre">
-        <HugeiconsIcon icon={Restaurant01Icon} size={17} strokeWidth={1.5} aria-hidden="true" />
+        <HugeiconsIcon icon={Restaurant01Icon} size={16} strokeWidth={1.5} aria-hidden="true" />
       </span>
       <span className="text-[20px] font-semibold tracking-[-0.03em]">Attabl</span>
     </span>
@@ -139,7 +139,7 @@ export function ErrorLayout({
         <EmptyHeader className="gap-3">
           {icon ? (
             <EmptyMedia className="mb-3 size-20 rounded-full bg-[var(--color-surface-alt)] text-[var(--color-ink)]">
-              <HugeiconsIcon icon={icon} size={34} strokeWidth={1.5} />
+              <HugeiconsIcon icon={icon} size={20} strokeWidth={1.5} />
             </EmptyMedia>
           ) : null}
           <EmptyTitle

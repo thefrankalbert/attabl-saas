@@ -111,32 +111,20 @@ export function QRCodePage({
 
       {/* --- Tabs Navigation --- */}
       <Tabs defaultValue="choose" className="flex flex-col flex-1 min-h-0">
-        {/* Phone: the four tabs share a full-width line (smaller text) and the
-            Guide button wraps below; next to it they were cut mid-word. */}
+        {/* Phone: the four tabs sit in a 2x2 grid and the Guide button wraps
+            below, so no label is cut. */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
-          <TabsList className="w-full sm:w-auto sm:flex-1 min-w-0 justify-start overflow-x-auto scrollbar-hide">
-            <TabsTrigger
-              value="choose"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:flex sm:w-auto sm:flex-1 min-w-0 sm:justify-start">
+            <TabsTrigger value="choose" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabChoose')}
             </TabsTrigger>
-            <TabsTrigger
-              value="customize"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="customize" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabCustomize')}
             </TabsTrigger>
-            <TabsTrigger
-              value="assign"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="assign" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabAssign')}
             </TabsTrigger>
-            <TabsTrigger
-              value="download"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="download" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabDownload')}
             </TabsTrigger>
           </TabsList>

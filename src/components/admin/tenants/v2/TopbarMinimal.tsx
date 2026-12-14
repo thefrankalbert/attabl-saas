@@ -1,7 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Moon, Sun, LogOut, RefreshCw, ArrowUpCircle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  CircleArrowUp01Icon,
+  Logout03Icon,
+  Moon02Icon,
+  RefreshIcon,
+  Sun03Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useUpdateAvailable } from '@/hooks/useUpdateAvailable';
@@ -87,7 +94,7 @@ export function TopbarMinimal({
           title={tUpdate('message')}
           aria-label={tUpdate('message')}
         >
-          <ArrowUpCircle className="size-[15px]" strokeWidth={2} />
+          <HugeiconsIcon icon={CircleArrowUp01Icon} strokeWidth={1.5} className="size-4" />
           <span className="absolute right-1 top-1 flex size-2" aria-hidden="true">
             <span
               className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60"
@@ -112,9 +119,10 @@ export function TopbarMinimal({
           style={{ color: 'var(--cc-text-2)' }}
           aria-label={t('refresh')}
         >
-          <RefreshCw
-            className={cn('size-[15px]', isRefreshing && 'animate-spin')}
-            strokeWidth={2}
+          <HugeiconsIcon
+            icon={RefreshIcon}
+            strokeWidth={1.5}
+            className={cn('size-4', isRefreshing && 'animate-spin')}
           />
         </Button>
       )}
@@ -129,9 +137,9 @@ export function TopbarMinimal({
         aria-label={t('toggleTheme')}
       >
         {theme === 'dark' ? (
-          <Sun className="size-[14px]" strokeWidth={2} />
+          <HugeiconsIcon icon={Sun03Icon} strokeWidth={1.5} className="size-3.5" />
         ) : (
-          <Moon className="size-[14px]" strokeWidth={2} />
+          <HugeiconsIcon icon={Moon02Icon} strokeWidth={1.5} className="size-3.5" />
         )}
       </Button>
 
@@ -172,7 +180,7 @@ export function TopbarMinimal({
           style={{ color: 'var(--cc-text-3)' }}
           aria-label={t('logout')}
         >
-          <LogOut className="size-[13px]" strokeWidth={2} />
+          <HugeiconsIcon icon={Logout03Icon} strokeWidth={1.5} className="size-3.5" />
         </Button>
       )}
     </header>

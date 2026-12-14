@@ -52,13 +52,22 @@ interface QueryProviderProps {
   appVersion?: string;
 }
 
+/** Lire `window.localStorage` leve une SecurityError quand le stockage est bloque. */
+function safeLocalStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function QueryProvider({ children, appVersion }: QueryProviderProps) {
   const [queryClient] = useState(makeQueryClient);
 
   // Read cache lives in IndexedDB (no 5MB cap, async) for the offline-first
   // tablets; falls back to localStorage when IndexedDB is unavailable.
   const storage =
-    typeof window !== 'undefined' ? (createIdbAsyncStorage() ?? window.localStorage) : undefined;
+    typeof window !== 'undefined' ? (createIdbAsyncStorage() ?? safeLocalStorage()) : undefined;
 
   const persister = storage
     ? createAsyncStoragePersister({

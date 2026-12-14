@@ -29,6 +29,7 @@ interface ShellHeaderProps {
   tenantName?: string;
   tenantLogoUrl?: string;
   notifications?: React.ReactNode;
+  trialNotice?: React.ReactNode;
   appVersion?: string;
 }
 
@@ -41,6 +42,7 @@ export function ShellHeader({
   tenantName,
   tenantLogoUrl,
   notifications,
+  trialNotice,
   appVersion,
 }: ShellHeaderProps) {
   // Etat lu du cookie cote serveur: meme rendu serveur et client. Le mobile se
@@ -162,6 +164,7 @@ export function ShellHeader({
             <UpdateAvailableBanner currentVersion={appVersion} collapsed />
           </div>
         )}
+        {trialNotice}
         {notifications}
         {onToggleTheme && (
           <Button

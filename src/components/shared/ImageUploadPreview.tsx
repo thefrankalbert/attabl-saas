@@ -1,7 +1,8 @@
 'use client';
 
 import type { ChangeEvent, RefObject } from 'react';
-import { Trash2, Crop, RefreshCw } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { CropIcon, Delete02Icon, RefreshIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -40,14 +41,14 @@ export default function ImageUploadPreview({
       {/* Action toolbar */}
       <div className="flex items-center gap-2 px-3 py-2.5 border-t border-app-border bg-app-bg/50">
         <ActionButton
-          icon={<Crop className="h-3.5 w-3.5" />}
+          icon={<HugeiconsIcon icon={CropIcon} size={14} strokeWidth={1.5} />}
           label="Recadrer"
           onClick={openRecrop}
           disabled={disabled || isLoading}
         />
 
         <ActionButton
-          icon={<RefreshCw className="h-3.5 w-3.5" />}
+          icon={<HugeiconsIcon icon={RefreshIcon} size={14} strokeWidth={1.5} />}
           label="Remplacer"
           onClick={() => replaceInputRef.current?.click()}
           disabled={disabled || isLoading}
@@ -56,7 +57,7 @@ export default function ImageUploadPreview({
         <div className="flex-1" />
 
         <ActionButton
-          icon={<Trash2 className="h-3.5 w-3.5" />}
+          icon={<HugeiconsIcon icon={Delete02Icon} size={14} strokeWidth={1.5} />}
           label="Supprimer"
           onClick={onRemove}
           disabled={disabled || isLoading}

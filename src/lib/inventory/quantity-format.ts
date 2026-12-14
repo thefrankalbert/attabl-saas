@@ -20,7 +20,7 @@ export function roundQuantity(value: number): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-/** Texte d'une quantite: 3 decimales au plus, sans zeros inutiles ("12", "0.123"). */
-export function formatQuantity(value: number): string {
-  return String(roundQuantity(value));
+/** Texte d'une quantite dans la langue: 3 decimales au plus, sans zeros inutiles ("12", "0,123"). */
+export function formatQuantity(value: number, locale = 'fr-FR'): string {
+  return roundQuantity(value).toLocaleString(locale, { maximumFractionDigits: 3 });
 }

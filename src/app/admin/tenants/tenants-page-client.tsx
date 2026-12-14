@@ -5,7 +5,8 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -347,7 +348,7 @@ export default function TenantsPageClient({
                   onClick={() => setShowWizard(true)}
                   className="min-h-[44px] gap-1.5 rounded-md text-[13px]"
                 >
-                  <Plus className="size-4" strokeWidth={2} aria-hidden />
+                  <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} aria-hidden />
                   {tEst('add')}
                 </Button>
               </div>

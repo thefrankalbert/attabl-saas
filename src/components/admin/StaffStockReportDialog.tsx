@@ -1,7 +1,8 @@
 'use client';
 
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import { useState, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
@@ -48,6 +49,7 @@ export default function StaffStockReportDialog({
 }: StaffStockReportDialogProps) {
   const t = useTranslations('stockHistory');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const [period, setPeriod] = useState<ReportPeriod>('7d');
 
   const { startISO, endISO } = useMemo(() => {
@@ -152,7 +154,7 @@ export default function StaffStockReportDialog({
                           'text-right tabular-nums text-status-error font-semibold',
                         )}
                       >
-                        {row.out_qty}
+                        {formatQuantity(row.out_qty, locale)}
                       </TableCell>
                       <TableCell
                         className={cn(
@@ -160,7 +162,7 @@ export default function StaffStockReportDialog({
                           'text-right tabular-nums text-status-success font-semibold',
                         )}
                       >
-                        {row.in_qty}
+                        {formatQuantity(row.in_qty, locale)}
                       </TableCell>
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
@@ -170,17 +172,17 @@ export default function StaffStockReportDialog({
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
                       >
-                        {row.manual_remove_qty}
+                        {formatQuantity(row.manual_remove_qty, locale)}
                       </TableCell>
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
                       >
-                        {row.adjustment_out_qty}
+                        {formatQuantity(row.adjustment_out_qty, locale)}
                       </TableCell>
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-muted')}
                       >
-                        {row.order_destock_qty}
+                        {formatQuantity(row.order_destock_qty, locale)}
                       </TableCell>
                     </TableRow>
                   ))}

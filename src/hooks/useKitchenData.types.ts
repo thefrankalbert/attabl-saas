@@ -1,4 +1,9 @@
-import { Bell, Utensils, CheckCircle2 } from 'lucide-react';
+import type { IconSvgElement } from '@hugeicons/react';
+import {
+  CheckmarkCircle02Icon,
+  Notification01Icon,
+  Restaurant01Icon,
+} from '@hugeicons/core-free-icons';
 import type { KitchenOrder, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
 
 // --- Types ----------------------------------------------
@@ -15,7 +20,7 @@ export interface ColumnConfig {
   dot: string;
   countBadge: string;
   colBg: string;
-  emptyIcon: React.ComponentType<{ className?: string }>;
+  emptyIcon: IconSvgElement;
   label: string;
   emptyLabel: string;
 }
@@ -85,18 +90,18 @@ export const COLUMN_STYLES = {
     dot: 'bg-amber-400/60',
     countBadge: 'text-app-text-secondary bg-app-elevated',
     colBg: '',
-    emptyIcon: Bell,
+    emptyIcon: Notification01Icon,
   },
   preparing: {
     dot: 'bg-blue-400/60',
     countBadge: 'text-app-text-secondary bg-app-elevated',
     colBg: '',
-    emptyIcon: Utensils,
+    emptyIcon: Restaurant01Icon,
   },
   ready: {
     dot: 'bg-status-success/60',
     countBadge: 'text-app-text-secondary bg-app-elevated',
     colBg: '',
-    emptyIcon: CheckCircle2,
+    emptyIcon: CheckmarkCircle02Icon,
   },
 } as const;

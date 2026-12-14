@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import {
   Chart03Icon,
   ChartBarLineIcon,
+  ArrowDown01Icon,
   HistoryIcon,
   Location01Icon,
   ReceiptTextIcon,
@@ -13,7 +14,13 @@ import {
   TradeDownIcon,
 } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { permissionForAdminSubPath } from '@/lib/auth/admin-route-permissions';
@@ -44,39 +51,61 @@ export default function AnalyseTabs() {
     '',
   );
 
+  // L'onglet actif est celui dont le chemin est le plus long a correspondre:
+  // /reports/venues ne doit pas allumer aussi l'onglet /reports.
+  const matches = (p: string) => {
+    const h = `${basePath}${p}`;
+    return pathname === h || pathname.startsWith(`${h}/`);
+  };
+  const isActive = (path: string) =>
+    matches(path) && !tabs.some((o) => o.path.length > path.length && matches(o.path));
+  const current = tabs.find(({ path }) => isActive(path)) ?? tabs[0];
+
   return (
-    // ScrollArea shadcn (barre visible): a 1024 px barre depliee, le dernier onglet
-    // etait coupe net sans indice de defilement.
-    <ScrollArea type="auto" className="border-b border-app-border pb-3 mb-1">
-      <div className="flex w-max items-center gap-1">
-        {tabs.map(({ path, labelKey, icon }) => {
-          const href = `${basePath}${path}`;
-          // L'onglet actif est celui dont le chemin est le plus long a correspondre:
-          // /reports/venues ne doit pas allumer aussi l'onglet /reports.
-          const matches = (p: string) => {
-            const h = `${basePath}${p}`;
-            return pathname === h || pathname.startsWith(`${h}/`);
-          };
-          const active =
-            matches(path) && !tabs.some((o) => o.path.length > path.length && matches(o.path));
-          return (
-            <Link
-              key={path}
-              href={href}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
-                active
-                  ? 'bg-accent/10 text-accent'
-                  : 'text-app-text-muted hover:text-app-text hover:bg-app-hover',
-              )}
-            >
-              <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
-              {t(labelKey)}
-            </Link>
-          );
-        })}
+    <div className="border-b border-app-border pb-2 mb-1">
+      {/* Sous xl les sept onglets ne tiennent pas sur une ligne: menu deroulant. */}
+      {current && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1.5 xl:hidden">
+              <HugeiconsIcon icon={current.icon} size={14} strokeWidth={1.5} />
+              {t(current.labelKey)}
+              <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {tabs.map(({ path, labelKey, icon }) => (
+              <DropdownMenuItem key={path} asChild>
+                <Link
+                  href={`${basePath}${path}`}
+                  aria-current={isActive(path) ? 'page' : undefined}
+                >
+                  <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
+                  {t(labelKey)}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      <div className="hidden flex-wrap items-center gap-1 xl:flex">
+        {tabs.map(({ path, labelKey, icon }) => (
+          <Link
+            key={path}
+            href={`${basePath}${path}`}
+            aria-current={isActive(path) ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
+              isActive(path)
+                ? 'bg-accent/10 text-accent'
+                : 'text-app-text-muted hover:text-app-text hover:bg-app-hover',
+            )}
+          >
+            <HugeiconsIcon icon={icon} size={14} strokeWidth={1.5} />
+            {t(labelKey)}
+          </Link>
+        ))}
       </div>
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+    </div>
   );
 }

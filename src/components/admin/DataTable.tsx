@@ -14,7 +14,14 @@ import {
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSessionState } from '@/hooks/useSessionState';
-import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowDown01Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ArrowUp01Icon,
+  ArrowUpDownIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -53,11 +60,16 @@ export function SortableHeader<TData, TValue>({
     >
       {children}
       {sorted === 'asc' ? (
-        <ArrowUp className="w-3 h-3 text-accent" />
+        <HugeiconsIcon icon={ArrowUp01Icon} size={12} strokeWidth={1.5} className="text-accent" />
       ) : sorted === 'desc' ? (
-        <ArrowDown className="w-3 h-3 text-accent" />
+        <HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={1.5} className="text-accent" />
       ) : (
-        <ArrowUpDown className="w-3 h-3 text-app-text-muted" />
+        <HugeiconsIcon
+          icon={ArrowUpDownIcon}
+          size={12}
+          strokeWidth={1.5}
+          className="text-app-text-muted"
+        />
       )}
     </Button>
   );
@@ -208,7 +220,7 @@ export function DataTable<TData>({
               aria-label={tc('previousPage')}
               className="h-11 w-11 p-0"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} />
             </Button>
             <Button
               variant="outline"
@@ -218,7 +230,7 @@ export function DataTable<TData>({
               aria-label={tc('nextPage')}
               className="h-11 w-11 p-0"
             >
-              <ChevronRight className="h-4 w-4" />
+              <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
             </Button>
           </div>
         </div>

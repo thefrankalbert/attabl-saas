@@ -1,7 +1,8 @@
 'use client';
 
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import { useState, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Alert02Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,7 @@ export default function LossesReportClient({
 }: LossesReportClientProps) {
   const t = useTranslations('losses');
   const tc = useTranslations('common');
+  const locale = useLocale();
 
   const [rows, setRows] = useState<LossByReason[]>(initialRows);
   const [startDate, setStartDate] = useState('');
@@ -166,7 +168,7 @@ export default function LossesReportClient({
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums font-mono text-app-text')}
                       >
-                        {row.total_qty}
+                        {formatQuantity(row.total_qty, locale)}
                       </TableCell>
                       <TableCell className={cn(CELL_CLS, 'text-right tabular-nums text-app-text')}>
                         {formatCurrency(row.total_cost_value, currency as CurrencyCode)}

@@ -75,7 +75,15 @@ export default function SuggestionsList({
                       typeConfig?.color || 'border border-app-border text-app-text-secondary',
                     )}
                   >
-                    {typeConfig?.emoji} {typeConfig?.label}
+                    {typeConfig && (
+                      <HugeiconsIcon
+                        icon={typeConfig.icon}
+                        size={14}
+                        strokeWidth={1.5}
+                        aria-hidden
+                      />
+                    )}
+                    {typeConfig?.label}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-app-text break-words">

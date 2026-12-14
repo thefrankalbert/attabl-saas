@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, WifiOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, LockIcon, WifiOff01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -120,7 +121,15 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
               </div>
             )}
             <Button type="submit" className="min-h-[44px] w-full sm:w-auto" disabled={busy}>
-              {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {busy && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-1.5 animate-spin"
+                  aria-hidden
+                />
+              )}
               {t('openButton')}
             </Button>
           </form>
@@ -140,7 +149,13 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
             </p>
             {view.session.counted ? (
               <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                <HugeiconsIcon
+                  icon={LockIcon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mt-0.5 shrink-0"
+                  aria-hidden
+                />
                 {t('alreadyCounted')}
               </p>
             ) : (
@@ -165,7 +180,13 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
                 </div>
                 {blocked && (
                   <p role="status" className="flex items-start gap-2 text-sm text-[var(--warning)]">
-                    <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    <HugeiconsIcon
+                      icon={WifiOff01Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mt-0.5 shrink-0"
+                      aria-hidden
+                    />
                     {!isOnline ? t('countOffline') : t('countPending', { count: pending })}
                   </p>
                 )}
@@ -174,7 +195,15 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
                   className="min-h-[44px] w-full sm:w-auto"
                   disabled={busy || blocked || parseMajor(counted) === null}
                 >
-                  {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+                  {busy && (
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mr-1.5 animate-spin"
+                      aria-hidden
+                    />
+                  )}
                   {t('countButton')}
                 </Button>
               </form>

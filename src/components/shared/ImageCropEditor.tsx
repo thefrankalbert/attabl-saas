@@ -4,7 +4,16 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
-import { Loader2, ZoomIn, ZoomOut, RotateCcw, Check, X, Crop } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Cancel01Icon,
+  CropIcon,
+  Loading03Icon,
+  RotateLeft01Icon,
+  Tick02Icon,
+  ZoomInAreaIcon,
+  ZoomOutAreaIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 
@@ -44,7 +53,7 @@ export default function ImageCropEditor({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-app-border">
         <div className="flex items-center gap-2">
-          <Crop className="h-4 w-4 text-accent" />
+          <HugeiconsIcon icon={CropIcon} size={16} strokeWidth={1.5} className="text-accent" />
           <span className="text-sm font-semibold text-app-text">
             {isRecrop ? 'Recadrer' : 'Ajuster la photo'}
           </span>
@@ -58,7 +67,7 @@ export default function ImageCropEditor({
           disabled={isLoading}
           className="p-1.5 rounded-lg text-app-text-muted hover:text-app-text hover:bg-app-elevated transition-colors h-8 w-8"
         >
-          <X className="h-4 w-4" />
+          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
         </Button>
       </div>
 
@@ -92,7 +101,7 @@ export default function ImageCropEditor({
             onClick={() => setZoom((z) => Math.max(1, z - 0.2))}
             className="p-2 rounded-lg text-app-text-secondary hover:text-app-text hover:bg-app-elevated transition-colors h-9 w-9"
           >
-            <ZoomOut className="h-4 w-4" />
+            <HugeiconsIcon icon={ZoomOutAreaIcon} size={16} strokeWidth={1.5} />
           </Button>
 
           <Slider
@@ -112,7 +121,7 @@ export default function ImageCropEditor({
             onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
             className="p-2 rounded-lg text-app-text-secondary hover:text-app-text hover:bg-app-elevated transition-colors h-9 w-9"
           >
-            <ZoomIn className="h-4 w-4" />
+            <HugeiconsIcon icon={ZoomInAreaIcon} size={16} strokeWidth={1.5} />
           </Button>
 
           <div className="w-px h-5 bg-app-border" />
@@ -129,7 +138,7 @@ export default function ImageCropEditor({
             className="p-2 rounded-lg text-app-text-secondary hover:text-app-text hover:bg-app-elevated transition-colors h-9 w-9"
             title={tc('aria.reset')}
           >
-            <RotateCcw className="h-4 w-4" />
+            <HugeiconsIcon icon={RotateLeft01Icon} size={16} strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -159,12 +168,17 @@ export default function ImageCropEditor({
         >
           {isLoading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
               Envoi...
             </>
           ) : (
             <>
-              <Check className="h-4 w-4" />
+              <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} />
               Appliquer
             </>
           )}

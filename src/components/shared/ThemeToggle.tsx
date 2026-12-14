@@ -1,7 +1,8 @@
 'use client';
 
 import { useTheme } from 'next-themes';
-import { Sun, Moon } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -61,9 +62,19 @@ export function ThemeToggle({ className, iconSize = 16, label }: ThemeToggleProp
       aria-label={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}
     >
       {isDark ? (
-        <Sun className="shrink-0" style={{ width: iconSize, height: iconSize }} />
+        <HugeiconsIcon
+          icon={Sun03Icon}
+          strokeWidth={1.5}
+          className="shrink-0"
+          style={{ width: iconSize, height: iconSize }}
+        />
       ) : (
-        <Moon className="shrink-0" style={{ width: iconSize, height: iconSize }} />
+        <HugeiconsIcon
+          icon={Moon02Icon}
+          strokeWidth={1.5}
+          className="shrink-0"
+          style={{ width: iconSize, height: iconSize }}
+        />
       )}
       {label && <span>{label}</span>}
     </Button>

@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -235,7 +236,11 @@ export function ScreenLock({
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-app-text-muted hover:text-app-text"
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? (
+                        <HugeiconsIcon icon={ViewOffSlashIcon} size={16} strokeWidth={1.5} />
+                      ) : (
+                        <HugeiconsIcon icon={ViewIcon} size={16} strokeWidth={1.5} />
+                      )}
                     </Button>
                   </div>
 

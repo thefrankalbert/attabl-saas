@@ -83,6 +83,8 @@ export default function KitchenClient({
   // -- Sound unlock interstitial (browser blocks audio until user gesture) --
   // SSR default is false; sessionStorage is hydrated post-mount.
   const [soundUnlocked, setSoundUnlocked] = useState(false);
+  // "Plus tard" reduit le bandeau a un rappel discret jusqu'a la prochaine visite.
+  const [soundBannerDismissed, setSoundBannerDismissed] = useState(false);
 
   useEffect(() => {
     let initial = false;
@@ -270,15 +272,15 @@ export default function KitchenClient({
       className={`${containerClass} @container bg-app-bg text-app-text flex flex-col overflow-hidden`}
       style={safeAreaStyle}
     >
-      {!soundUnlocked && (
-        // Bandeau persistant, pas un ecran qui cache les commandes: la cuisine
-        // continue de voir les tickets, et sait que rien ne sonnera tant qu'on
-        // n'a pas appuye (le navigateur exige un geste pour jouer un son).
-        <div role="status" aria-live="polite" className="shrink-0">
+      {!soundUnlocked && !soundBannerDismissed && (
+        // Bandeau, pas un ecran qui cache les commandes: la cuisine continue de
+        // voir les tickets, et sait que rien ne sonnera tant qu'on n'a pas
+        // appuye (le navigateur exige un geste pour jouer un son).
+        <div role="status" aria-live="polite" className="flex shrink-0">
           <Button
             type="button"
             onClick={handleUnlock}
-            className="h-auto min-h-[48px] w-full whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
+            className="h-auto min-h-[48px] flex-1 whitespace-normal rounded-none bg-[var(--destructive)] px-4 py-2 text-sm font-semibold text-[var(--destructive-foreground)] hover:bg-[var(--destructive)]/90"
           >
             <HugeiconsIcon
               size={20}
@@ -288,6 +290,30 @@ export default function KitchenClient({
               aria-hidden
             />
             {t('soundOff')}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => setSoundBannerDismissed(true)}
+            className="h-auto min-h-[48px] shrink-0 rounded-none bg-[var(--destructive)] px-3 text-sm text-[var(--destructive-foreground)] underline hover:bg-[var(--destructive)]/90"
+          >
+            {t('soundOffDismiss')}
+          </Button>
+        </div>
+      )}
+
+      {!soundUnlocked && soundBannerDismissed && (
+        <div className="flex shrink-0 justify-end px-3 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleUnlock}
+            title={t('soundOff')}
+            aria-label={t('soundOff')}
+            className="min-h-[44px] gap-1.5"
+          >
+            <HugeiconsIcon size={16} icon={VolumeOffIcon} strokeWidth={1.5} aria-hidden />
+            {t('soundOffShort')}
           </Button>
         </div>
       )}

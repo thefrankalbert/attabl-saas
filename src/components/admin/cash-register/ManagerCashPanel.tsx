@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Info, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { InformationCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -128,7 +129,13 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
       </CardHeader>
       <CardContent className="space-y-5">
         <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text-secondary">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <HugeiconsIcon
+            icon={InformationCircleIcon}
+            size={16}
+            strokeWidth={1.5}
+            className="mt-0.5 shrink-0"
+            aria-hidden
+          />
           {t('mobileMoneyReminder')}
         </p>
 
@@ -188,7 +195,13 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
                   onClick={() => void recount()}
                 >
                   {busy === 'recount' && (
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mr-1.5 animate-spin"
+                      aria-hidden
+                    />
                   )}
                   {t('recountButton')}
                 </Button>
@@ -222,7 +235,13 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
                 onClick={() => void close()}
               >
                 {busy === 'close' && (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="mr-1.5 animate-spin"
+                    aria-hidden
+                  />
                 )}
                 {t('closeButton')}
               </Button>
@@ -252,10 +271,18 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
             <Button
               type="submit"
               variant="outline"
-              className="min-h-[44px]"
+              className="min-h-[44px] disabled:opacity-70"
               disabled={busy !== null || parseMajor(defaultFloat) === null}
             >
-              {busy === 'float' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {busy === 'float' && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-1.5 animate-spin"
+                  aria-hidden
+                />
+              )}
               {t('defaultFloatSave')}
             </Button>
           </div>

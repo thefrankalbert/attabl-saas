@@ -1,4 +1,5 @@
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 
 interface TrendDeltaProps {
   current: number;
@@ -35,7 +36,7 @@ export function TrendDelta({ current, previous, className, label, newLabel }: Tr
   if (previous === 0) {
     return (
       <span className={baseClass} style={{ color: 'var(--cc-accent-ink)' }} aria-label={label}>
-        <ArrowUpRight size={12} aria-hidden />
+        <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} strokeWidth={1.5} aria-hidden />
         {newLabel}
       </span>
     );
@@ -53,13 +54,13 @@ export function TrendDelta({ current, previous, className, label, newLabel }: Tr
   }
 
   const positive = rounded > 0;
-  const Arrow = positive ? ArrowUpRight : ArrowDownRight;
+  const arrow = positive ? ArrowUpRight01Icon : ArrowDownRight01Icon;
   const color = positive ? 'var(--cc-accent-ink)' : 'var(--cc-danger)';
   const sign = positive ? '+' : '-';
 
   return (
     <span className={baseClass} style={{ color }} aria-label={label}>
-      <Arrow size={12} aria-hidden />
+      <HugeiconsIcon icon={arrow} size={12} strokeWidth={1.5} aria-hidden />
       {sign}
       {Math.abs(rounded)}%
     </span>

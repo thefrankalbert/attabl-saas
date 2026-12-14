@@ -6,6 +6,8 @@ import { loadSessionMemberships } from '@/lib/auth/session-destination';
 import { onboardingGateDestination } from '@/lib/auth/post-login-destination';
 // Toutes les classes de l'application (la feuille racine ne porte que celles du site public).
 import '@/styles/app.css';
+import { UpdateAvailableBanner } from '@/components/admin/UpdateAvailableBanner';
+import { APP_VERSION } from '@/lib/app-version';
 
 export const metadata: Metadata = {
   title: 'Créer votre établissement - ATTABL',
@@ -45,5 +47,14 @@ export default async function OnboardingLayout({ children }: { children: React.R
 
   // The root layout only sends its own messages: the onboarding keeps the full
   // catalog (see src/i18n/client-messages.ts).
-  return <NextIntlClientProvider>{children}</NextIntlClientProvider>;
+  return (
+    <NextIntlClientProvider>
+      {children}
+      {/* Un onglet ouvert avant une mise en ligne montrait l'ancien ecran sans
+          le dire. Au-dessus de la barre de navigation du bas. */}
+      <div className="fixed bottom-24 right-4 z-50 w-60 rounded-lg bg-card empty:hidden">
+        <UpdateAvailableBanner currentVersion={APP_VERSION} />
+      </div>
+    </NextIntlClientProvider>
+  );
 }

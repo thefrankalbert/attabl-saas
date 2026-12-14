@@ -1,5 +1,6 @@
 {
   "common": {
+    "updateCard": "Mettre à jour",
     "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
@@ -2216,7 +2217,7 @@
         "title": "Faire une première vente test",
         "hint": "Ouvrez la caisse, encaissez une vente. Fait dès qu'une commande est payée."
       },
-      "progress": "{done} sur {total}, {percent} %",
+      "progress": "{done} sur {total} ({percent} %)",
       "progressLabel": "{done, plural, one {# étape faite} other {# étapes faites}} sur {total}"
     },
     "platform": {
@@ -3166,6 +3167,8 @@
     "newCount": "Nouvel inventaire",
     "countSheet": "Feuille d'inventaire",
     "countReference": "Référence (facultatif)",
+    "countColReference": "Référence",
+    "countNoReference": "Sans référence",
     "countReferencePlaceholder": "Ex : Inventaire juillet, Clôture...",
     "theoreticalQty": "Théorique",
     "countedQty": "Compté",
@@ -3902,6 +3905,8 @@
     "tabScheduled": "PLANIFIÉES",
     "tabCompleted": "TERMINÉES",
     "soundOff": "Son coupé. Appuyez ici pour activer la sonnerie des commandes.",
+    "soundOffShort": "Son coupé",
+    "soundOffDismiss": "Plus tard",
     "zoneAll": "Tout",
     "zoneKitchen": "Cuisine",
     "zoneBar": "Bar",
@@ -4580,9 +4585,9 @@
     "endDateBeforeStartDate": "La date de fin doit être après la date de début"
   },
   "trial": {
+    "pill": "Essai : {count} j",
     "expiresToday": "Votre essai gratuit se termine dans moins de 24 h. Sans offre, les commandes s'arrêtent.",
     "daysRemaining": "Votre essai gratuit se termine dans {count, plural, one {# jour} other {# jours}}.",
-    "closeAriaLabel": "Fermer",
     "choosePlan": "Choisir mon offre",
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",
@@ -6300,6 +6305,7 @@
     "close": "Fermer"
   },
   "homePage": {
+    "previewEmpty": "Vos plats apparaîtront ici.",
     "adsLabel": "Offres du restaurant",
     "adOpen": "Ouvrir l'offre",
     "featured": "Populaire",

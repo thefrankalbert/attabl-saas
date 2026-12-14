@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowDownRight01Icon,
@@ -9,6 +9,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { IconTile } from '@/components/admin/dashboard/IconTile';
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import type { StockMovement } from '@/types/inventory.types';
 import { MOVEMENT_STYLES } from './movement-styles';
 
@@ -22,6 +23,7 @@ export default function StockHistoryMobileCard({
   formatDate,
 }: StockHistoryMobileCardProps) {
   const t = useTranslations('stockHistory');
+  const locale = useLocale();
   const style = MOVEMENT_STYLES[movement.movement_type];
   const isPositive = movement.quantity > 0;
   const icon = style?.icon || Package01Icon;
@@ -38,7 +40,7 @@ export default function StockHistoryMobileCard({
         <div className="flex items-center gap-2.5 min-w-0">
           <IconTile icon={icon} size="sm" className={style?.text} />
           <div className="min-w-0">
-            <p className="font-semibold text-sm text-app-text truncate">
+            <p className="font-semibold text-sm text-app-text break-words">
               {movement.ingredient?.name || '-'}
             </p>
             <div className="flex items-center gap-1.5">
@@ -80,7 +82,7 @@ export default function StockHistoryMobileCard({
             )}
           >
             {isPositive ? '+' : ''}
-            {movement.quantity}
+            {formatQuantity(movement.quantity, locale)}
           </span>
         </div>
       </div>
@@ -105,12 +107,7 @@ export default function StockHistoryMobileCard({
       </div>
 
       {(movement.notes || movement.order_number) && (
-        <p
-          className="text-[11px] text-app-text-muted italic truncate"
-          title={movementDetail ?? undefined}
-        >
-          {movementDetail}
-        </p>
+        <p className="text-[11px] text-app-text-muted italic break-words">{movementDetail}</p>
       )}
     </div>
   );

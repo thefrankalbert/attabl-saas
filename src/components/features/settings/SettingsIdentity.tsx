@@ -131,7 +131,7 @@ export default function SettingsIdentity({
               id="description"
               {...register('description')}
               placeholder={seg.descPlaceholder}
-              className="h-20 w-full resize-none lg:w-72"
+              className="field-sizing-content min-h-20 w-full resize-none lg:w-72"
             />
           </SettingRow>
           <SettingRow label={t('establishmentType')} htmlFor="settings-establishment-type">

@@ -1,7 +1,12 @@
 'use client';
 
-import type { ComponentType } from 'react';
-import { ArrowRight, QrCode, UtensilsCrossed, Eye, type LucideProps } from 'lucide-react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  ArrowRight02Icon,
+  QrCodeIcon,
+  Restaurant02Icon,
+  ViewIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -20,10 +25,10 @@ interface FirstStepsProps {
   columns?: 1 | 3;
 }
 
-const ICONS: Record<FirstStep['icon'], ComponentType<LucideProps>> = {
-  menu: Eye,
-  qr: QrCode,
-  dishes: UtensilsCrossed,
+const ICONS: Record<FirstStep['icon'], IconSvgElement> = {
+  menu: ViewIcon,
+  qr: QrCodeIcon,
+  dishes: Restaurant02Icon,
 };
 
 /**
@@ -39,7 +44,6 @@ export function FirstSteps({ title, steps, columns = 1 }: FirstStepsProps) {
       </div>
       <div className={cn('flex flex-col gap-2', columns === 3 && 'sm:grid sm:grid-cols-3')}>
         {steps.map((step) => {
-          const Icon = ICONS[step.icon];
           return (
             <Button
               key={step.key}
@@ -52,7 +56,7 @@ export function FirstSteps({ title, steps, columns = 1 }: FirstStepsProps) {
                 className="grid size-8 shrink-0 place-items-center rounded-md bg-[var(--cc-surface-2)] text-[var(--cc-text-2)]"
                 aria-hidden
               >
-                <Icon className="size-4" strokeWidth={2} />
+                <HugeiconsIcon icon={ICONS[step.icon]} size={16} strokeWidth={1.5} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] font-medium text-[var(--cc-text)]">
@@ -60,9 +64,11 @@ export function FirstSteps({ title, steps, columns = 1 }: FirstStepsProps) {
                 </span>
                 <span className="block text-xs text-[var(--cc-text-3)]">{step.hint}</span>
               </span>
-              <ArrowRight
-                className="size-4 shrink-0 text-[var(--cc-text-3)] transition-transform group-hover:translate-x-0.5"
-                strokeWidth={2}
+              <HugeiconsIcon
+                icon={ArrowRight02Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="shrink-0 text-[var(--cc-text-3)] transition-transform group-hover:translate-x-0.5"
                 aria-hidden
               />
             </Button>

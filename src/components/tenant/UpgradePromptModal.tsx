@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { LockIcon } from '@hugeicons/core-free-icons';
 import {
   Dialog,
   DialogContent,
@@ -35,7 +36,12 @@ export function UpgradePromptModal({ feature, checkoutUrl, onClose }: UpgradePro
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted shrink-0">
-              <Lock className="w-5 h-5 text-muted-foreground" />
+              <HugeiconsIcon
+                icon={LockIcon}
+                size={20}
+                strokeWidth={1.5}
+                className="text-muted-foreground"
+              />
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground mb-1">

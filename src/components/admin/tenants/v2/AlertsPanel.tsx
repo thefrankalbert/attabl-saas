@@ -2,7 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  AlertCircleIcon,
+  CheckmarkCircle02Icon,
+  InformationCircleIcon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { CommandCenterAlert } from '@/types/command-center.types';
@@ -26,10 +32,10 @@ const SEVERITY_COLOR: Record<AlertSeverity, string> = {
   info: 'var(--cc-accent-ink)',
 };
 
-const SEVERITY_ICON: Record<AlertSeverity, typeof AlertTriangle> = {
-  error: AlertCircle,
-  warn: AlertTriangle,
-  info: Info,
+const SEVERITY_ICON: Record<AlertSeverity, IconSvgElement> = {
+  error: AlertCircleIcon,
+  warn: Alert02Icon,
+  info: InformationCircleIcon,
 };
 
 function formatTime(iso: string): string {
@@ -62,10 +68,12 @@ export function AlertsPanel({ alerts, onOpenDashboard, multiTenant = true }: Ale
 
       {count === 0 ? (
         <div className="flex items-center gap-2 py-6 text-xs" style={{ color: 'var(--cc-text-3)' }}>
-          <CheckCircle2
-            className="size-4 shrink-0"
+          <HugeiconsIcon
+            icon={CheckmarkCircle02Icon}
+            size={16}
+            strokeWidth={1.5}
+            className="shrink-0"
             style={{ color: 'var(--cc-accent-ink)' }}
-            strokeWidth={2}
             aria-hidden
           />
           <span>{t('alerts.empty')}</span>
@@ -105,7 +113,6 @@ interface AlertRowProps {
 }
 
 function AlertRow({ alert, isFirst, showTenant, onClick }: AlertRowProps) {
-  const Icon = SEVERITY_ICON[alert.severity];
   const color = SEVERITY_COLOR[alert.severity];
 
   return (
@@ -120,7 +127,14 @@ function AlertRow({ alert, isFirst, showTenant, onClick }: AlertRowProps) {
       )}
       style={{ borderColor: 'var(--cc-border)' }}
     >
-      <Icon className="size-4 shrink-0" style={{ color }} strokeWidth={2} aria-hidden />
+      <HugeiconsIcon
+        icon={SEVERITY_ICON[alert.severity]}
+        size={16}
+        strokeWidth={1.5}
+        className="shrink-0"
+        style={{ color }}
+        aria-hidden
+      />
       <div className="min-w-0">
         <div
           className="truncate whitespace-nowrap text-xs font-medium"

@@ -72,14 +72,17 @@ export function StockReportClient({
   );
 
   const table = useMemo(
-    () => buildStockReport(stock, model, currency, labels),
-    [stock, model, currency, labels],
+    () => buildStockReport(stock, model, currency, labels, locale),
+    [stock, model, currency, labels, locale],
   );
 
   const subtitle = t('stockGeneratedOn', { date: generatedAt, count: stock.length });
 
   function downloadCsv() {
-    const blob = new Blob([`\uFEFF${reportToCsv(table)}`], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(
+      [`\uFEFF${reportToCsv(buildStockReport(stock, model, currency, labels))}`],
+      { type: 'text/csv;charset=utf-8;' },
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -91,8 +94,6 @@ export function StockReportClient({
   async function downloadPdf() {
     setBusy('pdf');
     try {
-      // Decimales au format de la langue dans le PDF (l'ecran et le CSV gardent "3.50").
-      const pdfTable = buildStockReport(stock, model, currency, labels, locale);
       const doc = await buildTablePdf({
         title: model === 'count-sheet' ? t('model_count-sheet') : t('stockReportTitle'),
         footer: tPdf('footer'),
@@ -101,12 +102,12 @@ export function StockReportClient({
             ? [tPdf('countedBy'), tPdf('date'), tPdf('signature')]
             : undefined,
         emphasize: (col, text) =>
-          col === pdfTable.columns.findIndex((c) => c.key === 'status') && text === labels.low,
+          col === table.columns.findIndex((c) => c.key === 'status') && text === labels.low,
         restaurantName: tenant.name,
         meta: [subtitle],
-        columns: pdfTable.columns,
-        rows: pdfTable.rows,
-        totals: pdfTable.totals,
+        columns: table.columns,
+        rows: table.rows,
+        totals: table.totals,
         orientation,
       });
       doc.save(`stock-${model}-${format(new Date(), 'yyyyMMdd')}.pdf`);

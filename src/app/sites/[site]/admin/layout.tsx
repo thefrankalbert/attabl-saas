@@ -9,6 +9,7 @@ import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { SubscriptionBanners } from '@/components/admin/SubscriptionBanners';
+import { TrialNotice } from '@/components/admin/TrialNotice';
 import { AdminIdleWrapper } from '@/components/admin/AdminIdleWrapper';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { OfflineIndicator } from '@/components/admin/OfflineIndicator';
@@ -288,6 +289,17 @@ export default async function AdminLayout({
                   }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
+                  trialNotice={
+                    isTrialActive(
+                      tenant.subscription_status as SubscriptionStatus | null,
+                      tenant.trial_ends_at,
+                    ) ? (
+                      <TrialNotice
+                        tenantSlug={tenantSlug}
+                        trialEndsAt={tenant.trial_ends_at ?? null}
+                      />
+                    ) : null
+                  }
                   initialSidebarCollapsed={initialSidebarCollapsed}
                   initialDark={initialDark}
                   followsSystemTheme={followsSystemTheme}

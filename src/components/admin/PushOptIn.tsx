@@ -3,7 +3,12 @@
 import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Bell, BellOff, Info } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  InformationCircleIcon,
+  Notification01Icon,
+  NotificationOff01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { actionSendTestAlert } from '@/app/actions/push-test';
@@ -34,7 +39,12 @@ export function PushOptIn({ tenantId }: PushOptInProps) {
     if (!motifIndisponible) return null;
     return (
       <div className="flex items-start gap-3 rounded-lg border border-app-border p-4">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-app-text-muted" />
+        <HugeiconsIcon
+          icon={InformationCircleIcon}
+          size={20}
+          strokeWidth={1.5}
+          className="mt-0.5 shrink-0 text-app-text-muted"
+        />
         <div>
           <p className="text-sm font-medium">{t('title')}</p>
           <p className="text-xs text-app-text-secondary">{t(`unavailable.${motifIndisponible}`)}</p>
@@ -47,9 +57,19 @@ export function PushOptIn({ tenantId }: PushOptInProps) {
     <div className="flex items-center justify-between gap-3 rounded-lg border border-app-border p-4">
       <div className="flex items-center gap-3">
         {isSubscribed ? (
-          <Bell className="h-5 w-5 text-[var(--success)]" />
+          <HugeiconsIcon
+            icon={Notification01Icon}
+            size={20}
+            strokeWidth={1.5}
+            className="text-[var(--success)]"
+          />
         ) : (
-          <BellOff className="h-5 w-5 text-app-text-muted" />
+          <HugeiconsIcon
+            icon={NotificationOff01Icon}
+            size={20}
+            strokeWidth={1.5}
+            className="text-app-text-muted"
+          />
         )}
         <div>
           <p className="text-sm font-medium">{t('title')}</p>

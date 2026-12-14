@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Key01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -55,7 +56,7 @@ export default function ValidationCodeCard({ tenantId }: ValidationCodeCardProps
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <KeyRound className="h-4 w-4" aria-hidden />
+          <HugeiconsIcon icon={Key01Icon} size={16} strokeWidth={1.5} aria-hidden />
           {t('codeTitle')}
         </CardTitle>
         <CardDescription>{defined ? t('codeDefined') : t('codeUndefined')}</CardDescription>
@@ -100,10 +101,18 @@ export default function ValidationCodeCard({ tenantId }: ValidationCodeCardProps
           </p>
           <Button
             type="submit"
-            className="min-h-[44px] w-full sm:w-auto"
+            className="min-h-[44px] w-full disabled:opacity-70 sm:w-auto"
             disabled={busy || !CODE.test(code) || code !== confirm}
           >
-            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+            {busy && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="mr-1.5 animate-spin"
+                aria-hidden
+              />
+            )}
             {defined ? t('codeChange') : t('codeSave')}
           </Button>
         </form>

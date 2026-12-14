@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { CommandCenterShell } from '@/components/admin/tenants/v2/CommandCenterShell';
@@ -308,7 +309,7 @@ export function PreviewClient() {
               style={{ color: 'var(--cc-text-3)' }}
               aria-label="Ajouter un établissement"
             >
-              <Plus className="size-4" strokeWidth={2} />
+              <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
             </Button>
           </div>
           <div

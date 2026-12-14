@@ -90,13 +90,13 @@ export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstSteps
                 <span className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      'block text-[13px] font-medium',
+                      'block text-balance text-[13px] font-medium',
                       step.done && 'text-[var(--muted-foreground)] line-through',
                     )}
                   >
                     {t(`${step.key}.title`)}
                   </span>
-                  <span className="block text-xs text-[var(--muted-foreground)]">
+                  <span className="block text-pretty text-xs text-[var(--muted-foreground)]">
                     {step.key === 'team' ? teamHint : t(`${step.key}.hint`)}
                   </span>
                   <span className="sr-only">{step.done ? t('done') : t('todo')}</span>

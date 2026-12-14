@@ -150,7 +150,7 @@ export function ServiceFloorPlan({
   return (
     <section className="flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
       {/* Room tabs */}
-      <div className="flex items-center gap-0.5 overflow-x-auto border-b border-app-border/50 bg-app-bg px-[18px] pt-2.5 [scrollbar-width:none]">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-app-border/50 bg-app-bg px-[18px] pt-2.5">
         <RoomTab
           active={!activeZoneId}
           onClick={() => onZoneChange(null)}

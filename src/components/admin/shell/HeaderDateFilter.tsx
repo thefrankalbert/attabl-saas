@@ -56,14 +56,14 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
         >
           <HugeiconsIcon
             icon={Calendar03Icon}
-            size={15}
+            size={16}
             strokeWidth={1.5}
             className="text-[var(--muted-foreground)]"
           />
           <span className="hidden sm:inline">{t(labelKey)}</span>
           <HugeiconsIcon
             icon={ArrowDown01Icon}
-            size={15}
+            size={16}
             strokeWidth={1.5}
             className="hidden text-[var(--muted-foreground)] sm:block"
           />
@@ -89,7 +89,7 @@ export function HeaderDateFilter({ isDark = false }: { isDark?: boolean }) {
             >
               <HugeiconsIcon
                 icon={Icon}
-                size={15}
+                size={16}
                 strokeWidth={1.5}
                 className="text-[var(--muted-foreground)]"
               />

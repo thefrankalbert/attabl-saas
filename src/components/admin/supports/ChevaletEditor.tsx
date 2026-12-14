@@ -51,11 +51,14 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
   const previewRef = useRef<HTMLDivElement | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasMountedRef = useRef(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const [config, setConfig] = useState<ChevaletConfig>(savedConfig ?? buildDefaultConfig(tenant));
   const [unit, setUnit] = useState<UnitSystem>(savedConfig?.unit ?? 'cm');
+  // Dernier etat connu de la base (ou etat d'ouverture): rien a ecrire tant que
+  // la configuration n'en differe pas. Un drapeau "premier montage" ne suffit
+  // pas, StrictMode rejoue l'effet et enregistrait a la simple ouverture.
+  const savedRef = useRef(JSON.stringify(config));
 
   const service = useMemo(() => createSupportsService(createClient()), []);
 
@@ -70,6 +73,7 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
       try {
         await service.saveConfig(tenant.id, cfg);
         saved = true;
+        savedRef.current = JSON.stringify(cfg);
       } catch (error) {
         logger.error('Autosave chevalet impossible', error, { tenantId: tenant.id });
         toast({ title: t('saveError'), variant: 'destructive' });
@@ -91,10 +95,10 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
     [],
   );
 
-  // Debounced autosave - 2 seconds after last change, skip initial mount
+  // Debounced autosave - 2 seconds after last change, only when something changed
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
+    if (JSON.stringify(config) === savedRef.current) {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       return;
     }
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);

@@ -5,7 +5,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -104,7 +105,14 @@ export function MfaCodeForm({
           disabled={isSubmitting}
           className={cn('min-h-[44px]', buttonClassName)}
         >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isSubmitting && (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
           {isSubmitting ? t('checking') : submitLabel}
         </Button>
       </div>

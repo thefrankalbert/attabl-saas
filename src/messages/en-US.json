@@ -1,5 +1,6 @@
 {
   "common": {
+    "updateCard": "Update card",
     "pickDate": "Pick a date",
     "increase": "Increase",
     "decrease": "Decrease",
@@ -2216,7 +2217,7 @@
         "title": "Make a first test sale",
         "hint": "Open the register, take payment for a sale. Done as soon as an order is paid."
       },
-      "progress": "{done} of {total}, {percent}%",
+      "progress": "{done} of {total} ({percent}%)",
       "progressLabel": "{done, plural, one {# step done} other {# steps done}} of {total}"
     },
     "platform": {
@@ -3166,6 +3167,8 @@
     "newCount": "New inventory",
     "countSheet": "Inventory sheet",
     "countReference": "Reference (optional)",
+    "countColReference": "Reference",
+    "countNoReference": "No reference",
     "countReferencePlaceholder": "E.g. July inventory, Closing...",
     "theoreticalQty": "Theoretical",
     "countedQty": "Counted",
@@ -3902,6 +3905,8 @@
     "tabScheduled": "SCHEDULED",
     "tabCompleted": "COMPLETED",
     "soundOff": "Sound is off. Tap here to turn on order alerts.",
+    "soundOffShort": "Sound off",
+    "soundOffDismiss": "Later",
     "zoneAll": "All",
     "zoneKitchen": "Kitchen",
     "zoneBar": "Bar",
@@ -4580,9 +4585,9 @@
     "endDateBeforeStartDate": "End date must be after start date"
   },
   "trial": {
+    "pill": "Trial: {count}d",
     "expiresToday": "Your free trial ends in less than 24 hours. Without a plan, orders stop.",
     "daysRemaining": "Your free trial ends in {count, plural, one {# day} other {# days}}.",
-    "closeAriaLabel": "Close",
     "choosePlan": "Choose my plan",
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
@@ -6300,6 +6305,7 @@
     "close": "Close"
   },
   "homePage": {
+    "previewEmpty": "Your dishes will appear here.",
     "adsLabel": "Restaurant offers",
     "adOpen": "Open the offer",
     "featured": "Popular",

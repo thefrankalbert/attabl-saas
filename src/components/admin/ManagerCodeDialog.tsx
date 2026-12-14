@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, ShieldCheck, WifiOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, SecurityCheckIcon, WifiOff01Icon } from '@hugeicons/core-free-icons';
 import {
   Dialog,
   DialogContent,
@@ -136,7 +137,7 @@ export function ManagerCodeDialog({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" aria-hidden />
+            <HugeiconsIcon icon={SecurityCheckIcon} size={16} strokeWidth={1.5} aria-hidden />
             {t('title')}
           </DialogTitle>
           <DialogDescription>{t('description', { act: actLabel })}</DialogDescription>
@@ -144,7 +145,13 @@ export function ManagerCodeDialog({
 
         {!isOnline ? (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <HugeiconsIcon
+              icon={WifiOff01Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="mt-0.5 shrink-0"
+              aria-hidden
+            />
             {t('offline')}
           </p>
         ) : (
@@ -210,7 +217,15 @@ export function ManagerCodeDialog({
                 className="min-h-[44px]"
                 disabled={loading || !approvers || approvers.length === 0}
               >
-                {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
+                {loading && (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={14}
+                    strokeWidth={1.5}
+                    className="mr-1.5 animate-spin"
+                    aria-hidden
+                  />
+                )}
                 {t('validate')}
               </Button>
             </DialogFooter>

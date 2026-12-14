@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowReloadHorizontalIcon, DrinkIcon, Idea01Icon } from '@hugeicons/core-free-icons';
 import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
@@ -66,19 +67,19 @@ export default function SuggestionsClient({
     {
       value: 'pairing',
       label: t('pairing'),
-      emoji: '\uD83C\uDF77',
+      icon: DrinkIcon,
       color: 'border border-app-border text-app-text-muted',
     },
     {
       value: 'upsell',
       label: t('upsell'),
-      emoji: '\uD83D\uDCA1',
+      icon: Idea01Icon,
       color: 'border border-app-border text-status-warning',
     },
     {
       value: 'alternative',
       label: t('alternativeItem'),
-      emoji: '\uD83D\uDD04',
+      icon: ArrowReloadHorizontalIcon,
       color: 'border border-app-border text-app-text-muted',
     },
   ];

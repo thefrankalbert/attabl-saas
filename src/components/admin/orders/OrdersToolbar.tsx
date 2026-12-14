@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -94,10 +93,9 @@ export default function OrdersToolbar({
 
   return (
     <div className="shrink-0">
-      {/* Une seule rangee d'outils: recherche, puces de statut combinables,
-          "Toutes" et "En cours" (raccourci des trois premiers). Les puces defilent
-          seules (jamais la rangee), pour que Ardoises et le son restent visibles. */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3">
+      {/* Recherche, puces de statut combinables, "Toutes" et "En cours" (raccourci
+          des trois premiers). Les puces passent a la ligne: rien n'est coupe. */}
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative w-full md:w-auto md:min-w-48 md:max-w-xs shrink-0">
           <HugeiconsIcon
             icon={Search01Icon}
@@ -116,7 +114,7 @@ export default function OrdersToolbar({
           <Kbd className="absolute right-2 top-2.5 hidden md:inline-flex">F</Kbd>
         </div>
 
-        <div className="flex w-full min-w-0 items-center gap-2 max-md:mb-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
+        <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 xl:order-none xl:w-auto xl:flex-1">
           <Button
             variant="outline"
             size="sm"
@@ -129,35 +127,27 @@ export default function OrdersToolbar({
           >
             {t('tabAll')}
           </Button>
-          {/* ScrollArea shadcn (barre visible): a 768 px barre depliee, Terminees etait
-              coupe net contre En cours. */}
-          {/* -mb-3 rend la place reservee a la barre de defilement, sinon les puces
-              remontent de 6 px par rapport a "Toutes" et "En cours". Sous md, max-md:mb-2
-              empeche la rangee suivante (Ardoises, son) de recouvrir cette barre. */}
-          <ScrollArea type="auto" className="-mb-3 min-w-0 pb-3">
-            <ToggleGroup
-              type="multiple"
-              variant="outline"
-              size="sm"
-              value={statuses}
-              onValueChange={(next) =>
-                onStatusesChange(ORDER_FILTER_STATUSES.filter((s) => next.includes(s)))
-              }
-              aria-label={t('filterByStatus')}
-              className="w-max"
-            >
-              {ORDER_FILTER_STATUSES.map((value) => (
-                <ToggleGroupItem
-                  key={value}
-                  value={value}
-                  className="h-9 flex-none border-app-border px-3 text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
-                >
-                  {STATUS_LABEL[value]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <ScrollBar orientation="horizontal" />
-          </ScrollArea>
+          <ToggleGroup
+            type="multiple"
+            variant="outline"
+            size="sm"
+            value={statuses}
+            onValueChange={(next) =>
+              onStatusesChange(ORDER_FILTER_STATUSES.filter((s) => next.includes(s)))
+            }
+            aria-label={t('filterByStatus')}
+            className="contents"
+          >
+            {ORDER_FILTER_STATUSES.map((value) => (
+              <ToggleGroupItem
+                key={value}
+                value={value}
+                className="h-9 flex-none rounded-md border-app-border px-3 data-[variant=outline]:border-l text-[13px] hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+              >
+                {STATUS_LABEL[value]}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
           <Button
             variant="outline"
             size="sm"

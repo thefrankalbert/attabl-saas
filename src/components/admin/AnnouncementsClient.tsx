@@ -227,10 +227,10 @@ export default function AnnouncementsClient({
             {announcements.map((ann) => (
               <div
                 key={ann.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
+                className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
                 onClick={() => openEdit(ann)}
               >
-                <div className="basis-48 flex-1 min-w-0">
+                <div className="flex-1 min-w-0">
                   <p className="font-medium text-app-text text-sm break-words">{ann.title}</p>
                   {ann.description && (
                     <p className="text-xs text-app-text-muted break-words mt-0.5">
@@ -238,53 +238,59 @@ export default function AnnouncementsClient({
                     </p>
                   )}
                 </div>
-                <Badge variant="outline" className="shrink-0 gap-1">
-                  <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
-                  <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
-                  {ann.end_date && (
-                    <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
-                  )}
-                </Badge>
-                <Badge variant={ann.is_active ? 'success' : 'muted'} className="shrink-0">
-                  {ann.is_active ? t('statusActive') : t('statusInactive')}
-                </Badge>
-                <div
-                  className="flex items-center gap-1 shrink-0"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    title={ann.is_active ? t('hide') : t('show')}
-                    onClick={() => toggleActive(ann)}
-                  >
-                    {ann.is_active ? (
-                      <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
-                    ) : (
-                      <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
+                {/* Pastilles et actions restent groupees: meme place sur chaque ligne. */}
+                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                  <Badge variant="outline" className="shrink-0 gap-1 whitespace-nowrap">
+                    <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
+                    <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
+                    {ann.end_date && (
+                      <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
                     )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    title={tc('edit')}
-                    aria-label={tc('edit')}
-                    onClick={() => openEdit(ann)}
+                  </Badge>
+                  <Badge
+                    variant={ann.is_active ? 'success' : 'muted'}
+                    className="shrink-0 whitespace-nowrap"
                   >
-                    <HugeiconsIcon size={14} icon={PencilEdit02Icon} strokeWidth={1.5} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
-                    title={t('deleteAction')}
-                    aria-label={t('deleteAction')}
-                    onClick={() => requestDelete(ann.id)}
+                    {ann.is_active ? t('statusActive') : t('statusInactive')}
+                  </Badge>
+                  <div
+                    className="flex items-center gap-1 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      title={ann.is_active ? t('hide') : t('show')}
+                      onClick={() => toggleActive(ann)}
+                    >
+                      {ann.is_active ? (
+                        <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
+                      ) : (
+                        <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      title={tc('edit')}
+                      aria-label={tc('edit')}
+                      onClick={() => openEdit(ann)}
+                    >
+                      <HugeiconsIcon size={14} icon={PencilEdit02Icon} strokeWidth={1.5} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
+                      title={t('deleteAction')}
+                      aria-label={t('deleteAction')}
+                      onClick={() => requestDelete(ann.id)}
+                    >
+                      <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}

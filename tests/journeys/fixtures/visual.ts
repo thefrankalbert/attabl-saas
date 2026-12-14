@@ -104,6 +104,56 @@ async function mesurerUneFois(page: Page): Promise<MesureCasse> {
 }
 
 /**
+ * Deux defauts signales par le proprietaire le 2026-12-14, que `mesurerCasse` ne
+ * voit pas: une pastille ou un bouton dont le texte passe sur deux lignes, et une
+ * rangee d'onglets coupee (avec barre de defilement).
+ */
+export async function mesurerReplis(
+  page: Page,
+): Promise<{ surDeuxLignes: string[]; ongletsCoupes: string[] }> {
+  return page.evaluate(async (voulue) => {
+    await document.fonts.ready;
+    const racine = document.getElementById('main-content') ?? document.body;
+    const visible = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const nom = (el: Element) => (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+
+    const surDeuxLignes: string[] = [];
+    for (const el of racine.querySelectorAll('button, [role="tab"], a, span, div')) {
+      if (!visible(el) || el.closest(`[${voulue}], .sr-only, nextjs-portal`)) continue;
+      const cs = getComputedStyle(el);
+      // Pastille ou bouton: un fond ou une bordure, des coins arrondis, un texte court.
+      const habille =
+        parseFloat(cs.borderTopLeftRadius) >= 4 &&
+        (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0);
+      const texte = [...el.childNodes].filter(
+        (n) => n.nodeType === 3 && (n.textContent ?? '').trim(),
+      );
+      if (!habille || texte.length === 0 || nom(el).length > 40) continue;
+      const lignes = new Set<number>();
+      for (const n of texte) {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects()) lignes.add(Math.round(r.top / 4));
+      }
+      if (lignes.size > 1) surDeuxLignes.push(`"${nom(el)}"`);
+    }
+
+    const ongletsCoupes = [...racine.querySelectorAll('[role="tablist"]')]
+      .filter((el) => visible(el))
+      .filter((el) => {
+        const boite = el.parentElement ?? el;
+        return el.scrollWidth > el.clientWidth + 1 || boite.scrollWidth > boite.clientWidth + 1;
+      })
+      .map(nom);
+
+    return { surDeuxLignes: [...new Set(surDeuxLignes)], ongletsCoupes };
+  }, TRONCATURE_VOULUE);
+}
+
+/**
  * Attendre le CONTENU: plus aucun squelette de chargement (bloc `animate-pulse`
  * sans texte, plus haut qu'une pastille). Echec explicite apres 30 s plutot que
  * mesurer un squelette, qui a peu de texte et donnerait un faux vert.

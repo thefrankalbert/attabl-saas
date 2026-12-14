@@ -106,19 +106,22 @@ export default function ReportsClient({
 
   const revenueTrend = useMemo(() => {
     const prev = previousSummary.revenue;
-    if (prev === 0) return summary.revenue > 0 ? 100 : 0;
+    // Base nulle: aucun pourcentage a afficher.
+    if (prev === 0) return undefined;
     return Math.round(((summary.revenue - prev) / prev) * 100);
   }, [summary.revenue, previousSummary.revenue]);
 
   const ordersTrend = useMemo(() => {
     const prev = previousSummary.orders;
-    if (prev === 0) return summary.orders > 0 ? 100 : 0;
+    // Base nulle: aucun pourcentage a afficher.
+    if (prev === 0) return undefined;
     return Math.round(((summary.orders - prev) / prev) * 100);
   }, [summary.orders, previousSummary.orders]);
 
   const basketTrend = useMemo(() => {
     const prev = previousSummary.avgBasket;
-    if (prev === 0) return summary.avgBasket > 0 ? 100 : 0;
+    // Base nulle: aucun pourcentage a afficher.
+    if (prev === 0) return undefined;
     return Math.round(((summary.avgBasket - prev) / prev) * 100);
   }, [summary.avgBasket, previousSummary.avgBasket]);
 

@@ -356,6 +356,7 @@ export default function DashboardClient(props: DashboardClientProps) {
               series={initialChannelBuckets}
               formatValue={fmtF}
               locale={locale}
+              headerRange={range}
               labels={{
                 title: t('chartSalesTitle'),
                 empty: t('chartRevenueEmpty'),
