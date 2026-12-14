@@ -50,6 +50,18 @@ import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
 import { usePermissions } from '@/hooks/usePermissions';
 import { MONEY_PERMISSIONS } from '@/lib/admin-roles';
+import {
+  isValidPaymentReference,
+  normalizePaymentReference,
+  requiresPaymentReference,
+  type PaymentMethodId,
+} from '@/lib/payments/methods';
+import { PaymentReferenceInput } from '@/components/admin/payment/PaymentReferenceInput';
+import {
+  PaymentMethodPicker,
+  effectivePaymentMethod,
+  usePaymentMethodChoices,
+} from '@/components/admin/payment/PaymentMethodPicker';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import {
   actionListHouseAccounts,
@@ -85,6 +97,20 @@ export default function HouseAccountsClient({
   const [description, setDescription] = useState('');
   const [settleTarget, setSettleTarget] = useState<HouseAccountBalance | null>(null);
   const [loading, setLoading] = useState(false);
+  // Moyen reel du reglement (audit PC-01): meme selecteur et meme reference que
+  // l'encaissement d'une commande (OrderPaymentPanel).
+  const methodChoices = usePaymentMethodChoices();
+  const [methodChoice, setMethodChoice] = useState<PaymentMethodId | null>(null);
+  const method = effectivePaymentMethod(methodChoice, methodChoices);
+  const [reference, setReference] = useState('');
+  const needsReference = method !== null && requiresPaymentReference(method);
+  const settleReady = method !== null && (!needsReference || isValidPaymentReference(reference));
+
+  const closeSettle = () => {
+    setSettleTarget(null);
+    setMethodChoice(null);
+    setReference('');
+  };
 
   const {
     data: accounts = [],
@@ -122,16 +148,21 @@ export default function HouseAccountsClient({
   };
 
   const handleSettle = async () => {
-    if (!settleTarget) return;
+    if (!settleTarget || method === null || !settleReady) return;
     setLoading(true);
-    const res = await actionSettleHouseAccount(tenantId, settleTarget.accountId);
+    const res = await actionSettleHouseAccount(
+      tenantId,
+      settleTarget.accountId,
+      method,
+      needsReference ? normalizePaymentReference(reference) : undefined,
+    );
     setLoading(false);
     if (res.error) {
       toast({ title: t('error'), description: res.error, variant: 'destructive' });
       return;
     }
     toast({ title: t('settled') });
-    setSettleTarget(null);
+    closeSettle();
     await refetch();
   };
 
@@ -324,15 +355,38 @@ export default function HouseAccountsClient({
       </Dialog>
 
       {/* Settle confirm */}
-      <AlertDialog open={!!settleTarget} onOpenChange={(o) => !o && setSettleTarget(null)}>
+      <AlertDialog open={!!settleTarget} onOpenChange={(o) => !o && closeSettle()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('settle')}</AlertDialogTitle>
             <AlertDialogDescription>{t('settleConfirm')}</AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="flex flex-col gap-3">
+            <PaymentMethodPicker
+              value={method}
+              onChange={(m) => {
+                // Une reference de Wave ne doit jamais partir avec un autre portefeuille.
+                setMethodChoice(m);
+                setReference('');
+              }}
+              choices={methodChoices}
+              disabled={loading}
+            />
+            {method === null && (
+              <p className="text-xs text-app-text-secondary">{t('settleChooseMethod')}</p>
+            )}
+            {needsReference && (
+              <PaymentReferenceInput
+                method={method}
+                value={reference}
+                onChange={setReference}
+                disabled={loading}
+              />
+            )}
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={loading}>{tc('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSettle} disabled={loading}>
+            <AlertDialogAction onClick={handleSettle} disabled={loading || !settleReady}>
               {t('settle')}
             </AlertDialogAction>
           </AlertDialogFooter>

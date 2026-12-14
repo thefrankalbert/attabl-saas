@@ -8,6 +8,7 @@ export const CRON_JOBS = {
   'freeze-expired-trials': '0 2 * * *',
   'reconcile-payments': '0 3 * * *',
   'trial-idle-emails': '0 9 * * *',
+  'mobile-money': '0 * * * *',
 } as const;
 
 export type CronJob = keyof typeof CRON_JOBS;
@@ -17,10 +18,11 @@ const MINUTE_MS = 60_000;
 /**
  * Au-dela de ce silence, la tache est consideree comme ne passant plus:
  * l'intervalle prevu plus une marge (10 min pour la tache a la minute, 1 h
- * sinon). ponytail: deux formes reconnues (chaque minute, chaque jour), les
- * seules de CRON_JOBS; une tache toutes les N heures demanderait un cas de plus.
+ * sinon). ponytail: trois formes reconnues (chaque minute, chaque heure, chaque
+ * jour), les seules de CRON_JOBS.
  */
 export function cronSilenceLimitMs(schedule: string): number {
   if (schedule === '* * * * *') return 10 * MINUTE_MS;
+  if (schedule === '0 * * * *') return 2 * 60 * MINUTE_MS;
   return 25 * 60 * MINUTE_MS;
 }

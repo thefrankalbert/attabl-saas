@@ -27,6 +27,8 @@ import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.
 import type { ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { ReminderStatsPanel } from './ReminderStatsPanel';
 import { PlatformSettingsPanel } from './PlatformSettingsPanel';
+import { MobileMoneyTab } from './MobileMoneyTab';
+import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
 import {
@@ -51,6 +53,10 @@ interface PlatformConsoleProps {
   reminderStats: ReminderRuleStats[];
   heartbeats: CronHeartbeat[];
   supportPhone: string;
+  /** Paiements d'abonnement Orange Money a regarder (null si lecture impossible). */
+  mobileMoneyReview: MobileMoneyReview | null;
+  /** Heure du rendu serveur (ISO), pour juger le silence du telephone. */
+  renderedAt: string;
   /** Restaurants crees par la console dont le gerant n'a pas active son compte: id -> date du dernier lien. */
   pendingActivations: Record<string, string>;
   /** Plus d'activations en attente que la console n'en verifie (les plus anciennes sans badge). */
@@ -58,9 +64,10 @@ interface PlatformConsoleProps {
 }
 
 type ActionResult = { success?: boolean; error?: string; code?: string };
-// Quatre onglets tiennent a 375 px seulement en partageant la largeur.
+// Cinq onglets ne tiennent pas sur une ligne a 375 px (mesure) : ils passent
+// sur deux lignes en partageant la largeur, une seule ligne des `sm`.
 const TAB_TRIGGER = 'flex-1 px-2 sm:flex-none sm:px-3';
-type ConsoleTab = 'active' | 'trash' | 'reminders' | 'settings';
+type ConsoleTab = 'active' | 'trash' | 'payments' | 'reminders' | 'settings';
 
 export function PlatformConsole({
   tenants,
@@ -69,6 +76,8 @@ export function PlatformConsole({
   reminderStats,
   heartbeats,
   supportPhone,
+  mobileMoneyReview,
+  renderedAt,
   pendingActivations,
   pendingTruncated,
 }: PlatformConsoleProps) {
@@ -195,13 +204,19 @@ export function PlatformConsole({
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
           <Tabs value={tab} onValueChange={(v) => setTab(v as ConsoleTab)}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <TabsList className="w-full sm:w-fit">
+              <TabsList className="h-auto w-full flex-wrap sm:w-fit sm:flex-nowrap">
                 <TabsTrigger value="active" className={TAB_TRIGGER}>
                   {t('tabActive')}
                 </TabsTrigger>
                 <TabsTrigger value="trash" className={TAB_TRIGGER}>
                   {t('tabTrash')}
                   {deletedTenants.length > 0 ? ` (${deletedTenants.length})` : ''}
+                </TabsTrigger>
+                <TabsTrigger value="payments" className={TAB_TRIGGER}>
+                  {t('mobileMoney.tab')}
+                  {mobileMoneyReview && mobileMoneyReview.items.length > 0
+                    ? ` (${mobileMoneyReview.items.length})`
+                    : ''}
                 </TabsTrigger>
                 <TabsTrigger value="reminders" className={TAB_TRIGGER}>
                   {t('reminders.tab')}
@@ -514,6 +529,9 @@ export function PlatformConsole({
                   ))}
                 </ul>
               )}
+            </TabsContent>
+            <TabsContent value="payments" className="mt-4">
+              <MobileMoneyTab review={mobileMoneyReview} renderedAt={renderedAt} />
             </TabsContent>
             <TabsContent value="reminders" className="mt-4">
               <ReminderStatsPanel stats={reminderStats} />
