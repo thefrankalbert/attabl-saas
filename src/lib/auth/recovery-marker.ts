@@ -71,14 +71,20 @@ export function recoveryMarkerCookieOptions() {
   };
 }
 
-/** Efface le marqueur, y compris la copie posee sur le domaine racine. */
-export function clearRecoveryMarker(store: {
+type CookieDeleter = {
   delete: {
     (name: string): unknown;
     (options: { name: string; path: string; domain: string }): unknown;
   };
-}): void {
-  store.delete(RECOVERY_MARKER_COOKIE);
+};
+
+/** Efface un cookie de marqueur, y compris la copie posee sur le domaine racine. */
+export function clearMarkerCookie(store: CookieDeleter, name: string): void {
+  store.delete(name);
   const domain = recoveryCookieDomain();
-  if (domain) store.delete({ name: RECOVERY_MARKER_COOKIE, path: '/', domain });
+  if (domain) store.delete({ name, path: '/', domain });
+}
+
+export function clearRecoveryMarker(store: CookieDeleter): void {
+  clearMarkerCookie(store, RECOVERY_MARKER_COOKIE);
 }

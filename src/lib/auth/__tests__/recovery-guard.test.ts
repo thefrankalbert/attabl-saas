@@ -8,8 +8,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * password_reset_required).
  */
 
-const { cookieValue, mockGetUser, redirectMock } = vi.hoisted(() => ({
+const { cookieValue, activationValue, mockGetUser, redirectMock } = vi.hoisted(() => ({
   cookieValue: { current: undefined as string | undefined },
+  activationValue: { current: undefined as string | undefined },
   mockGetUser: vi.fn(),
   redirectMock: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
@@ -22,10 +23,14 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(() => Promise.resolve({ get: () => null })),
   cookies: vi.fn(() =>
     Promise.resolve({
-      get: (name: string) =>
-        name === 'attabl_recovery' && cookieValue.current
-          ? { value: cookieValue.current }
-          : undefined,
+      get: (name: string) => {
+        if (name === 'attabl_recovery' && cookieValue.current)
+          return { value: cookieValue.current };
+        if (name === 'attabl_activation' && activationValue.current) {
+          return { value: activationValue.current };
+        }
+        return undefined;
+      },
     }),
   ),
 }));
@@ -43,6 +48,12 @@ vi.mock('@/lib/logger', () => ({
 import { AuthError, getAuthenticatedUser } from '../get-session';
 import { enforceRecoveryDone, hasPendingRecovery } from '../recovery-guard';
 import {
+  signActivationMarker,
+  verifyActivationMarker,
+  ACTIVATION_MARKER_COOKIE,
+} from '../activation-token';
+import {
+  clearMarkerCookie,
   clearRecoveryMarker,
   recoveryMarkerCookieOptions,
   RECOVERY_MARKER_COOKIE,
@@ -58,6 +69,7 @@ describe('garde de reinitialisation du mot de passe', () => {
     vi.clearAllMocks();
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret-key';
     cookieValue.current = undefined;
+    activationValue.current = undefined;
     mockGetUser.mockResolvedValue({ data: { user: USER }, error: null });
   });
   afterEach(() => {
@@ -165,6 +177,44 @@ describe('garde de reinitialisation du mot de passe', () => {
       env.NODE_ENV = oldEnv;
       env.NEXT_PUBLIC_APP_DOMAIN = oldDomain;
     }
+  });
+
+  describe('marqueur d activation (client cree par la console)', () => {
+    it('marqueur d activation valide: page redirigee vers la definition du mot de passe, action refusee 403', async () => {
+      activationValue.current = signActivationMarker('u-1');
+      await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(
+        /REDIRECT:.*\/reset-password\?activation=1$/,
+      );
+      const err = await getAuthenticatedUser().catch((e: unknown) => e);
+      expect((err as AuthError).status).toBe(403);
+      expect((err as AuthError).code).toBe('password_reset_required');
+    });
+
+    it('a 6 jours: toujours redirige et accepte par la route ; a 8 jours: redirige mais refuse par la route', async () => {
+      const day = 24 * 60 * 60 * 1000;
+      activationValue.current = signActivationMarker('u-1', Date.now() - 6 * day);
+      await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(/REDIRECT:/);
+      expect(verifyActivationMarker(activationValue.current)).toBe('u-1');
+      activationValue.current = signActivationMarker('u-1', Date.now() - 8 * day);
+      await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(/REDIRECT:/);
+      expect(verifyActivationMarker(activationValue.current)).toBeNull();
+    });
+
+    it('marqueur d un autre compte: ignore, acces normal', async () => {
+      activationValue.current = signActivationMarker('autre');
+      await expect(enforceRecoveryDone({ id: 'u-1' })).resolves.toBeUndefined();
+      await expect(getAuthenticatedUser()).resolves.toMatchObject({ user: { id: 'u-1' } });
+    });
+
+    it('mot de passe defini ou deconnexion (cookie efface): acces normal', async () => {
+      activationValue.current = signActivationMarker('u-1');
+      await expect(getAuthenticatedUser()).rejects.toBeInstanceOf(AuthError);
+      const del = vi.fn();
+      clearMarkerCookie({ delete: del }, ACTIVATION_MARKER_COOKIE);
+      expect(del).toHaveBeenCalledWith(ACTIVATION_MARKER_COOKIE);
+      activationValue.current = undefined;
+      await expect(getAuthenticatedUser()).resolves.toMatchObject({ user: { id: 'u-1' } });
+    });
   });
 
   it('chaque shell protege appelle la garde de page (cablage)', () => {

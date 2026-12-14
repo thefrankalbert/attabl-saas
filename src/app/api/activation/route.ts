@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { recoveryMarkerCookieOptions } from '@/lib/auth/recovery-marker';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
@@ -13,7 +14,6 @@ import {
 import { activationSubmitSchema } from '@/lib/validations/platform-client.schema';
 import {
   ACTIVATION_MARKER_COOKIE,
-  ACTIVATION_MARKER_TTL_SECONDS,
   signActivationMarker,
   verifyActivationMarker,
 } from '@/lib/auth/activation-token';
@@ -111,13 +111,7 @@ export async function POST(request: Request) {
     }
 
     const response = NextResponse.json({ next: '/reset-password?activation=1' });
-    response.cookies.set(ACTIVATION_MARKER_COOKIE, marker, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: ACTIVATION_MARKER_TTL_SECONDS,
-    });
+    response.cookies.set(ACTIVATION_MARKER_COOKIE, marker, recoveryMarkerCookieOptions());
     // Le compte est confirme et la session ouverte: un echec du nettoyage
     // (nonce, journal) ne doit pas laisser le gerant sans marqueur. Le nonce
     // reste alors en place, mais le compte confirme refuse tout rejeu.

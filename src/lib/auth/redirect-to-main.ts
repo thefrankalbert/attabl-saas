@@ -29,6 +29,6 @@ export function redirectToUnauthorized(): never {
 }
 
 /** Mot de passe de recuperation pas encore change: la page de reinitialisation, sur le domaine principal. */
-export function redirectToResetPassword(): never {
-  redirect(`${mainDomain}/reset-password`);
+export function redirectToResetPassword(activation = false): never {
+  redirect(`${mainDomain}/reset-password${activation ? '?activation=1' : ''}`);
 }

@@ -25,6 +25,7 @@ describe('POST /api/auth/signout', () => {
     signOut.mockResolvedValue({ error: null });
     await POST(req());
     expect(cookieDelete).toHaveBeenCalledWith('attabl_recovery');
+    expect(cookieDelete).toHaveBeenCalledWith('attabl_activation');
   });
 
   it('temoin: revocation en echec, le marqueur n est pas efface', async () => {

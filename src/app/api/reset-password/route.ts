@@ -9,6 +9,7 @@ import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
 import {
   RECOVERY_MARKER_COOKIE,
+  clearMarkerCookie,
   clearRecoveryMarker,
   verifyRecoveryMarker,
 } from '@/lib/auth/recovery-marker';
@@ -120,7 +121,7 @@ export async function POST(request: Request) {
     }
 
     clearRecoveryMarker(cookieStore);
-    cookieStore.delete(ACTIVATION_MARKER_COOKIE);
+    clearMarkerCookie(cookieStore, ACTIVATION_MARKER_COOKIE);
     return NextResponse.json({ success: true });
   } catch (err) {
     logger.error('Reset password error', err);

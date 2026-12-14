@@ -1,7 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { clearRecoveryMarker } from '@/lib/auth/recovery-marker';
+import { clearMarkerCookie, clearRecoveryMarker } from '@/lib/auth/recovery-marker';
+import { ACTIVATION_MARKER_COOKIE } from '@/lib/auth/activation-token';
 import { z } from 'zod';
 import { signoutLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
@@ -42,7 +43,9 @@ export async function POST(request: Request) {
     }
 
     // Fin de session: le marqueur de recuperation ne lui survit pas.
-    clearRecoveryMarker(await cookies());
+    const cookieStore = await cookies();
+    clearRecoveryMarker(cookieStore);
+    clearMarkerCookie(cookieStore, ACTIVATION_MARKER_COOKIE);
 
     const origin = new URL(request.url).origin;
     return NextResponse.redirect(`${origin}/login`, { status: 302 });

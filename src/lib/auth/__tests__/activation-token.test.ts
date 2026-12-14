@@ -67,11 +67,11 @@ describe('jeton d activation (7 jours)', () => {
   });
 });
 
-describe('marqueur d activation (15 min)', () => {
+describe('marqueur d activation (7 jours)', () => {
   it('rend le compte puis expire', () => {
     const marker = signActivationMarker('u-1', NOW);
-    expect(verifyActivationMarker(marker, NOW + 15 * 60 * 1000)).toBe('u-1');
-    expect(verifyActivationMarker(marker, NOW + 15 * 60 * 1000 + 1)).toBeNull();
+    expect(verifyActivationMarker(marker, NOW + 7 * 24 * 60 * 60 * 1000)).toBe('u-1');
+    expect(verifyActivationMarker(marker, NOW + 7 * 24 * 60 * 60 * 1000 + 1)).toBeNull();
   });
 });
 

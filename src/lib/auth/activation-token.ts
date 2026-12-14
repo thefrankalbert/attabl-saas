@@ -21,7 +21,8 @@ export const ACTIVATION_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_LABEL = 'attabl:activation-client:v1:';
 
 export const ACTIVATION_MARKER_COOKIE = 'attabl_activation';
-export const ACTIVATION_MARKER_TTL_SECONDS = 15 * 60;
+/** Comme le marqueur de recuperation: dure autant que la session (7 jours), cookie de session. */
+export const ACTIVATION_MARKER_TTL_SECONDS = 7 * 24 * 60 * 60;
 const MARKER_LABEL = 'attabl:activation-marker:v1:';
 
 export function newActivationNonce(): string {
@@ -66,6 +67,16 @@ export function verifyActivationMarker(token: string, now: number = Date.now()):
     return null;
   }
   return claims && typeof claims.userId === 'string' ? claims.userId : null;
+}
+
+/** Compte du marqueur, EXPIRATION IGNOREE (signature seule): voir `recoveryMarkerOwner`. */
+export function activationMarkerOwner(token: string): string | null {
+  try {
+    const claims = verifyPayload(MARKER_LABEL, token, 0);
+    return claims && typeof claims.userId === 'string' ? claims.userId : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Cle de `app_metadata` qui porte le nonce du lien en cours. */
