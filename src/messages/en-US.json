@@ -2573,6 +2573,41 @@
         "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
         "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge.",
         "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
+      },
+      "manualSubscription": {
+        "action": "Subscription",
+        "title": "{name} subscription",
+        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer or another mobile money.",
+        "loading": "Loading subscription...",
+        "loadError": "Subscription unreadable.",
+        "currentStatus": "Current status:",
+        "periodEnd": "Period end:",
+        "stripeWarning": "A card subscription is still recorded. If it is live in Stripe, cancel it first.",
+        "history": "Periods recorded by hand:",
+        "historyEmpty": "None yet.",
+        "historyLine": "{start} to {end} - {plan} - {amount} {currency} - {method} - {reference}",
+        "plan": "Plan",
+        "months": "Paid duration",
+        "monthsOption": "{count, plural, =1 {1 month} =12 {12 months (yearly)} other {# months}}",
+        "amount": "Amount received",
+        "amountHelp": "Whole FCFA. EUR or USD: in cents.",
+        "currency": "Currency",
+        "method": "Payment method",
+        "methods": {
+          "cash": "Cash",
+          "bank_transfer": "Bank transfer",
+          "mobile_money": "Mobile money",
+          "other": "Other"
+        },
+        "reference": "Receipt reference",
+        "note": "Internal note (optional)",
+        "extendRule": "The period starts at the end of the trial or of the current period. It never shortens a subscription.",
+        "cancel": "Cancel",
+        "submit": "Activate subscription",
+        "saving": "Saving...",
+        "genericError": "Activation failed.",
+        "applied": "Subscription active until {date}.",
+        "alreadyApplied": "Already recorded: subscription active until {date}."
       }
     },
     "tenants": {

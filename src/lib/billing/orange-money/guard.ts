@@ -9,8 +9,9 @@ const MISSING_TABLE_CODES = ['42P01', 'PGRST205'];
  * Garde des routes Stripe (checkout, checkout integre, changement de plan) : un
  * restaurant deja paye par Orange Money pour la periode en cours ne doit pas
  * ouvrir un abonnement par carte, sinon il paierait deux fois la meme periode.
- * Le sens inverse est tenu par `mm_apply_payment` (abonnement Stripe vivant ->
- * paiement a regarder). Renvoie la reponse de refus, ou `null` si la voie est
+ * Une periode enregistree a la main (operator = 'manual') compte aussi. Le sens
+ * inverse est tenu par `mm_apply_payment` et `manual_activate_subscription`
+ * (abonnement Stripe vivant -> refus). Renvoie la reponse de refus, ou `null` si la voie est
  * libre. Echec de lecture : refus 503, jamais de caisse ouverte dans le doute.
  */
 export async function refuseIfPaidByOrangeMoney(
@@ -36,7 +37,7 @@ export async function refuseIfPaidByOrangeMoney(
   return NextResponse.json(
     {
       error:
-        'Ce restaurant est déjà abonné par Orange Money. Renouvelez depuis la page Abonnement.',
+        'Ce restaurant a déjà une période payée en cours (Orange Money ou paiement enregistré par ATTABL). Renouvelez depuis la page Abonnement.',
       code: 'EXISTING_ORANGE_MONEY_SUBSCRIPTION',
     },
     { status: 409 },
