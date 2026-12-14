@@ -406,8 +406,8 @@ export async function handleSubscriptionDeleted(
  * Stripe envoie cet evenement 3 jours avant la fin de l'essai. Il ne touche NI
  * le statut NI l'acces, et il n'ecrit plus rien (audit B99): il posait un
  * drapeau `trial_warning_sent`, colonne absente en production et que rien ne
- * lisait, donc une erreur journalisee a chaque evenement. Le bandeau d'essai
- * (TrialNotice) calcule les jours restants par `useSubscription`.
+ * lisait, donc une erreur journalisee a chaque evenement. La pastille d'essai
+ * (TrialNotice) recoit les jours restants du layout admin.
  */
 export async function handleTrialWillEnd(
   { supabase }: StripeWebhookDeps,

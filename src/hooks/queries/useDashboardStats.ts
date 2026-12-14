@@ -373,7 +373,7 @@ export function useDashboardStats(
           );
           const summary = data?.[0];
           stats.revenueToday = Number(summary?.total_revenue ?? 0);
-          stats.avgTicketToday = Number(summary?.avg_basket ?? 0);
+          stats.avgTicketToday = Math.round(Number(summary?.avg_basket ?? 0));
           stats.revenueUnavailable = !summary;
         }
         return { stats, recentOrders, recentOrdersTotal: recentTotal };

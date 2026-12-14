@@ -150,42 +150,36 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
           <div className="space-y-3">
             <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               <Item variant="outline" size="sm" asChild>
-                <div>
-                  <ItemContent>
-                    <dt className="text-xs text-app-text-secondary">{t('expected')}</dt>
-                    <dd className="font-mono tabular-nums text-app-text">
-                      {preview.expected === null ? '-' : fmt(preview.expected)}
-                    </dd>
-                  </ItemContent>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('expected')}</dt>
+                  <dd className="font-mono tabular-nums text-app-text">
+                    {preview.expected === null ? '-' : fmt(preview.expected)}
+                  </dd>
                 </div>
               </Item>
               <Item variant="outline" size="sm" asChild>
-                <div>
-                  <ItemContent>
-                    <dt className="text-xs text-app-text-secondary">{t('counted')}</dt>
-                    <dd className="font-mono tabular-nums text-app-text">
-                      {preview.counted === null ? t('notCountedYet') : fmt(preview.counted)}
-                    </dd>
-                  </ItemContent>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('counted')}</dt>
+                  <dd className="font-mono tabular-nums text-app-text">
+                    {preview.counted === null ? t('notCountedYet') : fmt(preview.counted)}
+                  </dd>
                 </div>
               </Item>
               <Item variant="outline" size="sm" asChild>
-                <div>
-                  <ItemContent>
-                    <dt className="text-xs text-app-text-secondary">{t('variance')}</dt>
-                    <dd
-                      className={cn(
-                        'font-mono tabular-nums',
-                        variance === null || variance === 0
-                          ? 'text-app-text'
-                          : variance < 0
-                            ? 'text-status-error'
-                            : 'text-[var(--warning)]',
-                      )}
-                    >
-                      {variance === null ? '-' : fmt(variance)}
-                    </dd>
-                  </ItemContent>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('variance')}</dt>
+                  <dd
+                    className={cn(
+                      'font-mono tabular-nums',
+                      variance === null || variance === 0
+                        ? 'text-app-text'
+                        : variance < 0
+                          ? 'text-status-error'
+                          : 'text-[var(--warning)]',
+                    )}
+                  >
+                    {variance === null ? '-' : fmt(variance)}
+                  </dd>
                 </div>
               </Item>
             </dl>
