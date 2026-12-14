@@ -51,7 +51,9 @@ function client(): SupabaseClient {
 }
 
 const ids = async () =>
-  (await createServiceManagerService(client()).loadDashboard('tenant-A')).servers.map((s) => s.id);
+  (await createServiceManagerService(client()).loadDashboard('tenant-A', 'venue-1')).servers.map(
+    (s) => s.id,
+  );
 
 beforeEach(() => {
   world = { members: [], posteRead: { data: [], error: null } };
@@ -86,13 +88,16 @@ describe('loadDashboard: serveurs proposes = droit EFFECTIF orders.take entier',
     world.members = [member('w', ['waiter'])];
     world.posteRead = { data: null, error: { message: 'timeout' } };
     await expect(
-      createServiceManagerService(client()).loadDashboard('tenant-A'),
+      createServiceManagerService(client()).loadDashboard('tenant-A', 'venue-1'),
     ).rejects.toBeInstanceOf(ServiceError);
   });
 
   it('permission_overrides ne quitte pas le service', async () => {
     world.members = [member('w', ['waiter'], { 'orders.take': true })];
-    const { servers } = await createServiceManagerService(client()).loadDashboard('tenant-A');
+    const { servers } = await createServiceManagerService(client()).loadDashboard(
+      'tenant-A',
+      'venue-1',
+    );
     expect(servers).toHaveLength(1);
     expect(servers[0]).not.toHaveProperty('permission_overrides');
     expect(servers[0]).toMatchObject({ id: 'w', postes: ['waiter'] });

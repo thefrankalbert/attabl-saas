@@ -49,12 +49,36 @@ describe('buildTableVMs', () => {
     expect(vms[0].status).toBe('occupied');
   });
 
-  it('marks a table occupied when a server is assigned even without a session', () => {
+  it('keeps a table assigned to a server but with no session FREE (TZ-02)', () => {
     const t = table({ id: 't1', table_number: 'BAR-1' });
     const vms = buildTableVMs([zoneWith([t])], [assignment('t1')], []);
+    expect(vms[0].status).toBe('free');
+    // the assignment stays available as its own information
+    expect(vms[0].assignment?.id).toBe('a1');
+    expect(vms[0].since).toBeUndefined();
+  });
+
+  it('is occupied from the session start when assigned AND a session is open', () => {
+    const t = table({ id: 't1', table_number: 'BAR-1' });
+    const vms = buildTableVMs(
+      [zoneWith([t])],
+      [assignment('t1')],
+      [session('BAR-1', '2026-07-03T19:12:00.000Z')],
+    );
     expect(vms[0].status).toBe('occupied');
-    // assignment start wins as the "since" anchor
-    expect(vms[0].since).toBe('2026-07-03T18:00:00.000Z');
+    expect(vms[0].since).toBe('2026-07-03T19:12:00.000Z');
+  });
+
+  it('counts only the tables with a session as occupied (witness: assigned-only table is not)', () => {
+    const a = table({ id: 't1', table_number: 'SAL-1' });
+    const b = table({ id: 't2', table_number: 'SAL-2' });
+    const vms = buildTableVMs(
+      [zoneWith([a, b])],
+      [assignment('t2')],
+      [session('SAL-1', '2026-07-03T19:12:00.000Z')],
+    );
+    expect(vms.filter((v) => v.status === 'occupied').map((v) => v.table.id)).toEqual(['t1']);
+    expect(vms.filter((v) => v.status === 'free').map((v) => v.table.id)).toEqual(['t2']);
   });
 
   it('is free when there is neither a session nor an assignment', () => {

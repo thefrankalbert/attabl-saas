@@ -28,7 +28,10 @@ export interface OpenTableSession {
 }
 
 export interface ServiceManagerService {
-  loadDashboard(tenantId: string): Promise<{
+  loadDashboard(
+    tenantId: string,
+    venueId: string,
+  ): Promise<{
     zones: ServiceZoneRow[];
     servers: FloorServer[];
     // readyOrders is typed unknown[] because it is produced by the protected
@@ -49,13 +52,16 @@ export function createServiceManagerService(supabase: SupabaseClient): ServiceMa
   return {
     /**
      * Load the initial service-manager dashboard state:
-     * - zones (with their tables) for the tenant's venues
+     * - zones (with their tables) of ONE venue of the tenant
      * - servers (members whose effective rights include `orders.take`)
      * - today's ready orders (kitchen-ready, for the "ready to serve" list)
      * - open table sessions (the canonical "table occupied" signal, same one
      *   the tenant dashboard uses; a dine-in order opens one, settling closes it)
      */
-    async loadDashboard(tenantId: string): Promise<{
+    async loadDashboard(
+      tenantId: string,
+      venueId: string,
+    ): Promise<{
       zones: ServiceZoneRow[];
       servers: FloorServer[];
       readyOrders: unknown[];
@@ -67,6 +73,7 @@ export function createServiceManagerService(supabase: SupabaseClient): ServiceMa
             .from('zones')
             .select('*, tables(*), venues!inner(tenant_id)')
             .eq('venues.tenant_id', tenantId)
+            .eq('venue_id', venueId)
             .order('display_order'),
           supabase
             .from('admin_users')
