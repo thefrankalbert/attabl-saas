@@ -29,6 +29,7 @@ const TENANT = {
 };
 vi.mock('@/lib/cache', () => ({
   getCachedTenant: async () => TENANT,
+  getCachedTenantOrThrow: async () => TENANT,
   getTableOccupied: async () => false,
   toPublicTenant: (t: unknown) => t,
   getCachedMenuData: async () => ({
