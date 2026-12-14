@@ -17,15 +17,20 @@ const assignment = (
 
 function world() {
   return createFakeSupabase({
+    // Tenant-B rows come FIRST: a lookup or an update that forgets the tenant
+    // filter hits them and the witnesses below fail.
     tables: [
+      { id: 't9', tenant_id: 'tenant-B', table_number: 'SAL-1' },
       { id: 't1', tenant_id: 'tenant-A', table_number: 'SAL-1' },
       { id: 't2', tenant_id: 'tenant-A', table_number: 'SAL-2' },
-      { id: 't9', tenant_id: 'tenant-B', table_number: 'SAL-1' },
     ],
     table_assignments: [
+      assignment('a9', 'tenant-B', 't9'),
+      // Same table id as tenant-A's, other tenant: only the UPDATE tenant
+      // filter protects it.
+      assignment('a9b', 'tenant-B', 't1'),
       assignment('a1', 'tenant-A', 't1'),
       assignment('a2', 'tenant-A', 't2'),
-      assignment('a9', 'tenant-B', 't9'),
       assignment('old', 'tenant-A', 't1', '2026-01-01T00:00:00.000Z'),
     ],
   });
@@ -42,6 +47,7 @@ describe('assignment.service releaseForTableNumber (TZ-02)', () => {
     // witnesses: another table, another tenant (same number) and history untouched
     expect(ended(db, 'a2')).toBeNull();
     expect(ended(db, 'a9')).toBeNull();
+    expect(ended(db, 'a9b')).toBeNull();
     expect(ended(db, 'old')).toBe('2026-01-01T00:00:00.000Z');
   });
 

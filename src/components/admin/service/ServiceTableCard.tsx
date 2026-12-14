@@ -3,6 +3,7 @@
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor } from '@/hooks/usePermissions';
@@ -159,7 +160,13 @@ export function ServiceTableCard({
 
       {/* Meta: server or placeholder + time */}
       <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary">
-        {status === 'free' || status === 'cleaning' || !assignment ? (
+        {status === 'free' && assignment ? (
+          // Free table with a server still assigned: the assignment is its own
+          // information (a separate badge), not the table state.
+          <Badge variant="outline" className="min-w-0 max-w-full gap-1 px-1.5 py-0 text-[10px]">
+            <ServerMini vm={serverVM} />
+          </Badge>
+        ) : status === 'free' || status === 'cleaning' || !assignment ? (
           <span className="text-[10px] italic text-app-text-muted">
             {status === 'cleaning'
               ? labels.emptyServerCleaningHint
