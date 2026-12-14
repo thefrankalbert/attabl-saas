@@ -179,6 +179,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
       makeChain({
         data: {
           session_id: 'session-1',
+          table_number: 'T5',
           subscription_plan: 'business',
           subscription_status: 'active',
           trial_ends_at: null,
@@ -192,7 +193,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'delivered');
     await runScheduled();
 
-    expect(mockCloseSession).toHaveBeenCalledWith('session-1', TENANT_ID);
+    expect(mockCloseSession).toHaveBeenCalledWith('session-1', TENANT_ID, 'T5');
   });
 
   it('does not touch the table when the status did not change (witness)', async () => {

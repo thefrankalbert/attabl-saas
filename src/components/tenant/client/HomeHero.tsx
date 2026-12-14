@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowRight02Icon, Timer01Icon } from '@hugeicons/core-free-icons';
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Photo } from '@/components/tenant/client/Photo';
 import { formatAmount } from '@/lib/utils/currency';
@@ -55,15 +55,6 @@ export function HomeHero({
             <Badge className="rounded-[var(--radius-tag)] bg-[var(--brand-cta)] px-2.5 py-1 text-[11px] font-bold tracking-[0.2px] text-[var(--brand-cta-fg)] hover:bg-[var(--brand-cta)]">
               {t('platDuJour')}
             </Badge>
-            <span className="flex items-center gap-[5px] rounded-[var(--radius-tag)] bg-white/15 px-2.5 py-1 font-mono text-[10.5px] font-medium tracking-[0.2px] text-white backdrop-blur-[10px]">
-              <HugeiconsIcon
-                icon={Timer01Icon}
-                size={11}
-                strokeWidth={1.5}
-                className="h-[11px] w-[11px]"
-              />
-              {t('dispoHeure')}
-            </span>
           </div>
           <div>
             <div className="font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-white/70">

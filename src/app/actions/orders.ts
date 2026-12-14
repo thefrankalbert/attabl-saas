@@ -365,13 +365,17 @@ function releaseTableWhenDone(tenantId: string, orderId: string): void {
       const admin = createAdminClient();
       const { data } = await admin
         .from('orders')
-        .select('session_id')
+        .select('session_id, table_number')
         .eq('id', orderId)
         .eq('tenant_id', tenantId)
         .maybeSingle();
-      const sessionId = (data as { session_id?: string | null } | null)?.session_id;
-      if (sessionId) {
-        await createOrderService(admin).closeSessionIfFullySettled(sessionId, tenantId);
+      const row = data as { session_id?: string | null; table_number?: string | null } | null;
+      if (row?.session_id) {
+        await createOrderService(admin).closeSessionIfFullySettled(
+          row.session_id,
+          tenantId,
+          row.table_number,
+        );
       }
     } catch (err) {
       logger.error('Table release after order status failed', { err, orderId });
