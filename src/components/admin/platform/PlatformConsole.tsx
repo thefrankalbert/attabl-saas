@@ -28,6 +28,10 @@ import type { ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { ReminderStatsPanel } from './ReminderStatsPanel';
 import { PlatformSettingsPanel } from './PlatformSettingsPanel';
 import { MobileMoneyTab } from './MobileMoneyTab';
+import {
+  ManualSubscriptionDialog,
+  type ManualSubscriptionTarget,
+} from './ManualSubscriptionDialog';
 import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
@@ -94,6 +98,9 @@ export function PlatformConsole({
   const [confirm, setConfirm] = useState<ConfirmActionState | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [linkOutcome, setLinkOutcome] = useState<ActivationLinkOutcome | null>(null);
+  const [subscriptionTarget, setSubscriptionTarget] = useState<ManualSubscriptionTarget | null>(
+    null,
+  );
 
   const usersByTenant = useMemo(() => {
     const map = new Map<string, PlatformUserRow[]>();
@@ -317,6 +324,21 @@ export function PlatformConsole({
                               }
                             >
                               {t('actionDomain')}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="min-h-[44px]"
+                              disabled={isPending}
+                              onClick={() =>
+                                setSubscriptionTarget({
+                                  id: tn.id,
+                                  name: tn.name,
+                                  currency: tn.currency,
+                                })
+                              }
+                            >
+                              {t('manualSubscription.action')}
                             </Button>
                             <Button
                               variant="outline"
@@ -563,6 +585,11 @@ export function PlatformConsole({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ManualSubscriptionDialog
+        target={subscriptionTarget}
+        onClose={() => setSubscriptionTarget(null)}
+        reverifiable={reverifiable}
+      />
       {dialog}
     </div>
   );
