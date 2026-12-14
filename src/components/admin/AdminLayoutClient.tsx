@@ -220,6 +220,7 @@ function AdminLayoutInner({
           tenantLogoUrl={tenant.logo_url}
           breadcrumbs={breadcrumbs}
           notifications={notifications}
+          appVersion={appVersion}
           statusBar={statusBar}
         >
           {children}
@@ -256,6 +257,7 @@ interface ShellBodyProps {
   breadcrumbs?: React.ReactNode;
   notifications?: React.ReactNode;
   statusBar?: React.ReactNode;
+  appVersion?: string;
 }
 
 function ShellBody({
@@ -271,6 +273,7 @@ function ShellBody({
   breadcrumbs,
   notifications,
   statusBar,
+  appVersion,
 }: ShellBodyProps) {
   const { toggleSidebar } = useSidebar();
 
@@ -285,6 +288,7 @@ function ShellBody({
           tenantName={tenantName}
           tenantLogoUrl={tenantLogoUrl}
           notifications={notifications}
+          appVersion={appVersion}
         />
       )}
 

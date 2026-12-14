@@ -90,8 +90,12 @@ export function ServiceMetricsBar({ tables, avgDurationMin, assignmentsCount, la
         // Last visible tile on phones (the next two are hidden there).
         className="max-sm:border-r-0"
         label={labels.waitTime}
-        value={String(avgDurationMin)}
-        unit={labels.minShort}
+        value={
+          avgDurationMin < 60
+            ? String(avgDurationMin)
+            : `${Math.floor(avgDurationMin / 60)} h ${String(avgDurationMin % 60).padStart(2, '0')}`
+        }
+        unit={avgDurationMin < 60 ? labels.minShort : undefined}
         // Same population as the average above: assignments, not occupied tables.
         sub={`${assignmentsCount} ${labels.activeAssignments}`}
       />
