@@ -49,6 +49,11 @@
 -- (c'est ce que font scripts/run-pgtap.sh et `supabase db push`).
 -- ============================================================================
 
+-- Ne jamais rester bloque derriere une transaction longue de production : si
+-- un verrou n'est pas obtenu en 5 s, la migration echoue (et s'annule) au lieu
+-- de geler les commandes en file derriere elle. Il suffit alors de la relancer.
+SET LOCAL lock_timeout = '5s';
+
 
 -- ----------------------------------------------------------------- L3-B1
 -- Corps STOCKE en production le 2026-12-14 (pg_get_functiondef), identique a
