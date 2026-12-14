@@ -42,7 +42,12 @@ describe('dueTrialEndReminder', () => {
   });
 });
 
-function fakeDb(rows: unknown[], claim: (key: string) => boolean) {
+function fakeDb(
+  rows: unknown[],
+  claim: (key: string) => boolean,
+  pending: string[] = [],
+  unconfirmedPlain: string[] = [],
+) {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'is', 'gt', 'lte', 'contains', 'not', 'order']) {
     query[m] = vi.fn(() => query);
@@ -52,7 +57,23 @@ function fakeDb(rows: unknown[], claim: (key: string) => boolean) {
     data: claim(args.p_event_key),
     error: null,
   }));
-  return { client: { from: vi.fn(() => query), rpc } as unknown as SupabaseClient, rpc, query };
+  // R3: `pending` = cree par la console, pas encore active (nonce, non confirme);
+  // `unconfirmedPlain` = inscrit ordinaire non confirme (sans nonce).
+  const getUserById = vi.fn(async (userId: string) => ({
+    data: {
+      user: {
+        id: userId,
+        email_confirmed_at:
+          pending.includes(userId) || unconfirmedPlain.includes(userId)
+            ? null
+            : '2026-11-01T00:00:00Z',
+        app_metadata: pending.includes(userId) ? { activation_nonce: 'n-1' } : {},
+      },
+    },
+    error: null,
+  }));
+  const client = { from: vi.fn(() => query), rpc, auth: { admin: { getUserById } } };
+  return { client: client as unknown as SupabaseClient, rpc, query, getUserById };
 }
 
 const row = (id: string, days: number, events: Record<string, string> = {}) => ({
@@ -61,7 +82,7 @@ const row = (id: string, days: number, events: Record<string, string> = {}) => (
   slug: id,
   trial_ends_at: inDays(days),
   activation_events: events,
-  owners: [{ email: `${id}@exemple.com` }],
+  owners: [{ email: `${id}@exemple.com`, user_id: `${id}-owner` }],
 });
 
 describe('sendTrialEndReminders', () => {
@@ -83,6 +104,37 @@ describe('sendTrialEndReminders', () => {
       subscriptionUrl: 'https://attabl.com/sites/b/admin/subscription',
       daysLeft: 2,
     });
+  });
+
+  it('R3: proprietaire jamais active: ni reservation ni rappel, le confirme le recoit', async () => {
+    const { client, rpc, getUserById } = fakeDb([row('a', 4.5), row('b', 1.5)], () => true, [
+      'a-owner',
+    ]);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 2, sent: 1 });
+    expect(getUserById).toHaveBeenCalledWith('a-owner');
+    expect(rpc).not.toHaveBeenCalledWith(
+      'claim_activation_event',
+      expect.objectContaining({ p_tenant_id: 'a' }),
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toBe('b@exemple.com');
+  });
+
+  it('R3: lecture Auth en echec: ni reservation ni rappel (on n envoie pas sans savoir)', async () => {
+    const { client, rpc, getUserById } = fakeDb([row('a', 4.5)], () => true);
+    getUserById.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'auth indisponible' },
+    } as never);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 0 });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('R3 temoin: un inscrit ordinaire non confirme (sans nonce) garde son rappel', async () => {
+    const { client } = fakeDb([row('a', 4.5)], () => true, [], ['a-owner']);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 1 });
+    expect(send.mock.calls[0][0]).toBe('a@exemple.com');
   });
 
   it('creneau deja pris: aucun envoi (idempotence)', async () => {

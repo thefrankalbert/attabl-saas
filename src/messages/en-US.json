@@ -2088,7 +2088,16 @@
       "confirmPasswordLabel": "Confirm password",
       "confirmPasswordPlaceholder": "Re-enter the password",
       "strengthMatch": "Passwords match",
-      "submit": "Update password"
+      "submit": "Update password",
+      "activationTitle": "Choose your password",
+      "activationSubtitle": "Only you will know it. You will use it to open your dashboard.",
+      "activationSubmit": "Save my password",
+      "activationAccount": "You are activating the account {email} for {restaurant}.",
+      "activationAccountNoRestaurant": "You are activating the account {email}.",
+      "activationNotYou": "Not you? Close this page.",
+      "activationAccountErrorTitle": "We could not show your account",
+      "activationAccountErrorBody": "We must show which account you are activating before you choose a password. Check your connection, then try again.",
+      "activationAccountRetry": "Try again"
     },
     "passwordRules": {
       "listLabel": "Password rules",
@@ -2172,6 +2181,20 @@
       "body": "One moment, we are checking that you are a real person.",
       "done": "All set. Going back to the app.",
       "noApp": "This page opens from the Atfood app. Open the app to sign in."
+    },
+    "activation": {
+      "title": "Welcome. Activate your ATTABL account",
+      "subtitle": "Your restaurant is ready. All that is left is choosing your password.",
+      "continue": "Continue",
+      "invalidTitle": "This link is no longer valid",
+      "invalidBody": "Ask the ATTABL team for a new link.",
+      "alreadyActiveTitle": "Account already active",
+      "alreadyActiveBody": "This account is already active. Forgot your password? Get a new link by email.",
+      "forgotPassword": "Forgot your password?",
+      "backToLogin": "Back to login",
+      "genericError": "Activation did not go through. Try again in a moment.",
+      "otherSessionTitle": "Someone is already signed in",
+      "otherSessionBody": "Another account is open in this browser. Sign it out, then open the link again. The link stays valid."
     }
   },
   "admin": {
@@ -2411,7 +2434,41 @@
         "saving": "Saving...",
         "saved": "Feedback updated."
       },
-      "betaFeedbackLink": "Beta feedback"
+      "betaFeedbackLink": "Beta feedback",
+      "createClient": {
+        "open": "Create a client",
+        "title": "Create a client",
+        "desc": "The manager gets a link to choose their password. Nobody else knows it.",
+        "restaurantName": "Restaurant name",
+        "ownerName": "Manager's full name",
+        "email": "Manager's email",
+        "phone": "Phone (optional)",
+        "country": "Country",
+        "city": "City",
+        "currency": "Currency",
+        "plan": "Plan",
+        "cancel": "Cancel",
+        "submit": "Create and send the link",
+        "working": "Creating...",
+        "close": "Close",
+        "doneTitle": "Client created",
+        "doneDesc": "The restaurant is ready. 14-day trial starting today.",
+        "emailSent": "The link was sent by email. It works for 7 days.",
+        "emailNotSent": "The email was not sent. Resend the link from the list, or send it by WhatsApp.",
+        "recoverySent": "This account is already active. A password reset link was sent by email.",
+        "recoveryNotSent": "This account is already active, but the password reset email was not sent.",
+        "frozenNotice": "Restaurant created but frozen: this address already had a free trial.",
+        "ownerOnlyWarning": "Send this link to the manager only.",
+        "sendWhatsApp": "Send by WhatsApp",
+        "pendingBadge": "Activation pending",
+        "lastLinkSent": "Last link sent on {date}",
+        "resend": "Resend the link",
+        "resendTitle": "New link sent",
+        "genericError": "That did not work. Try again.",
+        "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
+        "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge.",
+        "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
+      }
     },
     "tenants": {
       "commandCenter": {

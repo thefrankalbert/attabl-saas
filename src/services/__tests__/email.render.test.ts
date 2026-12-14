@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cta } from '../email.render';
-import { buildPasswordResetEmail } from '../email.templates';
+import { buildClientActivationEmail, buildPasswordResetEmail } from '../email.templates';
 
 function hrefOf(html: string): string | undefined {
   return /href="([^"]*)"/.exec(html)?.[1];
@@ -55,5 +55,25 @@ describe('courriel "inscription non aboutie" (contre-audit 5)', () => {
       expect(body).toContain("Votre compte n\'a pas pu être finalisé.");
       expect(body).not.toContain('Aucun compte');
     }
+  });
+});
+
+describe('buildClientActivationEmail (creation par la console)', () => {
+  const url = 'https://attabl.com/auth/activation#t=abc.def';
+
+  it('bouton vers le lien #t=, duree et usage unique annonces, nom echappe', () => {
+    const mail = buildClientActivationEmail({
+      restaurantName: '<b>Jardin</b>',
+      activationUrl: url,
+    });
+    expect(mail.subject).toBe('Votre restaurant <b>Jardin</b> vous attend sur ATTABL');
+    expect(mail.html).toContain(`href="${url}"`);
+    expect(mail.html).toContain('&lt;b&gt;Jardin&lt;/b&gt;');
+    expect(mail.html).not.toContain('<b>Jardin</b>');
+    expect(mail.text).toContain(url);
+    expect(mail.text).toContain('7 jours');
+    expect(mail.text).toContain('usage unique');
+    // Le seul lien du texte est celui d'activation (aucun identifiant transmis).
+    expect(mail.text.match(/https?:\/\/\S+/g)).toEqual([url]);
   });
 });

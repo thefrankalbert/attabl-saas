@@ -29,6 +29,11 @@ export interface WelcomeOnboardingEmailData {
 export interface PasswordResetEmailData {
   resetUrl: string;
 }
+/** Lien d'activation d'un client cree par la console super admin. */
+export interface ClientActivationEmailData {
+  restaurantName: string;
+  activationUrl: string;
+}
 export interface AccountExistsEmailData {
   loginUrl: string;
   forgotPasswordUrl: string;
@@ -99,6 +104,7 @@ export interface EmailService {
   sendWelcomeEmail(to: string, data: WelcomeEmailData): Promise<EmailResult>;
   sendWelcomeOnboardingEmail(to: string, data: WelcomeOnboardingEmailData): Promise<EmailResult>;
   sendPasswordResetEmail(to: string, data: PasswordResetEmailData): Promise<EmailResult>;
+  sendClientActivationEmail(to: string, data: ClientActivationEmailData): Promise<EmailResult>;
   sendEmailChangeEmail(to: string, data: EmailChangeEmailData): Promise<EmailResult>;
   sendEmailChangeApprovalEmail(
     to: string,
