@@ -5,9 +5,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // ---------------------------------------------------------------------------
 
 vi.mock('@/lib/rate-limit', () => ({
-  orderLimiter: { check: vi.fn() },
+  couponValidateLimiter: { check: vi.fn() },
   // D8: filet par (IP, restaurant), en plus de la limite par appareil.
-  orderIpLimiter: { check: vi.fn().mockResolvedValue({ success: true }) },
+  couponValidateIpLimiter: { check: vi.fn().mockResolvedValue({ success: true }) },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 
@@ -49,7 +49,7 @@ vi.mock('next-intl/server', () => ({
 // ---------------------------------------------------------------------------
 
 import { POST } from '../coupons/validate/route';
-import { orderLimiter, orderIpLimiter } from '@/lib/rate-limit';
+import { couponValidateLimiter, couponValidateIpLimiter } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import { createCouponService } from '@/services/coupon.service';
@@ -74,7 +74,7 @@ function buildRequest(body?: unknown, options?: { malformed?: boolean }): Reques
 }
 
 function mockRateLimit(allowed: boolean) {
-  vi.mocked(orderLimiter.check).mockResolvedValue({
+  vi.mocked(couponValidateLimiter.check).mockResolvedValue({
     success: allowed,
     limit: 20,
     remaining: allowed ? 19 : 0,
@@ -122,7 +122,7 @@ describe('POST /api/coupons/validate', () => {
 
   it('D8: la limite vise (restaurant, appareil), le filet (IP, restaurant)', async () => {
     mockRateLimit(false);
-    vi.mocked(orderIpLimiter.check).mockResolvedValue({ success: true } as never);
+    vi.mocked(couponValidateIpLimiter.check).mockResolvedValue({ success: true } as never);
     await POST(
       buildRequest({
         code: 'SAVE10',
@@ -130,19 +130,16 @@ describe('POST /api/coupons/validate', () => {
         device_id: '77777777-7777-4777-a777-777777777777',
       }),
     );
-    // Compteurs propres a la validation, distincts de ceux de la commande.
-    expect(orderLimiter.check).toHaveBeenCalledWith(
-      'coupon-validate:my-restaurant:dev:77777777-7777-4777-a777-777777777777',
-    );
-    expect(orderIpLimiter.check).toHaveBeenCalledWith('coupon-validate:127.0.0.1:my-restaurant');
-    expect(orderLimiter.check).not.toHaveBeenCalledWith(
+    // Limiteurs propres a la validation (fail-closed), distincts de ceux de la commande.
+    expect(couponValidateLimiter.check).toHaveBeenCalledWith(
       'my-restaurant:dev:77777777-7777-4777-a777-777777777777',
     );
+    expect(couponValidateIpLimiter.check).toHaveBeenCalledWith('127.0.0.1:my-restaurant');
   });
 
   it('D8 temoin: changer d appareil ne contourne pas le filet par IP', async () => {
     mockRateLimit(true);
-    vi.mocked(orderIpLimiter.check).mockResolvedValueOnce({ success: false } as never);
+    vi.mocked(couponValidateIpLimiter.check).mockResolvedValueOnce({ success: false } as never);
     const res = await POST(
       buildRequest({
         code: 'SAVE10',
@@ -165,6 +162,24 @@ describe('POST /api/coupons/validate', () => {
     // Internal "Tenant non identifie" is masked as a generic invalid-code message
     // so we don't leak architecture details to end users.
     expect(json.error).toBe('Code promo invalide');
+  });
+
+  it('L4-B3: un tenantSlug dans le corps est IGNORE (sans header, refus masque)', async () => {
+    mockRateLimit(true);
+    vi.mocked(headers).mockResolvedValue(new Headers() as never);
+    const res = await POST(
+      buildRequest({ code: 'SAVE10', subtotal: 5000, tenantSlug: 'autre-resto' }),
+    );
+    expect(res.status).toBe(400);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('L4-B3 temoin: avec le header, le corps ne change pas de restaurant', async () => {
+    mockRateLimit(true);
+    const mock = createMockSupabase({ tenant: null, tenantError: { message: 'nf' } });
+    vi.mocked(createClient).mockResolvedValue(mock as never);
+    await POST(buildRequest({ code: 'SAVE10', subtotal: 5000, tenantSlug: 'autre-resto' }));
+    expect(mock.rpc).toHaveBeenCalledWith('get_tenant_by_slug', { p_slug: 'my-restaurant' });
   });
 
   it('returns 404 with masked error when tenant is not found', async () => {

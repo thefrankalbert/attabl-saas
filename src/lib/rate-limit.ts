@@ -320,6 +320,26 @@ export const signupLimiter = createLimiter('signup', Ratelimit.slidingWindow(15,
 export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, '1 m'));
 
 /**
+ * Verification d'un code promo (audit L4-B3): 20 par minute et par (restaurant,
+ * appareil), FAIL-CLOSED. Une panne Upstash refuse la verification du code (le
+ * convive paie plein tarif, une degradation), au lieu de laisser un script
+ * deviner des codes sans borne. Compartiment propre: ne partage pas le budget
+ * des commandes, qui reste fail-open.
+ */
+export const couponValidateLimiter = createLimiter(
+  'coupon-validate',
+  Ratelimit.slidingWindow(20, '1 m'),
+  true,
+);
+
+/** Filet par (IP, restaurant) de la verification des codes promo, 30 par minute, FAIL-CLOSED. */
+export const couponValidateIpLimiter = createLimiter(
+  'coupon-validate-ip',
+  Ratelimit.slidingWindow(30, '1 m'),
+  true,
+);
+
+/**
  * Filet par (IP, tenant) des commandes, 30 par minute, FAIL-OPEN comme
  * `orderLimiter` (audit 2026-12-03, D8 ; seuil decide par le responsable apres
  * revue). `orderLimiter` est desormais indexe par APPAREIL : une salle entiere
@@ -454,7 +474,11 @@ export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow
 
 /** Export des donnees (CSV, fin d'essai): 10 requests / 10 minutes per IP.
  * Compartiment separe de `checkout`: un export ne doit pas empecher de payer. */
-export const dataExportLimiter = createLimiter('data-export', Ratelimit.slidingWindow(10, '10 m'));
+export const dataExportLimiter = createLimiter(
+  'data-export',
+  Ratelimit.slidingWindow(10, '10 m'),
+  true,
+);
 
 /** Verify checkout: 10 requests / minute per IP */
 export const verifyCheckoutLimiter = createLimiter(

@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createCouponService } from '@/services/coupon.service';
-import { orderLimiter, orderIpLimiter, getClientIp } from '@/lib/rate-limit';
+import { couponValidateLimiter, couponValidateIpLimiter, getClientIp } from '@/lib/rate-limit';
 import { rateLimitSubject } from '@/lib/rate-limit-subject';
 import { verifyOrigin } from '@/lib/csrf';
 import { validateCouponSchema } from '@/lib/validations/coupon.schema';
@@ -43,9 +43,8 @@ export async function POST(request: Request) {
 
     // 1. Rate limiting (D8) : filet par (IP, restaurant) ET limite par
     // (restaurant, appareil), une fois le restaurant connu. Les deux doivent
-    // passer : toute une salle sort par la meme IP de Wi-Fi. Cles PREFIXEES
-    // 'coupon-validate:' : compteurs propres, distincts de ceux de la
-    // creation de commande.
+    // passer : toute une salle sort par la meme IP de Wi-Fi. Limiteurs
+    // propres et FAIL-CLOSED, distincts de ceux de la creation de commande.
     const ip = getClientIp(request);
     const rateLimited = () =>
       NextResponse.json(
@@ -53,7 +52,7 @@ export async function POST(request: Request) {
         { status: 429, headers: { 'Retry-After': '60' } },
       );
 
-    // 2. Parse body first (may contain tenantSlug fallback)
+    // 2. Corps de la requete
     let body: unknown;
     try {
       body = await request.json();
@@ -67,23 +66,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ valid: false, error: firstError }, { status: 400 });
     }
 
-    const { code, subtotal, tenantSlug: bodyTenantSlug } = parseResult.data;
+    const { code, subtotal } = parseResult.data;
 
-    // 3. Resolve tenant: prefer middleware header (production subdomain routing),
-    //    fall back to body tenantSlug (localhost dev without subdomain).
-    //    Coupon validation is a public, read-only endpoint (no user data, just checks
-    //    whether a code exists for a tenant) so trusting the client slug here is OK.
+    // 3. Le restaurant vient UNIQUEMENT du header injecte par le proxy (audit
+    //    L4-B3): le client ne choisit plus le restaurant via le corps.
     const headersList = await headers();
-    const tenantSlug = readTenantSlug(headersList).slug || bodyTenantSlug;
+    const tenantSlug = readTenantSlug(headersList).slug;
 
     if (!tenantSlug) {
       // Mask this internal error with a generic "invalid code" message for users
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
     }
-    if (!(await orderIpLimiter.check(`coupon-validate:${ip}:${tenantSlug}`)).success)
-      return rateLimited();
+    if (!(await couponValidateIpLimiter.check(`${ip}:${tenantSlug}`)).success) return rateLimited();
     const subject = rateLimitSubject(parseResult.data.device_id, ip);
-    if (!(await orderLimiter.check(`coupon-validate:${tenantSlug}:${subject}`)).success)
+    if (!(await couponValidateLimiter.check(`${tenantSlug}:${subject}`)).success)
       return rateLimited();
 
     // Resolution du tenant: client ANON + RPC security-definer, aucun contournement

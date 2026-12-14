@@ -151,11 +151,14 @@ jobs:
           # Supabase
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Valeurs FACTICES (audit L5-B1): un build de PR (fork compris) ne doit jamais
+          # recevoir la vraie cle service_role ni les vrais secrets Stripe. Le build ne
+          # fait aucun appel: la lecture est paresseuse (voir plus bas).
+          SUPABASE_SERVICE_ROLE_KEY: ci-build-cle-factice-jamais-utilisee
           # Stripe
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_SECRET_KEY: sk_test_ci_build_factice
+          STRIPE_WEBHOOK_SECRET: whsec_ci_build_factice
           # Les 9 prix reellement exiges par src/lib/stripe/server.ts (3 plans x 3
           # periodicites). La CI declarait ESSENTIEL/PREMIUM: des noms qui n'existent
           # nulle part dans le code. Le build passait quand meme parce que la lecture
