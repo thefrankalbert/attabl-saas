@@ -16,8 +16,10 @@ describe('recovery marker (A-06)', () => {
     expect(verifyRecoveryMarker(signRecoveryMarker('u-1'))).toBe('u-1');
   });
 
-  it('refuse un marqueur expire (15 minutes)', () => {
-    const old = signRecoveryMarker('u-1', Date.now() - 16 * 60 * 1000);
+  it('accepte un marqueur de 16 minutes, refuse un marqueur de 8 jours', () => {
+    const sixteenMin = signRecoveryMarker('u-1', Date.now() - 16 * 60 * 1000);
+    expect(verifyRecoveryMarker(sixteenMin)).toBe('u-1');
+    const old = signRecoveryMarker('u-1', Date.now() - 8 * 24 * 60 * 60 * 1000);
     expect(verifyRecoveryMarker(old)).toBeNull();
   });
 

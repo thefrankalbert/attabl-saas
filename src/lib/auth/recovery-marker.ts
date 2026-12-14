@@ -11,7 +11,12 @@ import { signPayload, verifyPayload } from './signed-payload';
  */
 
 export const RECOVERY_MARKER_COOKIE = 'attabl_recovery';
-export const RECOVERY_MARKER_TTL_SECONDS = 15 * 60;
+/**
+ * Dure autant que la session (7 jours, comme le refresh): le marqueur ne tombe pas
+ * tout seul avant le changement de mot de passe. Il est efface par un changement
+ * reussi ou par la deconnexion.
+ */
+export const RECOVERY_MARKER_TTL_SECONDS = 7 * 24 * 60 * 60;
 const LABEL = 'attabl:recovery-marker:v1:';
 
 export function signRecoveryMarker(userId: string, now: number = Date.now()): string {
@@ -27,6 +32,20 @@ export function verifyRecoveryMarker(token: string, now: number = Date.now()): s
     return null;
   }
   return claims && typeof claims.userId === 'string' ? claims.userId : null;
+}
+
+/**
+ * Compte pour lequel ce marqueur a ete signe, EXPIRATION IGNOREE (signature seule).
+ * Sert a la garde: un marqueur expire sur une session encore vivante ne libere
+ * pas l'acces, la personne doit redemander un lien.
+ */
+export function recoveryMarkerOwner(token: string): string | null {
+  try {
+    const claims = verifyPayload(LABEL, token, 0);
+    return claims && typeof claims.userId === 'string' ? claims.userId : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Domaine du cookie: la racine en production, pour que les sous-domaines des restaurants le voient. */
@@ -47,7 +66,7 @@ export function recoveryMarkerCookieOptions() {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: RECOVERY_MARKER_TTL_SECONDS,
+    // Pas de maxAge: cookie de session, la validite est portee par la signature.
     domain: recoveryCookieDomain(),
   };
 }

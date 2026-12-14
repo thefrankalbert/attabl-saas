@@ -46,7 +46,7 @@ import {
   clearRecoveryMarker,
   recoveryMarkerCookieOptions,
   RECOVERY_MARKER_COOKIE,
-  RECOVERY_MARKER_TTL_SECONDS,
+  verifyRecoveryMarker,
   signRecoveryMarker,
 } from '../recovery-marker';
 
@@ -93,11 +93,23 @@ describe('garde de reinitialisation du mot de passe', () => {
     await expect(getAuthenticatedUser()).resolves.toMatchObject({ user: { id: 'u-1' } });
   });
 
-  it('marqueur expire: ignore, acces normal', async () => {
-    const vieux = signRecoveryMarker('u-1', Date.now() - (RECOVERY_MARKER_TTL_SECONDS + 5) * 1000);
-    cookieValue.current = vieux;
-    expect(await hasPendingRecovery('u-1')).toBe(false);
-    await expect(getAuthenticatedUser()).resolves.toMatchObject({ user: { id: 'u-1' } });
+  it('marqueur a 16 min (ancien TTL): toujours redirige, il vit autant que la session', async () => {
+    cookieValue.current = signRecoveryMarker('u-1', Date.now() - 16 * 60 * 1000);
+    await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(/REDIRECT:/);
+    await expect(getAuthenticatedUser()).rejects.toBeInstanceOf(AuthError);
+  });
+
+  it('marqueur a 6 jours: toujours redirige, et /api/reset-password l accepte encore', async () => {
+    const age = Date.now() - 6 * 24 * 60 * 60 * 1000;
+    cookieValue.current = signRecoveryMarker('u-1', age);
+    await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(/REDIRECT:/);
+    expect(verifyRecoveryMarker(cookieValue.current)).toBe('u-1');
+  });
+
+  it('marqueur expire (8 jours) sur session vivante: redirige quand meme, mais ne vaut plus pour changer le mot de passe', async () => {
+    cookieValue.current = signRecoveryMarker('u-1', Date.now() - 8 * 24 * 60 * 60 * 1000);
+    await expect(enforceRecoveryDone({ id: 'u-1' })).rejects.toThrow(/REDIRECT:/);
+    expect(verifyRecoveryMarker(cookieValue.current)).toBeNull();
   });
 
   it('marqueur falsifie: ignore', async () => {
@@ -148,6 +160,7 @@ describe('garde de reinitialisation du mot de passe', () => {
         httpOnly: true,
         secure: true,
       });
+      expect(recoveryMarkerCookieOptions()).not.toHaveProperty('maxAge');
     } finally {
       env.NODE_ENV = oldEnv;
       env.NEXT_PUBLIC_APP_DOMAIN = oldDomain;
