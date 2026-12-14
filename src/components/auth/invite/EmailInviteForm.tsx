@@ -191,7 +191,7 @@ export function EmailInviteForm({
       <div>
         {/* Header */}
         <div className="mb-6">
-          <h1 className="auth-serif auth-title mb-2">
+          <h1 className="auth-serif auth-title mb-2 break-words">
             {firstName ? t('titleName', { name: firstName }) : t('title')}
           </h1>
           <p className="text-[15px] text-[var(--secondary)]">{t('subtitle')}</p>
