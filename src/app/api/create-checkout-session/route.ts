@@ -11,6 +11,7 @@ import {
 import { checkoutBodySchema } from '@/lib/validations/checkout.schema';
 import { checkoutLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
+import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { expireOtherOpenCheckouts } from '@/lib/billing/expire-open-checkouts';
 
@@ -45,6 +46,10 @@ export async function POST(request: Request) {
     }
 
     const tenantId = resolved.tenant.tenant_id;
+
+    // Deja paye par Orange Money pour la periode: pas de second abonnement.
+    const refusOrangeMoney = await refuseIfPaidByOrangeMoney(tenantId);
+    if (refusOrangeMoney) return refusOrangeMoney;
 
     const email = resolved.email;
     const tenantData = resolved.tenant.tenants;

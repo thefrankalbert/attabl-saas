@@ -430,6 +430,21 @@ export const menuSearchLimiter = createLimiter('menu-search', Ratelimit.slidingW
 // ou la route Wave arrive, son limiteur tient en trois lignes, ecrites avec la
 // fenetre que ce fournisseur exige vraiment.
 
+/** Telephone qui lit les SMS de paiement Orange Money (/api/webhooks/sms-gateway):
+ * 120 requetes / minute par IP. Fail-OPEN: la signature HMAC est la vraie
+ * protection, et l'application du telephone reessaie; bloquer pendant une panne
+ * de Redis retarderait des paiements deja encaisses (accord du proprietaire du
+ * 2026-12-12 pour toucher ce fichier). */
+export const smsGatewayLimiter = createLimiter('sms-gateway', Ratelimit.slidingWindow(120, '1 m'));
+
+/** Declaration d'un paiement d'abonnement Orange Money: 10 / 10 minutes par IP.
+ * Fail-closed, comme le checkout. */
+export const mobileMoneyDeclareLimiter = createLimiter(
+  'mm-declare',
+  Ratelimit.slidingWindow(10, '10 m'),
+  true,
+);
+
 /** Checkout: 5 requests / 10 minutes per IP. Fail-closed: block if Redis is down
  * in production to prevent unbounded checkout sessions during an outage. */
 export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(5, '10 m'), true);

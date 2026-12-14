@@ -11,6 +11,7 @@ import { verifyOrigin } from '@/lib/csrf';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
+import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 
 export async function POST(request: Request) {
   try {
@@ -67,6 +68,14 @@ export async function POST(request: Request) {
     // is now read with the service role (column not readable by `authenticated`).
     const billing = await getTenantBillingIds(tenantCtx.id);
     const customerId = billing?.stripe_customer_id;
+
+    // Abonne par Orange Money SANS abonnement carte vivant : le portail permettrait
+    // de reprendre la carte et de payer deux fois. Avec un abonnement carte encore
+    // vivant, le portail reste ouvert : c'est la seule facon de le resilier (N4).
+    if (!billing?.stripe_subscription_id) {
+      const refusOrangeMoney = await refuseIfPaidByOrangeMoney(tenantCtx.id);
+      if (refusOrangeMoney) return refusOrangeMoney;
+    }
 
     if (!customerId) {
       return NextResponse.json({ error: 'Pas de compte Stripe lié' }, { status: 400 });

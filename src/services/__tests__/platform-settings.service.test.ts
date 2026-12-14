@@ -37,6 +37,7 @@ describe('loadCronHeartbeats', () => {
       'freeze-expired-trials',
       'reconcile-payments',
       'trial-idle-emails',
+      'mobile-money',
     ]);
     expect(res.every((h) => h.needsAttention && h.lastRunAt === null)).toBe(true);
   });
@@ -63,6 +64,7 @@ describe('loadCronHeartbeats', () => {
           last_status: 'ok',
           last_duration_ms: 30,
         },
+        { job: 'mobile-money', last_run_at: ago(70), last_status: 'ok', last_duration_ms: 40 },
       ]),
       NOW,
     );
@@ -91,10 +93,12 @@ describe('loadCronHeartbeats', () => {
           last_status: 'ok',
           last_duration_ms: 30,
         },
+        // Tache horaire muette depuis 3 h (marge de 2 h depassee).
+        { job: 'mobile-money', last_run_at: ago(180), last_status: 'ok', last_duration_ms: 40 },
       ]),
       NOW,
     );
-    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false]);
+    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true]);
   });
 });
 

@@ -311,6 +311,9 @@ describe('restaurant coupe: aucune ecriture par Server Action (A-02)', () => {
       'contact.ts',
       'notifications.ts',
       'beta-feedback.ts',
+      // Console plateforme: le super administrateur confirme un paiement Orange
+      // Money, ce qui DEGELE justement le restaurant.
+      'mobile-money-admin.ts',
     ]);
     // Lectures: aucune garde de coupure.
     const reads = new Set([
