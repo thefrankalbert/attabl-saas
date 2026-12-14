@@ -7,7 +7,12 @@ import { useToast } from '@/components/ui/use-toast';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { Venue, Category, MenuItem, Tenant, Zone, Table, Menu } from '@/types/admin.types';
-import { menusWithSection, resolveDefaultVenueId } from './default-venue';
+import {
+  menusForVenue,
+  menusWithSection,
+  resolveDefaultVenueId,
+  resolveTableVenueId,
+} from './default-venue';
 import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
@@ -19,6 +24,8 @@ export interface ClientMenuDetailPageProps {
   transversalMenus?: Menu[];
   initialMenuSlug?: string;
   initialTable?: string;
+  /** Table kept in the cookie (server-read), so the first render is already scoped. */
+  rememberedTable?: string;
   /** True when the scanned table already has an open session (soft warning). */
   tableOccupied?: boolean;
   initialVenueSlug?: string;
@@ -37,6 +44,7 @@ export function useClientMenuDetail({
   transversalMenus = [],
   initialMenuSlug,
   initialTable,
+  rememberedTable,
   initialVenueSlug,
   initialSection,
   initialItemId,
@@ -97,23 +105,26 @@ export function useClientMenuDetail({
     return null;
   });
 
-  // Venue filter state. undefined = the customer has not picked a space;
-  // null = the customer asked for all of them.
+  // A seated customer orders from the space of his table: no other space, no
+  // "all". Without a table (browsing) the customer picks freely.
+  // undefined = nothing picked yet; null = the customer asked for all of them.
+  const seatedVenueId = resolveTableVenueId({
+    menus,
+    zones,
+    tables,
+    tableNumber: tableNum ?? initialTable ?? rememberedTable,
+  });
   const [pickedVenueId, setActiveVenueId] = useState<string | null | undefined>(undefined);
   const activeVenueId =
-    pickedVenueId !== undefined
+    seatedVenueId ??
+    (pickedVenueId !== undefined
       ? pickedVenueId
       : resolveDefaultVenueId({
           venues,
           menus,
-          zones,
-          tables,
           venueSlug: initialVenueSlug,
           menuSlug: initialMenuSlug,
-          tableNumber: tableNum,
-          categories,
-          section: initialSection,
-        });
+        }));
 
   // Realtime availability overrides. A Map (not a "disabled" Set) so it can force
   // an item BOTH ways over its server-rendered value: an item that was unavailable
@@ -237,9 +248,7 @@ export function useClientMenuDetail({
   // - Filtering logic -
 
   // Filter menus by venue
-  const filteredMenus = activeVenueId
-    ? menus.filter((m) => m.venue_id === activeVenueId || !m.venue_id)
-    : menus;
+  const filteredMenus = activeVenueId ? menusForVenue(menus, activeVenueId) : menus;
 
   // Reset menu when venue changes
   useEffect(() => {
@@ -331,13 +340,16 @@ export function useClientMenuDetail({
   // Rule: if every carte is bound to a venue (menu.venue_id IS NOT NULL),
   // picking a carte implicitly picks its venue, so showing both rows is
   // a redundant duplication (see CONTEXT.md section "Venue/Carte UI rule").
-  const hideVenueRow = filteredMenus.length > 1 && filteredMenus.every((m) => !!m.venue_id);
+  const hideVenueRow =
+    !!seatedVenueId || (filteredMenus.length > 1 && filteredMenus.every((m) => !!m.venue_id));
 
   // Hide the menu-tabs row when the user entered via a specific carte URL
   // (?menu=slug). They already chose a carte - showing all the other cartes
   // again is navigation noise. A back link to the cartes list is offered
   // instead via the header back button.
-  const hideMenuTabsRow = !!initialMenuSlug && filteredMenus.length > 1;
+  // A ?menu= of another space (seated guest) is ignored: the tabs stay.
+  const hideMenuTabsRow =
+    filteredMenus.some((m) => m.slug === initialMenuSlug) && filteredMenus.length > 1;
 
   // - Render prep -
   const headerVenueLabel = activeVenueId
@@ -352,7 +364,7 @@ export function useClientMenuDetail({
     setSearchQuery('');
   };
 
-  const canSwitchMenu = filteredMenus.length > 1 || venues.length > 1;
+  const canSwitchMenu = filteredMenus.length > 1 || (venues.length > 1 && !seatedVenueId);
 
   return {
     t,
