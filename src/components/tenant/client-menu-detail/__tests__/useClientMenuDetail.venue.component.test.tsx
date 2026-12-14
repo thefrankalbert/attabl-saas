@@ -40,38 +40,47 @@ describe('useClientMenuDetail - space of the table', () => {
     expect(result.current.filteredMenus.map((m) => m.slug)).toEqual(['snacks', 'boissons']);
   });
 
-  it('keeps the section of a home tile that only exists in another space', async () => {
-    saveScannedTable('hotel', 'LE10');
-    const { result } = renderHook(() =>
-      useClientMenuDetail({
-        ...props,
-        initialSection: 'Grillades',
-        categories: [{ id: 'c1', name: 'Grillades', menu_id: 'm1' }],
-      } as unknown as ClientMenuDetailPageProps),
-    );
-    await waitFor(() => expect(result.current.activeMenuSlug).toBe('carte-panorama'));
-  });
-
-  it('prefers the space carte holding the section over the other cartes', async () => {
-    saveScannedTable('hotel', 'LE10');
-    const { result } = renderHook(() =>
-      useClientMenuDetail({
-        ...props,
-        menus: [...props.menus, { id: 'm4', slug: 'pool', venue_id: 'lobby' }],
-        initialSection: 'Douceurs',
-        categories: [
-          { id: 'c1', name: 'Douceurs', menu_id: 'm1' },
-          { id: 'c2', name: 'Douceurs', menu_id: 'm4' },
-        ],
-      } as unknown as ClientMenuDetailPageProps),
-    );
-    await waitFor(() => expect(result.current.activeMenuSlug).toBe('pool'));
-  });
-
-  it('still lets the customer ask for every space', async () => {
+  it('locks a seated guest to his space: no other space, no "all"', async () => {
     saveScannedTable('hotel', 'LE10');
     const { result } = renderHook(() => useClientMenuDetail(props));
+    await waitFor(() => expect(result.current.activeVenueId).toBe('lobby'));
+    // Neither the space tabs nor the header switcher of the other space.
+    expect(result.current.hideVenueRow).toBe(true);
+    act(() => result.current.setActiveVenueId('pano'));
+    expect(result.current.activeVenueId).toBe('lobby');
+    act(() => result.current.setActiveVenueId(null));
+    expect(result.current.activeVenueId).toBe('lobby');
+    expect(result.current.filteredMenus.map((m) => m.slug)).toEqual(['snacks', 'boissons']);
+  });
+
+  it('keeps a seated guest in his space even when the link opens another carte', async () => {
+    saveScannedTable('hotel', 'LE10');
+    const { result } = renderHook(() =>
+      useClientMenuDetail({ ...props, initialMenuSlug: 'carte-panorama' }),
+    );
+    await waitFor(() => expect(result.current.activeMenuSlug).toBe('snacks'));
+    expect(result.current.filteredMenus.map((m) => m.slug)).not.toContain('carte-panorama');
+  });
+
+  it('locks from the scanned url alone (first visit, nothing remembered yet)', () => {
+    const { result } = renderHook(() => useClientMenuDetail({ ...props, initialTable: 'LE10' }));
+    expect(result.current.activeVenueId).toBe('lobby');
+  });
+
+  it('browsing without a table is unchanged: every space can be picked', async () => {
+    const { result } = renderHook(() => useClientMenuDetail(props));
+    expect(result.current.activeVenueId).toBeNull();
+    expect(result.current.canSwitchMenu).toBe(true);
+    act(() => result.current.setActiveVenueId('pano'));
+    await waitFor(() => expect(result.current.activeVenueId).toBe('pano'));
     act(() => result.current.setActiveVenueId(null));
     await waitFor(() => expect(result.current.filteredMenus).toHaveLength(3));
+  });
+
+  it('ignores a table that is not one of this restaurant (other tenant)', () => {
+    saveScannedTable('hotel', 'ZZ99');
+    const { result } = renderHook(() => useClientMenuDetail(props));
+    expect(result.current.activeVenueId).toBeNull();
+    expect(result.current.hideVenueRow).toBe(false);
   });
 });
