@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { verifyOrigin } from '@/lib/csrf';
+import { getClientIp, invitationAcceptLimiter } from '@/lib/rate-limit';
 import { hashEmail } from '@/lib/hash-email';
 import { createSignupService } from '@/services/signup.service';
 import { ServiceError } from '@/services/errors';
@@ -80,6 +81,17 @@ export async function POST(request: Request) {
   const originErr = verifyOrigin(request);
   if (originErr) return originErr;
 
+  // Limite par IP (audit 2026-12-13, B-2): limiteur existant fail-closed de
+  // /api/activation (meme role, lien d'un courriel), cle prefixee pour un
+  // budget separe. Refus: meme ecran qu'un lien invalide, un nouveau lien
+  // se demande depuis "mot de passe oublie".
+  const { success: allowed } = await invitationAcceptLimiter.check(
+    `recovery:${getClientIp(request)}`,
+  );
+  if (!allowed) {
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
   const form = await request.formData().catch(() => null);
   const tokenHash = form?.get('token_hash');
   const type = form?.get('type');
@@ -118,10 +130,12 @@ export async function GET(request: Request) {
   // Lien de recuperation (courriel "mot de passe oublie"): le GET ne consomme
   // RIEN, il ouvre la page intermediaire dont le bouton poste vers POST
   // ci-dessus (audit securite du 2026-12-13, L4-B5). Les liens deja envoyes,
-  // qui pointent ici, restent valables.
+  // qui pointent ici, restent valables. Le jeton passe dans le FRAGMENT
+  // (#t=, jamais envoye a un serveur ni journalise), comme /auth/activation
+  // (audit du 2026-12-13, M-1 et I-1).
   if (tokenHash && type === 'recovery') {
     const page = new URL('/auth/recovery', requestUrl.origin);
-    page.searchParams.set('token_hash', tokenHash);
+    page.hash = `t=${encodeURIComponent(tokenHash)}`;
     return NextResponse.redirect(page, 303);
   }
 

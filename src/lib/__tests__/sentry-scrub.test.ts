@@ -21,6 +21,14 @@ describe('scrubTokenFromUrl (audit PR #550, M1)', () => {
     expect(out).toBe('/auth/accept-invite?lang=fr&token=[Filtered]&x=1');
   });
 
+  it('lien de recuperation ?token_hash= : la valeur est retiree (audit 2026-12-13, M-1)', () => {
+    const out = scrubTokenFromUrl(
+      `https://attabl.com/auth/callback?token_hash=${TOKEN}&type=recovery`,
+    );
+    expect(out).toBe('https://attabl.com/auth/callback?token_hash=[Filtered]&type=recovery');
+    expect(out).not.toContain(TOKEN);
+  });
+
   it('temoin negatif : une adresse sans jeton reste intacte', () => {
     for (const url of [
       'https://attabl.com/auth/accept-invite',

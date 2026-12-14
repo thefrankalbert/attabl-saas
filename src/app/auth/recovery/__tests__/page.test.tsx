@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 
-// Audit securite du 2026-12-13 (L4-B5): la page intermediaire du lien de
-// recuperation ne consomme rien; son bouton poste le jeton vers /auth/callback.
+// Audit securite du 2026-12-13 (L4-B5, M-1, I-1): la page intermediaire du lien
+// de recuperation ne consomme rien. Le jeton arrive dans le FRAGMENT #t=, est
+// efface de l'adresse, et part dans le CORPS du POST vers /auth/callback.
 
-vi.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => key,
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
 }));
 vi.mock('@/components/auth/AuthShell', () => ({
   AuthShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -16,34 +17,49 @@ vi.mock('@/components/auth/AuthShell', () => ({
 vi.mock('@/components/auth/AuthCard', () => ({
   AuthCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock('@/components/auth/AuthFormSkeleton', () => ({
+  AuthFormSkeleton: () => <div data-testid="skeleton" />,
+}));
 
 import RecoveryLinkPage from '../page';
 
-async function rendre(params: { token_hash?: string }) {
-  const ui = await RecoveryLinkPage({ searchParams: Promise.resolve(params) });
-  return render(ui);
+function ouvrir(hash: string) {
+  window.history.replaceState(null, '', `/auth/recovery${hash}`);
+  return render(<RecoveryLinkPage />);
 }
 
 describe('page /auth/recovery', () => {
-  it('affiche un bouton qui POSTE le jeton vers /auth/callback', async () => {
-    const { container } = await rendre({ token_hash: 'abc' });
+  afterEach(() => window.history.replaceState(null, '', '/'));
 
+  it('lit le jeton du fragment et le POSTE dans le corps vers /auth/callback', async () => {
+    const { container } = ouvrir('#t=abc');
+
+    const button = await screen.findByRole('button', { name: 'continueButton' });
+    expect(button).toHaveAttribute('type', 'submit');
     const form = container.querySelector('form');
     expect(form).toHaveAttribute('method', 'post');
     expect(form).toHaveAttribute('action', '/auth/callback');
     expect(container.querySelector('input[name="token_hash"]')).toHaveValue('abc');
     expect(container.querySelector('input[name="type"]')).toHaveValue('recovery');
-    expect(screen.getByRole('button', { name: 'continueButton' })).toHaveAttribute(
-      'type',
-      'submit',
-    );
+  });
+
+  it('efface le fragment de la barre d adresse apres lecture', async () => {
+    ouvrir('#t=abc');
+    await screen.findByRole('button', { name: 'continueButton' });
+    expect(window.location.hash).toBe('');
+    expect(window.location.href).not.toContain('abc');
+  });
+
+  it('TEMOIN: un jeton en ?token_hash= n est pas lu', async () => {
+    const { container } = ouvrir('?token_hash=abc');
+    expect(await screen.findByText('invalidTitle')).toBeInTheDocument();
+    expect(container.querySelector('form')).toBeNull();
   });
 
   it('sans jeton: aucun formulaire, un lien pour en demander un nouveau', async () => {
-    const { container } = await rendre({});
-
+    const { container } = ouvrir('');
+    expect(await screen.findByText('invalidTitle')).toBeInTheDocument();
     expect(container.querySelector('form')).toBeNull();
-    expect(screen.getByText('invalidTitle')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'newLink' })).toHaveAttribute(
       'href',
       '/forgot-password',
@@ -51,7 +67,8 @@ describe('page /auth/recovery', () => {
   });
 
   it('jeton demesure: aucun formulaire', async () => {
-    const { container } = await rendre({ token_hash: 'a'.repeat(257) });
+    const { container } = ouvrir(`#t=${'a'.repeat(257)}`);
+    expect(await screen.findByText('invalidTitle')).toBeInTheDocument();
     expect(container.querySelector('form')).toBeNull();
   });
 });

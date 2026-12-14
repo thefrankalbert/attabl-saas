@@ -15,6 +15,11 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/services/signup.service', () => ({ createSignupService: () => ({}) }));
+const limiterCheck = vi.fn();
+vi.mock('@/lib/rate-limit', () => ({
+  getClientIp: () => '203.0.113.7',
+  invitationAcceptLimiter: { check: (key: string) => limiterCheck(key) },
+}));
 
 import { GET, POST } from '../route';
 import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recovery-marker';
@@ -22,24 +27,68 @@ import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recover
 const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** Le formulaire de la page /auth/recovery, tel que le navigateur le poste. */
-function postRecovery(fields: Record<string, string>): Request {
+function postRecovery(
+  fields: Record<string, string>,
+  origin: string = 'https://attabl.com',
+): Request {
   const body = new FormData();
   for (const [k, v] of Object.entries(fields)) body.set(k, v);
   return new Request('https://attabl.com/auth/callback', {
     method: 'POST',
     body,
-    headers: { origin: 'https://attabl.com' },
+    headers: { origin },
   });
 }
 
 describe('POST /auth/callback (recovery)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    limiterCheck.mockResolvedValue({ success: true, limit: 10, remaining: 9, reset: 0 });
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret-key';
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (ORIGINAL === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     else process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL;
+  });
+
+  // Audit du 2026-12-13, B-1. En NODE_ENV=test, verifyOrigin laisse tout
+  // passer: on se place donc en production pour que la garde soit visible.
+  it('refuse en 403 une origine tierce, sans rien verifier', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
+
+    const res = await POST(
+      postRecovery({ token_hash: 'abc', type: 'recovery' }, 'https://evil.example'),
+    );
+
+    expect(res.status).toBe(403);
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+  });
+
+  it('TEMOIN: la meme requete depuis l origine de l application passe', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
+
+    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+
+    expect(res.status).toBe(303);
+    expect(verifyOtp).toHaveBeenCalledTimes(1);
+  });
+
+  // Audit du 2026-12-13, B-2: limite par IP, fail-closed, cle prefixee.
+  it('limite refusee: aucun verifyOtp, ecran de lien invalide', async () => {
+    limiterCheck.mockResolvedValue({ success: false, limit: 10, remaining: 0, reset: 0 });
+
+    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+
+    expect(limiterCheck).toHaveBeenCalledWith('recovery:203.0.113.7');
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(new URL(res.headers.get('location') ?? '').searchParams.get('error')).toBe(
+      'invalid_token',
+    );
+    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
   });
 
   it('pose un marqueur httpOnly lie au compte quand le jeton est valide', async () => {
@@ -94,9 +143,13 @@ describe('GET /auth/callback (recovery)', () => {
     );
 
     expect(verifyOtp).not.toHaveBeenCalled();
-    const location = new URL(res.headers.get('location') ?? '');
+    const raw = res.headers.get('location') ?? '';
+    const location = new URL(raw);
     expect(location.pathname).toBe('/auth/recovery');
-    expect(location.searchParams.get('token_hash')).toBe('abc');
+    // Audit du 2026-12-13, M-1/I-1: le jeton n'est QUE dans le fragment.
+    expect(location.search).toBe('');
+    expect(raw).not.toContain('token_hash');
+    expect(location.hash).toBe('#t=abc');
     expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
   });
 

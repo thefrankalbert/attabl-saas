@@ -12,7 +12,9 @@
  * autres parametres) reste lisible pour le diagnostic.
  */
 
-const TOKEN_PARAM = /([#?&;])(t|token|code)=[^&#;]*/gi;
+// `token_hash`: lien de recuperation du mot de passe (audit securite du
+// 2026-12-13, M-1), au cas ou une adresse le porterait encore en clair.
+const TOKEN_PARAM = /([#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
 
 export const SCRUBBED = '[Filtered]';
 
