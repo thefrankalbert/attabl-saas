@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Activation manuelle d'un abonnement par le super administrateur (paiement
  * recu hors Orange Money automatique : especes, virement, autre mobile money).
  * Memes limites que la table `subscription_mm_payments` (migration
- * 20261214160000) : la base refuserait de toute facon ce que ce schema laisse
+ * 20261214190000) : la base refuserait de toute facon ce que ce schema laisse
  * passer, mais l'erreur serait illisible.
  */
 export const MANUAL_PLANS = ['starter', 'pro', 'business'] as const;

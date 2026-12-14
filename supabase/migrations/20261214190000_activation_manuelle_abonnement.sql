@@ -12,6 +12,11 @@
 --   - refuseIfPaidByOrangeMoney (pas de checkout carte pendant la periode) ;
 --   - l'ancrage du jour du mois (anchor_day).
 --
+-- Correction d'une erreur de saisie : aucune annulation automatique (une
+-- periode payee ne s'efface pas d'un clic). Procedure : nouvelle activation
+-- avec une nouvelle reference pour la bonne formule, ou correction SQL tracee
+-- dans platform_audit_log par le super administrateur.
+--
 -- Additive : 3 colonnes nullables, contraintes elargies, une fonction.
 -- EXECUTE reserve a service_role ; l'action serveur exige le super
 -- administrateur avec un code TOTP recent (aal2).
@@ -121,18 +126,24 @@ BEGIN
     RETURN jsonb_build_object('outcome', 'tenant_not_found');
   END IF;
 
-  -- Idempotence : la meme reference deja enregistree pour ce restaurant ne
-  -- change rien (double clic, reseau qui rejoue).
+  -- Idempotence : la meme reference rejouee A L'IDENTIQUE pour ce restaurant
+  -- ne change rien (double clic, reseau qui rejoue). Meme reference avec
+  -- d'autres parametres : erreur explicite, jamais un faux "deja enregistre".
   SELECT * INTO v_prev FROM public.subscription_mm_payments
    WHERE operator = 'manual' AND transaction_ref = p_ref;
   IF FOUND THEN
-    IF v_prev.tenant_id = p_tenant_id THEN
+    IF v_prev.tenant_id = p_tenant_id
+       AND (v_prev.plan, v_prev.months, v_prev.amount, v_prev.currency, v_prev.payment_method)
+         IS NOT DISTINCT FROM (p_plan, p_months::smallint, p_amount, p_currency, p_method) THEN
       RETURN jsonb_build_object(
         'outcome', 'already_applied',
         'tenant_id', p_tenant_id,
         'period_start', v_prev.period_start,
         'period_end', v_prev.period_end
       );
+    END IF;
+    IF v_prev.tenant_id = p_tenant_id THEN
+      RETURN jsonb_build_object('outcome', 'ref_conflict');
     END IF;
     RETURN jsonb_build_object('outcome', 'ref_used');
   END IF;
@@ -152,12 +163,17 @@ BEGIN
     RETURN jsonb_build_object('outcome', 'stripe_still_active');
   END IF;
 
-  -- Prolonger, jamais raccourcir : essai en cours -> debut a la fin de
-  -- l'essai ; periode en cours -> debut a sa fin ; sinon maintenant.
+  -- Debut de la periode, meme regle que mm_apply_payment :
+  --   - essai en cours : a la fin de l'essai (les jours d'essai ne sont pas
+  --     perdus). La formule payee s'applique TOUT DE SUITE : le statut passe a
+  --     'active' et getEffectivePlan ne donne Business que pendant 'trial' ;
+  --   - meme formule : a la fin de la periode en cours (prolonger, jamais
+  --     raccourcir) ;
+  --   - autre formule : maintenant (la nouvelle formule commence aujourd'hui).
   v_base := p_now;
   IF v_t.subscription_status = 'trial' AND v_t.trial_ends_at IS NOT NULL THEN
     v_base := greatest(v_base, v_t.trial_ends_at);
-  ELSIF v_t.subscription_current_period_end IS NOT NULL THEN
+  ELSIF v_t.subscription_plan = p_plan AND v_t.subscription_current_period_end IS NOT NULL THEN
     v_base := greatest(v_base, v_t.subscription_current_period_end);
   END IF;
 

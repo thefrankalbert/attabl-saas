@@ -8,6 +8,7 @@ import { AuthError } from '@/lib/auth/get-session';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { CACHE_TAG_TENANT_CONFIG } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
+import { getClientIpBruteFromHeaders } from '@/lib/rate-limit';
 import { clearDeadStripeSubscription } from '@/lib/billing/orange-money/clear-dead-stripe';
 import { closeCardCheckoutsAfterOrangeMoney } from '@/lib/billing/orange-money/close-card-checkouts';
 import {
@@ -49,6 +50,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 const MANUAL_REF_USED = 'Cette référence a déjà servi pour un autre restaurant.';
+const MANUAL_REF_CONFLICT =
+  'Cette référence est déjà enregistrée pour ce restaurant avec une autre formule, durée, somme, devise ou mode de paiement. Vérifiez la saisie, ou utilisez une nouvelle référence.';
 
 /**
  * Le super administrateur confirme ou refuse un paiement d'abonnement Orange
@@ -138,7 +141,8 @@ export async function actionManualActivateSubscription(
       return { error: parsed.error.issues[0]?.message ?? 'Données invalides.' };
     }
     const h = await headers();
-    const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || null;
+    const brute = getClientIpBruteFromHeaders(h);
+    const ip = brute === 'anonymous' ? null : brute;
     const userAgent = h.get('user-agent');
 
     // Ancien client carte : un abonnement Stripe mort ne bloque pas. Vivant, il
@@ -153,7 +157,12 @@ export async function actionManualActivateSubscription(
     const periodEnd = typeof result.period_end === 'string' ? result.period_end : undefined;
     if (outcome === 'already_applied') return { success: true, alreadyApplied: true, periodEnd };
     if (outcome !== 'applied') {
-      const message = outcome === 'ref_used' ? MANUAL_REF_USED : MESSAGES[outcome];
+      const message =
+        outcome === 'ref_used'
+          ? MANUAL_REF_USED
+          : outcome === 'ref_conflict'
+            ? MANUAL_REF_CONFLICT
+            : MESSAGES[outcome];
       return { error: message ?? 'Activation impossible.' };
     }
     await closeCardCheckoutsAfterOrangeMoney(parsed.data.tenantId);

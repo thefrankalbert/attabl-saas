@@ -1,12 +1,15 @@
--- Activation manuelle d'un abonnement (migration 20261214160000).
+-- Activation manuelle d'un abonnement (migration 20261214190000).
 --
 -- Ce que ce test prouve, dans la BASE :
 --   - seul service_role execute la fonction (anon, authenticated : refus) ;
---   - essai en cours : la periode commence a la fin de l'essai ;
---   - periode en cours : la periode commence a sa fin (jamais raccourcie) ;
---   - meme reference, meme restaurant : rien ne change (idempotence) ;
+--   - essai en cours : la formule payee s'applique tout de suite (statut
+--     active), la periode court de la fin de l'essai a fin d'essai + N mois ;
+--   - meme formule, periode en cours : la periode commence a sa fin (jamais
+--     raccourcie) ; autre formule : elle commence maintenant (mm_apply_payment) ;
+--   - meme reference rejouee a l'identique : rien ne change (idempotence) ;
+--   - meme reference, autres parametres : ref_conflict, rien ne change ;
 --   - meme reference, autre restaurant : refus ;
---   - abonnement Stripe vivant, litige, suspension : refus ;
+--   - abonnement Stripe vivant, facture Stripe impayee, litige, suspension : refus ;
 --   - journal avec ip et user_agent dans la meme transaction ;
 --   - la ligne manuelle entre dans les rappels et dans le gel a J+3
 --     (temoin : pas de gel a J+2).
@@ -18,7 +21,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'UTC';
 
-select plan(33);
+select plan(41);
 
 insert into auth.users (id, email) values
   ('cccc0000-0000-0000-0000-0000000000a1', 'super@attabl.test');
@@ -38,7 +41,11 @@ values
   ('cccc0000-0000-0000-0000-000000000005', 'man-gele', 'Hotel Gele', false, 'XOF', 'frozen',
    'starter', '2026-12-01 09:00:00+00', 'trial_expired', null, null),
   ('cccc0000-0000-0000-0000-000000000006', 'man-suspendu', 'Hotel Suspendu', true, 'XOF', 'trial',
-   'starter', '2027-01-10 09:00:00+00', null, null, null);
+   'starter', '2027-01-10 09:00:00+00', null, null, null),
+  ('cccc0000-0000-0000-0000-000000000008', 'man-change', 'Hotel Change', true, 'XOF', 'active',
+   'pro', null, null, '2027-01-31 08:00:00+00', null),
+  ('cccc0000-0000-0000-0000-000000000009', 'man-impaye', 'Hotel Impaye', false, 'XOF', 'frozen',
+   'pro', null, 'stripe_unpaid', '2026-12-01 08:00:00+00', null);
 update public.tenants set suspended_at = now()
  where id = 'cccc0000-0000-0000-0000-000000000006';
 
@@ -46,6 +53,12 @@ create function pg_temp.act(p_tenant uuid, p_ref text, p_months int, p_now times
 returns jsonb language sql as $$
   select public.manual_activate_subscription(p_tenant, 'business', p_months, 120000, 'XOF',
            'cash', p_ref, 'paye au comptoir', 'cccc0000-0000-0000-0000-0000000000a1',
+           'super@attabl.test', '203.0.113.7', 'Mozilla/5.0 test', p_now);
+$$;
+create function pg_temp.actp(p_tenant uuid, p_plan text, p_ref text, p_months int, p_now timestamptz)
+returns jsonb language sql as $$
+  select public.manual_activate_subscription(p_tenant, p_plan, p_months, 120000, 'XOF',
+           'cash', p_ref, null, 'cccc0000-0000-0000-0000-0000000000a1',
            'super@attabl.test', '203.0.113.7', 'Mozilla/5.0 test', p_now);
 $$;
 
@@ -103,6 +116,16 @@ select is((select count(*)::int from public.platform_audit_log
             where action = 'subscription_manual_activation'
               and tenant_id = 'cccc0000-0000-0000-0000-000000000001'),
           1, 'rejeu : aucun second journal');
+-- Meme reference, meme restaurant, AUTRES parametres : conflit explicite.
+select is(pg_temp.act('cccc0000-0000-0000-0000-000000000001', 'RECU-ESSAI-001', 3,
+                      '2026-12-27 10:00:00+00')->>'outcome', 'ref_conflict',
+          'meme reference, autre duree : ref_conflict (pas already_applied)');
+select is(pg_temp.actp('cccc0000-0000-0000-0000-000000000001', 'pro', 'RECU-ESSAI-001', 1,
+                       '2026-12-27 10:00:00+00')->>'outcome', 'ref_conflict',
+          'meme reference, autre formule : ref_conflict');
+select is((select subscription_current_period_end || '/' || subscription_plan
+             from public.tenants where slug = 'man-essai'),
+          '2027-02-10 09:00:00+00/business', 'conflit : rien ne change');
 -- Autre reference, meme restaurant : prolonge depuis la fin en cours (temoin).
 select is(pg_temp.act('cccc0000-0000-0000-0000-000000000001', 'RECU-ESSAI-002', 3,
                       '2026-12-27 10:00:00+00')->>'period_end', '2027-05-10T09:00:00+00:00',
@@ -116,12 +139,20 @@ select is(pg_temp.act('cccc0000-0000-0000-0000-000000000002', 'RECU-ESSAI-001', 
 -- ===========================================================================
 -- Periode en cours : prolonger, jamais raccourcir
 -- ===========================================================================
-select is(pg_temp.act('cccc0000-0000-0000-0000-000000000002', 'RECU-ACTIF-001', 12,
-                      '2026-12-27 10:00:00+00')->>'period_start', '2027-01-31T08:00:00+00:00',
-          'debut = fin de la periode en cours (pas maintenant)');
+select is(pg_temp.actp('cccc0000-0000-0000-0000-000000000002', 'pro', 'RECU-ACTIF-001', 12,
+                       '2026-12-27 10:00:00+00')->>'period_start', '2027-01-31T08:00:00+00:00',
+          'meme formule : debut = fin de la periode en cours (pas maintenant)');
 select is((select subscription_current_period_end || '/' || billing_interval
              from public.tenants where slug = 'man-actif'),
           '2028-01-31 08:00:00+00/yearly', '12 mois = annuel, ancre sur le 31');
+
+-- Autre formule : elle commence maintenant (meme regle que mm_apply_payment).
+select is(pg_temp.actp('cccc0000-0000-0000-0000-000000000008', 'business', 'RECU-CHANGE-01', 1,
+                       '2026-12-27 10:00:00+00')->>'period_start', '2026-12-27T10:00:00+00:00',
+          'autre formule : debut maintenant');
+select is((select subscription_plan || '/' || subscription_current_period_end
+             from public.tenants where slug = 'man-change'),
+          'business/2027-01-27 10:00:00+00', 'autre formule : fin = maintenant + 1 mois');
 
 -- ===========================================================================
 -- Refus
@@ -130,6 +161,15 @@ select is(pg_temp.act('cccc0000-0000-0000-0000-000000000003', 'RECU-STRIPE-01', 
                       now())->>'outcome', 'stripe_still_active', 'Stripe vivant : refus');
 select is((select subscription_current_period_end from public.tenants where slug = 'man-stripe'),
           '2027-01-20 08:00:00+00'::timestamptz, 'Stripe vivant : rien ne change');
+select is(pg_temp.act('cccc0000-0000-0000-0000-000000000009', 'RECU-IMPAYE-1', 1,
+                      now())->>'outcome', 'tenant_stripe_unpaid',
+          'facture Stripe impayee : refus');
+select is((select subscription_status || '/' || freeze_reason from public.tenants
+            where slug = 'man-impaye'),
+          'frozen/stripe_unpaid', 'facture Stripe impayee : reste gele');
+select is((select count(*)::int from public.subscription_mm_payments
+            where tenant_id = 'cccc0000-0000-0000-0000-000000000009'),
+          0, 'facture Stripe impayee : aucune ligne ecrite');
 select is(pg_temp.act('cccc0000-0000-0000-0000-000000000004', 'RECU-LITIGE-1', 1,
                       now())->>'outcome', 'tenant_in_dispute', 'litige : refus');
 select is(pg_temp.act('cccc0000-0000-0000-0000-000000000006', 'RECU-SUSP-001', 1,

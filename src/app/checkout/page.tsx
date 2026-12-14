@@ -47,6 +47,7 @@ const RETRYABLE_CODES = new Set(['RATE_LIMITED', 'SUBSCRIPTION_CHECK_FAILED']);
 const KNOWN_CODES = {
   RATE_LIMITED: 'rateLimited',
   EXISTING_SUBSCRIPTION: 'existing',
+  MANUAL_SUBSCRIPTION_ACTIVE: 'manualActive',
   NOT_OWNER: 'notOwner',
   MFA_REQUIRED: 'mfa',
   TENANT_SUSPENDED: 'suspended',

@@ -20,7 +20,7 @@ export async function refuseIfPaidByOrangeMoney(
 ): Promise<NextResponse | null> {
   const { data, error } = await createAdminClient()
     .from('subscription_mm_payments')
-    .select('id')
+    .select('id, operator')
     .eq('tenant_id', tenantId)
     .eq('status', 'applied')
     .gt('period_end', now.toISOString())
@@ -34,11 +34,15 @@ export async function refuseIfPaidByOrangeMoney(
     );
   }
   if (!data || data.length === 0) return null;
+  // Periode enregistree a la main par ATTABL : le restaurant ne peut pas la
+  // renouveler seul, le message le renvoie vers ATTABL.
+  const manual = data.some((row: { operator?: string }) => row.operator === 'manual');
   return NextResponse.json(
     {
-      error:
-        'Ce restaurant a déjà une période payée en cours (Orange Money ou paiement enregistré par ATTABL). Renouvelez depuis la page Abonnement.',
-      code: 'EXISTING_ORANGE_MONEY_SUBSCRIPTION',
+      error: manual
+        ? 'Votre abonnement a été enregistré par ATTABL. Pour le prolonger ou changer de formule, contactez ATTABL : support@attabl.com.'
+        : 'Ce restaurant est déjà abonné par Orange Money. Renouvelez depuis la page Abonnement.',
+      code: manual ? 'MANUAL_SUBSCRIPTION_ACTIVE' : 'EXISTING_ORANGE_MONEY_SUBSCRIPTION',
     },
     { status: 409 },
   );

@@ -40,6 +40,8 @@ export interface ManualSubscriptionState {
   trialEndsAt: string | null;
   freezeReason: string | null;
   hasStripeSubscription: boolean;
+  /** Operateur de la derniere periode payee appliquee : 'manual', 'orange_money' ou null. */
+  paidBy: string | null;
   history: ManualHistoryEntry[];
 }
 
@@ -72,7 +74,7 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
     },
 
     async state(tenantId: string): Promise<ManualSubscriptionState> {
-      const [tenant, rows] = await Promise.all([
+      const [tenant, rows, last] = await Promise.all([
         admin
           .from('tenants')
           .select(
@@ -89,8 +91,16 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
           .eq('operator', 'manual')
           .order('created_at', { ascending: false })
           .limit(HISTORY_LIMIT),
+        admin
+          .from('subscription_mm_payments')
+          .select('operator')
+          .eq('tenant_id', tenantId)
+          .eq('status', 'applied')
+          .order('period_end', { ascending: false })
+          .limit(1),
       ]);
-      if (tenant.error || rows.error) throw new ServiceError('Abonnement illisible.', 'INTERNAL');
+      if (tenant.error || rows.error || last.error)
+        throw new ServiceError('Abonnement illisible.', 'INTERNAL');
       if (!tenant.data) throw new ServiceError('Restaurant introuvable.', 'NOT_FOUND');
       const t = tenant.data as Record<string, string | null>;
       return {
@@ -100,6 +110,7 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
         trialEndsAt: t.trial_ends_at,
         freezeReason: t.freeze_reason,
         hasStripeSubscription: t.stripe_subscription_id !== null,
+        paidBy: ((last.data ?? [])[0] as { operator?: string } | undefined)?.operator ?? null,
         history: ((rows.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
           id: String(r.id),
           plan: String(r.plan),

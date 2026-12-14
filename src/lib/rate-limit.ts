@@ -1079,6 +1079,15 @@ export function getClientIpFromHeaders(headersList: Headers): string {
   return grouperAdresse(adresseDesEntetes(headersList));
 }
 
+/**
+ * Adresse BRUTE du client depuis un objet Headers (Server Actions), non
+ * regroupee : pour un journal d'audit, qui doit garder l'adresse exacte.
+ * Pour compter des requetes, toujours `getClientIpFromHeaders`.
+ */
+export function getClientIpBruteFromHeaders(headersList: Headers): string {
+  return adresseDesEntetes(headersList);
+}
+
 function adresseDesEntetes(entetes: Headers): string {
   const forwarded = entetes.get('x-forwarded-for');
   if (forwarded) {

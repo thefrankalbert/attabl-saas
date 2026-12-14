@@ -60,6 +60,7 @@ describe('page /checkout', () => {
   it.each([
     ['RATE_LIMITED', e.rateLimitedTitle, e.rateLimitedDescription, true],
     ['EXISTING_SUBSCRIPTION', e.existingTitle, e.existingDescription, false],
+    ['MANUAL_SUBSCRIPTION_ACTIVE', e.manualActiveTitle, e.manualActiveDescription, false],
     ['NOT_OWNER', e.notOwnerTitle, e.notOwnerDescription, false],
     ['MFA_REQUIRED', e.mfaTitle, messages.errors.mfaRequired, false],
     ['TENANT_SUSPENDED', e.suspendedTitle, e.suspendedDescription, false],

@@ -14,9 +14,10 @@ import { AuthError } from '@/lib/auth/get-session';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+const forwarded = vi.hoisted(() => ({ value: '203.0.113.7, 10.0.0.1' }));
 vi.mock('next/headers', () => ({
   headers: async () =>
-    new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1', 'user-agent': 'Mozilla/5.0 test' }),
+    new Headers({ 'x-forwarded-for': forwarded.value, 'user-agent': 'Mozilla/5.0 test' }),
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
@@ -162,6 +163,25 @@ describe('actionManualActivateSubscription', () => {
     rpc.mockResolvedValue({ data: { outcome: 'ref_used' }, error: null });
     const res = await actionManualActivateSubscription(VALID);
     expect(res.error).toBe('Cette référence a déjà servi pour un autre restaurant.');
+  });
+
+  it('meme reference, autres parametres : erreur explicite, jamais "deja enregistre"', async () => {
+    rpc.mockResolvedValue({ data: { outcome: 'ref_conflict' }, error: null });
+    const res = await actionManualActivateSubscription(VALID);
+    expect(res.success).toBeUndefined();
+    expect(res.alreadyApplied).toBeUndefined();
+    expect(res.error).toContain('déjà enregistrée pour ce restaurant');
+  });
+
+  it('IPv6 : l audit garde l adresse exacte, pas le bloc /64 du limiteur', async () => {
+    forwarded.value = '2001:db8:1:2:3:4:5:6';
+    rpc.mockResolvedValue({ data: { outcome: 'applied', period_end: 'x' }, error: null });
+    await actionManualActivateSubscription(VALID);
+    forwarded.value = '203.0.113.7, 10.0.0.1';
+    expect(rpc).toHaveBeenCalledWith(
+      'manual_activate_subscription',
+      expect.objectContaining({ p_ip: '2001:db8:1:2:3:4:5:6' }),
+    );
   });
 
   it('erreur de base : message generique, jamais de succes', async () => {
