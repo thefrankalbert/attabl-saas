@@ -91,7 +91,7 @@ describe('ardoises - coupure du restaurant', () => {
   it.each(COUPES)('refuse de solder une ardoise quand le restaurant est %s', async (statut) => {
     brancherTenant(statut);
     const { actionSettleHouseAccount } = await import('@/app/actions/house-accounts');
-    const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID);
+    const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID, 'cash');
 
     expect(result.error).toBe('Ce restaurant est temporairement indisponible');
     expect(result.success).toBeUndefined();
@@ -106,7 +106,7 @@ describe('ardoises - coupure du restaurant', () => {
       stripe_subscription_id: null,
     });
     const { actionSettleHouseAccount } = await import('@/app/actions/house-accounts');
-    const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID);
+    const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID, 'cash');
 
     expect(result.error).toBe('Ce restaurant est temporairement indisponible');
     expect(mockSettle).not.toHaveBeenCalled();
@@ -127,10 +127,42 @@ describe('ardoises - coupure du restaurant', () => {
       brancherTenant(statut);
       mockSettle.mockResolvedValue(undefined);
       const { actionSettleHouseAccount } = await import('@/app/actions/house-accounts');
-      const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID);
+      const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID, 'cash');
 
       expect(result.success).toBe(true);
       expect(mockSettle).toHaveBeenCalled();
+    },
+  );
+
+  // Audit PC-01: le moyen et la reference choisis a l'ecran arrivent au service.
+  it('transmet le moyen et la reference choisis au service de solde', async () => {
+    brancherTenant('active');
+    mockSettle.mockResolvedValue(undefined);
+    const { actionSettleHouseAccount } = await import('@/app/actions/house-accounts');
+    const result = await actionSettleHouseAccount(
+      TENANT_ID,
+      ACCOUNT_ID,
+      'wave',
+      'T_ABCD1234EFGH5678',
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockSettle).toHaveBeenCalledWith(ACCOUNT_ID, TENANT_ID, {
+      settledBy: 'admin-9',
+      method: 'wave',
+      reference: 'T_ABCD1234EFGH5678',
+    });
+  });
+
+  it.each(['bitcoin', '', 'CASH'])(
+    'refuse le moyen inconnu %j sans toucher au registre',
+    async (inconnu) => {
+      brancherTenant('active');
+      const { actionSettleHouseAccount } = await import('@/app/actions/house-accounts');
+      const result = await actionSettleHouseAccount(TENANT_ID, ACCOUNT_ID, inconnu);
+
+      expect(result.error).toBe('Donnees invalides');
+      expect(mockSettle).not.toHaveBeenCalled();
     },
   );
 });

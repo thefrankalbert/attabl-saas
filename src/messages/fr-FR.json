@@ -5113,6 +5113,7 @@
     "outstanding": "Reste dû",
     "settle": "Solder",
     "settleConfirm": "Marquer cette ardoise comme soldée ? Cette action confirme que le solde a été réglé.",
+    "settleChooseMethod": "Choisissez comment le client a réglé : espèces, carte ou le portefeuille utilisé.",
     "settled": "Ardoise soldée",
     "statusOpen": "Ouverte",
     "statusSettled": "Soldée",
