@@ -190,6 +190,15 @@ describe('comportement en PANNE Redis, compartiment par compartiment', () => {
     expect((await loginPaireLimiter.check('empreinte:1.2.3.4')).success).toBe(false);
   });
 
+  it('la caisse d abonnement BLOQUE (fail-closed), meme a 10 essais', async () => {
+    // Le passage de 5 a 10 (2026-12-14) ne change que le plafond: une panne
+    // Redis ne doit toujours pas ouvrir des sessions Stripe sans limite.
+    upstash.shouldThrow = true;
+    const { checkoutLimiter } = await loadWithRedis();
+
+    expect((await checkoutLimiter.check('1.2.3.4')).success).toBe(false);
+  });
+
   it('la reclamation d un code promo BLOQUE (fail-closed)', async () => {
     // ORDER-SPAM. `claimUsage` entame un budget que rien ne rend: c'est le seul
     // dommage irreversible de la creation de commande.
@@ -471,6 +480,7 @@ describe('plafonds justifies par la mesure', () => {
     ['excelImportLimiter', 30, 'importer un menu est iteratif'],
     ['pdfImportLimiter', 30, 'importer un menu est iteratif'],
     ['menuSearchLimiter', 300, 'tous les convives d un lieu derriere une adresse'],
+    ['checkoutLimiter', 10, 'comparer mensuel et annuel cree une session par bascule'],
   ])('%s autorise %i (%s)', async (nom, attendu) => {
     const mod = (await loadWithRedis()) as unknown as Record<
       string,

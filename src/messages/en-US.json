@@ -193,7 +193,30 @@
       "confirmError": "The payment did not go through. Check your card and try again.",
       "methodCard": "Card",
       "comingSoon": "Coming soon",
-      "loadError": "The payment form did not load. Reload the page. If you opened the payment in another tab, close it first."
+      "loadError": "The payment form did not load. Reload the page. If you opened the payment in another tab, close it first.",
+      "errors": {
+        "retry": "Try again",
+        "rateLimitedTitle": "Too many attempts in a short time",
+        "rateLimitedDescription": "Wait a few minutes, then try again.",
+        "rateLimitedWait": "You can try again in {minutes, plural, one {# minute} other {# minutes}}.",
+        "existingTitle": "Your subscription is already active",
+        "existingDescription": "To change plans, go to your restaurant's Subscription page.",
+        "existingCta": "Open the Subscription page",
+        "notOwnerTitle": "Only the owner can subscribe",
+        "notOwnerDescription": "Ask the restaurant owner to subscribe from their account.",
+        "mfaTitle": "Two-factor authentication required",
+        "mfaCta": "Enter my code",
+        "suspendedTitle": "This restaurant is suspended",
+        "suspendedDescription": "Write to ATTABL support to reactivate it. You can pay after that.",
+        "noAccessTitle": "This restaurant is not on your account",
+        "noAccessDescription": "Sign in with the account of this restaurant's owner.",
+        "ambiguousTitle": "Which restaurant do you want to subscribe?",
+        "ambiguousDescription": "Your account manages several restaurants. Open the payment from the right restaurant's Subscription page.",
+        "notFoundTitle": "Restaurant not found",
+        "notFoundDescription": "Open the payment from your restaurant's Subscription page.",
+        "checkFailedTitle": "We cannot check right now",
+        "checkFailedDescription": "We could not read your current subscription. Try again in a moment."
+      }
     }
   },
   "menu": {
