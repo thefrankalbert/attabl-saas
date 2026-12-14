@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { Venue, Category, MenuItem, Tenant, Zone, Table, Menu } from '@/types/admin.types';
+import { menusWithSection, resolveDefaultVenueId } from './default-venue';
 import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
@@ -41,6 +42,8 @@ export function useClientMenuDetail({
   initialItemId,
   categories,
   itemsByCategory,
+  zones,
+  tables,
 }: ClientMenuDetailPageProps) {
   const t = useTranslations('tenant');
   const locale = useLocale();
@@ -94,14 +97,23 @@ export function useClientMenuDetail({
     return null;
   });
 
-  // Venue filter state
-  const [activeVenueId, setActiveVenueId] = useState<string | null>(() => {
-    if (initialVenueSlug) {
-      const venue = venues.find((v) => v.slug === initialVenueSlug);
-      return venue?.id || null;
-    }
-    return null;
-  });
+  // Venue filter state. undefined = the customer has not picked a space;
+  // null = the customer asked for all of them.
+  const [pickedVenueId, setActiveVenueId] = useState<string | null | undefined>(undefined);
+  const activeVenueId =
+    pickedVenueId !== undefined
+      ? pickedVenueId
+      : resolveDefaultVenueId({
+          venues,
+          menus,
+          zones,
+          tables,
+          venueSlug: initialVenueSlug,
+          menuSlug: initialMenuSlug,
+          tableNumber: tableNum,
+          categories,
+          section: initialSection,
+        });
 
   // Realtime availability overrides. A Map (not a "disabled" Set) so it can force
   // an item BOTH ways over its server-rendered value: an item that was unavailable
@@ -120,15 +132,16 @@ export function useClientMenuDetail({
     if (!initialSection) return;
 
     const decodedSection = decodeURIComponent(initialSection).toLowerCase();
-    const cat = categories.find((c) => c.name.toLowerCase() === decodedSection);
-    if (!cat) return;
+    // Several cartes can have a section of this name: take the one on screen.
+    const matches = categories.filter((c) => c.name.toLowerCase() === decodedSection);
+    if (!matches.length) return;
 
     // Native smooth scroll is a silent no-op on the #main-content scroller, so
     // jump the scroller directly (instant is fine for a mount-time deep link).
     // STICKY_OFFSET matches the section's scroll-mt-[170px] sticky stack.
     const scrollToCategory = () => {
       const scroller = document.getElementById('main-content');
-      const el = document.getElementById(`cat-${cat.id}`);
+      const el = matches.map((c) => document.getElementById(`cat-${c.id}`)).find(Boolean);
       if (scroller && el) {
         // Nudge by the section's live distance from the sticky band (169px),
         // same rect-based method as CategoryNav (robust to offsetParent chains).
@@ -231,7 +244,12 @@ export function useClientMenuDetail({
   // Reset menu when venue changes
   useEffect(() => {
     if (filteredMenus.length > 0 && !filteredMenus.find((m) => m.slug === activeMenuSlug)) {
-      setActiveMenuSlug(filteredMenus[0].slug);
+      // The carte holding the asked section, else one of this space before a shared one.
+      const next =
+        menusWithSection(filteredMenus, categories, initialSection)[0] ??
+        filteredMenus.find((m) => m.venue_id === activeVenueId) ??
+        filteredMenus[0];
+      setActiveMenuSlug(next.slug);
       setActiveSubMenuId(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: reset menu only when venue changes, not on every filteredMenus/activeMenuSlug mutation (2026-05-04)
