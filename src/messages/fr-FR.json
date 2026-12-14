@@ -2094,7 +2094,10 @@
       "activationSubmit": "Enregistrer mon mot de passe",
       "activationAccount": "Vous activez le compte {email} pour {restaurant}.",
       "activationAccountNoRestaurant": "Vous activez le compte {email}.",
-      "activationNotYou": "Ce n'est pas vous ? Fermez cette page."
+      "activationNotYou": "Ce n'est pas vous ? Fermez cette page.",
+      "activationAccountErrorTitle": "Impossible d'afficher votre compte",
+      "activationAccountErrorBody": "On doit vous montrer quel compte vous activez avant le mot de passe. Vérifiez votre connexion, puis réessayez.",
+      "activationAccountRetry": "Réessayer"
     },
     "passwordRules": {
       "listLabel": "Règles du mot de passe",

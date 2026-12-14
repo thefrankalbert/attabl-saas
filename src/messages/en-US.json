@@ -2094,7 +2094,10 @@
       "activationSubmit": "Save my password",
       "activationAccount": "You are activating the account {email} for {restaurant}.",
       "activationAccountNoRestaurant": "You are activating the account {email}.",
-      "activationNotYou": "Not you? Close this page."
+      "activationNotYou": "Not you? Close this page.",
+      "activationAccountErrorTitle": "We could not show your account",
+      "activationAccountErrorBody": "We must show which account you are activating before you choose a password. Check your connection, then try again.",
+      "activationAccountRetry": "Try again"
     },
     "passwordRules": {
       "listLabel": "Password rules",

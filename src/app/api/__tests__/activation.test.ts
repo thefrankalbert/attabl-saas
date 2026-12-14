@@ -31,7 +31,8 @@ const {
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/csrf', () => ({ verifyOrigin }));
 vi.mock('@/lib/rate-limit', () => ({
-  getClientIp: () => '203.0.113.7',
+  getClientIp: () => '2001:db8:1:2::/64',
+  getClientIpBrute: () => '2001:db8:1:2::abcd',
   invitationPublicIpLimiter: { check: ipCheck },
   invitationAcceptLimiter: { check: tokenCheck },
 }));
@@ -101,7 +102,8 @@ describe('POST /api/activation', () => {
     r.headers.set('user-agent', 'Mozilla/5.0 Test');
     await POST(r);
     expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test', {
-      ipAddress: '203.0.113.7',
+      // Adresse reelle, pas la cle de comptage regroupee en /64.
+      ipAddress: '2001:db8:1:2::abcd',
       userAgent: 'Mozilla/5.0 Test',
     });
   });
@@ -206,12 +208,15 @@ describe('GET /api/activation (compte affiche avant le mot de passe)', () => {
       restaurantName: 'Le Jardin',
     });
     expect(text).not.toContain('awa@jardin.test');
+    expect(res.headers.get('cache-control')).toBe('no-store');
   });
 
   it('sans marqueur, ou marqueur d un autre compte: 403, rien n est lu', async () => {
     getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'awa@jardin.test' } } });
     cookieGet.mockReturnValue(undefined);
-    expect((await GET(getReq())).status).toBe(403);
+    const refus = await GET(getReq());
+    expect(refus.status).toBe(403);
+    expect(refus.headers.get('cache-control')).toBe('no-store');
     cookieGet.mockReturnValue({ value: signActivationMarker('autre') });
     expect((await GET(getReq())).status).toBe(403);
     expect(activationAccount).not.toHaveBeenCalled();

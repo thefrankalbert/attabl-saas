@@ -26,11 +26,20 @@ const ENTRYPOINT_EXCEPTIONS: Record<string, string> = {
   // "Connecte en tant que X" sur la page d'invitation. Aucune operation;
   // l'acceptation (accept-link) exige la regle.
   'app/api/invitations/validate/route.ts': 'affichage de l adresse de la session, aucune operation',
+};
+
+/**
+ * Exceptions BORNEES: le fichier garde le garde-fou, mais un nombre fixe de
+ * lectures sans la regle y est admis. Une lecture de plus le fait echouer.
+ */
+const BOUNDED_READ_EXCEPTIONS: Record<string, { reads: number; reason: string }> = {
   // Activation d'un compte cree par le super admin: le compte est neuf, il n'a
-  // pas encore de second facteur. POST lit la session seulement pour REFUSER
-  // un autre compte deja connecte; GET rend l'adresse masquee a afficher.
-  'app/api/activation/route.ts':
-    'compte neuf sans second facteur, lecture pour refuser ou afficher',
+  // pas encore de second facteur. Exactement 2 lectures: POST la lit pour
+  // REFUSER un autre compte deja connecte, GET pour rendre l'adresse masquee.
+  'app/api/activation/route.ts': {
+    reads: 2,
+    reason: 'compte neuf sans second facteur: refus (POST) et adresse masquee (GET)',
+  },
 };
 
 /**
@@ -81,9 +90,9 @@ const RULE = /\b(?:isMfaSatisfied|assertMfaSatisfied)\(/g;
 function unguardedEntrypoints(files: ReadonlyArray<{ path: string; source: string }>) {
   return files
     .filter(({ path }) => !(path in ENTRYPOINT_EXCEPTIONS))
-    .filter(({ source }) => {
+    .filter(({ path, source }) => {
       const code = stripComments(source);
-      const reads = count(code, GET_USER);
+      const reads = count(code, GET_USER) - (BOUNDED_READ_EXCEPTIONS[path]?.reads ?? 0);
       return reads > 0 && count(code, RULE) < reads;
     })
     .map(({ path }) => path);
@@ -135,6 +144,15 @@ describe('double authentification des points d entree authentifies', () => {
   it('les exceptions existent encore (une exception morte serait un trou silencieux)', () => {
     const paths = new Set(load(['app/api', 'app/actions']).map((f) => f.path));
     for (const path of Object.keys(ENTRYPOINT_EXCEPTIONS)) expect(paths).toContain(path);
+    for (const path of Object.keys(BOUNDED_READ_EXCEPTIONS)) expect(paths).toContain(path);
+  });
+
+  it('exception bornee: une lecture de plus dans le fichier d activation est detectee', () => {
+    const path = 'app/api/activation/route.ts';
+    const deux = 'await supabase.auth.getUser();\n'.repeat(2);
+    expect(unguardedEntrypoints([{ path, source: deux }])).toEqual([]);
+    const trois = deux + 'await supabase.auth.getUser();';
+    expect(unguardedEntrypoints([{ path, source: trois }])).toEqual([path]);
   });
 
   it('les fonctions communes de src/lib et src/services sont gardees ou listees', () => {

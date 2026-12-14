@@ -4,7 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { verifyOrigin } from '@/lib/csrf';
-import { getClientIp, invitationAcceptLimiter, invitationPublicIpLimiter } from '@/lib/rate-limit';
+import {
+  getClientIp,
+  getClientIpBrute,
+  invitationAcceptLimiter,
+  invitationPublicIpLimiter,
+} from '@/lib/rate-limit';
 import { activationSubmitSchema } from '@/lib/validations/platform-client.schema';
 import {
   ACTIVATION_MARKER_COOKIE,
@@ -118,7 +123,8 @@ export async function POST(request: Request) {
     // reste alors en place, mais le compte confirme refuse tout rejeu.
     try {
       await service.finishActivation(prepared.userId, prepared.email, {
-        ipAddress: ip,
+        // Adresse REELLE pour le journal; `ip` est la cle de comptage (/64).
+        ipAddress: getClientIpBrute(request),
         userAgent: request.headers.get('user-agent') ?? '',
       });
     } catch (err) {
@@ -138,10 +144,13 @@ export async function POST(request: Request) {
  * passe. Exige la session ET le marqueur d'activation de ce compte. Ne rend
  * que l'adresse MASQUEE et le nom du restaurant, jamais l'adresse entiere.
  */
+/** Reponse personnelle: jamais en cache (navigateur, CDN), quel que soit le statut. */
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 export async function GET(request: Request) {
   try {
     if (!(await ipAllowed(getClientIp(request)))) {
-      return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429 });
+      return NextResponse.json({ code: 'RATE_LIMITED' }, { status: 429, headers: NO_STORE });
     }
     const supabase = await createClient();
     const {
@@ -149,15 +158,15 @@ export async function GET(request: Request) {
     } = await supabase.auth.getUser();
     const marker = (await cookies()).get(ACTIVATION_MARKER_COOKIE)?.value;
     if (!user?.email || !marker || verifyActivationMarker(marker) !== user.id) {
-      return NextResponse.json({ code: 'NO_ACTIVATION' }, { status: 403 });
+      return NextResponse.json({ code: 'NO_ACTIVATION' }, { status: 403, headers: NO_STORE });
     }
     const account = await createPlatformClientService(createAdminClient()).activationAccount(
       user.id,
       user.email,
     );
-    return NextResponse.json(account);
+    return NextResponse.json(account, { headers: NO_STORE });
   } catch (err) {
     logger.error('Activation client: lecture du compte en echec', err);
-    return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
+    return NextResponse.json({ code: 'GENERIC' }, { status: 500, headers: NO_STORE });
   }
 }

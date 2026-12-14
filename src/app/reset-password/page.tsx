@@ -79,6 +79,10 @@ function ResetPasswordContent() {
     maskedEmail: string;
     restaurantName: string | null;
   } | null>(null);
+  // Sans le compte affiche, pas de formulaire: la personne doit voir QUEL
+  // compte elle active (revue securite #636, E4). Un echec propose de reessayer.
+  const [accountFailed, setAccountFailed] = useState(false);
+  const [accountAttempt, setAccountAttempt] = useState(0);
   // If the URL already contains ?error=invalid_token the token is known-invalid - skip checking.
   const [checking, setChecking] = useState(searchParams.get('error') !== 'invalid_token');
 
@@ -149,13 +153,23 @@ function ResetPasswordContent() {
             maskedEmail: body.maskedEmail,
             restaurantName: typeof body.restaurantName === 'string' ? body.restaurantName : null,
           });
+        } else {
+          setAccountFailed(true);
         }
       })
-      .catch(() => {
-        // Annule au demontage, ou lecture impossible: la page reste utilisable.
+      .catch((err: unknown) => {
+        // Demontage: rien a afficher. Toute autre erreur ferme le formulaire.
+        if (controller.signal.aborted) return;
+        logger.warn('Activation: lecture du compte impossible', { error: String(err) });
+        setAccountFailed(true);
       });
     return () => controller.abort();
-  }, [activationMode, sessionReady]);
+  }, [activationMode, sessionReady, accountAttempt]);
+
+  const retryAccount = () => {
+    setAccountFailed(false);
+    setAccountAttempt((n) => n + 1);
+  };
 
   const onSubmit = async (data: ResetPasswordInput) => {
     try {
@@ -258,6 +272,22 @@ function ResetPasswordContent() {
               </Button>
             </div>
           </AuthCard>
+        ) : activationMode && !account ? (
+          accountFailed ? (
+            <AuthCard>
+              <div className="flex flex-col items-center gap-3 py-2 text-center">
+                <h1 className="auth-serif auth-title">{t('activationAccountErrorTitle')}</h1>
+                <p className="text-sm text-[var(--secondary)]">{t('activationAccountErrorBody')}</p>
+                <Button onClick={retryAccount} className="auth-btn-primary mt-1">
+                  {t('activationAccountRetry')}
+                </Button>
+              </div>
+            </AuthCard>
+          ) : (
+            <AuthCard>
+              <AuthFormSkeleton />
+            </AuthCard>
+          )
         ) : (
           <>
             <div className="mb-6">
