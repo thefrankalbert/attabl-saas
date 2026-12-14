@@ -5864,6 +5864,7 @@
     "startFreeTrial": "Commencer gratuitement"
   },
   "tables": {
+    "venueSelectLabel": "Espace à gérer",
     "title": "Configuration des tables",
     "zonesHeader": "Zones",
     "zoneCount": "{count, plural, one {# zone} other {# zones}}",

@@ -8,6 +8,8 @@ import { canAccessFeature } from '@/lib/plans/features';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 import { sortByTableNumber } from '@/lib/utils/table-order';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { TablesVenueSelect } from '@/components/admin/settings/TablesVenueSelect';
+import { resolveSelectedVenue, sortVenues } from '@/lib/utils/venue-selection';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navTables');
@@ -15,8 +17,15 @@ export async function generateMetadata() {
 
 export const dynamic = 'force-dynamic';
 
-export default async function TablesPage({ params }: { params: Promise<{ site: string }> }) {
+export default async function TablesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ site: string }>;
+  searchParams: Promise<{ venue?: string | string[] }>;
+}) {
   const { site } = await params;
+  const { venue: venueParam } = await searchParams;
   await requireAdminPermission(site, 'settings.edit');
   const supabase = await createClient();
 
@@ -104,8 +113,16 @@ export default async function TablesPage({ params }: { params: Promise<{ site: s
     venues = [newVenue];
   }
 
-  const venue = venues[0];
-  const venueId = venue.id as string;
+  // `?venue=` is only honoured when it is one of THIS tenant's venues (the
+  // query above is filtered by tenant_id); otherwise the stable default wins.
+  const venueChoices = sortVenues(
+    venues.map((v) => ({
+      id: v.id as string,
+      name: v.name as string,
+      created_at: v.created_at as string,
+    })),
+  );
+  const venueId = (resolveSelectedVenue(venueChoices, venueParam) ?? venueChoices[0]).id;
 
   // --- Fetch zones -------------------------------------
   const { data: zonesData } = await supabase
@@ -140,7 +157,13 @@ export default async function TablesPage({ params }: { params: Promise<{ site: s
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {venueChoices.length > 1 && (
+        <div className="shrink-0 flex justify-end mb-3">
+          <TablesVenueSelect venues={venueChoices} venueId={venueId} />
+        </div>
+      )}
       <TablesClient
+        key={venueId}
         tenantId={tenantId}
         venueId={venueId}
         initialZones={zones}
