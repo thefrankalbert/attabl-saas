@@ -98,6 +98,36 @@ async function createEmbeddedSession(params: {
   return withStripeBreaker(() => stripe.checkout.sessions.create(sessionParams));
 }
 
+/**
+ * Refus precoce: journalise (statut, code, restaurant si connu) et repond avec
+ * un code stable que la page traduit. Jamais l'e-mail ni un secret ici. Avant,
+ * aucun de ces refus n'etait journalise: un proprietaire bloque par la limite
+ * de debit voyait "Le paiement ne s'est pas charge" et rien ne le montrait.
+ */
+function refuser(params: {
+  status: number;
+  code: string;
+  error: string;
+  tenantId?: string;
+  headers?: Record<string, string>;
+}): NextResponse {
+  logger.warn('Embedded checkout: refus', {
+    status: params.status,
+    code: params.code,
+    ...(params.tenantId ? { tenantId: params.tenantId } : {}),
+  });
+  return NextResponse.json(
+    { error: params.error, code: params.code },
+    { status: params.status, ...(params.headers ? { headers: params.headers } : {}) },
+  );
+}
+
+/** Secondes avant le prochain essai, d'apres l'horodatage de fin de fenetre. */
+function secondesAvantNouvelEssai(reset: number): number {
+  const restant = Math.ceil((reset - Date.now()) / 1000);
+  return restant > 0 ? restant : 60;
+}
+
 function isMissingStripeCustomer(error: unknown): boolean {
   return (
     error instanceof Stripe.errors.StripeInvalidRequestError &&
@@ -109,15 +139,20 @@ function isMissingStripeCustomer(error: unknown): boolean {
 export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
-    if (originErr) return originErr;
+    if (originErr) {
+      logger.warn('Embedded checkout: refus', { status: originErr.status, code: 'ORIGIN_REFUSED' });
+      return originErr;
+    }
 
     const ip = getClientIp(request);
-    const { success: allowed } = await checkoutLimiter.check(ip);
+    const { success: allowed, reset } = await checkoutLimiter.check(ip);
     if (!allowed) {
-      return NextResponse.json(
-        { error: 'Trop de requêtes. Réessayez plus tard.' },
-        { status: 429, headers: { 'Retry-After': '60' } },
-      );
+      return refuser({
+        status: 429,
+        code: 'RATE_LIMITED',
+        error: 'Trop de requêtes. Réessayez plus tard.',
+        headers: { 'Retry-After': String(secondesAvantNouvelEssai(reset)) },
+      });
     }
 
     // Le corps est lu AVANT la resolution: c'est lui qui nomme le restaurant a
@@ -127,23 +162,20 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
+      return refuser({ status: 400, code: 'INVALID_BODY', error: 'Corps de requête invalide' });
     }
 
     const parseResult = checkoutBodySchema.safeParse(body);
     if (!parseResult.success) {
       const firstError = parseResult.error.issues[0]?.message ?? 'Donnees invalides';
-      return NextResponse.json({ error: firstError }, { status: 400 });
+      return refuser({ status: 400, code: 'INVALID_INPUT', error: firstError });
     }
 
     const { plan, billingInterval } = parseResult.data;
 
     const resolved = await resolveCheckoutTenant({ tenantSlug: parseResult.data.tenantSlug });
     if (!resolved.ok) {
-      return NextResponse.json(
-        resolved.code ? { error: resolved.error, code: resolved.code } : { error: resolved.error },
-        { status: resolved.status },
-      );
+      return refuser({ status: resolved.status, code: resolved.code, error: resolved.error });
     }
 
     // Deja paye par Orange Money pour la periode: pas de second abonnement.
@@ -170,19 +202,21 @@ export async function POST(request: Request) {
         tenantId: resolved.tenant.tenant_id,
       });
       return NextResponse.json(
-        { error: "Vérification de l'abonnement impossible. Réessayez dans un instant." },
+        {
+          error: "Vérification de l'abonnement impossible. Réessayez dans un instant.",
+          code: 'SUBSCRIPTION_CHECK_FAILED',
+        },
         { status: 503 },
       );
     }
 
     if (verdictAbonnement.kind === 'live') {
-      return NextResponse.json(
-        {
-          error: 'Ce tenant a déjà un abonnement actif. Utilisez le changement de plan.',
-          code: 'EXISTING_SUBSCRIPTION',
-        },
-        { status: 409 },
-      );
+      return refuser({
+        status: 409,
+        code: 'EXISTING_SUBSCRIPTION',
+        error: 'Ce tenant a déjà un abonnement actif. Utilisez le changement de plan.',
+        tenantId: resolved.tenant.tenant_id,
+      });
     }
 
     if (verdictAbonnement.kind === 'stale') {

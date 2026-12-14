@@ -175,7 +175,7 @@ export default async function HomePage({
 
       supabase
         .from('menus')
-        .select('id, tenant_id, name, description, image_url, is_active, display_order')
+        .select('id, tenant_id, name, slug, description, image_url, is_active, display_order')
         .eq('tenant_id', tenant.id)
         .eq('is_active', true)
         .order('display_order', { ascending: true })
@@ -346,7 +346,7 @@ export default async function HomePage({
               {menus.map((menu) => (
                 <Link
                   key={menu.id}
-                  href={`/sites/${site}/menu?menu=${menu.id}`}
+                  href={`/sites/${site}/menu?menu=${menu.slug}`}
                   className="relative h-[116px] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-divider)]"
                 >
                   <div className="absolute inset-0">

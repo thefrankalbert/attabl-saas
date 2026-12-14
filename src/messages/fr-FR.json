@@ -193,7 +193,30 @@
       "confirmError": "Le paiement n'a pas abouti. Vérifiez votre carte et réessayez.",
       "methodCard": "Carte bancaire",
       "comingSoon": "Bientôt disponible",
-      "loadError": "Le formulaire de paiement ne s'est pas chargé. Rechargez la page. Si vous avez ouvert le paiement dans un autre onglet, fermez-le d'abord."
+      "loadError": "Le formulaire de paiement ne s'est pas chargé. Rechargez la page. Si vous avez ouvert le paiement dans un autre onglet, fermez-le d'abord.",
+      "errors": {
+        "retry": "Réessayer",
+        "rateLimitedTitle": "Trop d'essais en peu de temps",
+        "rateLimitedDescription": "Attendez quelques minutes, puis réessayez.",
+        "rateLimitedWait": "Vous pourrez réessayer dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "existingTitle": "Votre abonnement est déjà actif",
+        "existingDescription": "Pour changer de formule, passez par la page Abonnement de votre restaurant.",
+        "existingCta": "Ouvrir la page Abonnement",
+        "notOwnerTitle": "Seul le propriétaire peut s'abonner",
+        "notOwnerDescription": "Demandez au propriétaire du restaurant de souscrire depuis son compte.",
+        "mfaTitle": "Double authentification requise",
+        "mfaCta": "Entrer mon code",
+        "suspendedTitle": "Ce restaurant est suspendu",
+        "suspendedDescription": "Écrivez au support ATTABL pour le réactiver. Vous pourrez payer ensuite.",
+        "noAccessTitle": "Ce restaurant n'est pas sur votre compte",
+        "noAccessDescription": "Connectez-vous avec le compte du propriétaire de ce restaurant.",
+        "ambiguousTitle": "Quel restaurant voulez-vous abonner ?",
+        "ambiguousDescription": "Votre compte gère plusieurs restaurants. Ouvrez le paiement depuis la page Abonnement du bon restaurant.",
+        "notFoundTitle": "Restaurant introuvable",
+        "notFoundDescription": "Ouvrez le paiement depuis la page Abonnement de votre restaurant.",
+        "checkFailedTitle": "Vérification impossible pour l'instant",
+        "checkFailedDescription": "Nous n'avons pas pu lire votre abonnement actuel. Réessayez dans un instant."
+      }
     }
   },
   "menu": {
@@ -5090,6 +5113,7 @@
     "outstanding": "Reste dû",
     "settle": "Solder",
     "settleConfirm": "Marquer cette ardoise comme soldée ? Cette action confirme que le solde a été réglé.",
+    "settleChooseMethod": "Choisissez comment le client a réglé : espèces, carte ou le portefeuille utilisé.",
     "settled": "Ardoise soldée",
     "statusOpen": "Ouverte",
     "statusSettled": "Soldée",
@@ -5841,6 +5865,7 @@
     "startFreeTrial": "Commencer gratuitement"
   },
   "tables": {
+    "venueSelectLabel": "Espace à gérer",
     "title": "Configuration des tables",
     "zonesHeader": "Zones",
     "zoneCount": "{count, plural, one {# zone} other {# zones}}",
