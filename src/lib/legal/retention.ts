@@ -39,8 +39,8 @@ export const RETENTION = {
    */
   contactMailDays: 365,
   /**
-   * Sauvegardes chiffrees de la base (artefacts GitHub). Doit rester egale a
-   * `retention-days` de `.github/workflows/sauvegarde.yml` (test
+   * Sauvegardes chiffrees de la base (coffre GitLab prive). Doit rester egale a
+   * la duree de `coffre.sh purger` dans `.github/workflows/sauvegarde.yml` (test
    * `__tests__/retention.test.ts`).
    */
   backupDays: 35,
