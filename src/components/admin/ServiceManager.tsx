@@ -74,14 +74,14 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   const releaseAssignment = useReleaseAssignment(tenantId);
 
   const loadReadyOrders = useCallback(async () => {
+    if (!venueId) return;
     try {
-      const orderService = createOrderService(createClient());
-      const data = await orderService.listReadyOrdersToday(tenantId);
-      setReadyOrders(data as Order[]);
+      const svc = createServiceManagerService(createClient());
+      setReadyOrders((await svc.listReadyOrders(tenantId, venueId)) as Order[]);
     } catch (error) {
       logger.error('Failed to load ready orders', error);
     }
-  }, [tenantId]);
+  }, [tenantId, venueId]);
 
   const loadOpenSessions = useCallback(async () => {
     try {
