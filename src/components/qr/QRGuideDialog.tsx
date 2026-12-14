@@ -11,7 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
+import { Progress } from '@/components/ui/progress';
 
 const STEP_COUNT = 4;
 /** -1 = the intro screen where the guide is accepted or skipped. */
@@ -69,7 +70,7 @@ export function QRGuideDialog({ tenantSlug }: { tenantSlug: string }) {
       </Button>
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-        <DialogContent className="max-w-sm sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           {isIntro ? (
             <>
               <DialogHeader>
@@ -87,17 +88,11 @@ export function QRGuideDialog({ tenantSlug }: { tenantSlug: string }) {
             </>
           ) : (
             <>
-              <div className="flex gap-1.5 pr-8" aria-hidden="true">
-                {Array.from({ length: STEP_COUNT }, (_, i) => (
-                  <span
-                    key={i}
-                    className={cn(
-                      'h-1 flex-1 rounded-full',
-                      i <= step ? 'bg-app-text' : 'bg-app-border',
-                    )}
-                  />
-                ))}
-              </div>
+              <Progress
+                value={(n / STEP_COUNT) * 100}
+                aria-hidden="true"
+                className="h-1 w-[calc(100%-2rem)]"
+              />
               <DialogHeader>
                 <p className="text-xs font-medium text-app-text-muted">
                   {t('guideStepOf', { current: n, total: STEP_COUNT })}
@@ -107,10 +102,14 @@ export function QRGuideDialog({ tenantSlug }: { tenantSlug: string }) {
               </DialogHeader>
 
               {isLast && (
-                <div className="rounded-lg border border-app-border p-3">
-                  <p className="text-sm font-medium text-app-text">{t('guideTipTitle')}</p>
-                  <p className="text-sm text-app-text-secondary">{t('guideTipBody')}</p>
-                </div>
+                <Item variant="outline" size="sm">
+                  <ItemContent>
+                    <ItemTitle>{t('guideTipTitle')}</ItemTitle>
+                    <ItemDescription className="line-clamp-none">
+                      {t('guideTipBody')}
+                    </ItemDescription>
+                  </ItemContent>
+                </Item>
               )}
 
               <DialogFooter className="gap-2 sm:gap-2">

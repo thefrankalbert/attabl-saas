@@ -7,7 +7,13 @@ import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import { actionUpdateSupportContact } from '@/app/actions/platform-admin';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
@@ -80,22 +86,28 @@ export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSett
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-app-text">{t('supportTitle')}</h2>
-        <p className="text-sm text-app-text-muted">{t('supportIntro')}</p>
-        <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Label htmlFor="support-phone">{t('supportLabel')}</Label>
-            <Input
-              id="support-phone"
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+226 70 00 00 00"
-            />
-          </div>
-          <Button onClick={save} disabled={isPending || phone.trim() === supportPhone}>
-            {isPending ? t('saving') : t('save')}
-          </Button>
+        <Card className="p-4">
+          <FieldGroup>
+            <Field orientation="responsive">
+              <FieldContent className="flex-1">
+                <FieldLabel htmlFor="support-phone">{t('supportLabel')}</FieldLabel>
+                <FieldDescription>{t('supportIntro')}</FieldDescription>
+              </FieldContent>
+              <div className="flex gap-2 @md/field-group:w-80! @md/field-group:shrink-0">
+                <Input
+                  id="support-phone"
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+226 70 00 00 00"
+                />
+                <Button onClick={save} disabled={isPending || phone.trim() === supportPhone}>
+                  {isPending ? t('saving') : t('save')}
+                </Button>
+              </div>
+            </Field>
+          </FieldGroup>
         </Card>
       </section>
       {dialog}

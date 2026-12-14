@@ -16,9 +16,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import AdminModal from '@/components/admin/AdminModal';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import ImageUpload from '@/components/shared/ImageUpload';
@@ -237,10 +239,10 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
       </div>
 
       <AdminModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={t('newAd')}>
-        <div className="space-y-4">
+        <FieldGroup>
           {/* Image */}
-          <div className="space-y-2">
-            <Label>{t('bannerImage')}</Label>
+          <Field>
+            <FieldLabel>{t('bannerImage')}</FieldLabel>
             <ImageUpload
               value={imageUrl}
               onChange={setImageUrl}
@@ -249,11 +251,10 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
               aspect={2}
               maxWidth={1600}
             />
-          </div>
+          </Field>
 
           {/* Link */}
-          <div className="space-y-2">
-            <Label htmlFor="ad-link">{t('redirectLink')}</Label>
+          <Row label={t('redirectLink')} hint={t('linkHint')} htmlFor="ad-link">
             <Input
               id="ad-link"
               type="url"
@@ -262,12 +263,10 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
               value={link}
               onChange={(e) => setLink(e.target.value)}
             />
-            <p className="text-xs text-app-text-muted">{t('linkHint')}</p>
-          </div>
+          </Row>
 
           {/* Sort Order */}
-          <div className="space-y-2">
-            <Label htmlFor="ad-order">{t('displayOrder')}</Label>
+          <Row label={t('displayOrder')} htmlFor="ad-order">
             <Input
               id="ad-order"
               type="number"
@@ -276,33 +275,33 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value === '' ? '' : Number(e.target.value))}
             />
-          </div>
+          </Row>
 
           {/* Active */}
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="active" className="cursor-pointer">
-              {t('enableImmediately')}
-            </Label>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="active">{t('enableImmediately')}</FieldLabel>
+            </FieldContent>
             <Switch id="active" checked={isActive} onCheckedChange={setIsActive} />
-          </div>
+          </Field>
+        </FieldGroup>
 
-          <div className="pt-4 flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
-              {t('cancel')}
-            </Button>
-            <Button onClick={handleSave} disabled={loading}>
-              {loading && (
-                <HugeiconsIcon
-                  size={16}
-                  icon={Loading03Icon}
-                  strokeWidth={1.5}
-                  className="animate-spin"
-                />
-              )}
-              {t('publish')}
-            </Button>
-          </div>
-        </div>
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
+          <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
+            {t('cancel')}
+          </Button>
+          <Button onClick={handleSave} disabled={loading}>
+            {loading && (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            )}
+            {t('publish')}
+          </Button>
+        </DialogFooter>
       </AdminModal>
       {ConfirmDialog}
     </div>

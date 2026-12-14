@@ -12,7 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Rocket } from 'lucide-react';
 import { getMainAppPath } from '@/lib/app-url';
 
 const DISMISS_KEY = 'attabl_onboarding_dismissed';
@@ -49,19 +48,14 @@ export function OnboardingResumeDialog({ tenantSlug }: { tenantSlug: string }) {
     <Dialog open={open} onOpenChange={(v) => !v && handleSkip()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Rocket className="h-6 w-6 text-app-text" />
-          </div>
-          <DialogTitle className="text-center">{t('onboardingResumeTitle')}</DialogTitle>
-          <DialogDescription className="text-center">{t('onboardingResumeDesc')}</DialogDescription>
+          <DialogTitle>{t('onboardingResumeTitle')}</DialogTitle>
+          <DialogDescription>{t('onboardingResumeDesc')}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button onClick={handleResume} className="w-full">
-            {t('onboardingResumeCta')}
-          </Button>
-          <Button variant="ghost" onClick={handleSkip} className="w-full text-app-text-secondary">
+        <DialogFooter className="gap-2 sm:space-x-0">
+          <Button variant="ghost" onClick={handleSkip}>
             {t('onboardingResumeSkip')}
           </Button>
+          <Button onClick={handleResume}>{t('onboardingResumeCta')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

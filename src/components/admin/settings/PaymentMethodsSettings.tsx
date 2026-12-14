@@ -81,6 +81,7 @@ export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSetting
     >
       {ACTIVE_PAYMENT_METHOD_IDS.map((method) => (
         <SettingRow
+          inline
           key={method}
           label={t(`paymentMethod.${method}.label`)}
           description={t(`paymentMethod.${method}.desc`)}

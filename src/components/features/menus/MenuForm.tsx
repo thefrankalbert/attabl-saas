@@ -5,10 +5,17 @@ import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GlobalIcon, Loading03Icon } from '@hugeicons/core-free-icons';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import ImageUpload from '@/components/shared/ImageUpload';
@@ -95,12 +102,9 @@ export default function MenuForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="menu-name" className="text-app-text">
-            {t('nameFr')}
-          </Label>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <FieldGroup>
+        <Row label={t('nameFr')} htmlFor="menu-name">
           <Input
             id="menu-name"
             value={formName}
@@ -108,91 +112,70 @@ export default function MenuForm({
             placeholder={t('nameFrPlaceholder')}
             required
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="menu-name-en" className="text-app-text">
-            {t('nameEn')}
-          </Label>
+        </Row>
+        <Row label={t('nameEn')} htmlFor="menu-name-en">
           <Input
             id="menu-name-en"
             value={formNameEn}
             onChange={(e) => setFormNameEn(e.target.value)}
             placeholder={t('nameEnPlaceholder')}
           />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="menu-desc" className="text-app-text">
-            {t('descriptionFr')}
-          </Label>
+        </Row>
+        <Row label={t('descriptionFr')} htmlFor="menu-desc">
           <Input
             id="menu-desc"
             value={formDescription}
             onChange={(e) => setFormDescription(e.target.value)}
             placeholder={t('descriptionFrPlaceholder')}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="menu-desc-en" className="text-app-text">
-            {t('descriptionEn')}
-          </Label>
+        </Row>
+        <Row label={t('descriptionEn')} htmlFor="menu-desc-en">
           <Input
             id="menu-desc-en"
             value={formDescriptionEn}
             onChange={(e) => setFormDescriptionEn(e.target.value)}
             placeholder={t('descriptionEnPlaceholder')}
           />
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label className="text-app-text">{t('coverImage')}</Label>
-        <p className="text-xs text-app-text-muted">{t('coverImageDesc')}</p>
-        <div className="max-w-sm pt-1">
-          <ImageUpload
-            value={formImageUrl}
-            onChange={setFormImageUrl}
-            onRemove={() => setFormImageUrl('')}
-            bucket="menu-items"
-            aspect={16 / 9}
-            maxWidth={1200}
-          />
-        </div>
-      </div>
-
-      {venues.length > 0 && (
-        <div className="flex items-center gap-3 p-3 bg-accent/5 border border-accent/15 rounded-lg">
-          <Checkbox
-            id="menu-shared"
-            checked={formIsShared}
-            onCheckedChange={(checked) => {
-              const next = checked === true;
-              setFormIsShared(next);
-              if (next) setFormVenueId(null);
-            }}
-          />
-          <HugeiconsIcon
-            size={16}
-            icon={GlobalIcon}
-            strokeWidth={1.5}
-            className="text-app-text-muted flex-shrink-0"
-          />
-          <div>
-            <Label htmlFor="menu-shared" className="text-app-text font-medium">
-              {t('sharedMenu')}
-            </Label>
-            <p className="text-xs text-app-text-secondary mt-0.5">{t('sharedMenuHint')}</p>
+        </Row>
+        <Field>
+          <FieldContent>
+            <FieldLabel>{t('coverImage')}</FieldLabel>
+            <FieldDescription>{t('coverImageDesc')}</FieldDescription>
+          </FieldContent>
+          <div className="max-w-sm">
+            <ImageUpload
+              value={formImageUrl}
+              onChange={setFormImageUrl}
+              onRemove={() => setFormImageUrl('')}
+              bucket="menu-items"
+              aspect={16 / 9}
+              maxWidth={1200}
+            />
           </div>
-        </div>
-      )}
+        </Field>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className={cn('space-y-1.5', formIsShared && 'opacity-50')}>
-          <Label htmlFor="menu-venue" className="text-app-text">
-            {t('spaceOptional')}
-          </Label>
+        {venues.length > 0 && (
+          <Field orientation="horizontal">
+            <Checkbox
+              id="menu-shared"
+              checked={formIsShared}
+              onCheckedChange={(checked) => {
+                const next = checked === true;
+                setFormIsShared(next);
+                if (next) setFormVenueId(null);
+              }}
+            />
+            <FieldContent>
+              <FieldLabel htmlFor="menu-shared">
+                <HugeiconsIcon size={16} icon={GlobalIcon} strokeWidth={1.5} />
+                {t('sharedMenu')}
+              </FieldLabel>
+              <FieldDescription>{t('sharedMenuHint')}</FieldDescription>
+            </FieldContent>
+          </Field>
+        )}
+
+        <Row label={t('spaceOptional')} htmlFor="menu-venue">
           <Select
             value={formVenueId || '__none__'}
             onValueChange={(val) => setFormVenueId(val === '__none__' ? null : val)}
@@ -210,11 +193,8 @@ export default function MenuForm({
               ))}
             </SelectContent>
           </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="menu-parent" className="text-app-text">
-            {t('parentMenu')}
-          </Label>
+        </Row>
+        <Row label={t('parentMenu')} htmlFor="menu-parent">
           <Select
             value={formParentMenuId || '__none__'}
             onValueChange={(val) => setFormParentMenuId(val === '__none__' ? null : val)}
@@ -233,36 +213,31 @@ export default function MenuForm({
                 ))}
             </SelectContent>
           </Select>
-        </div>
-      </div>
+        </Row>
 
-      <div className="flex items-center gap-3">
-        <Checkbox
-          id="menu-active"
-          checked={formIsActive}
-          onCheckedChange={(checked) => setFormIsActive(checked === true)}
-        />
-        <Label htmlFor="menu-active" className="text-app-text">
-          {t('activeVisibleToClients')}
-        </Label>
-      </div>
+        <Field orientation="horizontal">
+          <Checkbox
+            id="menu-active"
+            checked={formIsActive}
+            onCheckedChange={(checked) => setFormIsActive(checked === true)}
+          />
+          <FieldLabel htmlFor="menu-active">{t('activeVisibleToClients')}</FieldLabel>
+        </Field>
 
-      <div className="flex items-start gap-3 p-3 bg-accent/5 border border-accent/15 rounded-lg">
-        <Switch
-          id="menu-transversal"
-          checked={formIsTransversal}
-          onCheckedChange={setFormIsTransversal}
-          className="mt-0.5"
-        />
-        <div>
-          <Label htmlFor="menu-transversal" className="text-app-text font-medium">
-            {t('transversalMenu')}
-          </Label>
-          <p className="text-xs text-app-text-secondary mt-0.5">{t('transversalMenuHint')}</p>
-        </div>
-      </div>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="menu-transversal">{t('transversalMenu')}</FieldLabel>
+            <FieldDescription>{t('transversalMenuHint')}</FieldDescription>
+          </FieldContent>
+          <Switch
+            id="menu-transversal"
+            checked={formIsTransversal}
+            onCheckedChange={setFormIsTransversal}
+          />
+        </Field>
+      </FieldGroup>
 
-      <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+      <DialogFooter className="gap-2 sm:gap-0">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t('cancel')}
         </Button>
@@ -277,7 +252,7 @@ export default function MenuForm({
           )}
           {editingMenu ? t('update') : t('create')}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

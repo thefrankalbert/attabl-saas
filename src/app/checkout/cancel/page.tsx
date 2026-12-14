@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Card, CardContent } from '@/components/ui/card';
-import { XCircle } from 'lucide-react';
+import { CancelCircleIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
@@ -18,7 +19,11 @@ export default async function CheckoutCancelPage() {
       <Card className="w-full max-w-md">
         <CardContent className="pt-6 text-center">
           <div className="h-16 w-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <XCircle className="h-8 w-8 text-orange-600" />
+            <HugeiconsIcon
+              icon={CancelCircleIcon}
+              strokeWidth={1.5}
+              className="h-8 w-8 text-orange-600"
+            />
           </div>
           <h2 className="text-2xl font-bold mb-2">{t('cancelTitle')}</h2>
           <p className="text-app-text-muted mb-6">{t('cancelDescription')}</p>

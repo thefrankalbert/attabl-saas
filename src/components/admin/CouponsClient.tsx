@@ -8,7 +8,7 @@ import { actionDeleteCoupon, actionToggleCouponActive } from '@/app/actions/coup
 import { logger } from '@/lib/logger';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Switch } from '@/components/ui/switch';
@@ -370,7 +370,7 @@ export default function CouponsClient({
           if (!open) setCouponPendingDelete(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteAction')}</AlertDialogTitle>
             <AlertDialogDescription>{t('deleteConfirmCoupon')}</AlertDialogDescription>
@@ -384,7 +384,7 @@ export default function CouponsClient({
                   setCouponPendingDelete(null);
                 }
               }}
-              className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
+              className={buttonVariants({ variant: 'destructive' })}
             >
               {t('deleteAction')}
             </AlertDialogAction>

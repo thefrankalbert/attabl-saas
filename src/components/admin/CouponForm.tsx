@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import AdminModal from '@/components/admin/AdminModal';
@@ -128,34 +130,29 @@ export default function CouponForm({
       onClose={onClose}
       title={initialData ? t('editCoupon') : t('newCoupon')}
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Code */}
-        <div className="space-y-2">
-          <Label htmlFor="code">{t('codeField')}</Label>
-          <Input
-            id="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={t('codePlaceholder')}
-            maxLength={20}
-            required
-            className="w-48 font-mono uppercase tracking-wider"
-          />
-        </div>
-
-        {/* Discount Type + Value */}
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-2">
-            <Label id="coupon-discount-type-label">{t('discountType')}</Label>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <FieldGroup>
+          <Row label={t('codeField')} htmlFor="code">
+            <Input
+              id="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder={t('codePlaceholder')}
+              maxLength={20}
+              required
+              className="font-mono uppercase tracking-wider"
+            />
+          </Row>
+          <Row label={t('discountType')} labelId="coupon-discount-type-label">
             <ToggleGroup
               type="single"
               variant="outline"
-              size="sm"
               value={discountType}
               onValueChange={(value) => {
                 if (value === 'percentage' || value === 'fixed') setDiscountType(value);
               }}
               aria-labelledby="coupon-discount-type-label"
+              className="w-full"
             >
               <ToggleGroupItem
                 value="percentage"
@@ -170,9 +167,8 @@ export default function CouponForm({
                 {t('typeFixedLabel')}
               </ToggleGroupItem>
             </ToggleGroup>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="discountValue">{t('discountValue')}</Label>
+          </Row>
+          <Row label={t('discountValue')} htmlFor="discountValue">
             <Input
               id="discountValue"
               type="number"
@@ -185,85 +181,71 @@ export default function CouponForm({
               required
               className="w-32"
             />
-          </div>
-        </div>
-
-        {/* Min Order Amount + Max Discount (percentage only) */}
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="minAmount">{t('minimumOrder')}</Label>
+          </Row>
+          <Row label={t('minimumOrder')} htmlFor="minAmount">
             <Input
               id="minAmount"
               type="number"
               min="0"
               step="0.01"
+              placeholder={t('optionalField')}
               value={minAmount}
               onChange={(e) => setMinAmount(e.target.value ? Number(e.target.value) : '')}
-              placeholder={t('optionalField')}
               className="w-32"
             />
-          </div>
+          </Row>
           {discountType === 'percentage' && (
-            <div className="space-y-2">
-              <Label htmlFor="maxDiscount">{t('maximumDiscount')}</Label>
+            <Row label={t('maximumDiscount')} htmlFor="maxDiscount">
               <Input
                 id="maxDiscount"
                 type="number"
                 min="0"
                 step="0.01"
+                placeholder={t('optionalField')}
                 value={maxDiscount}
                 onChange={(e) => setMaxDiscount(e.target.value ? Number(e.target.value) : '')}
-                placeholder={t('optionalField')}
                 className="w-32"
               />
-            </div>
+            </Row>
           )}
-          <div className="space-y-2">
-            <Label htmlFor="maxUses">{t('maxUsages')}</Label>
+          <Row label={t('maxUsages')} htmlFor="maxUses">
             <Input
               id="maxUses"
               type="number"
               min="0"
               step="1"
+              placeholder={t('unlimitedIfEmpty')}
               value={maxUses}
               onChange={(e) => setMaxUses(e.target.value ? Number(e.target.value) : '')}
-              placeholder={t('unlimitedIfEmpty')}
               className="w-32"
             />
-          </div>
-        </div>
-
-        {/* Date Range */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="validFrom">{t('startDateField')}</Label>
+          </Row>
+          <Row label={t('startDateField')} htmlFor="validFrom">
             <DatePickerField
               id="validFrom"
               value={validFrom}
               onChange={setValidFrom}
               placeholder={t('startDateField')}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="validUntil">{t('endDateField')}</Label>
+          </Row>
+          <Row label={t('endDateField')} htmlFor="validUntil">
             <DatePickerField
               id="validUntil"
               value={validUntil}
               onChange={setValidUntil}
               placeholder={t('endDateField')}
             />
-          </div>
-        </div>
+          </Row>
+        </FieldGroup>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-app-border">
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
             {tc('cancel')}
           </Button>
           <Button type="submit" variant="default" disabled={submitting}>
             {submitting ? tc('saving') : initialData ? tc('save') : t('createCoupon')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </AdminModal>
   );

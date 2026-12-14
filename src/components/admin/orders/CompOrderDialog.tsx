@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GiftIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -81,15 +81,13 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('compOrder')}</DialogTitle>
             <DialogDescription>{t('compReasonPlaceholder')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="comp-reason" className="text-xs">
-              {t('compReason')}
-            </Label>
+          <Field>
+            <FieldLabel htmlFor="comp-reason">{t('compReason')}</FieldLabel>
             <Textarea
               id="comp-reason"
               value={reason}
@@ -98,8 +96,8 @@ export default function CompOrderDialog({ tenantId, orderId, onComped }: CompOrd
               rows={3}
               placeholder={t('compReasonPlaceholder')}
             />
-          </div>
-          <DialogFooter>
+          </Field>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
               {tc('cancel')}
             </Button>

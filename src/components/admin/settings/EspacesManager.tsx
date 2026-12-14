@@ -17,7 +17,8 @@ import {
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { FieldGroup } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { Badge } from '@/components/ui/badge';
 import {
   Table,
@@ -286,22 +287,23 @@ export function EspacesManager({
 
       {/* Dialog Ajouter */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-w-sm sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('newSpace')}</DialogTitle>
             <DialogDescription>{t('newSpaceHint')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="espace-name">{t('nameLabel')}</Label>
-            <Input
-              id="espace-name"
-              value={addName}
-              onChange={(ev) => setAddName(ev.target.value)}
-              placeholder={t('namePlaceholder')}
-              maxLength={60}
-            />
-          </div>
-          <DialogFooter>
+          <FieldGroup>
+            <Row label={t('nameLabel')} htmlFor="espace-name">
+              <Input
+                id="espace-name"
+                value={addName}
+                onChange={(ev) => setAddName(ev.target.value)}
+                placeholder={t('namePlaceholder')}
+                maxLength={60}
+              />
+            </Row>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button
               type="button"
               variant="outline"
@@ -325,21 +327,22 @@ export function EspacesManager({
 
       {/* Dialog Renommer */}
       <Dialog open={renameId !== null} onOpenChange={(o) => !o && setRenameId(null)}>
-        <DialogContent className="max-w-sm sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('renameSpace')}</DialogTitle>
             <DialogDescription>{t('renameHint')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="espace-rename">{t('nameLabel')}</Label>
-            <Input
-              id="espace-rename"
-              value={renameName}
-              onChange={(ev) => setRenameName(ev.target.value)}
-              maxLength={60}
-            />
-          </div>
-          <DialogFooter>
+          <FieldGroup>
+            <Row label={t('nameLabel')} htmlFor="espace-rename">
+              <Input
+                id="espace-rename"
+                value={renameName}
+                onChange={(ev) => setRenameName(ev.target.value)}
+                maxLength={60}
+              />
+            </Row>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button
               type="button"
               variant="outline"

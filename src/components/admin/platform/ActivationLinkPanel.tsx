@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Item, ItemContent, ItemTitle } from '@/components/ui/item';
 import { buildActivationWhatsAppUrl } from '@/lib/invite-whatsapp';
 
 export interface ActivationLinkOutcome {
@@ -57,8 +58,10 @@ export function ActivationLinkPanel({ outcome }: { outcome: ActivationLinkOutcom
         </Alert>
       )}
       {outcome.activationUrl && (
-        <div className="flex flex-col gap-2 rounded-lg border border-app-border p-3">
-          <p className="text-sm font-medium text-app-text">{t('ownerOnlyWarning')}</p>
+        <Item variant="outline" size="sm">
+          <ItemContent>
+            <ItemTitle>{t('ownerOnlyWarning')}</ItemTitle>
+          </ItemContent>
           <Button asChild variant="outline" className="min-h-[44px] w-full sm:w-fit">
             <a
               href={buildActivationWhatsAppUrl(
@@ -72,7 +75,7 @@ export function ActivationLinkPanel({ outcome }: { outcome: ActivationLinkOutcom
               {t('sendWhatsApp')}
             </a>
           </Button>
-        </div>
+        </Item>
       )}
     </div>
   );

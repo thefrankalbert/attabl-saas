@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import AdminModal from '@/components/admin/AdminModal';
+import { DialogFooter } from '@/components/ui/dialog';
 import type { LinkInvitationState } from '@/hooks/useLinkInvitation';
 
 interface LinkInviteResultProps {
@@ -22,12 +23,20 @@ export default function LinkInviteResult({ link }: LinkInviteResultProps) {
   const { issued } = link;
 
   return (
-    <AdminModal isOpen={!!issued} onClose={link.clearIssued} title={t('linkResultTitle')}>
+    <AdminModal
+      isOpen={!!issued}
+      onClose={link.clearIssued}
+      title={t('linkResultTitle')}
+      description={
+        issued
+          ? issued.firstName
+            ? t('linkReadyFor', { name: issued.firstName })
+            : t('linkReady')
+          : undefined
+      }
+    >
       {issued && (
         <div className="space-y-4">
-          <p className="text-sm text-app-text-secondary">
-            {issued.firstName ? t('linkReadyFor', { name: issued.firstName }) : t('linkReady')}
-          </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button asChild className="min-h-[44px] flex-1 gap-2">
               <a href={issued.whatsappUrl} target="_blank" rel="noopener noreferrer">
@@ -47,11 +56,11 @@ export default function LinkInviteResult({ link }: LinkInviteResultProps) {
           <Alert>
             <AlertDescription className="text-sm">{t('linkWarning')}</AlertDescription>
           </Alert>
-          <div className="flex justify-end border-t border-app-border pt-4">
+          <DialogFooter>
             <Button variant="ghost" onClick={link.clearIssued}>
               {t('linkDone')}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       )}
     </AdminModal>

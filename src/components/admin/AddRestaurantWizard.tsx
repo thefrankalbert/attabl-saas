@@ -3,7 +3,22 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -15,15 +30,19 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft02Icon,
   ArrowRight02Icon,
-  Building03Icon,
   Loading03Icon,
-  SparklesIcon,
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
-import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { createRestaurantSchema, ESTABLISHMENT_TYPES } from '@/lib/validations/restaurant.schema';
@@ -49,6 +68,18 @@ const TYPE_KEYS: Record<string, string> = {
   'food-truck': 'addRestaurant.typeFoodTruck',
   'quick-service': 'addRestaurant.typeQuickService',
 };
+
+const CONTROL = 'flex @md/field-group:w-64! @md/field-group:shrink-0';
+
+/** Ligne du recapitulatif: libelle a gauche, valeur a droite. */
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <Field orientation="horizontal">
+      <FieldTitle className="flex-auto font-normal text-muted-foreground">{label}</FieldTitle>
+      <span className="min-w-0 break-all text-right text-sm font-medium">{value}</span>
+    </Field>
+  );
+}
 
 interface AddRestaurantWizardProps {
   onClose: () => void;
@@ -135,215 +166,164 @@ export function AddRestaurantWizard({ onClose, onSuccess }: AddRestaurantWizardP
         if (!open && !loading) onClose();
       }}
     >
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-[90dvh] gap-0 overflow-y-auto p-0"
-      >
-        {/* Header */}
-        <div className="border-b border-app-border px-6 pt-6 pb-4">
-          <div className="flex items-center gap-3">
-            <IconTile icon={Building03Icon} />
-            <div>
-              <DialogTitle className="text-lg font-bold text-app-text">
-                {t('addRestaurant.title')}
-              </DialogTitle>
-              <p className="text-xs text-app-text-muted">
-                {t('addRestaurant.stepOf', { step, total: 2 })}
-              </p>
-            </div>
-          </div>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t('addRestaurant.title')}</DialogTitle>
+          <DialogDescription>{t('addRestaurant.stepOf', { step, total: 2 })}</DialogDescription>
+        </DialogHeader>
+        <Progress
+          value={step * 50}
+          aria-label={t('addRestaurant.stepOf', { step, total: 2 })}
+          className="h-1"
+        />
 
-          {/* Progress bar */}
-          <Progress
-            value={step * 50}
-            aria-label={t('addRestaurant.stepOf', { step, total: 2 })}
-            className="mt-4 h-1 bg-app-elevated"
-          />
-        </div>
-
-        {/* Body */}
         {needsSubscriptionSlug ? (
-          <div className="space-y-4 px-6 py-6">
-            <h3 className="text-base font-semibold text-app-text">
-              {t('addRestaurant.subscriptionNeededTitle')}
-            </h3>
-            <p className="text-sm text-app-text-secondary">
-              {t('addRestaurant.subscriptionNeededDesc')}
-            </p>
-            <Button onClick={() => onSuccess(needsSubscriptionSlug)} className="w-full">
-              {t('addRestaurant.subscriptionNeededCta')}
-            </Button>
-          </div>
-        ) : null}
-        <div className={needsSubscriptionSlug ? 'hidden' : 'px-6 py-6'}>
-          {/* --- STEP 1: Info ------------------------------ */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-sm font-medium text-app-text">
-                  {t('addRestaurant.nameLabel')}
-                </Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder={t('addRestaurant.namePlaceholder')}
-                  className="h-11 rounded-lg border-app-border focus:border-accent focus:ring-2 focus:ring-accent/20"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="add-restaurant-type" className="text-sm font-medium text-app-text">
-                  {t('addRestaurant.typeLabel')}
-                </Label>
-                <Select value={type} onValueChange={setType}>
-                  <SelectTrigger
-                    id="add-restaurant-type"
-                    className="h-11 rounded-lg border-app-border"
-                  >
-                    <SelectValue placeholder={t('addRestaurant.typePlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ESTABLISHMENT_TYPES.map((estType) => (
-                      <SelectItem key={estType} value={estType}>
-                        {TYPE_KEYS[estType] ? t(TYPE_KEYS[estType]) : estType}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="slug" className="text-sm font-medium text-app-text">
-                  {t('addRestaurant.slugLabel')}
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="slug"
-                    value={slug}
-                    onChange={(e) => handleSlugChange(e.target.value)}
-                    placeholder={t('addRestaurant.slugPlaceholder')}
-                    className="h-11 rounded-lg border-app-border focus:border-accent focus:ring-2 focus:ring-accent/20"
-                  />
-                  <span className="shrink-0 text-xs text-app-text-muted">.attabl.com</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* --- STEP 2: Summary -------------------------- */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <div className="rounded-xl bg-app-bg p-4">
-                <div className="mb-4 flex items-center gap-3">
-                  <HugeiconsIcon
-                    icon={SparklesIcon}
-                    strokeWidth={1.5}
-                    size={20}
-                    className="text-accent"
-                  />
-                  <p className="text-sm font-bold text-app-text">{t('addRestaurant.summary')}</p>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-xs text-app-text-secondary">
-                      {t('addRestaurant.summaryName')}
-                    </span>
-                    <span className="text-sm font-medium text-app-text">{name}</span>
+          <>
+            <FieldSet>
+              <FieldLegend>{t('addRestaurant.subscriptionNeededTitle')}</FieldLegend>
+              <FieldDescription>{t('addRestaurant.subscriptionNeededDesc')}</FieldDescription>
+            </FieldSet>
+            <DialogFooter>
+              <Button onClick={() => onSuccess(needsSubscriptionSlug)} className="min-h-[44px]">
+                {t('addRestaurant.subscriptionNeededCta')}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            {step === 1 && (
+              <FieldGroup>
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel htmlFor="name">{t('addRestaurant.nameLabel')}</FieldLabel>
+                  </FieldContent>
+                  <div className={CONTROL}>
+                    <Input
+                      id="name"
+                      value={name}
+                      onChange={(e) => handleNameChange(e.target.value)}
+                      placeholder={t('addRestaurant.namePlaceholder')}
+                      className="h-11"
+                    />
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-xs text-app-text-secondary">
-                      {t('addRestaurant.summaryType')}
-                    </span>
-                    <span className="text-sm font-medium text-app-text">
-                      {TYPE_KEYS[type] ? t(TYPE_KEYS[type]) : type}
-                    </span>
+                </Field>
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel htmlFor="add-restaurant-type">
+                      {t('addRestaurant.typeLabel')}
+                    </FieldLabel>
+                  </FieldContent>
+                  <div className={CONTROL}>
+                    <Select value={type} onValueChange={setType}>
+                      <SelectTrigger id="add-restaurant-type" className="h-11 w-full">
+                        <SelectValue placeholder={t('addRestaurant.typePlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ESTABLISHMENT_TYPES.map((estType) => (
+                          <SelectItem key={estType} value={estType}>
+                            {TYPE_KEYS[estType] ? t(TYPE_KEYS[estType]) : estType}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-xs text-app-text-secondary">
-                      {t('addRestaurant.summaryAddress')}
-                    </span>
-                    <span className="text-sm font-medium text-app-text">{slug}.attabl.com</span>
+                </Field>
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel htmlFor="slug">{t('addRestaurant.slugLabel')}</FieldLabel>
+                  </FieldContent>
+                  <div className={CONTROL}>
+                    <InputGroup className="h-11">
+                      <InputGroupInput
+                        id="slug"
+                        value={slug}
+                        onChange={(e) => handleSlugChange(e.target.value)}
+                        placeholder={t('addRestaurant.slugPlaceholder')}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <InputGroupText>.attabl.com</InputGroupText>
+                      </InputGroupAddon>
+                    </InputGroup>
                   </div>
-                  <div className="space-y-1 border-t border-app-border pt-3">
-                    <p className="text-xs text-app-text-secondary">
-                      {t('addRestaurant.summaryBilling')}
-                    </p>
-                    <p className="text-sm text-app-text">
-                      {t('addRestaurant.summaryBillingValue')}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div
-          className={
-            needsSubscriptionSlug
-              ? 'hidden'
-              : 'flex items-center justify-between border-t border-app-border px-6 py-4'
-          }
-        >
-          <Button
-            variant="outline"
-            onClick={step === 1 ? onClose : () => setStep(step - 1)}
-            className="gap-2 rounded-lg border-app-border text-sm text-app-text-secondary"
-            disabled={loading}
-          >
-            {step === 1 ? (
-              t('addRestaurant.cancel')
-            ) : (
-              <>
-                <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} size={16} />
-                {t('addRestaurant.back')}
-              </>
+                </Field>
+              </FieldGroup>
             )}
-          </Button>
 
-          {step < 2 ? (
-            <Button
-              onClick={() => setStep(step + 1)}
-              disabled={!step1Valid}
-              className="gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-text hover:bg-accent-hover disabled:opacity-50"
-            >
-              {t('addRestaurant.next')}
-              <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={1.5} size={16} />
-            </Button>
-          ) : (
-            <Button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="gap-2 rounded-lg bg-accent text-sm font-semibold text-accent-text hover:bg-accent-hover"
-            >
-              {loading ? (
-                <>
-                  <HugeiconsIcon
-                    icon={Loading03Icon}
-                    strokeWidth={1.5}
-                    size={16}
-                    className="animate-spin motion-reduce:animate-none"
+            {step === 2 && (
+              <FieldSet className="gap-0">
+                <FieldLegend>{t('addRestaurant.summary')}</FieldLegend>
+                <FieldGroup className="gap-3">
+                  <SummaryRow label={t('addRestaurant.summaryName')} value={name} />
+                  <SummaryRow
+                    label={t('addRestaurant.summaryType')}
+                    value={TYPE_KEYS[type] ? t(TYPE_KEYS[type]) : type}
                   />
-                  {t('addRestaurant.creating')}
-                </>
+                  <SummaryRow
+                    label={t('addRestaurant.summaryAddress')}
+                    value={`${slug}.attabl.com`}
+                  />
+                  <Field>
+                    <FieldTitle>{t('addRestaurant.summaryBilling')}</FieldTitle>
+                    <FieldDescription>{t('addRestaurant.summaryBillingValue')}</FieldDescription>
+                  </Field>
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                </FieldGroup>
+              </FieldSet>
+            )}
+
+            <DialogFooter className="gap-2 sm:space-x-0">
+              <Button
+                variant="outline"
+                onClick={step === 1 ? onClose : () => setStep(step - 1)}
+                className="min-h-[44px] gap-2"
+                disabled={loading}
+              >
+                {step === 1 ? (
+                  t('addRestaurant.cancel')
+                ) : (
+                  <>
+                    <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.5} size={16} />
+                    {t('addRestaurant.back')}
+                  </>
+                )}
+              </Button>
+
+              {step < 2 ? (
+                <Button
+                  onClick={() => setStep(step + 1)}
+                  disabled={!step1Valid}
+                  className="min-h-[44px] gap-2"
+                >
+                  {t('addRestaurant.next')}
+                  <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={1.5} size={16} />
+                </Button>
               ) : (
-                <>
-                  <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} size={16} />
-                  {t('addRestaurant.create')}
-                </>
+                <Button onClick={handleSubmit} disabled={loading} className="min-h-[44px] gap-2">
+                  {loading ? (
+                    <>
+                      <HugeiconsIcon
+                        icon={Loading03Icon}
+                        strokeWidth={1.5}
+                        size={16}
+                        className="animate-spin motion-reduce:animate-none"
+                      />
+                      {t('addRestaurant.creating')}
+                    </>
+                  ) : (
+                    <>
+                      <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} size={16} />
+                      {t('addRestaurant.create')}
+                    </>
+                  )}
+                </Button>
               )}
-            </Button>
-          )}
-        </div>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -6,7 +6,14 @@ import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Download01Icon, PrinterIcon, QrCode01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
@@ -159,12 +166,10 @@ export function QRExportPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* --- Controls --- */}
-      <div className="space-y-5">
+      <FieldGroup className="gap-5">
         {/* Format */}
-        <div className="space-y-2">
-          <Label htmlFor="qr-card-format" className="text-xs font-medium text-app-text-secondary">
-            {t('cardFormat')}
-          </Label>
+        <Field>
+          <FieldLabel htmlFor="qr-card-format">{t('cardFormat')}</FieldLabel>
           <Select
             value={printLayout.cardFormat}
             onValueChange={(v) => setFormat(v as QRCardFormatId)}
@@ -181,18 +186,18 @@ export function QRExportPanel({
             </SelectContent>
           </Select>
           {printLayout.cardFormat !== 'custom' && !printLayout.bareQr && (
-            <p className="text-xs text-app-text-muted">
+            <FieldDescription>
               {config.templateWidth} x {config.templateHeight} mm
-            </p>
+            </FieldDescription>
           )}
-        </div>
+        </Field>
 
         {/* Custom dimensions */}
         {printLayout.cardFormat === 'custom' && (
-          <div className="space-y-4 rounded-lg border border-app-border p-4">
-            <div className="space-y-2">
+          <FieldGroup className="gap-4">
+            <Field>
               <div className="flex items-center justify-between">
-                <Label className="text-xs text-app-text-muted">{t('width')}</Label>
+                <FieldTitle>{t('width')}</FieldTitle>
                 <span className="text-xs font-mono text-app-text-muted">
                   {config.templateWidth} mm
                 </span>
@@ -204,10 +209,10 @@ export function QRExportPanel({
                 step={1}
                 onValueChange={([v]: number[]) => updateField('templateWidth', v)}
               />
-            </div>
-            <div className="space-y-2">
+            </Field>
+            <Field>
               <div className="flex items-center justify-between">
-                <Label className="text-xs text-app-text-muted">{t('height')}</Label>
+                <FieldTitle>{t('height')}</FieldTitle>
                 <span className="text-xs font-mono text-app-text-muted">
                   {config.templateHeight} mm
                 </span>
@@ -219,31 +224,33 @@ export function QRExportPanel({
                 step={1}
                 onValueChange={([v]: number[]) => updateField('templateHeight', v)}
               />
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
         )}
 
         {/* Bare QR */}
-        <div className="flex items-center justify-between">
-          <div>
-            <Label htmlFor="qr-bare" className="cursor-pointer">
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="qr-bare" className="cursor-pointer">
               {t('bareQr')}
-            </Label>
-            <p className="text-xs text-app-text-muted">{t('bareQrHint')}</p>
-          </div>
+            </FieldLabel>
+            <FieldDescription>{t('bareQrHint')}</FieldDescription>
+          </FieldContent>
           <Switch
             id="qr-bare"
             checked={printLayout.bareQr}
             onCheckedChange={(v) => updateField('printLayout', { ...printLayout, bareQr: v })}
           />
-        </div>
+        </Field>
 
         {/* Message */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="qr-msg" className="cursor-pointer">
-              {t('messageLabel')}
-            </Label>
+        <Field>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="qr-msg" className="cursor-pointer">
+                {t('messageLabel')}
+              </FieldLabel>
+            </FieldContent>
             <Switch
               id="qr-msg"
               checked={printLayout.message.enabled}
@@ -254,7 +261,7 @@ export function QRExportPanel({
                 })
               }
             />
-          </div>
+          </Field>
           {printLayout.message.enabled && (
             <Textarea
               value={printLayout.message.text}
@@ -268,13 +275,11 @@ export function QRExportPanel({
               }
             />
           )}
-        </div>
+        </Field>
 
         {/* Tiling */}
-        <div className="space-y-2">
-          <Label htmlFor="qr-per-page" className="text-xs font-medium text-app-text-secondary">
-            {t('perPage')}
-          </Label>
+        <Field>
+          <FieldLabel htmlFor="qr-per-page">{t('perPage')}</FieldLabel>
           <Select
             value={String(printLayout.perPage)}
             onValueChange={(v) =>
@@ -295,7 +300,7 @@ export function QRExportPanel({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
         <div className="flex gap-2 pt-2">
           <Button onClick={handleExportPdf} disabled={exporting} className="gap-2">
@@ -314,12 +319,12 @@ export function QRExportPanel({
             {t('print')}
           </Button>
         </div>
-      </div>
+      </FieldGroup>
 
       {/* --- A4 layout preview --- */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-xs font-medium text-app-text-secondary">{t('printPreview')}</Label>
+          <FieldTitle>{t('printPreview')}</FieldTitle>
           <span className="text-xs text-app-text-muted">
             A4 {tiling.orientation === 'landscape' ? t('landscape') : t('portrait')} -{' '}
             {t('perPageCount', { count: tiling.perPage })}

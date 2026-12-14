@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Sparkline } from '@/components/admin/tenants/v2/Sparkline';
@@ -80,23 +80,18 @@ export function TenantsListDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            size={14}
-            strokeWidth={1.5}
-            className="absolute left-3 top-1/2 -translate-y-1/2"
-            style={{ color: 'var(--cc-text-3)' }}
-          />
-          <Input
+        <InputGroup>
+          <InputGroupAddon>
+            <HugeiconsIcon icon={Search01Icon} size={14} strokeWidth={1.5} />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchPlaceholder')}
-            className="pl-9"
             autoFocus
           />
-        </div>
+        </InputGroup>
 
         <div className="-mx-1 max-h-[60vh] overflow-y-auto">
           {filtered.length === 0 ? (

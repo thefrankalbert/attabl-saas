@@ -23,10 +23,9 @@ interface MenuItemCardProps {
 }
 
 // ClientBadge kinds mapped to maquette Badge colors (app-ui Badge, contrat 6.1)
-const BADGE_CLS: Record<'popular' | 'new' | 'veg' | 'spicy', string> = {
+const BADGE_CLS: Record<'popular' | 'veg' | 'spicy', string> = {
   popular: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
   // accent-700: le bleu de marque donnait 4.0:1 sur son fond pale (WCAG AA: 4.5).
-  new: 'bg-[var(--color-accent-muted)] text-[var(--accent-700)]',
   veg: 'bg-[var(--color-brand-light)] text-[var(--color-brand-dark)]',
   spicy: 'bg-[#fff0ee] text-[var(--color-promo)]',
 };
@@ -86,23 +85,12 @@ export default function MenuItemCard({
     !item.image_url.includes('default') &&
     !imageError;
 
-  // Compute "new" flag: created within the last 14 days.
-  const [isNew, setIsNew] = useState(false);
-
-  useEffect(() => {
-    if (!item.created_at) return;
-    const created = new Date(item.created_at).getTime();
-    if (Number.isNaN(created)) return;
-    const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
-    setIsNew(Date.now() - created < fourteenDaysMs);
-  }, [item.created_at]);
-
   const description = getTranslatedContent(language, item.description || '', item.description_en);
   const formattedPrice =
     currentPrice > 0
       ? resolveAndFormatPrice(currentPrice, selectedVariant?.prices || item.prices, currency)
       : tt('included');
-  const hasBadge = item.is_featured || isNew || item.is_vegetarian || item.is_spicy;
+  const hasBadge = item.is_featured || item.is_vegetarian || item.is_spicy;
 
   return (
     <div
@@ -118,7 +106,6 @@ export default function MenuItemCard({
         {hasBadge && (
           <div className="flex flex-wrap items-center gap-[5px]">
             {item.is_featured && <ItemBadge kind="popular" label={tt('popularBadge')} />}
-            {isNew && <ItemBadge kind="new" label={tt('newBadge')} />}
             {item.is_vegetarian && <ItemBadge kind="veg" label={tt('veggieBadge')} />}
             {item.is_spicy && <ItemBadge kind="spicy" label={tt('spicyBadge')} />}
           </div>

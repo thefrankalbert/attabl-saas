@@ -13,7 +13,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -28,6 +29,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -275,15 +277,13 @@ export default function HouseAccountsClient({
 
       {/* Create dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('new')}</DialogTitle>
+            <DialogDescription>{t('newDesc')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="ha-list-name" className="text-xs">
-                {t('name')}
-              </Label>
+          <FieldGroup>
+            <Row label={t('name')} htmlFor="ha-list-name">
               <Input
                 id="ha-list-name"
                 value={name}
@@ -291,11 +291,9 @@ export default function HouseAccountsClient({
                 maxLength={120}
                 placeholder={t('namePlaceholder')}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ha-list-desc" className="text-xs">
-                {t('description')}
-              </Label>
+            </Row>
+            <Field>
+              <FieldLabel htmlFor="ha-list-desc">{t('description')}</FieldLabel>
               <Textarea
                 id="ha-list-desc"
                 value={description}
@@ -304,9 +302,9 @@ export default function HouseAccountsClient({
                 rows={2}
                 placeholder={t('descriptionPlaceholder')}
               />
-            </div>
-          </div>
-          <DialogFooter>
+            </Field>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={loading}>
               {tc('cancel')}
             </Button>

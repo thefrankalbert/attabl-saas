@@ -7,8 +7,16 @@ import { Loading03Icon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import AdminModal from '@/components/admin/AdminModal';
+import { Row } from '@/components/shared/FieldRow';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { useUsersData } from '@/hooks/useUsersData';
 import { useConfirmDialog } from '@/hooks/useConfirmDialog';
@@ -362,19 +370,18 @@ export default function UsersClient({
           isOpen={!!editingUser}
           onClose={() => setEditingUser(null)}
           title={t('editUser')}
+          description={editingUser?.full_name || editingUser?.email}
         >
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-user-name">{t('fullName')}</Label>
+          <FieldGroup>
+            <Row label={t('fullName')} htmlFor="edit-user-name">
               <Input
                 id="edit-user-name"
                 autoComplete="off"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-user-email">{t('email')}</Label>
+            </Row>
+            <Row label={t('email')} htmlFor="edit-user-email">
               <Input
                 id="edit-user-email"
                 type="email"
@@ -382,10 +389,10 @@ export default function UsersClient({
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label id="edit-postes-label">{t('postesLabel')}</Label>
-              <p className="text-xs text-app-text-secondary">{t('postesHint')}</p>
+            </Row>
+            <Field>
+              <FieldLabel id="edit-postes-label">{t('postesLabel')}</FieldLabel>
+              <FieldDescription>{t('postesHint')}</FieldDescription>
               <PostesPicker
                 idPrefix="edit-poste"
                 labelledBy="edit-postes-label"
@@ -393,9 +400,12 @@ export default function UsersClient({
                 onChange={setEditPostes}
                 grantable={grantablePostes}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label>{t('passwordSection')}</Label>
+            </Field>
+            <Field orientation="responsive">
+              <FieldContent>
+                <FieldLabel>{t('passwordSection')}</FieldLabel>
+                <FieldDescription>{t('resetLinkHint')}</FieldDescription>
+              </FieldContent>
               <Button
                 variant="outline"
                 disabled={sendingResetLink}
@@ -412,30 +422,29 @@ export default function UsersClient({
                 )}
                 {t('sendResetLink')}
               </Button>
-              <p className="text-xs text-app-text-secondary">{t('resetLinkHint')}</p>
-            </div>
-            <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
-              <Button variant="ghost" size="sm" onClick={() => setEditingUser(null)}>
-                {tc('cancel')}
-              </Button>
-              <Button
-                variant="default"
-                size="sm"
-                disabled={editSaving || editPostes.length === 0}
-                onClick={handleEditSave}
-              >
-                {editSaving && (
-                  <HugeiconsIcon
-                    icon={Loading03Icon}
-                    strokeWidth={1.5}
-                    size={16}
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                )}
-                {tc('saveChanges')}
-              </Button>
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
+          <DialogFooter className="mt-6 gap-2 sm:gap-0">
+            <Button variant="ghost" size="sm" onClick={() => setEditingUser(null)}>
+              {tc('cancel')}
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              disabled={editSaving || editPostes.length === 0}
+              onClick={handleEditSave}
+            >
+              {editSaving && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              {tc('saveChanges')}
+            </Button>
+          </DialogFooter>
         </AdminModal>
         {/* Per-user permission override dialog (remounts per user via key) */}
         {permsUser && (

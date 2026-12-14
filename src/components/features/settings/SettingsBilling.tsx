@@ -1,6 +1,7 @@
 'use client';
 
-import { Input } from '@/components/ui/input';
+import { FieldDescription, FieldError } from '@/components/ui/field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
@@ -90,22 +91,19 @@ export default function SettingsBilling({
     <SettingRow
       label={t(labelKey)}
       htmlFor={id}
-      hint={error ? <p className="mt-0.5 text-xs text-status-error">{error}</p> : undefined}
+      hint={error ? <FieldError>{error}</FieldError> : undefined}
     >
-      <div className="relative w-28">
-        <Input
+      <InputGroup className="w-28">
+        <InputGroupInput
           id={id}
           type="number"
           min={0}
           max={100}
           step={0.1}
           {...register(id, { valueAsNumber: true })}
-          className="pr-8"
         />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-app-text-muted">
-          %
-        </span>
-      </div>
+        <InputGroupAddon align="inline-end">%</InputGroupAddon>
+      </InputGroup>
     </SettingRow>
   );
 
@@ -114,6 +112,7 @@ export default function SettingsBilling({
       <div className="space-y-4">
         <SettingsGroup icon={Coins01Icon} title={t('currenciesGroupTitle')}>
           <SettingRow
+            wide
             label={t('currency')}
             htmlFor="currency"
             description={currencyLocked ? t('currencyLocked') : t('currencyUsedForPriceDisplay')}
@@ -132,7 +131,7 @@ export default function SettingsBilling({
                 }
               }}
             >
-              <SelectTrigger id="currency" className="w-full lg:w-56">
+              <SelectTrigger id="currency" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -183,6 +182,7 @@ export default function SettingsBilling({
 
         <SettingsGroup icon={Invoice01Icon} title={t('taxesAndFeesTitle')}>
           <SettingRow
+            inline
             label={t('enableVat')}
             description={t('applyTaxOnOrders')}
             htmlFor="enableTax"
@@ -195,6 +195,7 @@ export default function SettingsBilling({
           </SettingRow>
           {watchEnableTax && rateField('taxRate', 'vatRate', errors.taxRate?.message)}
           <SettingRow
+            inline
             label={t('enableServiceFee')}
             description={t('addServiceFeeToOrders')}
             htmlFor="enableServiceCharge"
@@ -211,6 +212,7 @@ export default function SettingsBilling({
 
         <SettingsGroup icon={ServingFoodIcon} title={t('serviceOptionsTitle')}>
           <SettingRow
+            inline
             label={t('enableCoupons')}
             description={t('enableCouponsDesc')}
             htmlFor="enableCoupons"
@@ -222,6 +224,7 @@ export default function SettingsBilling({
             />
           </SettingRow>
           <SettingRow
+            inline
             label={t('enableBarDisplay')}
             description={t('enableBarDisplayDesc')}
             htmlFor="barDisplayEnabled"
@@ -240,12 +243,10 @@ export default function SettingsBilling({
             hint={
               <>
                 {!canSetServiceDay && (
-                  <p className="mt-0.5 text-xs text-app-text-muted">{t('serviceDayNeedsMoney')}</p>
+                  <FieldDescription>{t('serviceDayNeedsMoney')}</FieldDescription>
                 )}
                 {errors.serviceDayStartHour && (
-                  <p className="mt-0.5 text-xs text-status-error">
-                    {errors.serviceDayStartHour.message}
-                  </p>
+                  <FieldError>{errors.serviceDayStartHour.message}</FieldError>
                 )}
               </>
             }
@@ -257,7 +258,7 @@ export default function SettingsBilling({
                 setValue('serviceDayStartHour', Number(v), { shouldDirty: true })
               }
             >
-              <SelectTrigger id="serviceDayStartHour" className="w-full lg:w-28">
+              <SelectTrigger id="serviceDayStartHour" className="w-full @md/field-group:w-28">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

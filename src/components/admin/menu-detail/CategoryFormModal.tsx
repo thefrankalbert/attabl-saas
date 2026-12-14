@@ -4,7 +4,9 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import AdminModal from '@/components/admin/AdminModal';
 import type { MenuDetailVM } from './use-menu-detail';
 import { CATEGORY_NAME_MAX } from '@/lib/validations/category.schema';
@@ -33,30 +35,30 @@ export function CategoryFormModal({ vm }: Props) {
       onClose={() => setShowCategoryModal(false)}
       title={editingCategory ? t('editCategoryTitle') : t('newCategoryTitle')}
     >
-      <form onSubmit={handleCategorySubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="cat-name">{t('categoryNameFr')}</Label>
-          <Input
-            id="cat-name"
-            value={catName}
-            onChange={(e) => setCatName(e.target.value)}
-            placeholder={t('nameFrPlaceholder')}
-            maxLength={CATEGORY_NAME_MAX}
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="cat-order">{t('categoryDisplayOrder')}</Label>
-          <Input
-            id="cat-order"
-            type="number"
-            className="w-28"
-            value={catOrder}
-            onChange={(e) => setCatOrder(e.target.value === '' ? '' : Number(e.target.value))}
-            min={0}
-          />
-        </div>
-        <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+      <form onSubmit={handleCategorySubmit} className="space-y-6">
+        <FieldGroup>
+          <Row label={t('categoryNameFr')} htmlFor="cat-name">
+            <Input
+              id="cat-name"
+              value={catName}
+              onChange={(e) => setCatName(e.target.value)}
+              placeholder={t('nameFrPlaceholder')}
+              maxLength={CATEGORY_NAME_MAX}
+              required
+            />
+          </Row>
+          <Row label={t('categoryDisplayOrder')} htmlFor="cat-order">
+            <Input
+              id="cat-order"
+              type="number"
+              className="w-28"
+              value={catOrder}
+              onChange={(e) => setCatOrder(e.target.value === '' ? '' : Number(e.target.value))}
+              min={0}
+            />
+          </Row>
+        </FieldGroup>
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="outline" onClick={() => setShowCategoryModal(false)}>
             {t('cancel')}
           </Button>
@@ -71,7 +73,7 @@ export function CategoryFormModal({ vm }: Props) {
             )}
             {editingCategory ? t('update') : t('create')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </AdminModal>
   );

@@ -114,7 +114,7 @@ export function ReassignTableDialog({
           <p className="py-2 text-sm text-app-text-muted">{labels.noFreeTables}</p>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
             {labels.cancel}
           </Button>

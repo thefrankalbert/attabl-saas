@@ -11,7 +11,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 import type { CurrencyCode } from '@/types/admin.types';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
@@ -144,14 +144,16 @@ export function PromoSection({
         </Button>
       </div>
       <div className="flex items-stretch gap-2">
-        <div className="flex-1 relative">
-          <HugeiconsIcon
-            icon={Tag01Icon}
-            size={16}
-            strokeWidth={1.5}
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B0B0B0]"
-          />
-          <Input
+        <InputGroup className="h-[44px] flex-1 rounded-xl border-[#EEEEEE] bg-[#F6F6F6] shadow-none">
+          <InputGroupAddon>
+            <HugeiconsIcon
+              icon={Tag01Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="w-4 h-4 text-[#B0B0B0]"
+            />
+          </InputGroupAddon>
+          <InputGroupInput
             id="promo-input"
             type="text"
             value={promoInput}
@@ -167,9 +169,9 @@ export function PromoSection({
             }}
             placeholder={labels.promoCodePlaceholder}
             autoFocus
-            className="w-full h-[44px] bg-[#F6F6F6] border border-[#EEEEEE] rounded-xl pl-9 pr-3 text-[16px] md:text-[14px] font-medium text-[#1A1A1A] placeholder:text-[#B0B0B0] focus:outline-none focus-visible:ring-0 focus-visible:border-[#D4D4D4] transition-colors"
+            className="text-[16px] md:text-[14px] font-medium text-[#1A1A1A] placeholder:text-[#B0B0B0]"
           />
-        </div>
+        </InputGroup>
         <Button
           onClick={onApply}
           disabled={!promoInput.trim() || promoApplying}

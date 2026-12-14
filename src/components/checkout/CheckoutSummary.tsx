@@ -1,6 +1,7 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Tick02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useCheckout } from '@stripe/react-stripe-js/checkout';
 import { PLAN_NAMES } from '@/lib/plans/features';
@@ -87,7 +88,11 @@ export function CheckoutSummary({ plan, interval }: CheckoutSummaryProps) {
         <ul className="mt-3 space-y-2">
           {PLAN_FEATURES[plan].map((key) => (
             <li key={key} className="flex items-start gap-2.5">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                strokeWidth={1.5}
+                className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400"
+              />
               <span className="text-sm text-zinc-700">
                 {t(`subscription.${key}` as Parameters<typeof t>[0])}
               </span>

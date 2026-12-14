@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/item';
 import { Label } from '@/components/ui/label';
 import { buildRoleConfig } from '@/lib/role-config';
 import { STAFF_POSTES, type StaffPoste } from '@/types/permission.types';
@@ -60,24 +61,25 @@ export default function PostesPicker({
     const { label } = config[poste];
     const id = `${idPrefix}-${poste}`;
     return (
-      <div key={poste} className="flex items-start gap-3 rounded-lg border border-app-border p-3">
-        <Checkbox
-          id={id}
-          className="mt-0.5"
-          checked={value.includes(poste)}
-          onCheckedChange={(checked) => toggle(poste, checked === true)}
-        />
-        <div className="min-w-0">
+      <Item key={poste} variant="outline" size="sm" className="flex-nowrap items-start">
+        <ItemMedia>
+          <Checkbox
+            id={id}
+            checked={value.includes(poste)}
+            onCheckedChange={(checked) => toggle(poste, checked === true)}
+          />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
           <Label htmlFor={id} className="cursor-pointer">
             {label}
           </Label>
-          <p className="mt-1 text-xs text-app-text-secondary">{t(`posteDesc.${poste}`)}</p>
-        </div>
-      </div>
+          <ItemDescription className="line-clamp-none">{t(`posteDesc.${poste}`)}</ItemDescription>
+        </ItemContent>
+      </Item>
     );
   };
 
-  const gridClass = 'grid grid-cols-1 gap-2 sm:grid-cols-2';
+  const gridClass = 'grid grid-cols-1 gap-2';
 
   if (first.length === 0) {
     return (

@@ -4,7 +4,14 @@ import { useTranslations } from 'next-intl';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface POSNoteDialogProps {
   open: boolean;
@@ -29,23 +36,24 @@ export function POSNoteDialog({ open, value, onChange, onCancel, onSave }: POSNo
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{seg.productionNoteTitle}</DialogTitle>
+          <DialogDescription className="sr-only">{seg.productionNotePlaceholder}</DialogDescription>
         </DialogHeader>
         <Textarea
           autoFocus
           aria-label={seg.productionNoteTitle}
-          className="w-full h-32 p-3 border border-app-border rounded-lg bg-app-elevated text-base sm:text-sm text-app-text placeholder:text-app-text-muted outline-none focus:border-accent/40 resize-none"
+          className="h-32 resize-none"
           placeholder={seg.productionNotePlaceholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" className="rounded-xl min-h-[44px]" onClick={onCancel}>
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button variant="ghost" className="min-h-[44px]" onClick={onCancel}>
             {tc('cancel')}
           </Button>
-          <Button variant="default" className="rounded-xl min-h-[44px]" onClick={onSave}>
+          <Button variant="default" className="min-h-[44px]" onClick={onSave}>
             {tc('save')}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

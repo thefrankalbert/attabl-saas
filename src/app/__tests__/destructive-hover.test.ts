@@ -20,7 +20,8 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-// Les classes des boutons rouges pleins (fond destructif + survol).
+// Les classes des boutons rouges pleins (fond destructif + survol). Les autres
+// sont passes a variant="destructive" du Button, qui porte son propre survol.
 const allRedFills = walk(join(process.cwd(), 'src')).flatMap((file) =>
   [...readFileSync(file, 'utf8').matchAll(/['"]([^'"]*bg-\[var\(--destructive\)\][^'"]*)['"]/g)]
     .map((m) => m[1])
@@ -29,8 +30,8 @@ const allRedFills = walk(join(process.cwd(), 'src')).flatMap((file) =>
 const usages = allRedFills.filter((u) => u.cls.includes('hover:'));
 
 describe('boutons destructifs: le fond reste rouge au survol', () => {
-  it('temoin: les onze usages sont trouves (B128, dont la suppression de rubrique de l onboarding, et le bandeau Son coupe de la cuisine)', () => {
-    expect(usages).toHaveLength(11);
+  it('temoin: les six usages restants sont trouves (B128, dont la suppression de rubrique de l onboarding, et le bandeau Son coupe de la cuisine)', () => {
+    expect(usages).toHaveLength(6);
   });
 
   // Un fond rouge SANS classe de survol n'est permis que pour un element non

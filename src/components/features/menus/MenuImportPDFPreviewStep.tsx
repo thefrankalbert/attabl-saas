@@ -1,10 +1,23 @@
 'use client';
 
+import { Fragment } from 'react';
 import { useTranslations } from 'next-intl';
 import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, CheckmarkCircle02Icon, Delete02Icon } from '@hugeicons/core-free-icons';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemSeparator,
+  ItemTitle,
+} from '@/components/ui/item';
 import {
   formatPrice,
   type PdfExtractedItem,
@@ -48,57 +61,45 @@ export function MenuImportPDFPreviewStep({
 
       {/* B71: encadre persistant dans l'apercu (un toast couvrait la liste a 375 px). */}
       {truncated && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-xl border border-app-border bg-status-warning-bg px-4 py-3 text-sm text-status-warning"
-        >
-          <HugeiconsIcon
-            size={16}
-            icon={Alert02Icon}
-            strokeWidth={1.5}
-            className="mt-0.5 shrink-0"
-          />
-          <p>{t('pdfTruncatedWarning')}</p>
-        </div>
+        <Alert role="status" className="text-status-warning [&>svg]:text-status-warning">
+          <HugeiconsIcon size={16} icon={Alert02Icon} strokeWidth={1.5} />
+          <AlertDescription>{t('pdfTruncatedWarning')}</AlertDescription>
+        </Alert>
       )}
 
       {/* Scrollable item list */}
-      <div className="max-h-80 overflow-y-auto rounded-xl border border-app-border divide-y divide-app-border">
+      <ItemGroup className="max-h-80 overflow-y-auto">
         {extractedItems.map((item, index) => (
-          <div
-            key={`${item.category}-${item.name}-${index}`}
-            className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-app-hover transition-colors"
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium uppercase tracking-wider text-accent bg-accent/5 px-1.5 py-0.5 rounded">
+          <Fragment key={`${item.category}-${item.name}-${index}`}>
+            {index > 0 && <ItemSeparator />}
+            <Item role="listitem" size="sm" className="flex-nowrap items-start px-0">
+              <ItemContent className="min-w-0">
+                <Badge variant="secondary" className="w-fit">
                   {item.category}
-                </span>
-              </div>
-              <p className="text-sm font-medium text-app-text mt-1 break-words">{item.name}</p>
-              {item.description && (
-                <p className="text-xs text-app-text-secondary mt-0.5">{item.description}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-sm font-semibold text-app-text tabular-nums">
-                {formatPrice(item.price)}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => removeItem(index)}
-                className="p-1 h-auto w-auto text-app-text-muted hover:text-status-error hover:bg-status-error/10"
-                title={tc('delete')}
-                aria-label={tc('delete')}
-              >
-                <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
-              </Button>
-            </div>
-          </div>
+                </Badge>
+                <ItemTitle className="break-words">{item.name}</ItemTitle>
+                {item.description && (
+                  <ItemDescription className="line-clamp-none">{item.description}</ItemDescription>
+                )}
+              </ItemContent>
+              <ItemActions>
+                <span className="text-sm font-medium tabular-nums">{formatPrice(item.price)}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeItem(index)}
+                  className="hover:text-status-error"
+                  title={tc('delete')}
+                  aria-label={tc('delete')}
+                >
+                  <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
+                </Button>
+              </ItemActions>
+            </Item>
+          </Fragment>
         ))}
-      </div>
+      </ItemGroup>
 
       {/* Plats lus mais tous refuses: le dire, au lieu de "aucune donnee extraite". */}
       {extractedItems.length === 0 && (
@@ -109,39 +110,36 @@ export function MenuImportPDFPreviewStep({
 
       {/* B72: plats au prix refuse, jamais importes (ils seraient en vente a 0). */}
       {notImported.length > 0 && (
-        <div className="rounded-xl border border-app-border bg-status-warning-bg px-4 py-3">
-          <p className="flex items-center gap-2 text-sm font-medium text-status-warning">
-            <HugeiconsIcon size={16} icon={Alert02Icon} strokeWidth={1.5} className="shrink-0" />
+        <Alert role="note" className="[&>svg]:text-status-warning">
+          <HugeiconsIcon size={16} icon={Alert02Icon} strokeWidth={1.5} />
+          <AlertTitle className="text-status-warning">
             {t('pdfNotImportedTitle', { count: notImported.length, ...itemTerms })}
-          </p>
-          <p className="mt-1 text-xs text-app-text-secondary">{t('pdfNotImportedHelp')}</p>
-          <ul className="mt-2 space-y-1">
-            {notImported.map((item, index) => (
-              <li key={`${item.name}-${index}`} className="text-xs text-app-text break-words">
-                <span className="font-medium">{item.name}</span>
-                {' : '}
-                {t(`pdfNotImportedReason.${item.reason}`, { price: item.price || '-' })}
-              </li>
-            ))}
-          </ul>
-        </div>
+          </AlertTitle>
+          <AlertDescription>
+            <p>{t('pdfNotImportedHelp')}</p>
+            <ul className="mt-2 space-y-1">
+              {notImported.map((item, index) => (
+                <li key={`${item.name}-${index}`} className="break-words">
+                  <span className="font-medium">{item.name}</span>
+                  {' : '}
+                  {t(`pdfNotImportedReason.${item.reason}`, { price: item.price || '-' })}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Action buttons */}
-      <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+      <DialogFooter className="gap-2 sm:gap-0">
         <Button type="button" variant="ghost" onClick={handleBackToUpload}>
           {t('cancel')}
         </Button>
-        <Button
-          variant="default"
-          disabled={extractedItems.length === 0}
-          onClick={handleImport}
-          className="gap-2 rounded-xl"
-        >
+        <Button variant="default" disabled={extractedItems.length === 0} onClick={handleImport}>
           <HugeiconsIcon size={16} icon={CheckmarkCircle02Icon} strokeWidth={1.5} />
           {t('pdfConfirmImport')}
         </Button>
-      </div>
+      </DialogFooter>
     </>
   );
 }

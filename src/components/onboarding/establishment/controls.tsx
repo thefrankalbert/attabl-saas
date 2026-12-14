@@ -2,7 +2,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Minus, Plus } from 'lucide-react';
+import { MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 
@@ -52,7 +53,7 @@ export function NumberStepper({
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
         >
-          <Minus className="h-4 w-4" />
+          <HugeiconsIcon icon={MinusSignIcon} strokeWidth={1.5} className="h-4 w-4" />
         </Button>
         <Input
           type="number"
@@ -76,7 +77,7 @@ export function NumberStepper({
           onClick={() => onChange(Math.min(max, value + 1))}
           disabled={value >= max}
         >
-          <Plus className="h-4 w-4" />
+          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.5} className="h-4 w-4" />
         </Button>
       </div>
     </div>

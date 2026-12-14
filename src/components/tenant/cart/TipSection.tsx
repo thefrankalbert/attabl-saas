@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, HandCoinsIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
 import { getCurrencySymbol } from '@/lib/utils/currency';
 import type { CurrencyCode } from '@/types/admin.types';
@@ -125,8 +125,8 @@ export function TipSection({
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="mt-2 flex items-center gap-2 rounded-[var(--radius-search)] border border-[var(--color-divider)] bg-white px-3.5 py-2.5">
-              <Input
+            <InputGroup className="mt-2 h-auto rounded-[var(--radius-search)] border-[var(--color-divider)] bg-white px-3.5 py-2.5 shadow-none">
+              <InputGroupInput
                 type="number"
                 inputMode="decimal"
                 min={0}
@@ -134,12 +134,14 @@ export function TipSection({
                 value={customTipInput}
                 onChange={(e) => setCustomTipInput(e.target.value)}
                 placeholder={labels.tipCustomPlaceholder}
-                className="h-auto flex-1 border-0 bg-transparent p-0 text-[16px] md:text-[14px] font-semibold text-[var(--color-ink)] shadow-none focus-visible:ring-0"
+                className="h-auto p-0 text-[16px] md:text-[14px] font-semibold text-[var(--color-ink)]"
               />
-              <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">
-                {getCurrencySymbol(currencyCode)}
-              </span>
-            </div>
+              <InputGroupAddon align="inline-end" className="py-0 pr-0">
+                <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">
+                  {getCurrencySymbol(currencyCode)}
+                </span>
+              </InputGroupAddon>
+            </InputGroup>
           </motion.div>
         )}
       </AnimatePresence>

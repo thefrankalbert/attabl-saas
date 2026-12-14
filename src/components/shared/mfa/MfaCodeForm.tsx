@@ -9,7 +9,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { mfaCodeSchema } from '@/lib/validations/mfa.schema';
 
@@ -67,55 +68,53 @@ export function MfaCodeForm({
   const errorId = `${inputId}-error`;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
-      <div className="space-y-1.5">
-        <Label htmlFor={inputId} className={labelClassName}>
-          {t('codeLabel')}
-        </Label>
-        <Input
-          id={inputId}
-          {...register('code', {
-            // Chiffres et espaces seulement: une lettre tapee ou collee est retiree
-            // (le schema Zod retire deja les espaces d'un code "123 456" colle).
-            onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-              event.target.value = event.target.value.replace(/[^\d\s]/g, '');
-            },
-          })}
-          inputMode="numeric"
-          pattern="[0-9 ]*"
-          autoComplete="one-time-code"
-          maxLength={7}
-          placeholder="123456"
-          autoFocus={autoFocus}
-          disabled={isSubmitting}
-          aria-invalid={message ? true : undefined}
-          aria-describedby={message ? errorId : undefined}
-          className={cn('h-11 font-mono text-base tracking-[0.3em] md:text-sm', inputClassName)}
-        />
-        {message && (
-          <p id={errorId} role="alert" className="text-sm text-status-error">
-            {message}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        {secondary}
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className={cn('min-h-[44px]', buttonClassName)}
-        >
-          {isSubmitting && (
-            <HugeiconsIcon
-              icon={Loading03Icon}
-              size={16}
-              strokeWidth={1.5}
-              className="animate-spin"
-            />
-          )}
-          {isSubmitting ? t('checking') : submitLabel}
-        </Button>
-      </div>
+    <form onSubmit={onSubmit} noValidate>
+      <FieldGroup className="gap-4">
+        <Field>
+          <FieldLabel htmlFor={inputId} className={labelClassName}>
+            {t('codeLabel')}
+          </FieldLabel>
+          <Input
+            id={inputId}
+            {...register('code', {
+              // Chiffres et espaces seulement: une lettre tapee ou collee est retiree
+              // (le schema Zod retire deja les espaces d'un code "123 456" colle).
+              onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                event.target.value = event.target.value.replace(/[^\d\s]/g, '');
+              },
+            })}
+            inputMode="numeric"
+            pattern="[0-9 ]*"
+            autoComplete="one-time-code"
+            maxLength={7}
+            placeholder="123456"
+            autoFocus={autoFocus}
+            disabled={isSubmitting}
+            aria-invalid={message ? true : undefined}
+            aria-describedby={message ? errorId : undefined}
+            className={cn('h-11 font-mono text-base tracking-[0.3em] md:text-sm', inputClassName)}
+          />
+          <FieldError id={errorId}>{message}</FieldError>
+        </Field>
+        <DialogFooter className="gap-2 sm:space-x-0">
+          {secondary}
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className={cn('min-h-[44px]', buttonClassName)}
+          >
+            {isSubmitting && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            )}
+            {isSubmitting ? t('checking') : submitLabel}
+          </Button>
+        </DialogFooter>
+      </FieldGroup>
     </form>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { TabsContent } from '@/components/ui/tabs';
 import { Clock01Icon } from '@hugeicons/core-free-icons';
@@ -61,9 +62,9 @@ export default function SettingsOpeningHours({ form, t }: SettingsOpeningHoursPr
     <TabsContent value="hours" className="mt-0">
       <SettingsGroup icon={Clock01Icon} title={t('tabHours')} description={t('openingHoursHint')}>
         {noHours && (
-          <p className="mb-2 rounded-lg border border-app-border bg-app-elevated px-3 py-2 text-sm text-app-text">
-            {t('openingHoursAlwaysOpen')}
-          </p>
+          <Alert className="mb-2">
+            <AlertDescription>{t('openingHoursAlwaysOpen')}</AlertDescription>
+          </Alert>
         )}
         {DAYS.map(({ key, labelKey }) => {
           const slot = hours[key];
@@ -78,9 +79,9 @@ export default function SettingsOpeningHours({ form, t }: SettingsOpeningHoursPr
                     onCheckedChange={(checked) => toggleDay(key, checked)}
                     aria-label={t(labelKey)}
                   />
-                  <Label htmlFor={`day-${key}`} className="cursor-pointer text-sm font-medium">
+                  <FieldLabel htmlFor={`day-${key}`} className="cursor-pointer">
                     {t(labelKey)}
-                  </Label>
+                  </FieldLabel>
                 </span>
               }
             >

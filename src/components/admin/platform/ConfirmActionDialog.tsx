@@ -11,7 +11,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -61,7 +61,7 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md mx-4 sm:mx-auto">
+      <DialogContent className="sm:max-w-md">
         {state && (
           <>
             <DialogHeader>
@@ -69,10 +69,12 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
               <DialogDescription>{state.description}</DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-col gap-4">
+            <FieldGroup>
               {state.withReason && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="confirm-reason">{state.reasonLabel ?? t('reasonLabel')}</Label>
+                <Field>
+                  <FieldLabel htmlFor="confirm-reason">
+                    {state.reasonLabel ?? t('reasonLabel')}
+                  </FieldLabel>
                   <Textarea
                     id="confirm-reason"
                     value={reason}
@@ -81,23 +83,23 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
                     rows={3}
                     maxLength={500}
                   />
-                </div>
+                </Field>
               )}
 
               {needsText && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="confirm-text">
+                <Field>
+                  <FieldLabel htmlFor="confirm-text">
                     {t('typeToConfirm', { name: state.requireText ?? '' })}
-                  </Label>
+                  </FieldLabel>
                   <Input
                     id="confirm-text"
                     value={typed}
                     onChange={(e) => setTyped(e.target.value)}
                     autoComplete="off"
                   />
-                </div>
+                </Field>
               )}
-            </div>
+            </FieldGroup>
 
             <DialogFooter className="gap-2 sm:gap-2">
               <Button

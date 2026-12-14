@@ -7,7 +7,11 @@ import { ArrowLeft02Icon, Loading03Icon, PlusSignIcon } from '@hugeicons/core-fr
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { Row } from '@/components/shared/FieldRow';
 import { formatCurrency } from '@/lib/utils/currency';
 import { revalidateMenuCache } from '@/lib/revalidate';
 import type { Menu, Category, CurrencyCode, WizardItem } from '@/types/admin.types';
@@ -79,53 +83,44 @@ export default function WizardStepItems({
   return (
     <div className="space-y-5 pt-2">
       {/* Breadcrumb context */}
-      <div className="flex items-center gap-1.5 text-xs text-app-text-secondary">
-        <span className="px-2 py-0.5 rounded bg-accent/10 text-accent font-medium">
-          {menu.name}
-        </span>
-        <span className="text-app-text-muted">/</span>
-        <span className="px-2 py-0.5 rounded bg-app-elevated text-app-text font-medium">
-          {category.name}
-        </span>
+      <div className="flex items-center gap-1.5">
+        <Badge variant="secondary">{menu.name}</Badge>
+        <span className="text-muted-foreground">/</span>
+        <Badge variant="outline">{category.name}</Badge>
       </div>
 
       {/* List of added items */}
       {items.length > 0 && (
-        <div className="border border-app-border rounded-lg divide-y divide-app-border">
+        <ItemGroup className="gap-2">
           {items.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 px-4 py-2.5">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-app-text">{item.name}</p>
-              </div>
-              <span className="text-sm font-medium text-app-text-secondary tabular-nums">
-                {formatCurrency(item.price, currency)}
-              </span>
-            </div>
+            <Item key={item.id} role="listitem" variant="outline" size="sm">
+              <ItemContent>
+                <ItemTitle>{item.name}</ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {formatCurrency(item.price, currency)}
+                </span>
+              </ItemActions>
+            </Item>
           ))}
-        </div>
+        </ItemGroup>
       )}
 
       {/* Quick-add form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="wizard-item-name" className="text-app-text">
-              {t('wizardItemName')}
-            </Label>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <FieldGroup>
+          <Row label={t('wizardItemName')} htmlFor="wizard-item-name">
             <Input
               id="wizard-item-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('wizardItemNamePlaceholder')}
-              className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
               required
               autoFocus
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="wizard-item-price" className="text-app-text">
-              {t('wizardItemPrice', { currency })}
-            </Label>
+          </Row>
+          <Row label={t('wizardItemPrice', { currency })} htmlFor="wizard-item-price">
             <Input
               id="wizard-item-price"
               type="number"
@@ -134,34 +129,28 @@ export default function WizardStepItems({
               value={price}
               onChange={(e) => setPrice(e.target.value === '' ? '' : Number(e.target.value))}
               placeholder="0"
-              className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
+              className="w-32"
             />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="wizard-item-desc" className="text-app-text">
-            {t('wizardItemDescription')}
-          </Label>
-          <Input
-            id="wizard-item-desc"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t('wizardItemDescPlaceholder')}
-            className="rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
-          />
-        </div>
+          </Row>
+          <Row label={t('wizardItemDescription')} htmlFor="wizard-item-desc">
+            <Input
+              id="wizard-item-desc"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t('wizardItemDescPlaceholder')}
+            />
+          </Row>
+        </FieldGroup>
 
-        <div className="flex justify-between gap-3 pt-4 border-t border-app-border">
-          <div className="flex gap-2">
-            <Button type="button" variant="ghost" onClick={onBack} className="gap-1.5">
-              <HugeiconsIcon size={16} icon={ArrowLeft02Icon} strokeWidth={1.5} />
-              {t('wizardBackToCategories')}
-            </Button>
-            <Button type="button" variant="ghost" onClick={onFinish}>
-              {t('wizardFinish')}
-            </Button>
-          </div>
-          <Button type="submit" disabled={saving} variant="default" className="gap-1.5">
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button type="button" variant="ghost" onClick={onBack} className="sm:mr-auto">
+            <HugeiconsIcon size={16} icon={ArrowLeft02Icon} strokeWidth={1.5} />
+            {t('wizardBackToCategories')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onFinish}>
+            {t('wizardFinish')}
+          </Button>
+          <Button type="submit" disabled={saving} variant="default">
             {saving ? (
               <HugeiconsIcon
                 size={16}
@@ -174,7 +163,7 @@ export default function WizardStepItems({
             )}
             {t('wizardAddItem')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </div>
   );

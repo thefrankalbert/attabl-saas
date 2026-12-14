@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Loading03Icon, RefreshIcon } from '@hugeicons/core-free-icons';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Item, ItemActions, ItemContent, ItemDescription } from '@/components/ui/item';
 import { useToast } from '@/components/ui/use-toast';
 import { actionRotateTableQr } from '@/app/actions/qr-orders';
 
@@ -43,42 +45,43 @@ export function TableQrSecurity({ tenantId, tableId, signingReady }: TableQrSecu
 
   if (!signingReady) {
     return (
-      <div className="mt-3 flex items-start gap-2 rounded-xl border border-status-warning bg-status-warning-bg p-3">
-        <HugeiconsIcon
-          size={16}
-          icon={Alert02Icon}
-          strokeWidth={1.5}
-          className="mt-0.5 shrink-0 text-status-warning"
-        />
-        <p className="text-sm text-status-warning">{t('signingUnavailable')}</p>
-      </div>
+      <Alert className="mt-3 border-status-warning bg-status-warning-bg [&>svg]:text-status-warning">
+        <HugeiconsIcon size={16} icon={Alert02Icon} strokeWidth={1.5} />
+        <AlertDescription className="text-status-warning">
+          {t('signingUnavailable')}
+        </AlertDescription>
+      </Alert>
     );
   }
   if (!tableId) return null;
 
   return (
-    <div className="mt-3 flex flex-col gap-2 rounded-xl border border-app-border p-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-app-text-secondary">{t('rotateHelp')}</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="min-h-[44px] shrink-0"
-        disabled={busy}
-        onClick={rotate}
-      >
-        {busy ? (
-          <HugeiconsIcon
-            size={16}
-            icon={Loading03Icon}
-            strokeWidth={1.5}
-            className="animate-spin"
-          />
-        ) : (
-          <HugeiconsIcon size={16} icon={RefreshIcon} strokeWidth={1.5} />
-        )}
-        {t('rotateQr')}
-      </Button>
-    </div>
+    <Item variant="outline" size="sm" className="mt-3">
+      <ItemContent className="min-w-48">
+        <ItemDescription className="line-clamp-none text-xs">{t('rotateHelp')}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-[44px] shrink-0"
+          disabled={busy}
+          onClick={rotate}
+        >
+          {busy ? (
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          ) : (
+            <HugeiconsIcon size={16} icon={RefreshIcon} strokeWidth={1.5} />
+          )}
+          {t('rotateQr')}
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }

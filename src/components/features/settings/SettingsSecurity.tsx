@@ -1,7 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
@@ -63,7 +71,7 @@ export default function SettingsSecurity({
           title={t('securityLockTitle')}
           description={t('securityLockDesc')}
         >
-          <SettingRow label={t('enableAutoLock')} description={t('screenLockedAfterIdle')}>
+          <SettingRow inline label={t('enableAutoLock')} description={t('screenLockedAfterIdle')}>
             <Switch
               aria-label={t('enableAutoLock')}
               checked={lockEnabled}
@@ -75,12 +83,12 @@ export default function SettingsSecurity({
 
           {lockEnabled && (
             <>
-              <SettingRow label={t('lockAfterLabel')}>
+              <SettingRow wide label={t('lockAfterLabel')}>
                 <Select
                   value={String(idleMinutes)}
                   onValueChange={(v) => setValue('idleTimeoutMinutes', Number(v))}
                 >
-                  <SelectTrigger aria-label={t('lockAfterLabel')} className="w-full lg:w-40">
+                  <SelectTrigger aria-label={t('lockAfterLabel')} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -93,8 +101,8 @@ export default function SettingsSecurity({
                 </Select>
               </SettingRow>
 
-              <div className="space-y-3 py-3 last:pb-1">
-                <p className="text-sm font-medium text-app-text">{t('unlockLabel')}</p>
+              <FieldSet className="gap-0 py-3 last:pb-1">
+                <FieldLegend variant="label">{t('unlockLabel')}</FieldLegend>
                 <RadioGroup
                   value={lockMode}
                   onValueChange={(v) => setValue('screenLockMode', v as 'overlay' | 'password')}
@@ -106,22 +114,18 @@ export default function SettingsSecurity({
                       ['overlay', 'unlockTouch', 'unlockTouchDesc'],
                     ] as const
                   ).map(([value, title, desc]) => (
-                    <Label
-                      key={value}
-                      htmlFor={`unlock-${value}`}
-                      className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-app-border p-3 has-[[data-state=checked]]:border-app-text"
-                    >
-                      <RadioGroupItem id={`unlock-${value}`} value={value} className="mt-0.5" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium text-app-text">{t(title)}</span>
-                        <span className="mt-0.5 block text-xs font-normal text-app-text-secondary">
-                          {t(desc)}
-                        </span>
-                      </span>
-                    </Label>
+                    <FieldLabel key={value} htmlFor={`unlock-${value}`} className="cursor-pointer">
+                      <Field orientation="horizontal">
+                        <FieldContent>
+                          <FieldTitle>{t(title)}</FieldTitle>
+                          <FieldDescription>{t(desc)}</FieldDescription>
+                        </FieldContent>
+                        <RadioGroupItem id={`unlock-${value}`} value={value} />
+                      </Field>
+                    </FieldLabel>
                   ))}
                 </RadioGroup>
-              </div>
+              </FieldSet>
             </>
           )}
         </SettingsGroup>
@@ -132,7 +136,11 @@ export default function SettingsSecurity({
           title={t('qrValidationTitle')}
           description={t('qrValidationDesc')}
         >
-          <SettingRow label={t('qrValidationToggle')} description={t('qrValidationToggleDesc')}>
+          <SettingRow
+            inline
+            label={t('qrValidationToggle')}
+            description={t('qrValidationToggleDesc')}
+          >
             <Switch
               aria-label={t('qrValidationToggle')}
               checked={watch('qrOrdersRequireValidation') === true}
@@ -142,7 +150,11 @@ export default function SettingsSecurity({
             />
           </SettingRow>
           {/* S2: une commande sans table (a emporter) attend un serveur par defaut */}
-          <SettingRow label={t('takeawayDirectToggle')} description={t('takeawayDirectToggleDesc')}>
+          <SettingRow
+            inline
+            label={t('takeawayDirectToggle')}
+            description={t('takeawayDirectToggleDesc')}
+          >
             <Switch
               aria-label={t('takeawayDirectToggle')}
               checked={watch('takeawayOrdersDirectToKitchen') === true}

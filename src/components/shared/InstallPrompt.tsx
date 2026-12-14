@@ -10,9 +10,11 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
 import { isIosSafari, isStandalone } from '@/lib/platform';
 import { cn } from '@/lib/utils';
@@ -114,37 +116,37 @@ export function InstallPrompt({ className, label }: { className?: string; label:
   };
 
   return (
-    <div
+    <Item
+      variant="outline"
+      size="sm"
       className={cn(
-        'fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-app-border bg-app-elevated p-3 shadow-lg sm:inset-x-auto sm:right-4',
+        'fixed inset-x-4 bottom-4 z-40 mx-auto max-w-sm flex-nowrap gap-3 rounded-xl border-app-border bg-app-elevated p-3 shadow-lg sm:inset-x-auto sm:right-4',
         className,
       )}
       role="region"
       aria-label={label}
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-app-hover">
-        <HugeiconsIcon
-          icon={Download01Icon}
-          size={16}
-          strokeWidth={1.5}
-          className="text-app-text-secondary"
-          aria-hidden
-        />
-      </div>
-      <p className="flex-1 text-sm text-app-text">{label}</p>
-      <Button size="sm" onClick={install} className="h-9 shrink-0">
-        {t('install')}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={dismiss}
-        aria-label={t('close')}
-        className="h-9 w-9 shrink-0"
-      >
-        <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
-      </Button>
-    </div>
+      <ItemMedia variant="icon">
+        <HugeiconsIcon icon={Download01Icon} strokeWidth={1.5} aria-hidden />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="font-normal text-app-text">{label}</ItemTitle>
+      </ItemContent>
+      <ItemActions className="shrink-0">
+        <Button size="sm" onClick={install} className="h-9">
+          {t('install')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={dismiss}
+          aria-label={t('close')}
+          className="h-9 w-9"
+        >
+          <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }
 
@@ -287,14 +289,17 @@ export function InstallSheet({ tenantName, slug }: { tenantName: string; slug: s
             <HugeiconsIcon icon={Share03Icon} size={20} strokeWidth={1.5} className="shrink-0" />
             {t('iosHowTo')}
           </p>
-        ) : (
-          <Button onClick={install} className="mt-4 h-12 w-full">
-            {t('installAppShort')}
+        ) : null}
+        <SheetFooter className="mt-4 flex-col gap-2 sm:flex-col sm:space-x-0">
+          {platform === 'ios' ? null : (
+            <Button onClick={install} className="h-12 w-full">
+              {t('installAppShort')}
+            </Button>
+          )}
+          <Button variant="ghost" onClick={close} className="h-11 w-full">
+            {t('later')}
           </Button>
-        )}
-        <Button variant="ghost" onClick={close} className="mt-2 h-11 w-full">
-          {t('later')}
-        </Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );

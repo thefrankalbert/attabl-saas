@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { LabeledSwitch, NumberStepper } from '@/components/onboarding/establishment/controls';
+import { FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Switch } from '@/components/ui/switch';
+import { SettingRow } from '@/components/admin/shared/SettingRow';
+import { NumberStepper } from '@/components/onboarding/establishment/controls';
 import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
 import type { EstablishmentDetails } from '@/lib/validations/establishment-details.schema';
@@ -37,6 +39,16 @@ export default function SettingsEstablishmentDetails({
     );
   };
 
+  const toggle = (key: 'hasRestaurant' | 'hasTerrace' | 'hasWifi' | 'hasDelivery') => (
+    <SettingRow inline label={t(key)} htmlFor={`settings-${key}`}>
+      <Switch
+        id={`settings-${key}`}
+        checked={!!details[key]}
+        onCheckedChange={(checked) => update({ [key]: checked })}
+      />
+    </SettingRow>
+  );
+
   let fields: React.ReactNode = null;
   if (type === 'restaurant') {
     fields = (
@@ -64,10 +76,7 @@ export default function SettingsEstablishmentDetails({
             form.setValue('tableCount', val, { shouldDirty: true, shouldValidate: true })
           }
         />
-        <div>
-          <Label className="mb-2 block text-sm font-medium text-app-text-secondary">
-            {t('starRating')}
-          </Label>
+        <SettingRow label={t('starRating')}>
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5].map((star) => (
               <Button
@@ -87,30 +96,14 @@ export default function SettingsEstablishmentDetails({
               </Button>
             ))}
           </div>
-        </div>
-        <LabeledSwitch
-          label={t('hasRestaurant')}
-          checked={!!details.hasRestaurant}
-          onCheckedChange={(checked) => update({ hasRestaurant: checked })}
-        />
+        </SettingRow>
+        {toggle('hasRestaurant')}
       </>
     );
   } else if (type === 'bar') {
-    fields = (
-      <LabeledSwitch
-        label={t('hasTerrace')}
-        checked={!!details.hasTerrace}
-        onCheckedChange={(checked) => update({ hasTerrace: checked })}
-      />
-    );
+    fields = toggle('hasTerrace');
   } else if (type === 'cafe') {
-    fields = (
-      <LabeledSwitch
-        label={t('hasWifi')}
-        checked={!!details.hasWifi}
-        onCheckedChange={(checked) => update({ hasWifi: checked })}
-      />
-    );
+    fields = toggle('hasWifi');
   } else if (type === 'fastfood') {
     fields = (
       <>
@@ -121,11 +114,7 @@ export default function SettingsEstablishmentDetails({
           max={100}
           onChange={(val) => update({ registerCount: val })}
         />
-        <LabeledSwitch
-          label={t('hasDelivery')}
-          checked={!!details.hasDelivery}
-          onCheckedChange={(checked) => update({ hasDelivery: checked })}
-        />
+        {toggle('hasDelivery')}
       </>
     );
   }
@@ -133,11 +122,9 @@ export default function SettingsEstablishmentDetails({
   if (!fields) return null;
 
   return (
-    <div className="space-y-3 rounded-lg border border-app-border p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-app-text-muted">
-        {t('typeSpecificLabel')}
-      </p>
-      {fields}
-    </div>
+    <FieldSet className="gap-0">
+      <FieldLegend variant="label">{t('typeSpecificLabel')}</FieldLegend>
+      <FieldGroup className="gap-3">{fields}</FieldGroup>
+    </FieldSet>
   );
 }

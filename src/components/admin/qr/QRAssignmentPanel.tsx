@@ -16,7 +16,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -28,11 +27,14 @@ import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import {
   Select,
   SelectContent,
@@ -168,12 +170,10 @@ export function QRAssignmentPanel({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('saveCurrentDesign')}</DialogTitle>
+          <DialogDescription>{t('saveDesignDesc')}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div>
-            <Label htmlFor="qr-design-name" className="mb-1.5 block">
-              {t('designName')}
-            </Label>
+        <FieldGroup>
+          <Row label={t('designName')} htmlFor="qr-design-name">
             <Input
               id="qr-design-name"
               value={designName}
@@ -181,14 +181,14 @@ export function QRAssignmentPanel({
               placeholder={t('designNamePlaceholder')}
               maxLength={80}
             />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label htmlFor="qr-design-default" className="cursor-pointer">
+          </Row>
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor="qr-design-default" className="cursor-pointer">
               {t('setAsDefault')}
-            </Label>
+            </FieldLabel>
             <Switch id="qr-design-default" checked={makeDefault} onCheckedChange={setMakeDefault} />
-          </div>
-        </div>
+          </Field>
+        </FieldGroup>
         <DialogFooter>
           <Button
             onClick={saveCurrentDesign}

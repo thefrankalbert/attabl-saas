@@ -1,14 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import {
-  Cancel01Icon,
   LinkSquare02Icon,
   PercentIcon,
   PrinterIcon,
-  Settings02Icon,
   Store01Icon,
   UserCircleIcon,
   UserMultiple02Icon,
@@ -17,7 +16,16 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -59,7 +67,6 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const t = useTranslations('admin');
   const tSidebar = useTranslations('sidebar');
-  const tc = useTranslations('common');
   const clientUrl = getTenantUrl(tenant.slug);
   // Aucun plan gratuit: sans plan enregistre, c'est Starter (repli de getEffectivePlan).
   // Essai actif: le layout transmet 'trial'.
@@ -101,62 +108,43 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'admin-shell gap-0 overflow-hidden rounded-xl border-[var(--border)] bg-[var(--popover)] p-0 text-[var(--popover-foreground)] shadow-[0_24px_60px_rgb(0_0_0/0.4)] sm:max-w-[660px] [&>button]:hidden',
+          'admin-shell gap-0 overflow-hidden bg-[var(--popover)] p-0 text-[var(--popover-foreground)] sm:max-w-3xl',
           isDark && 'dark',
         )}
       >
-        <DialogHeader className="flex-row items-center gap-2 space-y-0 border-b border-[var(--border)] px-5 py-4">
-          <HugeiconsIcon
-            icon={Settings02Icon}
-            size={16}
-            strokeWidth={1.5}
-            className="text-[var(--foreground)]"
-          />
-          <DialogTitle className="text-[15px] font-semibold">{t('settingsHub')}</DialogTitle>
+        <DialogHeader className="border-b border-[var(--border)] px-5 py-4">
+          <DialogTitle>{t('settingsHub')}</DialogTitle>
           <DialogDescription className="sr-only">{t('setAccountSub')}</DialogDescription>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onOpenChange(false)}
-            aria-label={tc('aria.close')}
-            className="ml-auto size-[30px] rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]"
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
-          </Button>
         </DialogHeader>
 
-        <div className="flex min-h-[400px] min-w-0 flex-col sm:h-[460px] sm:flex-row">
-          {/* Vertical tabs */}
-          <nav className="flex min-w-0 shrink-0 gap-0.5 overflow-x-auto border-b border-[var(--border)] p-2 sm:w-[180px] sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => onTabChange(value as SettingsTab)}
+          orientation="vertical"
+          className="flex min-h-[400px] min-w-0 flex-col sm:h-[460px] sm:flex-row"
+        >
+          <TabsList className="h-auto w-full min-w-0 shrink-0 justify-start gap-0.5 overflow-x-auto rounded-none border-b border-[var(--border)] bg-transparent p-2 sm:w-[180px] sm:flex-col sm:items-stretch sm:overflow-visible sm:border-b-0 sm:border-r">
             {tabs.map(({ key, label, icon: Icon }) => (
-              <Button
+              <TabsTrigger
                 key={key}
-                type="button"
-                variant="ghost"
-                onClick={() => onTabChange(key)}
-                className={cn(
-                  'h-auto justify-start gap-[9px] px-2.5 py-2 text-[13px] font-normal',
-                  activeTab === key
-                    ? 'bg-[var(--accent)] font-medium text-[var(--foreground)]'
-                    : 'text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]',
-                )}
+                value={key}
+                className="justify-start gap-2 py-2 data-[state=active]:bg-[var(--accent)]"
               >
                 <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} className="shrink-0" />
                 {label}
-              </Button>
+              </TabsTrigger>
             ))}
-          </nav>
+          </TabsList>
 
           {/* Panes. Hauteur fixe du dialogue (sm:h-[460px]): le volet defile a
               l'interieur (liste explicite, regle viewport) au lieu de pousser le
               dialogue hors de l'ecran sur une tablette en paysage. */}
-          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-[22px]">
-            {activeTab === 'compte' && (
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-[22px]">
+            <TabsContent value="compte" className="mt-0">
               <Pane title={t('setAccount')} sub={t('setAccountSub')}>
-                <Field label={t('setFieldName')} value={userName || '-'} />
-                <Field label={t('setFieldEmail')} value={userEmail || '-'} />
-                <Field label={t('setFieldPlan')} value={planLabel} />
+                <ReadOnlyRow label={t('setFieldName')} value={userName || '-'} />
+                <ReadOnlyRow label={t('setFieldEmail')} value={userEmail || '-'} />
+                <ReadOnlyRow label={t('setFieldPlan')} value={planLabel} />
                 {canOpen('/subscription') && (
                   <div>{linkBtn(`${basePath}/subscription`, t('setManageSub'))}</div>
                 )}
@@ -170,44 +158,49 @@ export function SettingsDialog({
                   <DeleteAccountSection variant="staff" />
                 )}
               </Pane>
-            )}
+            </TabsContent>
 
-            {activeTab === 'etablissement' && (
+            <TabsContent value="etablissement" className="mt-0">
               <Pane title={t('setEstablishment')} sub={t('setEstablishmentSub')}>
-                <Field label={t('setFieldVenue')} value={tenant.name} />
-                <div className="space-y-2">
-                  <Label className="text-[13px] text-[var(--muted-foreground)]">
-                    {t('setFieldQr')}
-                  </Label>
-                  <div className="flex items-center gap-4">
-                    <div className="grid size-[104px] place-items-center rounded-[10px] border border-[var(--border)] bg-white p-2">
+                <ReadOnlyRow label={t('setFieldVenue')} value={tenant.name} />
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel>{t('setFieldQr')}</FieldLabel>
+                  </FieldContent>
+                  <div className="flex items-center gap-4 @md/field-group:w-64! @md/field-group:shrink-0">
+                    <div className="grid size-[104px] shrink-0 place-items-center rounded-[10px] border border-[var(--border)] bg-white p-2">
                       <QRCodeSVG value={clientUrl} size={80} bgColor="#ffffff" fgColor="#000000" />
                     </div>
                     {linkBtn(`${basePath}/qr-codes`, t('setManageQr'))}
                   </div>
-                </div>
+                </Field>
               </Pane>
+            </TabsContent>
+
+            {canOpen('/settings') && (
+              <>
+                <TabsContent value="imprimantes" className="mt-0">
+                  <Pane title={t('setPrinters')} sub={t('setPrintersSub')}>
+                    <div>{linkBtn(`${basePath}/settings`, t('setManageSettings'))}</div>
+                  </Pane>
+                </TabsContent>
+                <TabsContent value="tva" className="mt-0">
+                  <Pane title={t('setTax')} sub={t('setTaxSub')}>
+                    <div>{linkBtn(`${basePath}/settings`, t('setManageSettings'))}</div>
+                  </Pane>
+                </TabsContent>
+              </>
             )}
 
-            {activeTab === 'imprimantes' && canOpen('/settings') && (
-              <Pane title={t('setPrinters')} sub={t('setPrintersSub')}>
-                <div>{linkBtn(`${basePath}/settings`, t('setManageSettings'))}</div>
-              </Pane>
-            )}
-
-            {activeTab === 'tva' && canOpen('/settings') && (
-              <Pane title={t('setTax')} sub={t('setTaxSub')}>
-                <div>{linkBtn(`${basePath}/settings`, t('setManageSettings'))}</div>
-              </Pane>
-            )}
-
-            {activeTab === 'personnel' && canOpen('/users') && (
-              <Pane title={t('setStaff')} sub={t('setStaffSub')}>
-                <div>{linkBtn(`${basePath}/users`, t('setManageStaff'))}</div>
-              </Pane>
+            {canOpen('/users') && (
+              <TabsContent value="personnel" className="mt-0">
+                <Pane title={t('setStaff')} sub={t('setStaffSub')}>
+                  <div>{linkBtn(`${basePath}/users`, t('setManageStaff'))}</div>
+                </Pane>
+              </TabsContent>
             )}
           </div>
-        </div>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
@@ -215,25 +208,24 @@ export function SettingsDialog({
 
 function Pane({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-[var(--foreground)]">{title}</h3>
-        <p className="text-[13px] text-[var(--muted-foreground)]">{sub}</p>
-      </div>
-      {children}
-    </div>
+    <FieldSet>
+      <FieldLegend>{title}</FieldLegend>
+      <FieldDescription>{sub}</FieldDescription>
+      <FieldGroup className="gap-5">{children}</FieldGroup>
+    </FieldSet>
   );
 }
 
-function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function ReadOnlyRow({ label, value }: { label: string; value: string }) {
+  const id = useId();
   return (
-    <div className="space-y-1.5">
-      <Label className="text-xs font-medium text-[var(--muted-foreground)]">{label}</Label>
-      <Input
-        value={value}
-        readOnly
-        className={cn('h-[34px] text-[16px] md:text-[13px]', mono && 'font-mono')}
-      />
-    </div>
+    <Field orientation="responsive">
+      <FieldContent className="flex-1">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      </FieldContent>
+      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+        <Input id={id} value={value} readOnly />
+      </div>
+    </Field>
   );
 }

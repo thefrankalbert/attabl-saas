@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Copy01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Item, ItemContent } from '@/components/ui/item';
 import { cn } from '@/lib/utils';
 import { actionStartMfaEnrollment, actionVerifyMfaCode } from '@/app/actions/mfa';
 import type { MfaEnrollment } from '@/services/mfa.service';
@@ -130,9 +131,11 @@ export function MfaEnrollPanel({
         </div>
         <div className="min-w-0 space-y-2">
           <p className={cn('text-xs', textClassName)}>{t('enrollManual')}</p>
-          <code className="block break-all rounded-md border px-2 py-1.5 font-mono text-sm">
-            {enrollment.secret}
-          </code>
+          <Item variant="outline" size="sm">
+            <ItemContent>
+              <code className="break-all font-mono text-sm">{enrollment.secret}</code>
+            </ItemContent>
+          </Item>
           <Button
             type="button"
             variant="outline"

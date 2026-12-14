@@ -4,9 +4,16 @@ import { useState, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Zone, Table } from '@/types/admin.types';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { useLayer } from '@/components/tenant/app-shell/app-shell-context';
 
 interface TablePickerProps {
@@ -58,86 +65,84 @@ export default function TablePicker({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-app-bg gap-0">
-        <DialogHeader className="px-6 py-4 border-b">
+      <DialogContent aria-describedby={undefined} className="bg-app-bg sm:max-w-md">
+        <DialogHeader>
           <DialogTitle>{t('selectYourTable')}</DialogTitle>
         </DialogHeader>
 
-        <div className="p-6">
-          <div className="flex gap-4 h-64">
-            {/* Zone Column */}
-            <div className="flex-1 flex flex-col">
-              <Label className="text-[13px] font-semibold mb-2 text-center text-app-text-secondary">
-                {t('zone')}
-              </Label>
-              <div className="flex-1 overflow-y-auto pr-1 space-y-1">
-                {zones.map((zone) => (
-                  <Button
-                    key={zone.id}
-                    variant="ghost"
-                    onClick={() => setSelectedZone(zone)}
-                    className={cn(
-                      'w-full text-left px-3 py-2 rounded-lg text-sm h-auto justify-start',
-                      selectedZone?.id === zone.id
-                        ? 'text-white font-medium bg-app-text'
-                        : 'text-app-text-secondary hover:bg-app-elevated',
-                    )}
-                  >
-                    {zone.name}
-                  </Button>
-                ))}
-                {zones.length === 0 && (
-                  <p className="text-xs text-center py-4 text-app-text-muted">{t('noZone')}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="w-px bg-app-border my-2"></div>
-
-            {/* Table Column */}
-            <div className="flex-1 flex flex-col">
-              <Label className="text-[13px] font-semibold mb-2 text-center text-app-text-secondary">
-                {t('table')}
-              </Label>
-              <div className="flex-1 overflow-y-auto pl-1 space-y-1">
-                {availableTables.map((table) => (
-                  <Button
-                    key={table.id}
-                    variant="ghost"
-                    onClick={() => setSelectedTable(table)}
-                    className={cn(
-                      'w-full text-center px-3 py-2 rounded-lg text-sm h-auto',
-                      selectedTable?.id === table.id
-                        ? 'text-white font-bold bg-app-text'
-                        : 'text-app-text-secondary hover:bg-app-elevated',
-                    )}
-                  >
-                    {table.table_number}
-                  </Button>
-                ))}
-                {selectedZone && availableTables.length === 0 && (
-                  <p className="text-xs text-center py-4 text-app-text-muted">{t('noTable')}</p>
-                )}
-                {!selectedZone && (
-                  <p className="text-xs text-center py-4 text-app-text-muted">{t('selectZone')}</p>
-                )}
-              </div>
+        <div className="flex h-64 gap-4">
+          {/* Zone Column */}
+          <div className="flex-1 flex flex-col">
+            <Label className="text-[13px] font-semibold mb-2 text-center text-app-text-secondary">
+              {t('zone')}
+            </Label>
+            <div className="flex-1 overflow-y-auto pr-1 space-y-1">
+              {zones.map((zone) => (
+                <Button
+                  key={zone.id}
+                  variant="ghost"
+                  onClick={() => setSelectedZone(zone)}
+                  className={cn(
+                    'w-full text-left px-3 py-2 rounded-lg text-sm h-auto justify-start',
+                    selectedZone?.id === zone.id
+                      ? 'text-white font-medium bg-app-text'
+                      : 'text-app-text-secondary hover:bg-app-elevated',
+                  )}
+                >
+                  {zone.name}
+                </Button>
+              ))}
+              {zones.length === 0 && (
+                <p className="text-xs text-center py-4 text-app-text-muted">{t('noZone')}</p>
+              )}
             </div>
           </div>
 
-          <div className="mt-6">
-            <Button
-              className={cn(
-                'w-full text-base text-white rounded-xl h-[52px]',
-                selectedTable && 'bg-app-text',
+          <Separator orientation="vertical" className="my-2 h-auto" />
+
+          {/* Table Column */}
+          <div className="flex-1 flex flex-col">
+            <Label className="text-[13px] font-semibold mb-2 text-center text-app-text-secondary">
+              {t('table')}
+            </Label>
+            <div className="flex-1 overflow-y-auto pl-1 space-y-1">
+              {availableTables.map((table) => (
+                <Button
+                  key={table.id}
+                  variant="ghost"
+                  onClick={() => setSelectedTable(table)}
+                  className={cn(
+                    'w-full text-center px-3 py-2 rounded-lg text-sm h-auto',
+                    selectedTable?.id === table.id
+                      ? 'text-white font-bold bg-app-text'
+                      : 'text-app-text-secondary hover:bg-app-elevated',
+                  )}
+                >
+                  {table.table_number}
+                </Button>
+              ))}
+              {selectedZone && availableTables.length === 0 && (
+                <p className="text-xs text-center py-4 text-app-text-muted">{t('noTable')}</p>
               )}
-              onClick={handleConfirm}
-              disabled={!selectedTable}
-            >
-              {t('confirmTable', { number: selectedTable?.table_number ?? '' })}
-            </Button>
+              {!selectedZone && (
+                <p className="text-xs text-center py-4 text-app-text-muted">{t('selectZone')}</p>
+              )}
+            </div>
           </div>
         </div>
+
+        <DialogFooter>
+          <Button
+            className={cn(
+              'w-full text-base text-white rounded-xl h-[52px]',
+              selectedTable && 'bg-app-text',
+            )}
+            onClick={handleConfirm}
+            disabled={!selectedTable}
+          >
+            {t('confirmTable', { number: selectedTable?.table_number ?? '' })}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

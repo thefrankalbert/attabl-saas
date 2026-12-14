@@ -21,6 +21,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -404,7 +405,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
               {t('commitConfirmBody')}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button
               variant="outline"
               onClick={() => setShowCommitDialog(false)}
@@ -419,7 +420,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
             >
               {isCommitting ? t('saving') : t('commitCount')}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

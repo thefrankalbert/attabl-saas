@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { buildTablePdf, type ExportFormat } from '@/lib/pdf/table-pdf';
@@ -126,12 +126,10 @@ export function StockReportClient({
     <div className="flex flex-col gap-6 py-6">
       {/* Controls */}
       <div className="flex flex-wrap items-end gap-4 px-1 print:hidden">
-        <div className="space-y-1.5">
-          <Label htmlFor="stock-report-model" className="text-xs text-app-text-secondary">
-            {t('reportModel')}
-          </Label>
+        <Field className="w-56 gap-1.5">
+          <FieldLabel htmlFor="stock-report-model">{t('reportModel')}</FieldLabel>
           <Select value={model} onValueChange={(v) => setModel(v as StockReportModel)}>
-            <SelectTrigger id="stock-report-model" className="w-56">
+            <SelectTrigger id="stock-report-model" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -142,14 +140,12 @@ export function StockReportClient({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="stock-report-orientation" className="text-xs text-app-text-secondary">
-            {t('orientation')}
-          </Label>
+        <Field className="w-40 gap-1.5">
+          <FieldLabel htmlFor="stock-report-orientation">{t('orientation')}</FieldLabel>
           <Select value={orientation} onValueChange={(v) => setOrientation(v as Orientation)}>
-            <SelectTrigger id="stock-report-orientation" className="w-40">
+            <SelectTrigger id="stock-report-orientation" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -157,7 +153,7 @@ export function StockReportClient({
               <SelectItem value="landscape">{t('landscape')}</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => window.print()} className="gap-2">

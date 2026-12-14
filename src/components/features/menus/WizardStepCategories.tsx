@@ -14,8 +14,11 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item';
+import { Row } from '@/components/shared/FieldRow';
 import { revalidateMenuCache } from '@/lib/revalidate';
 import type { Menu, Category, PreparationZone } from '@/types/admin.types';
 import { actionCreateCategory } from '@/app/actions/categories';
@@ -82,96 +85,83 @@ export default function WizardStepCategories({
   return (
     <div className="space-y-5 pt-2">
       {/* Context badge */}
-      <div className="flex items-center gap-2 text-xs text-app-text-secondary">
-        <span className="px-2 py-0.5 rounded bg-accent/10 text-accent font-medium">
-          {menu.name}
-        </span>
-      </div>
+      <Badge variant="secondary">{menu.name}</Badge>
 
       {/* List of added categories */}
       {categories.length > 0 && (
-        <div className="border border-app-border rounded-lg divide-y divide-app-border">
+        <ItemGroup className="gap-2">
           {categories.map((cat) => (
-            <div key={cat.id} className="flex items-center gap-3 px-4 py-2.5">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-app-text">{cat.name}</p>
-              </div>
-              {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
-                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium normal-case border border-app-border text-app-text-muted">
-                  {cat.preparation_zone === 'bar' ? (
-                    <HugeiconsIcon size={12} icon={DrinkIcon} strokeWidth={1.5} />
-                  ) : (
-                    <HugeiconsIcon size={12} icon={ShuffleIcon} strokeWidth={1.5} />
-                  )}
-                  {cat.preparation_zone}
-                </span>
-              )}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onAddItems(cat)}
-                className="h-8 gap-1.5 text-xs text-accent hover:text-accent hover:bg-accent/10"
-              >
-                <HugeiconsIcon size={14} icon={Restaurant01Icon} strokeWidth={1.5} />
-                {t('wizardAddItemsButton')}
-              </Button>
-            </div>
+            <Item key={cat.id} role="listitem" variant="outline" size="sm">
+              <ItemContent>
+                <ItemTitle>{cat.name}</ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (
+                  <Badge variant="outline" className="gap-1">
+                    <HugeiconsIcon
+                      size={12}
+                      icon={cat.preparation_zone === 'bar' ? DrinkIcon : ShuffleIcon}
+                      strokeWidth={1.5}
+                    />
+                    {cat.preparation_zone}
+                  </Badge>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => onAddItems(cat)}>
+                  <HugeiconsIcon size={16} icon={Restaurant01Icon} strokeWidth={1.5} />
+                  {t('wizardAddItemsButton')}
+                </Button>
+              </ItemActions>
+            </Item>
           ))}
-        </div>
+        </ItemGroup>
       )}
 
       {/* Quick-add form */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="wizard-cat-name" className="text-app-text">
-            {t('categoryNameFr')}
-          </Label>
-          <Input
-            id="wizard-cat-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('wizardCategoryPlaceholder')}
-            maxLength={CATEGORY_NAME_MAX}
-            required
-            autoFocus
-          />
-        </div>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <FieldGroup>
+          <Row label={t('categoryNameFr')} htmlFor="wizard-cat-name">
+            <Input
+              id="wizard-cat-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('wizardCategoryPlaceholder')}
+              maxLength={CATEGORY_NAME_MAX}
+              required
+              autoFocus
+            />
+          </Row>
 
-        {/* Preparation zone */}
-        <div className="space-y-1.5">
-          <Label className="text-app-text">{t('wizardPreparationZone')}</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                { value: 'kitchen', icon: ChefHatIcon, labelKey: 'wizardZoneKitchen' as const },
-                { value: 'bar', icon: DrinkIcon, labelKey: 'wizardZoneBar' as const },
-                { value: 'both', icon: ShuffleIcon, labelKey: 'wizardZoneBoth' as const },
-              ] as const
-            ).map(({ value, icon: Icon, labelKey }) => (
-              <Button
-                key={value}
-                type="button"
-                variant="outline"
-                onClick={() => setPreparationZone(value)}
-                className={cn(
-                  'flex flex-col items-center gap-1 p-2.5 rounded-lg text-xs font-medium h-auto',
-                  preparationZone === value
-                    ? 'border-accent bg-accent/10 text-accent'
-                    : 'border-app-border text-app-text-muted hover:border-app-text-secondary hover:text-app-text-secondary',
-                )}
-              >
-                <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} />
-                {t(labelKey)}
-              </Button>
-            ))}
-          </div>
-        </div>
+          {/* Preparation zone */}
+          <Field>
+            <FieldLabel>{t('wizardPreparationZone')}</FieldLabel>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { value: 'kitchen', icon: ChefHatIcon, labelKey: 'wizardZoneKitchen' as const },
+                  { value: 'bar', icon: DrinkIcon, labelKey: 'wizardZoneBar' as const },
+                  { value: 'both', icon: ShuffleIcon, labelKey: 'wizardZoneBoth' as const },
+                ] as const
+              ).map(({ value, icon: Icon, labelKey }) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={preparationZone === value ? 'default' : 'outline'}
+                  aria-pressed={preparationZone === value}
+                  onClick={() => setPreparationZone(value)}
+                >
+                  <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} />
+                  {t(labelKey)}
+                </Button>
+              ))}
+            </div>
+          </Field>
+        </FieldGroup>
 
-        <div className="flex justify-between gap-3 pt-4 border-t border-app-border">
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="ghost" onClick={onFinish}>
             {t('wizardFinish')}
           </Button>
-          <Button type="submit" disabled={saving} variant="default" className="gap-1.5">
+          <Button type="submit" disabled={saving} variant="default">
             {saving ? (
               <HugeiconsIcon
                 size={16}
@@ -184,7 +174,7 @@ export default function WizardStepCategories({
             )}
             {t('wizardAddCategory')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </div>
   );

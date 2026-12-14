@@ -5,7 +5,15 @@ import { ChefHatIcon, DrinkIcon, Loading03Icon, ShuffleIcon } from '@hugeicons/c
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import ImageUpload from '@/components/shared/ImageUpload';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -17,8 +25,7 @@ import {
 } from '@/components/ui/select';
 import AdminModal from '@/components/admin/AdminModal';
 import { CategoryIconPicker } from '@/components/admin/CategoryIconPicker';
-import { cn } from '@/lib/utils';
-import { suggestIconForName, getLucideIcon } from '@/lib/config/lucide-food-icons';
+import { suggestIconForName, getFoodIcon } from '@/lib/config/food-icons';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import type { Menu, PreparationZone } from '@/types/admin.types';
 import type { CategoryWithCount } from './types';
@@ -92,14 +99,10 @@ export function CategoryFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={editingCategory ? t('editCategoryTitle') : t('newCategoryTitle')}
-      size="lg"
     >
-      <form onSubmit={onSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="cat-name" className="text-app-text">
-              {t('nameFr')}
-            </Label>
+      <form onSubmit={onSubmit} className="space-y-6">
+        <FieldGroup>
+          <Row label={t('nameFr')} htmlFor="cat-name">
             <Input
               id="cat-name"
               value={name}
@@ -112,162 +115,141 @@ export function CategoryFormModal({
               }}
               placeholder={t('nameFrPlaceholder')}
               maxLength={CATEGORY_NAME_MAX}
-              className="rounded-lg border border-app-border text-app-text focus-visible:ring-accent"
               required
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="cat-name-en" className="text-app-text">
-              {t('nameEn')}
-            </Label>
+          </Row>
+          <Row label={t('nameEn')} htmlFor="cat-name-en">
             <Input
               id="cat-name-en"
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
               placeholder={t('nameEnPlaceholder')}
               maxLength={CATEGORY_NAME_MAX}
-              className="rounded-lg border border-app-border text-app-text focus-visible:ring-accent"
             />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="cat-order" className="text-app-text">
-            {t('displayOrder')}
-          </Label>
-          <Input
-            id="cat-order"
-            type="number"
-            value={displayOrder}
-            onChange={(e) => setDisplayOrder(e.target.value === '' ? '' : Number(e.target.value))}
-            min={0}
-            className="w-28 rounded-lg border border-app-border text-app-text focus-visible:ring-1 focus-visible:ring-accent/30"
-          />
-        </div>
-        {/* Menu selector */}
-        {menus.length > 0 && (
-          <div className="space-y-1.5">
-            <Label htmlFor="cat-menu" className="text-app-text">
-              {t('menu')}
-            </Label>
-            <Select value={menuId} onValueChange={setMenuId}>
-              <SelectTrigger id="cat-menu" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {menus.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        {/* Featured on home toggle */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <Label htmlFor="cat-featured" className="text-app-text">
-                {t('featuredOnHome')}
-              </Label>
-              <p className="text-xs text-app-text-muted mt-1">{t('featuredOnHomeDesc')}</p>
-            </div>
+          </Row>
+          <Row label={t('displayOrder')} htmlFor="cat-order">
+            <Input
+              id="cat-order"
+              type="number"
+              value={displayOrder}
+              onChange={(e) => setDisplayOrder(e.target.value === '' ? '' : Number(e.target.value))}
+              min={0}
+              className="w-28"
+            />
+          </Row>
+          {/* Menu selector */}
+          {menus.length > 0 && (
+            <Row label={t('menu')} htmlFor="cat-menu">
+              <Select value={menuId} onValueChange={setMenuId}>
+                <SelectTrigger id="cat-menu" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {menus.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Row>
+          )}
+          {/* Featured on home toggle */}
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="cat-featured">{t('featuredOnHome')}</FieldLabel>
+              <FieldDescription>{t('featuredOnHomeDesc')}</FieldDescription>
+              {isFeaturedOnHome &&
+                featuredCount >= FEATURED_LIMIT &&
+                !(editingCategory && editingCategory.is_featured_on_home === true) && (
+                  <FieldDescription className="text-status-warning">
+                    {t('featuredOnHomeLimit', { count: FEATURED_LIMIT })}
+                  </FieldDescription>
+                )}
+            </FieldContent>
             <Switch
               id="cat-featured"
               checked={isFeaturedOnHome}
               onCheckedChange={setIsFeaturedOnHome}
             />
-          </div>
-          {isFeaturedOnHome &&
-            featuredCount >= FEATURED_LIMIT &&
-            !(editingCategory && editingCategory.is_featured_on_home === true) && (
-              <p className="text-xs text-status-warning font-medium mt-2">
-                {t('featuredOnHomeLimit', { count: FEATURED_LIMIT })}
-              </p>
-            )}
-        </div>
-
-        {/* Active toggle */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <Label htmlFor="cat-active" className="text-app-text">
-                {t('isActive')}
-              </Label>
-              <p className="text-xs text-app-text-muted mt-1">{t('isActiveDesc')}</p>
-            </div>
+          </Field>
+          {/* Active toggle */}
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="cat-active">{t('isActive')}</FieldLabel>
+              <FieldDescription>{t('isActiveDesc')}</FieldDescription>
+            </FieldContent>
             <Switch id="cat-active" checked={isActive} onCheckedChange={setIsActive} />
-          </div>
-        </div>
-
-        {/* Icon picker */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <div className="flex items-center gap-2 mb-2">
-            {iconName &&
-              (() => {
-                const Icon = getLucideIcon(iconName);
-                return <Icon className="w-4 h-4 text-accent shrink-0" />;
-              })()}
-            <Label className="text-app-text">{t('icon')}</Label>
-          </div>
-          <CategoryIconPicker
-            value={iconName}
-            usedIcons={categories
-              .filter((c) => !editingCategory || c.id !== editingCategory.id)
-              .map((c) => c.icon)
-              .filter((i): i is string => !!i)}
-            onChange={setIconName}
-          />
-        </div>
-
-        {/* Cover image (shown behind the icon on the storefront home tile) */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <Label className="text-app-text">{t('coverImage')}</Label>
-          <p className="text-xs text-app-text-muted">{t('coverImageDesc')}</p>
-          <div className="max-w-sm pt-1">
-            <ImageUpload
-              value={imageUrl || ''}
-              onChange={(url) => setImageUrl(url)}
-              onRemove={() => setImageUrl(null)}
-              disabled={saving}
-              bucket="menu-items"
-              aspect={1}
-              maxWidth={800}
+          </Field>
+          {/* Icon picker */}
+          <Field>
+            <FieldLabel>
+              {iconName && (
+                <HugeiconsIcon
+                  icon={getFoodIcon(iconName)}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="shrink-0"
+                />
+              )}
+              {t('icon')}
+            </FieldLabel>
+            <CategoryIconPicker
+              value={iconName}
+              usedIcons={categories
+                .filter((c) => !editingCategory || c.id !== editingCategory.id)
+                .map((c) => c.icon)
+                .filter((i): i is string => !!i)}
+              onChange={setIconName}
             />
-          </div>
-        </div>
-
-        {/* Preparation zone selector */}
-        <div className="space-y-1.5">
-          <Label className="text-app-text">{t('preparationZone')}</Label>
-          <p className="text-xs text-app-text-muted">{t('preparationZoneDesc')}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-            {(
-              [
-                { value: 'kitchen', icon: ChefHatIcon, label: seg.productionZone },
-                { value: 'bar', icon: DrinkIcon, label: t('zoneBar') },
-                { value: 'both', icon: ShuffleIcon, label: t('zoneBoth') },
-              ] as const
-            ).map(({ value, icon: Icon, label }) => (
-              <Button
-                key={value}
-                type="button"
-                variant="outline"
-                onClick={() => setPreparationZone(value)}
-                className={cn(
-                  'flex flex-col items-center gap-1.5 p-3 h-auto rounded-lg border text-xs font-medium transition-all',
-                  preparationZone === value
-                    ? 'border-accent bg-accent/10 text-accent'
-                    : 'border-app-border text-app-text-muted hover:border-app-text-secondary hover:text-app-text-secondary',
-                )}
-              >
-                <HugeiconsIcon icon={Icon} size={20} strokeWidth={1.5} />
-                {label}
-              </Button>
-            ))}
-          </div>
-        </div>
-        <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+          </Field>
+          {/* Cover image (shown behind the icon on the storefront home tile) */}
+          <Field>
+            <FieldContent>
+              <FieldLabel>{t('coverImage')}</FieldLabel>
+              <FieldDescription>{t('coverImageDesc')}</FieldDescription>
+            </FieldContent>
+            <div className="max-w-sm">
+              <ImageUpload
+                value={imageUrl || ''}
+                onChange={(url) => setImageUrl(url)}
+                onRemove={() => setImageUrl(null)}
+                disabled={saving}
+                bucket="menu-items"
+                aspect={1}
+                maxWidth={800}
+              />
+            </div>
+          </Field>
+          {/* Preparation zone selector */}
+          <Field>
+            <FieldContent>
+              <FieldLabel>{t('preparationZone')}</FieldLabel>
+              <FieldDescription>{t('preparationZoneDesc')}</FieldDescription>
+            </FieldContent>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { value: 'kitchen', icon: ChefHatIcon, label: seg.productionZone },
+                  { value: 'bar', icon: DrinkIcon, label: t('zoneBar') },
+                  { value: 'both', icon: ShuffleIcon, label: t('zoneBoth') },
+                ] as const
+              ).map(({ value, icon: Icon, label }) => (
+                <Button
+                  key={value}
+                  type="button"
+                  variant={preparationZone === value ? 'default' : 'outline'}
+                  aria-pressed={preparationZone === value}
+                  onClick={() => setPreparationZone(value)}
+                >
+                  <HugeiconsIcon icon={Icon} size={16} strokeWidth={1.5} />
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </Field>
+        </FieldGroup>
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button type="button" variant="ghost" onClick={onClose}>
             {tc('cancel')}
           </Button>
@@ -282,7 +264,7 @@ export function CategoryFormModal({
             )}
             {editingCategory ? t('update') : t('create')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </AdminModal>
   );

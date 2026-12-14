@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { format, parse, isValid } from 'date-fns';
 import { fr, enUS, type DayPickerLocale } from 'react-day-picker/locale';
-import { CalendarIcon } from 'lucide-react';
+import { Calendar03Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ export function DatePickerField({
             className,
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4" />
+          <HugeiconsIcon icon={Calendar03Icon} strokeWidth={1.5} className="mr-2 h-4 w-4" />
           {isSelectedValid
             ? format(selected, 'PPP', { locale: dateFnsLocale })
             : (placeholder ?? t('pickDate'))}

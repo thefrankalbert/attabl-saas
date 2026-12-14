@@ -5,9 +5,11 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import AdminModal from '@/components/admin/AdminModal';
+import { Row } from '@/components/shared/FieldRow';
 
 interface AddZoneDialogProps {
   isOpen: boolean;
@@ -33,35 +35,35 @@ export function AddZoneDialog({
   const t = useTranslations('tables');
 
   return (
-    <AdminModal isOpen={isOpen} onClose={onClose} title={t('modalAddZoneTitle')}>
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="zone-name" className="text-sm text-app-text">
-            {t('zoneNameLabel')}
-          </Label>
-          <Input
-            id="zone-name"
-            value={zoneName}
-            onChange={(e) => onZoneNameChange(e.target.value)}
-            placeholder={t('zoneNamePlaceholder')}
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="zone-prefix" className="text-sm text-app-text">
-            {t('zonePrefixLabel')}
-          </Label>
-          <Input
-            id="zone-prefix"
-            value={zonePrefix}
-            onChange={(e) => onZonePrefixChange(e.target.value)}
-            placeholder={t('zonePrefixPlaceholder')}
-            className="w-32 font-mono uppercase"
-            required
-          />
-          <p className="text-xs text-app-text-secondary">{t('zonePrefixHelp')}</p>
-        </div>
-        <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+    <AdminModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('modalAddZoneTitle')}
+      description={t('modalAddZoneDesc')}
+    >
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup>
+          <Row label={t('zoneNameLabel')} htmlFor="zone-name">
+            <Input
+              id="zone-name"
+              value={zoneName}
+              onChange={(e) => onZoneNameChange(e.target.value)}
+              placeholder={t('zoneNamePlaceholder')}
+              required
+            />
+          </Row>
+          <Row label={t('zonePrefixLabel')} hint={t('zonePrefixHelp')} htmlFor="zone-prefix">
+            <Input
+              id="zone-prefix"
+              value={zonePrefix}
+              onChange={(e) => onZonePrefixChange(e.target.value)}
+              placeholder={t('zonePrefixPlaceholder')}
+              className="w-32 font-mono uppercase"
+              required
+            />
+          </Row>
+        </FieldGroup>
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             {t('cancel')}
           </Button>
@@ -76,7 +78,7 @@ export function AddZoneDialog({
             )}
             {t('createZoneSubmit')}
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </AdminModal>
   );

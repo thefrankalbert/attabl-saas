@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, RotateLeft01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
@@ -8,6 +8,16 @@ import AdminModal from '@/components/admin/AdminModal';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field';
 import { useToast } from '@/components/ui/use-toast';
 import { actionUpdateAdminUser } from '@/app/actions/admin';
 import {
@@ -190,41 +200,34 @@ export default function UserPermissionsDialog({
   const isOwner = (user.postes ?? []).includes('owner');
 
   return (
-    <AdminModal isOpen onClose={isOwner ? onClose : handleClose} title={t('userTitle')}>
-      <div className="space-y-4">
-        <p className="text-sm text-app-text-secondary">
-          {t('userSubtitle', { name: user.full_name || user.email })}
-        </p>
-
-        {isOwner ? (
-          <div className="rounded-lg border border-app-border p-4 text-sm text-app-text-secondary">
-            {t('ownerAllAccess')}
-          </div>
-        ) : (
-          <div className="border border-app-border rounded-lg divide-y divide-app-border max-h-[55vh] overflow-y-auto">
-            {PERMISSION_CATEGORIES.map((category) => (
-              <React.Fragment key={category.key}>
-                <div className="px-4 py-2 bg-app-card">
-                  <span className="text-xs font-medium text-app-text-secondary">
-                    {categoryLabel(category.key)}
-                  </span>
-                </div>
-                {category.permissions.map((perm) => {
-                  const isOverridden = overrides[perm] !== undefined;
-                  const enabled = effective(perm);
-                  // Droit borne par defaut ("avec code", "QR marchand",
-                  // "factures"): dit en texte, tant qu'aucun reglage ne tranche.
-                  const hintKey = LIMITED_HINT_KEYS[perm];
-                  const limitedHint =
-                    !isOverridden && hintKey && baselineLevel(perm) === 'limited'
-                      ? t(`limited.${hintKey}`)
-                      : null;
-                  return (
-                    <div key={perm} className="flex items-center justify-between gap-3 px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                        <span className="text-sm text-app-text truncate">
-                          {permissionLabel(perm)}
-                        </span>
+    <AdminModal
+      isOpen
+      onClose={isOwner ? onClose : handleClose}
+      title={t('userTitle')}
+      description={t('userSubtitle', { name: user.full_name || user.email })}
+    >
+      {isOwner ? (
+        <FieldDescription>{t('ownerAllAccess')}</FieldDescription>
+      ) : (
+        <FieldGroup className="max-h-[55vh] overflow-y-auto px-1">
+          {PERMISSION_CATEGORIES.map((category) => (
+            <FieldSet key={category.key} className="gap-3">
+              <FieldLegend variant="label">{categoryLabel(category.key)}</FieldLegend>
+              {category.permissions.map((perm) => {
+                const isOverridden = overrides[perm] !== undefined;
+                const enabled = effective(perm);
+                // Droit borne par defaut ("avec code", "QR marchand",
+                // "factures"): dit en texte, tant qu'aucun reglage ne tranche.
+                const hintKey = LIMITED_HINT_KEYS[perm];
+                const limitedHint =
+                  !isOverridden && hintKey && baselineLevel(perm) === 'limited'
+                    ? t(`limited.${hintKey}`)
+                    : null;
+                return (
+                  <Field key={perm} orientation="horizontal">
+                    <FieldContent className="min-w-0">
+                      <FieldTitle className="flex-wrap">
+                        {permissionLabel(perm)}
                         {isOverridden && (
                           <Badge variant="warning">
                             {/* Borne par les postes puis retire: l'interrupteur
@@ -235,74 +238,70 @@ export default function UserPermissionsDialog({
                           </Badge>
                         )}
                         {limitedHint && <Badge variant="outline">{limitedHint}</Badge>}
-                        {PERMISSIONS_WITH_NOTE.includes(perm) && (
-                          <p className="basis-full text-xs text-app-text-secondary">
-                            {t(`note.${permissionLabelKey(perm)}`)}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {isOverridden && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => resetPerm(perm)}
-                            aria-label={t('useRoleDefault')}
-                            className="inline-flex items-center gap-1 text-xs text-app-text-secondary hover:text-app-text h-auto px-1 py-0"
-                          >
-                            <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} size={12} />
-                            {t('useRoleDefault')}
-                          </Button>
-                        )}
-                        <Switch
-                          checked={enabled}
-                          onCheckedChange={() => handleToggle(perm)}
-                          aria-label={permissionLabel(perm)}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </React.Fragment>
-            ))}
-          </div>
-        )}
+                      </FieldTitle>
+                      {PERMISSIONS_WITH_NOTE.includes(perm) && (
+                        <FieldDescription>{t(`note.${permissionLabelKey(perm)}`)}</FieldDescription>
+                      )}
+                    </FieldContent>
+                    {isOverridden && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => resetPerm(perm)}
+                        aria-label={t('useRoleDefault')}
+                      >
+                        <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={1.5} size={12} />
+                        {t('useRoleDefault')}
+                      </Button>
+                    )}
+                    <Switch
+                      checked={enabled}
+                      onCheckedChange={() => handleToggle(perm)}
+                      aria-label={permissionLabel(perm)}
+                    />
+                  </Field>
+                );
+              })}
+            </FieldSet>
+          ))}
+        </FieldGroup>
+      )}
 
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-app-border">
-          {isOwner ? (
-            <span />
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs text-app-text-secondary">
-              {saving ? (
-                <>
-                  <HugeiconsIcon
-                    icon={Loading03Icon}
-                    strokeWidth={1.5}
-                    size={14}
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                  {tc('saving')}
-                </>
-              ) : saved ? (
-                <>
-                  <HugeiconsIcon
-                    icon={Tick02Icon}
-                    strokeWidth={1.5}
-                    size={14}
-                    className="text-status-success"
-                  />
-                  {t('saved')}
-                </>
-              ) : (
-                t('autoSaveHint')
-              )}
-            </span>
-          )}
-          <Button variant="default" onClick={isOwner ? onClose : handleClose}>
-            {tc('close')}
-          </Button>
-        </div>
-      </div>
+      <DialogFooter className="mt-6 items-center gap-3 sm:justify-between sm:gap-0">
+        {isOwner ? (
+          <span />
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs text-app-text-secondary">
+            {saving ? (
+              <>
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  strokeWidth={1.5}
+                  size={14}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+                {tc('saving')}
+              </>
+            ) : saved ? (
+              <>
+                <HugeiconsIcon
+                  icon={Tick02Icon}
+                  strokeWidth={1.5}
+                  size={14}
+                  className="text-status-success"
+                />
+                {t('saved')}
+              </>
+            ) : (
+              t('autoSaveHint')
+            )}
+          </span>
+        )}
+        <Button variant="default" onClick={isOwner ? onClose : handleClose}>
+          {tc('close')}
+        </Button>
+      </DialogFooter>
     </AdminModal>
   );
 }
