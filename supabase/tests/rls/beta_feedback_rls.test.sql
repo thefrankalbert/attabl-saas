@@ -10,6 +10,7 @@
 --
 -- Execution: psql "$LOCAL_DB" -f supabase/tests/rls/beta_feedback_rls.test.sql
 begin;
+-- Super administrateur : un code TOTP recent est exige pour ecrire (20261214160000).
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
@@ -76,7 +77,7 @@ select is((select count(*) from public.beta_feedback where statut = 'traite' and
 set local role authenticated;
 
 -- 8-9. Super administrateur en aal2: temoins positifs.
-set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','fb000000-0000-4000-8000-0000000000a1','role','authenticated','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 select is((select count(*) from public.beta_feedback where id in ('fb000000-0000-4000-8000-0000000000f1', 'fb000000-0000-4000-8000-0000000000f2'))::int, 2, 'super administrateur aal2: voit les 2 retours (temoin positif)');
 update public.beta_feedback set statut = 'en_cours' where id = 'fb000000-0000-4000-8000-0000000000f1';
 reset role;
@@ -186,7 +187,7 @@ select throws_ok(
   $$insert into public.beta_feedback (prenom, type_commerce, type_retour, titre, description, importance, avis_prix) values ('A', 'autre', 'fonctionnalite', 'Titre', 'Une idee assez longue.', 'utile', 'correct')$$,
   '23514', null, 'CHECK: idee portant un avis sur le prix refusee');
 set local role authenticated;
-set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','fb000000-0000-4000-8000-0000000000a1','role','authenticated','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 select throws_ok(
   $$update public.beta_feedback set avis_prix = 'correct' where id = 'fb000000-0000-4000-8000-0000000000f1'$$,
   '42501', null, 'super administrateur aal2: reponse du testeur non reecrivable');
@@ -204,7 +205,7 @@ reset role;
 select is((select count(*) from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2')::int, 1,
   'membre ordinaire: suppression sans effet');
 set local role authenticated;
-set local "request.jwt.claims" = '{"sub":"fb000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','fb000000-0000-4000-8000-0000000000a1','role','authenticated','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 delete from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2';
 reset role;
 select is((select count(*) from public.beta_feedback where id = 'fb000000-0000-4000-8000-0000000000f2')::int, 0,

@@ -19,6 +19,8 @@
 --      de public.is_super_admin(). Chaque corps est celui STOCKE en production
 --      le 2026-12-14 (pg_get_functiondef, lecture seule), repris a l'identique :
 --      seule l'expression de garde change (et un commentaire de cancel_comp).
+--   3. Les 7 politiques RLS d'ecriture de plateforme (platform_settings,
+--      beta_feedback, admin_users) l'exigent aussi (fin du fichier).
 --
 -- LECTURES : aal2 seul, garde volontairement. Fonctions concernees :
 --   assert_tenant_member, assert_inventory_view, assert_tenant_reports_view,
@@ -40,8 +42,9 @@
 -- Aucun ordre impose avec le code : le code TypeScript exige deja la meme
 -- fenetre, donc un super administrateur qui passe par l'application ne voit
 -- aucune difference.
--- RETOUR ARRIERE : recreer les 12 corps avec public.is_super_admin() (corps de
--- supabase/schema.sql), puis DROP FUNCTION private.super_admin_code_recent().
+-- RETOUR ARRIERE : recreer les 12 corps et les 7 politiques avec
+-- public.is_super_admin() (supabase/schema.sql), puis DROP FUNCTION
+-- private.super_admin_code_recent().
 -- IDEMPOTENTE : CREATE OR REPLACE partout.
 -- Pas de BEGIN/COMMIT : appliquer avec psql --single-transaction.
 -- ============================================================================
@@ -838,3 +841,47 @@ BEGIN
   RETURN FOUND;
 END;
 $function$;
+
+-- ============================================================================
+-- Politiques RLS d'ECRITURE de plateforme (decision du proprietaire du
+-- 2026-12-14) : meme fenetre de 15 minutes. Noms, commandes, roles, mode
+-- (PERMISSIVE / RESTRICTIVE) inchanges : ALTER POLICY ne touche que les
+-- expressions. Expressions reprises de pg_policies en production, seul
+-- is_super_admin() devient (SELECT private.super_admin_code_recent()).
+--
+-- Consequence a connaitre : "Block super_admin escalation by non-super-admins"
+-- est une politique ALL, donc son USING joue aussi en LECTURE. Un super
+-- administrateur hors fenetre ne voit plus les lignes des AUTRES super
+-- administrateurs (la sienne reste visible) tant qu'il n'a pas ressaisi son
+-- code, exactement comme la console TypeScript qui exige deja la fenetre.
+-- anon n'a aucun droit sur admin_users : la politique n'est jamais evaluee
+-- pour lui, d'ou l'absence de GRANT a anon sur la fonction.
+-- ============================================================================
+
+ALTER POLICY "Block super_admin escalation by non-super-admins" ON public.admin_users
+  USING ((COALESCE(is_super_admin, false) = false)
+         OR (SELECT private.super_admin_code_recent())
+         OR (user_id = (SELECT auth.uid())))
+  WITH CHECK ((COALESCE(is_super_admin, false) = false)
+              OR (SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Platform-removed admin rows are frozen for tenants" ON public.admin_users
+  USING ((deleted_at IS NULL) OR (SELECT private.super_admin_code_recent()))
+  WITH CHECK ((deleted_at IS NULL) OR (SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Super admin: suppression des retours beta" ON public.beta_feedback
+  USING ((SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Super admin: traitement des retours beta" ON public.beta_feedback
+  USING ((SELECT private.super_admin_code_recent()))
+  WITH CHECK ((SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Super admin: ajout des reglages plateforme" ON public.platform_settings
+  WITH CHECK ((SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Super admin: modification des reglages plateforme" ON public.platform_settings
+  USING ((SELECT private.super_admin_code_recent()))
+  WITH CHECK ((SELECT private.super_admin_code_recent()));
+
+ALTER POLICY "Super admin: suppression des reglages plateforme" ON public.platform_settings
+  USING ((SELECT private.super_admin_code_recent()));

@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(35);
+select plan(51);
 
 -- Code SQLSTATE d'une instruction ('ok' si elle passe). Le bloc d'exception
 -- annule ce que l'instruction a ecrit.
@@ -141,6 +141,123 @@ select is(pg_temp.code_erreur($$select public.marquer_qr_reimprimes('5ac00000-00
 -- encore vrai. C'est exactement l'ecart que la migration ferme.
 select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(1000));
 select is(public.is_super_admin(), true, 'is_super_admin reste vrai avec un code ancien (l ecart ferme ici)');
+
+-- ============================================================================
+-- Politiques RLS d'ecriture de plateforme : code de 14 min admis, 16 min refuse.
+-- Les ecritures tournent en role authenticated ; les etats sont relus en role
+-- postgres (sans RLS), car un UPDATE ou un DELETE filtre par la RLS ne leve rien.
+-- ============================================================================
+insert into public.beta_feedback (id, prenom, type_commerce, type_retour, titre, description, importance, recontact)
+values ('5ac00000-0000-4000-8000-0000000000f1', 'Awa', 'restaurant', 'fonctionnalite', 'Titre', 'Description du retour.', 'bonus', false);
+-- platform_settings n'accepte que la cle support_contact.
+delete from public.platform_settings;
+
+-- platform_settings, 16 min : tout refuse.
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(960));
+set local role authenticated;
+select throws_ok($$insert into public.platform_settings (key, value) values ('support_contact', '{"v": 16}')$$,
+  '42501', null, 'platform_settings INSERT : code de 16 min refuse');
+reset role;
+insert into public.platform_settings (key, value) values ('support_contact', '{"v": 0}')
+  on conflict (key) do update set value = excluded.value;
+set local role authenticated;
+update public.platform_settings set value = '{"v": 16}' where key = 'support_contact';
+delete from public.platform_settings where key = 'support_contact';
+reset role;
+select is((select value ->> 'v' from public.platform_settings where key = 'support_contact'), '0',
+  'platform_settings UPDATE et DELETE : code de 16 min sans effet');
+
+-- platform_settings, 14 min : tout admis.
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(840));
+set local role authenticated;
+update public.platform_settings set value = '{"v": 14}' where key = 'support_contact';
+reset role;
+select is((select value ->> 'v' from public.platform_settings where key = 'support_contact'), '14',
+  'platform_settings UPDATE : code de 14 min admis');
+set local role authenticated;
+delete from public.platform_settings where key = 'support_contact';
+reset role;
+select is((select count(*)::int from public.platform_settings where key = 'support_contact'), 0,
+  'platform_settings DELETE : code de 14 min admis');
+set local role authenticated;
+select lives_ok($$insert into public.platform_settings (key, value) values ('support_contact', '{"v": 14}')$$,
+  'platform_settings INSERT : code de 14 min admis');
+reset role;
+
+-- beta_feedback, 16 min : refuse.
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(960));
+set local role authenticated;
+update public.beta_feedback set statut = 'traite' where id = '5ac00000-0000-4000-8000-0000000000f1';
+delete from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1';
+reset role;
+select isnt((select statut from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1'), 'traite',
+  'beta_feedback UPDATE : code de 16 min sans effet');
+select is((select count(*)::int from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1'), 1,
+  'beta_feedback DELETE : code de 16 min sans effet');
+
+-- beta_feedback, 14 min : admis.
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(840));
+set local role authenticated;
+update public.beta_feedback set statut = 'traite' where id = '5ac00000-0000-4000-8000-0000000000f1';
+reset role;
+select is((select statut from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1'), 'traite',
+  'beta_feedback UPDATE : code de 14 min admis');
+set local role authenticated;
+delete from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1';
+reset role;
+select is((select count(*)::int from public.beta_feedback where id = '5ac00000-0000-4000-8000-0000000000f1'), 0,
+  'beta_feedback DELETE : code de 14 min admis');
+
+-- admin_users, "Block super_admin escalation" (WITH CHECK) : le super
+-- administrateur reecrit sa propre ligne (seule ecriture que les politiques
+-- permissives lui ouvrent) ; la ligne porte is_super_admin = true.
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(960));
+set local role authenticated;
+select throws_ok($$update public.admin_users set full_name = 'Super' where user_id = '5ac00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'admin_users (ligne super admin) : code de 16 min refuse');
+reset role;
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(840));
+set local role authenticated;
+select lives_ok($$update public.admin_users set full_name = 'Super' where user_id = '5ac00000-0000-4000-8000-000000000001'$$,
+  'admin_users (ligne super admin) : code de 14 min admis');
+reset role;
+
+-- admin_users, "Block super_admin escalation" (USING, joue en lecture) : la
+-- ligne d'un AUTRE super administrateur n'est visible qu'avec un code recent.
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
+values ('5ac00000-0000-4000-8000-000000000003', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'sacr-super2@test.local', 'x', now(), now());
+set local "request.jwt.claims" = '{"role":"service_role"}';
+insert into public.admin_users (id, tenant_id, user_id, email, postes, is_active, is_super_admin)
+values ('5ac00000-0000-4000-8000-0000000000a3', '5ac00000-0000-4000-8000-00000000000a', '5ac00000-0000-4000-8000-000000000003', 'sacr-super2@test.local', '{manager}', true, true);
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(960));
+set local role authenticated;
+select is((select count(*)::int from public.admin_users where id = '5ac00000-0000-4000-8000-0000000000a3'), 0,
+  'admin_users : autre super admin invisible avec un code de 16 min');
+reset role;
+select pg_temp.jeton('5ac00000-0000-4000-8000-000000000001', 'aal2', pg_temp.totp(840));
+set local role authenticated;
+select is((select count(*)::int from public.admin_users where id = '5ac00000-0000-4000-8000-0000000000a3'), 1,
+  'admin_users : autre super admin visible avec un code de 14 min');
+reset role;
+
+-- "Platform-removed admin rows are frozen" : aucune politique permissive
+-- n'ouvre a un super administrateur l'ecriture de la ligne d'un autre, donc
+-- pas de chemin observable ; on verifie l'expression stockee.
+select ok((select qual || with_check from pg_policies where tablename = 'admin_users'
+            and policyname = 'Platform-removed admin rows are frozen for tenants')
+          ~ 'super_admin_code_recent' and
+          (select qual || with_check from pg_policies where tablename = 'admin_users'
+            and policyname = 'Platform-removed admin rows are frozen for tenants')
+          !~ 'is_super_admin\(\)',
+  'admin_users gel : expression sur super_admin_code_recent');
+
+-- Les 7 politiques gardent nom, commande, mode et roles.
+select is((select count(*)::int from pg_policies where schemaname = 'public'
+            and (coalesce(qual, '') || coalesce(with_check, '')) ~ 'super_admin_code_recent'
+            and cmd <> 'SELECT'), 7, '7 politiques d ecriture sur la fenetre de 15 min');
+select is((select count(*)::int from pg_policies where schemaname = 'public' and cmd <> 'SELECT'
+            and (coalesce(qual, '') || coalesce(with_check, '')) ~ 'is_super_admin\(\)'), 0,
+  'plus aucune politique d ecriture sur is_super_admin() seul');
 
 select * from finish();
 rollback;
