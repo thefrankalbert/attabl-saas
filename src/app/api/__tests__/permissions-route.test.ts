@@ -260,6 +260,43 @@ describe('permissions API route', () => {
     );
   });
 
+  // Groupe C2 (entrees qui ne passent pas par getAuthenticatedUser): une session
+  // ouverte par un lien "mot de passe oublie" (drapeau serveur password_step) est
+  // refusee, meme pour le proprietaire. Temoin: sans drapeau, la meme requete passe.
+  it.each(['recovery', 'activation'])(
+    'PUT et DELETE refusent une session au drapeau password_step=%s (403, rien ecrit)',
+    async (step) => {
+      setupAllowed();
+      mockGetUser.mockResolvedValue({
+        data: { user: { id: USER_ID, app_metadata: { password_step: step } } },
+        error: null,
+      });
+      mockGetHeader.mockReturnValue('restaurant-a');
+      mockGetTenant.mockResolvedValue({ id: SLUG_TENANT_ID });
+      const adminUsersChain = buildAdminUsersChain([], {
+        id: 'membership-A',
+        tenant_id: SLUG_TENANT_ID,
+        postes: ['owner'],
+      });
+      const { chain: postePermissionsChain } = buildPostePermissionsChain();
+      mockFrom.mockImplementation((table: string) =>
+        table === 'admin_users' ? adminUsersChain : postePermissionsChain,
+      );
+
+      expect((await PUT(buildPutRequest())).status).toBe(403);
+      expect((await DELETE(buildDeleteRequest())).status).toBe(403);
+      expect(postePermissionsChain.upsert).not.toHaveBeenCalled();
+      expect(postePermissionsChain.delete).not.toHaveBeenCalled();
+
+      // Temoin: drapeau retire apres le changement de mot de passe, acces normal.
+      mockGetUser.mockResolvedValue({
+        data: { user: { id: USER_ID, app_metadata: {} } },
+        error: null,
+      });
+      expect((await PUT(buildPutRequest())).status).toBe(200);
+    },
+  );
+
   // 3b. TEMOIN NEGATIF: un gerant (membre vivant, tous droits sauf facturation) ne
   // regle pas les postes: seul le proprietaire. Meme requete que l'ecriture du
   // proprietaire, resultat oppose, et rien n'est ecrit.

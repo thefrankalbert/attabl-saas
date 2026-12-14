@@ -32,7 +32,7 @@ describe('cookie d invitation par lien', () => {
   it('refuse une signature falsifiee ou d un autre usage', () => {
     const cookie = signInviteIntent('inv-1', 'empreinte');
     expect(verifyInviteIntent(`${cookie.split('.')[0]}.AAAA`)).toBeNull();
-    const autre = signPayload('attabl:recovery-marker:v1:', { invitationId: 'x' }, 60_000);
+    const autre = signPayload('attabl:autre-usage:v1:', { invitationId: 'x' }, 60_000);
     expect(verifyInviteIntent(autre)).toBeNull();
     expect(verifyInviteIntent(undefined)).toBeNull();
   });

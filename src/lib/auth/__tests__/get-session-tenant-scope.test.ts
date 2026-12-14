@@ -24,8 +24,6 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('next/headers', () => ({
   headers: vi.fn(() => Promise.resolve({ get: mockHeaderGet })),
-  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
-  cookies: vi.fn(() => Promise.resolve({ get: () => undefined })),
 }));
 
 vi.mock('@/lib/logger', () => ({

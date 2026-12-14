@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { redirect } from 'next/navigation';
-import { enforceRecoveryDone } from '@/lib/auth/recovery-guard';
+import { enforcePasswordStepDone } from '@/lib/auth/mfa-guard';
 import { createClient } from '@/lib/supabase/server';
 import { loadSessionMemberships } from '@/lib/auth/session-destination';
 import { onboardingGateDestination } from '@/lib/auth/post-login-destination';
@@ -34,7 +34,7 @@ export default async function OnboardingLayout({ children }: { children: React.R
 
   // The proxy already sends anonymous visitors to /login; this is the fallback.
   if (!user) redirect('/login');
-  await enforceRecoveryDone(user);
+  enforcePasswordStepDone(user);
 
   const memberships = await loadSessionMemberships(supabase, user.id);
 

@@ -27,11 +27,7 @@ vi.mock('@/lib/billing/assert-tenant-serving', async () => {
  * client Supabase est simule.
  */
 
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
-  cookies: async () => ({ get: () => undefined }),
-}));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,

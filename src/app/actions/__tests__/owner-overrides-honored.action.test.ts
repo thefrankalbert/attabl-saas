@@ -31,11 +31,7 @@ vi.mock('@/services/storage-cleanup.service', () => ({
     purgeTenant: async () => undefined,
   }),
 }));
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
-  cookies: async () => ({ get: () => undefined }),
-}));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },

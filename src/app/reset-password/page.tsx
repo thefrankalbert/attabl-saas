@@ -71,9 +71,9 @@ function ResetPasswordContent() {
   const t = useTranslations('auth.reset');
   const tForm = useTranslations('auth.form');
   // Client cree par la console super admin: pas d'adresse a retaper (D3). Le
-  // serveur exige alors le marqueur d'activation, le parametre ne decide rien.
+  // serveur lit alors le drapeau d'activation du compte, le parametre ne decide rien.
   const activationMode = searchParams.get('activation') === '1';
-  // Compte active, lu cote serveur (session + marqueur), jamais dans l'URL:
+  // Compte active, lu cote serveur (session + drapeau), jamais dans l'URL:
   // la personne voit QUEL compte elle active avant de choisir le mot de passe.
   const [account, setAccount] = useState<{
     maskedEmail: string;
@@ -173,7 +173,7 @@ function ResetPasswordContent() {
 
   const onSubmit = async (data: ResetPasswordInput) => {
     try {
-      // A-06: le serveur verifie le marqueur de session de recuperation et
+      // A-06: le serveur verifie le drapeau de mot de passe a definir et
       // l'adresse du compte (voir /api/reset-password). Le navigateur ne decide plus.
       const response = await fetch('/api/reset-password', {
         method: 'POST',

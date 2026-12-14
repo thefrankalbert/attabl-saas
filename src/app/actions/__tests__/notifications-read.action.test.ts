@@ -12,11 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * n'ecrit QUE dans notification_reads, au nom de l'appelant.
  */
 
-vi.mock('next/headers', () => ({
-  headers: async () => new Headers(),
-  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
-  cookies: async () => ({ get: () => undefined }),
-}));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));

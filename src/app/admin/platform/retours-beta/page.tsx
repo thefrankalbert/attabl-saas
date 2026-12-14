@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isSuperAdmin } from '@/lib/auth/require-super-admin';
-import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
-import { enforceRecoveryDone } from '@/lib/auth/recovery-guard';
+import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { logger } from '@/lib/logger';
 import { createBetaFeedbackService, type BetaFeedbackRow } from '@/services/beta-feedback.service';
 import { BetaFeedbackConsole } from '@/components/admin/platform/beta-feedback/BetaFeedbackConsole';
@@ -22,7 +21,7 @@ export default async function BetaFeedbackPage() {
 
   if (!user) redirect('/login?redirect=/admin/platform/retours-beta');
   if (!(await isSuperAdmin(supabase, user.id))) redirect('/unauthorized');
-  await enforceRecoveryDone(user);
+  enforcePasswordStepDone(user);
   await enforceMfa(supabase, user, {
     next: '/admin/platform/retours-beta',
     requireEnrollment: true,

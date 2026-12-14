@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
 const signOut = vi.fn();
-const cookieDelete = vi.fn();
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ delete: (...a: unknown[]) => cookieDelete(...a) }),
-}));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { signOut } }) }));
 vi.mock('@/lib/rate-limit', () => ({
   signoutLimiter: { check: async () => ({ success: true }) },
@@ -19,23 +15,6 @@ const req = (query = '') =>
   new Request(`https://demo.attabl.com/api/auth/signout${query}`, { method: 'POST' });
 
 describe('POST /api/auth/signout', () => {
-  it('deconnexion reussie: le marqueur de recuperation est efface', async () => {
-    signOut.mockReset();
-    cookieDelete.mockReset();
-    signOut.mockResolvedValue({ error: null });
-    await POST(req());
-    expect(cookieDelete).toHaveBeenCalledWith('attabl_recovery');
-    expect(cookieDelete).toHaveBeenCalledWith('attabl_activation');
-  });
-
-  it('temoin: revocation en echec, le marqueur n est pas efface', async () => {
-    signOut.mockReset();
-    cookieDelete.mockReset();
-    signOut.mockResolvedValue({ error: new Error('network') });
-    await POST(req());
-    expect(cookieDelete).not.toHaveBeenCalled();
-  });
-
   it('par defaut: ne ferme que cet appareil (scope local)', async () => {
     signOut.mockReset();
     signOut.mockResolvedValue({ error: null });

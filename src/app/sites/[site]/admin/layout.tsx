@@ -4,8 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
-import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
-import { enforceRecoveryDone } from '@/lib/auth/recovery-guard';
+import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -145,7 +144,7 @@ export default async function AdminLayout({
 
   // Lien "mot de passe oublie" consomme mais mot de passe pas encore change: la
   // session est complete, on renvoie vers /reset-password avant tout le reste.
-  await enforceRecoveryDone(user);
+  enforcePasswordStepDone(user);
 
   // Double authentification (K6.13): un compte qui l'a activee n'entre pas en
   // session aal1 (elle ne vaut pas plus qu'avant le code). Le super

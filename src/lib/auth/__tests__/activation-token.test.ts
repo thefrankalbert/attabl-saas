@@ -2,12 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   ACTIVATION_TOKEN_TTL_MS,
   isActivationPending,
-  signActivationMarker,
   signActivationToken,
-  verifyActivationMarker,
   verifyActivationToken,
 } from '../activation-token';
-import { signRecoveryMarker, verifyRecoveryMarker } from '../recovery-marker';
+import { signPayload } from '../signed-payload';
 import { signEmailChangeToken } from '../email-change-token';
 
 const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -45,11 +43,9 @@ describe('jeton d activation (7 jours)', () => {
   });
 
   it('un jeton d un autre usage ne vaut rien (etiquettes distinctes)', () => {
-    // Marqueur de reinitialisation pris pour un lien d'activation, et l'inverse.
-    expect(verifyActivationToken(signRecoveryMarker('u-1', NOW), NOW)).toBeNull();
-    expect(verifyActivationMarker(signRecoveryMarker('u-1', NOW), NOW)).toBeNull();
-    expect(verifyRecoveryMarker(signActivationMarker('u-1', NOW), NOW)).toBeNull();
-    expect(verifyActivationMarker(signActivationToken('u-1', 'n', NOW), NOW)).toBeNull();
+    // Jeton signe sous une autre etiquette pris pour un lien d'activation.
+    const autre = signPayload('attabl:autre-usage:v1:', { userId: 'u-1', nonce: 'n' }, 60_000, NOW);
+    expect(verifyActivationToken(autre, NOW)).toBeNull();
     // Lien de changement d'adresse, avec un userId et un nonce bien formes.
     const emailChange = signEmailChangeToken(
       {
@@ -64,14 +60,6 @@ describe('jeton d activation (7 jours)', () => {
       NOW,
     );
     expect(verifyActivationToken(emailChange, NOW)).toBeNull();
-  });
-});
-
-describe('marqueur d activation (7 jours)', () => {
-  it('rend le compte puis expire', () => {
-    const marker = signActivationMarker('u-1', NOW);
-    expect(verifyActivationMarker(marker, NOW + 7 * 24 * 60 * 60 * 1000)).toBe('u-1');
-    expect(verifyActivationMarker(marker, NOW + 7 * 24 * 60 * 60 * 1000 + 1)).toBeNull();
   });
 });
 
