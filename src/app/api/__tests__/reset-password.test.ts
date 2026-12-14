@@ -36,6 +36,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { POST } from '../reset-password/route';
 import { signRecoveryMarker, RECOVERY_MARKER_COOKIE } from '@/lib/auth/recovery-marker';
+import { ACTIVATION_MARKER_COOKIE, signActivationMarker } from '@/lib/auth/activation-token';
 
 const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -135,6 +136,49 @@ describe('POST /api/reset-password (A-06)', () => {
     limiterCheck.mockResolvedValue({ success: false });
     expect((await POST(req(VALID))).status).toBe(429);
     expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  describe('mode activation (client cree par la console, D3)', () => {
+    const activationOnly = (userId: string) => (name: string) =>
+      name === ACTIVATION_MARKER_COOKIE ? { value: signActivationMarker(userId) } : undefined;
+
+    it('marqueur d activation du compte: mot de passe choisi SANS retaper l adresse', async () => {
+      cookieGet.mockImplementation(activationOnly('u-1'));
+      const res = await POST(req({ password: VALID.password }));
+      expect(res.status).toBe(200);
+      expect(updateUser).toHaveBeenCalledWith({ password: VALID.password });
+      expect(cookieDelete).toHaveBeenCalledWith(ACTIVATION_MARKER_COOKIE);
+    });
+
+    it('marqueur d activation d un autre compte: NO_RECOVERY', async () => {
+      cookieGet.mockImplementation(activationOnly('autre-compte'));
+      const res = await POST(req({ password: VALID.password }));
+      expect(res.status).toBe(403);
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it('temoin: marqueur de recuperation sans adresse retapee est refuse (400)', async () => {
+      const res = await POST(req({ password: VALID.password }));
+      expect(res.status).toBe(400);
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it('sans aucun marqueur, meme sans adresse: NO_RECOVERY', async () => {
+      cookieGet.mockReturnValue(undefined);
+      const res = await POST(req({ password: VALID.password }));
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { code: string }).code).toBe('NO_RECOVERY');
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+    it('un marqueur de recuperation glisse dans le cookie d activation ne vaut rien', async () => {
+      cookieGet.mockImplementation((name: string) =>
+        name === ACTIVATION_MARKER_COOKIE ? { value: signRecoveryMarker('u-1') } : undefined,
+      );
+      const res = await POST(req({ password: VALID.password }));
+      expect(res.status).toBe(403);
+      expect(updateUser).not.toHaveBeenCalled();
+    });
   });
 
   it('signale un mot de passe identique a l ancien', async () => {

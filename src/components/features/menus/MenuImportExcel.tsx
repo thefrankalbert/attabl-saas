@@ -12,6 +12,7 @@ import {
   Upload01Icon,
 } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
+import { useImportPost } from '@/hooks/useImportPost';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -60,6 +61,7 @@ export default function MenuImportExcel({
   const t = useTranslations('menus');
   const itemTerms = useItemTermParams();
   const { toast } = useToast();
+  const postImport = useImportPost();
 
   const [importMenuId, setImportMenuId] = useState<string>(menus.length === 1 ? menus[0].id : '');
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -110,24 +112,22 @@ export default function MenuImportExcel({
       formData.append('file', importFile);
       formData.append('menuId', importMenuId);
 
-      const response = await fetch('/api/menu-import', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
+      const response = await postImport('/api/menu-import', formData, t('importError'));
       if (!response.ok) {
-        toast({ title: data.error || t('importError'), variant: 'destructive' });
-        setImportResult({
-          categoriesCreated: 0,
-          itemsCreated: 0,
-          itemsUpdated: 0,
-          itemsSkipped: 0,
-          errors: data.errors || [],
-        });
+        // Le detail par ligne n'existe que pour un refus du serveur.
+        if (response.errors.length > 0) {
+          setImportResult({
+            categoriesCreated: 0,
+            itemsCreated: 0,
+            itemsUpdated: 0,
+            itemsSkipped: 0,
+            errors: response.errors,
+          });
+        }
         return;
       }
+      // Reponse du serveur de cette application, champs completes un a un ci-dessous.
+      const data = response.data as Partial<ImportResult>;
 
       const result: ImportResult = {
         categoriesCreated: data.categoriesCreated ?? 0,

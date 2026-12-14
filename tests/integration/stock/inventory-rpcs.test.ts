@@ -124,11 +124,18 @@ async function isLow(ingredientId: string): Promise<boolean> {
   return row.is_low;
 }
 
+/** C.9 (lot 2-A): stock_movements.reference_id carries orders.kitchen_id, not orders.id. */
+async function kitchenRef(orderId: string): Promise<string> {
+  const { data, error } = await db.from('orders').select('kitchen_id').eq('id', orderId).single();
+  if (error || !data) throw new Error(`read kitchen_id: ${error?.message}`);
+  return data.kitchen_id as string;
+}
+
 async function countDestockMovements(orderId: string): Promise<number> {
   const { data, error } = await db
     .from('stock_movements')
     .select('id')
-    .eq('reference_id', orderId)
+    .eq('reference_id', await kitchenRef(orderId))
     .eq('movement_type', 'order_destock');
   if (error) throw new Error(`count movements: ${error.message}`);
   return (data ?? []).length;

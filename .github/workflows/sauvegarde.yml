@@ -16,13 +16,23 @@
 #    lu dans le fichier lui-meme, puis recompte dans la base restauree: il doit
 #    etre IDENTIQUE partout. La moindre rangee manquante fait echouer le run.
 #
+# Ou: dans le coffre prive (registre de paquets du projet GitLab prive qui sert
+# de miroir, scripts/sauvegarde/coffre.sh), garde 35 jours. Plus en artefact
+# GitHub: le depot est public et ses artefacts telechargeables par tout compte
+# GitHub (audit 2026-12-13, L5-M1). Version du paquet = numero du run.
+#
+# Pas de declencheur pull_request: il donnait BACKUP_DB_URL a une branche non
+# relue (audit 2026-12-13, L5-M2). Pour tester une modification: lancer le
+# workflow a la main sur la branche (workflow_dispatch).
+#
 # Secrets requis (Settings > Secrets and variables > Actions):
 #   BACKUP_DB_URL       chaine de connexion Postgres de la production (pooler, port 5432)
 #   BACKUP_PASSPHRASE   phrase de chiffrement; le proprietaire la garde aussi
 #                       dans son gestionnaire de mots de passe pour restaurer a la main
+#   GITLAB_TOKEN        jeton du miroir, avec les droits Package (Create, Read, Delete)
 #
-# Restauration a la main (exemple):
-#   gh run download <run-id> -n sauvegarde-prod
+# Restauration a la main (exemple): telecharger prod.dump.enc depuis GitLab,
+# projet odc-support-agency-project > Deploy > Package registry > sauvegarde-prod
 #   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in prod.dump.enc -out prod.dump
 #   pg_restore --no-owner --no-privileges -d "<base cible>" prod.dump
 
@@ -32,10 +42,6 @@ on:
   schedule:
     - cron: '30 1 * * *'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/sauvegarde.yml'
-      - 'scripts/sauvegarde/**'
 
 concurrency:
   group: sauvegarde
@@ -52,7 +58,6 @@ env:
 jobs:
   sauvegarde:
     name: Sauvegarde chiffree
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -62,22 +67,16 @@ jobs:
       - name: Verifier les secrets
         id: secrets
         env:
-          EVENT: ${{ github.event_name }}
           BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
         run: |
-          if [ -n "$BACKUP_DB_URL" ] && [ -n "$BACKUP_PASSPHRASE" ]; then
+          if [ -n "$BACKUP_DB_URL" ] && [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$GITLAB_TOKEN" ]; then
             echo "pret=oui" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "pret=non" >> "$GITHUB_OUTPUT"
-          echo "### Sauvegarde impossible: secret BACKUP_DB_URL ou BACKUP_PASSPHRASE manquant (voir l'en-tete de sauvegarde.yml)" >> "$GITHUB_STEP_SUMMARY"
-          # Sur une PR, on previent sans bloquer. La nuit, une sauvegarde qui
-          # ne se fait pas est une panne: le run echoue.
-          if [ "$EVENT" = pull_request ]; then
-            echo "::warning::secrets de sauvegarde absents, sauvegarde non testee sur cette PR"
-            exit 0
-          fi
+          echo "### Sauvegarde impossible: secret BACKUP_DB_URL, BACKUP_PASSPHRASE ou GITLAB_TOKEN manquant (voir l'en-tete de sauvegarde.yml)" >> "$GITHUB_STEP_SUMMARY"
           echo "::error::secrets de sauvegarde absents"
           exit 1
       - name: Sauvegarder et compter
@@ -95,13 +94,14 @@ jobs:
           rm out/prod.dump
           sha256sum out/prod.dump.enc > out/prod.dump.enc.sha256
           echo "### Sauvegarde du $(date -u +%Y-%m-%d) : $(du -h out/prod.dump.enc | cut -f1) chiffres" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Deposer dans le coffre prive
         if: steps.secrets.outputs.pret == 'oui'
-        with:
-          name: sauvegarde-prod
-          path: out/
-          retention-days: 35
-          if-no-files-found: error
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          COFFRE_PAQUET: sauvegarde-prod
+        run: |
+          bash scripts/sauvegarde/coffre.sh deposer "$GITHUB_RUN_ID" out/prod.dump.enc out/prod.dump.enc.sha256
+          bash scripts/sauvegarde/coffre.sh purger sauvegarde-prod 35
 
   restauration:
     name: Restauration verifiee
@@ -121,10 +121,13 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: sauvegarde-prod
-          path: out
+      # Relue depuis le coffre: la restauration prouve aussi que la copie
+      # privee est lisible, pas seulement le fichier du job precedent.
+      - name: Recuperer depuis le coffre prive
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          COFFRE_PAQUET: sauvegarde-prod
+        run: bash scripts/sauvegarde/coffre.sh recuperer "$GITHUB_RUN_ID" prod.dump.enc prod.dump.enc.sha256
       - name: Dechiffrer
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -141,13 +144,12 @@ jobs:
   # des plats) est copie, chiffre, garde 35 jours comme la base, puis relu :
   # dechiffre, extrait dans un dossier neuf, chaque empreinte et le nombre de
   # fichiers doivent revenir. Secrets requis: NEXT_PUBLIC_SUPABASE_URL et
-  # SUPABASE_SERVICE_ROLE_KEY (deja presents), BACKUP_PASSPHRASE.
-  # Restauration a la main: gh run download <run-id> -n sauvegarde-fichiers,
-  # openssl enc -d (meme commande que la base), tar -xf fichiers.tar, puis
+  # SUPABASE_SERVICE_ROLE_KEY (deja presents), BACKUP_PASSPHRASE, GITLAB_TOKEN.
+  # Restauration a la main: telecharger fichiers.tar.enc depuis le coffre
+  # GitLab (paquet sauvegarde-fichiers), openssl enc -d (meme commande que la base), tar -xf fichiers.tar, puis
   # renvoyer chaque fichier au meme chemin dans le bucket (dashboard ou API).
   fichiers:
     name: Sauvegarde et restauration des fichiers
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -155,20 +157,16 @@ jobs:
       - name: Verifier les secrets
         id: secrets
         env:
-          EVENT: ${{ github.event_name }}
           SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
         run: |
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$BACKUP_PASSPHRASE" ]; then
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && [ -n "$BACKUP_PASSPHRASE" ] && [ -n "$GITLAB_TOKEN" ]; then
             echo "pret=oui" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "pret=non" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = pull_request ]; then
-            echo "::warning::secrets absents, sauvegarde des fichiers non testee sur cette PR"
-            exit 0
-          fi
           echo "::error::secrets de sauvegarde des fichiers absents"
           exit 1
       - name: Copier le bucket
@@ -197,13 +195,14 @@ jobs:
             -in out/fichiers.tar.enc -out out/fichiers.tar -pass env:BACKUP_PASSPHRASE
           bash scripts/sauvegarde/verifier-fichiers.sh
           rm out/fichiers.tar
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Deposer dans le coffre prive
         if: steps.secrets.outputs.pret == 'oui'
-        with:
-          name: sauvegarde-fichiers
-          path: out/
-          retention-days: 35
-          if-no-files-found: error
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          COFFRE_PAQUET: sauvegarde-fichiers
+        run: |
+          bash scripts/sauvegarde/coffre.sh deposer "$GITHUB_RUN_ID" out/fichiers.tar.enc out/fichiers.tar.enc.sha256
+          bash scripts/sauvegarde/coffre.sh purger sauvegarde-fichiers 35
 
   # Audit P9: un echec de nuit ne doit pas passer inapercu. Hors PR, toute
   # sauvegarde ou restauration en echec (ou sautee faute de secrets) ouvre
@@ -213,7 +212,7 @@ jobs:
     name: Alerte si echec
     needs: [sauvegarde, restauration, fichiers]
     if: >-
-      always() && github.event_name != 'pull_request' &&
+      always() &&
       (needs.sauvegarde.result != 'success' || needs.restauration.result != 'success' || needs.fichiers.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5

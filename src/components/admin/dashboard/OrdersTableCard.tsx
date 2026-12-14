@@ -84,7 +84,7 @@ export function OrdersTableCard({
             {v.timeLabel}
           </span>
           <span
-            className="inline-flex items-center gap-1 rounded-full px-[7px] py-px text-[11px]"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-[7px] py-px text-[11px]"
             style={{ background: v.tone.bg, color: v.tone.fg }}
           >
             <HugeiconsIcon icon={Clock01Icon} size={11} strokeWidth={1.5} />

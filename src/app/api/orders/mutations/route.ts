@@ -83,6 +83,7 @@ async function dispatch(
         input.tipMinor,
         input.client_request_id,
         input.reference,
+        input.cashTenderedMinor,
       );
     case 'item_status':
       return actionUpdateItemStatus(tenantId, input.orderId, input.itemIds, input.status);

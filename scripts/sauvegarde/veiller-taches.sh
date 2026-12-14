@@ -8,14 +8,17 @@
 # qu'une tache planifiee (reminders, toutes les minutes); les moniteurs des
 # trois taches quotidiennes y sont desactives faute de quota.
 #
-# BACKUP_DB_URL requis (lecture seule forcee). GH_TOKEN et GITHUB_REPOSITORY
+# BACKUP_DB_URL requis (lecture seule posee en SQL, voir plus bas). GH_TOKEN et GITHUB_REPOSITORY
 # requis pour alerter. VEILLE_SANS_ALERTE=1 affiche sans ouvrir d'issue.
 # Sortie: ^veille-taches: OK|ALERTE
 set -euo pipefail
 SEUIL_H="${SEUIL_H:-26}"
 : "${BACKUP_DB_URL:?BACKUP_DB_URL requis}"
 
-PROBLEMES="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$BACKUP_DB_URL" -X -At -v ON_ERROR_STOP=1 -v seuil="$SEUIL_H" <<'SQL'
+# Lecture seule posee en SQL : le pooler Supabase ignore PGOPTIONS
+# (mesure le 2026-12-12, default_transaction_read_only restait a off).
+PROBLEMES="$(psql "$BACKUP_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -v seuil="$SEUIL_H" <<'SQL'
+SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;
 WITH attendues(job) AS (
   VALUES ('freeze-expired-trials'), ('reconcile-payments'), ('trial-idle-emails')
 )

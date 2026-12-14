@@ -42,6 +42,8 @@ export interface PosPaymentResult {
  * service role and names the member who took the money. `reference` is the
  * transaction reference typed from the phone for mobile money (validated by
  * the route schema, re-checked by the database; null for cash and card).
+ * `cashTendered` is the cash handed over (cash only, receipt information; the
+ * database ignores an inconsistent value, it never blocks the sale).
  *
  * Fulfillment is not touched: every POS order goes to the kitchen ('pending').
  */
@@ -53,6 +55,7 @@ export async function applyPosPayment(
   createdBy: string | null = null,
   clientRequestId: string | null = null,
   reference: string | null = null,
+  cashTendered: number | null = null,
 ): Promise<PosPaymentResult> {
   try {
     const result = await callRecordTender(supabase, {
@@ -64,6 +67,7 @@ export async function applyPosPayment(
       clientRequestId,
       requirePending: true,
       reference,
+      cashTendered,
     });
     if (result.payment_status === 'paid') return { outcome: 'paid' };
     // Not booked: partly paid or otherwise settled by another gesture.

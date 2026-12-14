@@ -72,7 +72,8 @@ export function getCurrencySymbol(currencyCode?: CurrencyCode | string | null): 
 /**
  * Format a unit cost (per kg, per litre...) without rounding away real cents:
  * 250.5 FCFA shows "250,5 FCFA" instead of "251 FCFA" (audit C-050).
- * Shows at least the currency decimals, at most 2, and drops useless zeros beyond that.
+ * Shows at least the currency decimals, at most 4 (the stored precision:
+ * 0,385 or 1,385 FCFA per g), and drops useless zeros beyond that.
  */
 export function formatUnitCost(
   amount: number,
@@ -81,7 +82,8 @@ export function formatUnitCost(
   const config = getCurrencyConfig(currencyCode);
   const formatted = new Intl.NumberFormat(config.locale, {
     minimumFractionDigits: config.decimals,
-    maximumFractionDigits: Math.max(config.decimals, 2),
+    // The cost is stored with 4 decimals (numeric(12,4)): show them, never round.
+    maximumFractionDigits: Math.max(config.decimals, 4),
   }).format(amount);
 
   return config.position === 'before'

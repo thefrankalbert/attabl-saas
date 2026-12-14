@@ -13,6 +13,10 @@ import {
   type MobileMoneyReview,
 } from '@/services/mobile-money-review.service';
 import {
+  loadPendingActivations,
+  type PendingActivations,
+} from '@/services/platform-client.service';
+import {
   loadCronHeartbeats,
   loadSupportContact,
   type CronHeartbeat,
@@ -86,6 +90,13 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: mobile money review failed', err);
   }
+  // Un echec de lecture ne fait pas tomber la console: aucun badge "en attente".
+  let pendingActivations: PendingActivations = { pending: {}, truncated: false };
+  try {
+    pendingActivations = await loadPendingActivations(admin);
+  } catch (err) {
+    logger.error('Platform console: pending activations failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -97,6 +108,8 @@ export default async function PlatformConsolePage() {
       supportPhone={supportContact?.display ?? ''}
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
+      pendingActivations={pendingActivations.pending}
+      pendingTruncated={pendingActivations.truncated}
     />
   );
 }

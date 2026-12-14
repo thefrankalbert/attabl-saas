@@ -12,6 +12,7 @@ import {
   buildWelcomeEmail,
   buildWelcomeOnboardingEmail,
   buildPasswordResetEmail,
+  buildClientActivationEmail,
   buildEmailChangeEmail,
   buildEmailChangeApprovalEmail,
   buildAccountExistsEmail,
@@ -36,6 +37,7 @@ import type {
   WelcomeEmailData,
   WelcomeOnboardingEmailData,
   PasswordResetEmailData,
+  ClientActivationEmailData,
   EmailChangeEmailData,
   EmailChangeApprovalEmailData,
   AccountExistsEmailData,
@@ -222,6 +224,14 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       return send(to, subject, html, text, 'securite');
     },
 
+    async sendClientActivationEmail(
+      to: string,
+      data: ClientActivationEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildClientActivationEmail(data);
+      return send(to, subject, html, text, 'securite');
+    },
+
     async sendEmailChangeEmail(to: string, data: EmailChangeEmailData): Promise<EmailResult> {
       const { subject, html, text } = buildEmailChangeEmail(data);
       return send(to, subject, html, text, 'securite');
@@ -327,6 +337,11 @@ export const sendPasswordResetEmail = async (
   to: string,
   data: { resetUrl: string },
 ): Promise<boolean> => (await _svc.sendPasswordResetEmail(to, data)).success;
+
+export const sendClientActivationEmail = async (
+  to: string,
+  data: ClientActivationEmailData,
+): Promise<boolean> => (await _svc.sendClientActivationEmail(to, data)).success;
 
 export const sendEmailChangeConfirmationEmail = async (
   to: string,

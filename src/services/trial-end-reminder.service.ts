@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createEmailService, isEmailDeliveryConfigured } from './email.service';
-import { claimEvent } from './trigger-emails.service';
+import { claimEvent, ownerActivationPending } from './trigger-emails.service';
 import { logger } from '@/lib/logger';
 import { orangeMoneyOpenFor } from '@/lib/billing/orange-money/availability';
 
@@ -84,7 +84,7 @@ interface EndingTrialRow {
   trial_ends_at: string | null;
   currency: string | null;
   activation_events: Record<string, unknown> | null;
-  owners: { email: string | null }[] | null;
+  owners: { email: string | null; user_id?: string | null }[] | null;
 }
 
 /** Client service_role: lecture de tous les essais (operation de plateforme). */
@@ -100,7 +100,7 @@ export async function sendTrialEndReminders(
   const { data, error } = await supabase
     .from('tenants')
     .select(
-      'id, name, slug, trial_ends_at, currency, activation_events, owners:admin_users!inner(email)',
+      'id, name, slug, trial_ends_at, currency, activation_events, owners:admin_users!inner(email, user_id)',
     )
     .eq('subscription_status', 'trial')
     .eq('is_active', true)
@@ -124,9 +124,13 @@ export async function sendTrialEndReminders(
   let sent = 0;
   for (const tenant of (data ?? []) as EndingTrialRow[]) {
     const due = dueTrialEndReminder(tenant.trial_ends_at, tenant.activation_events, now);
-    const email = tenant.owners?.find((o) => o.email)?.email;
+    const owner = tenant.owners?.find((o) => o.email);
+    const email = owner?.email;
     if (!due || !email) continue;
     candidates++;
+    // R3: compte jamais active (client cree par la console): pas de rappel,
+    // son lien mene a une connexion que le gerant ne peut pas encore faire.
+    if (await ownerActivationPending(supabase, owner?.user_id)) continue;
     if (!(await claimEvent(supabase, tenant.id, due.key))) continue;
     // Un delai ou une coupure n'est pas rejoue (l'envoi a pu aboutir chez le
     // prestataire malgre l'erreur). Un refus NET (`refused`): rien n'est parti,

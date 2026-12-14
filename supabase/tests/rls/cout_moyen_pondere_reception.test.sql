@@ -7,7 +7,8 @@
 --   A. stock 15 a 1000, reception de 5 a 1600 -> stock 20, cout 1150.00
 --   B. reception sans prix -> cout inchange (temoin), unit_cost NULL
 --   C. stock -2, reception de 4 a 900 -> stock 2, cout 900.00
---   D. le cas du rapport: stock 15 a 1000, 0.125 a 1500 -> cout 1004.13
+--   D. le cas du rapport: stock 15 a 1000, 0.125 a 1500 -> cout 1004.1322
+--      (4 decimales depuis le lot C stock, cost_per_unit numeric(12,4))
 --   E. prix refuse hors reception, nul ou negatif (22023)
 --   F. serveur sans inventory.edit refuse (42501), cout inchange
 --   G. signature: une seule fonction, ancien appel a 7 arguments nommes OK,
@@ -122,7 +123,7 @@ select is(public.adjust_ingredient_stock_tx('c0000000-0000-4000-8000-00000000000
     'c1000000-0000-4000-8000-000000000705', 0.125, 'manual_add', null, null, null, 1500),
   15.125::numeric, 'D: reception de 0.125 sur 15 -> stock 15.125');
 select is((select cost_per_unit from public.ingredients where id = 'c1000000-0000-4000-8000-000000000705'),
-  1004.13::numeric, 'D: (15 x 1000 + 0.125 x 1500) / 15.125 = 1004.13 (arrondi a 2 decimales)');
+  1004.1322::numeric, 'D: (15 x 1000 + 0.125 x 1500) / 15.125 = 1004.1322 (arrondi a 4 decimales)');
 
 -- E
 select throws_ok(

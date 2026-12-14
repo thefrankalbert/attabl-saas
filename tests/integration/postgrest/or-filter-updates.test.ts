@@ -11,11 +11,27 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { getAdmin, teardownTenantBySlug } from '../../journeys/fixtures/seed';
+import { journeyEnv } from '../../journeys/fixtures/env';
 import { createAssignmentService } from '@/services/assignment.service';
 import { createRetentionService } from '@/services/retention.service';
 
 const SLUG = `qa-or-${randomUUID().slice(0, 8)}`;
 let tenantId = '';
+
+/** Version de PostgREST servie (info.version de la description OpenAPI). */
+async function postgrestMajor(): Promise<number> {
+  const res = await fetch(`${journeyEnv.supabaseUrl}/rest/v1/`, {
+    headers: {
+      apikey: journeyEnv.supabaseServiceRoleKey,
+      Authorization: `Bearer ${journeyEnv.supabaseServiceRoleKey}`,
+    },
+  });
+  const body = (await res.json()) as { info?: { version?: string } };
+  const major = Number.parseInt(body.info?.version ?? '', 10);
+  if (!Number.isFinite(major))
+    throw new Error(`version PostgREST illisible: ${body.info?.version}`);
+  return major;
+}
 
 async function newOrder(over: Record<string, unknown> = {}): Promise<string> {
   const { data, error } = await getAdmin()
@@ -48,15 +64,33 @@ afterAll(async () => {
 });
 
 describe('or-filtered updates on a real PostgREST', () => {
-  it('witness: or + select really is rejected (42703)', async () => {
+  // Ce que ce temoin prouve : le comportement de la forme update + or + select
+  // sur le PostgREST de CE banc. v14 (mesure sur v14.3, CLI Supabase 2.75 en
+  // local) la refuse en 42703 ; v16 (v16.5, CLI 3.1.0 en CI) l'accepte. v15
+  // n'a pas ete mesure : le temoin echoue plutot que de deviner.
+  // Ce qu'il ne prouve PAS : qu'aucun service n'emploie cette forme. En CI
+  // (v16), un service qui la reprendrait passerait ici. La garde qui protege
+  // quel que soit le PostgREST est statique : src/__tests__/postgrest-or-returning.test.ts
+  // (dans `pnpm test`), qui balaie src/ a chaque PR.
+  it('witness: or + select is rejected (42703) on PostgREST v14, accepted on v16', async () => {
     const id = await newOrder();
-    const { error } = await getAdmin()
+    const major = await postgrestMajor();
+    const { data, error } = await getAdmin()
       .from('orders')
       .update({ customer_name: 'x' })
       .eq('id', id)
       .or('customer_name.is.null,customer_name.eq.x')
       .select('id');
-    expect(error?.code).toBe('42703');
+    if (major === 14) {
+      expect(error?.code).toBe('42703');
+    } else if (major >= 16) {
+      expect(error).toBeNull();
+      expect(data).toEqual([{ id }]);
+    } else {
+      throw new Error(
+        `PostgREST v${major} : comportement non mesure, a mesurer avant de l'accepter`,
+      );
+    }
   });
 
   it('claimOrder: first claim wins, the same server re-claims, another is refused', async () => {

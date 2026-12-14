@@ -9,7 +9,7 @@ export const MAX_STOCK_QUANTITY = 9_999_999;
 
 /**
  * Plus grand prix d'achat accepte a la reception: la colonne du cout
- * (ingredients.cost_per_unit, numeric(10,2)) va jusqu'a 99 999 999.99.
+ * (ingredients.cost_per_unit, numeric(12,4)) va jusqu'a 99 999 999.9999.
  */
 export const MAX_UNIT_COST = 99_999_999;
 

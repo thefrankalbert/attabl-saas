@@ -425,9 +425,41 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       p_tip_ajout: 0,
       p_reference: null,
     });
+    // Sans somme remise, la cle ne part pas (la fonction SQL prend alors NULL).
+    expect(mockRpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
     expect(ordersChain.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ payment_status: 'paid' }),
     );
+  });
+
+  it('vente especes: la somme remise part a record_tender ; en carte, jamais', async () => {
+    vi.mocked(canAccessFeature).mockReturnValue(true);
+    mockDestockOrder.mockResolvedValue(0);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'cash',
+        cash_tendered_minor: 1000000,
+      }),
+    );
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'cash', p_cash_tendered: 1000000 }),
+    );
+    mockRpc.mockClear();
+    await POST(
+      createMockRequest({
+        ...validPosBody(),
+        payment_method: 'card',
+        cash_tendered_minor: 1000000,
+      }),
+    );
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_method: 'card' }),
+    );
+    expect(mockRpc.mock.calls[0][1]).not.toHaveProperty('p_cash_tendered');
   });
 
   // Ordre 2026-12-05 : en mobile money, la reference de la transaction est

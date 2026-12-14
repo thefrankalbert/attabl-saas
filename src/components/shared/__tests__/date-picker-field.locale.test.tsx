@@ -8,7 +8,10 @@ import { render, screen, cleanup } from '@testing-library/react';
 // interface en francais (formulaire de coupon, annonces).
 
 let currentLocale = 'fr-FR';
-vi.mock('next-intl', () => ({ useLocale: () => currentLocale }));
+vi.mock('next-intl', () => ({
+  useLocale: () => currentLocale,
+  useTranslations: () => (k: string) => (k === 'pickDate' ? 'Choisir une date' : k),
+}));
 
 import { DatePickerField } from '@/components/ui/date-picker-field';
 
@@ -31,5 +34,11 @@ describe('DatePickerField: la date suit la langue de l interface', () => {
 
   it('locale inconnue: retombe sur l anglais', () => {
     expect(labelFor('de-DE')).toContain('December 31st, 2026');
+  });
+
+  it('sans date ni placeholder: texte par defaut traduit (pas d anglais en dur)', () => {
+    currentLocale = 'fr-FR';
+    render(<DatePickerField value="" onChange={vi.fn()} />);
+    expect(screen.getByRole('button').textContent).toBe('Choisir une date');
   });
 });

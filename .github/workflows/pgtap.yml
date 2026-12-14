@@ -101,6 +101,15 @@ jobs:
             bash scripts/__tests__/retour-l3b-transaction.test.sh | tee retour-l3b.log
           grep -qE '^retour-l3b-transaction: [0-9]+/[0-9]+ passed$' retour-l3b.log
 
+      - name: Concurrence du registre de stock (lot C, hors pgTAP)
+        # pgTAP tient dans une seule session : il ne peut pas faire se croiser
+        # deux transactions. pgbench (16 clients) le fait sur la meme base.
+        run: |
+          set -euo pipefail
+          STOCK_CONCURRENCE_TEST_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/attabl_pgtap" \
+            bash scripts/__tests__/stock-concurrence.test.sh | tee stock-concurrence.log
+          grep -qE '^stock-concurrence: [0-9]+/[0-9]+ passed$' stock-concurrence.log
+
       # Etape SEPAREE, apres les tests et quel que soit leur resultat : un
       # instantane en retard ne doit jamais empecher les tests RLS de tourner.
       # En pull request : simple avertissement. Sur push main et a la veille

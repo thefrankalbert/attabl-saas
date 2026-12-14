@@ -25,7 +25,7 @@ interface Tenant {
   name: string;
   slug: string;
   last_active_at: string;
-  owners: { email: string }[];
+  owners: { email: string; user_id: string }[];
 }
 
 /**
@@ -41,7 +41,9 @@ function tenants(blocked: number, free: number): Tenant[] {
       slug: `r${i}`,
       // 7 restaurants par heure a partir du 1er octobre: toutes > 48 h.
       last_active_at: new Date(Date.UTC(2026, 9, 1) + Math.floor(i / 7) * 3_600_000).toISOString(),
-      owners: [{ email: i < blocked ? `bloque${i}@resto.test` : `libre${i}@resto.test` }],
+      owners: [
+        { email: i < blocked ? `bloque${i}@resto.test` : `libre${i}@resto.test`, user_id: id },
+      ],
     };
   }).sort((a, b) =>
     a.last_active_at === b.last_active_at
@@ -62,6 +64,9 @@ function fakePostgrest(data: Tenant[], unsubscribed: Set<string>) {
   const fetchMock = async (input: RequestInfo | URL): Promise<Response> => {
     const url = new URL(typeof input === 'string' ? input : input.toString());
     if (url.pathname.endsWith('/rpc/claim_activation_event')) return json(true);
+    // R3: Auth admin getUserById, tous les proprietaires sont confirmes ici.
+    const authUser = /\/auth\/v1\/admin\/users\/([^/]+)$/.exec(url.pathname);
+    if (authUser) return json({ id: authUser[1], email_confirmed_at: '2026-09-01T00:00:00Z' });
     if (url.pathname.endsWith('/email_unsubscribes')) {
       const asked = (url.searchParams.get('email_normalized') ?? '')
         .replace(/^in\.\(/, '')

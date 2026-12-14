@@ -11,6 +11,7 @@ import {
   Upload01Icon,
 } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
+import { useImportPost } from '@/hooks/useImportPost';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { IconTile } from '@/components/admin/dashboard/IconTile';
@@ -47,6 +48,7 @@ export default function SupplierImportExcel({
 }: SupplierImportExcelProps) {
   const t = useTranslations('inventoryImport');
   const { toast } = useToast();
+  const postImport = useImportPost();
 
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
@@ -95,23 +97,21 @@ export default function SupplierImportExcel({
       const formData = new FormData();
       formData.append('file', importFile);
 
-      const response = await fetch('/api/supplier-import', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
+      const response = await postImport('/api/supplier-import', formData, t('importError'));
       if (!response.ok) {
-        toast({ title: data.error || t('importError'), variant: 'destructive' });
-        setImportResult({
-          suppliersCreated: 0,
-          suppliersUpdated: 0,
-          suppliersSkipped: 0,
-          errors: data.errors || [],
-        });
+        // Le detail par ligne n'existe que pour un refus du serveur.
+        if (response.errors.length > 0) {
+          setImportResult({
+            suppliersCreated: 0,
+            suppliersUpdated: 0,
+            suppliersSkipped: 0,
+            errors: response.errors,
+          });
+        }
         return;
       }
+      // Reponse du serveur de cette application, champs completes un a un ci-dessous.
+      const data = response.data as Partial<SupplierImportResult>;
 
       const result: SupplierImportResult = {
         suppliersCreated: data.suppliersCreated ?? 0,

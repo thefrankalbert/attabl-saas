@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createEmailService, isEmailDeliveryConfigured } from './email.service';
 import { createEmailUnsubscribeService } from './email-unsubscribe.service';
 import { logger } from '@/lib/logger';
+import { isActivationPending } from '@/lib/auth/activation-token';
 import {
   buildUnsubscribeLinks,
   isUnsubscribeConfigured,
@@ -69,6 +70,27 @@ async function prepareMarketingEmail(
     logger.error('Relance commerciale: lecture des desabonnements impossible', err, context);
     return null;
   }
+}
+
+/**
+ * Le proprietaire attend-il encore d'activer son compte cree par la console
+ * super admin (risque R3) ? Seuls ces comptes sont sautes: leur lien mene a
+ * une connexion qu'ils ne peuvent pas encore faire. Un inscrit ordinaire non
+ * confirme garde ses relances. Une lecture en echec = oui (on n'envoie pas
+ * sans savoir; le creneau n'est pas consomme, le passage suivant reessaie).
+ * Client service_role (Auth admin).
+ */
+export async function ownerActivationPending(
+  supabase: SupabaseClient,
+  userId: string | null | undefined,
+): Promise<boolean> {
+  if (!userId) return false;
+  const { data, error } = await supabase.auth.admin.getUserById(userId);
+  if (error || !data?.user) {
+    logger.warn('Relance: compte du proprietaire illisible, envoi saute', { userId });
+    return true;
+  }
+  return isActivationPending(data.user);
 }
 
 /** Reserve le creneau de l'evenement; `false` si deja pris ou en erreur. */
@@ -145,7 +167,7 @@ interface IdleTrialRow {
   slug: string;
   last_active_at: string | null;
   /** Proprietaire actif et joignable (jointure interne filtree cote serveur). */
-  owners: { email: string | null }[] | null;
+  owners: { email: string | null; user_id?: string | null }[] | null;
 }
 
 /**
@@ -214,7 +236,7 @@ export async function sendTrialIdleEmails(
     // plus tronquee par le plafond de 1 000 lignes de l'API.
     const { data, error } = await supabase
       .from('tenants')
-      .select('id, name, slug, last_active_at, owners:admin_users!inner(email)')
+      .select('id, name, slug, last_active_at, owners:admin_users!inner(email, user_id)')
       .eq('subscription_status', 'trial')
       .eq('is_active', true)
       .is('deleted_at', null)
@@ -243,8 +265,14 @@ export async function sendTrialIdleEmails(
 
     const page = rows
       .filter((t) => isTrialIdle(t.last_active_at, now))
-      .map((t) => ({ tenant: t, email: t.owners?.find((o) => o.email)?.email ?? null }))
-      .filter((c): c is { tenant: IdleTrialRow; email: string } => c.email !== null);
+      .map((t) => {
+        const owner = t.owners?.find((o) => o.email);
+        return { tenant: t, email: owner?.email ?? null, userId: owner?.user_id ?? null };
+      })
+      .filter(
+        (c): c is { tenant: IdleTrialRow; email: string; userId: string | null } =>
+          c.email !== null,
+      );
     candidates += page.length;
     // Une seule lecture par page. Une erreur LEVE (la tache repond 500): on
     // n'envoie jamais sans savoir si l'adresse a dit non.
@@ -252,7 +280,7 @@ export async function sendTrialIdleEmails(
       page.map((c) => normalizeEmailAddress(c.email)),
     );
 
-    for (const { tenant, email } of page) {
+    for (const { tenant, email, userId } of page) {
       if (attempts >= TRIAL_IDLE_MAX_PER_RUN) break;
       if (blocked.has(normalizeEmailAddress(email))) {
         unsubscribed++;
@@ -265,6 +293,8 @@ export async function sendTrialIdleEmails(
         });
         continue;
       }
+      // R3: compte jamais active (client cree par la console): pas de relance.
+      if (await ownerActivationPending(supabase, userId)) continue;
       if (!(await claimEvent(supabase, tenant.id, 'idle_email_sent'))) continue;
       attempts++;
 

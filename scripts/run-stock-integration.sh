@@ -6,7 +6,8 @@
 # (destock_order, restock_order, set_opening_stock, get_stock_status) is never
 # executed. This suite calls the real RPCs against a local Postgres and asserts
 # the resulting rows - the only way to catch a silent SQL regression (audit
-# risk #1). Not part of the 5 CI gates: needs Docker + the prod schema snapshot.
+# risk #1). Run in CI by the stock-integration job of .github/workflows/ci.yml
+# (D9, stock lot C); needs Docker + the prod schema snapshot.
 #
 # Bootstrap mirrors scripts/run-journeys-local.sh (same reason: repo migrations
 # do NOT rebuild a virgin DB - the initial schema was set in prod before tracking

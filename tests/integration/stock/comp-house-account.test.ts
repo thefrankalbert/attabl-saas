@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getAdmin, teardownTenantBySlug } from '../../journeys/fixtures/seed';
 import { journeyEnv } from '../../journeys/fixtures/env';
 import { createPaymentService } from '@/services/payment.service';
@@ -20,6 +20,15 @@ const db = getAdmin();
 let tenantId: string;
 let categoryId: string;
 let adminId: string | null = null;
+// Offrir passe par la session d'un membre (offrir_commande derive l'auteur de
+// auth.uid() ; private.ma_ligne_membre n'est accordee qu'a authenticated),
+// comme actionCompOrder en production. La cle de service ne peut pas offrir.
+let memberDb: SupabaseClient | null = null;
+
+function member(): SupabaseClient {
+  if (!memberDb) throw new Error('membre de test absent (JOURNEY_SUPABASE_ANON_KEY requis)');
+  return memberDb;
+}
 
 const WINDOW_START = '2020-01-01T00:00:00Z';
 const WINDOW_END = '2100-01-01T00:00:00Z';
@@ -90,12 +99,19 @@ async function seedOrder(opts: {
   return order.id;
 }
 
+/** C.9 (lot 2-A): stock_movements.reference_id carries orders.kitchen_id, not orders.id. */
+async function kitchenRef(orderId: string): Promise<string> {
+  const { data, error } = await db.from('orders').select('kitchen_id').eq('id', orderId).single();
+  if (error || !data) throw new Error(`read kitchen_id: ${error?.message}`);
+  return data.kitchen_id as string;
+}
+
 async function destockMovements(orderId: string) {
   const { data, error } = await db
     .from('stock_movements')
     .select('movement_type, quantity, ingredient_id')
     .eq('tenant_id', tenantId)
-    .eq('reference_id', orderId);
+    .eq('reference_id', await kitchenRef(orderId));
   if (error) throw new Error(`movements: ${error.message}`);
   return data ?? [];
 }
@@ -150,6 +166,9 @@ beforeAll(async () => {
         .select('id')
         .single();
       adminId = admin?.id ?? null;
+      const signIn = await authClient.auth.signInWithPassword({ email, password });
+      if (signIn.error) throw new Error(`connexion du membre: ${signIn.error.message}`);
+      memberDb = authClient;
     }
   }
 });
@@ -177,8 +196,8 @@ describe('comp / offert (real Postgres)', () => {
     expect(movementsBefore.length).toBeGreaterThan(0);
     expect(stockBefore).toBe(100 - 6); // 3 units * 2 per unit
 
-    // Comp the order (service against the real DB).
-    const svc = createPaymentService(db);
+    // Comp the order (service against the real DB, with the member's session).
+    const svc = createPaymentService(member());
     const res = await svc.compOrder(orderId, tenantId, { reason: 'Geste commercial' });
     expect(res.comped).toBe(true);
     expect(res.summary.paymentStatus).toBe('comp');
@@ -194,9 +213,8 @@ describe('comp / offert (real Postgres)', () => {
     expect(order?.comp_reason).toBe('Geste commercial');
     expect(order?.comped_at).toBeTruthy();
     expect(Number(order?.comp_amount)).toBe(5500); // total + tip
-    // Lot 3 : l'auteur est la ligne de membre de la SESSION (offrir_commande) ;
-    // la cle de service n'en a pas.
-    expect(order?.comped_by).toBeNull();
+    // Lot 3 : l'auteur est la ligne de membre de la SESSION (offrir_commande).
+    expect(order?.comped_by).toBe(adminId);
 
     const { count: payCount } = await db
       .from('payments')
@@ -223,7 +241,7 @@ describe('comp / offert (real Postgres)', () => {
   });
 
   it('comp guards: CONFLICT on paid and cancelled; idempotent no-op on already-comp', async () => {
-    const svc = createPaymentService(db);
+    const svc = createPaymentService(member());
 
     const paidId = await seedOrder({ total: 3000 });
     await db.from('orders').update({ payment_status: 'paid' }).eq('id', paidId);
@@ -245,6 +263,12 @@ describe('comp / offert (real Postgres)', () => {
     // The reason from the first comp is preserved (no second write).
     const { data } = await db.from('orders').select('comp_reason').eq('id', compId).single();
     expect(data?.comp_reason).toBe('once');
+
+    // Temoin : sans session de membre (cle de service), offrir est refuse.
+    const serviceOnly = await seedOrder({ total: 3000 });
+    await expect(
+      createPaymentService(db).compOrder(serviceOnly, tenantId, { reason: 'x' }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 });
 

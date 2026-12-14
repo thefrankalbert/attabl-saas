@@ -53,6 +53,12 @@ begin
   end if;
 end $$;
 
+-- Lot C stock : le registre des mouvements de stock est en ajout seul. Son
+-- effacement suit ici une voie tracee : une ligne par restaurant dans
+-- platform_audit_log (qui survit, tenant_id a NULL), AVANT la photo pour que
+-- la garde 3 compte cette ligne des deux cotes.
+select public.autoriser_effacement_registre_stock(:'ids'::uuid[], 'effacer-tenants-test') \g /dev/null
+
 create temp table avant as :photo;
 -- Tables dont la cle vers tenants est ON DELETE SET NULL : leurs lignes des
 -- restaurants vises restent, avec tenant_id a NULL (journal de plateforme).

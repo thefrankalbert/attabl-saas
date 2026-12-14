@@ -321,6 +321,9 @@ describe('classement de toutes les routes API', () => {
     'resend-confirmation',
     'invitations/accept',
     'invitations/validate',
+    // Activation d'un client cree par la console: le gerant doit pouvoir
+    // entrer meme si son restaurant est gele (essai deja consomme), pour payer.
+    'activation',
     // Lot 4: pose ou efface un cookie signe, aucune ecriture en base.
     'invitations/intent',
     'coupons/validate',

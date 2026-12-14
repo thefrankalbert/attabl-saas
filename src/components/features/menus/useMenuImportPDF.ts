@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
+import { useImportPost } from '@/hooks/useImportPost';
 import type { Menu } from '@/types/admin.types';
 import {
   MAX_FILE_SIZE,
@@ -12,6 +13,12 @@ import {
   type Step,
 } from './menu-import-pdf.types';
 
+type PdfImportResponse = Partial<ImportResult> & {
+  items?: PdfExtractedItem[];
+  notImported?: PdfNotImportedItem[];
+  truncated?: boolean;
+};
+
 interface UseMenuImportPDFParams {
   menus: Menu[];
   onImportComplete: () => void;
@@ -20,6 +27,7 @@ interface UseMenuImportPDFParams {
 export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFParams) {
   const t = useTranslations('menus');
   const { toast } = useToast();
+  const postImport = useImportPost();
 
   const [step, setStep] = useState<Step>('upload');
   const [menuId, setMenuId] = useState<string>(menus.length === 1 ? menus[0].id : '');
@@ -86,23 +94,15 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
       formData.append('menuId', menuId);
       formData.append('action', 'extract');
 
-      const response = await fetch('/api/menu-import-pdf', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
+      const response = await postImport('/api/menu-import-pdf', formData, t('pdfExtractionError'));
       if (!response.ok) {
-        toast({ title: data.error || t('pdfExtractionError'), variant: 'destructive' });
         setStep('upload');
         return;
       }
+      const data = response.data as PdfImportResponse;
 
-      const items = (data.items ?? []) as PdfExtractedItem[];
-      const refused = Array.isArray(data.notImported)
-        ? (data.notImported as PdfNotImportedItem[])
-        : [];
+      const items = data.items ?? [];
+      const refused = Array.isArray(data.notImported) ? data.notImported : [];
 
       // Rien a importer ET rien a signaler: le PDF n'a rien donne. Si des plats
       // sont refuses, l'apercu les montre meme quand aucun n'est importable.
@@ -143,18 +143,12 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
       formData.append('items', JSON.stringify(extractedItems));
       formData.append('action', 'import');
 
-      const response = await fetch('/api/menu-import-pdf', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const data = await response.json();
-
+      const response = await postImport('/api/menu-import-pdf', formData, t('importError'));
       if (!response.ok) {
-        toast({ title: data.error || t('importError'), variant: 'destructive' });
         setStep('preview');
         return;
       }
+      const data = response.data as PdfImportResponse;
 
       setImportResult({
         categoriesCreated: data.categoriesCreated ?? 0,

@@ -100,6 +100,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
       amount: 6000,
       method: 'cash',
       reference: null,
+      cashTendered: null,
       createdBy: 'admin-1',
     });
     expect(res).toEqual({ success: true, paid: true });
@@ -125,6 +126,7 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
       amount: 6000,
       method: 'orange_money',
       reference: 'OM-77',
+      cashTendered: null,
       createdBy: 'admin-1',
     });
     expect(res).toEqual({ success: true, paid: true });
