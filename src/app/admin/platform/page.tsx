@@ -8,6 +8,7 @@ import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
+import { loadPendingActivations } from '@/services/platform-client.service';
 import {
   loadCronHeartbeats,
   loadSupportContact,
@@ -75,6 +76,13 @@ export default async function PlatformConsolePage() {
     logger.error('Platform console: cron heartbeats failed', err);
   }
   const supportContact = await loadSupportContact(admin);
+  // Un echec de lecture ne fait pas tomber la console: aucun badge "en attente".
+  let pendingActivations: Record<string, string> = {};
+  try {
+    pendingActivations = await loadPendingActivations(admin);
+  } catch (err) {
+    logger.error('Platform console: pending activations failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -84,6 +92,7 @@ export default async function PlatformConsolePage() {
       reminderStats={reminderStats}
       heartbeats={heartbeats}
       supportPhone={supportContact?.display ?? ''}
+      pendingActivations={pendingActivations}
     />
   );
 }

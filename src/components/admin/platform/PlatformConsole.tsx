@@ -11,6 +11,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { CreateClientDialog } from './CreateClientDialog';
+import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
 import { ConfirmActionDialog, type ConfirmActionState } from './ConfirmActionDialog';
 import { UpdateAvailableBanner } from '@/components/admin/UpdateAvailableBanner';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
@@ -30,6 +40,7 @@ import {
   actionRestoreAdminUser,
   actionImpersonateTenant,
   actionSetTenantCustomDomain,
+  actionResendActivation,
 } from '@/app/actions/platform-admin';
 
 interface PlatformConsoleProps {
@@ -40,6 +51,8 @@ interface PlatformConsoleProps {
   reminderStats: ReminderRuleStats[];
   heartbeats: CronHeartbeat[];
   supportPhone: string;
+  /** Restaurants crees par la console dont le gerant n'a pas active son compte: id -> date du dernier lien. */
+  pendingActivations: Record<string, string>;
 }
 
 type ActionResult = { success?: boolean; error?: string; code?: string };
@@ -54,6 +67,7 @@ export function PlatformConsole({
   reminderStats,
   heartbeats,
   supportPhone,
+  pendingActivations,
 }: PlatformConsoleProps) {
   const t = useTranslations('admin.platform');
   const tu = useTranslations('users');
@@ -65,6 +79,8 @@ export function PlatformConsole({
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmActionState | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [linkOutcome, setLinkOutcome] = useState<ActivationLinkOutcome | null>(null);
 
   const usersByTenant = useMemo(() => {
     const map = new Map<string, PlatformUserRow[]>();
@@ -108,6 +124,23 @@ export function PlatformConsole({
         return;
       }
       window.open(`/sites/${res.slug}`, '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  function resendActivation(tn: PlatformTenantRow) {
+    startTransition(async () => {
+      const res = await reverifiable(() => actionResendActivation(tn.id));
+      if (res.error || !res.success) {
+        toast.error(res.error ?? t('createClient.genericError'));
+        return;
+      }
+      setLinkOutcome({
+        restaurantName: tn.name,
+        emailDelivered: res.emailDelivered ?? false,
+        activationUrl: res.activationUrl ?? null,
+        recovery: res.mode === 'recovery',
+      });
+      router.refresh();
     });
   }
 
@@ -174,13 +207,20 @@ export function PlatformConsole({
                 </TabsTrigger>
               </TabsList>
               {(tab === 'active' || tab === 'trash') && (
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchPlaceholder')}
-                  className="sm:max-w-xs"
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('searchPlaceholder')}
+                    aria-label={t('searchPlaceholder')}
+                    className="sm:max-w-xs"
+                  />
+                  {tab === 'active' && (
+                    <Button className="min-h-[44px] shrink-0" onClick={() => setCreateOpen(true)}>
+                      {t('createClient.open')}
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -204,7 +244,21 @@ export function PlatformConsole({
                                 {tn.name}
                               </span>
                               <span className="shrink-0">{statusBadge(tn)}</span>
+                              {pendingActivations[tn.id] && (
+                                <Badge variant="warning" className="shrink-0">
+                                  {t('createClient.pendingBadge')}
+                                </Badge>
+                              )}
                             </div>
+                            {pendingActivations[tn.id] && (
+                              <span className="text-xs text-app-text-secondary">
+                                {t('createClient.lastLinkSent', {
+                                  date: new Date(pendingActivations[tn.id]).toLocaleDateString(
+                                    'fr-FR',
+                                  ),
+                                })}
+                              </span>
+                            )}
                             <span
                               className="truncate text-xs text-app-text-secondary"
                               title={`${tn.slug} - ${tn.subscription_plan ?? '-'}`}
@@ -214,6 +268,17 @@ export function PlatformConsole({
                             </span>
                           </div>
                           <div className="flex flex-wrap gap-2">
+                            {pendingActivations[tn.id] && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="min-h-[44px]"
+                                disabled={isPending}
+                                onClick={() => resendActivation(tn)}
+                              >
+                                {t('createClient.resend')}
+                              </Button>
+                            )}
                             <Button
                               variant="outline"
                               size="sm"
@@ -457,6 +522,25 @@ export function PlatformConsole({
       </main>
 
       <ConfirmActionDialog state={confirm} onClose={() => setConfirm(null)} pending={isPending} />
+      <CreateClientDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        reverifiable={reverifiable}
+      />
+      <Dialog open={linkOutcome !== null} onOpenChange={(o) => !o && setLinkOutcome(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('createClient.resendTitle')}</DialogTitle>
+            <DialogDescription>{linkOutcome?.restaurantName}</DialogDescription>
+          </DialogHeader>
+          {linkOutcome && <ActivationLinkPanel outcome={linkOutcome} />}
+          <DialogFooter>
+            <Button className="min-h-[44px]" onClick={() => setLinkOutcome(null)}>
+              {t('createClient.close')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {dialog}
     </div>
   );

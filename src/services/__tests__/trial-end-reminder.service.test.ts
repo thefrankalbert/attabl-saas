@@ -42,7 +42,7 @@ describe('dueTrialEndReminder', () => {
   });
 });
 
-function fakeDb(rows: unknown[], claim: (key: string) => boolean) {
+function fakeDb(rows: unknown[], claim: (key: string) => boolean, unconfirmed: string[] = []) {
   const query: Record<string, unknown> = {};
   for (const m of ['select', 'eq', 'is', 'gt', 'lte', 'contains', 'not', 'order']) {
     query[m] = vi.fn(() => query);
@@ -52,7 +52,18 @@ function fakeDb(rows: unknown[], claim: (key: string) => boolean) {
     data: claim(args.p_event_key),
     error: null,
   }));
-  return { client: { from: vi.fn(() => query), rpc } as unknown as SupabaseClient, rpc, query };
+  // R3: Auth admin, `<id>-owner` non confirme si liste dans `unconfirmed`.
+  const getUserById = vi.fn(async (userId: string) => ({
+    data: {
+      user: {
+        id: userId,
+        email_confirmed_at: unconfirmed.includes(userId) ? null : '2026-11-01T00:00:00Z',
+      },
+    },
+    error: null,
+  }));
+  const client = { from: vi.fn(() => query), rpc, auth: { admin: { getUserById } } };
+  return { client: client as unknown as SupabaseClient, rpc, query, getUserById };
 }
 
 const row = (id: string, days: number, events: Record<string, string> = {}) => ({
@@ -61,7 +72,7 @@ const row = (id: string, days: number, events: Record<string, string> = {}) => (
   slug: id,
   trial_ends_at: inDays(days),
   activation_events: events,
-  owners: [{ email: `${id}@exemple.com` }],
+  owners: [{ email: `${id}@exemple.com`, user_id: `${id}-owner` }],
 });
 
 describe('sendTrialEndReminders', () => {
@@ -83,6 +94,20 @@ describe('sendTrialEndReminders', () => {
       subscriptionUrl: 'https://attabl.com/sites/b/admin/subscription',
       daysLeft: 2,
     });
+  });
+
+  it('R3: proprietaire jamais active: ni reservation ni rappel, le confirme le recoit', async () => {
+    const { client, rpc, getUserById } = fakeDb([row('a', 4.5), row('b', 1.5)], () => true, [
+      'a-owner',
+    ]);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 2, sent: 1 });
+    expect(getUserById).toHaveBeenCalledWith('a-owner');
+    expect(rpc).not.toHaveBeenCalledWith(
+      'claim_activation_event',
+      expect.objectContaining({ p_tenant_id: 'a' }),
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toBe('b@exemple.com');
   });
 
   it('creneau deja pris: aucun envoi (idempotence)', async () => {

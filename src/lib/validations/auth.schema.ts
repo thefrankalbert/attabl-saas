@@ -55,9 +55,29 @@ export const resetPasswordSchema = z
     path: ['confirmPassword'],
   });
 
-/** Corps du POST /api/reset-password (la confirmation du mot de passe reste cote formulaire). */
+/**
+ * Mode activation (client cree par la console super admin): pas d'adresse a
+ * retaper, le serveur exige alors le marqueur d'activation (decision D3).
+ */
+export const activationPasswordSchema = z
+  .object({
+    // Meme forme que resetPasswordSchema (un seul formulaire), valeur ignoree.
+    accountEmail: z.string(),
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, 'La confirmation est requise'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Les mots de passe ne correspondent pas',
+    path: ['confirmPassword'],
+  });
+
+/**
+ * Corps du POST /api/reset-password (la confirmation du mot de passe reste cote
+ * formulaire). L'adresse est facultative ICI seulement: la route l'exige des
+ * qu'il n'y a pas de marqueur d'activation.
+ */
 export const resetPasswordSubmitSchema = z.object({
-  accountEmail: z.string().trim().email('Email invalide'),
+  accountEmail: z.string().trim().email('Email invalide').optional(),
   password: passwordSchema,
 });
 

@@ -20,6 +20,7 @@ import type {
   WelcomeEmailData,
   WelcomeOnboardingEmailData,
   PasswordResetEmailData,
+  ClientActivationEmailData,
   EmailChangeEmailData,
   EmailChangeApprovalEmailData,
   AccountExistsEmailData,
@@ -239,6 +240,31 @@ export function buildSignupFailedEmail(data: SignupFailedEmailData): EmailConten
   const text = `Votre inscription n'a pas abouti\n\nQuelqu'un a essayé de créer un compte ATTABL avec votre adresse, mais nous n'avons pas pu aller au bout. Votre compte n'a pas pu être finalisé. Recommencez dans quelques minutes :\n${data.signupUrl}\n\nSi ce n'était pas vous, ignorez ce message : rien n'a changé.\n\n${FOOTER}`;
 
   return { subject: "Votre inscription n'a pas abouti", html, text };
+}
+
+/**
+ * Activation d'un client cree par la console super admin. Le lien porte le
+ * jeton dans le fragment `#t=`; il marche 7 jours et une seule fois.
+ */
+export function buildClientActivationEmail(data: ClientActivationEmailData): EmailContent {
+  const name = data.restaurantName.trim();
+  const safeName = escapeHtml(name);
+  const rawUrl = escapeHtml(data.activationUrl);
+
+  const html = wrap(
+    `Votre restaurant ${name} vous attend sur ATTABL.`,
+    card(
+      `<p style="margin:0 0 12px;font-size:22px;font-weight:600;line-height:1.3;color:#111827;">Votre restaurant vous attend</p>
+          <p style="margin:0;font-size:15px;line-height:1.6;color:#4b5563;">L'équipe ATTABL a préparé votre espace pour <strong style="color:#111827;">${safeName}</strong>. Il ne manque que votre mot de passe. Vous le choisissez vous-même, personne d'autre ne le connaît.</p>
+          ${cta(data.activationUrl, 'Choisir mon mot de passe')}
+          <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#6b7280;">Ce lien marche 7 jours. Il est à usage unique. Vous n'attendiez pas ce message ? Ignorez-le.</p>
+          <p style="margin:16px 0 0;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;">Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br />${rawUrl}</p>`,
+    ),
+  );
+
+  const text = `Votre restaurant vous attend\n\nL'équipe ATTABL a préparé votre espace pour ${name}. Il ne manque que votre mot de passe. Vous le choisissez vous-même, personne d'autre ne le connaît.\n\nChoisir mon mot de passe : ${data.activationUrl}\n\nCe lien marche 7 jours. Il est à usage unique. Vous n'attendiez pas ce message ? Ignorez-le.\n\n${FOOTER}`;
+
+  return { subject: `Votre restaurant ${name} vous attend sur ATTABL`, html, text };
 }
 
 /**

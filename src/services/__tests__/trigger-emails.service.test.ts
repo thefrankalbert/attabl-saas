@@ -82,6 +82,8 @@ function fakeDb(opts: {
   claim?: boolean;
   unsubscribed?: string[];
   unsubscribeError?: boolean;
+  /** R3: user_id des proprietaires dont l'adresse n'est pas confirmee. */
+  unconfirmed?: string[];
 }) {
   const tenantFilters: unknown[][] = [];
   const claims: string[] = [];
@@ -148,6 +150,17 @@ function fakeDb(opts: {
       claims.push(args.p_tenant_id);
       return { data: opts.claim ?? true, error: null };
     },
+    auth: {
+      admin: {
+        async getUserById(userId: string) {
+          const confirmed = !(opts.unconfirmed ?? []).includes(userId);
+          return {
+            data: { user: { id: userId, email_confirmed_at: confirmed ? '2026-11-01' : null } },
+            error: null,
+          };
+        },
+      },
+    },
   } as unknown as SupabaseClient;
   return { client, tenantFilters, claims, unsubscribeReads };
 }
@@ -157,7 +170,7 @@ const tenant = (id: string, lastActive: string | null, email: string | null = 'p
   name: `Resto ${id}`,
   slug: `resto-${id}`,
   last_active_at: lastActive,
-  owners: email ? [{ email }] : [],
+  owners: email ? [{ email, user_id: `${id}-owner` }] : [],
 });
 
 describe('sendTrialIdleEmails (B104)', () => {
@@ -194,12 +207,28 @@ describe('sendTrialIdleEmails (B104)', () => {
     });
   });
 
+  it('R3: proprietaire jamais active (client cree par la console): ni reservation ni envoi', async () => {
+    const { client, claims } = fakeDb({
+      tenants: [
+        tenant('t1', ago(72), 'neuf@resto.test'),
+        tenant('t2', ago(72), 'actif@resto.test'),
+      ],
+      unconfirmed: ['t1-owner'],
+    });
+    const report = await sendTrialIdleEmails(client, NOW);
+    // Temoin positif t2 (confirme) relance; temoin negatif t1 saute.
+    expect(claims).toEqual(['t2']);
+    expect(report.sent).toBe(1);
+    expect(sendTrialIdleEmail).toHaveBeenCalledTimes(1);
+    expect(sendTrialIdleEmail.mock.calls[0][0]).toBe('actif@resto.test');
+  });
+
   it('contre-audit 1: tri, filtres et plafond poses cote serveur', async () => {
     const { client, tenantFilters } = fakeDb({ tenants: [] });
     await sendTrialIdleEmails(client, NOW);
     expect(tenantFilters).toEqual(
       expect.arrayContaining([
-        ['select', expect.stringContaining('owners:admin_users!inner(email)')],
+        ['select', expect.stringContaining('owners:admin_users!inner(email, user_id)')],
         ['eq', 'subscription_status', 'trial'],
         ['eq', 'is_active', true],
         ['is', 'deleted_at', null],

@@ -2088,7 +2088,10 @@
       "confirmPasswordLabel": "Confirmer le mot de passe",
       "confirmPasswordPlaceholder": "Ressaisissez le mot de passe",
       "strengthMatch": "Les mots de passe correspondent",
-      "submit": "Mettre à jour le mot de passe"
+      "submit": "Mettre à jour le mot de passe",
+      "activationTitle": "Choisissez votre mot de passe",
+      "activationSubtitle": "Vous seul le connaîtrez. Il servira à ouvrir votre tableau de bord.",
+      "activationSubmit": "Enregistrer mon mot de passe"
     },
     "passwordRules": {
       "listLabel": "Règles du mot de passe",
@@ -2172,6 +2175,18 @@
       "body": "Un instant, on vérifie que vous êtes bien une personne.",
       "done": "C'est bon. Retour à l'application.",
       "noApp": "Cette page s'ouvre depuis l'application Atfood. Ouvrez l'application pour vous connecter."
+    },
+    "activation": {
+      "title": "Bienvenue. Activez votre compte ATTABL",
+      "subtitle": "Votre restaurant est prêt. Il ne reste qu'à choisir votre mot de passe.",
+      "continue": "Continuer",
+      "invalidTitle": "Ce lien n'est plus valable",
+      "invalidBody": "Demandez un nouveau lien à l'équipe ATTABL.",
+      "alreadyActiveTitle": "Compte déjà activé",
+      "alreadyActiveBody": "Ce compte est déjà activé. Mot de passe oublié ? Recevez un nouveau lien par e-mail.",
+      "forgotPassword": "Mot de passe oublié ?",
+      "backToLogin": "Retour à la connexion",
+      "genericError": "L'activation n'a pas abouti. Réessayez dans un instant."
     }
   },
   "admin": {
@@ -2411,7 +2426,38 @@
         "saving": "Enregistrement",
         "saved": "Retour mis à jour."
       },
-      "betaFeedbackLink": "Retours de la bêta"
+      "betaFeedbackLink": "Retours de la bêta",
+      "createClient": {
+        "open": "Créer un client",
+        "title": "Créer un client",
+        "desc": "Le gérant reçoit un lien pour choisir son mot de passe. Personne d'autre ne le connaît.",
+        "restaurantName": "Nom du restaurant",
+        "ownerName": "Prénom et nom du gérant",
+        "email": "E-mail du gérant",
+        "phone": "Téléphone (facultatif)",
+        "country": "Pays",
+        "city": "Ville",
+        "currency": "Devise",
+        "plan": "Formule",
+        "cancel": "Annuler",
+        "submit": "Créer et envoyer le lien",
+        "working": "Création...",
+        "close": "Fermer",
+        "doneTitle": "Client créé",
+        "doneDesc": "Le restaurant est prêt. Essai de 14 jours à partir d'aujourd'hui.",
+        "emailSent": "Le lien est parti par e-mail. Il marche 7 jours.",
+        "emailNotSent": "L'e-mail n'est pas parti. Renvoyez le lien depuis la liste, ou envoyez-le par WhatsApp.",
+        "recoverySent": "Ce compte est déjà activé. Un lien de mot de passe oublié est parti par e-mail.",
+        "recoveryNotSent": "Ce compte est déjà activé, mais l'e-mail de mot de passe oublié n'est pas parti.",
+        "frozenNotice": "Restaurant créé mais gelé : cette adresse a déjà eu un essai gratuit.",
+        "ownerOnlyWarning": "Envoyez ce lien uniquement au gérant.",
+        "sendWhatsApp": "Envoyer par WhatsApp",
+        "pendingBadge": "Activation en attente",
+        "lastLinkSent": "Dernier lien envoyé le {date}",
+        "resend": "Renvoyer le lien",
+        "resendTitle": "Nouveau lien envoyé",
+        "genericError": "L'opération n'a pas abouti. Réessayez."
+      }
     },
     "tenants": {
       "commandCenter": {

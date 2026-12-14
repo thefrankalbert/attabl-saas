@@ -29,7 +29,11 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { logger } from '@/lib/logger';
-import { resetPasswordSchema, type ResetPasswordInput } from '@/lib/validations/auth.schema';
+import {
+  activationPasswordSchema,
+  resetPasswordSchema,
+  type ResetPasswordInput,
+} from '@/lib/validations/auth.schema';
 import { PasswordRulesList, usePasswordIssueText } from '@/components/auth/PasswordRules';
 
 const inputClass =
@@ -66,6 +70,9 @@ function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const t = useTranslations('auth.reset');
   const tForm = useTranslations('auth.form');
+  // Client cree par la console super admin: pas d'adresse a retaper (D3). Le
+  // serveur exige alors le marqueur d'activation, le parametre ne decide rien.
+  const activationMode = searchParams.get('activation') === '1';
   // If the URL already contains ?error=invalid_token the token is known-invalid - skip checking.
   const [checking, setChecking] = useState(searchParams.get('error') !== 'invalid_token');
 
@@ -73,7 +80,8 @@ function ResetPasswordContent() {
   // Le schema rend des codes pour le mot de passe (common.schema.ts): traduits
   // ici, pour que le message sous le champ soit dans la langue de l'interface.
   const resolver: Resolver<ResetPasswordInput> = async (values, context, options) => {
-    const result = await zodResolver(resetPasswordSchema)(values, context, options);
+    const schema = activationMode ? activationPasswordSchema : resetPasswordSchema;
+    const result = await zodResolver(schema)(values, context, options);
     const passwordError = result.errors.password;
     const translated = passwordIssueText(passwordError?.message);
     if (passwordError && translated) passwordError.message = translated;
@@ -131,7 +139,11 @@ function ResetPasswordContent() {
       const response = await fetch('/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accountEmail: data.accountEmail, password: data.password }),
+        body: JSON.stringify(
+          activationMode
+            ? { password: data.password }
+            : { accountEmail: data.accountEmail, password: data.password },
+        ),
       });
 
       if (response.ok) {
@@ -155,7 +167,11 @@ function ResetPasswordContent() {
       }
       if (code === 'MFA_REQUIRED') {
         // Compte protege par un code: on le demande, puis /auth/mfa revient ici.
-        router.push('/auth/mfa?next=/reset-password');
+        router.push(
+          activationMode
+            ? '/auth/mfa?next=%2Freset-password%3Factivation%3D1'
+            : '/auth/mfa?next=/reset-password',
+        );
         return;
       }
       if (code === 'SAME_PASSWORD') {
@@ -220,8 +236,12 @@ function ResetPasswordContent() {
         ) : (
           <>
             <div className="mb-6">
-              <h1 className="auth-serif auth-title mb-2">{t('title')}</h1>
-              <p className="text-[15px] text-[var(--secondary)]">{t('subtitle')}</p>
+              <h1 className="auth-serif auth-title mb-2">
+                {activationMode ? t('activationTitle') : t('title')}
+              </h1>
+              <p className="text-[15px] text-[var(--secondary)]">
+                {activationMode ? t('activationSubtitle') : t('subtitle')}
+              </p>
             </div>
 
             <AuthCard>
@@ -238,26 +258,28 @@ function ResetPasswordContent() {
 
               <Form {...form}>
                 <form method="post" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="accountEmail"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className={labelClass}>{t('accountEmailLabel')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            autoComplete="email"
-                            placeholder={t('accountEmailPlaceholder')}
-                            className={inputClass}
-                            {...field}
-                          />
-                        </FormControl>
-                        <p className="text-xs text-[var(--muted)]">{t('accountEmailHint')}</p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {!activationMode && (
+                    <FormField
+                      control={form.control}
+                      name="accountEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className={labelClass}>{t('accountEmailLabel')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              autoComplete="email"
+                              placeholder={t('accountEmailPlaceholder')}
+                              className={inputClass}
+                              {...field}
+                            />
+                          </FormControl>
+                          <p className="text-xs text-[var(--muted)]">{t('accountEmailHint')}</p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
 
                   <FormField
                     control={form.control}
@@ -358,7 +380,7 @@ function ResetPasswordContent() {
                         aria-hidden="true"
                       />
                     ) : null}
-                    {t('submit')}
+                    {activationMode ? t('activationSubmit') : t('submit')}
                   </Button>
                 </form>
               </Form>
