@@ -25,7 +25,6 @@ interface MenuItemCardProps {
 // ClientBadge kinds mapped to maquette Badge colors (app-ui Badge, contrat 6.1)
 const BADGE_CLS: Record<'popular' | 'veg' | 'spicy', string> = {
   popular: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
-  // accent-700: le bleu de marque donnait 4.0:1 sur son fond pale (WCAG AA: 4.5).
   veg: 'bg-[var(--color-brand-light)] text-[var(--color-brand-dark)]',
   spicy: 'bg-[#fff0ee] text-[var(--color-promo)]',
 };
