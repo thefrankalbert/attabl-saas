@@ -2165,7 +2165,7 @@
       "titleName": "Welcome {name}, create your access",
       "subtitle": "Join the team on ATTABL by creating your account.",
       "joining": "Joining...",
-      "joinWithAccount": "I already have an ATTABL account: join the team",
+      "joinWithAccount": "Join with my account",
       "loginHint": "Sign in with the address that received this invitation, then reopen the link from your email.",
       "fullNameLabel": "Full name",
       "fullNamePlaceholder": "Awa Traore",
