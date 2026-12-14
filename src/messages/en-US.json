@@ -5736,6 +5736,7 @@
     "startFreeTrial": "Start free trial"
   },
   "tables": {
+    "venueSelectLabel": "Venue to manage",
     "title": "Table Configuration",
     "zonesHeader": "Zones",
     "zoneCount": "{count, plural, one {# zone} other {# zones}}",
