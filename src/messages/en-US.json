@@ -5455,6 +5455,7 @@
     "hidePassword": "Hide password"
   },
   "tenant": {
+    "changeMenu": "Change menu",
     "reorderUnavailable": "Could not load the menu. Try again in a moment.",
     "reorderChooseAgain": "Please choose these items again (size or menu changed): {items}",
     "tableOccupiedNotice": "Table {table} looks already taken. You can keep going, or check with the staff for another table.",
@@ -5643,7 +5644,6 @@
     "vegetarian": "Vegetarian",
     "spicy": "Spicy",
     "popularBadge": "Popular",
-    "newBadge": "New",
     "promoBadge": "Deal",
     "veggieBadge": "Veggie",
     "spicyBadge": "Spicy",
@@ -6431,7 +6431,6 @@
     "featured": "Popular",
     "seeAll": "See all",
     "platDuJour": "Today's special",
-    "dispoHeure": "UNTIL 10PM",
     "suggestionChef": "Chef's suggestion",
     "commander": "Order now",
     "cuisineOuverte": "Kitchen open",
