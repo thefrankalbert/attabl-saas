@@ -461,13 +461,22 @@ describe('service-manager.service', () => {
       orders: { data: [{ id: 'o1' }], error: null },
     });
     const svc = createServiceManagerService(asSupabase(supabase));
-    const result = await svc.loadDashboard('tenant-A');
+    const result = await svc.loadDashboard('tenant-A', 'venue-1');
 
     expect(
       supabase._chains.zones[0]._calls.some(
         (c) => c.method === 'eq' && c.args[0] === 'venues.tenant_id' && c.args[1] === 'tenant-A',
       ),
     ).toBe(true);
+    // TZ-01: the zones are those of the requested venue only
+    expect(
+      supabase._chains.zones[0]._calls.some(
+        (c) => c.method === 'eq' && c.args[0] === 'venue_id' && c.args[1] === 'venue-1',
+      ),
+    ).toBe(true);
+    expect(
+      supabase._chains.zones[0]._calls.some((c) => c.method === 'eq' && c.args[1] === 'venue-2'),
+    ).toBe(false);
     expect(hasTenantFilter(supabase._chains.admin_users[0], 'tenant-A')).toBe(true);
     expect(hasTenantFilter(supabase._chains.poste_permissions[0], 'tenant-A')).toBe(true);
     expect(hasTenantFilter(supabase._chains.orders[0], 'tenant-A')).toBe(true);
@@ -493,6 +502,6 @@ describe('service-manager.service', () => {
       orders: { data: [], error: null },
     });
     const svc = createServiceManagerService(asSupabase(supabase));
-    await expect(svc.loadDashboard('tenant-A')).rejects.toBeInstanceOf(ServiceError);
+    await expect(svc.loadDashboard('tenant-A', 'venue-1')).rejects.toBeInstanceOf(ServiceError);
   });
 });
