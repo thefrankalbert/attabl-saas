@@ -16,11 +16,11 @@ export const revalidate = 3600; // ISR: regenerate every hour
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
-  title: 'Attabl - Caisse, commandes et stock pour restaurants',
+  title: 'Attabl - Caisse et stock pour restaurants, hôtels et fast-foods',
   description:
-    "Votre caisse, vos commandes et vos stocks dans une seule application, pensee pour les restaurants et hotels d'Afrique francophone. Essai 14 jours sans carte.",
+    "Votre caisse, vos commandes et vos stocks dans une seule application, pensée pour les restaurants, hôtels et fast-foods d'Afrique francophone. Essai 14 jours sans carte.",
   openGraph: {
-    title: 'Attabl - Caisse, commandes et stock pour restaurants',
+    title: 'Attabl - Caisse et stock pour restaurants, hôtels et fast-foods',
     description:
       'Votre caisse, vos commandes et vos stocks dans une seule application. Essai gratuit 14 jours, sans carte bancaire.',
     type: 'website',

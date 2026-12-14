@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     default: 'ATTABL - Menu Digital & Gestion pour la Restauration',
   },
   description:
-    'Menu digital, commandes, stock et analytics en temps réel. Pour restaurants et hôtels.',
+    'Menu digital, commandes, stock et analytics en temps réel. Pour restaurants, hôtels et fast-foods.',
   openGraph: {
     siteName: 'ATTABL',
     type: 'website',
@@ -33,7 +33,7 @@ const organizationLd = {
   name: 'Attabl',
   url: BASE_URL,
   description:
-    'Menu digital, commandes, stock et rapports en temps reel. Pour restaurants et hotels.',
+    'Menu digital, commandes, stock et rapports en temps reel. Pour restaurants, hôtels et fast-foods.',
   email: 'contact@attabl.com',
   image: `${BASE_URL}/opengraph-image`,
   areaServed: ['Burkina Faso', "Cote d'Ivoire", 'Senegal', 'Cameroun', 'Gabon', 'Tchad', 'Congo'],

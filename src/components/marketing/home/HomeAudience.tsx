@@ -5,6 +5,8 @@ import { AudiencePanels, type AudiencePanel } from './AudiencePanels';
 const ITEMS = [
   { key: 'restaurants', photo: 'accueil' },
   { key: 'hotels', photo: 'bar' },
+  // Pas encore de photo de fast-food : la caisse au comptoir, deja sur le site.
+  { key: 'fastfoods', photo: '../comptoir-caisse-reel' },
   { key: 'bars', photo: 'salle' },
 ] as const;
 
