@@ -28,3 +28,38 @@ export function verifyRecoveryMarker(token: string, now: number = Date.now()): s
   }
   return claims && typeof claims.userId === 'string' ? claims.userId : null;
 }
+
+/** Domaine du cookie: la racine en production, pour que les sous-domaines des restaurants le voient. */
+function recoveryCookieDomain(): string | undefined {
+  return process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_DOMAIN
+    ? `.${process.env.NEXT_PUBLIC_APP_DOMAIN}`
+    : undefined;
+}
+
+/**
+ * Options du cookie du marqueur. Meme domaine racine que la session Supabase:
+ * le marqueur doit etre lu par les pages d'un restaurant (sous-domaine), qui
+ * renvoient vers /reset-password tant que le mot de passe n'a pas ete change.
+ */
+export function recoveryMarkerCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: RECOVERY_MARKER_TTL_SECONDS,
+    domain: recoveryCookieDomain(),
+  };
+}
+
+/** Efface le marqueur, y compris la copie posee sur le domaine racine. */
+export function clearRecoveryMarker(store: {
+  delete: {
+    (name: string): unknown;
+    (options: { name: string; path: string; domain: string }): unknown;
+  };
+}): void {
+  store.delete(RECOVERY_MARKER_COOKIE);
+  const domain = recoveryCookieDomain();
+  if (domain) store.delete({ name: RECOVERY_MARKER_COOKIE, path: '/', domain });
+}

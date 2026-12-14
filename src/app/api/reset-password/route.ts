@@ -7,7 +7,11 @@ import { verifyOrigin } from '@/lib/csrf';
 import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
-import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recovery-marker';
+import {
+  RECOVERY_MARKER_COOKIE,
+  clearRecoveryMarker,
+  verifyRecoveryMarker,
+} from '@/lib/auth/recovery-marker';
 import { ACTIVATION_MARKER_COOKIE, verifyActivationMarker } from '@/lib/auth/activation-token';
 
 /**
@@ -88,7 +92,7 @@ export async function POST(request: Request) {
       }
       if (!recoveryEmailMatches(parsed.data.accountEmail, user.email)) {
         await supabase.auth.signOut({ scope: 'local' });
-        cookieStore.delete(RECOVERY_MARKER_COOKIE);
+        clearRecoveryMarker(cookieStore);
         return NextResponse.json({ code: 'EMAIL_MISMATCH' }, { status: 403 });
       }
     }
@@ -115,7 +119,7 @@ export async function POST(request: Request) {
       });
     }
 
-    cookieStore.delete(RECOVERY_MARKER_COOKIE);
+    clearRecoveryMarker(cookieStore);
     cookieStore.delete(ACTIVATION_MARKER_COOKIE);
     return NextResponse.json({ success: true });
   } catch (err) {

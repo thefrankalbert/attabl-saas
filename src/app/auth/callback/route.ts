@@ -21,7 +21,7 @@ import {
 } from '@/lib/auth/invite-intent';
 import {
   RECOVERY_MARKER_COOKIE,
-  RECOVERY_MARKER_TTL_SECONDS,
+  recoveryMarkerCookieOptions,
   signRecoveryMarker,
 } from '@/lib/auth/recovery-marker';
 
@@ -34,13 +34,11 @@ function redirectToResetPassword(origin: string, userId: string | undefined): Ne
   const response = NextResponse.redirect(`${origin}/reset-password`);
   if (userId) {
     try {
-      response.cookies.set(RECOVERY_MARKER_COOKIE, signRecoveryMarker(userId), {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: RECOVERY_MARKER_TTL_SECONDS,
-      });
+      response.cookies.set(
+        RECOVERY_MARKER_COOKIE,
+        signRecoveryMarker(userId),
+        recoveryMarkerCookieOptions(),
+      );
     } catch (err) {
       logger.error('Recovery marker not set', { error: String(err) });
     }

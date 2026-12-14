@@ -7,6 +7,11 @@ import {
   verifierSessionPlateforme,
   type RaisonRefusPlateforme,
 } from '@/lib/auth/session-plateforme';
+import {
+  hasPendingRecovery,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/recovery-guard';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
@@ -130,6 +135,12 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser> {
 
   if (error || !user) {
     throw new AuthError('Non authentifié', 401);
+  }
+
+  // Session ouverte par un lien "mot de passe oublie" et mot de passe pas encore
+  // change: aucune action ni API protegee tant que /api/reset-password n'a pas reussi.
+  if (await hasPendingRecovery(user.id)) {
+    throw new AuthError(PASSWORD_RESET_REQUIRED_MESSAGE, 403, PASSWORD_RESET_REQUIRED_CODE);
   }
 
   await assertMfaSatisfied(supabase, user);

@@ -7,6 +7,7 @@ import { APP_VERSION } from '@/lib/app-version';
 import { mapMembershipRows, pickHomeTenantSlug } from '@/lib/auth/post-login-destination';
 import { toPostes } from '@/lib/permissions';
 import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import { enforceRecoveryDone } from '@/lib/auth/recovery-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,7 @@ export default async function TenantsPage() {
   if (!user) {
     redirect('/login');
   }
+  await enforceRecoveryDone(user);
 
   // Check if the user is a super_admin or holds the owner poste in any tenant.
   //

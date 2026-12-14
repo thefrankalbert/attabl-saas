@@ -56,7 +56,11 @@ const mockCreateClient = vi.fn();
 vi.mock('@/lib/supabase/server', () => ({
   createClient: (...args: unknown[]) => mockCreateClient(...args),
 }));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
+  cookies: async () => ({ get: () => undefined }),
+}));
 
 const mockAuth = vi.fn(async (...args: unknown[]) => {
   void args;

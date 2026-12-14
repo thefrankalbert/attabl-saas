@@ -26,7 +26,11 @@ vi.mock('next/server', async (importActual) => ({
   ...(await importActual<typeof import('next/server')>()),
   after: () => {},
 }));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => `traduit:${key}`,
 }));

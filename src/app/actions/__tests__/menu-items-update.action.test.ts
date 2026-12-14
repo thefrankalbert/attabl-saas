@@ -13,7 +13,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * client Supabase et les services sont simules.
  */
 
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  // Aucun marqueur de recuperation: la garde de reinitialisation laisse passer.
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (k: string) => k }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
