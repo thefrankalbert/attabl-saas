@@ -119,6 +119,13 @@ describe('POST /api/activation', () => {
     expect((await POST(req({ token: TOKEN }))).status).toBe(200);
   });
 
+  it('hors production, limit 0 (dev sans Redis) laisse passer: la condition est bien sur la prod', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    ipCheck.mockResolvedValueOnce({ success: true, limit: 0, remaining: 0, reset: 0 });
+    expect((await POST(req({ token: TOKEN }))).status).toBe(200);
+    expect(prepareActivation).toHaveBeenCalled();
+  });
+
   it('nettoyage en echec apres la session: marqueur pose quand meme, 200', async () => {
     finishActivation.mockRejectedValueOnce(new Error('reseau'));
     const res = await POST(req({ token: TOKEN }));

@@ -120,6 +120,17 @@ describe('sendTrialEndReminders', () => {
     expect(send.mock.calls[0][0]).toBe('b@exemple.com');
   });
 
+  it('R3: lecture Auth en echec: ni reservation ni rappel (on n envoie pas sans savoir)', async () => {
+    const { client, rpc, getUserById } = fakeDb([row('a', 4.5)], () => true);
+    getUserById.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'auth indisponible' },
+    } as never);
+    expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 0 });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('R3 temoin: un inscrit ordinaire non confirme (sans nonce) garde son rappel', async () => {
     const { client } = fakeDb([row('a', 4.5)], () => true, [], ['a-owner']);
     expect(await sendTrialEndReminders(client, NOW)).toEqual({ candidates: 1, sent: 1 });

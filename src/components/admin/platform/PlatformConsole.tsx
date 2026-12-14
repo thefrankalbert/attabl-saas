@@ -266,10 +266,7 @@ export function PlatformConsole({
                                 })}
                               </span>
                             )}
-                            <span
-                              className="truncate text-xs text-app-text-secondary"
-                              title={`${tn.slug} - ${tn.subscription_plan ?? '-'}`}
-                            >
+                            <span className="break-all text-xs text-app-text-secondary">
                               {tn.slug} - {tn.subscription_plan ?? '-'}
                               {tn.custom_domain ? ` - ${tn.custom_domain}` : ''}
                             </span>

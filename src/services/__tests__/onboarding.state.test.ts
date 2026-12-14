@@ -103,6 +103,22 @@ describe('getOnboardingState', () => {
     expect(s.step).toBe(1);
   });
 
+  it('client cree par la console: etape 1 mais position d accueil transmise a l ecran', async () => {
+    progressResult.data = {
+      step: 1,
+      completed: false,
+      draft: { country: 'Cameroun', currency: 'XAF', _phase: 0, _subScreen: 0 },
+    };
+    const s = await getOnboardingState(userClient(), 't1');
+    // L'ecran reprend a _phase/_subScreen quand ils existent (use-onboarding).
+    expect(s.data).toMatchObject({
+      _phase: 0,
+      _subScreen: 0,
+      country: 'Cameroun',
+      currency: 'XAF',
+    });
+  });
+
   it('rend les colonnes telles quelles une fois l onboarding fini', async () => {
     tenantResult.data = tenant({ onboarding_completed: true, currency: 'EUR', country: 'France' });
     const s = await getOnboardingState(userClient(), 't1');

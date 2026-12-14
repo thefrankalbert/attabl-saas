@@ -11,6 +11,7 @@ import { buildActivationUrl } from '@/lib/invite-whatsapp';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import type { CreateClientInput } from '@/lib/validations/platform-client.schema';
 import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
+import { oldStepToPhaseScreen } from '@/components/onboarding/onboarding-steps';
 import { ServiceError } from './errors';
 import { createSignupService } from './signup.service';
 import { recordPlatformAudit, type PlatformActor } from './platform-admin.service';
@@ -37,6 +38,13 @@ import { sendClientActivationEmail, sendPasswordResetEmail } from './email.servi
  * contrainte CHECK `onboarding_progress_step_check`; 0 = accueil, sans ligne).
  */
 export const ACTIVATION_DRAFT_STEP = 1;
+
+/**
+ * Ecran d'entree d'une inscription ordinaire (pas de ligne = etape 0 =
+ * accueil). L'onboarding reprend a `_phase`/`_subScreen` du brouillon quand
+ * ils existent, sinon a l'etape: sans eux, l'etape 1 sauterait l'accueil.
+ */
+const ACTIVATION_ENTRY_SCREEN = oldStepToPhaseScreen(0);
 
 export interface CreateClientResult {
   tenantId: string;
@@ -189,6 +197,8 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
           country: input.country,
           currency: input.currency,
           ...(input.phone ? { phone: input.phone } : {}),
+          _phase: ACTIVATION_ENTRY_SCREEN.phase,
+          _subScreen: ACTIVATION_ENTRY_SCREEN.subScreen,
         },
       });
       const { error: draftError } = await admin.from('onboarding_progress').upsert(

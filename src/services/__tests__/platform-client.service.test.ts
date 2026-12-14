@@ -18,6 +18,7 @@ import {
   loadPendingActivations,
 } from '../platform-client.service';
 import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
+import { oldStepToPhaseScreen } from '@/components/onboarding/onboarding-steps';
 import { ServiceError } from '../errors';
 import { ACTIVATION_TOKEN_TTL_MS, signActivationToken } from '@/lib/auth/activation-token';
 import { signRecoveryMarker } from '@/lib/auth/recovery-marker';
@@ -206,11 +207,25 @@ describe('createClient', () => {
         tenant_id: TENANT,
         step: 1,
         completed: false,
-        draft: { city: 'Ouagadougou', country: 'Cameroun', currency: 'XAF', phone: INPUT.phone },
+        draft: {
+          city: 'Ouagadougou',
+          country: 'Cameroun',
+          currency: 'XAF',
+          phone: INPUT.phone,
+          _phase: 0,
+          _subScreen: 0,
+        },
       },
       { onConflict: 'tenant_id' },
     ]);
     expect(res.prefillSaved).toBe(true);
+  });
+
+  it('le gerant voit le meme ecran d entree qu une inscription ordinaire (accueil)', () => {
+    // Inscription ordinaire: pas de ligne = etape 0. Le brouillon porte cette position.
+    expect(oldStepToPhaseScreen(0)).toEqual({ phase: 0, subScreen: 0 });
+    // Temoin: l'etape seule (1) aurait saute l'accueil.
+    expect(oldStepToPhaseScreen(ACTIVATION_DRAFT_STEP)).not.toEqual(oldStepToPhaseScreen(0));
   });
 
   it('garde partagee avec l onboarding: 0 et 99 refuses, l etape utilisee acceptee', () => {
