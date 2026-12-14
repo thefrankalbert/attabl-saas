@@ -85,7 +85,7 @@ function adminFrom(table: string) {
     if (table === 'orders' && selected === 'id, kitchen_id') {
       return { data: resolverRow, error: null };
     }
-    if (table === 'orders' && selected === 'session_id') {
+    if (table === 'orders' && selected === 'session_id, table_number') {
       sessionReleases.push(String(eq.find(([c]) => c === 'id')?.[1]));
       return { data: { session_id: SESSION_ID }, error: null };
     }
