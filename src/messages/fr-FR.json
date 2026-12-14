@@ -5454,6 +5454,7 @@
     "hidePassword": "Masquer le mot de passe"
   },
   "tenant": {
+    "changeMenu": "Changer de carte",
     "reorderUnavailable": "Impossible de recharger la carte. Réessayez dans un instant.",
     "reorderChooseAgain": "Ces articles sont à choisir à nouveau (taille ou carte changée) : {items}",
     "tableOccupiedNotice": "La table {table} semble déjà occupée. Vous pouvez continuer, ou voir avec le personnel pour une autre table.",
@@ -5642,7 +5643,6 @@
     "vegetarian": "Végétarien",
     "spicy": "Épicé",
     "popularBadge": "Populaire",
-    "newBadge": "Nouveau",
     "promoBadge": "Offre",
     "veggieBadge": "Végétarien",
     "spicyBadge": "Épicé",
@@ -6430,7 +6430,6 @@
     "featured": "Populaire",
     "seeAll": "Tout voir",
     "platDuJour": "Suggestion du jour",
-    "dispoHeure": "JUSQU'À 22 H",
     "suggestionChef": "Suggestion du chef",
     "commander": "Commander",
     "cuisineOuverte": "Cuisine ouverte",

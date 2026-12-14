@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowLeft02Icon,
   Cancel01Icon,
@@ -45,9 +46,26 @@ export default function MenuDetailHeader({
 
   const headerTitleInner = (
     <>
-      <h1 className="text-[16px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] truncate">
-        {t('menuTitle')} {tenantName}
-      </h1>
+      <div className="flex w-full min-w-0 items-center gap-1">
+        <h1 className="text-[16px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] truncate">
+          {t('menuTitle')} {tenantName}
+        </h1>
+        {canSwitchMenu && (
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={16}
+            strokeWidth={2}
+            className="flex-shrink-0 text-[#1A1A1A]"
+            aria-hidden="true"
+          />
+        )}
+      </div>
+      {/* Toucher le titre ne se devine pas: la fleche et ce texte le disent. */}
+      {canSwitchMenu && !headerSubtitle && (
+        <span className="mt-px text-[11.5px] font-medium text-[#1A1A1A] underline">
+          {t('changeMenu')}
+        </span>
+      )}
       {headerSubtitle && (
         <div className="mt-px flex items-center gap-1 text-[11.5px] text-[#737373]">
           <HugeiconsIcon
@@ -57,6 +75,11 @@ export default function MenuDetailHeader({
             className="w-[11px] h-[11px] flex-shrink-0"
           />
           <span className="truncate">{headerSubtitle}</span>
+          {canSwitchMenu && (
+            <span className="flex-shrink-0 font-medium text-[#1A1A1A] underline">
+              {t('changeMenu')}
+            </span>
+          )}
         </div>
       )}
     </>
