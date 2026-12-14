@@ -87,7 +87,7 @@ function adminFrom(table: string) {
     }
     if (table === 'orders' && selected === 'session_id, table_number') {
       sessionReleases.push(String(eq.find(([c]) => c === 'id')?.[1]));
-      return { data: { session_id: SESSION_ID }, error: null };
+      return { data: { session_id: SESSION_ID, table_number: 'T5' }, error: null };
     }
     return {
       data: {
@@ -199,7 +199,7 @@ describe('actionUpdateOrderStatus: ecriture par les vues', () => {
     await runScheduled();
     expect(sessionReleases).toEqual([ORDER_ID]);
     expect(sessionReleases).not.toContain(KITCHEN_ID);
-    expect(mockCloseSession).toHaveBeenCalledWith(SESSION_ID, TENANT_ID);
+    expect(mockCloseSession).toHaveBeenCalledWith(SESSION_ID, TENANT_ID, 'T5');
   });
 
   it('commande inconnue: Commande introuvable, rien n est ecrit', async () => {
