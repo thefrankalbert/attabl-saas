@@ -43,7 +43,13 @@ export function scrubBreadcrumb<T extends WithData>(breadcrumb: T): T {
 }
 
 interface ScrubbableEvent {
-  request?: { url?: string; headers?: Record<string, string> };
+  request?: {
+    url?: string;
+    headers?: Record<string, string>;
+    query_string?: unknown;
+    data?: unknown;
+    cookies?: unknown;
+  };
   breadcrumbs?: WithData[];
   spans?: WithData[];
 }
@@ -65,5 +71,21 @@ export function scrubEventUrls<T extends ScrubbableEvent>(event: T): T {
   }
   if (event.breadcrumbs) next.breadcrumbs = event.breadcrumbs.map(scrubBreadcrumb);
   if (event.spans) next.spans = event.spans.map(scrubBreadcrumb);
+  return next;
+}
+
+/**
+ * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
+ * puis corps, cookies et query string retires en entier.
+ */
+export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
+  const next = scrubEventUrls(event);
+  if (next.request) {
+    const request = { ...next.request };
+    if (request.data) request.data = SCRUBBED;
+    if (request.cookies) request.cookies = {};
+    if (request.query_string) request.query_string = SCRUBBED;
+    next.request = request;
+  }
   return next;
 }

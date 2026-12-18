@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 
-import { scrubBreadcrumb, scrubEventUrls, scrubTokenFromUrl } from '../sentry-scrub';
+import {
+  scrubBreadcrumb,
+  scrubEventUrls,
+  scrubServerEvent,
+  scrubTokenFromUrl,
+} from '../sentry-scrub';
 
 const TOKEN = 'ab12'.repeat(16);
 
@@ -86,5 +91,38 @@ describe('scrubEventUrls', () => {
       breadcrumbs: [{ category: 'navigation', data: { from: '/a', to: '/b' } }],
     };
     expect(scrubEventUrls(event)).toEqual(event);
+  });
+});
+
+describe('scrubServerEvent (evenements serveur et edge, controle #637 M-A)', () => {
+  it("request.url, referer, query_string et fil d'Ariane sont nettoyes", () => {
+    const out = scrubServerEvent({
+      request: {
+        url: `https://attabl.com/auth/callback?token_hash=${TOKEN}&code=${TOKEN}&type=recovery`,
+        headers: { Referer: `https://attabl.com/x?token_hash=${TOKEN}&code=${TOKEN}` },
+        query_string: `token_hash=${TOKEN}&code=${TOKEN}`,
+      },
+      breadcrumbs: [{ data: { url: `/a?code=${TOKEN}` } }],
+    });
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(out.request?.url).toBe(
+      'https://attabl.com/auth/callback?token_hash=[Filtered]&code=[Filtered]&type=recovery',
+    );
+  });
+
+  it('transaction : les spans sont nettoyes', () => {
+    const out = scrubServerEvent({ spans: [{ data: { 'http.url': `/a?token_hash=${TOKEN}` } }] });
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+  });
+
+  it('temoin negatif : une adresse sans jeton reste intacte', () => {
+    const event = {
+      request: {
+        url: 'https://attabl.com/menu?table=12',
+        headers: { referer: 'https://attabl.com/menu?format=pdf' },
+      },
+      breadcrumbs: [{ data: { url: '/menu?table=12' } }],
+    };
+    expect(scrubServerEvent(event)).toEqual(event);
   });
 });
