@@ -2,10 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Coupure du restaurant (A-02): la garde est simulee ici, sa logique est testee
 // dans lib/billing/__tests__/assert-tenant-serving.test.ts.
-const { mockAssertServing, mockResolve, mockResolveLimit } = vi.hoisted(() => ({
+const { mockAssertServing, mockResolve, mockResolveLimit, mockEntitled } = vi.hoisted(() => ({
   mockAssertServing: vi.fn(),
   mockResolve: vi.fn(),
   mockResolveLimit: vi.fn(),
+  mockEntitled: vi.fn(),
 }));
 vi.mock('@/lib/billing/assert-tenant-serving', async () => {
   const { AuthError } = await import('@/lib/auth/get-session');
@@ -41,7 +42,7 @@ vi.mock('@/lib/rate-limit', () => ({
   qrDesignResolveLimiter: { check: mockResolveLimit },
   getClientIpFromHeaders: () => '127.0.0.1',
 }));
-vi.mock('@/lib/plans/assert-feature', () => ({ isFeatureEntitled: async () => true }));
+vi.mock('@/lib/plans/assert-feature', () => ({ isFeatureEntitled: mockEntitled }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
 // Le journal s'ecrit par le client service_role (C1); le service d'audit est simule.
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
@@ -80,6 +81,31 @@ beforeEach(() => {
   member.poste = 'manager';
   mockResolve.mockResolvedValue({ [TABLE_ID]: { size: 200 } });
   mockResolveLimit.mockResolvedValue({ success: true });
+  mockEntitled.mockResolvedValue(true);
+});
+
+// M1 (controle C1, 2026-12-18): l'impression par lot reprenait le design
+// enregistre de chaque table, meme pour un Starter paye (design par defaut
+// cree a l'onboarding pendant l'essai). Temoin: avec le droit, le design sort.
+describe('QR: impression par lot selon l offre', () => {
+  it('sans la personnalisation: aucun design enregistre, export standard', async () => {
+    mockEntitled.mockResolvedValue(false);
+    const { actionResolveDesignsForTables } = await import('@/app/actions/qr-design');
+    const res = await actionResolveDesignsForTables([TABLE_ID]);
+    expect(res).toEqual({ success: true, data: {} });
+    expect(mockResolve).not.toHaveBeenCalled();
+    expect(mockEntitled).toHaveBeenCalledWith(
+      expect.anything(),
+      'tenant-1',
+      'canAccessQrCustomization',
+    );
+  });
+
+  it('temoin: avec la personnalisation, le design de la table sort', async () => {
+    const { actionResolveDesignsForTables } = await import('@/app/actions/qr-design');
+    const res = await actionResolveDesignsForTables([TABLE_ID]);
+    expect(res).toEqual({ success: true, data: { [TABLE_ID]: { size: 200 } } });
+  });
 });
 
 describe('QR: imprimer oui, modifier seulement avec settings.edit', () => {
