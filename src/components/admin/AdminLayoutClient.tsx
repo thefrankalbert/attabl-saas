@@ -45,6 +45,7 @@ interface AdminLayoutInnerProps {
   userEmail?: string;
   userTenants?: TenantSwitchOption[];
   notifications?: React.ReactNode;
+  trialNotice?: React.ReactNode;
   breadcrumbs?: React.ReactNode;
   /** Bandeau d'etat (hors ligne, file d'envoi) entre la barre du haut et main: hors de la zone qui defile. */
   statusBar?: React.ReactNode;
@@ -69,6 +70,7 @@ function AdminLayoutInner({
   userEmail,
   userTenants,
   notifications,
+  trialNotice,
   breadcrumbs,
   statusBar,
   navPermissions,
@@ -220,6 +222,7 @@ function AdminLayoutInner({
           tenantLogoUrl={tenant.logo_url}
           breadcrumbs={breadcrumbs}
           notifications={notifications}
+          trialNotice={trialNotice}
           appVersion={appVersion}
           statusBar={statusBar}
         >
@@ -256,6 +259,7 @@ interface ShellBodyProps {
   tenantLogoUrl?: string;
   breadcrumbs?: React.ReactNode;
   notifications?: React.ReactNode;
+  trialNotice?: React.ReactNode;
   statusBar?: React.ReactNode;
   appVersion?: string;
 }
@@ -272,6 +276,7 @@ function ShellBody({
   tenantLogoUrl,
   breadcrumbs,
   notifications,
+  trialNotice,
   statusBar,
   appVersion,
 }: ShellBodyProps) {
@@ -288,6 +293,7 @@ function ShellBody({
           tenantName={tenantName}
           tenantLogoUrl={tenantLogoUrl}
           notifications={notifications}
+          trialNotice={trialNotice}
           appVersion={appVersion}
         />
       )}
@@ -351,6 +357,7 @@ interface AdminLayoutClientProps {
   userEmail?: string;
   userTenants?: TenantSwitchOption[];
   notifications?: React.ReactNode;
+  trialNotice?: React.ReactNode;
   breadcrumbs?: React.ReactNode;
   statusBar?: React.ReactNode;
   navPermissions?: PermissionLevels;
@@ -370,6 +377,7 @@ export function AdminLayoutClient({
   userEmail,
   userTenants,
   notifications,
+  trialNotice,
   breadcrumbs,
   statusBar,
   navPermissions,
@@ -389,6 +397,7 @@ export function AdminLayoutClient({
           userEmail={userEmail}
           userTenants={userTenants}
           notifications={notifications}
+          trialNotice={trialNotice}
           breadcrumbs={breadcrumbs}
           statusBar={statusBar}
           navPermissions={navPermissions}

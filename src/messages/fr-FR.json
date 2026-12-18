@@ -4776,9 +4776,9 @@
     "endDateBeforeStartDate": "La date de fin doit être après la date de début"
   },
   "trial": {
+    "pill": "Essai : {count} j",
     "expiresToday": "Votre essai gratuit se termine dans moins de 24 h. Sans offre, les commandes s'arrêtent.",
     "daysRemaining": "Votre essai gratuit se termine dans {count, plural, one {# jour} other {# jours}}.",
-    "closeAriaLabel": "Fermer",
     "choosePlan": "Choisir mon offre",
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",

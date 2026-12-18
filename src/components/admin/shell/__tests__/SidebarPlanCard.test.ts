@@ -8,9 +8,9 @@ describe('getUpsellTarget', () => {
 
   // Pendant l'essai, tout est ouvert (offre Business): la carte ne propose pas
   // de "debloquer" la cuisine et le stock, elle invite a choisir un plan.
-  it('an active trial is invited to choose a plan, never to unlock Pro', () => {
-    expect(getUpsellTarget('TRIAL')).toBe('choose');
-    expect(getUpsellTarget('trial')).toBe('choose');
+  it('an active trial has no card: the header notice announces it', () => {
+    expect(getUpsellTarget('trial')).toBeNull();
+    expect(getUpsellTarget('TRIAL')).toBeNull();
   });
 
   it('never pushes a paying Pro, Business or Enterprise tenant to the next tier', () => {
