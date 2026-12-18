@@ -30,7 +30,7 @@ interface DeleteAccountSectionProps {
   restaurantName?: string;
   /**
    * Niveau du titre du bloc. h3 dans la fenetre des reglages (sous le titre du volet),
-   * h2 sous le h1 d une page (parametres, acces non autorise): pas de saut.
+   * h2 sous le h1 d une page (parametres): pas de saut.
    */
   headingLevel?: 'h2' | 'h3';
   /**

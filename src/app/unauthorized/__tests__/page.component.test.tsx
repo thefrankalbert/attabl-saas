@@ -26,7 +26,7 @@ vi.mock('@/components/auth/AuthFrame', () => ({
 }));
 
 describe('page Acces non autorise', () => {
-  it('personne connectee: aucun lien de suppression (temoin negatif)', async () => {
+  it('personne non connectee: aucun lien de suppression (temoin negatif)', async () => {
     auth.user = null;
     render(await UnauthorizedPage());
     expect(screen.getByText('title')).toBeInTheDocument();
