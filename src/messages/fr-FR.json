@@ -1043,7 +1043,7 @@
           },
           "hotels": {
             "title": "Hôtels",
-            "body": "Le restaurant, le bar et le room service de l'hôtel. Chaque point de vente a sa caisse, un seul tableau de bord pour tout piloter.",
+            "body": "Le restaurant, le bar et le service en chambre de l'hôtel. Chaque point de vente a sa caisse. Un seul tableau de bord pour tout piloter.",
             "imageAlt": "Barmaid devant sa tablette au bar d'un grand hôtel"
           },
           "fastfoods": {
@@ -1243,7 +1243,7 @@
       "metaTitle": "À propos",
       "metaDescription": "ATTABL aide les restaurants, hôtels et fast-foods d'Afrique à digitaliser leur menu, leurs commandes et leur gestion. Découvrez notre histoire.",
       "heading": "À propos d'ATTABL",
-      "intro": "ATTABL est une application pour gérer votre restaurant, votre hôtel ou votre fast-food : menu QR, commandes, caisse, cuisine, stock. Elle est faite pour vous faire gagner du temps à chaque service.",
+      "intro": "ATTABL est une application pour gérer votre restaurant, votre hôtel ou votre fast-food : menu QR, commandes, caisse, cuisine, stock. Elle vous fait gagner du temps à chaque service.",
       "visionTitle": "Notre vision",
       "visionBody": "Nous croyons que chaque établissement, du petit bistrot au grand hôtel, mérite des outils digitaux qui fonctionnent vraiment. ATTABL réunit au même endroit le menu QR code, les commandes en temps réel, la caisse tactile, l'écran cuisine et les rapports.",
       "techTitle": "Sur tous vos appareils",
@@ -1391,8 +1391,8 @@
         "hotel": {
           "tag": "Hôtel",
           "mediaLabel": "Inventaire",
-          "title": "Le restaurant, le bar et le room service de l'hôtel.",
-          "lead": "Le restaurant et le bar encaissent, le client commande depuis sa chambre. Une seule console, avec votre stock sous les yeux.",
+          "title": "Le restaurant, le bar et le service en chambre de l'hôtel.",
+          "lead": "Le restaurant et le bar encaissent, le client commande depuis sa chambre. Un seul écran, avec votre stock sous les yeux.",
           "points": {
             "p1": "Restaurant et bar, chacun son point de vente",
             "p2": "Commande depuis la chambre",

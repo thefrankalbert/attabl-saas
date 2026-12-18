@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 
 // Programmatic OpenGraph image (1200x630) shared by all marketing pages.
 // Avoids shipping a static brand asset; rendered on demand and cached.
-export const alt = 'Attabl - le restaurant digital, de A a Z';
+export const alt = 'Attabl - le restaurant digital, de A à Z';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -53,14 +53,14 @@ export default function OgImage() {
             maxWidth: '900px',
           }}
         >
-          Le restaurant digital, de A a Z.
+          Le restaurant digital, de A à Z.
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
           <div
             style={{ width: '44px', height: '6px', borderRadius: '3px', background: '#ea580c' }}
           />
           <div style={{ color: '#a1a1aa', fontSize: '30px' }}>
-            Menu, caisse, cuisine, stock - pour restaurants, hotels et fast-foods
+            Menu, caisse, cuisine, stock. Pour restaurants, hôtels et fast-foods
           </div>
         </div>
       </div>

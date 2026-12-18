@@ -34,7 +34,7 @@ test.describe('Pages segment (industries)', () => {
   // porte sur le bloc rendu, pas sur la ponctuation exacte de la copy.
   const industries = [
     { anchor: 'ind-restaurant', title: /Le restaurant/i },
-    { anchor: 'ind-hotel', title: /Le service en chambre/i },
+    { anchor: 'ind-hotel', title: /Le restaurant, le bar et le service en chambre/i },
     { anchor: 'ind-qsr', title: /Le service rapide/i },
     { anchor: 'ind-bar', title: /Le comptoir qui compte/i },
   ];
