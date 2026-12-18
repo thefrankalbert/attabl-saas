@@ -265,6 +265,7 @@ function setupMockAdminClient(overrides?: {
   vi.mocked(createInvitationService).mockReturnValue({
     getPendingInvitations: vi.fn().mockResolvedValue({ invitations, total: invitations.length }),
     assertNotAlreadyMember: vi.fn().mockResolvedValue(undefined),
+    assertNoPendingDuplicate: vi.fn().mockResolvedValue(undefined),
     createInvitation,
     cancelInvitation: vi.fn().mockResolvedValue(undefined),
     resendInvitation: vi.fn().mockResolvedValue({ invitation, token: 'secret' }),
@@ -442,6 +443,7 @@ describe('POST /api/invitations', () => {
     const service = vi.mocked(createInvitationService).mock.results[0]?.value;
     expect(service).toBeUndefined();
     vi.mocked(createInvitationService).mockReturnValue({
+      assertNoPendingDuplicate: vi.fn().mockResolvedValue(undefined),
       assertNotAlreadyMember: vi
         .fn()
         .mockRejectedValue(new ServiceError('Deja membre', 'VALIDATION')),
@@ -453,6 +455,35 @@ describe('POST /api/invitations', () => {
 
     expect(res.status).toBe(400);
     expect(invitationTenantDailyLimiter.check).not.toHaveBeenCalled();
+  });
+
+  it('doublon en attente a la limite du plan: le message du doublon, pas PLAN_LIMIT', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(createMockSupabase() as never);
+    setupMockAdminClient();
+    vi.mocked(createInvitationService).mockReturnValue({
+      assertNoPendingDuplicate: vi
+        .fn()
+        .mockRejectedValue(
+          new ServiceError('Une invitation attend deja cette adresse', 'VALIDATION'),
+        ),
+      createInvitation: vi.fn(),
+    } as never);
+    const canAddStaff = vi
+      .fn()
+      .mockRejectedValue(new ServiceError('Limite atteinte', 'VALIDATION'));
+    vi.mocked(createPlanEnforcementService).mockReturnValue({
+      canAddAdmin: vi.fn(),
+      canAddStaff,
+    } as never);
+
+    const res = await POST(buildPostRequest({ email: 'dup@test.com', postes: ['chef'] }));
+    const body = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(body.code).toBeUndefined();
+    expect(body.error).toContain('attend deja');
+    expect(canAddStaff).not.toHaveBeenCalled();
   });
 
   it('enforces the staff limit (canAddStaff) for a staff role', async () => {
@@ -483,6 +514,7 @@ describe('POST /api/invitations', () => {
     vi.mocked(createInvitationService).mockReturnValue({
       getPendingInvitations: vi.fn(),
       assertNotAlreadyMember: vi.fn().mockResolvedValue(undefined),
+      assertNoPendingDuplicate: vi.fn().mockResolvedValue(undefined),
       createInvitation,
       cancelInvitation: vi.fn(),
       resendInvitation: vi.fn(),
@@ -516,6 +548,7 @@ describe('POST /api/invitations', () => {
     const createInvitation = vi.fn();
     vi.mocked(createInvitationService).mockReturnValue({
       getPendingInvitations: vi.fn(),
+      assertNoPendingDuplicate: vi.fn().mockResolvedValue(undefined),
       assertNotAlreadyMember: vi.fn().mockRejectedValue(
         new ServiceError('Cette adresse a ete retiree de votre equipe.', 'CONFLICT', {
           reason: 'MEMBER_REMOVED',
@@ -560,6 +593,7 @@ describe('POST /api/invitations', () => {
     vi.mocked(createInvitationService).mockReturnValue({
       getPendingInvitations: vi.fn(),
       assertNotAlreadyMember: vi.fn().mockResolvedValue(undefined),
+      assertNoPendingDuplicate: vi.fn().mockResolvedValue(undefined),
       createInvitation,
       cancelInvitation: vi.fn(),
       resendInvitation: vi.fn(),

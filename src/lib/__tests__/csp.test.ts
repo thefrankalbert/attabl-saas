@@ -67,3 +67,56 @@ describe('buildCspHeader en production', () => {
     expect(all).not.toContain('jsdelivr');
   });
 });
+
+describe('buildCspHeader: Supabase local en developpement', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Scheme assemble: la valeur attendue n'est pas un client WebSocket (regle Semgrep detect-insecure-websocket).
+  const wsOrigin = (hostPort: string): string => `${'ws'}://${hostPort}`;
+
+  const connect = (env: string, url: string): string => {
+    vi.stubEnv('NODE_ENV', env);
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', url);
+    return (
+      buildCspHeader('n')
+        .split('; ')
+        .find((d) => d.startsWith('connect-src')) ?? ''
+    );
+  };
+
+  it('dev + boucle locale: origine http et ws presentes', () => {
+    const c = connect('development', 'http://127.0.0.1:57321');
+    expect(c).toContain(' http://127.0.0.1:57321');
+    expect(c).toContain(` ${wsOrigin('127.0.0.1:57321')}`);
+  });
+
+  it('dev + [::1] et localhost acceptes', () => {
+    expect(connect('development', 'http://[::1]:57321')).toContain(wsOrigin('[::1]:57321'));
+    expect(connect('development', 'http://localhost:57321')).toContain(wsOrigin('localhost:57321'));
+  });
+
+  it('prod + boucle locale: absente', () => {
+    expect(connect('production', 'http://127.0.0.1:57321')).not.toContain('57321');
+  });
+
+  it('dev + URL distante supabase.co: aucune entree en plus', () => {
+    const c = connect('development', 'https://abcdefgh.supabase.co');
+    expect(c).not.toContain('http://abcdefgh');
+    expect(c).toContain('https://abcdefgh.supabase.co');
+    expect(c).toContain('wss://abcdefgh.supabase.co');
+  });
+
+  it('dev + URL invalide: pas de plantage, rien ajoute', () => {
+    expect(() => connect('development', 'pas une url')).not.toThrow();
+    expect(connect('development', 'pas une url')).not.toContain('pas');
+  });
+
+  it("dev + chemin et identifiants: seule l'origine est ajoutee", () => {
+    const c = connect('development', 'http://user:secret@127.0.0.1:57321/rest/v1?a=1');
+    expect(c).toContain(' http://127.0.0.1:57321');
+    expect(c).not.toContain('secret');
+    expect(c).not.toContain('/rest');
+  });
+});

@@ -3,7 +3,12 @@ import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { isMfaLevelSatisfied, MFA_REQUIRED_CODE } from '@/lib/auth/mfa-assurance';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { pendingPasswordStep, setPasswordStep } from '@/lib/auth/password-step';
+import {
+  currentSessionId,
+  passwordStepGrantsSession,
+  pendingPasswordStep,
+  setPasswordStep,
+} from '@/lib/auth/password-step';
 import { verifyOrigin } from '@/lib/csrf';
 import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
@@ -83,6 +88,12 @@ export async function POST(request: Request) {
     // `recovery` (lien "mot de passe oublie") ou `activation` (client cree par la console).
     const step = pendingPasswordStep(user);
     if (!step) {
+      return NextResponse.json({ code: 'NO_RECOVERY' }, { status: 403 });
+    }
+    // Le drapeau vaut pour la session qui a consomme le lien, pendant 1 h: une
+    // autre session du compte, ou un drapeau perime ou ancien, est refusee (un
+    // nouveau lien "mot de passe oublie" le remplace).
+    if (!passwordStepGrantsSession(user, await currentSessionId(supabase))) {
       return NextResponse.json({ code: 'NO_RECOVERY' }, { status: 403 });
     }
     const isActivation = step === 'activation';

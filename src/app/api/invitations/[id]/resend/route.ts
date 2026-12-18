@@ -15,6 +15,7 @@ import { createInvitationLinkService } from '@/services/invitation-link.service'
 import { buildInviteUrl, buildInviteWhatsAppUrl } from '@/lib/invite-whatsapp';
 import { sendInvitationEmail } from '@/services/email.service';
 import { parseRouteUuid } from '@/lib/validations/common.schema';
+import { checkInvitationSeat } from '@/lib/auth/invitation-creation-guard';
 import { canManageInvitation } from '@/lib/auth/invitation-authority';
 import { getTranslations } from 'next-intl/server';
 import { retryAfterSeconds } from '@/lib/retry-after';
@@ -60,7 +61,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const adminClient = createAdminClient();
     const { data: existingInvitation } = await adminClient
       .from('invitations')
-      .select('tenant_id, canal, prenom_prevu, postes, permission_overrides')
+      .select('tenant_id, canal, prenom_prevu, postes, permission_overrides, status, expires_at')
       .eq('id', id)
       .single();
 
@@ -78,6 +79,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // Coupure du restaurant: renvoyer une invitation envoie un courriel reel.
     const locked = await tenantLockResponse(existingInvitation.tenant_id);
     if (locked) return locked;
+
+    // Une invitation expiree (encore `pending` en base) ne compte plus dans les
+    // places promises: la renvoyer en reprend une, donc meme controle qu'a la
+    // creation. Une invitation encore valide est deja comptee: pas de controle.
+    if (
+      existingInvitation.status === 'pending' &&
+      existingInvitation.expires_at &&
+      new Date(existingInvitation.expires_at) < new Date()
+    ) {
+      const seatRefusal = await checkInvitationSeat(
+        adminClient,
+        existingInvitation.tenant_id,
+        existingInvitation.postes ?? [],
+      );
+      if (seatRefusal) return seatRefusal;
+    }
 
     // P-10: un renvoi envoie un courriel reel comme une creation: meme plafond
     // quotidien par restaurant (sinon un renvoi en boucle contourne la limite).

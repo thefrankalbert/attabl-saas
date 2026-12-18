@@ -23,6 +23,7 @@ export { MAX_TEAM_ROWS, MEMBER_REMOVED } from './invitation-membership';
 
 export interface InvitationService {
   assertNotAlreadyMember(tenantId: string, email: string): Promise<void>;
+  assertNoPendingDuplicate(tenantId: string, email: string): Promise<void>;
   createInvitation(input: CreateInvitationInput): Promise<IssuedInvitation>;
   validateToken(token: string): Promise<Invitation>;
   validateTokenHash(tokenHash: string, invitationId?: string): Promise<Invitation>;
@@ -37,6 +38,23 @@ export interface InvitationService {
 
 export function createInvitationService(supabase: SupabaseClient): InvitationService {
   return {
+    /** Refuse si une invitation valide attend deja cette adresse (doublon avant la limite du plan). */
+    async assertNoPendingDuplicate(tenantId: string, email: string): Promise<void> {
+      const { data, error } = await supabase
+        .from('invitations')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .eq('email', email)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        throw new ServiceError('Lecture des invitations impossible', 'INTERNAL', error);
+      }
+      if (data) throw new ServiceError(DUPLICATE_PENDING_MESSAGE, 'VALIDATION');
+    },
+
     /**
      * Refuse d'inviter une adresse qui est DEJA membre de ce restaurant (audit
      * 2026-11-10, C-072): l'invitation etait acceptee, souvent avec un autre
