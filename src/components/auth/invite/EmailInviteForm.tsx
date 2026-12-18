@@ -46,6 +46,7 @@ export function EmailInviteForm({
     [],
   );
   const tForm = useTranslations('auth.form');
+  const tPw = useTranslations('auth.passwordRules');
   const passwordIssueText = usePasswordIssueText();
 
   const [loading, setLoading] = useState(false);
@@ -155,10 +156,13 @@ export function EmailInviteForm({
         tenantSlug?: string;
         error?: string;
         captchaFailed?: boolean;
+        code?: string;
+        pwned?: boolean;
       } = await res.json();
 
       if (!res.ok) {
-        setError(data.error || t('acceptError'));
+        const weakMessage = data.code === 'WEAK_PASSWORD' && data.pwned ? tPw('pwned') : null;
+        setError(weakMessage ?? (data.error || t('acceptError')));
         return;
       }
 

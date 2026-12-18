@@ -2144,6 +2144,7 @@
       "missing": "Still missing: {rules}.",
       "tooLong": "The password is too long: 72 characters at most (fewer with accents or emoji).",
       "tooCommon": "This password is too common. Choose another one.",
+      "pwned": "This password is too well known: it appears in data leaks. Choose another one.",
       "allMet": "Strong password: every rule is met.",
       "missingShort": "Missing: {rules}",
       "progress": " ({met, plural, one {# rule met} other {# rules met}} out of {total})",

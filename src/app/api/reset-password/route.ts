@@ -13,6 +13,7 @@ import { verifyOrigin } from '@/lib/csrf';
 import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
+import { weakPasswordRefusal } from '@/lib/auth/weak-password';
 async function clearFlag(userId: string): Promise<boolean> {
   try {
     return await setPasswordStep(createAdminClient(), userId, null);
@@ -120,6 +121,10 @@ export async function POST(request: Request) {
         // est deja celui-ci, il ne reste qu'a lever le drapeau.
         if (await clearFlag(user.id)) return NextResponse.json({ success: true });
         return NextResponse.json({ code: 'SAME_PASSWORD' }, { status: 400 });
+      }
+      const weak = weakPasswordRefusal(updateError as { code?: string; reasons?: unknown });
+      if (weak) {
+        return NextResponse.json({ code: 'WEAK_PASSWORD', pwned: weak.pwned }, { status: 400 });
       }
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
     }

@@ -10,6 +10,7 @@ import {
 } from './invitation-shared';
 import { memberRemovedError, membershipState, normalizeEmail } from './invitation-membership';
 import { logger } from '@/lib/logger';
+import { weakPasswordRefusal } from '@/lib/auth/weak-password';
 import { isSeatLimitError, SEAT_LIMIT_INVITEE_MESSAGE } from './plan-enforcement.service';
 import type { Invitation } from '@/types/invitation.types';
 
@@ -207,6 +208,14 @@ async function resolveAcceptingAccount(
     // puis abandonne, audit PR #550 F1) : le porteur du jeton recu dans SA boite
     // sait quoi faire, et c'est le meme message que la branche "compte existant"
     // ci-dessus (aucune information de plus). Le texte brut de GoTrue ne sort pas.
+    // Refus du mot de passe (GoTrue teste l'adresse avant: pas d'oracle ici).
+    const weak = weakPasswordRefusal(authError);
+    if (weak) {
+      throw new ServiceError('Mot de passe refusé', 'VALIDATION', {
+        reason: 'WEAK_PASSWORD',
+        pwned: weak.pwned,
+      });
+    }
     if (authError?.code === 'email_exists' || authError?.code === 'user_already_exists') {
       throw new ServiceError(
         "Pour rejoindre cette équipe, connectez-vous avec l'adresse qui a reçu l'invitation (Google ou mot de passe), puis rouvrez le lien.",
