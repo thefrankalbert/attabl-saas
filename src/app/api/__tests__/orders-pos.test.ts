@@ -951,9 +951,15 @@ describe('POST /api/orders/pos - coupure du restaurant', () => {
 
       const { POST } = await import('@/app/api/orders/pos/route');
       const response = await POST(createMockRequest(validPosBody()));
-      const { status } = await parseResponse(response);
+      const { status, body } = await parseResponse(response);
 
       expect(status).toBe(403);
+      // M2 (audit 2026-12-18): refus metier marque, la caisse l'affiche au
+      // lieu de mettre la vente en file "en attente d'envoi".
+      expect(body).toMatchObject({ definitif: true });
+      expect(String(body.error)).toContain("n'est pas enregistrée");
+      // Gel ou resiliation: le caissier lit que c'est l'abonnement.
+      if (etat.subscription_status) expect(String(body.error)).toContain('abonnement');
       // Le coeur du constat: pas de commande, donc pas de `payment_status: paid`,
       // pas de ligne dans `payments`, pas de session de table soldee.
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
@@ -1044,7 +1050,9 @@ describe('POST /api/orders/pos - coupure du restaurant', () => {
       const { POST } = await import('@/app/api/orders/pos/route');
       const res = await POST(createMockRequest({ ...validPosBody(), tip_amount: 500 }));
       expect(res.status).toBe(401);
-      expect((await res.json()).error).toBe('Les pourboires ne sont pas inclus dans votre offre.');
+      const corps = await res.json();
+      expect(corps.error).toBe('Les pourboires ne sont pas inclus dans votre offre.');
+      expect(corps.definitif).toBe(true);
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });
 

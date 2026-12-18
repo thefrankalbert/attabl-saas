@@ -129,7 +129,9 @@ export async function POST(request: Request) {
       .single();
 
     if (!adminUser) {
-      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
+      // `definitif`: refus metier, la caisse l'affiche au lieu de le mettre en
+      // file (M2, audit 2026-12-18; voir isDefinitiveRefusal).
+      return NextResponse.json({ error: 'Accès refusé', definitif: true }, { status: 403 });
     }
 
     // Encaissement, pourboire et coupon : droits du poste (pos-money-gates.ts).
@@ -206,8 +208,16 @@ export async function POST(request: Request) {
         tenantId: tenant_id,
         reason: lockReason,
       });
+      // M2: le caissier doit savoir tout de suite que la vente n'est pas
+      // enregistree, et pourquoi, au lieu d'un "en attente d'envoi".
       return NextResponse.json(
-        { error: 'Ce restaurant est temporairement indisponible' },
+        {
+          error:
+            lockReason === 'subscription'
+              ? "L'abonnement du restaurant n'est plus actif. Cette vente n'est pas enregistrée : réglez l'abonnement, puis refaites-la."
+              : "Ce restaurant est temporairement indisponible. Cette vente n'est pas enregistrée.",
+          definitif: true,
+        },
         { status: 403 },
       );
     }
@@ -643,9 +653,11 @@ export async function POST(request: Request) {
           details: error.details,
         });
       }
+      const status = serviceErrorToStatus(error.code);
+      // Option hors offre (pourboire, livraison...): refus metier definitif.
       return NextResponse.json(
-        { error: error.message },
-        { status: serviceErrorToStatus(error.code) },
+        { error: error.message, ...(status === 401 || status === 403 ? { definitif: true } : {}) },
+        { status },
       );
     }
     const errMsg = error instanceof Error ? error.message : String(error);
