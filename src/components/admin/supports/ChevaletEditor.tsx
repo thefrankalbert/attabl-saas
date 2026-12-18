@@ -164,7 +164,10 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+    <div
+      data-defilement-voulu
+      className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden"
+    >
       {/* Panneau gauche - controles */}
       <div className="order-2 w-full shrink-0 border-t border-app-border flex flex-col lg:order-1 lg:h-full lg:w-80 lg:overflow-y-auto lg:border-r lg:border-t-0">
         <ChevaletControls

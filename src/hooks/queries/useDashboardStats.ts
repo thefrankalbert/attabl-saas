@@ -130,6 +130,8 @@ async function fetchWithoutOrders(
   };
 }
 
+const LEDGER_PAGE = 1000;
+
 /**
  * Fetch dashboard stats: today's orders, revenue, active items, active venues,
  * recent orders with items, and low-stock ingredients.
@@ -372,9 +374,33 @@ export function useDashboardStats(
             'periodSummary',
           );
           const summary = data?.[0];
-          stats.revenueToday = Number(summary?.total_revenue ?? 0);
-          stats.avgTicketToday = Number(summary?.avg_basket ?? 0);
-          stats.revenueUnavailable = !summary;
+          if (summary) {
+            stats.revenueToday = Number(summary.total_revenue);
+            stats.avgTicketToday = Number(summary.avg_basket);
+          } else {
+            // Fonction des rapports reservee a la formule Pro: sur Starter, le
+            // registre est lu page par page (PostgREST plafonne a 1000 lignes).
+            const rows: LedgerEntry[] = [];
+            let failed = false;
+            for (let from = 0; ; from += LEDGER_PAGE) {
+              const page = await safeQuery<LedgerEntry[]>(() => {
+                const query = supabase
+                  .from('payments')
+                  .select('order_id, amount, status, created_at')
+                  .eq('tenant_id', tenantId)
+                  .gte('created_at', rangeStart.toISOString());
+                return (rangeEnd ? query.lt('created_at', rangeEnd.toISOString()) : query)
+                  .order('id')
+                  .range(from, from + LEDGER_PAGE - 1);
+              }, 'periodPayments');
+              failed = !page.data;
+              rows.push(...(page.data ?? []));
+              if ((page.data?.length ?? 0) < LEDGER_PAGE) break;
+            }
+            stats.revenueToday = sumLedgerNet(rows);
+            stats.avgTicketToday = averageLedgerTicket(rows);
+            stats.revenueUnavailable = failed;
+          }
         }
         return { stats, recentOrders, recentOrdersTotal: recentTotal };
       }

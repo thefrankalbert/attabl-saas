@@ -192,7 +192,7 @@ export default function DashboardClient(props: DashboardClientProps) {
                 ? t('ordersToday')
                 : t('ordersPeriod'),
         icon: ShoppingBag01Icon,
-        value: String(ordersToday),
+        value: stats.ordersUnavailable ? '-' : String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
         line1: !isToday
@@ -258,6 +258,7 @@ export default function DashboardClient(props: DashboardClientProps) {
     counter,
     revenueToday,
     ordersToday,
+    stats.ordersUnavailable,
     activeCards,
     revenueTrend,
     ordersTrend,
