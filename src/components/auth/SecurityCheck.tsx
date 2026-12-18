@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import type { Ref } from 'react';
+import { Button } from '@/components/ui/button';
 
 interface SecurityCheckProps {
   siteKey: string;
@@ -26,7 +27,12 @@ interface SecurityCheckProps {
    * mais la feuille native porte un bouton Reessayer. Les messages le disent.
    */
   native?: boolean;
+  /** Id du conteneur du widget: unique par widget quand une page en porte deux. */
+  id?: string;
 }
+
+/** Cause d'un blocage signale par Cloudflare (le message affiche depend de la cause). */
+type Problem = 'error' | 'timeout' | 'unsupported';
 
 /** Au-dela, on dit au visiteur que la verification tarde (reseau lent, bloqueur). */
 const SLOW_AFTER_MS = 8000;
@@ -36,6 +42,11 @@ const SLOW_AFTER_MS = 8000;
  * parait fige en permanence (audit experience client, 2026-12-03).
  */
 const PENDING_AFTER_MS = 1500;
+/**
+ * Sans jeton ni case a cocher au bout de ce delai, on relance le controle UNE
+ * fois (turnstile.reset). Au-dela, c'est le bouton Reessayer du visiteur.
+ */
+const AUTO_RETRY_AFTER_MS = 15000;
 
 /**
  * Controle anti-robot (Cloudflare Turnstile) ET son explication.
@@ -54,11 +65,37 @@ export function SecurityCheck({
   firstDone,
   invisible,
   native,
+  id,
 }: SecurityCheckProps) {
   const t = useTranslations('auth.form');
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [interactive, setInteractive] = useState(false);
   const [slow, setSlow] = useState(false);
   const [pendingShown, setPendingShown] = useState(false);
+  // Incremente a chaque remise a zero du widget: relance les minuteurs.
+  const [attempt, setAttempt] = useState(0);
+  const innerRef = useRef<TurnstileInstance | undefined>(undefined);
+  const interactiveRef = useRef(false);
+  const autoRetried = useRef(false);
+
+  // Le composant a besoin de reset() lui-meme, et le parent aussi (jeton a usage unique):
+  // on lui expose le meme widget par delegation, jamais une copie perimee.
+  useImperativeHandle(
+    widgetRef,
+    (): TurnstileInstance => ({
+      getResponse: () => innerRef.current?.getResponse(),
+      getResponsePromise: (timeout, retryEvery) =>
+        innerRef.current
+          ? innerRef.current.getResponsePromise(timeout, retryEvery)
+          : Promise.reject(new Error('Turnstile has not been loaded')),
+      reset: () => innerRef.current?.reset(),
+      remove: () => innerRef.current?.remove(),
+      render: () => innerRef.current?.render(),
+      execute: () => innerRef.current?.execute(),
+      isExpired: () => innerRef.current?.isExpired() ?? false,
+    }),
+    [],
+  );
 
   useEffect(() => {
     if (token) return;
@@ -67,43 +104,106 @@ export function SecurityCheck({
     setSlow(false);
     const pendingTimer = setTimeout(() => setPendingShown(true), PENDING_AFTER_MS);
     const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    const retryTimer = setTimeout(() => {
+      // Un visiteur invite a cocher la case n'est pas relance: on lui casserait sa case.
+      if (autoRetried.current || interactiveRef.current) return;
+      autoRetried.current = true;
+      innerRef.current?.reset();
+      setAttempt((n) => n + 1);
+    }, AUTO_RETRY_AFTER_MS);
     return () => {
       clearTimeout(pendingTimer);
       clearTimeout(slowTimer);
+      clearTimeout(retryTimer);
     };
-  }, [token]);
+  }, [token, attempt]);
 
+  function retry() {
+    autoRetried.current = false;
+    interactiveRef.current = false;
+    setInteractive(false);
+    setProblem(null);
+    innerRef.current?.reset();
+    setAttempt((n) => n + 1);
+  }
+
+  const failed = problem !== null;
+  const suffix = native ? 'Native' : '';
   const message = token
     ? null
-    : failed
-      ? t(native ? 'securityCheckFailedNative' : 'securityCheckFailed')
-      : slow
-        ? t(native ? 'securityCheckSlowNative' : 'securityCheckSlow')
-        : pendingShown && !invisible
-          ? t('securityCheckPending')
-          : null;
+    : problem === 'unsupported'
+      ? t('securityCheckUnsupported')
+      : problem === 'timeout'
+        ? t('securityCheckTimeout')
+        : problem === 'error'
+          ? t(`securityCheckFailed${suffix}`)
+          : interactive
+            ? t('securityCheckInteractive')
+            : slow
+              ? t(`securityCheckSlow${suffix}`)
+              : pendingShown && !invisible
+                ? t('securityCheckPending')
+                : null;
+  // Le visiteur de l'application native a Reessayer dans la feuille; un navigateur
+  // non pris en charge ne se soigne pas par un nouvel essai.
+  const showRetry =
+    !token && !native && problem !== 'unsupported' && (failed || (slow && !interactive));
 
   return (
     <>
       {(!silent || firstDone || (failed && invisible)) && (
-        <p
-          aria-live="polite"
-          className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}
-        >
-          {message}
-        </p>
+        <>
+          <p
+            aria-live="polite"
+            className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}
+          >
+            {message}
+          </p>
+          {showRetry && (
+            <div className="flex justify-center">
+              <Button type="button" variant="outline" size="sm" onClick={retry}>
+                {t('securityCheckRetry')}
+              </Button>
+            </div>
+          )}
+        </>
       )}
       <Turnstile
-        ref={widgetRef}
+        ref={innerRef}
+        id={id}
         siteKey={siteKey}
         onSuccess={(value) => {
-          setFailed(false);
+          autoRetried.current = false;
+          interactiveRef.current = false;
+          setProblem(null);
+          setInteractive(false);
           setSlow(false);
           onToken(value);
         }}
         onExpire={() => onToken('')}
+        onBeforeInteractive={() => {
+          interactiveRef.current = true;
+          setInteractive(true);
+          setSlow(false);
+        }}
+        onAfterInteractive={() => {
+          interactiveRef.current = false;
+          setInteractive(false);
+        }}
         onError={() => {
-          setFailed(true);
+          setProblem('error');
+          onToken('');
+          // true: erreur prise en charge ici (message + Reessayer), pas de simple log.
+          return true;
+        }}
+        onTimeout={() => {
+          interactiveRef.current = false;
+          setInteractive(false);
+          setProblem('timeout');
+          onToken('');
+        }}
+        onUnsupported={() => {
+          setProblem('unsupported');
           onToken('');
         }}
         options={{ theme: 'auto', size: 'flexible', appearance: 'interaction-only' }}
