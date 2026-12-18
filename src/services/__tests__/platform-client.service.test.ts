@@ -21,7 +21,7 @@ import { onboardingSaveSchema } from '@/lib/validations/onboarding.schema';
 import { oldStepToPhaseScreen } from '@/components/onboarding/onboarding-steps';
 import { ServiceError } from '../errors';
 import { ACTIVATION_TOKEN_TTL_MS, signActivationToken } from '@/lib/auth/activation-token';
-import { signRecoveryMarker } from '@/lib/auth/recovery-marker';
+import { signPayload } from '@/lib/auth/signed-payload';
 import type { CreateClientInput } from '@/lib/validations/platform-client.schema';
 
 const NOW = Date.UTC(2026, 11, 14, 9, 0, 0);
@@ -377,9 +377,13 @@ describe('prepareActivation', () => {
     expect(fake.auth.generateLink).not.toHaveBeenCalled();
   });
 
-  it('jeton d un autre usage (marqueur de reinitialisation): LIEN_INVALIDE', async () => {
+  it('jeton d un autre usage (autre etiquette): LIEN_INVALIDE', async () => {
     const { fake } = await issued();
-    expect(await service(fake.client).prepareActivation(signRecoveryMarker(USER, NOW))).toEqual({
+    expect(
+      await service(fake.client).prepareActivation(
+        signPayload('attabl:autre-usage:v1:', { userId: USER }, 60_000, NOW),
+      ),
+    ).toEqual({
       ok: false,
       reason: 'LIEN_INVALIDE',
     });

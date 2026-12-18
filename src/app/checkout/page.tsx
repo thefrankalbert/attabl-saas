@@ -1,5 +1,6 @@
 'use client';
 
+import { PASSWORD_RESET_REQUIRED_CODE } from '@/lib/auth/password-step';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -214,6 +215,11 @@ function CheckoutWithPlan({
         if (res.status === 401) {
           const returnUrl = checkoutUrl(plan, interval, tenantSlug);
           router.replace(`/login?redirect=${encodeURIComponent(returnUrl)}`);
+          return;
+        }
+
+        if (data.code === PASSWORD_RESET_REQUIRED_CODE) {
+          router.replace('/reset-password');
           return;
         }
 

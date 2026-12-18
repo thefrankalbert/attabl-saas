@@ -2,6 +2,11 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { isMfaSatisfied, MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
+import {
+  pendingPasswordStep,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/password-step';
 import { refusDEtat, type RefusDEtat } from './tenant-billing-state';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
@@ -27,6 +32,7 @@ type CheckoutTenantRow = {
 export type CheckoutTenantRefusCode =
   | 'UNAUTHENTICATED'
   | typeof MFA_REQUIRED_CODE
+  | typeof PASSWORD_RESET_REQUIRED_CODE
   | 'NO_EMAIL'
   | 'NOT_FOUND'
   | 'NO_ACCESS'
@@ -131,6 +137,14 @@ export async function resolveCheckoutTenant(options?: {
     return { ok: false, status: 401, error: 'Non authentifie', code: 'UNAUTHENTICATED' };
   }
 
+  if (pendingPasswordStep(user)) {
+    return {
+      ok: false,
+      status: 403,
+      error: PASSWORD_RESET_REQUIRED_MESSAGE,
+      code: PASSWORD_RESET_REQUIRED_CODE,
+    };
+  }
   if (!(await isMfaSatisfied(supabase, user))) {
     return { ok: false, status: 403, error: MFA_REQUIRED_MESSAGE, code: MFA_REQUIRED_CODE };
   }

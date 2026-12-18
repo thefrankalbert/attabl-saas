@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 /**
  * POST /api/activation: CSRF, limites (fail-closed) AVANT tout appel Auth, puis
- * jeton Supabase invite consomme aussitot, marqueur d'activation pose.
+ * drapeau serveur password_step pose AVANT la session, puis jeton Supabase invite consomme.
  */
 
 const {
@@ -15,7 +15,7 @@ const {
   activationAccount,
   verifyOtp,
   getUser,
-  cookieGet,
+  updateUserById,
 } = vi.hoisted(() => ({
   verifyOrigin: vi.fn(),
   ipCheck: vi.fn(),
@@ -25,7 +25,7 @@ const {
   activationAccount: vi.fn(),
   verifyOtp: vi.fn(),
   getUser: vi.fn(),
-  cookieGet: vi.fn(),
+  updateUserById: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
@@ -36,21 +36,17 @@ vi.mock('@/lib/rate-limit', () => ({
   invitationPublicIpLimiter: { check: ipCheck },
   invitationAcceptLimiter: { check: tokenCheck },
 }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
+}));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { verifyOtp, getUser } }),
 }));
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: cookieGet }) }));
 vi.mock('@/services/platform-client.service', () => ({
   createPlatformClientService: () => ({ prepareActivation, finishActivation, activationAccount }),
 }));
 
 import { GET, POST } from '../activation/route';
-import {
-  ACTIVATION_MARKER_COOKIE,
-  signActivationMarker,
-  verifyActivationMarker,
-} from '@/lib/auth/activation-token';
 import { maskEmail } from '@/lib/auth/mask-email';
 
 // Built at runtime: a literal base64 JSON payload is flagged as a JWT secret by Semgrep.
@@ -77,25 +73,35 @@ beforeEach(() => {
     tokenHash: 'hash-123',
   });
   verifyOtp.mockResolvedValue({ data: {}, error: null });
+  updateUserById.mockResolvedValue({ error: null });
   getUser.mockResolvedValue({ data: { user: null } });
 });
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe('POST /api/activation', () => {
-  it('active: verifyOtp invite, marqueur pose, nonce efface, suite = mot de passe', async () => {
+  it('active: drapeau pose, verifyOtp invite, nonce efface, suite = mot de passe', async () => {
     const res = await POST(req({ token: TOKEN }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ next: '/reset-password?activation=1' });
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash-123', type: 'invite' });
     expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test', expect.any(Object));
-    const cookie = res.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain(`${ACTIVATION_MARKER_COOKIE}=`);
-    expect(cookie.toLowerCase()).toContain('httponly');
-    const marker = decodeURIComponent(
-      cookie.split(`${ACTIVATION_MARKER_COOKIE}=`)[1].split(';')[0],
+    // Le drapeau est serveur (app_metadata), jamais un cookie, et pose AVANT la session.
+    expect(updateUserById).toHaveBeenCalledWith('u-1', {
+      app_metadata: { password_step: 'activation' },
+    });
+    expect(updateUserById.mock.invocationCallOrder[0]).toBeLessThan(
+      verifyOtp.mock.invocationCallOrder[0],
     );
-    expect(verifyActivationMarker(marker)).toBe('u-1');
+    expect(res.headers.get('set-cookie') ?? '').toBe('');
+  });
+
+  it('drapeau impossible a poser: AUCUNE session ouverte (echec ferme), lien rejouable', async () => {
+    updateUserById.mockResolvedValueOnce({ error: { message: 'down' } });
+    const res = await POST(req({ token: TOKEN }));
+    expect(res.status).toBe(500);
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(finishActivation).not.toHaveBeenCalled();
   });
 
   it('journal: IP et navigateur de la personne qui active', async () => {
@@ -115,7 +121,7 @@ describe('POST /api/activation', () => {
     expect(res.status).toBe(409);
     expect(((await res.json()) as { code: string }).code).toBe('AUTRE_SESSION');
     expect(verifyOtp).not.toHaveBeenCalled();
-    expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('origine etrangere: refus CSRF, aucun appel', async () => {
@@ -139,14 +145,14 @@ describe('POST /api/activation', () => {
     ['LIEN_INVALIDE', 410],
     ['LIEN_REMPLACE', 410],
     ['DEJA_ACTIVE', 409],
-  ])('%s: aucune session, aucun marqueur', async (reason, status) => {
+  ])('%s: aucune session, aucun drapeau', async (reason, status) => {
     prepareActivation.mockResolvedValueOnce({ ok: false, reason });
     const res = await POST(req({ token: TOKEN }));
     expect(res.status).toBe(status);
     expect(((await res.json()) as { code: string }).code).toBe(reason);
     expect(verifyOtp).not.toHaveBeenCalled();
     expect(finishActivation).not.toHaveBeenCalled();
-    expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('panne Redis du limiteur IP (fail-open, limit 0) en production: refus 429', async () => {
@@ -167,11 +173,11 @@ describe('POST /api/activation', () => {
     expect(prepareActivation).toHaveBeenCalled();
   });
 
-  it('nettoyage en echec apres la session: marqueur pose quand meme, 200', async () => {
+  it('nettoyage en echec apres la session: drapeau pose quand meme, 200', async () => {
     finishActivation.mockRejectedValueOnce(new Error('reseau'));
     const res = await POST(req({ token: TOKEN }));
     expect(res.status).toBe(200);
-    expect(res.headers.get('set-cookie') ?? '').toContain(`${ACTIVATION_MARKER_COOKIE}=`);
+    expect(updateUserById).toHaveBeenCalled();
   });
 
   it('corps invalide: 400 sans appel', async () => {
@@ -179,7 +185,7 @@ describe('POST /api/activation', () => {
     expect(prepareActivation).not.toHaveBeenCalled();
   });
 
-  it('verifyOtp en echec: pas de marqueur, nonce garde', async () => {
+  it('verifyOtp en echec: nonce garde', async () => {
     verifyOtp.mockResolvedValueOnce({
       data: {},
       error: { message: 'expired', code: 'otp_expired' },
@@ -187,16 +193,22 @@ describe('POST /api/activation', () => {
     const res = await POST(req({ token: TOKEN }));
     expect(res.status).toBe(500);
     expect(finishActivation).not.toHaveBeenCalled();
-    expect(res.headers.get('set-cookie') ?? '').not.toContain(ACTIVATION_MARKER_COOKIE);
   });
 });
 
 describe('GET /api/activation (compte affiche avant le mot de passe)', () => {
   const getReq = () => new Request('http://localhost/api/activation');
 
-  it('session + marqueur du compte: adresse MASQUEE et restaurant, jamais l adresse entiere', async () => {
-    getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'awa@jardin.test' } } });
-    cookieGet.mockReturnValue({ value: signActivationMarker('u-1') });
+  it('session + drapeau activation du compte: adresse MASQUEE et restaurant, jamais l adresse entiere', async () => {
+    getUser.mockResolvedValue({
+      data: {
+        user: {
+          id: 'u-1',
+          email: 'awa@jardin.test',
+          app_metadata: { password_step: 'activation' },
+        },
+      },
+    });
     activationAccount.mockImplementation(async (_id: string, email: string) => ({
       maskedEmail: maskEmail(email),
       restaurantName: 'Le Jardin',
@@ -212,13 +224,22 @@ describe('GET /api/activation (compte affiche avant le mot de passe)', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('sans marqueur, ou marqueur d un autre compte: 403, rien n est lu', async () => {
-    getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'awa@jardin.test' } } });
-    cookieGet.mockReturnValue(undefined);
+  it('sans drapeau, ou drapeau de recuperation: 403, rien n est lu', async () => {
+    getUser.mockResolvedValue({
+      data: { user: { id: 'u-1', email: 'awa@jardin.test', app_metadata: {} } },
+    });
     const refus = await GET(getReq());
     expect(refus.status).toBe(403);
     expect(refus.headers.get('cache-control')).toBe('no-store');
-    cookieGet.mockReturnValue({ value: signActivationMarker('autre') });
+    getUser.mockResolvedValue({
+      data: {
+        user: {
+          id: 'u-1',
+          email: 'awa@jardin.test',
+          app_metadata: { password_step: 'recovery' },
+        },
+      },
+    });
     expect((await GET(getReq())).status).toBe(403);
     expect(activationAccount).not.toHaveBeenCalled();
   });
