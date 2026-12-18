@@ -40,6 +40,7 @@ const COOKIE_KEYS = [
   'cookieRecovery',
   'cookieCc',
   'cookieStorage',
+  'cookieTable',
   'cookieSentry',
 ] as const;
 

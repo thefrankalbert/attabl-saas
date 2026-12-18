@@ -25,3 +25,14 @@ export function keepKnownTable(
   if (!table) return undefined;
   return tables.some((t) => t.table_number === table && t.is_active !== false) ? table : undefined;
 }
+
+/**
+ * Cookie mirroring the table a customer is seated at, written by the client next
+ * to its localStorage copy (useScannedTable). The home page is rendered on the
+ * server and cannot read localStorage: the cookie lets it show only the menus of
+ * the table's space on an in-app link that dropped `?table=`. It is only ever
+ * checked against the restaurant's own tables (keepKnownTable), never trusted.
+ */
+export function scannedTableCookieName(tenantSlug: string): string {
+  return `attabl_${tenantSlug}_table`;
+}
