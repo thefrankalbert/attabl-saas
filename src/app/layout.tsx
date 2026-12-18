@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   applicationName: 'ATTABL',
   title: 'Attabl - Menu digital & gestion pour la restauration',
   description:
-    "Caisse, commandes, menu QR et stock pour les restaurants et hôtels d'Afrique francophone. Tout se suit en temps réel.",
+    "Caisse, commandes, menu QR et stock pour les restaurants, hôtels et fast-foods d'Afrique francophone. Tout se suit en temps réel.",
   manifest: '/manifest.json',
   // Lets iOS Safari (which ignores most of the web manifest) install ATTABL as a
   // full-screen home-screen app - key for the offline tablet use case.
