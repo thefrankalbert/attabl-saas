@@ -10,6 +10,9 @@ import { meetsRequirement } from '@/lib/permissions';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { createVenueService } from '@/services/venue.service';
 import { TablesVenueSelect } from '@/components/admin/settings/TablesVenueSelect';
+import { FeatureUpgradeWall } from '@/components/admin/FeatureUpgradeWall';
+import { canAccessFeature } from '@/lib/plans/features';
+import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navQrCodes');
@@ -41,6 +44,17 @@ export default async function QRCodesPage({
   if (!tenant) {
     return <TenantNotFound />;
   }
+
+  // M1 (audit fonctionnel 2026-12-18): la personnalisation du QR (modele,
+  // couleurs, logo) est Pro et plus. L'action d'enregistrement la gardait deja,
+  // mais l'ecran et le telechargement la livraient a tout le monde. Meme regle
+  // que l'action: le plan effectif (l'essai donne Business).
+  const qrCustomizationAllowed = canAccessFeature(
+    'canAccessQrCustomization',
+    tenant.subscription_plan as SubscriptionPlan | null,
+    tenant.subscription_status as SubscriptionStatus | null,
+    tenant.trial_ends_at,
+  );
 
   const supabase = await createClient();
 
@@ -80,11 +94,13 @@ export default async function QRCodesPage({
       .is('parent_menu_id', null)
       .eq('is_active', true)
       .order('display_order', { ascending: true }),
-    supabase
-      .from('qr_designs')
-      .select('id, name, is_default, config')
-      .eq('tenant_id', tenant.id)
-      .order('created_at', { ascending: true }),
+    qrCustomizationAllowed
+      ? supabase
+          .from('qr_designs')
+          .select('id, name, is_default, config')
+          .eq('tenant_id', tenant.id)
+          .order('created_at', { ascending: true })
+      : Promise.resolve({ data: [] }),
   ]);
 
   // Construct menu URL - use subdomain format (e.g. https://radisson.attabl.com)
@@ -127,6 +143,15 @@ export default async function QRCodesPage({
         tableTokens={tableTokens}
         signingReady={isTableTokenConfigured()}
         tableQrRestricted={!canManageTableQr}
+        customizationWall={
+          qrCustomizationAllowed ? undefined : (
+            <FeatureUpgradeWall
+              feature="qrCustomization"
+              checkoutUrl={`/sites/${tenant.slug}/admin/subscription`}
+              tenantId={tenant.id}
+            />
+          )
+        }
       />
     </div>
   );

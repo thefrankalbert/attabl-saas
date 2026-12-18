@@ -3178,6 +3178,10 @@
       "venueReports": {
         "title": "Rapports par espace",
         "desc": "Terrasse, bar, piscine : voyez ce que chaque espace rapporte. Chiffre d'affaires, commandes, ticket moyen et meilleures ventes, côte à côte."
+      },
+      "qrCustomization": {
+        "title": "QR à vos couleurs",
+        "desc": "Choisissez un modèle, vos couleurs et votre logo. Vos QR sur les tables ressemblent à votre restaurant, pas à un QR de base."
       }
     },
     "myOrdersToday": "Mes commandes du jour",

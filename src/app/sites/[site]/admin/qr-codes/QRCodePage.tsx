@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQRDesignConfig } from '@/hooks/useQRDesignConfig';
 import { useMarkQrReprinted } from '@/hooks/useMarkQrReprinted';
@@ -58,6 +58,11 @@ interface QRCodePageProps {
   signingReady: boolean;
   /** S3: the viewer cannot manage QR codes, so no table QR (nor token) is sent. */
   tableQrRestricted?: boolean;
+  /**
+   * M1: set when the plan does not include QR customization. Shown in place of
+   * the Customize and Assign tabs; downloads then use the default design.
+   */
+  customizationWall?: ReactNode;
 }
 
 export function QRCodePage({
@@ -71,6 +76,7 @@ export function QRCodePage({
   tableTokens,
   signingReady,
   tableQrRestricted = false,
+  customizationWall,
 }: QRCodePageProps) {
   const t = useTranslations('qrCodes');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
@@ -278,44 +284,50 @@ export function QRCodePage({
 
         {/* --- Tab: Customize --- */}
         <TabsContent value="customize" className="flex-1 overflow-auto">
-          <div className="bg-app-card rounded-xl border border-app-border p-6">
-            <QRCustomizerLayout
-              config={config}
-              updateField={updateField}
-              setTemplate={setTemplate}
-              url={qrUrl}
-              tenantName={tenant.name}
-              tenantSlug={tenant.slug}
-              tableName={qrSubtitle}
-              logoUrl={tenant.logoUrl}
-            />
-          </div>
+          {customizationWall ?? (
+            <div className="bg-app-card rounded-xl border border-app-border p-6">
+              <QRCustomizerLayout
+                config={config}
+                updateField={updateField}
+                setTemplate={setTemplate}
+                url={qrUrl}
+                tenantName={tenant.name}
+                tenantSlug={tenant.slug}
+                tableName={qrSubtitle}
+                logoUrl={tenant.logoUrl}
+              />
+            </div>
+          )}
         </TabsContent>
 
         {/* --- Tab: Assign (persisted per zone/table) --- */}
         <TabsContent value="assign" className="flex-1 overflow-auto">
-          <div className="mb-4 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-            <HugeiconsIcon
-              size={20}
-              icon={Location01Icon}
-              strokeWidth={1.5}
-              className="text-app-text-muted flex-shrink-0 mt-0.5"
-            />
-            <p className="text-sm text-app-text-secondary">{t('assignIntro')}</p>
-          </div>
-          <QRAssignmentPanel
-            zones={zones}
-            tables={tables}
-            designs={designs}
-            currentConfig={config}
-            currentDesignId={currentDesignId}
-            onDesignIdChange={setCurrentDesignId}
-            onLoadDesign={hydrate}
-            tenantSlug={tenant.slug}
-            menuUrl={menuUrl}
-            tableTokens={tableTokens}
-            tableQrRestricted={tableQrRestricted}
-          />
+          {customizationWall ?? (
+            <>
+              <div className="mb-4 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
+                <HugeiconsIcon
+                  size={20}
+                  icon={Location01Icon}
+                  strokeWidth={1.5}
+                  className="text-app-text-muted flex-shrink-0 mt-0.5"
+                />
+                <p className="text-sm text-app-text-secondary">{t('assignIntro')}</p>
+              </div>
+              <QRAssignmentPanel
+                zones={zones}
+                tables={tables}
+                designs={designs}
+                currentConfig={config}
+                currentDesignId={currentDesignId}
+                onDesignIdChange={setCurrentDesignId}
+                onLoadDesign={hydrate}
+                tenantSlug={tenant.slug}
+                menuUrl={menuUrl}
+                tableTokens={tableTokens}
+                tableQrRestricted={tableQrRestricted}
+              />
+            </>
+          )}
         </TabsContent>
 
         {/* --- Tab: Download --- */}
