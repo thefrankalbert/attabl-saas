@@ -72,6 +72,7 @@ export async function POST(request: Request) {
       user,
       postes,
       levels,
+      levelsDegraded,
       supabase: memberSupabase,
     } = await getAuthenticatedUserWithTenant('orders.take');
 
@@ -157,7 +158,15 @@ export async function POST(request: Request) {
       couponCode: coupon_code,
       discountAutorisation: discount_autorisation,
     });
-    if (gateRefusal) return gateRefusal;
+    // Droits fermes par une panne de lecture (C5): pas un refus metier, la
+    // vente reste en file et repasse au retour de la base.
+    if (gateRefusal)
+      return levelsDegraded
+        ? NextResponse.json(
+            { error: 'Service momentanément indisponible, nouvel essai automatique' },
+            { status: 503 },
+          )
+        : gateRefusal;
 
     // Ordre 2026-12-05 : pour le mobile money, la reference de la transaction
     // (telephone) est obligatoire ; especes et carte n'en ont pas (decision du
@@ -212,6 +221,13 @@ export async function POST(request: Request) {
       .is('deleted_at', null)
       .single();
 
+    // Lecture en echec (autre que "aucune ligne") = panne passagere, pas un
+    // restaurant introuvable: 503, la vente reste en file.
+    if (lockError && lockError.code !== 'PGRST116')
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
     if (lockError || !lockRow) {
       return NextResponse.json({ error: 'Restaurant non trouve' }, { status: 404 });
     }
@@ -311,6 +327,11 @@ export async function POST(request: Request) {
     }
 
     const { data: tenant, error: tenantError } = tenantResult;
+    if (tenantError && tenantError.code !== 'PGRST116')
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
     if (tenantError || !tenant) {
       return NextResponse.json(
         { error: 'Configuration du restaurant non trouvee' },
@@ -434,6 +455,11 @@ export async function POST(request: Request) {
         tenant.currency,
       );
       if (!validation.valid) {
+        if (validation.indisponible)
+          return NextResponse.json(
+            { error: 'Service momentanément indisponible, nouvel essai automatique' },
+            { status: 503 },
+          );
         return NextResponse.json({ error: validation.error || 'Coupon invalide' }, { status: 400 });
       }
       discountAmount = validation.discountAmount;

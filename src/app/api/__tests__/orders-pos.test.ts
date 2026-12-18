@@ -1156,6 +1156,45 @@ describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
     expect(body.definitif).toBe(true);
   });
 
+  // C5: droits fermes par une panne de lecture (levelsDegraded) -> le refus
+  // d'encaissement n'est pas definitif. Temoin: memes droits lus, refus marque.
+  it('droits fermes par une panne: refus d encaissement en 503 sans marque', async () => {
+    asPostes(['waiter']);
+    const session = await mockGetAuthUser();
+    mockGetAuthUser.mockResolvedValueOnce({ ...session, levelsDegraded: true });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(
+      await POST(createMockRequest({ ...validPosBody(), payment_method: 'card' })),
+    );
+    expect(status).toBe(503);
+    expect(body.definitif).toBeUndefined();
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('temoin: droits lus, le meme refus reste definitif', async () => {
+    asPostes(['waiter']);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(
+      await POST(createMockRequest({ ...validPosBody(), payment_method: 'card' })),
+    );
+    expect(status).toBe(403);
+    expect(body.definitif).toBe(true);
+  });
+
+  it('lecture du restaurant en panne: 503, pas un restaurant introuvable', async () => {
+    const saved = mockTenantRow.data;
+    mockTenantRow.data = null;
+    (mockTenantRow as { error: unknown }).error = { code: '08006', message: 'panne' };
+    try {
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const { status } = await parseResponse(await POST(createMockRequest(validPosBody())));
+      expect(status).toBe(503);
+    } finally {
+      mockTenantRow.data = saved;
+      (mockTenantRow as { error: unknown }).error = null;
+    }
+  });
+
   it.each([
     ['session expiree', new MockAuthError('Non authentifié', 401)],
     ['double verification demandee', new MockAuthError('Vérification requise', 403)],

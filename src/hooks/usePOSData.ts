@@ -20,6 +20,8 @@ import {
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
 import { toast as sonnerToast } from 'sonner';
+
+const ORDER_REFUSAL_TOAST_ID = 'pos-order-refusal';
 import { useSessionState } from '@/hooks/useSessionState';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -324,6 +326,8 @@ export function usePOSData(
         })),
       });
 
+      // Le refus precedent ne vaut plus: la vente est passee.
+      sonnerToast.dismiss(ORDER_REFUSAL_TOAST_ID);
       // The order exists (or is durably queued): the next compose is a
       // DIFFERENT order. Clear storage first - it works even when unmounted.
       clearComposeStorage();
@@ -381,7 +385,9 @@ export function usePOSData(
       // La vente n'est PAS enregistree: le message reste jusqu'a ce que le
       // caissier le ferme (controle de la PR M2: un toast de 5 s pouvait
       // disparaitre avant qu'il le lise, et il rendait la monnaie).
+      // id fixe: un refus repete remplace le precedent au lieu de s'empiler.
       sonnerToast.error(t('orderError'), {
+        id: ORDER_REFUSAL_TOAST_ID,
         description: message,
         duration: Infinity,
         closeButton: true,

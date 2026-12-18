@@ -14,7 +14,7 @@ import {
 } from '@/lib/auth/password-step';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { resolveMemberLevels } from '@/lib/auth/member-rights';
+import { resolveMemberLevelsWithStatus } from '@/lib/auth/member-rights';
 import {
   isOwner,
   meetsRequirement,
@@ -47,6 +47,8 @@ export interface AuthenticatedUserWithTenant extends AuthenticatedUser {
   isOwner: boolean;
   /** Niveau effectif des 22 droits, resolu comme la base le fait. */
   levels: PermissionLevels;
+  /** Vrai si `levels` est ferme par une panne de lecture des reglages (echec ferme). */
+  levelsDegraded?: boolean;
   /**
    * The actor's own `admin_users.id` (the membership-row PK) for this tenant.
    * Needed when writing FK columns that reference admin_users(id) - e.g.
@@ -102,10 +104,16 @@ async function resolveMembership(
     postes,
     permission_overrides: virtualOwnerOf ? null : toPermissionMap(row.permission_overrides),
   };
-  const levels = await resolveMemberLevels(supabase, tenantId, member);
+  const { levels, degraded } = await resolveMemberLevelsWithStatus(supabase, tenantId, member);
 
   if (requirement && requirement !== MEMBER_ONLY && !meetsRequirement(levels, requirement)) {
-    throw new AuthError('Permissions insuffisantes', 403, PERMISSION_DENIED_CODE);
+    // Le code (refus metier) seulement si les reglages ont ete lus: des droits
+    // fermes par une panne ne sont pas un refus definitif.
+    throw new AuthError(
+      'Permissions insuffisantes',
+      403,
+      degraded ? undefined : PERMISSION_DENIED_CODE,
+    );
   }
 
   return {
@@ -114,6 +122,7 @@ async function resolveMembership(
     postes,
     isOwner: isOwner(member),
     levels,
+    levelsDegraded: degraded,
     adminUserId: row.id,
     estProprietaireVirtuel: virtualOwnerOf !== undefined,
     supabase,
