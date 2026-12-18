@@ -137,6 +137,7 @@ describe('scrubServerEvent: en-tetes, transaction, spans (revue securite #637, B
           'user-agent': 'x',
           accept: 'text/html',
           'X-Custom-Secret': 's3cret',
+          'X-Forwarded-For': '203.0.113.7',
         },
       },
     });

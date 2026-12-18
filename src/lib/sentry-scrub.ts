@@ -84,7 +84,6 @@ const SAFE_HEADERS = new Set([
   'content-length',
   'host',
   'referer',
-  'x-forwarded-for',
 ]);
 
 /**
