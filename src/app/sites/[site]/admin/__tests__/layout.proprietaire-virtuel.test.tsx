@@ -78,6 +78,7 @@ vi.mock('@/lib/app-version', () => ({ APP_VERSION: 'test' }));
 vi.mock('@/lib/auth/mfa-guard', () => ({
   enforceMfa: state.enforceMfa,
   enforcePlateforme: state.enforcePlateforme,
+  enforcePasswordStepDone: vi.fn(),
 }));
 vi.mock('@/lib/auth/trace-proprietaire-virtuel', () => ({
   tracerAccesProprietaireVirtuel: state.trace,
