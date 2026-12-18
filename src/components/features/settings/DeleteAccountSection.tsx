@@ -33,6 +33,12 @@ interface DeleteAccountSectionProps {
    * h2 sous le h1 d une page (parametres, acces non autorise): pas de saut.
    */
   headingLevel?: 'h2' | 'h3';
+  /**
+   * `section` (defaut): bloc complet avec titre et bouton. `link`: simple lien
+   * discret (page d'erreur, ou un gros bouton rouge n'a pas sa place); meme
+   * fenetre de confirmation.
+   */
+  presentation?: 'section' | 'link';
 }
 
 function normaliser(valeur: string): string {
@@ -43,6 +49,7 @@ export default function DeleteAccountSection({
   variant,
   restaurantName = '',
   headingLevel: Heading = 'h3',
+  presentation = 'section',
 }: DeleteAccountSectionProps) {
   const t = useTranslations('accountDeletion');
   const expected = variant === 'owner' ? restaurantName : t('staff_confirmWord');
@@ -82,22 +89,38 @@ export default function DeleteAccountSection({
 
   return (
     <>
-      {/* Le volet "Mon compte" a une hauteur fixe: le detail passe dans la
-          fenetre de confirmation, lue avant tout geste. */}
-      <div className="mt-2 border-t border-status-error/20 pt-4">
-        <Heading className="text-sm font-semibold text-status-error mb-1">
-          {t(`${variant}_title`)}
-        </Heading>
-        <p className="text-xs text-app-text-muted mb-3">{t(`${variant}_line1`)}</p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setOpen(true)}
-          className="min-h-[44px] w-full sm:w-auto border-status-error/40 text-status-error hover:bg-app-status-error-bg/30 hover:text-status-error"
-        >
-          {t('openButton')}
-        </Button>
-      </div>
+      {presentation === 'link' ? (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={() => setOpen(true)}
+            className="h-auto min-h-[44px] text-xs text-app-text-muted"
+          >
+            {t('openButton')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          {/* Le volet "Mon compte" a une hauteur fixe: le detail passe dans la
+            fenetre de confirmation, lue avant tout geste. */}
+          <div className="mt-2 border-t border-status-error/20 pt-4">
+            <Heading className="text-sm font-semibold text-status-error mb-1">
+              {t(`${variant}_title`)}
+            </Heading>
+            <p className="text-xs text-app-text-muted mb-3">{t(`${variant}_line1`)}</p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(true)}
+              className="min-h-[44px] w-full sm:w-auto border-status-error/40 text-status-error hover:bg-app-status-error-bg/30 hover:text-status-error"
+            >
+              {t('openButton')}
+            </Button>
+          </div>
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <DialogContent className="sm:max-w-md">

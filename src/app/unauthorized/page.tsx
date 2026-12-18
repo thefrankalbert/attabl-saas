@@ -2,10 +2,19 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { SecurityBlockIcon } from '@hugeicons/core-free-icons';
+import { createClient } from '@/lib/supabase/server';
 import { AuthFrame } from '@/components/auth/AuthFrame';
+import DeleteAccountSection from '@/components/features/settings/DeleteAccountSection';
 
 export default async function UnauthorizedPage() {
+  // Un membre du personnel d'un restaurant gele n'atteint QUE cette page (le
+  // proxy le renvoie vers /subscription, qu'il ne peut pas ouvrir): il garde ici,
+  // en lien discret, la suppression de son compte (Apple 5.1.1(v)).
   const t = await getTranslations('unauthorized');
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   return (
     // Meme cadre photo que les pages de connexion (AuthFrame). Le conteneur
@@ -32,6 +41,11 @@ export default async function UnauthorizedPage() {
               {t('signInAgain')}
             </Link>
           </div>
+          {user && (
+            <div className="mt-4">
+              <DeleteAccountSection variant="staff" presentation="link" />
+            </div>
+          )}
         </div>
       </AuthFrame>
     </div>
