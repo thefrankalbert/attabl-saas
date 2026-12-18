@@ -102,9 +102,18 @@ export function assertOrderFeaturesAllowed(
  * This service ENFORCES plan limits (not just displays them).
  * Every resource creation must check limits before proceeding.
  */
+export interface SeatCheckOptions {
+  /**
+   * A la CREATION d'une invitation: les invitations en attente et non expirees
+   * comptent comme des places deja promises. Jamais a l'acceptation (l'invitation
+   * acceptee serait comptee contre elle-meme).
+   */
+  countPendingInvitations?: boolean;
+}
+
 export interface PlanEnforcementService {
-  canAddAdmin(tenant: Tenant): Promise<void>;
-  canAddStaff(tenant: Tenant): Promise<void>;
+  canAddAdmin(tenant: Tenant, options?: SeatCheckOptions): Promise<void>;
+  canAddStaff(tenant: Tenant, options?: SeatCheckOptions): Promise<void>;
   canAddMenuItem(tenant: Tenant): Promise<void>;
   canAddVenue(tenant: Tenant): Promise<void>;
   canAddMenu(tenant: Tenant): Promise<void>;
@@ -120,11 +129,31 @@ export function createPlanEnforcementService(
   const adminSeatFilter =
     managerSeat === 'admin' ? 'postes.cs.{owner},postes.cs.{manager}' : 'postes.cs.{owner}';
 
+  // Places promises: invitations en attente non expirees, meme partage de
+  // sieges que les membres actifs (une invitation ne porte jamais `owner`).
+  async function pendingInvitations(tenantId: string, seat: 'admin' | 'staff'): Promise<number> {
+    const base = supabase
+      .from('invitations')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId)
+      .eq('status', 'pending')
+      .gt('expires_at', new Date().toISOString());
+    const { count, error } = await (seat === 'admin'
+      ? base.or(adminSeatFilter)
+      : managerSeat === 'admin'
+        ? base.not('postes', 'cs', '{manager}')
+        : base);
+    if (error) {
+      throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
+    }
+    return count || 0;
+  }
+
   return {
     /**
      * Check if tenant can add more admin users
      */
-    async canAddAdmin(tenant: Tenant): Promise<void> {
+    async canAddAdmin(tenant: Tenant, options?: SeatCheckOptions): Promise<void> {
       const limits = getPlanLimits(
         tenant.subscription_plan,
         tenant.subscription_status,
@@ -148,7 +177,10 @@ export function createPlanEnforcementService(
         throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
-      if ((count || 0) >= limits.maxAdmins) {
+      const pending = options?.countPendingInvitations
+        ? await pendingInvitations(tenant.id, 'admin')
+        : 0;
+      if ((count || 0) + pending >= limits.maxAdmins) {
         throw new ServiceError(
           `Limite atteinte : ${limits.maxAdmins} administrateur(s) maximum ${planLabel(tenant)}. Passez au plan supérieur pour en ajouter plus.`,
           'VALIDATION',
@@ -160,7 +192,7 @@ export function createPlanEnforcementService(
      * Check if tenant can add more staff members: tout membre actif qui
      * n'occupe pas un siège d'administrateur (ni la plateforme).
      */
-    async canAddStaff(tenant: Tenant): Promise<void> {
+    async canAddStaff(tenant: Tenant, options?: SeatCheckOptions): Promise<void> {
       const limits = getPlanLimits(
         tenant.subscription_plan,
         tenant.subscription_status,
@@ -185,7 +217,10 @@ export function createPlanEnforcementService(
         throw new ServiceError('Erreur de vérification des limites', 'INTERNAL', error);
       }
 
-      if ((count || 0) >= limits.maxStaff) {
+      const pending = options?.countPendingInvitations
+        ? await pendingInvitations(tenant.id, 'staff')
+        : 0;
+      if ((count || 0) + pending >= limits.maxStaff) {
         throw new ServiceError(
           `Limite atteinte : ${limits.maxStaff} membre(s) d'équipe maximum ${planLabel(tenant)}. Passez au plan supérieur pour en ajouter plus.`,
           'VALIDATION',
