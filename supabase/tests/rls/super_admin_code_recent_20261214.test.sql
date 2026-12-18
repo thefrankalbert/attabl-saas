@@ -1,5 +1,5 @@
 -- Super administrateur : les ecritures exigent un code TOTP de 15 minutes au
--- plus (migration 20261214160000, residu du lot L2-M1 de l'audit du 13/12).
+-- plus (migration 20261214200000, residu du lot L2-M1 de l'audit du 13/12).
 --
 -- Temoins NEGATIFS (super administrateur aal2 dont le code date de 1000 s) :
 -- chaque ecriture refuse en 42501. Temoins POSITIFS (code de 60 s) : la garde

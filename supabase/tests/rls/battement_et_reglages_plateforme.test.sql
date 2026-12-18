@@ -13,7 +13,7 @@
 -- Execution: scripts/run-pgtap.sh --local (ou la CI .github/workflows/pgtap.yml)
 
 begin;
--- Super administrateur : un code TOTP recent est exige pour ecrire (20261214160000).
+-- Super administrateur : un code TOTP recent est exige pour ecrire (20261214200000).
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
