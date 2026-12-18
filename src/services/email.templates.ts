@@ -398,7 +398,7 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
   const how =
     data.payWith === 'orange_money'
       ? 'À la fin des 14 jours, vous payez par Orange Money, depuis votre page Abonnement.'
-      : 'À la fin des 14 jours, vous payez par carte bancaire.';
+      : "Pour payer votre abonnement après l'essai, contactez-nous.";
   const html = wrap(
     how,
     card(
