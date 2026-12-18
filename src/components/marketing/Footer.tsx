@@ -23,6 +23,7 @@ export default async function Footer() {
       links: [
         { label: t('columns.solutions.links.restaurants'), href: '/solutions#ind-restaurant' },
         { label: t('columns.solutions.links.hotels'), href: '/solutions#ind-hotel' },
+        { label: t('columns.solutions.links.quickService'), href: '/solutions#ind-qsr' },
         { label: t('columns.solutions.links.barsCafes'), href: '/solutions#ind-bar' },
       ],
     },

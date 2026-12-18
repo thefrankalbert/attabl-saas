@@ -37,9 +37,9 @@ export const ESTABLISHMENT_TYPE_LABEL_KEY: Record<OnboardingEstablishmentType, s
 };
 
 /**
- * Types historiques : ils ne s'offrent plus a l'onboarding, mais Reglages les
- * garde pour qu'un etablissement existant enregistre ses reglages sans changer
- * de type.
+ * Types historiques : ils ne s'offrent plus a personne. Reglages n'affiche que
+ * celui que l'etablissement porte deja, pour qu'il enregistre ses reglages sans
+ * changer de type.
  */
 const LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY = {
   retail: 'typeRetail',
@@ -48,18 +48,24 @@ const LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY = {
   salon: 'typeSalon',
 } as const;
 
-/** Liste du selecteur de Reglages : les types d'onboarding, les historiques, puis "autre". */
-export const SETTINGS_ESTABLISHMENT_TYPES: ReadonlyArray<{ value: string; labelKey: string }> = [
-  ...ONBOARDING_ESTABLISHMENT_TYPES.filter((type) => type !== 'other').map((value) => ({
-    value,
-    labelKey: ESTABLISHMENT_TYPE_LABEL_KEY[value],
-  })),
-  ...Object.entries(LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY).map(([value, labelKey]) => ({
-    value,
-    labelKey,
-  })),
-  { value: 'other', labelKey: ESTABLISHMENT_TYPE_LABEL_KEY.other },
-];
+/**
+ * Liste du selecteur de Reglages : les types d'onboarding, le type historique de
+ * l'etablissement s'il en a un (`actuels` : enregistre et selectionne), puis "autre".
+ */
+export function settingsEstablishmentTypes(
+  ...actuels: Array<string | null | undefined>
+): ReadonlyArray<{ value: string; labelKey: string }> {
+  return [
+    ...ONBOARDING_ESTABLISHMENT_TYPES.filter((type) => type !== 'other').map((value) => ({
+      value,
+      labelKey: ESTABLISHMENT_TYPE_LABEL_KEY[value],
+    })),
+    ...Object.entries(LEGACY_ESTABLISHMENT_TYPE_LABEL_KEY)
+      .filter(([value]) => actuels.includes(value))
+      .map(([value, labelKey]) => ({ value, labelKey })),
+    { value: 'other', labelKey: ESTABLISHMENT_TYPE_LABEL_KEY.other },
+  ];
+}
 
 /** Libelle d'un type lu d'une source libre (brouillon, base) : jamais une cle du prototype. */
 export function establishmentTypeLabelKey(type: string | null | undefined): string | undefined {

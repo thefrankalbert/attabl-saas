@@ -21,7 +21,7 @@ import {
   inviteIntentCookieOptions,
   readInviteIntent,
 } from '@/lib/auth/invite-intent';
-import { setPasswordStep } from '@/lib/auth/password-step';
+import { currentSessionId, setPasswordStep } from '@/lib/auth/password-step';
 
 /**
  * Le lien de recuperation ouvre une session COMPLETE: on marque le compte cote
@@ -34,9 +34,11 @@ async function markRecoveryOrCloseSession(
   userId: string | undefined,
 ): Promise<boolean> {
   let marked = false;
-  if (userId) {
+  // Le drapeau est lie a la session ouverte par ce lien (voir password-step.ts).
+  const sessionId = await currentSessionId(supabase);
+  if (userId && sessionId) {
     try {
-      marked = await setPasswordStep(createAdminClient(), userId, 'recovery');
+      marked = await setPasswordStep(createAdminClient(), userId, 'recovery', sessionId);
     } catch (err) {
       logger.error('Recovery: client admin indisponible', { error: String(err) });
     }

@@ -311,6 +311,9 @@
   object-position: 72% 50%;
 }
 .home-panneau:nth-child(3) > img {
+  object-position: 50% 55%;
+}
+.home-panneau:nth-child(4) > img {
   object-position: 86% 50%;
 }
 .home-panneau-voile {
@@ -378,6 +381,11 @@
     min-width: 0;
     min-height: 0;
     transition: flex-grow 0.4s cubic-bezier(0, 0, 0.2, 1);
+    container-type: inline-size;
+  }
+  /* Le titre suit la largeur du panneau : "Restaurants" reste entier une fois replie */
+  .home-panneau h3 {
+    font-size: min(36px, 12cqi);
   }
   .home-panneau[data-actif] {
     flex-grow: 3.28;
@@ -404,7 +412,7 @@
     filter: brightness(0.5);
   }
   .home-panneau-corps {
-    width: 420px;
+    width: 400px;
     opacity: 0;
     transition: opacity 0.2s;
   }
@@ -413,7 +421,7 @@
     transition: opacity 0.4s cubic-bezier(0, 0, 0.2, 1) 0.3s;
   }
 }
-/* Sans JS ou en mouvement reduit : les trois panneaux sont lisibles, sans transition */
+/* Sans JS ou en mouvement reduit : tous les panneaux sont lisibles, sans transition */
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce),
   (min-width: 1024px) and (scripting: none) {
   .home-panneau,

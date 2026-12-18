@@ -2,6 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { updateTenantSettingsSchema } from '../tenant.schema';
 
 describe('updateTenantSettingsSchema', () => {
+  it('enregistre encore un type historique (boutique, pharmacie, salon, commerce)', () => {
+    for (const establishmentType of ['retail', 'boutique', 'pharmacy', 'salon']) {
+      const result = updateTenantSettingsSchema.safeParse({ name: 'Chez Awa', establishmentType });
+      expect(result.success && result.data.establishmentType).toBe(establishmentType);
+    }
+  });
+
   const validInput = {
     name: 'Mon Restaurant',
     primaryColor: '#CCFF00',

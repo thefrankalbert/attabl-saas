@@ -7,7 +7,7 @@ import { dmSerifDisplayTitres } from '@/app/fonts-titres';
 
 export const metadata: Metadata = {
   title: 'Créer un compte - ATTABL',
-  description: 'Créez votre compte ATTABL et digitalisez votre activité en quelques minutes.',
+  description: 'Créez le compte de votre restaurant, hôtel ou fast-food en quelques minutes.',
   robots: { index: false, follow: false },
 };
 

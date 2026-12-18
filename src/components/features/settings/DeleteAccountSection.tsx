@@ -34,6 +34,11 @@ interface DeleteAccountSectionProps {
   variant: 'owner' | 'staff';
   /** Nom du restaurant a recopier (proprietaire seulement). */
   restaurantName?: string;
+  /**
+   * Niveau du titre du bloc. h3 dans la fenetre des reglages (sous le titre du volet),
+   * h2 sous le h1 d une page (parametres, acces non autorise): pas de saut.
+   */
+  headingLevel?: 'h2' | 'h3';
 }
 
 function normaliser(valeur: string): string {
@@ -43,6 +48,7 @@ function normaliser(valeur: string): string {
 export default function DeleteAccountSection({
   variant,
   restaurantName = '',
+  headingLevel: Heading = 'h3',
 }: DeleteAccountSectionProps) {
   const t = useTranslations('accountDeletion');
   const expected = variant === 'owner' ? restaurantName : t('staff_confirmWord');
@@ -131,7 +137,9 @@ export default function DeleteAccountSection({
       {/* Le volet "Mon compte" a une hauteur fixe: le detail passe dans la
           fenetre de confirmation, lue avant tout geste. */}
       <div className="mt-2 border-t border-status-error/20 pt-4">
-        <h3 className="text-sm font-semibold text-status-error mb-1">{t(`${variant}_title`)}</h3>
+        <Heading className="text-sm font-semibold text-status-error mb-1">
+          {t(`${variant}_title`)}
+        </Heading>
         <p className="text-xs text-app-text-muted mb-3">{t(`${variant}_line1`)}</p>
         <Button
           type="button"

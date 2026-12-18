@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ONBOARDING_ESTABLISHMENT_TYPES,
-  SETTINGS_ESTABLISHMENT_TYPES,
+  settingsEstablishmentTypes,
   establishmentTypeLabelKey,
 } from '../establishment-types';
 
@@ -19,13 +19,22 @@ describe('establishmentTypeLabelKey', () => {
   });
 });
 
-describe('SETTINGS_ESTABLISHMENT_TYPES', () => {
-  it('contient tous les types de l onboarding et les 4 types historiques, "autre" en dernier', () => {
-    const valeurs = SETTINGS_ESTABLISHMENT_TYPES.map((t) => t.value);
-    for (const type of ONBOARDING_ESTABLISHMENT_TYPES) expect(valeurs).toContain(type);
-    for (const type of ['retail', 'boutique', 'pharmacy', 'salon']) expect(valeurs).toContain(type);
-    expect(valeurs).toHaveLength(13);
-    expect(valeurs[valeurs.length - 1]).toBe('other');
-    expect(new Set(valeurs).size).toBe(valeurs.length);
+describe('settingsEstablishmentTypes', () => {
+  const historiques = ['retail', 'boutique', 'pharmacy', 'salon'];
+
+  it('propose les types de l onboarding, "autre" en dernier, aucun type historique', () => {
+    for (const actuel of [undefined, 'restaurant', 'bakery']) {
+      const valeurs = settingsEstablishmentTypes(actuel).map((t) => t.value);
+      for (const type of ONBOARDING_ESTABLISHMENT_TYPES) expect(valeurs).toContain(type);
+      expect(valeurs).toHaveLength(ONBOARDING_ESTABLISHMENT_TYPES.length);
+      expect(valeurs[valeurs.length - 1]).toBe('other');
+    }
+  });
+
+  it('un etablissement d un type historique garde le sien, et lui seul', () => {
+    for (const actuel of historiques) {
+      const valeurs = settingsEstablishmentTypes(actuel).map((t) => t.value);
+      expect(valeurs.filter((v) => historiques.includes(v))).toEqual([actuel]);
+    }
   });
 });

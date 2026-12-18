@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const verifyOtp = vi.fn();
 const exchangeCodeForSession = vi.fn();
 const signOut = vi.fn();
+const getClaims = vi.fn();
 const updateUserById = vi.fn();
 const fromAdminUsers = vi.fn();
 const limiterCheck = vi.fn();
@@ -20,7 +21,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { verifyOtp, exchangeCodeForSession, signOut },
+    auth: { verifyOtp, exchangeCodeForSession, signOut, getClaims },
     from: fromAdminUsers,
   }),
 }));
@@ -55,6 +56,7 @@ describe('POST /auth/callback (recuperation)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     signOut.mockResolvedValue({ error: null });
+    getClaims.mockResolvedValue({ data: { claims: { session_id: 'sess-9' } }, error: null });
     updateUserById.mockResolvedValue({ error: null });
     limiterCheck.mockResolvedValue({ success: true, limit: 10, remaining: 9, reset: 0 });
   });
@@ -103,7 +105,11 @@ describe('POST /auth/callback (recuperation)', () => {
     expect(res.status).toBe(303);
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'recovery' });
     expect(updateUserById).toHaveBeenCalledWith('u-7', {
-      app_metadata: { password_step: 'recovery' },
+      app_metadata: expect.objectContaining({
+        password_step: 'recovery',
+        password_step_session: 'sess-9',
+        password_step_at: expect.any(String),
+      }),
     });
     expect(res.headers.get('location')).toBe('https://attabl.com/reset-password');
     expect(res.headers.get('set-cookie') ?? '').toBe('');
@@ -120,6 +126,17 @@ describe('POST /auth/callback (recuperation)', () => {
     expect(res.headers.get('location')).toBe(
       'https://attabl.com/reset-password?error=invalid_token',
     );
+  });
+
+  it('session illisible: aucun drapeau non lie, session refermee (echec ferme)', async () => {
+    verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
+    getClaims.mockResolvedValue({ data: { claims: {} }, error: null });
+
+    const res = await POST(postRecovery(VALID));
+
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(res.headers.get('location')).toContain('error=invalid_token');
   });
 
   it('utilisateur absent de la reponse: pas de session conservee', async () => {

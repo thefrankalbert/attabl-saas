@@ -43,7 +43,7 @@ export default async function UnauthorizedPage() {
           </div>
           {user && (
             <div className="mt-6 text-left">
-              <DeleteAccountSection variant="staff" />
+              <DeleteAccountSection variant="staff" headingLevel="h2" />
             </div>
           )}
         </div>

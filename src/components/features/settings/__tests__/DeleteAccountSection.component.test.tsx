@@ -60,6 +60,14 @@ describe('DeleteAccountSection', () => {
     expect(ownerAction).not.toHaveBeenCalled();
   });
 
+  it('title: h3 in the settings by default, h2 when asked (alone under a page h1)', () => {
+    const { unmount } = render(<DeleteAccountSection variant="staff" />);
+    expect(screen.getByRole('heading', { name: 'staff_title' }).tagName).toBe('H3');
+    unmount();
+    render(<DeleteAccountSection variant="staff" headingLevel="h2" />);
+    expect(screen.getByRole('heading', { name: 'staff_title' }).tagName).toBe('H2');
+  });
+
   it('success: no error, the button stays busy while the server redirects', async () => {
     // L'action redirige elle-meme vers /login?deleted=true et ne rend rien.
     staffAction.mockResolvedValue(undefined);

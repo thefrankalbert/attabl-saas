@@ -3,6 +3,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { readTenantSlug } from '@/lib/auth/tenant-header';
 import { isMfaLevelSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
 import {
+  FENETRE_SENSIBLE_SECONDES,
   refusPlateforme,
   verifierSessionPlateforme,
   type RaisonRefusPlateforme,
@@ -56,8 +57,8 @@ export interface AuthenticatedUserWithTenant extends AuthenticatedUser {
   adminUserId: string;
   /**
    * Vrai quand l'acces vient du statut de super administrateur (proprietaire
-   * virtuel d'un restaurant dont il n'est pas membre). Les gestes sensibles
-   * l'utilisent pour exiger une preuve plus recente (15 min).
+   * virtuel d'un restaurant dont il n'est pas membre). La garde exige alors
+   * deja un code de moins de 15 min et une trace au journal de la plateforme.
    */
   estProprietaireVirtuel: boolean;
 }
@@ -225,17 +226,36 @@ export async function getAuthenticatedUserWithTenant(
       : undefined;
     if (superRow && superTenantId) {
       // Mode dieu = session de plateforme conforme (voir
-      // `verifierSessionPlateforme`): aal2, facteurs approuves, dernier code
-      // de moins de 12 h. Comme `requireSuperAdmin` et comme la base
-      // (`is_super_admin()` exige aal2, migration 20261127210000). Sans ce
-      // controle, un super administrateur SANS facteur, avec son seul mot de
+      // `verifierSessionPlateforme`): aal2, facteurs approuves, et dernier code
+      // de moins de 15 min (fenetre des gestes sensibles de la console). Sans
+      // ce controle, un super administrateur SANS facteur, avec son seul mot de
       // passe, operait sur n'importe quel restaurant par les routes API et les
-      // Server Actions (audit d'equipe du 2026-11-27, contre-audit du lot 1):
-      // `assertMfaSatisfied` laisse passer un compte sans facteur, et
-      // `/api/admin/reset` appelle ensuite la base en service_role, que la RLS
-      // ne voit pas.
-      const verdict = await verifierSessionPlateforme(supabase, user);
+      // Server Actions (audit d'equipe du 2026-11-27, contre-audit du lot 1).
+      // La fenetre etait de 12 h : une session volee agissait en proprietaire
+      // (remboursements, equipe, exports) 12 h apres le dernier code (audit
+      // L2-M1 du 2026-12-13). Ces routes et actions sont les ecritures du
+      // restaurant : 15 min, comme le layout admin du proprietaire virtuel.
+      const verdict = await verifierSessionPlateforme(supabase, user, {
+        recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
+      });
       if (!verdict.ok) throw await authErrorFromRaison(verdict.raison);
+      // Audit BLOQUANT (L2-M1): l'acces est inscrit au journal de la
+      // plateforme AVANT l'ecriture, une ligne par heure et par restaurant.
+      // Journal illisible ou en panne: l'ecriture est refusee. Import
+      // paresseux: le client de service n'est tire que sur ce chemin rare.
+      const { tracerAccesProprietaireVirtuel } =
+        await import('@/lib/auth/trace-proprietaire-virtuel');
+      const trace = await tracerAccesProprietaireVirtuel(
+        { userId: user.id, email: user.email },
+        superTenantId,
+        'action',
+      );
+      if (!trace) {
+        throw new AuthError(
+          'Le journal de la plateforme est indisponible : action refusée. Réessayez dans un instant.',
+          503,
+        );
+      }
       // Proprietaire virtuel SUR LE TENANT DU HEADER, comme le layout: l'operateur
       // opere bien sur l'etablissement qu'il regarde.
       return resolveMembership(

@@ -25,15 +25,18 @@ const t = (k: string) => k;
 function Harness({
   customDomain,
   teamSize,
+  establishmentType,
 }: {
   customDomain?: string | null;
   teamSize?: TeamSize;
+  establishmentType?: string;
 }) {
   const form = useForm<SettingsFormValues>({
-    defaultValues: { name: 'Chez Awa', teamSize } as SettingsFormValues,
+    defaultValues: { name: 'Chez Awa', teamSize, establishmentType } as SettingsFormValues,
   });
   return (
     <Tabs value="identity">
+      <output data-testid="type">{form.watch('establishmentType') ?? ''}</output>
       <output data-testid="team-size">{form.watch('teamSize') ?? ''}</output>
       <output data-testid="team-size-dirty">
         {String(form.formState.dirtyFields.teamSize === true)}
@@ -70,20 +73,31 @@ describe('SettingsIdentity - custom domain is a request (C-083)', () => {
 });
 
 describe('SettingsIdentity : types et taille de l equipe (lot 4 B)', () => {
-  it('les trois nouveaux types sont proposes, et les types historiques aussi', () => {
+  const historiques = ['typeRetail', 'typeBoutique', 'typePharmacy', 'typeSalon'];
+
+  it('les trois nouveaux types sont proposes, aucun type historique', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('combobox', { name: 'establishmentType' }));
-    for (const key of [
-      'typeStreet',
-      'typeBakery',
-      'typeDarkKitchen',
-      'typeRetail',
-      'typeBoutique',
-      'typePharmacy',
-      'typeSalon',
-    ]) {
+    for (const key of ['typeStreet', 'typeBakery', 'typeDarkKitchen']) {
       expect(screen.getByRole('option', { name: key })).toBeInTheDocument();
     }
+    for (const key of historiques) {
+      expect(screen.queryByRole('option', { name: key })).not.toBeInTheDocument();
+    }
+  });
+
+  it('un compte pharmacie voit son type, le garde, et peut y revenir avant d enregistrer', () => {
+    render(<Harness establishmentType="pharmacy" />);
+    const select = screen.getByRole('combobox', { name: 'establishmentType' });
+    expect(select).toHaveTextContent('typePharmacy');
+    expect(screen.getByTestId('type')).toHaveTextContent('pharmacy');
+
+    fireEvent.click(select);
+    expect(screen.queryByRole('option', { name: 'typeSalon' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'typeHotel' }));
+    fireEvent.click(select);
+    fireEvent.click(screen.getByRole('option', { name: 'typePharmacy' }));
+    expect(screen.getByTestId('type')).toHaveTextContent('pharmacy');
   });
 
   it('un clic sur "8 ou plus" enregistre 8+ dans le formulaire, marque comme modifie', () => {

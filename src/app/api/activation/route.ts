@@ -11,7 +11,7 @@ import {
   invitationPublicIpLimiter,
 } from '@/lib/rate-limit';
 import { activationSubmitSchema } from '@/lib/validations/platform-client.schema';
-import { pendingPasswordStep, setPasswordStep } from '@/lib/auth/password-step';
+import { currentSessionId, pendingPasswordStep, setPasswordStep } from '@/lib/auth/password-step';
 import { createPlatformClientService } from '@/services/platform-client.service';
 
 /**
@@ -108,6 +108,18 @@ export async function POST(request: Request) {
         errorMessage: verifyError.message,
         errorCode: verifyError.code,
       });
+      return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
+    }
+
+    // Le drapeau est maintenant lie a la session qui vient de s'ouvrir. Echec
+    // ferme: sans cette liaison la session ne pourrait pas definir son mot de passe.
+    const sessionId = await currentSessionId(supabase);
+    const bound =
+      sessionId !== '' &&
+      (await setPasswordStep(createAdminClient(), prepared.userId, 'activation', sessionId));
+    if (!bound) {
+      logger.error('Activation client: drapeau non lie a la session', { userId: prepared.userId });
+      await supabase.auth.signOut({ scope: 'local' });
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
     }
 
