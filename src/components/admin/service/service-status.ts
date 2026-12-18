@@ -20,14 +20,8 @@ import type {
  * `reserved` and `cleaning` are reserved for future backend support and
  * currently never returned.
  */
-function deriveTableStatus(
-  assignment: TableAssignment | undefined,
-  hasOpenSession: boolean,
-): ServiceTableStatus {
-  if (assignment || hasOpenSession) {
-    return 'occupied';
-  }
-  return 'free';
+function deriveTableStatus(hasOpenSession: boolean): ServiceTableStatus {
+  return hasOpenSession ? 'occupied' : 'free';
 }
 
 function deriveServerStatus(server: FloorServer, hasAssignment: boolean): ServiceServerStatus {
@@ -62,8 +56,8 @@ export function buildTableVMs(
         table,
         zone,
         assignment,
-        status: deriveTableStatus(assignment, sessionOpenedAt !== undefined),
-        since: assignment?.started_at ?? sessionOpenedAt ?? undefined,
+        status: deriveTableStatus(sessionOpenedAt !== undefined),
+        since: sessionOpenedAt,
       });
     }
   }

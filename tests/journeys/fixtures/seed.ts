@@ -359,6 +359,14 @@ export async function seedCoupon(
   const discountType = opts.discountType ?? 'percentage';
   const discountValue = opts.discountValue ?? 10;
 
+  // Le garde du service refuse tout code si tenants.enable_coupons est faux (defaut
+  // FALSE): le restaurant de parcours doit accepter les codes promo.
+  const { error: flagErr } = await db
+    .from('tenants')
+    .update({ enable_coupons: true })
+    .eq('id', tenantId);
+  if (flagErr) throw new Error(`seed enable_coupons echec: ${flagErr.message}`);
+
   const { data, error } = await db
     .from('coupons')
     .insert({

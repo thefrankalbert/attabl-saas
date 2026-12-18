@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
+import { scannedTableCookieName } from '@/lib/qr/table-param';
 
 const tableKey = (tenantSlug: string) => `attabl_${tenantSlug}_table`;
 
@@ -24,6 +25,12 @@ interface StoredTable {
 /** Same shape as the server check (table-token.ts): 22 base64url characters. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 
+function writeTableCookie(tenantSlug: string, value: string | null) {
+  const maxAge = value === null ? 0 : SCANNED_TABLE_TTL_MS / 1000;
+  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${scannedTableCookieName(tenantSlug)}=${encodeURIComponent(value ?? '')}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+}
+
 // In-tab listeners: the `storage` event only fires in OTHER tabs, so a write
 // made here notifies the readers itself.
 const listeners = new Set<() => void>();
@@ -44,6 +51,7 @@ export function saveScannedTable(tenantSlug: string, tableNumber: string, token?
     const stored: StoredTable = { table: tableNumber, at: Date.now() };
     if (token && TOKEN_PATTERN.test(token)) stored.token = token;
     localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored));
+    writeTableCookie(tenantSlug, tableNumber);
   } catch {
     // localStorage unavailable (private mode) - nothing to persist
   }
@@ -57,6 +65,7 @@ export function saveScannedTable(tenantSlug: string, tableNumber: string, token?
 export function clearScannedTable(tenantSlug: string) {
   try {
     localStorage.removeItem(tableKey(tenantSlug));
+    writeTableCookie(tenantSlug, null);
   } catch {
     // localStorage unavailable - nothing to forget
   }

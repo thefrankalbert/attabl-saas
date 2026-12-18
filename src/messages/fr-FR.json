@@ -202,6 +202,8 @@
         "existingTitle": "Votre abonnement est déjà actif",
         "existingDescription": "Pour changer de formule, passez par la page Abonnement de votre restaurant.",
         "existingCta": "Ouvrir la page Abonnement",
+        "manualActiveTitle": "Votre abonnement est géré par ATTABL",
+        "manualActiveDescription": "Pour le prolonger ou changer de formule, contactez ATTABL : support@attabl.com.",
         "notOwnerTitle": "Seul le propriétaire peut s'abonner",
         "notOwnerDescription": "Demandez au propriétaire du restaurant de souscrire depuis son compte.",
         "mfaTitle": "Double authentification requise",
@@ -609,7 +611,7 @@
         "title": "Quelle offre pour vous ?",
         "subtitle": "Repérez le profil le plus proche du vôtre. Vous pourrez toujours changer plus tard.",
         "p1tag": "Vous démarrez",
-        "p1title": "Comptoir, café, à emporter",
+        "p1title": "Fast-food, comptoir, à emporter",
         "p1body": "Une caisse simple, un menu en ligne, le chiffre du jour juste. Sans vous compliquer la vie.",
         "p1cta": "Commencez en Starter",
         "p2tag": "Pour la salle",
@@ -726,8 +728,8 @@
       "section7Intro": "Aucun cookie publicitaire. Les visites du site attabl.com sont comptées sans cookie par notre hébergeur (Vercel Web Analytics). Voici exactement ce qui est enregistré sur votre appareil.",
       "cookieAuth": "Cookies de connexion (Supabase) : gardent votre session ouverte. Indispensables.",
       "cookieLocale": "NEXT_LOCALE : retient la langue choisie, un an.",
-      "cookieRecovery": "attabl_recovery : sécurise le changement de mot de passe, 15 minutes, invisible pour les scripts du site.",
       "cookieStorage": "Stockage local du navigateur : thème clair ou sombre, préférences d'affichage, devise, panier d'un client. Ces données restent sur votre appareil.",
+      "cookieTable": "attabl_[restaurant]_table : retient la table où vous êtes assis, pour n'afficher que la carte de votre espace. Durée : 6 heures.",
       "cookieSentry": "Sentry : si une erreur survient, un rapport technique (page, navigateur, message d'erreur) lui est envoyé. La session n'est pas enregistrée.",
       "section8Title": "8. Combien de temps nous gardons vos données",
       "section8Intro": "Des purges automatiques tournent chaque nuit. Voici les durées appliquées.",
@@ -1031,7 +1033,7 @@
       },
       "audience": {
         "eyebrow": "Pour qui",
-        "title": "Restaurants, hôtels, bars et cafés.",
+        "title": "Restaurants, hôtels, fast-foods, bars et cafés.",
         "items": {
           "restaurants": {
             "title": "Restaurants",
@@ -1040,8 +1042,13 @@
           },
           "hotels": {
             "title": "Hôtels",
-            "body": "Restaurant, bar et room service. Chaque point de vente a sa caisse, un seul tableau de bord pour tout piloter.",
+            "body": "Le restaurant, le bar et le service en chambre de l'hôtel. Chaque point de vente a sa caisse. Un seul tableau de bord pour tout piloter.",
             "imageAlt": "Barmaid devant sa tablette au bar d'un grand hôtel"
+          },
+          "fastfoods": {
+            "title": "Fast-foods",
+            "body": "Commande et encaissement au comptoir en quelques secondes. La cuisine enchaîne dans le bon ordre, sur place ou à emporter.",
+            "imageAlt": "Caisse tactile posée sur un comptoir, à côté de son imprimante de tickets"
           },
           "bars": {
             "title": "Bars et cafés",
@@ -1210,6 +1217,7 @@
           "links": {
             "restaurants": "Restaurants",
             "hotels": "Hôtels",
+            "quickService": "Restauration rapide",
             "barsCafes": "Bars et cafés"
           }
         },
@@ -1232,9 +1240,9 @@
     },
     "about": {
       "metaTitle": "À propos",
-      "metaDescription": "ATTABL aide les restaurants, hôtels et bars d'Afrique à digitaliser leur menu, leurs commandes et leur gestion. Découvrez notre histoire.",
+      "metaDescription": "ATTABL aide les restaurants, hôtels et fast-foods d'Afrique à digitaliser leur menu, leurs commandes et leur gestion. Découvrez notre histoire.",
       "heading": "À propos d'ATTABL",
-      "intro": "ATTABL est une application pour gérer votre restaurant ou votre hôtel : menu QR, commandes, caisse, cuisine, stock. Elle est faite pour vous faire gagner du temps à chaque service.",
+      "intro": "ATTABL est une application pour gérer votre restaurant, votre hôtel ou votre fast-food : menu QR, commandes, caisse, cuisine, stock. Elle vous fait gagner du temps à chaque service.",
       "visionTitle": "Notre vision",
       "visionBody": "Nous croyons que chaque établissement, du petit bistrot au grand hôtel, mérite des outils digitaux qui fonctionnent vraiment. ATTABL réunit au même endroit le menu QR code, les commandes en temps réel, la caisse tactile, l'écran cuisine et les rapports.",
       "techTitle": "Sur tous vos appareils",
@@ -1382,13 +1390,13 @@
         "hotel": {
           "tag": "Hôtel",
           "mediaLabel": "Inventaire",
-          "title": "Le service en chambre, sans coup de fil.",
-          "lead": "Le client commande depuis sa chambre. Restaurant, bar et service en chambre dans une seule console, avec votre stock sous les yeux.",
+          "title": "Le restaurant, le bar et le service en chambre de l'hôtel.",
+          "lead": "Le restaurant et le bar encaissent, le client commande depuis sa chambre. Un seul écran, avec votre stock sous les yeux.",
           "points": {
-            "p1": "Commande depuis la chambre",
-            "p2": "Plusieurs points de vente (resto, bar)",
-            "p3": "Jusqu'à 10 établissements dans un seul compte",
-            "p4": "Commandes en livraison"
+            "p1": "Restaurant et bar, chacun son point de vente",
+            "p2": "Commande depuis la chambre",
+            "p3": "Rapports comparés par espace : salle, bar, terrasse",
+            "p4": "Jusqu'à 10 établissements dans un seul compte"
           },
           "offerWhy": "Service en chambre, livraison et multi-établissements arrivent avec l'offre Business."
         },
@@ -1465,7 +1473,7 @@
     },
     "blog": {
       "metaTitle": "Blog - Conseils pour la restauration en Afrique",
-      "metaDescription": "Guides pratiques pour digitaliser votre restaurant ou hôtel en Afrique.",
+      "metaDescription": "Guides pratiques pour digitaliser votre restaurant, hôtel ou fast-food en Afrique.",
       "eyebrow": "Le blog",
       "title": "Mieux faire tourner votre restaurant.",
       "subtitle": "Gestion, service, stock, chiffres. Des idées concrètes, écrites pour les restaurateurs d'ici.",
@@ -1487,13 +1495,13 @@
         "stock": {
           "title": "Gestion de stock en restauration : le guide pratique",
           "excerpt": "Comment suivre vos stocks sur le téléphone pour éviter les ruptures et commander au bon moment chez vos fournisseurs.",
-          "metaDescription": "Comment suivre vos stocks en cuisine pour éviter les ruptures et commander au bon moment. Guide pratique pour restaurants et hôtels en Afrique.",
+          "metaDescription": "Comment suivre vos stocks en cuisine pour éviter les ruptures et commander au bon moment. Guide pratique pour restaurants, hôtels et fast-foods en Afrique.",
           "ogDescription": "Guide pratique pour suivre vos stocks en restauration en Afrique.",
           "ctaLead": "Prêt à suivre vos stocks en cuisine ?",
           "body": {
             "b01": {
               "type": "p",
-              "text": "La gestion de stock est le nerf de la guerre pour tout restaurant ou hôtel en Afrique. Qu'il s'agisse d'un restaurant à Douala, d'un hôtel à Abidjan ou d'un service traiteur à Dakar, les ruptures de stock en cuisine représentent une perte de chiffre d'affaires directe et une atteinte à la satisfaction client."
+              "text": "La gestion de stock est le nerf de la guerre pour tout restaurant, hôtel ou fast-food en Afrique. Qu'il s'agisse d'un restaurant à Douala, d'un hôtel à Abidjan ou d'un service traiteur à Dakar, les ruptures de stock en cuisine représentent une perte de chiffre d'affaires directe et une atteinte à la satisfaction client."
             },
             "b02": {
               "type": "h2",
@@ -1566,7 +1574,7 @@
             },
             "b16": {
               "type": "p",
-              "text": "Suivre ses stocks sur un outil digital n'est plus un luxe réservé aux grandes chaînes hôtelières. Des outils comme ATTABL permettent à tout restaurant - du petit maquis de quartier au restaurant gastronomique - de suivre ses stocks en temps réel, de prévenir les ruptures et d'acheter au plus juste."
+              "text": "Suivre ses stocks sur un outil digital n'est plus un luxe réservé aux grandes chaînes hôtelières. Des outils comme ATTABL permettent à un restaurant, un hôtel ou un fast-food de suivre ses stocks en temps réel, de prévenir les ruptures et d'acheter au plus juste."
             }
           }
         },
@@ -1644,20 +1652,20 @@
             },
             "b13": {
               "type": "p",
-              "text": "Le menu QR code n'est plus une tendance passagère - c'est le nouveau standard. Pour les restaurants et hôtels en Afrique, c'est une occasion de moderniser le service sans investissement lourd. Un smartphone, un compte ATTABL, et votre menu digital est prêt en quelques minutes."
+              "text": "Le menu QR code n'est plus une tendance passagère - c'est le nouveau standard. Pour les restaurants, hôtels et fast-foods en Afrique, c'est une occasion de moderniser le service sans investissement lourd. Un smartphone, un compte ATTABL, et votre menu digital est prêt en quelques minutes."
             }
           }
         },
         "pos": {
           "title": "Caisse et mobile money : encaisser simplement en Afrique",
           "excerpt": "Espèces, carte, mobile money : ce qu'une bonne caisse doit savoir encaisser, et où en est ATTABL.",
-          "metaDescription": "Cash, carte, mobile money : ce qu'un bon POS doit savoir encaisser pour les commerces africains, et où en est ATTABL.",
-          "ogDescription": "Guide pratique sur la caisse en ligne et le mobile money pour les commerces africains.",
+          "metaDescription": "Cash, carte, mobile money : ce qu'un bon POS doit savoir encaisser pour les restaurants, hôtels et fast-foods d'Afrique, et où en est ATTABL.",
+          "ogDescription": "Guide pratique sur la caisse en ligne et le mobile money pour les restaurants, hôtels et fast-foods d'Afrique.",
           "ctaLead": "Prêt à moderniser votre encaissement ?",
           "body": {
             "b01": {
               "type": "p",
-              "text": "En Afrique, les habitudes de paiement sont différentes de celles d'autres régions. Le cash domine encore largement, mais le mobile money progresse très vite, avec des centaines de millions de comptes sur le continent. Pour les commerçants, proposer plusieurs moyens de paiement n'est plus un bonus, c'est une nécessité."
+              "text": "En Afrique, les habitudes de paiement sont différentes de celles d'autres régions. Le cash domine encore largement, mais le mobile money progresse très vite, avec des centaines de millions de comptes sur le continent. Pour les restaurants et les hôtels, proposer plusieurs moyens de paiement n'est plus un bonus, c'est une nécessité."
             },
             "b02": {
               "type": "h2",
@@ -1665,7 +1673,7 @@
             },
             "b03": {
               "type": "p",
-              "text": "Le continent africain est le leader mondial du mobile money. Des services comme Orange Money, MTN Mobile Money, Wave ou M-Pesa ont transformé la manière dont les gens transfèrent et dépensent leur argent. Pourtant, la majorité des commerces n'acceptent encore que le cash, créant un décalage entre les habitudes des consommateurs et l'offre des commerçants."
+              "text": "Le continent africain est le leader mondial du mobile money. Des services comme Orange Money, MTN Mobile Money, Wave ou M-Pesa ont transformé la manière dont les gens transfèrent et dépensent leur argent. Pourtant, la majorité des restaurants n'acceptent encore que le cash, créant un décalage entre les habitudes des clients et ce qui leur est proposé."
             },
             "b04": {
               "type": "p",
@@ -1702,7 +1710,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "L'intégration du mobile money dans votre POS élimine les frictions pour vos clients. Plus besoin de rendre la monnaie, plus de faux billets à craindre, et les transactions sont confirmées instantanément. Pour le commerçant, l'argent est disponible immédiatement sur son compte."
+              "text": "L'intégration du mobile money dans votre POS élimine les frictions pour vos clients. Plus besoin de rendre la monnaie, plus de faux billets à craindre, et les transactions sont confirmées instantanément. Pour le restaurant, l'argent est disponible immédiatement sur son compte."
             },
             "b09": {
               "type": "p",
@@ -1722,7 +1730,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "Le futur du commerce en Afrique est multi-canal. Les commerçants qui adoptent aujourd'hui un POS digital prêt pour le mobile money prennent une longueur d'avance. La technologie est accessible, les coûts sont maîtrisés, et le retour sur investissement est rapide grâce à la réduction des erreurs de caisse et à l'augmentation du ticket moyen."
+              "text": "Le futur de la restauration en Afrique est multi-canal. Les restaurateurs et hôteliers qui adoptent aujourd'hui un POS digital prêt pour le mobile money prennent une longueur d'avance. La technologie est accessible, les coûts sont maîtrisés, et le retour sur investissement est rapide grâce à la réduction des erreurs de caisse et à l'augmentation du ticket moyen."
             }
           }
         }
@@ -1768,7 +1776,7 @@
           "counter": {
             "place": "Le comptoir",
             "name": "Kit essentiel",
-            "for": "Pour le café, le bar ou la vente à emporter.",
+            "for": "Pour le fast-food, le café ou la vente à emporter.",
             "i1": "Un téléphone ou une tablette",
             "i2": "Imprimante ticket",
             "i3": "Tiroir-caisse"
@@ -2160,10 +2168,11 @@
       "captchaRetry": "Votre compte est créé, mais la vérification de sécurité a échoué. Connectez-vous avec votre mot de passe.",
       "serverError": "Connexion au serveur impossible. Réessayez.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
-      "title": "Vous avez été invité !",
+      "title": "Créez votre accès",
+      "titleName": "Bienvenue {name}, créez votre accès",
       "subtitle": "Rejoignez l'équipe sur ATTABL en créant votre compte.",
       "joining": "On vous ajoute à l'équipe...",
-      "joinWithAccount": "J'ai déjà un compte ATTABL : rejoindre l'équipe",
+      "joinWithAccount": "Rejoindre avec mon compte",
       "loginHint": "Connectez-vous avec l'adresse qui a reçu cette invitation, puis rouvrez le lien de votre e-mail.",
       "fullNameLabel": "Nom complet",
       "fullNamePlaceholder": "Awa Traoré",
@@ -2512,7 +2521,7 @@
           "trial_expired": "essai terminé",
           "past_due_overdue": "impayé carte",
           "refund": "paiement remboursé",
-          "mobile_money_unpaid": "Orange Money non renouvelé"
+          "mobile_money_unpaid": "période payée non renouvelée"
         },
         "refuseReasons": {
           "notFound": "Transaction introuvable",
@@ -2572,6 +2581,63 @@
         "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
         "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge.",
         "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp."
+      },
+      "manualSubscription": {
+        "action": "Abonnement",
+        "title": "Abonnement de {name}",
+        "desc": "Enregistrez une période payée hors Orange Money automatique : espèces, virement ou autre mobile money.",
+        "loading": "Lecture de l'abonnement...",
+        "loadError": "Abonnement illisible.",
+        "currentStatus": "Statut actuel :",
+        "periodEnd": "Fin de période :",
+        "stripeWarning": "Un abonnement par carte est encore enregistré. S'il est actif dans Stripe, résiliez-le d'abord.",
+        "history": "Périodes enregistrées à la main :",
+        "historyEmpty": "Aucune pour l'instant.",
+        "historyLine": "{start} au {end} - {plan} - {amount} - {method} - {reference}",
+        "plan": "Formule",
+        "months": "Durée payée",
+        "monthsOption": "{count, plural, =1 {1 mois} =12 {12 mois (annuel)} other {# mois}}",
+        "amount": "Montant reçu",
+        "amountHelp": "En FCFA entiers. En EUR ou USD : en centimes.",
+        "currency": "Devise",
+        "method": "Moyen de paiement",
+        "methods": {
+          "cash": "Espèces",
+          "bank_transfer": "Virement",
+          "mobile_money": "Mobile money",
+          "other": "Autre"
+        },
+        "reference": "Référence du reçu",
+        "note": "Note interne (facultatif)",
+        "extendRule": "Essai en cours : la formule payée s'applique tout de suite et la période court à partir de la fin de l'essai. Même formule : la période s'ajoute à la fin de la période en cours. Autre formule : elle commence aujourd'hui.",
+        "cancel": "Annuler",
+        "submit": "Vérifier avant d'activer",
+        "saving": "Enregistrement...",
+        "genericError": "Activation impossible.",
+        "applied": "Abonnement activé jusqu'au {date}.",
+        "alreadyApplied": "Déjà enregistré : abonnement actif jusqu'au {date}.",
+        "statuses": {
+          "trial": "Essai",
+          "active": "Actif",
+          "past_due": "Paiement en retard",
+          "cancelled": "Résilié",
+          "paused": "En pause",
+          "frozen": "Gelé"
+        },
+        "paidByManual": "Paiement manuel",
+        "paidByOrangeMoney": "Orange Money",
+        "confirmTitle": "Vérifiez avant d'enregistrer",
+        "confirmPlan": "Formule",
+        "confirmPeriod": "Période prévue",
+        "confirmPeriodValue": "du {start} au {end}",
+        "confirmAmount": "Montant reçu",
+        "confirmMethod": "Moyen de paiement",
+        "confirmReference": "Référence",
+        "priceWarning": "Le montant diffère du tarif {plan} pour cette durée ({expected}). Vérifiez la somme avant de confirmer.",
+        "priceUnknown": "Pas de tarif catalogue en {currency} : vérifiez la somme avant de confirmer.",
+        "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, ne refaites pas d'activation : contactez le responsable technique pour une correction tracée.",
+        "back": "Modifier",
+        "confirm": "Confirmer l'activation"
       }
     },
     "tenants": {
@@ -5454,6 +5520,7 @@
     "hidePassword": "Masquer le mot de passe"
   },
   "tenant": {
+    "changeMenu": "Changer de carte",
     "reorderUnavailable": "Impossible de recharger la carte. Réessayez dans un instant.",
     "reorderChooseAgain": "Ces articles sont à choisir à nouveau (taille ou carte changée) : {items}",
     "tableOccupiedNotice": "La table {table} semble déjà occupée. Vous pouvez continuer, ou voir avec le personnel pour une autre table.",
@@ -5642,7 +5709,6 @@
     "vegetarian": "Végétarien",
     "spicy": "Épicé",
     "popularBadge": "Populaire",
-    "newBadge": "Nouveau",
     "promoBadge": "Offre",
     "veggieBadge": "Végétarien",
     "spicyBadge": "Épicé",
@@ -5768,7 +5834,7 @@
     "rightsTitle": "Vos droits",
     "rightsDesc": "Vous pouvez demander l'accès à vos données, leur correction ou leur suppression. Écrivez à {email} ou au restaurant : nous répondons sous 30 jours.",
     "aboutTitle": "À propos",
-    "aboutAppDesc": "ATTABL, c'est le menu digital et la commande en ligne pour les restaurants et les hôtels d'Afrique.",
+    "aboutAppDesc": "ATTABL, c'est le menu digital et la commande en ligne pour les restaurants, les hôtels et les fast-foods d'Afrique.",
     "aboutAppSubtext": "Explorez notre carte et commandez directement depuis votre table.",
     "orderBeingPrepared": "Merci ! On transmet votre commande en cuisine.",
     "orderStatusSent": "Votre commande a été envoyée",
@@ -6430,7 +6496,6 @@
     "featured": "Populaire",
     "seeAll": "Tout voir",
     "platDuJour": "Suggestion du jour",
-    "dispoHeure": "JUSQU'À 22 H",
     "suggestionChef": "Suggestion du chef",
     "commander": "Commander",
     "cuisineOuverte": "Cuisine ouverte",

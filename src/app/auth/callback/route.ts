@@ -19,34 +19,7 @@ import {
   inviteIntentCookieOptions,
   readInviteIntent,
 } from '@/lib/auth/invite-intent';
-import {
-  RECOVERY_MARKER_COOKIE,
-  RECOVERY_MARKER_TTL_SECONDS,
-  signRecoveryMarker,
-} from '@/lib/auth/recovery-marker';
-
-/**
- * Redirection vers la page de reinitialisation, avec le marqueur de session de
- * recuperation (A-06): cookie httpOnly signe, lie au compte du lien. Sans lui, le
- * serveur refuse de changer le mot de passe depuis la page.
- */
-function redirectToResetPassword(origin: string, userId: string | undefined): NextResponse {
-  const response = NextResponse.redirect(`${origin}/reset-password`);
-  if (userId) {
-    try {
-      response.cookies.set(RECOVERY_MARKER_COOKIE, signRecoveryMarker(userId), {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/',
-        maxAge: RECOVERY_MARKER_TTL_SECONDS,
-      });
-    } catch (err) {
-      logger.error('Recovery marker not set', { error: String(err) });
-    }
-  }
-  return response;
-}
+import { currentSessionId, setPasswordStep } from '@/lib/auth/password-step';
 
 /**
  * Efface le cookie d'invitation par lien (lot 4, conception A.3 point 6) : tout
@@ -80,7 +53,27 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=invalid_token`);
     }
 
-    return redirectToResetPassword(requestUrl.origin, recoveryData?.user?.id);
+    // Le lien ouvre une session COMPLETE: on marque le compte cote serveur
+    // (app_metadata.password_step) pour que les gardes l'obligent a definir son
+    // mot de passe. ECHEC FERME: si le drapeau ne peut pas etre pose, la session
+    // qui vient d'etre ouverte est refermee et la personne redemande un lien.
+    const recoveredUserId = recoveryData?.user?.id;
+    let marked = false;
+    // Le drapeau est lie a la session ouverte par ce lien (voir password-step.ts).
+    const sessionId = await currentSessionId(supabase);
+    if (recoveredUserId && sessionId) {
+      try {
+        marked = await setPasswordStep(createAdminClient(), recoveredUserId, 'recovery', sessionId);
+      } catch (err) {
+        logger.error('Recovery: client admin indisponible', { error: String(err) });
+      }
+    }
+    if (!marked) {
+      logger.error('Recovery: drapeau password_step non pose, session refermee');
+      await supabase.auth.signOut({ scope: 'local' });
+      return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=invalid_token`);
+    }
+    return NextResponse.redirect(`${requestUrl.origin}/reset-password`);
   }
 
   if (code) {
@@ -107,8 +100,8 @@ export async function GET(request: Request) {
 
     // No recovery branch here on purpose: every reset link the app sends uses
     // token_hash (handled above, the token type is checked by Supabase). A
-    // `?type=recovery` added by hand to an OAuth/PKCE URL must not hand out the
-    // recovery marker (CodeQL js/user-controlled-bypass, 2026-11-20).
+    // `?type=recovery` added by hand to an OAuth/PKCE URL must not mark the
+    // account as being in a password reset (CodeQL js/user-controlled-bypass, 2026-11-20).
     if (session?.user) {
       // Check if user already has a tenant (existing user login). Fetch ALL rows:
       // a multi-tenant owner has several, and .single() would error -> wrongly fall

@@ -247,8 +247,9 @@ describe('actionUpdateBetaFeedback', () => {
     requireSuperAdmin.mockResolvedValue({ supabase: { from: () => ({ update }) } });
     const r = await actionUpdateBetaFeedback({ id: ID, statut: 'traite', noteInterne: ' ok ' });
     expect(r).toEqual({ success: true });
-    // Temoin 12 h: la note des retours beta ne passe PAS a la fenetre de 15 min.
-    expect(requireSuperAdmin).toHaveBeenCalledWith();
+    // Fenetre de 15 min, la meme que la politique UPDATE de la base (PR #645):
+    // a 12 h, la base refusait en silence et la boite de code ne s'ouvrait pas.
+    expect(requireSuperAdmin).toHaveBeenCalledWith({ recentWithinSeconds: 15 * 60 });
     expect(updateSpy).toHaveBeenCalledTimes(1);
     // Temoin : plus de second argument (acteur), la base pose traite_par elle-meme.
     expect(updateSpy.mock.calls[0]).toHaveLength(1);

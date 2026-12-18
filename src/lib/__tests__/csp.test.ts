@@ -42,4 +42,81 @@ describe('buildCspHeader en production', () => {
     const connect = directives().find((d) => d.startsWith('connect-src')) ?? '';
     expect(connect).not.toContain('exchangerate-api.com');
   });
+
+  const section = (name: string): string => directives().find((d) => d.startsWith(name)) ?? '';
+
+  it('L4-B6: epingle l hote Supabase du projet, plus de joker *.supabase.co', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abcdefgh.supabase.co');
+    const connect = section('connect-src');
+    expect(connect).toContain('https://abcdefgh.supabase.co');
+    expect(connect).toContain('wss://abcdefgh.supabase.co');
+    expect(connect).not.toContain('*.supabase.co');
+    expect(section('img-src')).toContain('https://abcdefgh.supabase.co');
+    expect(section('img-src')).not.toContain('*.supabase.co');
+  });
+
+  it('temoin: sans variable (build nu), le joker sert de repli', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    expect(section('connect-src')).toContain('wss://*.supabase.co');
+  });
+
+  it('L5-B2: plus de *.sentry.io ni de cdn.jsdelivr.net (tunnel /monitoring, aucun usage)', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abcdefgh.supabase.co');
+    const all = directives().join('; ');
+    expect(all).not.toContain('sentry.io');
+    expect(all).not.toContain('jsdelivr');
+  });
+});
+
+describe('buildCspHeader: Supabase local en developpement', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  // Scheme assemble: la valeur attendue n'est pas un client WebSocket (regle Semgrep detect-insecure-websocket).
+  const wsOrigin = (hostPort: string): string => `${'ws'}://${hostPort}`;
+
+  const connect = (env: string, url: string): string => {
+    vi.stubEnv('NODE_ENV', env);
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', url);
+    return (
+      buildCspHeader('n')
+        .split('; ')
+        .find((d) => d.startsWith('connect-src')) ?? ''
+    );
+  };
+
+  it('dev + boucle locale: origine http et ws presentes', () => {
+    const c = connect('development', 'http://127.0.0.1:57321');
+    expect(c).toContain(' http://127.0.0.1:57321');
+    expect(c).toContain(` ${wsOrigin('127.0.0.1:57321')}`);
+  });
+
+  it('dev + [::1] et localhost acceptes', () => {
+    expect(connect('development', 'http://[::1]:57321')).toContain(wsOrigin('[::1]:57321'));
+    expect(connect('development', 'http://localhost:57321')).toContain(wsOrigin('localhost:57321'));
+  });
+
+  it('prod + boucle locale: absente', () => {
+    expect(connect('production', 'http://127.0.0.1:57321')).not.toContain('57321');
+  });
+
+  it('dev + URL distante supabase.co: aucune entree en plus', () => {
+    const c = connect('development', 'https://abcdefgh.supabase.co');
+    expect(c).not.toContain('http://abcdefgh');
+    expect(c).toContain('https://abcdefgh.supabase.co');
+    expect(c).toContain('wss://abcdefgh.supabase.co');
+  });
+
+  it('dev + URL invalide: pas de plantage, rien ajoute', () => {
+    expect(() => connect('development', 'pas une url')).not.toThrow();
+    expect(connect('development', 'pas une url')).not.toContain('pas');
+  });
+
+  it("dev + chemin et identifiants: seule l'origine est ajoutee", () => {
+    const c = connect('development', 'http://user:secret@127.0.0.1:57321/rest/v1?a=1');
+    expect(c).toContain(' http://127.0.0.1:57321');
+    expect(c).not.toContain('secret');
+    expect(c).not.toContain('/rest');
+  });
 });

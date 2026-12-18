@@ -38,6 +38,8 @@ export type PlatformAction =
   | 'soft_delete_user'
   | 'restore_user'
   | 'impersonate_tenant'
+  /** Entree en proprietaire virtuel, par la console OU par l'URL directe. */
+  | 'tenant_admin_access'
   | 'set_custom_domain';
 
 export interface AuditInput {
@@ -69,9 +71,11 @@ export interface PlatformAdminService {
 }
 
 /**
- * Write a god-mode action to the platform audit trail. Fire-and-forget:
- * losing an audit row must never roll back the action that already happened,
- * but a failure is logged loudly because the trail matters for god mode.
+ * Write a god-mode action to the platform audit trail. Returns false (and logs
+ * loudly) on failure, never throws. Callers that write AFTER their action treat
+ * it as fire-and-forget (an audit row must not roll back what already
+ * happened); the virtual-owner gate (`trace-proprietaire-virtuel.ts`) writes
+ * BEFORE and refuses the write on false.
  * Shared with the client-creation service (platform-client.service.ts).
  */
 export async function recordPlatformAudit(

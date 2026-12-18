@@ -77,4 +77,15 @@ describe('signed-payload: cle derivee', () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'autre-cle';
     expect(verifyPayload(LABEL, token)).toBeNull();
   });
+
+  it("la fenetre de l'ancienne signature est courte: refusee des le 2027-01-14, acceptee en 2026-12", () => {
+    expect(LEGACY_SIGNATURE_ACCEPTED_UNTIL).toBeLessThanOrEqual(Date.UTC(2027, 0, 13));
+    const token = legacyToken({ u: 1 }, Date.UTC(2028, 0, 1));
+    expect(
+      verifyPayload(LABEL, token, Date.UTC(2026, 11, 20), LEGACY_SIGNATURE_ACCEPTED_UNTIL),
+    ).toEqual({ u: 1 });
+    expect(
+      verifyPayload(LABEL, token, Date.UTC(2027, 0, 14), LEGACY_SIGNATURE_ACCEPTED_UNTIL),
+    ).toBeNull();
+  });
 });

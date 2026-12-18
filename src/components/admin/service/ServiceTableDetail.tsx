@@ -114,7 +114,7 @@ export function ServiceTableDetail({
 
   if (!vm) return null;
 
-  const { table, zone, status, assignment } = vm;
+  const { table, zone, status, assignment, since } = vm;
   const assignedServer = assignment
     ? servers.find((s) => s.server.id === assignment.server_id)
     : undefined;
@@ -185,10 +185,10 @@ export function ServiceTableDetail({
                 </span>
               </Badge>
             )}
-            {assignment && (
+            {since && (
               <Badge variant="outline" className="gap-1.5 font-normal">
                 <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />
-                {labels.arrivalRow} {formatTimeHHMM(assignment.started_at)}
+                {labels.arrivalRow} {formatTimeHHMM(since)}
               </Badge>
             )}
           </div>

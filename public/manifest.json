@@ -1,7 +1,7 @@
 {
   "name": "ATTABL - Menu Digital & Commandes",
   "short_name": "ATTABL",
-  "description": "Menu digital et commandes pour restaurants et hotels",
+  "description": "Menu digital et commandes pour restaurants, hôtels et fast-foods",
   "start_url": "/login",
   "display": "standalone",
   "background_color": "#000000",

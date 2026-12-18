@@ -171,6 +171,28 @@ describe('requireSuperAdmin', () => {
     );
   });
 
+  it('refuse un super administrateur dont le mot de passe est a definir (password_step)', async () => {
+    etat.reponse = { data: [{ is_super_admin: true }], error: null };
+    getUser.mockResolvedValue({
+      data: {
+        user: { id: 'u1', email: 'op@attabl.com', app_metadata: { password_step: 'recovery' } },
+      },
+      error: null,
+    });
+
+    await expect(requireSuperAdmin()).rejects.toMatchObject({
+      status: 403,
+      code: 'password_reset_required',
+    });
+
+    // Temoin: drapeau retire, la meme session passe.
+    getUser.mockResolvedValue({
+      data: { user: { id: 'u1', email: 'op@attabl.com', app_metadata: {} } },
+      error: null,
+    });
+    await expect(requireSuperAdmin()).resolves.toMatchObject({ user: { id: 'u1' } });
+  });
+
   describe('preuve recente (fenetres 12 h / 15 min)', () => {
     const DOUZE_H = 12 * 3600;
     const QUINZE_MIN = 15 * 60;

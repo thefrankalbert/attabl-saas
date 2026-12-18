@@ -9,7 +9,7 @@ import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 import { sortByTableNumber } from '@/lib/utils/table-order';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { TablesVenueSelect } from '@/components/admin/settings/TablesVenueSelect';
-import { resolveSelectedVenue, sortVenues } from '@/lib/utils/venue-selection';
+import { createVenueService } from '@/services/venue.service';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navTables');
@@ -80,9 +80,12 @@ export default async function TablesPage({
   const tenantId = tenant.id;
 
   // --- Fetch or create venue ---------------------------
-  let { data: venues } = await supabase.from('venues').select('*').eq('tenant_id', tenantId);
+  // Active venues only, same rule as the Service and QR codes screens.
+  // `?venue=` is only honoured when it is one of THIS tenant's active venues;
+  // otherwise the stable default wins.
+  let { venues, selected } = await createVenueService(supabase).selectVenue(tenantId, venueParam);
 
-  if (!venues || venues.length === 0) {
+  if (!selected) {
     const { data: newVenue, error: venueErr } = await supabase
       .from('venues')
       .insert([
@@ -110,19 +113,16 @@ export default async function TablesPage({
       );
     }
 
-    venues = [newVenue];
+    const created = {
+      id: newVenue.id as string,
+      name: newVenue.name as string,
+      created_at: newVenue.created_at as string,
+    };
+    venues = [created];
+    selected = created;
   }
 
-  // `?venue=` is only honoured when it is one of THIS tenant's venues (the
-  // query above is filtered by tenant_id); otherwise the stable default wins.
-  const venueChoices = sortVenues(
-    venues.map((v) => ({
-      id: v.id as string,
-      name: v.name as string,
-      created_at: v.created_at as string,
-    })),
-  );
-  const venueId = (resolveSelectedVenue(venueChoices, venueParam) ?? venueChoices[0]).id;
+  const venueId = selected.id;
 
   // --- Fetch zones -------------------------------------
   const { data: zonesData } = await supabase
@@ -157,9 +157,9 @@ export default async function TablesPage({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {venueChoices.length > 1 && (
+      {venues.length > 1 && (
         <div className="shrink-0 flex justify-end mb-3">
-          <TablesVenueSelect venues={venueChoices} venueId={venueId} />
+          <TablesVenueSelect venues={venues} venueId={venueId} />
         </div>
       )}
       <TablesClient

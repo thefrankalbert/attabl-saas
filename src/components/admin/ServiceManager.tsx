@@ -31,11 +31,13 @@ import type { FloorServer, Order } from '@/types/admin.types';
 
 interface Props {
   tenantId: string;
+  /** Venue shown (validated server-side); null when the tenant has no active venue. */
+  venueId: string | null;
   /** Devise de comptabilisation du tenant. Les montants stockes sont en unites mineures. */
   currency: string;
 }
 
-export default function ServiceManager({ tenantId, currency }: Props) {
+export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   const t = useTranslations('service');
   const tc = useTranslations('common');
 
@@ -67,19 +69,19 @@ export default function ServiceManager({ tenantId, currency }: Props) {
   }, []);
 
   const { toast } = useToast();
-  const { data: assignments = [] } = useAssignments(tenantId);
+  const { data: allAssignments = [] } = useAssignments(tenantId);
   const assignServer = useAssignServer(tenantId);
   const releaseAssignment = useReleaseAssignment(tenantId);
 
   const loadReadyOrders = useCallback(async () => {
+    if (!venueId) return;
     try {
-      const orderService = createOrderService(createClient());
-      const data = await orderService.listReadyOrdersToday(tenantId);
-      setReadyOrders(data as Order[]);
+      const svc = createServiceManagerService(createClient());
+      setReadyOrders((await svc.listReadyOrders(tenantId, venueId)) as Order[]);
     } catch (error) {
       logger.error('Failed to load ready orders', error);
     }
-  }, [tenantId]);
+  }, [tenantId, venueId]);
 
   const loadOpenSessions = useCallback(async () => {
     try {
@@ -95,9 +97,16 @@ export default function ServiceManager({ tenantId, currency }: Props) {
   useEffect(() => {
     let cancelled = false;
     async function fetchData() {
+      if (!venueId) {
+        setLoading(false);
+        return;
+      }
       try {
         const svc = createServiceManagerService(createClient());
-        const { zones, servers, readyOrders, openSessions } = await svc.loadDashboard(tenantId);
+        const { zones, servers, readyOrders, openSessions } = await svc.loadDashboard(
+          tenantId,
+          venueId,
+        );
         if (cancelled) return;
         setZones(zones as ZoneWithTables[]);
         setServers(servers);
@@ -113,7 +122,7 @@ export default function ServiceManager({ tenantId, currency }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [tenantId]);
+  }, [tenantId, venueId]);
 
   useRealtimeSubscription<Record<string, unknown>>({
     channelName: `service_orders_${tenantId}`,
@@ -134,6 +143,13 @@ export default function ServiceManager({ tenantId, currency }: Props) {
       void loadOpenSessions();
     },
   });
+
+  // Assignments are tenant-wide: keep the ones on this venue's tables so the
+  // counters, server badges and average duration match the room shown.
+  const assignments = useMemo(() => {
+    const ids = new Set(zones.flatMap((z) => z.tables.map((t) => t.id)));
+    return allAssignments.filter((a) => ids.has(a.table_id));
+  }, [allAssignments, zones]);
 
   const tableVMs = useMemo(
     () => buildTableVMs(zones, assignments, openSessions),

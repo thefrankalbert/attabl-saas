@@ -90,8 +90,14 @@ export interface TrialEndReminderEmailData {
   payWith?: 'card' | 'orange_money';
 }
 
-/** Rappel de renouvellement d'un abonnement paye par Orange Money (J-7, J-3, J0). */
+/**
+ * Rappel de renouvellement (J-7, J-3, J0). `renewWith` : 'orange_money' quand
+ * le restaurant peut payer lui-meme par Orange Money ; 'contact' sinon
+ * (periode enregistree a la main par ATTABL, ou devise hors Orange Money) :
+ * rappel neutre qui renvoie vers ATTABL, sans consigne de paiement.
+ */
 export interface RenewalReminderEmailData {
+  renewWith: 'orange_money' | 'contact';
   restaurantName: string;
   /** Page abonnement du restaurant, ou l'on paie par Orange Money. */
   subscriptionUrl: string;

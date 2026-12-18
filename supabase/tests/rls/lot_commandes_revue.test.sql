@@ -68,10 +68,17 @@ values
   -- Moyen historique hors liste deja au registre.
   ('e7e00000-0000-4000-8000-000000000008', 'e7a00000-0000-4000-8000-00000000000a', 'RV-8', 5000, 5000, 'served', 'pending', 0, 'takeaway', null, null, false, null, null, null, false);
 
+-- Depuis 20261214120000 (audit L3-B2), la contrainte payments_method_check
+-- refuse ce moyen. La ligne simule un enregistrement ANTERIEUR a la contrainte :
+-- on la retire le temps de l'insertion puis on la remet NOT VALID, comme une
+-- base qui aurait garde une ligne historique (rollback final).
+alter table public.payments drop constraint payments_method_check;
 insert into public.payments (tenant_id, order_id, amount, method, status, created_at, reference)
 values ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-000000000008', 4000, 'cheque', 'completed', now() - interval '1 minute', 'CHQ-0008'),
        ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000a', 3000, 'cash', 'completed', now(), null),
        ('e7a00000-0000-4000-8000-00000000000a', 'e7e00000-0000-4000-8000-00000000000b', 1000, 'cash', 'completed', now(), null);
+alter table public.payments add constraint payments_method_check
+  check (method in ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money')) not valid;
 
 -- ---------------------------------------------------------------------------
 -- record_tender

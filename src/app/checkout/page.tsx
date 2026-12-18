@@ -1,5 +1,6 @@
 'use client';
 
+import { PASSWORD_RESET_REQUIRED_CODE } from '@/lib/auth/password-step';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -47,6 +48,7 @@ const RETRYABLE_CODES = new Set(['RATE_LIMITED', 'SUBSCRIPTION_CHECK_FAILED']);
 const KNOWN_CODES = {
   RATE_LIMITED: 'rateLimited',
   EXISTING_SUBSCRIPTION: 'existing',
+  MANUAL_SUBSCRIPTION_ACTIVE: 'manualActive',
   NOT_OWNER: 'notOwner',
   MFA_REQUIRED: 'mfa',
   TENANT_SUSPENDED: 'suspended',
@@ -213,6 +215,11 @@ function CheckoutWithPlan({
         if (res.status === 401) {
           const returnUrl = checkoutUrl(plan, interval, tenantSlug);
           router.replace(`/login?redirect=${encodeURIComponent(returnUrl)}`);
+          return;
+        }
+
+        if (data.code === PASSWORD_RESET_REQUIRED_CODE) {
+          router.replace('/reset-password');
           return;
         }
 
