@@ -2,20 +2,47 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import fr from '@/messages/fr-FR.json';
 
 // Audit d'equipe du 2026-11-27 (onboarding C4): bouton grise sans explication,
 // et aucun message si le controle anti-robot echoue.
 
-const turnstile = vi.hoisted(() => ({ props: null as null | { onError: () => void } }));
-vi.mock('@marsidev/react-turnstile', () => ({
-  Turnstile: (props: { onError: () => void }) => {
-    turnstile.props = props;
-    return null;
-  },
+interface WidgetProps {
+  id?: string;
+  ref?: { current: unknown };
+  onError: () => void;
+  onBeforeInteractive: () => void;
+  onAfterInteractive: () => void;
+  onTimeout: () => void;
+  onUnsupported: () => void;
+  onSuccess: (token: string) => void;
+  onExpire: () => void;
+}
+const turnstile = vi.hoisted(() => ({
+  props: null as null | WidgetProps,
+  reset: vi.fn(),
+  refNulls: 0,
 }));
+vi.mock('@marsidev/react-turnstile', async () => {
+  const { useEffect } = await import('react');
+  return {
+    Turnstile: (props: WidgetProps) => {
+      turnstile.props = props;
+      useEffect(() => {
+        const handle = props.ref;
+        if (handle) handle.current = { reset: turnstile.reset };
+        return () => {
+          turnstile.refNulls += 1;
+          if (handle) handle.current = undefined;
+        };
+      }, [props.ref]);
+      return null;
+    },
+  };
+});
 
 import { SecurityCheck } from '../SecurityCheck';
 
@@ -27,7 +54,10 @@ function wrap(token: string): void {
   );
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  turnstile.reset.mockClear();
+});
 
 describe('SecurityCheck', () => {
   it('explique pourquoi le bouton attend, mais pas tout de suite', () => {
@@ -101,5 +131,233 @@ describe('SecurityCheck', () => {
     );
     act(() => turnstile.props?.onError());
     expect(screen.queryByText(fr.auth.form.securityCheckFailed)).not.toBeInTheDocument();
+  });
+
+  describe('interaction demandee, reessai et nettoyage', () => {
+    const f = fr.auth.form;
+
+    it('Cloudflare demande de cocher la case: message "Cochez" a la place du message de lenteur', () => {
+      vi.useFakeTimers();
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckSlow)).not.toBeInTheDocument();
+    });
+
+    it('temoin negatif: sans interaction demandee, la lenteur est annoncee et jamais "Cochez"', () => {
+      vi.useFakeTimers();
+      wrap('');
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.getByText(f.securityCheckSlow)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckInteractive)).not.toBeInTheDocument();
+    });
+
+    it('case cochee (apres interaction): le message "Cochez" disparait', () => {
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => turnstile.props?.onAfterInteractive());
+      expect(screen.queryByText(f.securityCheckInteractive)).not.toBeInTheDocument();
+    });
+
+    it('un seul reessai automatique (reset) vers 15 s, jamais deux', () => {
+      vi.useFakeTimers();
+      wrap('');
+      act(() => vi.advanceTimersByTime(14000));
+      expect(turnstile.reset).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+      act(() => vi.advanceTimersByTime(120000));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('temoin negatif: pas de reessai automatique si le jeton est obtenu', () => {
+      vi.useFakeTimers();
+      wrap('jeton-ok');
+      act(() => vi.advanceTimersByTime(60000));
+      expect(turnstile.reset).not.toHaveBeenCalled();
+    });
+
+    it('temoin negatif: pas de reessai automatique pendant que la case attend un clic', () => {
+      vi.useFakeTimers();
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => vi.advanceTimersByTime(60000));
+      expect(turnstile.reset).not.toHaveBeenCalled();
+    });
+
+    it('le bouton Reessayer apparait quand ca tarde et relance le controle', () => {
+      vi.useFakeTimers();
+      wrap('');
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(8000));
+      fireEvent.click(screen.getByRole('button', { name: f.securityCheckRetry }));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(f.securityCheckSlow)).not.toBeInTheDocument();
+    });
+
+    it('apres une erreur, Reessayer efface le message rouge et relance', () => {
+      wrap('');
+      act(() => turnstile.props?.onError());
+      expect(screen.getByText(f.securityCheckFailed)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: f.securityCheckRetry }));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(f.securityCheckFailed)).not.toBeInTheDocument();
+    });
+
+    it('delai depasse (timeout): message clair et bouton Reessayer', () => {
+      wrap('');
+      act(() => turnstile.props?.onTimeout());
+      expect(screen.getByText(f.securityCheckTimeout)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: f.securityCheckRetry })).toBeInTheDocument();
+    });
+
+    it('navigateur non pris en charge: message clair, sans bouton Reessayer', () => {
+      wrap('');
+      act(() => turnstile.props?.onUnsupported());
+      expect(screen.getByText(f.securityCheckUnsupported)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+    });
+
+    it('application native: la feuille porte deja Reessayer, pas de second bouton', () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="" onToken={vi.fn()} native />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.props?.onError());
+      expect(screen.getByText(f.securityCheckFailedNative)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+    });
+
+    it('chaque widget recoit son id', () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="cf-turnstile-app" siteKey="k" token="" onToken={vi.fn()} />
+        </NextIntlClientProvider>,
+      );
+      expect(turnstile.props?.id).toBe('cf-turnstile-app');
+    });
+
+    it('nettoyage: aucun minuteur ne survit au demontage (mesure juste apres), reference rendue', () => {
+      vi.useFakeTimers();
+      const before = turnstile.refNulls;
+      const { unmount } = render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="" onToken={vi.fn()} />
+        </NextIntlClientProvider>,
+      );
+      act(() => vi.advanceTimersByTime(5000));
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+      expect(turnstile.refNulls).toBeGreaterThan(before);
+      act(() => vi.advanceTimersByTime(60000));
+      expect(turnstile.reset).not.toHaveBeenCalled();
+    });
+
+    it('erreur: le jeton est vide (jamais de jeton perime apres un echec)', () => {
+      const onToken = vi.fn();
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="vieux" onToken={onToken} />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.props?.onError());
+      expect(onToken).toHaveBeenCalledWith('');
+    });
+
+    it('jeton expire: le jeton est vide', () => {
+      const onToken = vi.fn();
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="vieux" onToken={onToken} />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.props?.onExpire());
+      expect(onToken).toHaveBeenCalledWith('');
+    });
+
+    it('delai depasse: le jeton est vide', () => {
+      const onToken = vi.fn();
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="vieux" onToken={onToken} />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.props?.onTimeout());
+      expect(onToken).toHaveBeenCalledWith('');
+    });
+
+    it('navigateur non pris en charge: le jeton est vide', () => {
+      const onToken = vi.fn();
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck siteKey="k" token="vieux" onToken={onToken} />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.props?.onUnsupported());
+      expect(onToken).toHaveBeenCalledWith('');
+    });
+
+    it('apres un delai depasse, si Cloudflare reaffiche la case, "Cochez" reprend la priorite', () => {
+      wrap('');
+      act(() => turnstile.props?.onTimeout());
+      expect(screen.getByText(f.securityCheckTimeout)).toBeInTheDocument();
+      act(() => turnstile.props?.onBeforeInteractive());
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckTimeout)).not.toBeInTheDocument();
+    });
+
+    describe('reset() delegue au parent (jeton a usage unique)', () => {
+      function withParentRef() {
+        const ref = { current: undefined } as React.RefObject<TurnstileInstance | undefined>;
+        render(
+          <NextIntlClientProvider locale="fr-FR" messages={fr}>
+            <SecurityCheck siteKey="k" token="" onToken={vi.fn()} widgetRef={ref} />
+          </NextIntlClientProvider>,
+        );
+        return ref;
+      }
+
+      it('le reset du parent relance le vrai widget', () => {
+        const ref = withParentRef();
+        act(() => ref.current?.reset());
+        expect(turnstile.reset).toHaveBeenCalledTimes(1);
+      });
+
+      it('temoin negatif: sans appel du parent, aucun reset', () => {
+        const ref = withParentRef();
+        expect(ref.current).toBeDefined();
+        expect(turnstile.reset).not.toHaveBeenCalled();
+      });
+
+      it('echec de connexion: le parent vide le jeton et reset, le jeton suivant debloque', () => {
+        const ref = { current: undefined } as React.RefObject<TurnstileInstance | undefined>;
+        const ui = (token: string) => (
+          <NextIntlClientProvider locale="fr-FR" messages={fr}>
+            <SecurityCheck siteKey="k" token={token} onToken={vi.fn()} widgetRef={ref} />
+          </NextIntlClientProvider>
+        );
+        const { rerender } = render(ui('jeton-1'));
+        rerender(ui(''));
+        act(() => ref.current?.reset());
+        expect(turnstile.reset).toHaveBeenCalledTimes(1);
+        act(() => turnstile.props?.onSuccess('jeton-2'));
+        rerender(ui('jeton-2'));
+        expect(screen.queryByText(f.securityCheckPending)).not.toBeInTheDocument();
+      });
+
+      it('un reset du parent rearme le reessai automatique', () => {
+        vi.useFakeTimers();
+        const ref = withParentRef();
+        act(() => vi.advanceTimersByTime(15000));
+        expect(turnstile.reset).toHaveBeenCalledTimes(1);
+        act(() => ref.current?.reset());
+        expect(turnstile.reset).toHaveBeenCalledTimes(2);
+        act(() => vi.advanceTimersByTime(15000));
+        expect(turnstile.reset).toHaveBeenCalledTimes(3);
+      });
+    });
   });
 });
