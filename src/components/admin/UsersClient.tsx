@@ -363,7 +363,7 @@ export default function UsersClient({
           onClose={() => setEditingUser(null)}
           title={t('editUser')}
         >
-          <div className="space-y-4 pt-2">
+          <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="edit-user-name">{t('fullName')}</Label>
               <Input

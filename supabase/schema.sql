@@ -129,6 +129,20 @@
 -- l'ancien corps; annexes conservees. La production a deja toutes ces
 -- migrations.
 --
+-- 2026-12-13 : migrations 20261212120000 (reference du paiement mobile money,
+-- moov_money), 20261213120000 (retours beta : avenir et prix), 20261213130000
+-- (registre de stock, lot C, #618 : cout numeric(12,4), declencheurs
+-- d'immuabilite et de trace, autoriser_effacement_registre_stock) et
+-- 20261213140000 (monnaie rendue, #617 : payments.cash_tendered,
+-- record_tender et encaisser_commande avec p_cash_tendered,
+-- recalculer_reglement). Les quatre sont en production (suivi
+-- supabase_migrations pour trois, existence des colonnes et contraintes pour
+-- 20261213120000). Methode: base locale jetable PostgreSQL 17 chargee avec
+-- bootstrap.sql puis l'instantane precedent (marqueur 20261212090000), puis ces
+-- quatre migrations en --single-transaction dans l'ordre, pg_dump 17 -s des
+-- schemas public et private (--quote-all-identifiers, lignes \restrict
+-- retirees), insere a la place de l'ancien corps; annexes conservees.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
@@ -139,8 +153,8 @@
 -- ajoutee (ou renumerotee) SOUS le marqueur ne serait jamais rejouee par les
 -- tests ni par le staging (constat A-H1), une migration retiree ou renumerotee
 -- au-dessus serait rejouee alors qu'elle est deja comprise. A mettre a jour avec le marqueur.
--- SCHEMA_SNAPSHOT_MIGRATION=20261212090000
--- SCHEMA_SNAPSHOT_FICHIERS=313
+-- SCHEMA_SNAPSHOT_MIGRATION=20261213140000
+-- SCHEMA_SNAPSHOT_FICHIERS=317
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -704,6 +718,53 @@ $$;
 ALTER FUNCTION "private"."garder_proprietaire"() OWNER TO "postgres";
 
 --
+-- Name: garder_reference_paiement_unique(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."garder_reference_paiement_unique"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_session uuid;
+BEGIN
+  IF NEW.reference IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(NEW.tenant_id::text || ':' || NEW.method || ':' || lower(NEW.reference), 0));
+  SELECT o.session_id INTO v_session
+    FROM public.orders o
+   WHERE o.id = NEW.order_id AND o.tenant_id = NEW.tenant_id;
+  -- Toute ligne deja porteuse de la reference bloque, quel que soit son statut
+  -- (`completed` ou `refunded`), SAUF une ligne d'une AUTRE commande de la
+  -- MEME session de table (decision du proprietaire du 2026-12-11).
+  IF EXISTS (
+    SELECT 1
+      FROM public.payments p
+      LEFT JOIN public.orders o ON o.id = p.order_id AND o.tenant_id = p.tenant_id
+     WHERE p.tenant_id = NEW.tenant_id
+       AND p.method = NEW.method
+       AND lower(p.reference) = lower(NEW.reference)
+       AND p.id IS DISTINCT FROM NEW.id
+       -- coalesce OBLIGATOIRE : si la ligne existante n'a pas de session (ou
+       -- pas de commande retrouvee), `o.session_id = v_session` vaut NULL, le
+       -- NOT aussi, et le WHERE ecarterait la ligne : le doublon passerait.
+       AND NOT coalesce(v_session IS NOT NULL
+                        AND o.session_id = v_session
+                        AND p.order_id IS DISTINCT FROM NEW.order_id, false)
+  ) THEN
+    RAISE EXCEPTION 'Ce numero de reference a deja servi pour un autre encaissement'
+      USING ERRCODE = '23505', HINT = 'reference_deja_utilisee';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."garder_reference_paiement_unique"() OWNER TO "postgres";
+
+--
 -- Name: invitation_dans_les_droits_de_l_invitant("uuid"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -958,7 +1019,7 @@ CREATE FUNCTION "private"."moyens_compte_marchand"() RETURNS "text"[]
     LANGUAGE "sql" IMMUTABLE
     SET "search_path" TO ''
     AS $$
-  SELECT ARRAY['wave', 'orange_money', 'mtn_momo', 'free_money']::text[];
+  SELECT ARRAY['wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money']::text[];
 $$;
 
 
@@ -1245,7 +1306,9 @@ BEGIN
     WHEN v_du = 0 AND v_lignes > 0 AND v_rembourse = 0 THEN 'paid'
     WHEN v_net <= 0 AND v_rembourse > 0 THEN 'refunded'
     WHEN v_net <= 0 THEN 'pending'
-    WHEN v_net < v_du THEN 'partial'
+    -- Un remboursement ne rouvre jamais une note soldee (constat M5) : une
+    -- note `paid` remboursee en partie reste `paid`, remboursement trace.
+    WHEN v_net < v_du AND NOT (v_o.payment_status = 'paid' AND v_rembourse > 0) THEN 'partial'
     ELSE 'paid'
   END;
 
@@ -1260,7 +1323,7 @@ BEGIN
          GROUP BY p.method
       ) m
      WHERE m.net > 0
-       AND m.method IN ('cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money')
+       AND m.method IN ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money')
      ORDER BY m.net DESC, m.dernier DESC
      LIMIT 1;
   END IF;
@@ -1602,7 +1665,7 @@ CREATE FUNCTION "public"."adjust_ingredient_stock_tx"("p_tenant_id" "uuid", "p_i
     SET "search_path" TO 'public'
     AS $$
 DECLARE v_before NUMERIC(10,3); v_after NUMERIC(10,3);
-  v_cost_before NUMERIC(10,2);
+  v_cost_before NUMERIC(12,4);
   v_price NUMERIC(12,4);
   v_base NUMERIC;
   v_author uuid := CASE WHEN auth.role() = 'service_role' THEN p_created_by ELSE auth.uid() END;
@@ -1615,7 +1678,7 @@ BEGIN
     RAISE EXCEPTION 'INVALID_SUPPLIER' USING ERRCODE = '22023';
   END IF;
   -- CUMP: un prix d'achat n'a de sens que pour une reception, et il doit
-  -- tenir dans la colonne du cout (numeric(10,2)).
+  -- tenir dans la colonne du cout (numeric(12,4)).
   IF p_unit_cost IS NOT NULL THEN
     IF p_movement_type <> 'manual_add' OR p_delta IS NULL OR p_delta <= 0 THEN
       RAISE EXCEPTION 'INVALID_UNIT_COST: prix accepte pour une reception seulement' USING ERRCODE = '22023';
@@ -1639,8 +1702,8 @@ BEGIN
     SET current_stock = v_after,
         cost_per_unit = CASE
           WHEN v_price IS NULL THEN cost_per_unit
-          WHEN v_base = 0 THEN round(v_price, 2)
-          ELSE round((v_base * v_cost_before + p_delta * v_price) / (v_base + p_delta), 2)
+          WHEN v_base = 0 THEN v_price
+          ELSE round((v_base * v_cost_before + p_delta * v_price) / (v_base + p_delta), 4)
         END,
         updated_at = now()
     WHERE id = p_ingredient_id AND tenant_id = p_tenant_id;
@@ -2125,6 +2188,46 @@ $$;
 
 
 ALTER FUNCTION "public"."auto_create_user_preferences"() OWNER TO "postgres";
+
+--
+-- Name: autoriser_effacement_registre_stock("uuid"[], "text"); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."autoriser_effacement_registre_stock"("p_tenant_ids" "uuid"[], "p_motif" "text") RETURNS "void"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_jeton text := pg_catalog.gen_random_uuid()::text;
+BEGIN
+  IF p_tenant_ids IS NULL OR cardinality(p_tenant_ids) = 0 OR array_position(p_tenant_ids, NULL) IS NOT NULL THEN
+    RAISE EXCEPTION 'autoriser_effacement_registre_stock: liste de restaurants vide ou incomplete'
+      USING ERRCODE = '22023';
+  END IF;
+  IF nullif(btrim(p_motif), '') IS NULL THEN
+    RAISE EXCEPTION 'autoriser_effacement_registre_stock: motif obligatoire'
+      USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.platform_audit_log (action, target_type, target_id, tenant_id, reason, metadata)
+  SELECT 'stock_ledger.erase_authorized', 'tenant', t.id, t.id, btrim(p_motif),
+         jsonb_build_object('mouvements',
+           (SELECT count(*) FROM public.stock_movements sm WHERE sm.tenant_id = t.id),
+           'jeton', v_jeton)
+    FROM public.tenants t
+   WHERE t.id = ANY (p_tenant_ids);
+
+  -- Local a la transaction : retire au COMMIT ou au ROLLBACK, jamais herite.
+  PERFORM pg_catalog.set_config('attabl.effacement_registre_stock',
+                                array_to_string(p_tenant_ids, ','), true);
+  -- Le jeton lie le drapeau a CETTE autorisation : un drapeau repose a la
+  -- main plus tard dans la transaction (sans le jeton) ne rouvre pas la voie.
+  PERFORM pg_catalog.set_config('attabl.effacement_registre_jeton', v_jeton, true);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."autoriser_effacement_registre_stock"("p_tenant_ids" "uuid"[], "p_motif" "text") OWNER TO "postgres";
 
 --
 -- Name: beta_feedback_traitement(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -3497,10 +3600,10 @@ $$;
 ALTER FUNCTION "public"."effacer_code_membre"("p_tenant" "uuid", "p_admin_user_id" "uuid") OWNER TO "postgres";
 
 --
--- Name: encaisser_commande("uuid", "uuid", "text", bigint, "uuid", "uuid"); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: encaisser_commande("uuid", "uuid", "text", bigint, "uuid", "uuid", "text", bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint DEFAULT 0, "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
+CREATE FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint DEFAULT 0, "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid", "p_reference" "text" DEFAULT NULL::"text", "p_cash_tendered" bigint DEFAULT NULL::bigint) RETURNS "jsonb"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
@@ -3527,7 +3630,8 @@ BEGIN
 
   v_reponse := public.record_tender(p_order_id, p_tenant_id, NULL, p_method,
                                     p_client_request_id, p_created_by, true,
-                                    coalesce(p_tip_ajout, 0));
+                                    coalesce(p_tip_ajout, 0), p_reference,
+                                    p_cash_tendered);
 
   SELECT o.payment_status, o.status, o.session_id INTO v_etat
     FROM public.orders o
@@ -3541,7 +3645,7 @@ END;
 $$;
 
 
-ALTER FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") OWNER TO "postgres";
+ALTER FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint) OWNER TO "postgres";
 
 --
 -- Name: enforce_category_menu_tenant(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -4286,7 +4390,7 @@ BEGIN
   END IF;
 
   IF NEW.method IS NULL OR NEW.method NOT IN
-     ('cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money') THEN
+     ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money') THEN
     RAISE EXCEPTION 'Moyen de paiement inconnu'
       USING ERRCODE = '22023';
   END IF;
@@ -4349,7 +4453,10 @@ BEGIN
   END IF;
 
   IF v_delta > 0
-     AND v_delta > (COALESCE(v_order.total, 0) + COALESCE(v_order.tip_amount, 0) - v_net) THEN
+     -- Note soldee puis remboursee en partie : plus aucun reste (M5).
+     AND v_delta > (CASE WHEN v_order.payment_status = 'paid'
+                          AND EXISTS (SELECT 1 FROM public.payments pr WHERE pr.order_id = NEW.order_id AND pr.tenant_id = NEW.tenant_id AND pr.status = 'refunded') THEN 0
+                         ELSE COALESCE(v_order.total, 0) + COALESCE(v_order.tip_amount, 0) - v_net END) THEN
     RAISE EXCEPTION 'Montant superieur au solde du'
       USING ERRCODE = '22023', HINT = 'payments_bound_balance';
   END IF;
@@ -7324,13 +7431,13 @@ $$;
 ALTER FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid", "p_autorisation" "uuid") OWNER TO "postgres";
 
 --
--- Name: record_tender("uuid", "uuid", bigint, "text", "uuid", "uuid", boolean, bigint); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: record_tender("uuid", "uuid", bigint, "text", "uuid", "uuid", boolean, bigint, "text", bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint DEFAULT NULL::bigint, "p_method" "text" DEFAULT NULL::"text", "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid", "p_require_pending" boolean DEFAULT false, "p_tip_ajout" bigint DEFAULT 0) RETURNS "jsonb"
+CREATE FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint DEFAULT NULL::bigint, "p_method" "text" DEFAULT NULL::"text", "p_client_request_id" "uuid" DEFAULT NULL::"uuid", "p_created_by" "uuid" DEFAULT NULL::"uuid", "p_require_pending" boolean DEFAULT false, "p_tip_ajout" bigint DEFAULT 0, "p_reference" "text" DEFAULT NULL::"text", "p_cash_tendered" bigint DEFAULT NULL::bigint) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
-    AS $$
+    AS $_$
 DECLARE
   v_service boolean := auth.role() = 'service_role';
   v_auteur uuid;
@@ -7341,6 +7448,8 @@ DECLARE
   v_payment_id uuid;
   v_cle_commande uuid;
   v_etat jsonb;
+  v_reference text;
+  v_remis bigint;
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
@@ -7388,8 +7497,25 @@ BEGIN
   END IF;
 
   IF p_method IS NULL
-     OR p_method NOT IN ('cash', 'card', 'wave', 'orange_money', 'mtn_momo', 'free_money') THEN
+     OR p_method NOT IN ('cash', 'card', 'wave', 'orange_money', 'moov_money', 'mtn_momo', 'free_money') THEN
     RAISE EXCEPTION 'Moyen de paiement inconnu' USING ERRCODE = '22023', HINT = 'payments_moyen_inconnu';
+  END IF;
+  -- Reference de la transaction : ignoree pour les especes (rien a rapprocher)
+  -- et la carte (decision du 2026-12-12 : le service carte sera connecte, pas
+  -- de saisie a la main), obligatoire pour le mobile money, au format de
+  -- payments_reference_format.
+  IF p_method IN ('cash', 'card') THEN
+    v_reference := NULL;
+  ELSE
+    v_reference := nullif(btrim(coalesce(p_reference, '')), '');
+    IF v_reference IS NULL THEN
+      RAISE EXCEPTION 'Numero de reference de la transaction requis'
+        USING ERRCODE = '22023', HINT = 'reference_manquante';
+    END IF;
+    IF v_reference !~ '^[A-Za-z0-9._/-]{4,64}$' THEN
+      RAISE EXCEPTION 'Numero de reference invalide'
+        USING ERRCODE = '22023', HINT = 'reference_invalide';
+    END IF;
   END IF;
   IF p_amount IS NOT NULL AND p_amount <= 0 THEN
     RAISE EXCEPTION 'Le montant doit etre superieur a zero' USING ERRCODE = '22023';
@@ -7457,6 +7583,12 @@ BEGIN
     FROM public.payments p
    WHERE p.order_id = p_order_id AND p.tenant_id = p_tenant_id;
   v_reste := coalesce(v_o.total, 0) + coalesce(v_o.tip_amount, 0) - v_net;
+  -- Note soldee : aucun reste, meme apres un remboursement partiel (constat
+  -- M5) ; l'argent rendu au client n'est jamais reclame a nouveau.
+  IF v_o.payment_status = 'paid'
+     AND EXISTS (SELECT 1 FROM public.payments pr WHERE pr.order_id = p_order_id AND pr.tenant_id = p_tenant_id AND pr.status = 'refunded') THEN
+    v_reste := 0;
+  END IF;
   v_montant := coalesce(p_amount, v_reste);
 
   IF p_amount IS NULL AND v_montant = 0 AND v_net = 0 AND v_o.payment_status = 'pending' THEN
@@ -7475,8 +7607,23 @@ BEGIN
       USING ERRCODE = '22023', HINT = 'payments_bound_balance';
   END IF;
 
-  INSERT INTO public.payments (tenant_id, order_id, amount, method, status, created_by, client_request_id)
-  VALUES (p_tenant_id, p_order_id, v_montant, p_method, 'completed', v_auteur, p_client_request_id)
+  -- Somme remise par le client (especes seulement). Information de recu :
+  -- elle ne bloque JAMAIS un encaissement. Hors especes, absente, nulle ou
+  -- inferieure au montant reellement encaisse (prix corrige par le serveur,
+  -- rejeu tardif) ou au-dessus du plafond (1 000 000 000, comme la contrainte),
+  -- elle est ignoree (NULL), jamais une erreur.
+  v_remis := CASE WHEN p_method = 'cash' AND p_cash_tendered > 0 AND p_cash_tendered >= v_montant
+                       AND p_cash_tendered <= 1000000000
+                  THEN p_cash_tendered END;
+
+  -- Doublon de reference : refuse par le declencheur trg_payments_reference_unique
+  -- a l'insertion ci-dessous, sous verrou consultatif (section 1). Chaque caisse
+  -- ne verrouille que SA commande, puis le verrou de la reference : aucun cycle.
+  -- Le rejeu par `client_request_id` est traite plus haut et n'insere rien.
+  INSERT INTO public.payments (tenant_id, order_id, amount, method, status, created_by,
+                               client_request_id, reference, cash_tendered)
+  VALUES (p_tenant_id, p_order_id, v_montant, p_method, 'completed', v_auteur,
+          p_client_request_id, v_reference, v_remis)
   RETURNING id INTO v_payment_id;
 
   IF NOT v_service THEN
@@ -7490,10 +7637,10 @@ BEGIN
   END IF;
   RETURN v_etat || jsonb_build_object('inserted', true, 'payment_id', v_payment_id);
 END;
-$$;
+$_$;
 
 
-ALTER FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) OWNER TO "postgres";
+ALTER FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint) OWNER TO "postgres";
 
 --
 -- Name: refaire_comptage("uuid", "text"); Type: FUNCTION; Schema: public; Owner: postgres
@@ -8031,6 +8178,59 @@ $$;
 ALTER FUNCTION "public"."registre_stock_garde_ingredients"() OWNER TO "postgres";
 
 --
+-- Name: registre_stock_mouvements_immuables(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."registre_stock_mouvements_immuables"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    RAISE EXCEPTION 'Le registre de stock ne se vide pas'
+      USING ERRCODE = '42501', HINT = 'registre_stock_immuable';
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    -- Seule ecriture toleree : la cle fournisseur ON DELETE SET NULL. Rien
+    -- d'autre ne bouge, et le fournisseur n'existe vraiment plus.
+    IF OLD.supplier_id IS NOT NULL AND NEW.supplier_id IS NULL
+       AND (to_jsonb(NEW) - 'supplier_id') = (to_jsonb(OLD) - 'supplier_id')
+       AND NOT EXISTS (SELECT 1 FROM public.suppliers s WHERE s.id = OLD.supplier_id) THEN
+      RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'Un mouvement de stock ne se modifie pas : corriger par un nouveau mouvement'
+      USING ERRCODE = '42501', HINT = 'registre_stock_immuable';
+  END IF;
+
+  -- DELETE. Voie explicite : le drapeau ET la ligne d'audit que
+  -- autoriser_effacement_registre_stock a ecrite dans cette transaction
+  -- (created_at = now(), l'heure de debut de la transaction) avec le jeton en
+  -- cours. Le drapeau seul, pose a la main par set_config, ne suffit pas.
+  -- (Meme condition dans tracer_effacement_registre_restaurant.)
+  IF OLD.tenant_id::text = ANY (string_to_array(
+       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ','))
+     AND EXISTS (SELECT 1 FROM public.platform_audit_log a
+                  WHERE a.target_type = 'tenant' AND a.target_id = OLD.tenant_id
+                    AND a.action = 'stock_ledger.erase_authorized'
+                    AND a.created_at = now()
+                    AND a.metadata ->> 'jeton' =
+                        nullif(current_setting('attabl.effacement_registre_jeton', true), '')) THEN
+    RETURN OLD;
+  END IF;
+  -- Cascade de la suppression du restaurant : il n'existe deja plus.
+  IF NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant_id) THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'Un mouvement de stock ne se supprime pas (voie autorisee : autoriser_effacement_registre_stock)'
+    USING ERRCODE = '42501', HINT = 'registre_stock_immuable';
+END;
+$$;
+
+
+ALTER FUNCTION "public"."registre_stock_mouvements_immuables"() OWNER TO "postgres";
+
+--
 -- Name: regler_fond_caisse("uuid", bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -8464,9 +8664,14 @@ CREATE FUNCTION "public"."reset_tenant_data"("p_tenant_id" "uuid", "p_reset_type
       ) SELECT count(*) INTO orders_deleted FROM del_orders;
       -- B76: la table s'appelle stock_movements (inventory_movements n'existe
       -- pas: le type 'all' echouait toujours).
+      -- Lot C stock: le registre est en ajout seul. La remise a zero l'efface
+      -- par la voie explicite, tracee dans platform_audit_log.
+      PERFORM public.autoriser_effacement_registre_stock(ARRAY[p_tenant_id], 'reset_tenant_data(all)');
       WITH del_mov AS (
         DELETE FROM stock_movements WHERE tenant_id = p_tenant_id RETURNING 1
       ) SELECT count(*) INTO movements_deleted FROM del_mov;
+      PERFORM pg_catalog.set_config('attabl.effacement_registre_stock', '', true);
+      PERFORM pg_catalog.set_config('attabl.effacement_registre_jeton', '', true);
       -- Le registre repart du stock actuel, qui n'est pas efface: une ligne
       -- d'ouverture par ingredient a stock non nul, pour que registre et stock
       -- concordent (verify_stock_ledger). Seulement si le restaurant a le
@@ -9070,6 +9275,49 @@ $$;
 ALTER FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_min" "text") OWNER TO "postgres";
 
 --
+-- Name: tracer_effacement_registre_restaurant(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."tracer_effacement_registre_restaurant"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+DECLARE
+  v_n bigint;
+  v_sub text := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub';
+  v_acteur uuid := CASE WHEN v_sub ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                        THEN v_sub::uuid END;
+BEGIN
+  -- Deja trace par la voie explicite (effacer-tenants-test) : pas de doublon.
+  -- Meme condition que la garde du registre : drapeau ET ligne d'audit de
+  -- cette transaction avec le jeton en cours. Le drapeau seul ne dispense pas
+  -- de la trace.
+  IF OLD.id::text = ANY (string_to_array(
+       coalesce(current_setting('attabl.effacement_registre_stock', true), ''), ','))
+     AND EXISTS (SELECT 1 FROM public.platform_audit_log a
+                  WHERE a.target_type = 'tenant' AND a.target_id = OLD.id
+                    AND a.action = 'stock_ledger.erase_authorized'
+                    AND a.created_at = now()
+                    AND a.metadata ->> 'jeton' =
+                        nullif(current_setting('attabl.effacement_registre_jeton', true), '')) THEN
+    RETURN OLD;
+  END IF;
+  SELECT count(*) INTO v_n FROM public.stock_movements sm WHERE sm.tenant_id = OLD.id;
+  IF v_n > 0 THEN
+    INSERT INTO public.platform_audit_log
+      (actor_user_id, action, target_type, target_id, target_label, tenant_id, reason, metadata)
+    VALUES (v_acteur, 'stock_ledger.erased_with_tenant', 'tenant', OLD.id, OLD.name, OLD.id,
+            'suppression du restaurant',
+            jsonb_build_object('mouvements', v_n, 'slug', OLD.slug, 'role', session_user));
+  END IF;
+  RETURN OLD;
+END;
+$_$;
+
+
+ALTER FUNCTION "public"."tracer_effacement_registre_restaurant"() OWNER TO "postgres";
+
+--
 -- Name: unclaim_coupon_usage("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -9642,13 +9890,20 @@ CREATE TABLE "public"."beta_feedback" (
     "note_interne" "text",
     "traite_le" timestamp with time zone,
     "traite_par" "uuid",
+    "continuer" "text",
+    "frein" "text",
+    "avis_prix" "text",
     CONSTRAINT "beta_feedback_appareil_check" CHECK ((("appareil" IS NULL) OR ("appareil" = ANY (ARRAY['iphone'::"text", 'android'::"text", 'ordinateur'::"text", 'tablette'::"text"])))),
+    CONSTRAINT "beta_feedback_avenir_par_sorte" CHECK (((("type_retour" = 'experience'::"text") OR (("continuer" IS NULL) AND ("frein" IS NULL) AND ("avis_prix" IS NULL))) AND (("frein" IS NULL) OR (("continuer" IS NOT NULL) AND ("continuer" = ANY (ARRAY['peut_etre'::"text", 'non'::"text"])))))),
+    CONSTRAINT "beta_feedback_avis_prix_check" CHECK ((("avis_prix" IS NULL) OR ("avis_prix" = ANY (ARRAY['correct'::"text", 'un_peu_cher'::"text", 'trop_cher'::"text"])))),
     CONSTRAINT "beta_feedback_ce_qui_coince_check" CHECK ((("ce_qui_coince" IS NULL) OR (("char_length"("ce_qui_coince") <= 2000) AND ("ce_qui_coince" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
     CONSTRAINT "beta_feedback_ce_qui_plait_check" CHECK ((("ce_qui_plait" IS NULL) OR (("char_length"("ce_qui_plait") <= 2000) AND ("ce_qui_plait" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
     CONSTRAINT "beta_feedback_champs_par_sorte" CHECK (((("type_retour" = 'experience'::"text") AND ("note_globale" IS NOT NULL) AND ("appareil" IS NOT NULL) AND ("titre" IS NULL) AND ("description" IS NULL) AND ("importance" IS NULL)) OR (("type_retour" = 'fonctionnalite'::"text") AND ("titre" IS NOT NULL) AND ("description" IS NOT NULL) AND ("importance" IS NOT NULL) AND ("note_globale" IS NULL) AND ("appareil" IS NULL) AND ("fonctions_testees" = '{}'::"text"[]) AND ("ce_qui_plait" IS NULL) AND ("ce_qui_coince" IS NULL) AND ("gravite" IS NULL) AND ("ecran" IS NULL)))),
+    CONSTRAINT "beta_feedback_continuer_check" CHECK ((("continuer" IS NULL) OR ("continuer" = ANY (ARRAY['oui'::"text", 'peut_etre'::"text", 'non'::"text"])))),
     CONSTRAINT "beta_feedback_description_check" CHECK ((("description" IS NULL) OR (("char_length"("btrim"("description")) >= 10) AND ("char_length"("btrim"("description")) <= 4000) AND ("description" !~ '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]'::"text")))),
     CONSTRAINT "beta_feedback_ecran_check" CHECK ((("ecran" IS NULL) OR (("char_length"("ecran") <= 120) AND ("ecran" !~ '[[:cntrl:]]'::"text")))),
     CONSTRAINT "beta_feedback_fonctions_testees_check" CHECK (("fonctions_testees" <@ ARRAY['menu_qr'::"text", 'commandes'::"text", 'caisse'::"text", 'cuisine'::"text", 'stock'::"text", 'rapports'::"text", 'equipe'::"text", 'reglages'::"text"])),
+    CONSTRAINT "beta_feedback_frein_check" CHECK ((("frein" IS NULL) OR ("frein" = ANY (ARRAY['prix'::"text", 'complique'::"text", 'manque'::"text", 'internet'::"text", 'materiel'::"text"])))),
     CONSTRAINT "beta_feedback_gravite_check" CHECK ((("gravite" IS NULL) OR ("gravite" = ANY (ARRAY['bloquant'::"text", 'genant'::"text", 'mineur'::"text"])))),
     CONSTRAINT "beta_feedback_importance_check" CHECK ((("importance" IS NULL) OR ("importance" = ANY (ARRAY['indispensable'::"text", 'utile'::"text", 'bonus'::"text"])))),
     CONSTRAINT "beta_feedback_note_globale_check" CHECK ((("note_globale" IS NULL) OR (("note_globale" >= 1) AND ("note_globale" <= 5)))),
@@ -9864,7 +10119,7 @@ CREATE TABLE "public"."ingredients" (
     "unit" "text" DEFAULT 'pièce'::"text" NOT NULL,
     "current_stock" numeric(10,3) DEFAULT 0 NOT NULL,
     "min_stock_alert" numeric(10,3) DEFAULT 0 NOT NULL,
-    "cost_per_unit" numeric(10,2) DEFAULT 0 NOT NULL,
+    "cost_per_unit" numeric(12,4) DEFAULT 0 NOT NULL,
     "category" "text",
     "is_active" boolean DEFAULT true NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
@@ -10103,7 +10358,7 @@ CREATE TABLE "public"."orders" (
     "caisse_at" timestamp with time zone,
     "awaiting_validation" boolean DEFAULT false NOT NULL,
     CONSTRAINT "orders_montants_non_negatifs_check" CHECK ((("total" >= 0) AND ("subtotal" >= 0) AND (COALESCE("discount_amount", (0)::bigint) >= 0) AND (COALESCE("service_charge_amount", (0)::bigint) >= 0) AND (COALESCE("tip_amount", (0)::bigint) >= 0))),
-    CONSTRAINT "orders_payment_method_check" CHECK ((("payment_method")::"text" = ANY (ARRAY[('cash'::character varying)::"text", ('card'::character varying)::"text", ('wave'::character varying)::"text", ('orange_money'::character varying)::"text", ('mtn_momo'::character varying)::"text", ('free_money'::character varying)::"text"]))),
+    CONSTRAINT "orders_payment_method_check" CHECK ((("payment_method")::"text" = ANY (ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"]))),
     CONSTRAINT "orders_payment_status_check" CHECK ((("payment_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('paid'::character varying)::"text", ('partial'::character varying)::"text", ('refunded'::character varying)::"text", ('comp'::character varying)::"text"]))),
     CONSTRAINT "orders_preparation_zone_check" CHECK (("preparation_zone" = ANY (ARRAY['kitchen'::"text", 'bar'::"text", 'mixed'::"text"]))),
     CONSTRAINT "orders_service_type_check" CHECK ((("service_type")::"text" = ANY (ARRAY[('dine_in'::character varying)::"text", ('takeaway'::character varying)::"text", ('delivery'::character varying)::"text", ('room_service'::character varying)::"text"]))),
@@ -10467,6 +10722,10 @@ CREATE TABLE "public"."payments" (
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "client_request_id" "uuid",
     "currency" "text" NOT NULL,
+    "reference" "text",
+    "cash_tendered" bigint,
+    CONSTRAINT "payments_cash_tendered_valide" CHECK ((("cash_tendered" IS NULL) OR (("method" = 'cash'::"text") AND ("status" = 'completed'::"text") AND ("cash_tendered" > 0) AND ("cash_tendered" >= "amount") AND ("cash_tendered" <= 1000000000)))),
+    CONSTRAINT "payments_reference_format" CHECK ((("reference" IS NULL) OR ("reference" ~ '^[A-Za-z0-9._/-]{4,64}$'::"text"))),
     CONSTRAINT "payments_status_check" CHECK (("status" = ANY (ARRAY['completed'::"text", 'refunded'::"text"])))
 );
 
@@ -10478,6 +10737,20 @@ ALTER TABLE "public"."payments" OWNER TO "postgres";
 --
 
 COMMENT ON COLUMN "public"."payments"."client_request_id" IS 'Cle d''idempotence frappee par le client au moment du geste d''encaissement. Un rejeu porte la meme valeur et est refuse par l''index unique (F5).';
+
+
+--
+-- Name: COLUMN "payments"."reference"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."payments"."reference" IS 'Numero de reference de la transaction, genere par le telephone qui a fait l operation (mobile money). NULL pour les especes, la carte (decision du 2026-12-12) et les lignes anterieures.';
+
+
+--
+-- Name: COLUMN "payments"."cash_tendered"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."payments"."cash_tendered" IS 'Somme remise par le client pour CE versement en especes, en unites mineures. Monnaie rendue = cash_tendered - amount (calculee, jamais stockee). NULL hors especes, pour les remboursements, les lignes anterieures, et quand la caisse ne l a pas saisie. Information de recu : ce n est PAS de l argent encaisse, aucun total ne doit la sommer.';
 
 
 --
@@ -10948,7 +11221,7 @@ CREATE TABLE "public"."tenants" (
     "enable_coupons" boolean DEFAULT false,
     "bar_display_enabled" boolean DEFAULT false NOT NULL,
     "opening_hours" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
+    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
     "activation_events" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
     "last_active_at" timestamp with time zone,
     "at_food_enabled" boolean DEFAULT true,
@@ -11560,6 +11833,14 @@ ALTER TABLE ONLY "public"."payments"
 
 
 --
+-- Name: payments payments_reference_required; Type: CHECK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."payments"
+    ADD CONSTRAINT "payments_reference_required" CHECK ((("method" = ANY (ARRAY['cash'::"text", 'card'::"text"])) OR ("status" = 'refunded'::"text") OR ("reference" IS NOT NULL))) NOT VALID;
+
+
+--
 -- Name: platform_audit_log platform_audit_log_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -11804,7 +12085,7 @@ ALTER TABLE ONLY "public"."tenants"
 --
 
 ALTER TABLE "public"."tenants"
-    ADD CONSTRAINT "tenants_enabled_payment_methods_known" CHECK ((("cardinality"("enabled_payment_methods") >= 1) AND ("enabled_payment_methods" <@ ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"]))) NOT VALID;
+    ADD CONSTRAINT "tenants_enabled_payment_methods_known" CHECK ((("cardinality"("enabled_payment_methods") >= 1) AND ("enabled_payment_methods" <@ ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"]))) NOT VALID;
 
 
 --
@@ -12784,6 +13065,13 @@ CREATE INDEX "idx_payments_tenant_created" ON "public"."payments" USING "btree" 
 
 
 --
+-- Name: idx_payments_tenant_method_reference_order; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX "idx_payments_tenant_method_reference_order" ON "public"."payments" USING "btree" ("tenant_id", "method", "lower"("reference"), "order_id") WHERE ("reference" IS NOT NULL);
+
+
+--
 -- Name: idx_payments_tenant_order; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -12998,6 +13286,13 @@ CREATE INDEX "idx_stock_movements_created_by" ON "public"."stock_movements" USIN
 --
 
 CREATE INDEX "idx_stock_movements_ingredient" ON "public"."stock_movements" USING "btree" ("ingredient_id");
+
+
+--
+-- Name: idx_stock_movements_reference; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_stock_movements_reference" ON "public"."stock_movements" USING "btree" ("reference_id", "movement_type") WHERE ("reference_id" IS NOT NULL);
 
 
 --
@@ -13820,6 +14115,13 @@ CREATE TRIGGER "trg_payments_insert_guard" BEFORE INSERT ON "public"."payments" 
 
 
 --
+-- Name: payments trg_payments_reference_unique; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_payments_reference_unique" BEFORE INSERT OR UPDATE OF "reference", "method", "tenant_id", "order_id" ON "public"."payments" FOR EACH ROW EXECUTE FUNCTION "private"."garder_reference_paiement_unique"();
+
+
+--
 -- Name: qr_designs trg_qr_designs_updated_at; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -13831,6 +14133,20 @@ CREATE TRIGGER "trg_qr_designs_updated_at" BEFORE UPDATE ON "public"."qr_designs
 --
 
 CREATE TRIGGER "trg_registre_stock_garde" BEFORE INSERT OR UPDATE OF "current_stock" ON "public"."ingredients" FOR EACH ROW EXECUTE FUNCTION "public"."registre_stock_garde_ingredients"();
+
+
+--
+-- Name: stock_movements trg_registre_stock_immuable; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_registre_stock_immuable" BEFORE DELETE OR UPDATE ON "public"."stock_movements" FOR EACH ROW EXECUTE FUNCTION "public"."registre_stock_mouvements_immuables"();
+
+
+--
+-- Name: stock_movements trg_registre_stock_non_vidable; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_registre_stock_non_vidable" BEFORE TRUNCATE ON "public"."stock_movements" FOR EACH STATEMENT EXECUTE FUNCTION "public"."registre_stock_mouvements_immuables"();
 
 
 --
@@ -13880,6 +14196,13 @@ CREATE TRIGGER "trg_tenants_fuseau_valide" BEFORE INSERT OR UPDATE OF "timezone"
 --
 
 CREATE TRIGGER "trg_tenants_journee_de_service" BEFORE UPDATE OF "timezone", "service_day_start_hour" ON "public"."tenants" FOR EACH ROW EXECUTE FUNCTION "public"."garder_journee_de_service"();
+
+
+--
+-- Name: tenants trg_tracer_effacement_registre; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_tracer_effacement_registre" BEFORE DELETE ON "public"."tenants" FOR EACH ROW EXECUTE FUNCTION "public"."tracer_effacement_registre_restaurant"();
 
 
 --
@@ -14707,7 +15030,7 @@ ALTER TABLE ONLY "public"."qr_designs"
 --
 
 ALTER TABLE ONLY "public"."recipes"
-    ADD CONSTRAINT "recipes_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredients"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "recipes_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredients"("id") ON DELETE RESTRICT;
 
 
 --
@@ -14851,7 +15174,7 @@ ALTER TABLE ONLY "public"."stock_counts"
 --
 
 ALTER TABLE ONLY "public"."stock_movements"
-    ADD CONSTRAINT "stock_movements_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredients"("id") ON DELETE CASCADE;
+    ADD CONSTRAINT "stock_movements_ingredient_id_fkey" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredients"("id") ON DELETE RESTRICT;
 
 
 --
@@ -17095,6 +17418,13 @@ REVOKE ALL ON FUNCTION "private"."garder_proprietaire"() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION "garder_reference_paiement_unique"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."garder_reference_paiement_unique"() FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "invitation_dans_les_droits_de_l_invitant"("p_invitation_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -17492,6 +17822,13 @@ GRANT ALL ON FUNCTION "public"."auto_create_user_preferences"() TO "service_role
 
 
 --
+-- Name: FUNCTION "autoriser_effacement_registre_stock"("p_tenant_ids" "uuid"[], "p_motif" "text"); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."autoriser_effacement_registre_stock"("p_tenant_ids" "uuid"[], "p_motif" "text") FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "beta_feedback_traitement"(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -17667,12 +18004,12 @@ GRANT ALL ON FUNCTION "public"."effacer_code_membre"("p_tenant" "uuid", "p_admin
 
 
 --
--- Name: FUNCTION "encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid"); Type: ACL; Schema: public; Owner: postgres
+-- Name: FUNCTION "encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint); Type: ACL; Schema: public; Owner: postgres
 --
 
-REVOKE ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid") TO "service_role";
+REVOKE ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint) TO "service_role";
 
 
 --
@@ -18531,12 +18868,12 @@ GRANT ALL ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id
 
 
 --
--- Name: FUNCTION "record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint); Type: ACL; Schema: public; Owner: postgres
+-- Name: FUNCTION "record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint); Type: ACL; Schema: public; Owner: postgres
 --
 
-REVOKE ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) TO "authenticated";
-GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint) TO "service_role";
 
 
 --
@@ -18597,6 +18934,13 @@ GRANT ALL ON FUNCTION "public"."regenerate_auto_suggestions"("p_tenant_id" "uuid
 
 REVOKE ALL ON FUNCTION "public"."registre_stock_garde_ingredients"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."registre_stock_garde_ingredients"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "registre_stock_mouvements_immuables"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."registre_stock_mouvements_immuables"() FROM PUBLIC;
 
 
 --
@@ -18836,6 +19180,13 @@ GRANT ALL ON FUNCTION "public"."tenant_permission_level"("p_tenant" "uuid", "p_p
 REVOKE ALL ON FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_min" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_min" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_min" "text") TO "service_role";
+
+
+--
+-- Name: FUNCTION "tracer_effacement_registre_restaurant"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."tracer_effacement_registre_restaurant"() FROM PUBLIC;
 
 
 --
@@ -20090,9 +20441,8 @@ GRANT ALL ON TABLE "public"."stock_counts" TO "service_role";
 -- Name: TABLE "stock_movements"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."stock_movements" TO "anon";
 GRANT SELECT ON TABLE "public"."stock_movements" TO "authenticated";
-GRANT ALL ON TABLE "public"."stock_movements" TO "service_role";
+GRANT SELECT,INSERT,REFERENCES,TRIGGER,MAINTAIN ON TABLE "public"."stock_movements" TO "service_role";
 
 
 --
@@ -20701,7 +21051,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL 
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
-
 
 
 --

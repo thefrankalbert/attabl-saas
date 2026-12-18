@@ -253,7 +253,12 @@ export function usePOSData(
   // after `await`, i.e. even if the till was left meanwhile.
   const handleOrder = async (options?: {
     onPaymentModalClose?: () => void;
-    paymentData?: { paymentMethod: string; tipAmount: number; paymentReference?: string };
+    paymentData?: {
+      paymentMethod: string;
+      tipAmount: number;
+      paymentReference?: string;
+      cashTenderedMinor?: number;
+    };
     /** Called once the server has recorded the order (not when only queued offline). */
     onCreated?: () => void;
   }): Promise<void> => {
@@ -272,7 +277,12 @@ export function usePOSData(
 
   const submitOrder = async (options?: {
     onPaymentModalClose?: () => void;
-    paymentData?: { paymentMethod: string; tipAmount: number; paymentReference?: string };
+    paymentData?: {
+      paymentMethod: string;
+      tipAmount: number;
+      paymentReference?: string;
+      cashTenderedMinor?: number;
+    };
     onCreated?: () => void;
   }): Promise<void> => {
     // Kept until success: a retry after a failure - or after leaving and coming
@@ -298,6 +308,7 @@ export function usePOSData(
           serviceType === 'delivery' && deliveryAddress ? deliveryAddress : undefined,
         payment_method: options?.paymentData?.paymentMethod,
         payment_reference: options?.paymentData?.paymentReference,
+        cash_tendered_minor: options?.paymentData?.cashTenderedMinor,
         tip_amount: options?.paymentData?.tipAmount,
         notes: orderNotes || undefined,
         coupon_code: appliedCoupon?.code,

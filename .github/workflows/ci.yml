@@ -151,11 +151,14 @@ jobs:
           # Supabase
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # Valeurs FACTICES (audit L5-B1): un build de PR (fork compris) ne doit jamais
+          # recevoir la vraie cle service_role ni les vrais secrets Stripe. Le build ne
+          # fait aucun appel: la lecture est paresseuse (voir plus bas).
+          SUPABASE_SERVICE_ROLE_KEY: ci-build-cle-factice-jamais-utilisee
           # Stripe
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_SECRET_KEY: sk_test_ci_build_factice
+          STRIPE_WEBHOOK_SECRET: whsec_ci_build_factice
           # Les 9 prix reellement exiges par src/lib/stripe/server.ts (3 plans x 3
           # periodicites). La CI declarait ESSENTIEL/PREMIUM: des noms qui n'existent
           # nulle part dans le code. Le build passait quand meme parce que la lecture
@@ -182,9 +185,9 @@ jobs:
           # cas qu'il saute sans rien ecrire. Aucun effet ailleurs: rien d'autre ne
           # lit cette variable, et Vercel (qui a le jeton) n'est pas concerne.
           SENTRY_RELEASE: ''
-          # Upstash Redis (rate limiting)
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          # Upstash Redis (rate limiting): valeurs FACTICES, le build n'appelle jamais Redis
+          UPSTASH_REDIS_REST_URL: https://ci-build-factice.invalid
+          UPSTASH_REDIS_REST_TOKEN: ci-build-jeton-factice
 
   # E2E smoke tests (Playwright). Scoped to the DB-free marketing/landing specs
   # (home + segments) which render without auth or a seeded database. The
@@ -335,3 +338,49 @@ jobs:
           name: journeys-report
           path: playwright-report-journeys/
           retention-days: 7
+
+  # D9 (programme stock, lot C) : les tests d'integration du moteur de stock
+  # (tests/integration/stock) appellent les vraies fonctions SQL sur un
+  # Supabase local. Ils existaient sans executant en CI : une regression SQL du
+  # stock passait donc sans bruit. Meme socle que les parcours (instantane +
+  # migrations posterieures), sans serveur Next ni navigateur.
+  stock-integration:
+    name: Integration stock (fonctions SQL reelles)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.1.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests d'integration du stock (Supabase local ephemere)
+        run: bash scripts/run-stock-integration.sh

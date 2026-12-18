@@ -20,12 +20,15 @@ import { createMemberSessionService } from './member-session.service';
  * via requireSuperAdmin() - this layer assumes the actor is already trusted.
  */
 
-interface PlatformActor {
+export interface PlatformActor {
   userId: string;
   email?: string;
 }
 
-type PlatformAction =
+export type PlatformAction =
+  | 'create_client'
+  | 'resend_activation'
+  | 'client_activated'
   | 'suspend_tenant'
   | 'unsuspend_tenant'
   | 'soft_delete_tenant'
@@ -37,7 +40,7 @@ type PlatformAction =
   | 'impersonate_tenant'
   | 'set_custom_domain';
 
-interface AuditInput {
+export interface AuditInput {
   action: PlatformAction;
   targetType: 'tenant' | 'admin_user';
   targetId: string;
@@ -65,30 +68,42 @@ export interface PlatformAdminService {
   recordImpersonation(tenantId: string, actor: PlatformActor): Promise<void>;
 }
 
-export function createPlatformAdminService(admin: SupabaseClient): PlatformAdminService {
-  /**
-   * Write a god-mode action to the platform audit trail. Fire-and-forget:
-   * losing an audit row must never roll back the action that already happened,
-   * but a failure is logged loudly because the trail matters for god mode.
-   */
-  async function audit(actor: PlatformActor, input: AuditInput): Promise<void> {
-    const { error } = await admin.from('platform_audit_log').insert({
-      actor_user_id: actor.userId,
-      actor_email: actor.email ?? null,
+/**
+ * Write a god-mode action to the platform audit trail. Fire-and-forget:
+ * losing an audit row must never roll back the action that already happened,
+ * but a failure is logged loudly because the trail matters for god mode.
+ * Shared with the client-creation service (platform-client.service.ts).
+ */
+export async function recordPlatformAudit(
+  admin: SupabaseClient,
+  actor: PlatformActor,
+  input: AuditInput,
+): Promise<boolean> {
+  const { error } = await admin.from('platform_audit_log').insert({
+    actor_user_id: actor.userId,
+    actor_email: actor.email ?? null,
+    action: input.action,
+    target_type: input.targetType,
+    target_id: input.targetId,
+    target_label: input.targetLabel ?? null,
+    tenant_id: input.tenantId ?? null,
+    reason: input.reason ?? null,
+    metadata: input.metadata ?? null,
+  });
+  if (error) {
+    logger.error('platform_audit_log insert failed', error, {
       action: input.action,
-      target_type: input.targetType,
-      target_id: input.targetId,
-      target_label: input.targetLabel ?? null,
-      tenant_id: input.tenantId ?? null,
-      reason: input.reason ?? null,
-      metadata: input.metadata ?? null,
+      targetId: input.targetId,
     });
-    if (error) {
-      logger.error('platform_audit_log insert failed', error, {
-        action: input.action,
-        targetId: input.targetId,
-      });
-    }
+    return false;
+  }
+  return true;
+}
+
+export function createPlatformAdminService(admin: SupabaseClient): PlatformAdminService {
+  /** See recordPlatformAudit. */
+  async function audit(actor: PlatformActor, input: AuditInput): Promise<void> {
+    await recordPlatformAudit(admin, actor, input);
   }
 
   async function getTenantLabel(tenantId: string): Promise<{

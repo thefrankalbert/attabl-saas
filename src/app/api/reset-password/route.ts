@@ -8,6 +8,7 @@ import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
 import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recovery-marker';
+import { ACTIVATION_MARKER_COOKIE, verifyActivationMarker } from '@/lib/auth/activation-token';
 
 /**
  * POST /api/reset-password (A-06)
@@ -20,6 +21,12 @@ import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recover
  *  3. l'adresse du compte, retapee par la personne. Si elle ne correspond pas, le
  *     lien n'etait pas le sien (lien d'un autre compte envoye a une victime): on
  *     deconnecte localement et on ne change rien.
+ *
+ * Mode activation (client cree par la console super admin, decision D3): le
+ * marqueur d'ACTIVATION (etiquette distincte, pose par POST /api/activation)
+ * remplace le marqueur de recuperation et dispense de retaper l'adresse: un
+ * lien d'activation ne peut etre fabrique que par un super administrateur
+ * aal2. Une session ordinaire, sans l'un ou l'autre marqueur, reste refusee.
  * Apres le changement, les autres sessions du compte sont fermees.
  *
  * Codes de refus: NO_RECOVERY (401/403), MFA_REQUIRED (403), EMAIL_MISMATCH (403),
@@ -67,14 +74,23 @@ export async function POST(request: Request) {
 
     const cookieStore = await cookies();
     const marker = cookieStore.get(RECOVERY_MARKER_COOKIE)?.value;
-    if (!marker || verifyRecoveryMarker(marker) !== user.id) {
+    const activation = cookieStore.get(ACTIVATION_MARKER_COOKIE)?.value;
+    const isRecovery = !!marker && verifyRecoveryMarker(marker) === user.id;
+    const isActivation = !!activation && verifyActivationMarker(activation) === user.id;
+    if (!isRecovery && !isActivation) {
       return NextResponse.json({ code: 'NO_RECOVERY' }, { status: 403 });
     }
 
-    if (!recoveryEmailMatches(parsed.data.accountEmail, user.email)) {
-      await supabase.auth.signOut({ scope: 'local' });
-      cookieStore.delete(RECOVERY_MARKER_COOKIE);
-      return NextResponse.json({ code: 'EMAIL_MISMATCH' }, { status: 403 });
+    if (!isActivation) {
+      // Recuperation: l'adresse retapee est obligatoire.
+      if (!parsed.data.accountEmail) {
+        return NextResponse.json({ code: 'INVALID' }, { status: 400 });
+      }
+      if (!recoveryEmailMatches(parsed.data.accountEmail, user.email)) {
+        await supabase.auth.signOut({ scope: 'local' });
+        cookieStore.delete(RECOVERY_MARKER_COOKIE);
+        return NextResponse.json({ code: 'EMAIL_MISMATCH' }, { status: 403 });
+      }
     }
 
     const { error: updateError } = await supabase.auth.updateUser({
@@ -100,6 +116,7 @@ export async function POST(request: Request) {
     }
 
     cookieStore.delete(RECOVERY_MARKER_COOKIE);
+    cookieStore.delete(ACTIVATION_MARKER_COOKIE);
     return NextResponse.json({ success: true });
   } catch (err) {
     logger.error('Reset password error', err);

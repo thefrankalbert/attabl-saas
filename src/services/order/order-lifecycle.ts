@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { toMinorUnits } from '@/lib/utils/money';
 import { MAX_TIP_AMOUNT } from '@/lib/validations/order.schema';
 import { paymentReferenceServiceError } from '../payment.record-tender';
+import { createAssignmentService } from '../assignment.service';
 
 /**
  * Forward-only rank of the kitchen/fulfillment axis of order.status (audit H13).
@@ -62,14 +63,29 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
    * session. Tenant-scoped. Best-effort: a failure here must not fail the
    * payment or the kitchen gesture, so it only logs.
    */
-  async function closeSessionIfFullySettled(sessionId: string, tenantId: string): Promise<void> {
-    const { error } = await supabase.rpc('close_table_session_if_settled', {
+  async function closeSessionIfFullySettled(
+    sessionId: string,
+    tenantId: string,
+    tableNumber?: string | null,
+  ): Promise<void> {
+    const { data: outcome, error } = await supabase.rpc('close_table_session_if_settled', {
       p_session_id: sessionId,
       p_tenant_id: tenantId,
       p_stale_before: new Date(Date.now() - STALE_PAID_ORDER_MS).toISOString(),
     });
     if (error) {
       logger.error('Failed to close table session', { sessionId, tenantId, error });
+      return;
+    }
+    // The visit is over: the server assignment ends with the session, so the
+    // next guests do not inherit the previous server (same rule as the manual
+    // release). Best-effort, tenant-scoped.
+    if (outcome === 'closed' && tableNumber) {
+      try {
+        await createAssignmentService(supabase).releaseForTableNumber(tenantId, tableNumber);
+      } catch (err) {
+        logger.error('Failed to end assignment after session close', { sessionId, tenantId, err });
+      }
     }
   }
 
@@ -126,7 +142,7 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
   async function releaseStaleSessions(tenantId: string, tableNumber?: string): Promise<void> {
     let query = supabase
       .from('table_sessions')
-      .select('id')
+      .select('id, table_number')
       .eq('tenant_id', tenantId)
       .eq('status', 'open');
     // An order only needs ITS table checked, not every table of the restaurant.
@@ -139,8 +155,8 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
       logger.error('Failed to list stale table sessions', { tenantId, error });
       return;
     }
-    for (const row of (data ?? []) as Array<{ id: string }>) {
-      await closeSessionIfFullySettled(row.id, tenantId);
+    for (const row of (data ?? []) as Array<{ id: string; table_number?: string | null }>) {
+      await closeSessionIfFullySettled(row.id, tenantId, row.table_number);
     }
   }
 
@@ -430,6 +446,11 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
          * mobile money only, ignored for cash and card (migration 20261212120000).
          */
         reference?: string | null;
+        /**
+         * Cash handed over by the customer, integer minor units (cash only,
+         * receipt information; the database ignores an inconsistent value).
+         */
+        cashTendered?: number | null;
         tipAmount?: number;
         /** Idempotency key of the gesture: a replay finds the original tender. */
         clientRequestId?: string;
@@ -484,6 +505,9 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         p_client_request_id: payload.clientRequestId ?? null,
         p_created_by: payload.createdBy ?? null,
         p_reference: payload.reference ?? null,
+        // Envoyee seulement si saisie (sinon la fonction SQL prend NULL). Le code lit
+        // aussi cash_tendered : la migration 20261213140000 passe AVANT le code.
+        ...(payload.cashTendered != null ? { p_cash_tendered: payload.cashTendered } : {}),
       });
 
       if (error) {

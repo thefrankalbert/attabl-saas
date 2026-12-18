@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { convertToBaseUnit, isSiConvertible } from '@/lib/inventory/unit-conversion';
+import {
+  convertToBaseUnit,
+  isFixedPurchaseFactor,
+  isSiConvertible,
+  purchaseFactor,
+} from '@/lib/inventory/unit-conversion';
 
 describe('convertToBaseUnit', () => {
   it('converts count purchase units via units_per_purchase (2 casier -> 48 bouteille)', () => {
@@ -134,5 +139,45 @@ describe('isSiConvertible', () => {
   it('false when either unit is not SI-known', () => {
     expect(isSiConvertible('casier', 'kg')).toBe(false);
     expect(isSiConvertible('bouteille', 'piece')).toBe(false);
+  });
+});
+
+// Lot C stock (controle PR #618): the purchase unit is free text. "Kg", "KG" or
+// "l" must take the SI factor, and a purchase unit equal to the base unit is 1.
+describe('purchase unit, case and same unit', () => {
+  it('SI units match whatever the case', () => {
+    expect(isSiConvertible('Kg', 'g')).toBe(true);
+    expect(isSiConvertible('KG', 'g')).toBe(true);
+    expect(isSiConvertible('l', 'cl')).toBe(true);
+    expect(purchaseFactor({ baseUnit: 'g', purchaseUnit: 'Kg', unitsPerPurchase: 1 })).toBe(1000);
+    expect(purchaseFactor({ baseUnit: 'cl', purchaseUnit: 'l', unitsPerPurchase: 1 })).toBe(100);
+  });
+
+  it('purchase unit = base unit (any case): factor 1, fixed', () => {
+    expect(
+      purchaseFactor({ baseUnit: 'bouteille', purchaseUnit: 'Bouteille', unitsPerPurchase: 6 }),
+    ).toBe(1);
+    expect(isFixedPurchaseFactor('Bouteille', 'bouteille')).toBe(true);
+    expect(isFixedPurchaseFactor('kg', 'g')).toBe(true);
+    expect(isFixedPurchaseFactor('casier', 'bouteille')).toBe(false);
+  });
+
+  // Recontrole PR #618 : unites d'achat ecrites en toutes lettres.
+  it('units written in full words take the SI factor', () => {
+    expect(purchaseFactor({ baseUnit: 'cl', purchaseUnit: 'litre', unitsPerPurchase: 1 })).toBe(
+      100,
+    );
+    expect(purchaseFactor({ baseUnit: 'cl', purchaseUnit: 'Litres', unitsPerPurchase: 1 })).toBe(
+      100,
+    );
+    expect(purchaseFactor({ baseUnit: 'g', purchaseUnit: 'kilo', unitsPerPurchase: 1 })).toBe(1000);
+    expect(purchaseFactor({ baseUnit: 'g', purchaseUnit: 'Kilogramme', unitsPerPurchase: 1 })).toBe(
+      1000,
+    );
+    expect(purchaseFactor({ baseUnit: 'kg', purchaseUnit: 'grammes', unitsPerPurchase: 1 })).toBe(
+      0.001,
+    );
+    expect(isSiConvertible('centilitre', 'l')).toBe(true);
+    expect(isSiConvertible('kilo', 'cl')).toBe(false);
   });
 });

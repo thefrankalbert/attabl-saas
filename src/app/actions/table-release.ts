@@ -6,12 +6,15 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
 import { createOrderService } from '@/services/order.service';
+import { createAssignmentService } from '@/services/assignment.service';
 import { ServiceError } from '@/services/errors';
 
 /**
  * Table release (owner decision 2026-11-15, market usage): a table stays
  * occupied while its order is in progress, even paid; staff can free it by
- * hand, and a paid table frees itself after a delay.
+ * hand, and a paid table frees itself after a delay. Occupancy comes only from
+ * the open session; the server assignment is separate, and freeing a table ends
+ * it with the visit (a section assignment never marks a table occupied).
  *
  * SECURITY: the tenant comes from the session (never the client). Closing a
  * session needs the service role - RLS keeps table_sessions writes for
@@ -37,11 +40,20 @@ export async function actionReleaseTable(
     // (`kitchen.track` seul ne suffit pas, constat P1 de l'audit de securite).
     const { tenantId } = await getAuthenticatedUserWithTenant('orders.take');
     await assertTenantServing(tenantId);
-    await createOrderService(createAdminClient()).releaseTableSession(
+    const admin = createAdminClient();
+    await createOrderService(admin).releaseTableSession(
       tenantId,
       parsed.data.tableNumber,
       parsed.data.displayName,
     );
+    // The visit is over: end the server's assignment too, otherwise the next
+    // guests inherit the previous server. The table is already free here, so a
+    // failure is logged, not shown (retrying would only say "already free").
+    try {
+      await createAssignmentService(admin).releaseForTableNumber(tenantId, parsed.data.tableNumber);
+    } catch (err) {
+      logger.error('actionReleaseTable: assignment not ended', { tenantId, err });
+    }
     return { success: true };
   } catch (err) {
     if (err instanceof AuthError || err instanceof ServiceError) {

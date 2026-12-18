@@ -346,9 +346,9 @@ export default function DashboardClient(props: DashboardClientProps) {
       )}
 
       {(ordersBlock || showTopDishes) && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_380px]">
           {ordersBlock && (
-            <div className="min-w-0 xl:only:col-span-2" data-testid="dashboard-orders">
+            <div className="min-w-0 2xl:only:col-span-2" data-testid="dashboard-orders">
               {ordersBlock}
             </div>
           )}

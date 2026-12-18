@@ -190,6 +190,15 @@ describe('comportement en PANNE Redis, compartiment par compartiment', () => {
     expect((await loginPaireLimiter.check('empreinte:1.2.3.4')).success).toBe(false);
   });
 
+  it('la caisse d abonnement BLOQUE (fail-closed), meme a 10 essais', async () => {
+    // Le passage de 5 a 10 (2026-12-14) ne change que le plafond: une panne
+    // Redis ne doit toujours pas ouvrir des sessions Stripe sans limite.
+    upstash.shouldThrow = true;
+    const { checkoutLimiter } = await loadWithRedis();
+
+    expect((await checkoutLimiter.check('1.2.3.4')).success).toBe(false);
+  });
+
   it('la reclamation d un code promo BLOQUE (fail-closed)', async () => {
     // ORDER-SPAM. `claimUsage` entame un budget que rien ne rend: c'est le seul
     // dommage irreversible de la creation de commande.
@@ -197,6 +206,22 @@ describe('comportement en PANNE Redis, compartiment par compartiment', () => {
     const { couponClaimLimiter } = await loadWithRedis();
 
     expect((await couponClaimLimiter.check('1.2.3.4:resto:PROMO10')).success).toBe(false);
+  });
+
+  it('L4-B3: la verification d un code promo BLOQUE (fail-closed), la commande reste fail-open', async () => {
+    upstash.shouldThrow = true;
+    const { couponValidateLimiter, couponValidateIpLimiter, orderLimiter } = await loadWithRedis();
+
+    expect((await couponValidateLimiter.check('resto:dev:x')).success).toBe(false);
+    expect((await couponValidateIpLimiter.check('1.2.3.4:resto')).success).toBe(false);
+    expect((await orderLimiter.check('1.2.3.4:resto')).success).toBe(true);
+  });
+
+  it('L4-B7: l export de donnees BLOQUE en panne (fail-closed, comme son commentaire)', async () => {
+    upstash.shouldThrow = true;
+    const { dataExportLimiter } = await loadWithRedis();
+
+    expect((await dataExportLimiter.check('1.2.3.4')).success).toBe(false);
   });
 
   it('la creation de commande LAISSE PASSER (fail-open, delibere)', async () => {
@@ -471,6 +496,7 @@ describe('plafonds justifies par la mesure', () => {
     ['excelImportLimiter', 30, 'importer un menu est iteratif'],
     ['pdfImportLimiter', 30, 'importer un menu est iteratif'],
     ['menuSearchLimiter', 300, 'tous les convives d un lieu derriere une adresse'],
+    ['checkoutLimiter', 10, 'comparer mensuel et annuel cree une session par bascule'],
   ])('%s autorise %i (%s)', async (nom, attendu) => {
     const mod = (await loadWithRedis()) as unknown as Record<
       string,

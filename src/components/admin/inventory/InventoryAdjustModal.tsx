@@ -222,7 +222,7 @@ export default function InventoryAdjustModal({
                   type="number"
                   inputMode="decimal"
                   min="0"
-                  step="0.01"
+                  step="0.0001"
                   value={adjustUnitCost}
                   onChange={(e) => setAdjustUnitCost(e.target.value)}
                   placeholder={t('purchasePricePlaceholder')}

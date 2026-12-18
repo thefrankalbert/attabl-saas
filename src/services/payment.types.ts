@@ -31,6 +31,12 @@ export interface PaymentTender {
   status: 'completed' | 'refunded';
   /** Transaction reference from the phone (mobile money); null for cash, card and old rows. */
   reference: string | null;
+  /**
+   * Cash handed over by the customer for this cash tender, integer minor units;
+   * null for other methods, refunds, old rows and when the till did not enter
+   * it. Change given back = cashTendered - amount (computed, never stored).
+   */
+  cashTendered: number | null;
   createdBy: string | null;
   createdAt: string;
 }
@@ -59,6 +65,8 @@ export interface TenderInput {
    * du 2026-12-12). La base le verifie (`record_tender`).
    */
   reference?: string | null;
+  /** Somme remise par le client (especes), unites mineures ; ignoree sinon. */
+  cashTendered?: number | null;
   createdBy?: string | null;
   /**
    * Cle d'idempotence frappee par le client au moment du geste (F5).

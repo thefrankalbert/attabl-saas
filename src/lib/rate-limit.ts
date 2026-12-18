@@ -320,6 +320,37 @@ export const signupLimiter = createLimiter('signup', Ratelimit.slidingWindow(15,
 export const orderLimiter = createLimiter('orders', Ratelimit.slidingWindow(20, '1 m'));
 
 /**
+ * Verification d'un code promo (audit L4-B3): 20 par minute et par (restaurant,
+ * appareil), FAIL-CLOSED. Une panne Upstash refuse la verification du code (le
+ * convive paie plein tarif, une degradation), au lieu de laisser un script
+ * deviner des codes sans borne. Compartiment propre: ne partage pas le budget
+ * des commandes, qui reste fail-open.
+ */
+export const couponValidateLimiter = createLimiter(
+  'coupon-validate',
+  Ratelimit.slidingWindow(20, '1 m'),
+  true,
+);
+
+/**
+ * Verification d'un code promo quand le restaurant ne vient QUE du Referer
+ * (forgeable): 10 par minute et par IP, tous restaurants confondus, FAIL-CLOSED.
+ * Borne le sondage de codes de restaurants differents depuis une seule adresse.
+ */
+export const couponValidateUnprovenLimiter = createLimiter(
+  'coupon-validate-unproven',
+  Ratelimit.slidingWindow(10, '1 m'),
+  true,
+);
+
+/** Filet par (IP, restaurant) de la verification des codes promo, 30 par minute, FAIL-CLOSED. */
+export const couponValidateIpLimiter = createLimiter(
+  'coupon-validate-ip',
+  Ratelimit.slidingWindow(30, '1 m'),
+  true,
+);
+
+/**
  * Filet par (IP, tenant) des commandes, 30 par minute, FAIL-OPEN comme
  * `orderLimiter` (audit 2026-12-03, D8 ; seuil decide par le responsable apres
  * revue). `orderLimiter` est desormais indexe par APPAREIL : une salle entiere
@@ -430,13 +461,35 @@ export const menuSearchLimiter = createLimiter('menu-search', Ratelimit.slidingW
 // ou la route Wave arrive, son limiteur tient en trois lignes, ecrites avec la
 // fenetre que ce fournisseur exige vraiment.
 
-/** Checkout: 5 requests / 10 minutes per IP. Fail-closed: block if Redis is down
- * in production to prevent unbounded checkout sessions during an outage. */
-export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(5, '10 m'), true);
+/** Telephone qui lit les SMS de paiement Orange Money (/api/webhooks/sms-gateway):
+ * 120 requetes / minute par IP. Fail-OPEN: la signature HMAC est la vraie
+ * protection, et l'application du telephone reessaie; bloquer pendant une panne
+ * de Redis retarderait des paiements deja encaisses (accord du proprietaire du
+ * 2026-12-12 pour toucher ce fichier). */
+export const smsGatewayLimiter = createLimiter('sms-gateway', Ratelimit.slidingWindow(120, '1 m'));
+
+/** Declaration d'un paiement d'abonnement Orange Money: 10 / 10 minutes par IP.
+ * Fail-closed, comme le checkout. */
+export const mobileMoneyDeclareLimiter = createLimiter(
+  'mm-declare',
+  Ratelimit.slidingWindow(10, '10 m'),
+  true,
+);
+
+/** Checkout: 10 requests / 10 minutes per IP. Fail-closed: block if Redis is down
+ * in production to prevent unbounded checkout sessions during an outage.
+ * Passe de 5 a 10 le 2026-12-14 (accord ecrit du proprietaire): chaque bascule
+ * mensuel/annuel sur /checkout cree une session, et un proprietaire qui compare
+ * les deux periodes atteignait 5 en moins d'une minute. */
+export const checkoutLimiter = createLimiter('checkout', Ratelimit.slidingWindow(10, '10 m'), true);
 
 /** Export des donnees (CSV, fin d'essai): 10 requests / 10 minutes per IP.
  * Compartiment separe de `checkout`: un export ne doit pas empecher de payer. */
-export const dataExportLimiter = createLimiter('data-export', Ratelimit.slidingWindow(10, '10 m'));
+export const dataExportLimiter = createLimiter(
+  'data-export',
+  Ratelimit.slidingWindow(10, '10 m'),
+  true,
+);
 
 /** Verify checkout: 10 requests / minute per IP */
 export const verifyCheckoutLimiter = createLimiter(
@@ -1024,6 +1077,15 @@ export function getClientIpBrute(request: Request): string {
  */
 export function getClientIpFromHeaders(headersList: Headers): string {
   return grouperAdresse(adresseDesEntetes(headersList));
+}
+
+/**
+ * Adresse BRUTE du client depuis un objet Headers (Server Actions), non
+ * regroupee : pour un journal d'audit, qui doit garder l'adresse exacte.
+ * Pour compter des requetes, toujours `getClientIpFromHeaders`.
+ */
+export function getClientIpBruteFromHeaders(headersList: Headers): string {
+  return adresseDesEntetes(headersList);
 }
 
 function adresseDesEntetes(entetes: Headers): string {

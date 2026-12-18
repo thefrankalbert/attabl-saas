@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PencilEdit01Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -23,15 +24,17 @@ export function useInventoryColumns(
   /** `inventory.edit`: sans lui, pas de colonne d'actions (ajuster, perte, modifier). */
   canEdit: boolean,
 ) {
-  const t = useTranslations('inventory');
+  const t = useStockTranslations('inventory');
   const tc = useTranslations('common');
+  // Les ecrans de stock disent "Article" pour tous les metiers : meme libelle que l'historique.
+  const th = useTranslations('stockHistory');
 
   return useMemo<ColumnDef<Ingredient, unknown>[]>(
     () => [
       {
         accessorKey: 'name',
         header: ({ column }) => (
-          <SortableHeader column={column}>{t('recipeIngredientLabel')}</SortableHeader>
+          <SortableHeader column={column}>{th('columnIngredient')}</SortableHeader>
         ),
         cell: ({ row }) => (
           <div className="min-w-0 max-w-[220px]">
@@ -150,6 +153,6 @@ export function useInventoryColumns(
         : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: openAdjust/openEdit are stable dialog openers (only call setState); excluding them keeps the column defs from rebuilding on every render, and a stale reference is harmless here (2026-06-18)
-    [currency, t, tc, canEdit],
+    [currency, t, tc, th, canEdit],
   );
 }

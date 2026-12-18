@@ -1,5 +1,6 @@
 {
   "common": {
+    "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
     "collapse": "Replier",
@@ -192,7 +193,32 @@
       "confirmError": "Le paiement n'a pas abouti. Vérifiez votre carte et réessayez.",
       "methodCard": "Carte bancaire",
       "comingSoon": "Bientôt disponible",
-      "loadError": "Le formulaire de paiement ne s'est pas chargé. Rechargez la page. Si vous avez ouvert le paiement dans un autre onglet, fermez-le d'abord."
+      "loadError": "Le formulaire de paiement ne s'est pas chargé. Rechargez la page. Si vous avez ouvert le paiement dans un autre onglet, fermez-le d'abord.",
+      "errors": {
+        "retry": "Réessayer",
+        "rateLimitedTitle": "Trop d'essais en peu de temps",
+        "rateLimitedDescription": "Attendez quelques minutes, puis réessayez.",
+        "rateLimitedWait": "Vous pourrez réessayer dans {minutes, plural, one {# minute} other {# minutes}}.",
+        "existingTitle": "Votre abonnement est déjà actif",
+        "existingDescription": "Pour changer de formule, passez par la page Abonnement de votre restaurant.",
+        "existingCta": "Ouvrir la page Abonnement",
+        "manualActiveTitle": "Votre abonnement est géré par ATTABL",
+        "manualActiveDescription": "Pour le prolonger ou changer de formule, contactez ATTABL : support@attabl.com.",
+        "notOwnerTitle": "Seul le propriétaire peut s'abonner",
+        "notOwnerDescription": "Demandez au propriétaire du restaurant de souscrire depuis son compte.",
+        "mfaTitle": "Double authentification requise",
+        "mfaCta": "Entrer mon code",
+        "suspendedTitle": "Ce restaurant est suspendu",
+        "suspendedDescription": "Écrivez au support ATTABL pour le réactiver. Vous pourrez payer ensuite.",
+        "noAccessTitle": "Ce restaurant n'est pas sur votre compte",
+        "noAccessDescription": "Connectez-vous avec le compte du propriétaire de ce restaurant.",
+        "ambiguousTitle": "Quel restaurant voulez-vous abonner ?",
+        "ambiguousDescription": "Votre compte gère plusieurs restaurants. Ouvrez le paiement depuis la page Abonnement du bon restaurant.",
+        "notFoundTitle": "Restaurant introuvable",
+        "notFoundDescription": "Ouvrez le paiement depuis la page Abonnement de votre restaurant.",
+        "checkFailedTitle": "Vérification impossible pour l'instant",
+        "checkFailedDescription": "Nous n'avons pas pu lire votre abonnement actuel. Réessayez dans un instant."
+      }
     }
   },
   "menu": {
@@ -704,6 +730,7 @@
       "cookieLocale": "NEXT_LOCALE : retient la langue choisie, un an.",
       "cookieRecovery": "attabl_recovery : sécurise le changement de mot de passe, 15 minutes, invisible pour les scripts du site.",
       "cookieStorage": "Stockage local du navigateur : thème clair ou sombre, préférences d'affichage, devise, panier d'un client. Ces données restent sur votre appareil.",
+      "cookieTable": "attabl_[restaurant]_table : retient la table où vous êtes assis, pour n'afficher que la carte de votre espace. Durée : 6 heures.",
       "cookieSentry": "Sentry : si une erreur survient, un rapport technique (page, navigateur, message d'erreur) lui est envoyé. La session n'est pas enregistrée.",
       "section8Title": "8. Combien de temps nous gardons vos données",
       "section8Intro": "Des purges automatiques tournent chaque nuit. Voici les durées appliquées.",
@@ -2093,7 +2120,16 @@
       "confirmPasswordLabel": "Confirmer le mot de passe",
       "confirmPasswordPlaceholder": "Ressaisissez le mot de passe",
       "strengthMatch": "Les mots de passe correspondent",
-      "submit": "Mettre à jour le mot de passe"
+      "submit": "Mettre à jour le mot de passe",
+      "activationTitle": "Choisissez votre mot de passe",
+      "activationSubtitle": "Vous seul le connaîtrez. Il servira à ouvrir votre tableau de bord.",
+      "activationSubmit": "Enregistrer mon mot de passe",
+      "activationAccount": "Vous activez le compte {email} pour {restaurant}.",
+      "activationAccountNoRestaurant": "Vous activez le compte {email}.",
+      "activationNotYou": "Ce n'est pas vous ? Fermez cette page.",
+      "activationAccountErrorTitle": "Impossible d'afficher votre compte",
+      "activationAccountErrorBody": "On doit vous montrer quel compte vous activez avant le mot de passe. Vérifiez votre connexion, puis réessayez.",
+      "activationAccountRetry": "Réessayer"
     },
     "passwordRules": {
       "listLabel": "Règles du mot de passe",
@@ -2133,10 +2169,11 @@
       "captchaRetry": "Votre compte est créé, mais la vérification de sécurité a échoué. Connectez-vous avec votre mot de passe.",
       "serverError": "Connexion au serveur impossible. Réessayez.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
-      "title": "Vous avez été invité !",
+      "title": "Créez votre accès",
+      "titleName": "Bienvenue {name}, créez votre accès",
       "subtitle": "Rejoignez l'équipe sur ATTABL en créant votre compte.",
       "joining": "On vous ajoute à l'équipe...",
-      "joinWithAccount": "J'ai déjà un compte ATTABL : rejoindre l'équipe",
+      "joinWithAccount": "Rejoindre avec mon compte",
       "loginHint": "Connectez-vous avec l'adresse qui a reçu cette invitation, puis rouvrez le lien de votre e-mail.",
       "fullNameLabel": "Nom complet",
       "fullNamePlaceholder": "Awa Traoré",
@@ -2177,6 +2214,20 @@
       "body": "Un instant, on vérifie que vous êtes bien une personne.",
       "done": "C'est bon. Retour à l'application.",
       "noApp": "Cette page s'ouvre depuis l'application Atfood. Ouvrez l'application pour vous connecter."
+    },
+    "activation": {
+      "title": "Bienvenue. Activez votre compte ATTABL",
+      "subtitle": "Votre restaurant est prêt. Il ne reste qu'à choisir votre mot de passe.",
+      "continue": "Continuer",
+      "invalidTitle": "Ce lien n'est plus valable",
+      "invalidBody": "Demandez un nouveau lien à l'équipe ATTABL.",
+      "alreadyActiveTitle": "Compte déjà activé",
+      "alreadyActiveBody": "Ce compte est déjà activé. Mot de passe oublié ? Recevez un nouveau lien par e-mail.",
+      "forgotPassword": "Mot de passe oublié ?",
+      "backToLogin": "Retour à la connexion",
+      "genericError": "L'activation n'a pas abouti. Réessayez dans un instant.",
+      "otherSessionTitle": "Quelqu'un est déjà connecté",
+      "otherSessionBody": "Un autre compte est ouvert dans ce navigateur. Déconnectez-le, puis rouvrez le lien reçu. Le lien reste valable."
     }
   },
   "admin": {
@@ -2331,6 +2382,10 @@
         "colBlocage": "Blocage",
         "colScreen": "Écran",
         "colDevice": "Appareil",
+        "colContinue": "Va continuer",
+        "colBrake": "Ce qui l'en empêcherait",
+        "colPrice": "Avis sur le prix",
+        "notAsked": "Pas demandé",
         "colStatus": "Statut",
         "colTitle": "Idée",
         "colImportance": "Importance",
@@ -2368,6 +2423,23 @@
           "ordinateur": "Ordinateur",
           "tablette": "Tablette"
         },
+        "continuers": {
+          "oui": "Oui",
+          "peut_etre": "Peut-être",
+          "non": "Non"
+        },
+        "freins": {
+          "prix": "Le prix",
+          "complique": "Trop compliqué",
+          "manque": "Il manque quelque chose",
+          "internet": "Internet",
+          "materiel": "Le matériel"
+        },
+        "avisPrix": {
+          "correct": "Correct",
+          "un_peu_cher": "Un peu cher",
+          "trop_cher": "Trop cher"
+        },
         "businessTypes": {
           "restaurant": "Restaurant",
           "hotel": "Hôtel",
@@ -2395,7 +2467,179 @@
         "saving": "Enregistrement",
         "saved": "Retour mis à jour."
       },
-      "betaFeedbackLink": "Retours de la bêta"
+      "betaFeedbackLink": "Retours de la bêta",
+      "mobileMoney": {
+        "tab": "Paiements",
+        "unavailable": "Paiements illisibles pour le moment.",
+        "title": "Paiements à regarder",
+        "subtitle": "Les paiements Orange Money sont confirmés automatiquement. Ici, seulement ceux qui posent problème.",
+        "deviceOk": "Téléphone de vérification connecté",
+        "deviceSilent": "Téléphone de vérification muet",
+        "deviceLast": "Dernier signal le {date}. {count} paiements confirmés seuls en 30 jours.",
+        "deviceNever": "Aucun signal reçu. Vérifiez que le téléphone est allumé et que l'application est connectée.",
+        "empty": "Rien à regarder. Tout est confirmé.",
+        "formulaMonth": "{plan}, 1 mois",
+        "formulaYear": "{plan}, 1 an",
+        "colRestaurant": "Restaurant",
+        "colAmount": "Montant",
+        "colTransaction": "Transaction",
+        "colProblem": "Problème",
+        "confirm": "Confirmer",
+        "refuse": "Refuser",
+        "confirmTitle": "Confirmer {restaurant}",
+        "receivedLabel": "Montant reçu (FCFA)",
+        "gapLabel": "Attendu : {amount}. Pourquoi ce montant ?",
+        "confirmSubmit": "Confirmer et prolonger",
+        "refuseTitle": "Refuser {restaurant}",
+        "refuseHint": "Le restaurant verra cette raison.",
+        "refuseReasonLabel": "Raison",
+        "refuseSubmit": "Refuser",
+        "payerCol": "Payé depuis {phone}",
+        "noSmsLabel": "Aucun SMS reçu pour ce paiement. Où l'avez-vous vérifié ?",
+        "extraRefsLabel": "Autres numéros de transaction (paiement en plusieurs envois)",
+        "extraRefsHint": "Séparés par une virgule. Laissez vide si un seul envoi.",
+        "freezeCause": "Gel actuel : {cause}",
+        "smsPayer": "SMS reçu de {phone}",
+        "balanceKeyMissing": "Clé de vérification du solde absente sur le serveur : aucun paiement ne se vérifie seul. Ajoutez MOBILE_MONEY_BALANCE_KEY.",
+        "balanceOk": "Solde de référence en place : les paiements se vérifient seuls.",
+        "balanceMissing": "Pas de solde de référence : chaque paiement passe par vous. Saisissez le solde affiché dans Orange Money.",
+        "balanceButton": "Saisir le solde réel",
+        "balanceTitle": "Solde actuel du compte Orange Money",
+        "balanceHint": "Lisez-le dans l'application Orange Money du téléphone ATTABL, quand aucun paiement n'est en cours, et saisissez-le aussitôt.",
+        "balanceLabel": "Solde (FCFA)",
+        "balanceSubmit": "Enregistrer le solde",
+        "orphansTitle": "SMS reçus sans déclaration",
+        "orphansHint": "Pour un paiement fait en plusieurs envois : recopiez ces numéros dans la confirmation.",
+        "orphanConflict": "Deux SMS différents pour ce numéro",
+        "orphanUnverified": "Solde non vérifié",
+        "reasonShownHint": "Ce texte est montré au restaurant : pas de note interne.",
+        "balanceRead": "Solde compris : {amount} FCFA",
+        "orphanFrom": "de {phone}",
+        "freezeReasons": {
+          "dispute": "litige de paiement",
+          "subscription_deleted": "abonnement carte supprimé",
+          "stripe_unpaid": "carte impayée",
+          "trial_expired": "essai terminé",
+          "past_due_overdue": "impayé carte",
+          "refund": "paiement remboursé",
+          "mobile_money_unpaid": "période payée non renouvelée"
+        },
+        "refuseReasons": {
+          "notFound": "Transaction introuvable",
+          "wrongAmount": "Montant incorrect",
+          "alreadyUsed": "Transaction déjà utilisée"
+        },
+        "reasons": {
+          "sms_attendu": "SMS pas encore reçu",
+          "sms_en_retard": "SMS non reçu après 2 h",
+          "montant_insuffisant": "Montant reçu : {amount}",
+          "restaurant_suspendu": "Restaurant suspendu",
+          "restaurant_bloque": "Restaurant bloqué (gel non lié au paiement)",
+          "abonnement_stripe": "Abonnement par carte déjà actif",
+          "changement_de_formule": "Changement de formule en cours de période",
+          "sms_absent": "Aucun SMS rattaché",
+          "conflit_numero": "Deux SMS différents pour ce numéro (l'un est faux)",
+          "solde_incoherent": "Solde du SMS incohérent (faux SMS possible)",
+          "solde_inconnu": "Solde du SMS non vérifiable",
+          "payeur_inconnu": "Numéro du payeur absent du SMS",
+          "payeur_different": "Le SMS vient d'un autre numéro que celui déclaré",
+          "montant_superieur": "Montant reçu supérieur : {amount}",
+          "sms_deja_utilise": "Ce SMS a déjà servi à un autre paiement",
+          "gel_carte_a_verifier": "Gel lié à la carte : vérifiez dans Stripe qu'aucun litige n'est ouvert",
+          "a_verifier": "À vérifier"
+        }
+      },
+      "createClient": {
+        "open": "Créer un client",
+        "title": "Créer un client",
+        "desc": "Le gérant reçoit un lien pour choisir son mot de passe. Personne d'autre ne le connaît.",
+        "restaurantName": "Nom du restaurant",
+        "ownerName": "Prénom et nom du gérant",
+        "email": "E-mail du gérant",
+        "phone": "Téléphone (facultatif)",
+        "country": "Pays",
+        "city": "Ville",
+        "currency": "Devise",
+        "plan": "Formule",
+        "cancel": "Annuler",
+        "submit": "Créer et envoyer le lien",
+        "working": "Création...",
+        "close": "Fermer",
+        "doneTitle": "Client créé",
+        "doneDesc": "Le restaurant est prêt. Essai de 14 jours à partir d'aujourd'hui.",
+        "emailSent": "Le lien est parti par e-mail. Il marche 7 jours.",
+        "emailNotSent": "L'e-mail n'est pas parti. Renvoyez le lien depuis la liste, ou envoyez-le par WhatsApp.",
+        "recoverySent": "Ce compte est déjà activé. Un lien de mot de passe oublié est parti par e-mail.",
+        "recoveryNotSent": "Ce compte est déjà activé, mais l'e-mail de mot de passe oublié n'est pas parti.",
+        "frozenNotice": "Restaurant créé mais gelé : cette adresse a déjà eu un essai gratuit.",
+        "ownerOnlyWarning": "Envoyez ce lien uniquement au gérant.",
+        "sendWhatsApp": "Envoyer par WhatsApp",
+        "pendingBadge": "Activation en attente",
+        "lastLinkSent": "Dernier lien envoyé le {date}",
+        "resend": "Renvoyer le lien",
+        "resendTitle": "Nouveau lien envoyé",
+        "genericError": "L'opération n'a pas abouti. Réessayez.",
+        "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
+        "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge.",
+        "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp."
+      },
+      "manualSubscription": {
+        "action": "Abonnement",
+        "title": "Abonnement de {name}",
+        "desc": "Enregistrez une période payée hors Orange Money automatique : espèces, virement ou autre mobile money.",
+        "loading": "Lecture de l'abonnement...",
+        "loadError": "Abonnement illisible.",
+        "currentStatus": "Statut actuel :",
+        "periodEnd": "Fin de période :",
+        "stripeWarning": "Un abonnement par carte est encore enregistré. S'il est actif dans Stripe, résiliez-le d'abord.",
+        "history": "Périodes enregistrées à la main :",
+        "historyEmpty": "Aucune pour l'instant.",
+        "historyLine": "{start} au {end} - {plan} - {amount} - {method} - {reference}",
+        "plan": "Formule",
+        "months": "Durée payée",
+        "monthsOption": "{count, plural, =1 {1 mois} =12 {12 mois (annuel)} other {# mois}}",
+        "amount": "Montant reçu",
+        "amountHelp": "En FCFA entiers. En EUR ou USD : en centimes.",
+        "currency": "Devise",
+        "method": "Moyen de paiement",
+        "methods": {
+          "cash": "Espèces",
+          "bank_transfer": "Virement",
+          "mobile_money": "Mobile money",
+          "other": "Autre"
+        },
+        "reference": "Référence du reçu",
+        "note": "Note interne (facultatif)",
+        "extendRule": "Essai en cours : la formule payée s'applique tout de suite et la période court à partir de la fin de l'essai. Même formule : la période s'ajoute à la fin de la période en cours. Autre formule : elle commence aujourd'hui.",
+        "cancel": "Annuler",
+        "submit": "Vérifier avant d'activer",
+        "saving": "Enregistrement...",
+        "genericError": "Activation impossible.",
+        "applied": "Abonnement activé jusqu'au {date}.",
+        "alreadyApplied": "Déjà enregistré : abonnement actif jusqu'au {date}.",
+        "statuses": {
+          "trial": "Essai",
+          "active": "Actif",
+          "past_due": "Paiement en retard",
+          "cancelled": "Résilié",
+          "paused": "En pause",
+          "frozen": "Gelé"
+        },
+        "paidByManual": "Paiement manuel",
+        "paidByOrangeMoney": "Orange Money",
+        "confirmTitle": "Vérifiez avant d'enregistrer",
+        "confirmPlan": "Formule",
+        "confirmPeriod": "Période prévue",
+        "confirmPeriodValue": "du {start} au {end}",
+        "confirmAmount": "Montant reçu",
+        "confirmMethod": "Moyen de paiement",
+        "confirmReference": "Référence",
+        "priceWarning": "Le montant diffère du tarif {plan} pour cette durée ({expected}). Vérifiez la somme avant de confirmer.",
+        "priceUnknown": "Pas de tarif catalogue en {currency} : vérifiez la somme avant de confirmer.",
+        "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, ne refaites pas d'activation : contactez le responsable technique pour une correction tracée.",
+        "back": "Modifier",
+        "confirm": "Confirmer l'activation"
+      }
     },
     "tenants": {
       "commandCenter": {
@@ -2786,7 +3030,31 @@
       "billingIntervalLabel": "Facturation mensuelle ou annuelle",
       "savingsBadge": "-{pct} %",
       "featureQrCustomization": "Personnalisation du QR",
-      "featureAdvancedReports": "Rapports avancés et par espace"
+      "featureAdvancedReports": "Rapports avancés et par espace",
+      "orangeMoney": {
+        "hint": "Paiement par Orange Money. Envoyez le montant au numéro d'ATTABL, puis tapez le numéro de transaction de votre SMS : c'est vérifié automatiquement. Prix hors taxes.",
+        "frozenBody": "Choisissez votre offre et payez par Orange Money : vos commandes reprennent dès que le paiement est vérifié, en général en moins d'une minute.",
+        "title": "Abonnement {plan}",
+        "durationMonth": "Pour 1 mois, par Orange Money",
+        "durationYear": "Pour 1 an, par Orange Money",
+        "sendTo": "Envoyez ce montant par Orange Money au",
+        "copy": "Copier le numéro",
+        "copied": "Numéro copié",
+        "refLabel": "Numéro de transaction (dans votre SMS)",
+        "payerLabel": "Numéro Orange Money qui a payé",
+        "payerHint": "Le numéro d'où est parti le paiement. Il nous sert à reconnaître votre paiement.",
+        "refHint": "Il suit \"ID Trans:\" dans le SMS d'Orange Money.",
+        "submit": "J'ai payé",
+        "sending": "Vérification...",
+        "error": "Paiement non envoyé. Réessayez.",
+        "confirmed": "Merci, c'est confirmé. Votre abonnement est prolongé.",
+        "pending": "Merci. On vérifie votre paiement, en général en moins d'une minute.",
+        "pendingTitle": "Paiement en vérification",
+        "pendingBody": "On attend la confirmation d'Orange Money. Votre service continue pendant ce temps.",
+        "reviewBody": "Votre paiement est arrivé. L'équipe ATTABL le vérifie et vous confirme rapidement.",
+        "refusedTitle": "Paiement non retrouvé",
+        "refusedBody": "Raison : {reason}. Vérifiez le numéro dans votre SMS et réessayez, ou contactez le support."
+      }
     },
     "topbar": {
       "mySpaces": "Mes établissements",
@@ -2923,7 +3191,7 @@
     "chartPartialWeek": "semaine partielle",
     "categoryTitle": "Ventes par catégorie",
     "insightsEmpty": "Aucune vente sur cette période",
-    "colRevenue": "Ventes",
+    "colQty": "Qté",
     "insightsLocked": "Disponible avec l'offre Pro",
     "insightsLockedCta": "Voir les offres",
     "insightsError": "Données indisponibles pour le moment",
@@ -4883,7 +5151,11 @@
     "referenceOff": "Ce numéro ne ressemble pas au format habituel de ce moyen. Vérifiez-le avant de valider : {example}.",
     "referenceInvalid": "4 à 64 caractères : lettres, chiffres et - _ / .",
     "chooseMethod": "Choisissez le moyen de paiement : espèces, carte ou le portefeuille utilisé.",
-    "tenderReference": "Réf. {reference}"
+    "tenderReference": "Réf. {reference}",
+    "cashTendered": "Somme remise par le client (facultatif)",
+    "cashTenderedShort": "Remis",
+    "cashTenderedTooLow": "La somme remise est inférieure au montant encaissé. Corrigez-la ou videz le champ.",
+    "tenderCashGiven": "Remis {given}, rendu {change}"
   },
   "orderNote": {
     "title": "Notes du gérant",
@@ -4908,6 +5180,7 @@
     "outstanding": "Reste dû",
     "settle": "Solder",
     "settleConfirm": "Marquer cette ardoise comme soldée ? Cette action confirme que le solde a été réglé.",
+    "settleChooseMethod": "Choisissez comment le client a réglé : espèces, carte ou le portefeuille utilisé.",
     "settled": "Ardoise soldée",
     "statusOpen": "Ouverte",
     "statusSettled": "Soldée",
@@ -5248,6 +5521,7 @@
     "hidePassword": "Masquer le mot de passe"
   },
   "tenant": {
+    "changeMenu": "Changer de carte",
     "reorderUnavailable": "Impossible de recharger la carte. Réessayez dans un instant.",
     "reorderChooseAgain": "Ces articles sont à choisir à nouveau (taille ou carte changée) : {items}",
     "tableOccupiedNotice": "La table {table} semble déjà occupée. Vous pouvez continuer, ou voir avec le personnel pour une autre table.",
@@ -5436,7 +5710,6 @@
     "vegetarian": "Végétarien",
     "spicy": "Épicé",
     "popularBadge": "Populaire",
-    "newBadge": "Nouveau",
     "promoBadge": "Offre",
     "veggieBadge": "Végétarien",
     "spicyBadge": "Épicé",
@@ -5659,6 +5932,7 @@
     "startFreeTrial": "Commencer gratuitement"
   },
   "tables": {
+    "venueSelectLabel": "Espace à gérer",
     "title": "Configuration des tables",
     "zonesHeader": "Zones",
     "zoneCount": "{count, plural, one {# zone} other {# zones}}",
@@ -5868,6 +6142,7 @@
     "saveError": "Erreur lors de l'enregistrement",
     "completeError": "Erreur lors du lancement",
     "nameTaken": "Ce nom est déjà utilisé par un autre compte. Choisissez un autre nom.",
+    "welcomeGreeting": "Bienvenue sur ATTABL",
     "welcomeTitle": "On lance {name}.",
     "welcomeSubtitle": "On prépare votre restaurant en quelques minutes",
     "welcomeCTA": "C'est parti",
@@ -5909,7 +6184,7 @@
     "phaseLaunchDesc": "Votre QR code prêt à imprimer",
     "continueButton": "Continuer",
     "optional": "facultatif",
-    "studioSubtitle": "3 étapes. 5 minutes. Votre restaurant en ligne aujourd'hui.",
+    "studioSubtitle": "3 étapes. 5 minutes. Votre établissement en ligne aujourd'hui.",
     "cropTitle": "Recadrer le logo",
     "cropZoom": "Zoom",
     "cropApply": "Appliquer",
@@ -6222,7 +6497,6 @@
     "featured": "Populaire",
     "seeAll": "Tout voir",
     "platDuJour": "Suggestion du jour",
-    "dispoHeure": "JUSQU'À 22 H",
     "suggestionChef": "Suggestion du chef",
     "commander": "Commander",
     "cuisineOuverte": "Cuisine ouverte",
@@ -6842,23 +7116,20 @@
       "plait": {
         "title": "Qu'est-ce qui vous a plu ?",
         "hint": "Facultatif. Dites-nous ce qui vous a fait gagner du temps ou ce que vous avez aimé.",
-        "placeholder": "Ce que vous avez aimé, avec vos mots.",
-        "suggestionsLabel": "Pour démarrer, touchez une phrase :",
-        "suggestions": {
-          "simple": "C'est simple à prendre en main.",
-          "qr": "Le menu QR est beau et clair.",
-          "caisse": "La caisse est rapide.",
-          "rapports": "Les rapports sont faciles à lire."
-        }
+        "placeholder": "Ce que vous avez aimé, avec vos mots."
       },
       "coince": {
         "title": "Qu'est-ce qui a coincé ?",
         "hint": "Facultatif. Un bouton introuvable, un message confus, un truc qui ne marche pas.",
         "placeholder": "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé."
       },
-      "appareil": {
-        "title": "Sur quel appareil avez-vous testé ?",
-        "hint": "Celui que vous avez le plus utilisé."
+      "avenir": {
+        "title": "Allez-vous continuer à l'utiliser ?",
+        "hint": "Après l'essai, pour de vrai."
+      },
+      "prix": {
+        "title": "À {prix} FCFA par mois, c'est pour vous...",
+        "hint": "Le prix de l'offre Starter. Répondez franchement."
       },
       "vous": {
         "title": "Et vous, c'est qui ?",
@@ -6882,16 +7153,40 @@
       "screen": "Sur quel écran ?",
       "screenPlaceholder": "Ex. Caisse, Menu client"
     },
+    "avenir": {
+      "options": {
+        "oui": "Oui",
+        "peut_etre": "Peut-être",
+        "non": "Non"
+      },
+      "frein": "Qu'est-ce qui vous en empêcherait ?",
+      "freins": {
+        "prix": "Le prix",
+        "complique": "Trop compliqué",
+        "manque": "Il manque quelque chose",
+        "internet": "Internet",
+        "materiel": "Le matériel"
+      }
+    },
+    "prix": {
+      "options": {
+        "correct": "Correct",
+        "un_peu_cher": "Un peu cher",
+        "trop_cher": "Trop cher"
+      }
+    },
     "devices": {
       "iphone": "iPhone",
       "android": "Android",
       "ordinateur": "Ordinateur",
       "tablette": "Tablette"
     },
+    "device": "Votre appareil",
+    "devicePlaceholder": "Choisir",
     "firstName": "Comment vous appelez-vous ?",
     "firstNamePlaceholder": "Votre prénom",
     "business": "Vous tenez quoi ?",
-    "businessPlaceholder": "Choisir mon activité",
+    "businessPlaceholder": "Choisir",
     "businessTypes": {
       "restaurant": "Restaurant",
       "hotel": "Hôtel",
@@ -6899,7 +7194,7 @@
       "boulangerie": "Boulangerie",
       "autre": "Autre"
     },
-    "recontact": "On peut vous recontacter sur WhatsApp",
+    "recontact": "Me recontacter sur WhatsApp",
     "whatsapp": "Votre numéro WhatsApp (facultatif)",
     "whatsappPlaceholder": "+226 70 00 00 00",
     "whatsappInfo": "On utilise ce numéro pour vous écrire au sujet de votre retour et de la bêta. <privacy>Confidentialité</privacy>",
@@ -6959,5 +7254,11 @@
       "tellExperience": "Raconter mon expérience",
       "another": "Raconter autre chose"
     }
+  },
+  "importErrors": {
+    "network": "La connexion semble coupée. Vérifiez-la, puis réessayez.",
+    "timeout": "Le serveur met trop de temps à répondre. Regardez si vos données sont là avant de réessayer.",
+    "server": "Un problème est survenu de notre côté. Regardez si vos données sont là avant de réessayer.",
+    "tooLarge": "Ce fichier est trop lourd. Envoyez un fichier plus petit."
   }
 }

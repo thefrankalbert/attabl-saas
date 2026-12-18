@@ -7,6 +7,12 @@ import { useToast } from '@/components/ui/use-toast';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { Venue, Category, MenuItem, Tenant, Zone, Table, Menu } from '@/types/admin.types';
+import {
+  menusForVenue,
+  menusWithSection,
+  resolveDefaultVenueId,
+  resolveTableVenueId,
+} from './default-venue';
 import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
@@ -18,6 +24,8 @@ export interface ClientMenuDetailPageProps {
   transversalMenus?: Menu[];
   initialMenuSlug?: string;
   initialTable?: string;
+  /** Table kept in the cookie (server-read), so the first render is already scoped. */
+  rememberedTable?: string;
   /** True when the scanned table already has an open session (soft warning). */
   tableOccupied?: boolean;
   initialVenueSlug?: string;
@@ -36,11 +44,14 @@ export function useClientMenuDetail({
   transversalMenus = [],
   initialMenuSlug,
   initialTable,
+  rememberedTable,
   initialVenueSlug,
   initialSection,
   initialItemId,
   categories,
   itemsByCategory,
+  zones,
+  tables,
 }: ClientMenuDetailPageProps) {
   const t = useTranslations('tenant');
   const locale = useLocale();
@@ -94,14 +105,26 @@ export function useClientMenuDetail({
     return null;
   });
 
-  // Venue filter state
-  const [activeVenueId, setActiveVenueId] = useState<string | null>(() => {
-    if (initialVenueSlug) {
-      const venue = venues.find((v) => v.slug === initialVenueSlug);
-      return venue?.id || null;
-    }
-    return null;
+  // A seated customer orders from the space of his table: no other space, no
+  // "all". Without a table (browsing) the customer picks freely.
+  // undefined = nothing picked yet; null = the customer asked for all of them.
+  const seatedVenueId = resolveTableVenueId({
+    menus,
+    zones,
+    tables,
+    tableNumber: tableNum ?? initialTable ?? rememberedTable,
   });
+  const [pickedVenueId, setActiveVenueId] = useState<string | null | undefined>(undefined);
+  const activeVenueId =
+    seatedVenueId ??
+    (pickedVenueId !== undefined
+      ? pickedVenueId
+      : resolveDefaultVenueId({
+          venues,
+          menus,
+          venueSlug: initialVenueSlug,
+          menuSlug: initialMenuSlug,
+        }));
 
   // Realtime availability overrides. A Map (not a "disabled" Set) so it can force
   // an item BOTH ways over its server-rendered value: an item that was unavailable
@@ -120,15 +143,16 @@ export function useClientMenuDetail({
     if (!initialSection) return;
 
     const decodedSection = decodeURIComponent(initialSection).toLowerCase();
-    const cat = categories.find((c) => c.name.toLowerCase() === decodedSection);
-    if (!cat) return;
+    // Several cartes can have a section of this name: take the one on screen.
+    const matches = categories.filter((c) => c.name.toLowerCase() === decodedSection);
+    if (!matches.length) return;
 
     // Native smooth scroll is a silent no-op on the #main-content scroller, so
     // jump the scroller directly (instant is fine for a mount-time deep link).
     // STICKY_OFFSET matches the section's scroll-mt-[170px] sticky stack.
     const scrollToCategory = () => {
       const scroller = document.getElementById('main-content');
-      const el = document.getElementById(`cat-${cat.id}`);
+      const el = matches.map((c) => document.getElementById(`cat-${c.id}`)).find(Boolean);
       if (scroller && el) {
         // Nudge by the section's live distance from the sticky band (169px),
         // same rect-based method as CategoryNav (robust to offsetParent chains).
@@ -224,14 +248,17 @@ export function useClientMenuDetail({
   // - Filtering logic -
 
   // Filter menus by venue
-  const filteredMenus = activeVenueId
-    ? menus.filter((m) => m.venue_id === activeVenueId || !m.venue_id)
-    : menus;
+  const filteredMenus = activeVenueId ? menusForVenue(menus, activeVenueId) : menus;
 
   // Reset menu when venue changes
   useEffect(() => {
     if (filteredMenus.length > 0 && !filteredMenus.find((m) => m.slug === activeMenuSlug)) {
-      setActiveMenuSlug(filteredMenus[0].slug);
+      // The carte holding the asked section, else one of this space before a shared one.
+      const next =
+        menusWithSection(filteredMenus, categories, initialSection)[0] ??
+        filteredMenus.find((m) => m.venue_id === activeVenueId) ??
+        filteredMenus[0];
+      setActiveMenuSlug(next.slug);
       setActiveSubMenuId(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: reset menu only when venue changes, not on every filteredMenus/activeMenuSlug mutation (2026-05-04)
@@ -313,13 +340,16 @@ export function useClientMenuDetail({
   // Rule: if every carte is bound to a venue (menu.venue_id IS NOT NULL),
   // picking a carte implicitly picks its venue, so showing both rows is
   // a redundant duplication (see CONTEXT.md section "Venue/Carte UI rule").
-  const hideVenueRow = filteredMenus.length > 1 && filteredMenus.every((m) => !!m.venue_id);
+  const hideVenueRow =
+    !!seatedVenueId || (filteredMenus.length > 1 && filteredMenus.every((m) => !!m.venue_id));
 
   // Hide the menu-tabs row when the user entered via a specific carte URL
   // (?menu=slug). They already chose a carte - showing all the other cartes
   // again is navigation noise. A back link to the cartes list is offered
   // instead via the header back button.
-  const hideMenuTabsRow = !!initialMenuSlug && filteredMenus.length > 1;
+  // A ?menu= of another space (seated guest) is ignored: the tabs stay.
+  const hideMenuTabsRow =
+    filteredMenus.some((m) => m.slug === initialMenuSlug) && filteredMenus.length > 1;
 
   // - Render prep -
   const headerVenueLabel = activeVenueId
@@ -334,7 +364,7 @@ export function useClientMenuDetail({
     setSearchQuery('');
   };
 
-  const canSwitchMenu = filteredMenus.length > 1 || venues.length > 1;
+  const canSwitchMenu = filteredMenus.length > 1 || (venues.length > 1 && !seatedVenueId);
 
   return {
     t,

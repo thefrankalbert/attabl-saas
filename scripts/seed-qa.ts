@@ -407,10 +407,10 @@ async function cleanup() {
   // Delete in dependency order (child tables first)
   // Some tables may not exist if migrations haven't been applied, skip silently.
   const tablesToClean = [
-    'stock_movements',
+    // stock_movements and ingredients: removed by the tenant cascade below (the
+    // ledger is append-only since lot C stock, a direct DELETE is refused).
     'recipes',
     'item_suggestions',
-    'ingredients',
     'suppliers',
     'order_items',
     'orders',

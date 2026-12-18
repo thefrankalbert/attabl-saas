@@ -7,6 +7,7 @@ import {
   Rocket01Icon,
   Store01Icon,
 } from '@hugeicons/core-free-icons';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
@@ -40,45 +41,60 @@ export function WelcomeStep({
 
   return (
     // The page root is overflow-hidden: this column is the one that scrolls on a short screen.
-    <main className="flex h-full min-h-0 items-start justify-center overflow-y-auto px-5 py-6 [@media(min-height:820px)]:py-12">
-      <Card className="w-full max-w-md animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <CardContent className="grid gap-6 p-6 sm:p-8">
-          {/* Brand pill. Neutral accent: owner decision 2026-11-28 (rule 09). */}
-          <div className="flex items-center gap-2">
+    // The card centres with m-auto, which (unlike items-center) never clips its top.
+    <main className="flex h-full min-h-0 flex-col overflow-y-auto p-4 md:py-8">
+      <Card className="m-auto grid w-full max-w-md shrink-0 overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500 lg:max-w-4xl lg:grid-cols-2">
+        {/* Real photo from the home page: banner on phones, left column from 1024px. */}
+        <div className="relative h-40 [clip-path:ellipse(130%_100%_at_50%_0%)] sm:h-56 lg:h-auto lg:min-h-[34rem] lg:[clip-path:none]">
+          <Image
+            src="/marketing/home/serveuse.webp"
+            alt=""
+            fill
+            priority
+            sizes="448px"
+            className="object-cover object-[center_15%]"
+          />
+        </div>
+
+        <CardContent className="grid content-center gap-5 p-5 text-center sm:gap-6 sm:p-8 lg:p-10">
+          {/* Brand line. Neutral accent: owner decision 2026-11-28 (rule 09). */}
+          <div className="flex items-center justify-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Ico icon={Restaurant01Icon} />
             </span>
-            <span className="text-base font-semibold tracking-tight">ATTABL</span>
+            <span className="text-sm font-semibold tracking-tight">{t('welcomeGreeting')}</span>
           </div>
 
-          <div className="grid gap-1">
-            <h1 className="break-words text-2xl font-semibold tracking-tight text-balance">
+          <div className="grid gap-2">
+            <h1 className="break-words text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
               {t('welcomeTitle', { name: tenantName || '' })}
             </h1>
-            <p className="text-sm text-app-text-secondary">{t('studioSubtitle')}</p>
+            <p className="text-sm text-pretty text-app-text-secondary">{t('studioSubtitle')}</p>
           </div>
 
-          <ol className="grid gap-3">
+          <ol className="grid gap-3 justify-self-center text-left">
             {PHASES.map((phase) => (
               <li key={phase.label} className="flex items-center gap-3">
                 <IconTile icon={phase.icon} size="sm" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{t(phase.label)}</p>
-                  <p className="text-xs text-app-text-secondary">{t(phase.desc)}</p>
+                  <p className="text-xs text-pretty text-app-text-secondary">{t(phase.desc)}</p>
                 </div>
               </li>
             ))}
           </ol>
 
-          <Button onClick={onStart} className="min-h-11 w-full">
+          <Button onClick={onStart} className="min-h-12 w-full text-base">
             {t('welcomeCTA')}
             <Ico icon={ArrowRight01Icon} />
           </Button>
 
           {needsSubscription && tenantSlug ? (
             <div className="grid gap-2 text-center">
-              <p className="text-sm font-semibold">{t('subscriptionNeededTitle')}</p>
-              <p className="text-xs text-app-text-secondary">{t('subscriptionNeededDesc')}</p>
+              <p className="text-sm font-semibold text-balance">{t('subscriptionNeededTitle')}</p>
+              <p className="text-xs text-pretty text-app-text-secondary">
+                {t('subscriptionNeededDesc')}
+              </p>
               <Button asChild variant="outline" className="min-h-11">
                 <Link href={`/sites/${tenantSlug}/admin/subscription`}>
                   {t('subscriptionNeededCta')}

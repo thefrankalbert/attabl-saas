@@ -9,6 +9,14 @@ import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
 import {
+  loadMobileMoneyReview,
+  type MobileMoneyReview,
+} from '@/services/mobile-money-review.service';
+import {
+  loadPendingActivations,
+  type PendingActivations,
+} from '@/services/platform-client.service';
+import {
   loadCronHeartbeats,
   loadSupportContact,
   type CronHeartbeat,
@@ -43,7 +51,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('tenants')
       .select(
-        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, created_at',
+        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
       )
       // The private platform tenant hosts the super-admin membership; it is not a
       // real storefront and must never appear as a manageable tenant.
@@ -75,6 +83,20 @@ export default async function PlatformConsolePage() {
     logger.error('Platform console: cron heartbeats failed', err);
   }
   const supportContact = await loadSupportContact(admin);
+  const renderedAt = new Date();
+  let mobileMoneyReview: MobileMoneyReview | null = null;
+  try {
+    mobileMoneyReview = await loadMobileMoneyReview(admin, renderedAt);
+  } catch (err) {
+    logger.error('Platform console: mobile money review failed', err);
+  }
+  // Un echec de lecture ne fait pas tomber la console: aucun badge "en attente".
+  let pendingActivations: PendingActivations = { pending: {}, truncated: false };
+  try {
+    pendingActivations = await loadPendingActivations(admin);
+  } catch (err) {
+    logger.error('Platform console: pending activations failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -84,6 +106,10 @@ export default async function PlatformConsolePage() {
       reminderStats={reminderStats}
       heartbeats={heartbeats}
       supportPhone={supportContact?.display ?? ''}
+      mobileMoneyReview={mobileMoneyReview}
+      renderedAt={renderedAt.toISOString()}
+      pendingActivations={pendingActivations.pending}
+      pendingTruncated={pendingActivations.truncated}
     />
   );
 }

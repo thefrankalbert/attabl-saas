@@ -13,6 +13,7 @@ import {
   actionRecordLoss,
 } from '@/app/actions/inventory';
 import { MAX_STOCK_QUANTITY, MAX_UNIT_COST } from '@/lib/inventory/quantity-format';
+import { isFixedPurchaseFactor } from '@/lib/inventory/unit-conversion';
 import type {
   Ingredient,
   IngredientUnit,
@@ -156,7 +157,12 @@ export function useInventoryActions(tenantId: string) {
     // Un facteur renseigne mais nul ou negatif etait corrige en 1 sans rien dire:
     // on le refuse, le champ vide valant 1.
     const purchaseUnit = formPurchaseUnit.trim() || null;
-    const uppRaw = formUnitsPerPurchase.trim();
+    // kg/g, L/cl or the base unit itself: the factor is fixed, the field is
+    // disabled and stored as 1.
+    const uppRaw =
+      purchaseUnit && isFixedPurchaseFactor(purchaseUnit, formUnit)
+        ? ''
+        : formUnitsPerPurchase.trim();
     const parsedUpp = parseFloat(uppRaw);
     if (uppRaw !== '' && !(Number.isFinite(parsedUpp) && parsedUpp > 0)) {
       toast({ title: t('purchaseFactorInvalid'), variant: 'destructive' });

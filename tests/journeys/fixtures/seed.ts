@@ -13,19 +13,10 @@
  */
 import { randomBytes } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import WebSocketImpl from 'ws';
 import { assertNotProduction, hasSeedEnv, journeyEnv } from './env';
 import type { Persona, RestaurantRole } from './personas';
 
-// Node < 22 n'a pas de WebSocket global; le constructeur realtime de
-// @supabase/supabase-js le sonde a l'instanciation, meme si ce client admin ne
-// se connecte jamais au realtime. On le polyfill depuis `ws` (le runtime Next de
-// l'app, lui, fournit deja un WebSocket global - seul le process worker Playwright
-// en manque).
-const globalWithWs = globalThis as unknown as { WebSocket?: unknown };
-if (typeof globalWithWs.WebSocket === 'undefined') {
-  globalWithWs.WebSocket = WebSocketImpl;
-}
+// ponytail: pas de polyfill WebSocket, Node >= 24 (engines) le fournit en global.
 
 let admin: SupabaseClient | null = null;
 
@@ -367,6 +358,14 @@ export async function seedCoupon(
   const code = (opts.code ?? 'JOURNEY10').toUpperCase();
   const discountType = opts.discountType ?? 'percentage';
   const discountValue = opts.discountValue ?? 10;
+
+  // Le garde du service refuse tout code si tenants.enable_coupons est faux (defaut
+  // FALSE): le restaurant de parcours doit accepter les codes promo.
+  const { error: flagErr } = await db
+    .from('tenants')
+    .update({ enable_coupons: true })
+    .eq('id', tenantId);
+  if (flagErr) throw new Error(`seed enable_coupons echec: ${flagErr.message}`);
 
   const { data, error } = await db
     .from('coupons')

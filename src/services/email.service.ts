@@ -12,6 +12,7 @@ import {
   buildWelcomeEmail,
   buildWelcomeOnboardingEmail,
   buildPasswordResetEmail,
+  buildClientActivationEmail,
   buildEmailChangeEmail,
   buildEmailChangeApprovalEmail,
   buildAccountExistsEmail,
@@ -24,6 +25,10 @@ import {
   buildTrialIdleEmail,
   buildTrialEndReminderEmail,
 } from './email.templates';
+import {
+  buildMobileMoneyAlertEmail,
+  buildRenewalReminderEmail,
+} from './email.template-orange-money';
 import { buildNewLoginEmail } from './email.template-connexion';
 import type {
   NewLoginEmailData,
@@ -32,6 +37,7 @@ import type {
   WelcomeEmailData,
   WelcomeOnboardingEmailData,
   PasswordResetEmailData,
+  ClientActivationEmailData,
   EmailChangeEmailData,
   EmailChangeApprovalEmailData,
   AccountExistsEmailData,
@@ -40,6 +46,8 @@ import type {
   TeamInvitationEmailData,
   LowStockAlertEmailData,
   TrialEndReminderEmailData,
+  RenewalReminderEmailData,
+  MobileMoneyAlertEmailData,
   MarketingEmailData,
   UnsubscribeLinks,
 } from './email.types';
@@ -216,6 +224,14 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       return send(to, subject, html, text, 'securite');
     },
 
+    async sendClientActivationEmail(
+      to: string,
+      data: ClientActivationEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildClientActivationEmail(data);
+      return send(to, subject, html, text, 'securite');
+    },
+
     async sendEmailChangeEmail(to: string, data: EmailChangeEmailData): Promise<EmailResult> {
       const { subject, html, text } = buildEmailChangeEmail(data);
       return send(to, subject, html, text, 'securite');
@@ -283,6 +299,22 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       return send(to, subject, html, text, 'service');
     },
 
+    async sendRenewalReminderEmail(
+      to: string,
+      data: RenewalReminderEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildRenewalReminderEmail(data);
+      return send(to, subject, html, text, 'service');
+    },
+
+    async sendMobileMoneyAlertEmail(
+      to: string,
+      data: MobileMoneyAlertEmailData,
+    ): Promise<EmailResult> {
+      const { subject, html, text } = buildMobileMoneyAlertEmail(data);
+      return send(to, subject, html, text, 'service');
+    },
+
     async sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult> {
       const { subject, html, text } = buildNewLoginEmail(data);
       return send(to, subject, html, text, 'securite');
@@ -305,6 +337,11 @@ export const sendPasswordResetEmail = async (
   to: string,
   data: { resetUrl: string },
 ): Promise<boolean> => (await _svc.sendPasswordResetEmail(to, data)).success;
+
+export const sendClientActivationEmail = async (
+  to: string,
+  data: ClientActivationEmailData,
+): Promise<boolean> => (await _svc.sendClientActivationEmail(to, data)).success;
 
 export const sendEmailChangeConfirmationEmail = async (
   to: string,

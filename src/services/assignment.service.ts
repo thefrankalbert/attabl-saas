@@ -10,6 +10,7 @@ export interface AssignmentService {
   ): Promise<TableAssignment>;
   releaseAssignment(assignmentId: string, tenantId: string): Promise<void>;
   releaseAllForServer(tenantId: string, serverId: string): Promise<void>;
+  releaseForTableNumber(tenantId: string, tableNumber: string): Promise<void>;
   assignIfFree(tenantId: string, tableId: string, serverId: string): Promise<boolean>;
   claimOrder(orderId: string, serverId: string, tenantId: string): Promise<void>;
 }
@@ -82,6 +83,30 @@ export function createAssignmentService(supabase: SupabaseClient): AssignmentSer
         .is('ended_at', null);
 
       if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL');
+    },
+
+    /**
+     * The guests left: end every active assignment of this table (looked up by
+     * its number, unique per tenant) so the next guests do not inherit the
+     * previous server. No assignment, or no such table, is a no-op.
+     */
+    async releaseForTableNumber(tenantId: string, tableNumber: string): Promise<void> {
+      const { data: table, error: tableErr } = await supabase
+        .from('tables')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .eq('table_number', tableNumber)
+        .maybeSingle();
+      if (tableErr) throw new ServiceError('Erreur lors de la libération', 'INTERNAL', tableErr);
+      if (!table) return;
+
+      const { error } = await supabase
+        .from('table_assignments')
+        .update({ ended_at: new Date().toISOString() })
+        .eq('tenant_id', tenantId)
+        .eq('table_id', (table as { id: string }).id)
+        .is('ended_at', null);
+      if (error) throw new ServiceError('Erreur lors de la libération', 'INTERNAL', error);
     },
 
     /**

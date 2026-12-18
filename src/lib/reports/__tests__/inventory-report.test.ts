@@ -63,6 +63,30 @@ describe('buildStockReport', () => {
     expect(t.totals?.some((c) => c.includes('9') && c.includes('000'))).toBe(true);
   });
 
+  // Lot C stock (controle PR #618): a product in g bought 385 F/kg costs
+  // 0,385 F/g. Rounded to the franc the export showed "0 FCFA".
+  it('detailed model: a unit cost under 1 F keeps its decimals', () => {
+    const riz: StockStatus = {
+      ...rows[0],
+      name: 'Riz',
+      unit: 'g',
+      current_stock: 25000,
+      cost_per_unit: 0.385,
+    };
+    const t = buildStockReport([riz], 'detailed', 'XAF', LABELS);
+    expect(t.rows[0][5]).toMatch(/^0[,.]385 /);
+    expect(t.totals?.[6].replace(/\D/g, '')).toBe('9625');
+  });
+
+  // Recontrole PR #618 : le stock est a 3 decimales ; 0,385 kg ne s'exporte pas "0,39".
+  it('quantities keep 3 decimals (screen/CSV and PDF)', () => {
+    const sac: StockStatus = { ...rows[0], name: 'Riz', unit: 'kg', current_stock: 0.385 };
+    expect(buildStockReport([sac], 'detailed', 'XAF', LABELS).rows[0][3]).toBe('0.385');
+    expect(buildStockReport([sac], 'detailed', 'XAF', LABELS, 'fr-FR').rows[0][3]).toBe('0,385');
+    const demi: StockStatus = { ...rows[0], current_stock: 3.5 };
+    expect(buildStockReport([demi], 'detailed', 'XAF', LABELS).rows[0][3]).toBe('3.50');
+  });
+
   it('count-sheet leaves counted + gap blank for manual entry', () => {
     const t = buildStockReport(rows, 'count-sheet', 'XAF', LABELS);
     expect(t.columns.map((c) => c.key)).toContain('counted');

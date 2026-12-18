@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { ServiceTableCard } from '../ServiceTableCard';
-import type { ServiceTableVM } from '../service.types';
+import type { ServiceServerVM, ServiceTableVM } from '../service.types';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { getEffectiveLevels } from '@/lib/permissions';
 import type { PermissionMap, Poste } from '@/types/permission.types';
@@ -21,6 +21,8 @@ const vm = {
   since: undefined,
 } as unknown as ServiceTableVM;
 
+const server = { server: { full_name: 'Awa Traore' } } as unknown as ServiceServerVM;
+
 const labels = {
   free: 'free',
   occupied: 'occupied',
@@ -34,7 +36,7 @@ const labels = {
   releaseAria: 'release',
 };
 
-function renderCard() {
+function renderCard(card: ServiceTableVM = vm) {
   const noop = () => {};
   return render(
     <PermissionsProvider
@@ -42,10 +44,10 @@ function renderCard() {
       levels={getEffectiveLevels({ postes: [actor.poste], permission_overrides: actor.overrides })}
     >
       <ServiceTableCard
-        vm={vm}
+        vm={card}
+        serverVM={server}
         selected={false}
         dragOver={false}
-        serverVM={undefined}
         labels={labels}
         onSelect={noop}
         onRelease={noop}
@@ -85,5 +87,21 @@ describe('ServiceTableCard - liberer une table', () => {
     actor.overrides = { 'settings.edit': false };
     renderCard();
     expect(screen.queryByLabelText('release')).toBeNull();
+  });
+});
+
+describe('ServiceTableCard - serveur affecte a une table libre (TZ-02)', () => {
+  const free = { ...vm, status: 'free' } as unknown as ServiceTableVM;
+
+  it('montre le serveur, pas le message "deposer un serveur"', () => {
+    renderCard(free);
+    expect(screen.getByText('Awa')).toBeInTheDocument();
+    expect(screen.queryByText('drop')).toBeNull();
+  });
+
+  it('temoin: une table libre sans affectation garde le message', () => {
+    renderCard({ ...free, assignment: undefined } as unknown as ServiceTableVM);
+    expect(screen.getByText('drop')).toBeInTheDocument();
+    expect(screen.queryByText('Awa')).toBeNull();
   });
 });

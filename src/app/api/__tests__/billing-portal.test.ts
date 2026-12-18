@@ -4,6 +4,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Mocks
 // ---------------------------------------------------------------------------
 
+const mockRefuseOrangeMoney = vi.fn(async (): Promise<Response | null> => null);
+vi.mock('@/lib/billing/orange-money/guard', () => ({
+  refuseIfPaidByOrangeMoney: () => mockRefuseOrangeMoney(),
+}));
+
 vi.mock('@/lib/rate-limit', () => ({
   billingPortalLimiter: { check: vi.fn() },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
@@ -201,6 +206,49 @@ describe('POST /api/billing-portal', () => {
 
     expect(res.status).toBe(200);
     expect(stripe.billingPortal.sessions.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuse le portail carte quand la periode est deja payee par Orange Money', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(
+      createMockSupabase({
+        member: { postes: ['manager'], permission_overrides: { 'billing.manage': true } },
+      }) as never,
+    );
+    mockRefuseOrangeMoney.mockResolvedValueOnce(
+      Response.json({ code: 'EXISTING_ORANGE_MONEY_SUBSCRIPTION' }, { status: 409 }),
+    );
+    vi.mocked(stripe.billingPortal.sessions.create).mockClear();
+
+    const res = await POST(buildRequest());
+
+    expect(res.status).toBe(409);
+    expect(stripe.billingPortal.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('laisse le portail ouvert si un abonnement carte vit encore (pour le resilier)', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(
+      createMockSupabase({
+        member: { postes: ['manager'], permission_overrides: { 'billing.manage': true } },
+      }) as never,
+    );
+    vi.mocked(getTenantBillingIds).mockResolvedValueOnce({
+      stripe_customer_id: 'cus_123',
+      stripe_subscription_id: 'sub_vivant',
+    });
+    mockRefuseOrangeMoney.mockClear();
+    mockRefuseOrangeMoney.mockResolvedValue(
+      Response.json({ code: 'EXISTING_ORANGE_MONEY_SUBSCRIPTION' }, { status: 409 }),
+    );
+    vi.mocked(stripe.billingPortal.sessions.create).mockClear();
+
+    const res = await POST(buildRequest());
+
+    expect(res.status).toBe(200);
+    expect(mockRefuseOrangeMoney).not.toHaveBeenCalled();
+    expect(stripe.billingPortal.sessions.create).toHaveBeenCalledTimes(1);
+    mockRefuseOrangeMoney.mockResolvedValue(null);
   });
 
   it('returns 403 when no admin_users row matches the user and tenant', async () => {

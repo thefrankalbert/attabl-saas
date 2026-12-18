@@ -20,6 +20,7 @@ import type {
   WelcomeEmailData,
   WelcomeOnboardingEmailData,
   PasswordResetEmailData,
+  ClientActivationEmailData,
   EmailChangeEmailData,
   EmailChangeApprovalEmailData,
   AccountExistsEmailData,
@@ -242,6 +243,31 @@ export function buildSignupFailedEmail(data: SignupFailedEmailData): EmailConten
 }
 
 /**
+ * Activation d'un client cree par la console super admin. Le lien porte le
+ * jeton dans le fragment `#t=`; il marche 7 jours et une seule fois.
+ */
+export function buildClientActivationEmail(data: ClientActivationEmailData): EmailContent {
+  const name = data.restaurantName.trim();
+  const safeName = escapeHtml(name);
+  const rawUrl = escapeHtml(data.activationUrl);
+
+  const html = wrap(
+    `Votre restaurant ${name} vous attend sur ATTABL.`,
+    card(
+      `<p style="margin:0 0 12px;font-size:22px;font-weight:600;line-height:1.3;color:#111827;">Votre restaurant vous attend</p>
+          <p style="margin:0;font-size:15px;line-height:1.6;color:#4b5563;">L'équipe ATTABL a préparé votre espace pour <strong style="color:#111827;">${safeName}</strong>. Il ne manque que votre mot de passe. Vous le choisissez vous-même, personne d'autre ne le connaît.</p>
+          ${cta(data.activationUrl, 'Choisir mon mot de passe')}
+          <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#6b7280;">Ce lien marche 7 jours. Il est à usage unique. Vous n'attendiez pas ce message ? Ignorez-le.</p>
+          <p style="margin:16px 0 0;padding-top:16px;border-top:1px solid #f3f4f6;font-size:12px;line-height:1.6;color:#6b7280;word-break:break-all;">Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br />${rawUrl}</p>`,
+    ),
+  );
+
+  const text = `Votre restaurant vous attend\n\nL'équipe ATTABL a préparé votre espace pour ${name}. Il ne manque que votre mot de passe. Vous le choisissez vous-même, personne d'autre ne le connaît.\n\nChoisir mon mot de passe : ${data.activationUrl}\n\nCe lien marche 7 jours. Il est à usage unique. Vous n'attendiez pas ce message ? Ignorez-le.\n\n${FOOTER}`;
+
+  return { subject: `Votre restaurant ${name} vous attend sur ATTABL`, html, text };
+}
+
+/**
  * Libelle francais d'un poste : lu dans `users.role<Poste>` des messages, la
  * source unique des noms de postes (l'écran Equipe et l'ecran des droits
  * lisent les memes cles). Les e-mails partent en francais.
@@ -366,19 +392,23 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
   const safeName = escapeHtml(data.restaurantName);
   const title =
     data.daysLeft <= 1
-      ? 'Votre essai gratuit se termine demain.'
+      ? "Votre essai gratuit se termine aujourd'hui."
       : `Votre essai gratuit se termine dans ${data.daysLeft} jours.`;
   const subject = `${data.restaurantName} - ${title}`;
+  const how =
+    data.payWith === 'orange_money'
+      ? 'À la fin des 14 jours, vous payez par Orange Money, depuis votre page Abonnement.'
+      : 'À la fin des 14 jours, vous payez par carte bancaire.';
   const html = wrap(
-    'À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt).',
+    how,
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.</p>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">${how} Choisissez votre offre maintenant : vos commandes continuent sans coupure.</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez dès que vous payez.</p>
           ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nÀ la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.\n\nSans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\n${how} Choisissez votre offre maintenant : vos commandes continuent sans coupure.\n\nSans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez dès que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }

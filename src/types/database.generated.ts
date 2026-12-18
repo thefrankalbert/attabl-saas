@@ -424,12 +424,15 @@ export type Database = {
       beta_feedback: {
         Row: {
           appareil: string | null;
+          avis_prix: string | null;
           ce_qui_coince: string | null;
           ce_qui_plait: string | null;
+          continuer: string | null;
           created_at: string;
           description: string | null;
           ecran: string | null;
           fonctions_testees: string[];
+          frein: string | null;
           gravite: string | null;
           id: string;
           importance: string | null;
@@ -447,12 +450,15 @@ export type Database = {
         };
         Insert: {
           appareil?: string | null;
+          avis_prix?: string | null;
           ce_qui_coince?: string | null;
           ce_qui_plait?: string | null;
+          continuer?: string | null;
           created_at?: string;
           description?: string | null;
           ecran?: string | null;
           fonctions_testees?: string[];
+          frein?: string | null;
           gravite?: string | null;
           id?: string;
           importance?: string | null;
@@ -470,12 +476,15 @@ export type Database = {
         };
         Update: {
           appareil?: string | null;
+          avis_prix?: string | null;
           ce_qui_coince?: string | null;
           ce_qui_plait?: string | null;
+          continuer?: string | null;
           created_at?: string;
           description?: string | null;
           ecran?: string | null;
           fonctions_testees?: string[];
+          frein?: string | null;
           gravite?: string | null;
           id?: string;
           importance?: string | null;
@@ -2064,6 +2073,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number;
+          cash_tendered: number | null;
           client_request_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -2077,6 +2087,7 @@ export type Database = {
         };
         Insert: {
           amount: number;
+          cash_tendered?: number | null;
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -2090,6 +2101,7 @@ export type Database = {
         };
         Update: {
           amount?: number;
+          cash_tendered?: number | null;
           client_request_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -3747,6 +3759,10 @@ export type Database = {
         Returns: undefined;
       };
       audit_personal_keys: { Args: never; Returns: string[] };
+      autoriser_effacement_registre_stock: {
+        Args: { p_motif: string; p_tenant_ids: string[] };
+        Returns: undefined;
+      };
       cancel_comp: {
         Args: { p_order_id: string; p_reason: string; p_tenant_id: string };
         Returns: Json;
@@ -3856,6 +3872,7 @@ export type Database = {
       };
       encaisser_commande: {
         Args: {
+          p_cash_tendered?: number;
           p_client_request_id?: string;
           p_created_by?: string;
           p_method: string;
@@ -4356,6 +4373,7 @@ export type Database = {
       record_tender: {
         Args: {
           p_amount?: number;
+          p_cash_tendered?: number;
           p_client_request_id?: string;
           p_created_by?: string;
           p_method?: string;

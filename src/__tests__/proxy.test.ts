@@ -661,17 +661,35 @@ describe('proxy - frozen tenant guard', () => {
     }
   });
 
-  it('redirects a locked tenant on its CUSTOM DOMAIN', async () => {
-    for (const [label, tenant] of lockedStates) {
-      authedUser(`cd-${label}`);
-      getCachedTenantByDomainMock.mockResolvedValue('radisson');
-      getCachedTenantMock.mockResolvedValue(tenant);
-      const res = await proxy(makeRequest('carte.leresto.bf', '/admin/orders'));
-      expect(res.status, label).toBe(307);
-      const url = new URL(res.headers.get('location') as string);
-      expect(url.pathname, label).toBe('/admin/subscription');
-      expect(url.host, label).toBe('carte.leresto.bf');
+  it('L2-B4: sur un DOMAINE PERSONNALISE, /admin renvoie vers le sous-domaine (jamais servi, gele ou non)', async () => {
+    getCachedTenantByDomainMock.mockResolvedValue('radisson');
+    for (const [path, expected] of [
+      ['/admin/orders?x=1', 'https://radisson.attabl.com/admin/orders?x=1'],
+      ['/admin', 'https://radisson.attabl.com/admin'],
+      ['/sites/radisson/admin/menu', 'https://radisson.attabl.com/admin/menu'],
+      ['/admin/platform', 'https://radisson.attabl.com/admin/platform'],
+    ]) {
+      const res = await proxy(makeRequest('carte.leresto.bf', path));
+      expect(res.status, path).toBe(307);
+      expect(res.headers.get('location'), path).toBe(expected);
+      expect(rewriteTarget(res), path).toBeNull();
     }
+  });
+
+  it('L2-B4 temoin: les pages publiques du domaine personnalise sont toujours reecrites', async () => {
+    getCachedTenantByDomainMock.mockResolvedValue('radisson');
+    const res = await proxy(makeRequest('carte.leresto.bf', '/administration-menu'));
+    expect(res.status).not.toBe(307);
+    expect(rewriteTarget(res)).toBe('/sites/radisson/administration-menu');
+  });
+
+  it('L2-B5: les chemins publics se comparent par segment (/login-interne n est pas /login)', async () => {
+    // Public: sort tot, sans rafraichir la session (aucun cookie de session pose).
+    const ok = await proxy(makeRequest('attabl.com', '/login/forgot'));
+    expect(cookieNames(ok)).not.toContain('sb-access-token');
+    // Temoin negatif: un chemin qui ne fait que COMMENCER par /login passe par la session.
+    const faux = await proxy(makeRequest('attabl.com', '/login-interne'));
+    expect(cookieNames(faux)).toContain('sb-access-token');
   });
 
   it('redirects a locked tenant on the MAIN DOMAIN (/sites/<slug>/admin)', async () => {
@@ -697,11 +715,6 @@ describe('proxy - frozen tenant guard', () => {
     expect(
       (await proxy(makeRequest('radisson.attabl.com', '/admin/subscription/invoices'))).status,
     ).not.toBe(307);
-
-    getCachedTenantByDomainMock.mockResolvedValue('radisson');
-    expect((await proxy(makeRequest('carte.leresto.bf', '/admin/subscription'))).status).not.toBe(
-      307,
-    );
   });
 
   it('lets an active tenant admin through on the subdomain too', async () => {

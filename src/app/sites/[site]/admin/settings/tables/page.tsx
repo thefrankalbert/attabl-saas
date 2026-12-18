@@ -8,6 +8,8 @@ import { canAccessFeature } from '@/lib/plans/features';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
 import { sortByTableNumber } from '@/lib/utils/table-order';
 import { adminPageMetadata } from '@/lib/admin-page-metadata';
+import { TablesVenueSelect } from '@/components/admin/settings/TablesVenueSelect';
+import { createVenueService } from '@/services/venue.service';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navTables');
@@ -15,8 +17,15 @@ export async function generateMetadata() {
 
 export const dynamic = 'force-dynamic';
 
-export default async function TablesPage({ params }: { params: Promise<{ site: string }> }) {
+export default async function TablesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ site: string }>;
+  searchParams: Promise<{ venue?: string | string[] }>;
+}) {
   const { site } = await params;
+  const { venue: venueParam } = await searchParams;
   await requireAdminPermission(site, 'settings.edit');
   const supabase = await createClient();
 
@@ -71,9 +80,12 @@ export default async function TablesPage({ params }: { params: Promise<{ site: s
   const tenantId = tenant.id;
 
   // --- Fetch or create venue ---------------------------
-  let { data: venues } = await supabase.from('venues').select('*').eq('tenant_id', tenantId);
+  // Active venues only, same rule as the Service and QR codes screens.
+  // `?venue=` is only honoured when it is one of THIS tenant's active venues;
+  // otherwise the stable default wins.
+  let { venues, selected } = await createVenueService(supabase).selectVenue(tenantId, venueParam);
 
-  if (!venues || venues.length === 0) {
+  if (!selected) {
     const { data: newVenue, error: venueErr } = await supabase
       .from('venues')
       .insert([
@@ -101,11 +113,16 @@ export default async function TablesPage({ params }: { params: Promise<{ site: s
       );
     }
 
-    venues = [newVenue];
+    const created = {
+      id: newVenue.id as string,
+      name: newVenue.name as string,
+      created_at: newVenue.created_at as string,
+    };
+    venues = [created];
+    selected = created;
   }
 
-  const venue = venues[0];
-  const venueId = venue.id as string;
+  const venueId = selected.id;
 
   // --- Fetch zones -------------------------------------
   const { data: zonesData } = await supabase
@@ -140,7 +157,13 @@ export default async function TablesPage({ params }: { params: Promise<{ site: s
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {venues.length > 1 && (
+        <div className="shrink-0 flex justify-end mb-3">
+          <TablesVenueSelect venues={venues} venueId={venueId} />
+        </div>
+      )}
       <TablesClient
+        key={venueId}
         tenantId={tenantId}
         venueId={venueId}
         initialZones={zones}

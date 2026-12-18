@@ -29,6 +29,11 @@ export interface WelcomeOnboardingEmailData {
 export interface PasswordResetEmailData {
   resetUrl: string;
 }
+/** Lien d'activation d'un client cree par la console super admin. */
+export interface ClientActivationEmailData {
+  restaurantName: string;
+  activationUrl: string;
+}
 export interface AccountExistsEmailData {
   loginUrl: string;
   forgotPasswordUrl: string;
@@ -81,6 +86,33 @@ export interface TrialEndReminderEmailData {
   /** Page abonnement du restaurant, ou l'on choisit un plan et paie par carte. */
   subscriptionUrl: string;
   daysLeft: number;
+  /** Moyen de paiement ouvert au restaurant (defaut: carte). */
+  payWith?: 'card' | 'orange_money';
+}
+
+/**
+ * Rappel de renouvellement (J-7, J-3, J0). `renewWith` : 'orange_money' quand
+ * le restaurant peut payer lui-meme par Orange Money ; 'contact' sinon
+ * (periode enregistree a la main par ATTABL, ou devise hors Orange Money) :
+ * rappel neutre qui renvoie vers ATTABL, sans consigne de paiement.
+ */
+export interface RenewalReminderEmailData {
+  renewWith: 'orange_money' | 'contact';
+  restaurantName: string;
+  /** Page abonnement du restaurant, ou l'on paie par Orange Money. */
+  subscriptionUrl: string;
+  daysLeft: number;
+  /** Date de fin de periode, deja formatee (JJ/MM/AAAA). */
+  periodEndLabel: string;
+  /** Montant en unites entieres (XOF/XAF n'ont pas de decimales). */
+  amount: number;
+  planLabel: string;
+}
+
+/** Alerte interne ATTABL : paiements Orange Money a regarder, telephone muet. */
+export interface MobileMoneyAlertEmailData {
+  lines: string[];
+  consoleUrl: string;
 }
 
 /** Alerte de connexion depuis un appareil inconnu (audit Q19). */
@@ -99,6 +131,7 @@ export interface EmailService {
   sendWelcomeEmail(to: string, data: WelcomeEmailData): Promise<EmailResult>;
   sendWelcomeOnboardingEmail(to: string, data: WelcomeOnboardingEmailData): Promise<EmailResult>;
   sendPasswordResetEmail(to: string, data: PasswordResetEmailData): Promise<EmailResult>;
+  sendClientActivationEmail(to: string, data: ClientActivationEmailData): Promise<EmailResult>;
   sendEmailChangeEmail(to: string, data: EmailChangeEmailData): Promise<EmailResult>;
   sendEmailChangeApprovalEmail(
     to: string,
@@ -117,5 +150,7 @@ export interface EmailService {
   sendTenthOrderTriggerEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTrialIdleEmail(to: string, data: MarketingEmailData): Promise<EmailResult>;
   sendTrialEndReminderEmail(to: string, data: TrialEndReminderEmailData): Promise<EmailResult>;
+  sendRenewalReminderEmail(to: string, data: RenewalReminderEmailData): Promise<EmailResult>;
+  sendMobileMoneyAlertEmail(to: string, data: MobileMoneyAlertEmailData): Promise<EmailResult>;
   sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult>;
 }

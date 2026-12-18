@@ -13,6 +13,14 @@ import {
   supportContactSchema,
 } from '@/lib/validations/platform-admin.schema';
 import { saveSupportContact } from '@/services/platform-settings.service';
+import { createPlatformClientService } from '@/services/platform-client.service';
+import { createClientSchema } from '@/lib/validations/platform-client.schema';
+import {
+  adminPasswordResetLinkLimiter,
+  envoiAutorisePourCompte,
+  libererEnvoi,
+  restaurantCreateLimiter,
+} from '@/lib/rate-limit';
 import { domainVerifySchema } from '@/lib/validations/domain.schema';
 import { CACHE_TAG_TENANT_CONFIG, CACHE_TAG_TENANT_DOMAIN } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
@@ -276,5 +284,97 @@ export async function actionUpdateSupportContact(phone: string): Promise<ActionR
     return { success: true };
   } catch (err) {
     return toFailure(err, 'Enregistrement impossible');
+  }
+}
+
+/** Resultat d'une creation ou d'un renvoi de lien d'activation. */
+type ActivationLinkResponse = ActionResponse & {
+  emailDelivered?: boolean;
+  /** Lien pour WhatsApp (D5). Absent si le compte est deja active. */
+  activationUrl?: string | null;
+  /** Creation seulement: restaurant gele (essai deja consomme par l'adresse). */
+  frozen?: boolean;
+  /** Creation seulement: faux si l'onboarding n'a pas pu etre pre-rempli. */
+  prefillSaved?: boolean;
+  /** Creation seulement: faux si le journal manque (renvoi impossible depuis la console). */
+  auditSaved?: boolean;
+  /** Renvoi seulement: `recovery` quand un lien de mot de passe oublie est parti. */
+  mode?: 'activation' | 'recovery';
+};
+
+const CREATE_CLIENT_MESSAGES: Record<string, string> = {
+  EMAIL_ALREADY_REGISTERED:
+    'Cette adresse a déjà un compte ATTABL. Demandez au gérant de se connecter, ou utilisez une autre adresse.',
+  RESTAURANT_NAME_TAKEN: 'Ce nom de restaurant est déjà pris. Choisissez-en un autre.',
+};
+
+/**
+ * Le super administrateur cree un client SANS connaitre son mot de passe: le
+ * gerant recoit un lien d'activation de 7 jours (e-mail, ou WhatsApp depuis
+ * la console). Geste sensible: code TOTP de moins de 15 min.
+ */
+export async function actionCreateClient(input: unknown): Promise<ActivationLinkResponse> {
+  try {
+    const { user } = await requireSuperAdmin(SENSIBLE);
+    // Cle par operateur: rien ne vient du client.
+    const { success: allowed } = await restaurantCreateLimiter.check(
+      `plateforme-client:${user.id}`,
+    );
+    if (!allowed)
+      return { error: 'Trop de créations rapprochées. Réessayez dans quelques minutes.' };
+
+    const parsed = createClientSchema.safeParse(input);
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
+
+    const service = createPlatformClientService(createAdminClient());
+    const result = await service.createClient(parsed.data, { userId: user.id, email: user.email });
+    revalidatePath('/admin/platform');
+    return {
+      success: true,
+      emailDelivered: result.emailDelivered,
+      activationUrl: result.activationUrl,
+      frozen: result.frozen,
+      prefillSaved: result.prefillSaved,
+      auditSaved: result.auditSaved,
+    };
+  } catch (err) {
+    if (err instanceof ServiceError && CREATE_CLIENT_MESSAGES[err.message]) {
+      return { error: CREATE_CLIENT_MESSAGES[err.message] };
+    }
+    return toFailure(err, 'Création du client impossible');
+  }
+}
+
+/**
+ * Renvoi du lien (ancien lien annule). 3 par heure par restaurant, et un
+ * envoi par minute au plus.
+ */
+export async function actionResendActivation(tenantId: string): Promise<ActivationLinkResponse> {
+  try {
+    const { user } = await requireSuperAdmin(SENSIBLE);
+    const parsed = tenantActionSchema.safeParse({ tenantId });
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
+
+    const key = `activation:${parsed.data.tenantId}`;
+    const { success: allowed } = await adminPasswordResetLinkLimiter.check(key);
+    if (!allowed) return { error: "Trois liens envoyés dans l'heure. Réessayez plus tard." };
+    if (!(await envoiAutorisePourCompte(key))) {
+      return { error: 'Un lien vient de partir. Attendez une minute.' };
+    }
+
+    try {
+      const service = createPlatformClientService(createAdminClient());
+      const result = await service.resendActivation(parsed.data.tenantId, {
+        userId: user.id,
+        email: user.email,
+      });
+      revalidatePath('/admin/platform');
+      return { success: true, ...result };
+    } catch (err) {
+      await libererEnvoi(key);
+      throw err;
+    }
+  } catch (err) {
+    return toFailure(err, 'Renvoi du lien impossible');
   }
 }

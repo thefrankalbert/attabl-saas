@@ -9,9 +9,9 @@ import { RETENTION } from '../retention';
  * est pire que pas de duree du tout (voir retention.ts).
  */
 describe('RETENTION.backupDays', () => {
-  it('egale la retention des artefacts de sauvegarde.yml', () => {
+  it('egale la duree de purge du coffre dans sauvegarde.yml', () => {
     const workflow = readFileSync(join(process.cwd(), '.github/workflows/sauvegarde.yml'), 'utf8');
-    const valeurs = [...workflow.matchAll(/retention-days:\s*(\d+)/g)].map((m) => Number(m[1]));
+    const valeurs = [...workflow.matchAll(/coffre\.sh purger \S+ (\d+)/g)].map((m) => Number(m[1]));
 
     expect(valeurs.length).toBeGreaterThan(0);
     for (const v of valeurs) expect(v).toBe(RETENTION.backupDays);

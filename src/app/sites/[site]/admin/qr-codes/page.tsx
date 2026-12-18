@@ -8,6 +8,8 @@ import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { isTableTokenConfigured, signTableToken } from '@/lib/qr/table-token';
 import { meetsRequirement } from '@/lib/permissions';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { createVenueService } from '@/services/venue.service';
+import { TablesVenueSelect } from '@/components/admin/settings/TablesVenueSelect';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navQrCodes');
@@ -15,8 +17,15 @@ export async function generateMetadata() {
 
 export const dynamic = 'force-dynamic';
 
-export default async function QRCodesPage({ params }: { params: Promise<{ site: string }> }) {
+export default async function QRCodesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ site: string }>;
+  searchParams: Promise<{ venue?: string | string[] }>;
+}) {
   const { site } = await params;
+  const { venue: venueParam } = await searchParams;
   const { levels } = await requireAdminMember(site);
   // S3 (audit securite 2026-12-04): les QR de TABLE portent un jeton signe qui
   // ouvre la commande sur place. Seuls ceux qui gerent les QR (droit
@@ -35,27 +44,48 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
 
   const supabase = await createClient();
 
-  // Fetch tables, zones, menus, and saved QR designs in parallel
-  const [{ data: zones }, { data: tables }, { data: menus }, { data: designs }] = await Promise.all(
-    [
-      supabase.from('zones').select('*').eq('tenant_id', tenant.id).order('name'),
-      canManageTableQr
-        ? supabase.from('tables').select('*').eq('tenant_id', tenant.id).order('table_number')
-        : Promise.resolve({ data: [] }),
-      supabase
-        .from('menus')
-        .select('id, name, slug, is_active')
-        .eq('tenant_id', tenant.id)
-        .is('parent_menu_id', null)
-        .eq('is_active', true)
-        .order('display_order', { ascending: true }),
-      supabase
-        .from('qr_designs')
-        .select('id, name, is_default, config')
-        .eq('tenant_id', tenant.id)
-        .order('created_at', { ascending: true }),
-    ],
+  // One venue at a time: `?venue=` is only honoured for the tenant's own
+  // active venues, otherwise the stable default wins.
+  const { venues, selected } = await createVenueService(supabase).selectVenue(
+    tenant.id,
+    venueParam,
   );
+  const venueId = selected?.id ?? null;
+
+  // The venue's zones first: its tables are the ones in those zones.
+  const { data: zones } = venueId
+    ? await supabase
+        .from('zones')
+        .select('*')
+        .eq('tenant_id', tenant.id)
+        .eq('venue_id', venueId)
+        .order('name')
+    : { data: [] };
+  const zoneIds = (zones ?? []).map((z) => z.id as string);
+
+  // Fetch tables, menus, and saved QR designs in parallel
+  const [{ data: tables }, { data: menus }, { data: designs }] = await Promise.all([
+    canManageTableQr && zoneIds.length > 0
+      ? supabase
+          .from('tables')
+          .select('*')
+          .eq('tenant_id', tenant.id)
+          .in('zone_id', zoneIds)
+          .order('table_number')
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from('menus')
+      .select('id, name, slug, is_active')
+      .eq('tenant_id', tenant.id)
+      .is('parent_menu_id', null)
+      .eq('is_active', true)
+      .order('display_order', { ascending: true }),
+    supabase
+      .from('qr_designs')
+      .select('id, name, is_default, config')
+      .eq('tenant_id', tenant.id)
+      .order('created_at', { ascending: true }),
+  ]);
 
   // Construct menu URL - use subdomain format (e.g. https://radisson.attabl.com)
   // The middleware rewrites subdomain requests to /sites/{slug}/ internally
@@ -75,7 +105,13 @@ export default async function QRCodesPage({ params }: { params: Promise<{ site: 
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {venues.length > 1 && selected && (
+        <div className="shrink-0 flex justify-end mb-3">
+          <TablesVenueSelect venues={venues} venueId={selected.id} />
+        </div>
+      )}
       <QRCodePage
+        key={venueId ?? 'none'}
         tenant={{
           name: tenant.name,
           slug: tenant.slug,

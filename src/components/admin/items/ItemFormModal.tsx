@@ -109,7 +109,7 @@ export function ItemFormModal({
       title={editingItem ? t('editItemTitle') : t('newItemTitle')}
       size="lg"
     >
-      <div className="pt-2">
+      <div>
         {/* Step indicator */}
         <div className="flex items-center gap-2 mb-6">
           {([1, 2, 3] as const).map((step) => {
