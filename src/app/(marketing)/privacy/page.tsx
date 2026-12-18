@@ -37,7 +37,6 @@ const PURPOSE_KEYS = [
 const COOKIE_KEYS = [
   'cookieAuth',
   'cookieLocale',
-  'cookieRecovery',
   'cookieCc',
   'cookieStorage',
   'cookieTable',

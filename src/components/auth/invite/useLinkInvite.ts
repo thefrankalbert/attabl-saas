@@ -1,5 +1,6 @@
 'use client';
 
+import { PASSWORD_RESET_REQUIRED_CODE } from '@/lib/auth/password-step';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
@@ -10,7 +11,10 @@ const GOOGLE_RETURN_PATH = '/auth/accept-invite?suite=google';
 export const MFA_RETURN_URL = `/auth/mfa?next=${encodeURIComponent(GOOGLE_RETURN_PATH)}`;
 
 type JoinResult =
-  { kind: 'joined'; tenantSlug: string } | { kind: 'mfa' } | { kind: 'error'; message: string };
+  | { kind: 'joined'; tenantSlug: string }
+  | { kind: 'mfa' }
+  | { kind: 'password' }
+  | { kind: 'error'; message: string };
 
 async function readError(res: Response, fallback: string): Promise<string> {
   try {
@@ -96,6 +100,9 @@ export function useLinkInvite() {
         code?: string;
       };
       if (res.ok) return { kind: 'joined', tenantSlug: data.tenantSlug ?? '' };
+      if (res.status === 403 && data.code === PASSWORD_RESET_REQUIRED_CODE) {
+        return { kind: 'password' };
+      }
       if (res.status === 403 && data.code === 'MFA_REQUIRED') {
         // Le jeton du fragment ne survit pas a /auth/mfa : on le confie au
         // cookie signe, que l'ecran de retour relit.

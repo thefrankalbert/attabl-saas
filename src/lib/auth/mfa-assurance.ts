@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { pendingPasswordStep } from '@/lib/auth/password-step';
 
 /**
  * Niveau d'assurance de la session (double authentification).
@@ -60,6 +61,22 @@ export const MFA_REQUIRED_CODE = 'MFA_REQUIRED';
  * de /auth/mfa (atteindre aal2) et la deconnexion (sortir).
  */
 export async function isMfaSatisfied(
+  supabase: Pick<SupabaseClient, 'auth'>,
+  user: FactorCarrier & Pick<User, 'app_metadata'>,
+  jwt?: string,
+): Promise<boolean> {
+  // Point central des ~30 entrees authentifiees qui ne passent pas par
+  // getAuthenticatedUser: tant que le mot de passe d'un lien de recuperation ou
+  // d'activation n'est pas defini, aucune d'elles n'agit (echec ferme).
+  if (pendingPasswordStep(user)) return false;
+  return isMfaLevelSatisfied(supabase, user, jwt);
+}
+
+/**
+ * Le seul niveau de double authentification, SANS la garde du mot de passe a
+ * definir. Reserve a /api/reset-password: c'est la route qui leve ce blocage.
+ */
+export async function isMfaLevelSatisfied(
   supabase: Pick<SupabaseClient, 'auth'>,
   user: FactorCarrier,
   jwt?: string,

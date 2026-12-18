@@ -1,30 +1,39 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-/** A-06: le marqueur de recuperation n'est pose qu'apres un jeton de recuperation valide. */
+/**
+ * Lien de recuperation (POST du bouton de /auth/recovery): le drapeau serveur
+ * password_step est pose APRES la verification du jeton, en echec ferme (pas de
+ * drapeau = session refermee). Aucun cookie marqueur. Le GET ne consomme rien et
+ * une connexion OAuth ne marque jamais le compte.
+ */
 
 const verifyOtp = vi.fn();
 const exchangeCodeForSession = vi.fn();
+const signOut = vi.fn();
+const updateUserById = vi.fn();
+const fromAdminUsers = vi.fn();
+const limiterCheck = vi.fn();
 
-// hash-email.ts est marque server-only: sans ce mock, son import fait echouer la suite.
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ auth: { verifyOtp, exchangeCodeForSession } }),
+  createClient: async () => ({
+    auth: { verifyOtp, exchangeCodeForSession, signOut },
+    from: fromAdminUsers,
+  }),
 }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
+}));
 vi.mock('@/services/signup.service', () => ({ createSignupService: () => ({}) }));
-const limiterCheck = vi.fn();
 vi.mock('@/lib/rate-limit', () => ({
   getClientIp: () => '203.0.113.7',
   invitationAcceptLimiter: { check: (key: string) => limiterCheck(key) },
 }));
 
 import { GET, POST } from '../route';
-import { RECOVERY_MARKER_COOKIE, verifyRecoveryMarker } from '@/lib/auth/recovery-marker';
-
-const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** Le formulaire de la page /auth/recovery, tel que le navigateur le poste. */
 function postRecovery(
@@ -40,38 +49,36 @@ function postRecovery(
   });
 }
 
-describe('POST /auth/callback (recovery)', () => {
+const VALID = { token_hash: 'abc', type: 'recovery' };
+
+describe('POST /auth/callback (recuperation)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    signOut.mockResolvedValue({ error: null });
+    updateUserById.mockResolvedValue({ error: null });
     limiterCheck.mockResolvedValue({ success: true, limit: 10, remaining: 9, reset: 0 });
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret-key';
   });
   afterEach(() => {
     vi.unstubAllEnvs();
-    if (ORIGINAL === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    else process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL;
   });
 
   // Audit du 2026-12-13, B-1. En NODE_ENV=test, verifyOrigin laisse tout
   // passer: on se place donc en production pour que la garde soit visible.
   it('refuse en 403 une origine tierce, sans rien verifier', async () => {
     vi.stubEnv('NODE_ENV', 'production');
-    verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
 
-    const res = await POST(
-      postRecovery({ token_hash: 'abc', type: 'recovery' }, 'https://evil.example'),
-    );
+    const res = await POST(postRecovery(VALID, 'https://evil.example'));
 
     expect(res.status).toBe(403);
     expect(verifyOtp).not.toHaveBeenCalled();
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it('TEMOIN: la meme requete depuis l origine de l application passe', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
 
-    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+    const res = await POST(postRecovery(VALID));
 
     expect(res.status).toBe(303);
     expect(verifyOtp).toHaveBeenCalledTimes(1);
@@ -81,49 +88,64 @@ describe('POST /auth/callback (recovery)', () => {
   it('limite refusee: aucun verifyOtp, ecran de lien invalide', async () => {
     limiterCheck.mockResolvedValue({ success: false, limit: 10, remaining: 0, reset: 0 });
 
-    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+    const res = await POST(postRecovery(VALID));
 
     expect(limiterCheck).toHaveBeenCalledWith('recovery:203.0.113.7');
     expect(verifyOtp).not.toHaveBeenCalled();
-    expect(new URL(res.headers.get('location') ?? '').searchParams.get('error')).toBe(
-      'invalid_token',
-    );
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+    expect(res.headers.get('location')).toContain('error=invalid_token');
   });
 
-  it('pose un marqueur httpOnly lie au compte quand le jeton est valide', async () => {
+  it('jeton valide: drapeau recovery pose, redirection vers /reset-password, aucun cookie', async () => {
     verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
 
-    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+    const res = await POST(postRecovery(VALID));
 
     expect(res.status).toBe(303);
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'recovery' });
-    expect(new URL(res.headers.get('location') ?? '').pathname).toBe('/reset-password');
-    const cookie = res.cookies.get(RECOVERY_MARKER_COOKIE);
-    expect(cookie?.value).toBeTruthy();
-    expect(verifyRecoveryMarker(cookie?.value ?? '')).toBe('u-7');
-    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly/i);
+    expect(updateUserById).toHaveBeenCalledWith('u-7', {
+      app_metadata: { password_step: 'recovery' },
+    });
+    expect(res.headers.get('location')).toBe('https://attabl.com/reset-password');
+    expect(res.headers.get('set-cookie') ?? '').toBe('');
+    expect(signOut).not.toHaveBeenCalled();
   });
 
-  it('TEMOIN: aucun marqueur quand le jeton est invalide', async () => {
-    verifyOtp.mockResolvedValue({ data: null, error: { message: 'expired' } });
+  it('echec de pose du drapeau: la session ouverte est refermee (echec ferme)', async () => {
+    verifyOtp.mockResolvedValue({ data: { user: { id: 'u-7' } }, error: null });
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
 
-    const res = await POST(postRecovery({ token_hash: 'abc', type: 'recovery' }));
+    const res = await POST(postRecovery(VALID));
 
-    expect(new URL(res.headers.get('location') ?? '').searchParams.get('error')).toBe(
-      'invalid_token',
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(res.headers.get('location')).toBe(
+      'https://attabl.com/reset-password?error=invalid_token',
     );
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+  });
+
+  it('utilisateur absent de la reponse: pas de session conservee', async () => {
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
+
+    const res = await POST(postRecovery(VALID));
+
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(res.headers.get('location')).toContain('error=invalid_token');
+  });
+
+  it('TEMOIN: jeton refuse, aucun drapeau', async () => {
+    verifyOtp.mockResolvedValue({ data: {}, error: { message: 'expired', code: 'otp_expired' } });
+
+    const res = await POST(postRecovery(VALID));
+
+    expect(updateUserById).not.toHaveBeenCalled();
+    expect(res.headers.get('location')).toContain('error=invalid_token');
   });
 
   it('refuse un autre type que recovery, sans rien verifier', async () => {
     const res = await POST(postRecovery({ token_hash: 'abc', type: 'signup' }));
 
     expect(verifyOtp).not.toHaveBeenCalled();
-    expect(new URL(res.headers.get('location') ?? '').searchParams.get('error')).toBe(
-      'invalid_token',
-    );
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+    expect(res.headers.get('location')).toContain('error=invalid_token');
   });
 
   it('refuse un jeton absent ou demesure, sans rien verifier', async () => {
@@ -134,15 +156,16 @@ describe('POST /auth/callback (recovery)', () => {
 });
 
 // Audit securite du 2026-12-13 (L4-B5): ouvrir le lien ne consomme plus rien.
-describe('GET /auth/callback (recovery)', () => {
+describe('GET /auth/callback (recuperation)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('ouvre la page intermediaire sans consommer le lien ni poser de marqueur', async () => {
+  it('ouvre la page intermediaire sans consommer le lien ni marquer le compte', async () => {
     const res = await GET(
       new Request('https://attabl.com/auth/callback?token_hash=abc&type=recovery'),
     );
 
     expect(verifyOtp).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
     const raw = res.headers.get('location') ?? '';
     const location = new URL(raw);
     expect(location.pathname).toBe('/auth/recovery');
@@ -150,15 +173,16 @@ describe('GET /auth/callback (recovery)', () => {
     expect(location.search).toBe('');
     expect(raw).not.toContain('token_hash');
     expect(location.hash).toBe('#t=abc');
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
   });
 
-  it('un ?type=recovery ajoute a une URL OAuth ne mene pas a la reinitialisation', async () => {
-    exchangeCodeForSession.mockResolvedValue({ data: { session: {} }, error: null });
+  it('compte OAuth (code PKCE), meme avec type=recovery ajoute a la main: jamais marque', async () => {
+    exchangeCodeForSession.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'bad', code: 'x' },
+    });
 
-    const res = await GET(new Request('https://attabl.com/auth/callback?code=xyz&type=recovery'));
+    await GET(new Request('https://attabl.com/auth/callback?code=pkce&type=recovery'));
 
-    expect(new URL(res.headers.get('location') ?? '').pathname).not.toBe('/reset-password');
-    expect(res.cookies.get(RECOVERY_MARKER_COOKIE)).toBeUndefined();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 });

@@ -22,6 +22,10 @@ const ENTRYPOINT_EXCEPTIONS: Record<string, string> = {
   // Statut, activation et verification du code de la page /auth/mfa. La
   // desactivation exige deja un code valide (voir mfa.service.ts).
   'app/actions/mfa.ts': 'actions de la page /auth/mfa (atteindre aal2)',
+  // Seule route qui LEVE le blocage "mot de passe a definir": elle exige le niveau
+  // aal2 (isMfaLevelSatisfied) mais pas l'absence du drapeau password_step, qui
+  // est justement la condition pour y entrer. Verrouille par reset-password.test.ts.
+  'app/api/reset-password/route.ts': 'leve le drapeau password_step (isMfaLevelSatisfied)',
   // Lot 4 : lit seulement l'adresse de la session ouverte pour afficher
   // "Connecte en tant que X" sur la page d'invitation. Aucune operation;
   // l'acceptation (accept-link) exige la regle.

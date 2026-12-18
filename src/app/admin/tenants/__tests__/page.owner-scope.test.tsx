@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/lib/auth/mfa-guard', () => ({
   enforceMfa: vi.fn(async () => {}),
+  enforcePasswordStepDone: vi.fn(),
   enforcePlateforme: vi.fn(async () => {}),
 }));
 vi.mock('../tenants-page-client', () => ({ default: () => null }));

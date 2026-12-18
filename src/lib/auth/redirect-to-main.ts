@@ -27,3 +27,8 @@ export function redirectToMfa(next: string): never {
 export function redirectToUnauthorized(): never {
   redirect(`${mainDomain}/unauthorized`);
 }
+
+/** Mot de passe de recuperation pas encore change: la page de reinitialisation, sur le domaine principal. */
+export function redirectToResetPassword(activation = false): never {
+  redirect(`${mainDomain}/reset-password${activation ? '?activation=1' : ''}`);
+}

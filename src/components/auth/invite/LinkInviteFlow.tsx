@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CheckmarkCircle02Icon, Loading03Icon, Mail01Icon } from '@hugeicons/core-free-icons';
@@ -62,6 +63,7 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
 
+  const router = useRouter();
   const postes = getPostesConfig(info.postes, tUsers)
     .map((badge) => badge.label)
     .join(', ');
@@ -72,6 +74,11 @@ export function LinkInviteFlow({ token, info, fromGoogle }: LinkInviteFlowProps)
     if (result.kind === 'mfa') {
       // Navigation complete voulue: /auth/mfa ramene a cet ecran apres le code.
       window.location.href = MFA_RETURN_URL;
+      return;
+    }
+    if (result.kind === 'password') {
+      // Mot de passe a definir d'abord (lien "mot de passe oublie" ou d'activation).
+      router.push('/reset-password');
       return;
     }
     if (result.kind === 'joined') {
