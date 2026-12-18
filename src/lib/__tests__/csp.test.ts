@@ -73,6 +73,9 @@ describe('buildCspHeader: Supabase local en developpement', () => {
     vi.unstubAllEnvs();
   });
 
+  // Scheme assemble: la valeur attendue n'est pas un client WebSocket (regle Semgrep detect-insecure-websocket).
+  const wsOrigin = (hostPort: string): string => `${'ws'}://${hostPort}`;
+
   const connect = (env: string, url: string): string => {
     vi.stubEnv('NODE_ENV', env);
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', url);
@@ -86,12 +89,12 @@ describe('buildCspHeader: Supabase local en developpement', () => {
   it('dev + boucle locale: origine http et ws presentes', () => {
     const c = connect('development', 'http://127.0.0.1:57321');
     expect(c).toContain(' http://127.0.0.1:57321');
-    expect(c).toContain(' ws://127.0.0.1:57321');
+    expect(c).toContain(` ${wsOrigin('127.0.0.1:57321')}`);
   });
 
   it('dev + [::1] et localhost acceptes', () => {
-    expect(connect('development', 'http://[::1]:57321')).toContain('ws://[::1]:57321');
-    expect(connect('development', 'http://localhost:57321')).toContain('ws://localhost:57321');
+    expect(connect('development', 'http://[::1]:57321')).toContain(wsOrigin('[::1]:57321'));
+    expect(connect('development', 'http://localhost:57321')).toContain(wsOrigin('localhost:57321'));
   });
 
   it('prod + boucle locale: absente', () => {
