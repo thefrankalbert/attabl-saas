@@ -169,7 +169,9 @@ export default function DeleteAccountSection({
             <div className="space-y-1.5">
               <Label htmlFor="confirm-account-deletion" className="text-xs text-app-text-secondary">
                 {t(`${variant}_confirmLabel`)}{' '}
-                <span className="font-mono font-bold text-status-error break-all">{expected}</span>
+                <span className="font-mono font-bold text-status-error break-words">
+                  {expected}
+                </span>
               </Label>
               <Input
                 id="confirm-account-deletion"

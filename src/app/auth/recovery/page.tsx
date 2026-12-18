@@ -19,7 +19,8 @@ const TOKEN_HASH_MAX = 256;
  */
 function takeTokenFromLocation(): string | null {
   const token = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('t');
-  if (token) {
+  // Efface le fragment quel que soit son contenu (format inconnu compris).
+  if (window.location.hash) {
     window.history.replaceState(
       window.history.state,
       '',

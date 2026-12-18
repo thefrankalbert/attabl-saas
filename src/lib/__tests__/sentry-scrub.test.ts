@@ -128,7 +128,7 @@ describe('scrubServerEvent (evenements serveur et edge, controle #637 M-A)', () 
 });
 
 describe('scrubServerEvent: en-tetes, transaction, spans (revue securite #637, B-a et B-b)', () => {
-  it('retire cookie et authorization sans casse, garde les autres en-tetes', () => {
+  it('liste blanche: cookie, authorization et tout en-tete inconnu retires, en-tetes surs gardes', () => {
     const out = scrubServerEvent({
       request: {
         headers: {
@@ -136,6 +136,7 @@ describe('scrubServerEvent: en-tetes, transaction, spans (revue securite #637, B
           AUTHORIZATION: 'Bearer secret',
           'user-agent': 'x',
           accept: 'text/html',
+          'X-Custom-Secret': 's3cret',
         },
       },
     });
@@ -187,5 +188,25 @@ describe('scrubServerEvent: code OAuth, url.full, contexts, corps et cookies (re
   it('temoin negatif : sans corps ni cookies, rien n est ajoute', () => {
     const event = { request: { url: 'https://attabl.com/menu' } };
     expect(scrubServerEvent(event)).toEqual(event);
+  });
+});
+
+describe('scrubServerEvent: toutes les valeurs texte (push review #637, MEDIUM)', () => {
+  it('url.query sans ? initial: jeton masque, x=1 garde', () => {
+    const out = scrubServerEvent({ spans: [{ data: { 'url.query': 'token_hash=abc&x=1' } }] });
+    expect(out.spans?.[0].data?.['url.query']).toBe('token_hash=[Filtered]&x=1');
+  });
+
+  it('cle inconnue de span.data et de contexts.trace.data: ?code= masque', () => {
+    const out = scrubServerEvent({
+      spans: [{ data: { 'ma.cle.inconnue': '/a?code=zzz' } }],
+      contexts: { trace: { data: { autre: '/b?token_hash=zzz', http_fragment: 't=zzz' } } },
+    });
+    expect(JSON.stringify(out)).not.toContain('zzz');
+  });
+
+  it('temoin negatif : valeurs sans jeton et non texte intactes', () => {
+    const data = { 'url.query': 'x=1&y=2', n: 42, route: '/menu' };
+    expect(scrubServerEvent({ spans: [{ data }] }).spans?.[0].data).toEqual(data);
   });
 });

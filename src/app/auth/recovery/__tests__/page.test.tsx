@@ -50,6 +50,14 @@ describe('page /auth/recovery', () => {
     expect(window.location.href).not.toContain('abc');
   });
 
+  it('fragment de format inconnu: efface de l adresse, etat invalide affiche', async () => {
+    const { container } = ouvrir('#token_hash=x&type=recovery');
+    expect(await screen.findByText('invalidTitle')).toBeInTheDocument();
+    expect(container.querySelector('form')).toBeNull();
+    expect(window.location.hash).toBe('');
+    expect(window.location.href).not.toContain('token_hash');
+  });
+
   it('TEMOIN: un jeton en ?token_hash= n est pas lu', async () => {
     const { container } = ouvrir('?token_hash=abc');
     expect(await screen.findByText('invalidTitle')).toBeInTheDocument();

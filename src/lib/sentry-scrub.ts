@@ -14,7 +14,7 @@
 
 // `token_hash`: lien de recuperation du mot de passe (audit securite du
 // 2026-12-13, M-1), au cas ou une adresse le porterait encore en clair.
-const TOKEN_PARAM = /([#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
+const TOKEN_PARAM = /(^|[#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
 
 export const SCRUBBED = '[Filtered]';
 
@@ -22,12 +22,10 @@ export function scrubTokenFromUrl(url: string): string {
   return url.replace(TOKEN_PARAM, `$1$2=${SCRUBBED}`);
 }
 
-const URL_KEYS = ['from', 'to', 'url', 'http.url', 'url.full', 'http.target'] as const;
-
+/** Toute valeur texte: les cles d'adresse varient (url.query, http.fragment...). */
 function scrubData<T extends Record<string, unknown>>(data: T): T {
   const copy: Record<string, unknown> = { ...data };
-  for (const key of URL_KEYS) {
-    const value = copy[key];
+  for (const [key, value] of Object.entries(copy)) {
     if (typeof value === 'string') copy[key] = scrubTokenFromUrl(value);
   }
   return copy as T;
@@ -77,6 +75,18 @@ export function scrubEventUrls<T extends ScrubbableEvent>(event: T): T {
   return next;
 }
 
+/** En-tetes conserves (liste blanche); tout le reste est retire. */
+const SAFE_HEADERS = new Set([
+  'user-agent',
+  'accept',
+  'accept-language',
+  'content-type',
+  'content-length',
+  'host',
+  'referer',
+  'x-forwarded-for',
+]);
+
 /**
  * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
  * puis corps, cookies, en-tetes cookie/authorization et query string retires
@@ -93,7 +103,7 @@ export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
     if (request.headers) {
       const headers = { ...request.headers };
       for (const name of Object.keys(headers)) {
-        if (['cookie', 'authorization'].includes(name.toLowerCase())) delete headers[name];
+        if (!SAFE_HEADERS.has(name.toLowerCase())) delete headers[name];
       }
       request.headers = headers;
     }
