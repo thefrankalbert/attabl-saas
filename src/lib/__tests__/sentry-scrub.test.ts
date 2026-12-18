@@ -126,3 +126,66 @@ describe('scrubServerEvent (evenements serveur et edge, controle #637 M-A)', () 
     expect(scrubServerEvent(event)).toEqual(event);
   });
 });
+
+describe('scrubServerEvent: en-tetes, transaction, spans (revue securite #637, B-a et B-b)', () => {
+  it('retire cookie et authorization sans casse, garde les autres en-tetes', () => {
+    const out = scrubServerEvent({
+      request: {
+        headers: {
+          Cookie: 'sb=secret',
+          AUTHORIZATION: 'Bearer secret',
+          'user-agent': 'x',
+          accept: 'text/html',
+        },
+      },
+    });
+    expect(out.request?.headers).toEqual({ 'user-agent': 'x', accept: 'text/html' });
+  });
+
+  it('nettoie le nom de transaction et la description des spans', () => {
+    const out = scrubServerEvent({
+      transaction: `GET /auth/callback?token_hash=${TOKEN}`,
+      spans: [{ description: `GET /x?code=${TOKEN}` }, { description: 'SELECT 1' }],
+    });
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(out.spans?.[1].description).toBe('SELECT 1');
+  });
+
+  it('temoin negatif : un nom de route normal reste intact', () => {
+    const event = { transaction: 'GET /sites/[site]/menu', spans: [{ description: 'GET /menu' }] };
+    expect(scrubServerEvent(event)).toEqual(event);
+  });
+});
+
+describe('scrubServerEvent: code OAuth, url.full, contexts, corps et cookies (recheck #637, C-1 et C-2)', () => {
+  it('masque code (OAuth/PKCE) et nettoie url.full, http.target, contexts.trace.data et span.data', () => {
+    const out = scrubServerEvent({
+      request: { url: `https://attabl.com/auth/callback?code=${TOKEN}&state=ok` },
+      contexts: {
+        trace: {
+          data: {
+            'url.full': `https://attabl.com/a?code=${TOKEN}`,
+            'http.target': `/a?token_hash=${TOKEN}`,
+          },
+        },
+      },
+      spans: [{ data: { 'url.full': `/b?code=${TOKEN}`, 'http.target': `/b?code=${TOKEN}` } }],
+    });
+    expect(JSON.stringify(out)).not.toContain(TOKEN);
+    expect(out.request?.url).toBe('https://attabl.com/auth/callback?code=[Filtered]&state=ok');
+  });
+
+  it('retire request.data et request.cookies', () => {
+    const out = scrubServerEvent({
+      request: { data: { password: 'hunter2' }, cookies: { sb: 'secret' } },
+    });
+    expect(out.request?.data).toBe('[Filtered]');
+    expect(out.request?.cookies).toEqual({});
+    expect(JSON.stringify(out)).not.toContain('hunter2');
+  });
+
+  it('temoin negatif : sans corps ni cookies, rien n est ajoute', () => {
+    const event = { request: { url: 'https://attabl.com/menu' } };
+    expect(scrubServerEvent(event)).toEqual(event);
+  });
+});

@@ -22,7 +22,7 @@ export function scrubTokenFromUrl(url: string): string {
   return url.replace(TOKEN_PARAM, `$1$2=${SCRUBBED}`);
 }
 
-const URL_KEYS = ['from', 'to', 'url', 'http.url'] as const;
+const URL_KEYS = ['from', 'to', 'url', 'http.url', 'url.full', 'http.target'] as const;
 
 function scrubData<T extends Record<string, unknown>>(data: T): T {
   const copy: Record<string, unknown> = { ...data };
@@ -35,6 +35,7 @@ function scrubData<T extends Record<string, unknown>>(data: T): T {
 
 interface WithData {
   data?: Record<string, unknown>;
+  description?: string;
 }
 
 export function scrubBreadcrumb<T extends WithData>(breadcrumb: T): T {
@@ -52,6 +53,8 @@ interface ScrubbableEvent {
   };
   breadcrumbs?: WithData[];
   spans?: WithData[];
+  transaction?: string;
+  contexts?: { trace?: WithData } & Record<string, unknown>;
 }
 
 /** Adresse de la requete, Referer, fils d'Ariane et spans de l'evenement. */
@@ -76,7 +79,9 @@ export function scrubEventUrls<T extends ScrubbableEvent>(event: T): T {
 
 /**
  * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
- * puis corps, cookies et query string retires en entier.
+ * puis corps, cookies, en-tetes cookie/authorization et query string retires
+ * (defense en profondeur: sendDefaultPii n'est defini nulle part, donc false).
+ * Nom de transaction et description des spans nettoyes aussi.
  */
 export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
   const next = scrubEventUrls(event);
@@ -85,7 +90,28 @@ export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
     if (request.data) request.data = SCRUBBED;
     if (request.cookies) request.cookies = {};
     if (request.query_string) request.query_string = SCRUBBED;
+    if (request.headers) {
+      const headers = { ...request.headers };
+      for (const name of Object.keys(headers)) {
+        if (['cookie', 'authorization'].includes(name.toLowerCase())) delete headers[name];
+      }
+      request.headers = headers;
+    }
     next.request = request;
+  }
+  if (next.contexts?.trace?.data) {
+    next.contexts = {
+      ...next.contexts,
+      trace: { ...next.contexts.trace, data: scrubData(next.contexts.trace.data) },
+    };
+  }
+  if (typeof next.transaction === 'string') next.transaction = scrubTokenFromUrl(next.transaction);
+  if (next.spans) {
+    next.spans = next.spans.map((span) =>
+      typeof span.description === 'string'
+        ? { ...span, description: scrubTokenFromUrl(span.description) }
+        : span,
+    );
   }
   return next;
 }
