@@ -23,6 +23,7 @@ export { MAX_TEAM_ROWS, MEMBER_REMOVED } from './invitation-membership';
 
 export interface InvitationService {
   assertNotAlreadyMember(tenantId: string, email: string): Promise<void>;
+  assertNoPendingDuplicate(tenantId: string, email: string): Promise<void>;
   createInvitation(input: CreateInvitationInput): Promise<IssuedInvitation>;
   validateToken(token: string): Promise<Invitation>;
   validateTokenHash(tokenHash: string, invitationId?: string): Promise<Invitation>;
@@ -52,6 +53,23 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
      * l'invitant le sache tout de suite. La lecture ne porte que sur CE
      * restaurant: elle ne dit rien d'une adresse connue ailleurs.
      */
+    /** Une invitation valide attend deja cette adresse ? (message avant la limite du plan) */
+    async assertNoPendingDuplicate(tenantId: string, email: string): Promise<void> {
+      const { data, error } = await supabase
+        .from('invitations')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .eq('email', email)
+        .eq('status', 'pending')
+        .gt('expires_at', new Date().toISOString())
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        throw new ServiceError('Lecture des invitations impossible', 'INTERNAL', error);
+      }
+      if (data) throw new ServiceError(DUPLICATE_PENDING_MESSAGE, 'VALIDATION');
+    },
+
     async assertNotAlreadyMember(tenantId: string, email: string): Promise<void> {
       const state = await membershipState(supabase, tenantId, email);
       if (state === 'active') {

@@ -9,6 +9,7 @@ import { tenantLockResponse } from '@/lib/billing/tenant-lock-response';
 import { loadPosteOverrides } from '@/lib/auth/member-rights';
 import { canGrantPostes } from '@/lib/auth/poste-authority';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
+import { createInvitationService } from '@/services/invitation.service';
 import { createPlanEnforcementService, isAdminSeat } from '@/services/plan-enforcement.service';
 import type { Tenant } from '@/types/admin.types';
 import type { PermissionMap, StaffPoste } from '@/types/permission.types';
@@ -33,13 +34,15 @@ export type InvitationCreationGuard =
  *   4. reglage par personne : proprietaire seul (decision du 2026-11-09) ;
  *   5. on ne donne pas un droit qu'on n'a pas (`canGrantPostes`, avec les
  *      reglages du restaurant lus en ECHEC FERME) ;
- *   6. limites du plan (code `PLAN_LIMIT` pour le bandeau de l'ecran Equipe).
+ *   6. doublon en attente (message avant la limite, e-mail seulement) puis
+ *      limites du plan (code `PLAN_LIMIT` pour le bandeau de l'ecran Equipe).
  */
 export async function guardInvitationCreation(
   supabase: SupabaseClient,
   userId: string,
   postes: StaffPoste[],
   permissionOverrides: PermissionMap | undefined,
+  email?: string,
 ): Promise<InvitationCreationGuard> {
   const deny = (error: string, status: number): InvitationCreationGuard => ({
     ok: false,
@@ -73,6 +76,35 @@ export async function guardInvitationCreation(
     return deny('Accès refusé', 403);
   }
 
+  if (email) {
+    try {
+      await createInvitationService(adminClient).assertNoPendingDuplicate(tenantId, email);
+    } catch (dupError) {
+      // Le doublon prime sur la limite: sinon le bon message est masque.
+      if (dupError instanceof ServiceError && dupError.code === 'VALIDATION') {
+        return deny(dupError.message, serviceErrorToStatus(dupError.code));
+      }
+      throw dupError;
+    }
+  }
+
+  const seatRefusal = await checkInvitationSeat(adminClient, tenantId, postes);
+  if (seatRefusal) return { ok: false, response: seatRefusal };
+
+  return { ok: true, tenantId, actor, adminClient };
+}
+
+/**
+ * Une place est-elle libre pour cette invitation ? Les invitations en attente
+ * et non expirees comptent comme places promises. Rend la reponse de refus
+ * (code `PLAN_LIMIT`) ou `null`. Partage par la creation et par le renvoi d'une
+ * invitation expiree (qui reprend une place).
+ */
+export async function checkInvitationSeat(
+  adminClient: SupabaseClient,
+  tenantId: string,
+  postes: readonly string[],
+): Promise<NextResponse | null> {
   const { data: tenant } = await adminClient
     .from('tenants')
     .select(
@@ -80,31 +112,26 @@ export async function guardInvitationCreation(
     )
     .eq('id', tenantId)
     .single();
+  if (!tenant) return null;
 
-  if (tenant) {
-    const enforcement = createPlanEnforcementService(adminClient);
-    // Siege d'administrateur ou de personnel: regle `isAdminSeat` (G.a).
-    try {
-      if (isAdminSeat(postes)) {
-        await enforcement.canAddAdmin(tenant as Tenant, { countPendingInvitations: true });
-      } else {
-        await enforcement.canAddStaff(tenant as Tenant, { countPendingInvitations: true });
-      }
-    } catch (limitError) {
-      // Limite du plan: les membres deja presents ne sont jamais touches, seul
-      // l'ajout est refuse.
-      if (limitError instanceof ServiceError && limitError.code === 'VALIDATION') {
-        return {
-          ok: false,
-          response: NextResponse.json(
-            { error: limitError.message, code: 'PLAN_LIMIT' },
-            { status: serviceErrorToStatus(limitError.code) },
-          ),
-        };
-      }
-      throw limitError;
+  const enforcement = createPlanEnforcementService(adminClient);
+  // Siege d'administrateur ou de personnel: regle `isAdminSeat` (G.a).
+  try {
+    if (isAdminSeat(postes)) {
+      await enforcement.canAddAdmin(tenant as Tenant, { countPendingInvitations: true });
+    } else {
+      await enforcement.canAddStaff(tenant as Tenant, { countPendingInvitations: true });
     }
+  } catch (limitError) {
+    // Limite du plan: les membres deja presents ne sont jamais touches, seul
+    // l'ajout est refuse.
+    if (limitError instanceof ServiceError && limitError.code === 'VALIDATION') {
+      return NextResponse.json(
+        { error: limitError.message, code: 'PLAN_LIMIT' },
+        { status: serviceErrorToStatus(limitError.code) },
+      );
+    }
+    throw limitError;
   }
-
-  return { ok: true, tenantId, actor, adminClient };
+  return null;
 }

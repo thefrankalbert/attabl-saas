@@ -165,6 +165,7 @@ export async function POST(request: Request) {
         user.id,
         parsed.data.postes,
         parsed.data.permission_overrides,
+        parsed.data.email,
       );
       if (!guard.ok) return guard.response;
       const { tenantId, actor, adminClient } = guard;
