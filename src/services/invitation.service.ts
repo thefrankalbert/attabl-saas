@@ -38,22 +38,7 @@ export interface InvitationService {
 
 export function createInvitationService(supabase: SupabaseClient): InvitationService {
   return {
-    /**
-     * Refuse d'inviter une adresse qui est DEJA membre de ce restaurant (audit
-     * 2026-11-10, C-072): l'invitation etait acceptee, souvent avec un autre
-     * role que celui du membre, et creait un doublon dans l'equipe.
-     *
-     * Ne revele rien qu'on ne sache déjà: l'invitant voit la liste de SON equipe.
-     * La regle anti-enumeration de createInvitation (meme reponse qu'un compte
-     * existe ou non AILLEURS) est intacte, cette lecture ne porte que sur ce
-     * restaurant.
-     *
-     * B54 (decision du proprietaire du 2026-11-24): un membre RETIRE
-     * (deleted_at) n'est pas reinvitable. Refus des la creation, pour que
-     * l'invitant le sache tout de suite. La lecture ne porte que sur CE
-     * restaurant: elle ne dit rien d'une adresse connue ailleurs.
-     */
-    /** Une invitation valide attend deja cette adresse ? (message avant la limite du plan) */
+    /** Refuse si une invitation valide attend deja cette adresse (doublon avant la limite du plan). */
     async assertNoPendingDuplicate(tenantId: string, email: string): Promise<void> {
       const { data, error } = await supabase
         .from('invitations')
@@ -70,6 +55,21 @@ export function createInvitationService(supabase: SupabaseClient): InvitationSer
       if (data) throw new ServiceError(DUPLICATE_PENDING_MESSAGE, 'VALIDATION');
     },
 
+    /**
+     * Refuse d'inviter une adresse qui est DEJA membre de ce restaurant (audit
+     * 2026-11-10, C-072): l'invitation etait acceptee, souvent avec un autre
+     * role que celui du membre, et creait un doublon dans l'equipe.
+     *
+     * Ne revele rien qu'on ne sache déjà: l'invitant voit la liste de SON equipe.
+     * La regle anti-enumeration de createInvitation (meme reponse qu'un compte
+     * existe ou non AILLEURS) est intacte, cette lecture ne porte que sur ce
+     * restaurant.
+     *
+     * B54 (decision du proprietaire du 2026-11-24): un membre RETIRE
+     * (deleted_at) n'est pas reinvitable. Refus des la creation, pour que
+     * l'invitant le sache tout de suite. La lecture ne porte que sur CE
+     * restaurant: elle ne dit rien d'une adresse connue ailleurs.
+     */
     async assertNotAlreadyMember(tenantId: string, email: string): Promise<void> {
       const state = await membershipState(supabase, tenantId, email);
       if (state === 'active') {
