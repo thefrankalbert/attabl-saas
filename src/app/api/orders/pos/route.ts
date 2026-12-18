@@ -21,7 +21,11 @@ import {
 import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
 import { canAccessFeature, getPlanLimits } from '@/lib/plans/features';
-import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
+import {
+  getAuthenticatedUserWithTenant,
+  AuthError,
+  PERMISSION_DENIED_CODE,
+} from '@/lib/auth/get-session';
 import { SERVICE_POSTES } from '@/lib/admin-roles';
 import { TENANT_LOCK_COLUMNS, tenantLockReason } from '@/lib/billing/tenant-lock';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
@@ -120,13 +124,23 @@ export async function POST(request: Request) {
     // 4. Get admin user record for server_id
     const adminSupabase = createAdminClient();
 
-    const { data: adminUser } = await adminSupabase
+    const { data: adminUser, error: adminUserError } = await adminSupabase
       .from('admin_users')
       .select('id, tenant_id')
       .eq('user_id', user.id)
       .eq('tenant_id', tenant_id)
       .eq('is_active', true)
-      .single();
+      .maybeSingle();
+
+    // Controle C4: une lecture en echec (base indisponible) n'est PAS un refus.
+    // 503 = la caisse garde la vente en file et la rejoue au retour.
+    if (adminUserError) {
+      logger.error('POS order: admin_users read failed', adminUserError);
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
+    }
 
     if (!adminUser) {
       // `definitif`: refus metier, la caisse l'affiche au lieu de le mettre en
@@ -644,7 +658,13 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof AuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      // Poste sans le droit de prendre une commande: refus metier definitif.
+      // Les autres (session expiree, double verification...) restent en file.
+      const definitif = error.code === PERMISSION_DENIED_CODE;
+      return NextResponse.json(
+        { error: error.message, ...(definitif ? { definitif: true } : {}) },
+        { status: error.status },
+      );
     }
     if (error instanceof ServiceError) {
       if (error.details) {

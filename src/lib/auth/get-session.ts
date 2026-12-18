@@ -105,7 +105,7 @@ async function resolveMembership(
   const levels = await resolveMemberLevels(supabase, tenantId, member);
 
   if (requirement && requirement !== MEMBER_ONLY && !meetsRequirement(levels, requirement)) {
-    throw new AuthError('Permissions insuffisantes', 403);
+    throw new AuthError('Permissions insuffisantes', 403, PERMISSION_DENIED_CODE);
   }
 
   return {
@@ -354,6 +354,9 @@ async function assertMfaSatisfied(
  * Custom error class for authentication/authorization failures.
  * Includes HTTP status code for API responses.
  */
+/** Le poste du membre n'a pas le droit demande (refus metier, pas une session). */
+export const PERMISSION_DENIED_CODE = 'permission_refusee';
+
 export class AuthError extends Error {
   public readonly status: number;
   /** Code stable lisible par les interfaces (ex: `reverification_requise`). */

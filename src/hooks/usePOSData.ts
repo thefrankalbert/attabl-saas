@@ -19,6 +19,7 @@ import {
 } from '@/lib/pos/compose-storage';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
+import { toast as sonnerToast } from 'sonner';
 import { useSessionState } from '@/hooks/useSessionState';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -377,7 +378,14 @@ export function usePOSData(
       setCouponError('');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      toast({ title: t('orderError'), description: message, variant: 'destructive' });
+      // La vente n'est PAS enregistree: le message reste jusqu'a ce que le
+      // caissier le ferme (controle de la PR M2: un toast de 5 s pouvait
+      // disparaitre avant qu'il le lise, et il rendait la monnaie).
+      sonnerToast.error(t('orderError'), {
+        description: message,
+        duration: Infinity,
+        closeButton: true,
+      });
     }
   };
 

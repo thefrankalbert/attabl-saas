@@ -37,11 +37,20 @@ vi.mock('@/lib/csrf', () => ({
 }));
 
 // Authenticated POS user + session-derived tenant (IDOR prevention).
-class MockAuthError extends Error {}
+class MockAuthError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status = 401, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 const mockGetAuthUser = vi.fn();
 vi.mock('@/lib/auth/get-session', () => ({
   getAuthenticatedUserWithTenant: () => mockGetAuthUser(),
   AuthError: MockAuthError,
+  PERMISSION_DENIED_CODE: 'permission_refusee',
 }));
 
 // --- Order service mock ----------------------------------------
@@ -225,6 +234,9 @@ const mockTableRow: { data: { id: string } | null; error: null } = {
   error: null,
 };
 
+// Controle C4: simule une lecture admin_users en echec (base indisponible).
+const adminUsersRead = { fails: false };
+
 const mockAdminRpc = vi.fn<(...args: unknown[]) => Promise<{ data: boolean; error: null }>>(() =>
   Promise.resolve({ data: true, error: null }),
 );
@@ -236,7 +248,13 @@ vi.mock('@/lib/supabase/admin', () => ({
     rpc: (name: string, ...rest: unknown[]) =>
       name === 'record_tender' ? mockRpc(name, ...rest) : mockAdminRpc(name, ...rest),
     from: vi.fn((table: string) => {
-      if (table === 'admin_users') return makeChain(mockAdminUserRow);
+      if (table === 'admin_users') {
+        return makeChain(
+          adminUsersRead.fails
+            ? { data: null, error: { message: 'base indisponible' } }
+            : mockAdminUserRow,
+        );
+      }
       if (table === 'tenants') return makeChain(mockTenantRow);
       if (table === 'orders') return ordersChain;
       // The table sent with a dine-in order must exist (checkDineInTable).
@@ -1109,5 +1127,42 @@ describe('POST /api/orders/pos - rejeu de l encaissement', () => {
     const { status, body } = await parseResponse(res);
     expect(status).toBe(200);
     expect(body.paid).toBe(false);
+  });
+});
+
+// Controle Opus de la PR (C4 et refus non marque): seul un refus METIER porte
+// `definitif`. Une base indisponible ou une session expiree restent en file.
+describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
+  afterEach(() => {
+    adminUsersRead.fails = false;
+  });
+
+  it('lecture admin_users en echec: 503 sans marque, rien de cree', async () => {
+    adminUsersRead.fails = true;
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(await POST(createMockRequest(validPosBody())));
+    expect(status).toBe(503);
+    expect(body.definitif).toBeUndefined();
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('poste sans le droit de prendre une commande: 403 marque definitif', async () => {
+    mockGetAuthUser.mockRejectedValueOnce(
+      new MockAuthError('Permissions insuffisantes', 403, 'permission_refusee'),
+    );
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(await POST(createMockRequest(validPosBody())));
+    expect(status).toBe(403);
+    expect(body.definitif).toBe(true);
+  });
+
+  it.each([
+    ['session expiree', new MockAuthError('Non authentifié', 401)],
+    ['double verification demandee', new MockAuthError('Vérification requise', 403)],
+  ])('temoin: %s reste a reessayer (aucune marque)', async (_cas, err) => {
+    mockGetAuthUser.mockRejectedValueOnce(err);
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { body } = await parseResponse(await POST(createMockRequest(validPosBody())));
+    expect(body.definitif).toBeUndefined();
   });
 });
