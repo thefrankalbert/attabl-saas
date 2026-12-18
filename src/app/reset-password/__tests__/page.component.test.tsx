@@ -103,3 +103,35 @@ describe('page de reinitialisation (A-06)', () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe('page de reinitialisation: mot de passe refuse (F1/F2)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal('fetch', fetchMock);
+    getUser.mockResolvedValue({ data: { user: { email: 'titulaire@resto.test' } } });
+    signOut.mockResolvedValue({ error: null });
+  });
+
+  it('WEAK_PASSWORD pwned: affiche le message de fuite', async () => {
+    fetchMock.mockResolvedValue(reponse(400, { code: 'WEAK_PASSWORD', pwned: true }));
+    await remplirEtEnvoyer('titulaire@resto.test');
+    await waitFor(() => expect(screen.getByText('pwned')).toBeInTheDocument());
+    expect(screen.queryByText('genericError')).not.toBeInTheDocument();
+  });
+
+  it('WEAK_PASSWORD non pwned: affiche le message de regles, pas celui de fuite', async () => {
+    fetchMock.mockResolvedValue(reponse(400, { code: 'WEAK_PASSWORD', pwned: false }));
+    await remplirEtEnvoyer('titulaire@resto.test');
+    await waitFor(() => expect(screen.getByText('rejected')).toBeInTheDocument());
+    expect(screen.queryByText('pwned')).not.toBeInTheDocument();
+    expect(screen.queryByText('genericError')).not.toBeInTheDocument();
+  });
+
+  it('temoin negatif: un code inconnu garde le message generique', async () => {
+    fetchMock.mockResolvedValue(reponse(500, { code: 'GENERIC' }));
+    await remplirEtEnvoyer('titulaire@resto.test');
+    await waitFor(() => expect(screen.getByText('genericError')).toBeInTheDocument());
+    expect(screen.queryByText('pwned')).not.toBeInTheDocument();
+    expect(screen.queryByText('rejected')).not.toBeInTheDocument();
+  });
+});

@@ -161,7 +161,8 @@ export function EmailInviteForm({
       } = await res.json();
 
       if (!res.ok) {
-        const weakMessage = data.code === 'WEAK_PASSWORD' && data.pwned ? tPw('pwned') : null;
+        const weakMessage =
+          data.code === 'WEAK_PASSWORD' ? tPw(data.pwned ? 'pwned' : 'rejected') : null;
         setError(weakMessage ?? (data.error || t('acceptError')));
         return;
       }

@@ -217,8 +217,8 @@ function ResetPasswordContent() {
         );
         return;
       }
-      if (code === 'WEAK_PASSWORD' && pwned) {
-        form.setError('root', { message: tPw('pwned') });
+      if (code === 'WEAK_PASSWORD') {
+        form.setError('root', { message: tPw(pwned ? 'pwned' : 'rejected') });
         return;
       }
       if (code === 'SAME_PASSWORD') {
