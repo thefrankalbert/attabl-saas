@@ -47,10 +47,11 @@ function toFailure(err: unknown, fallback: string): { error: string; code?: stri
 }
 
 /**
- * Ecritures de la plateforme: dernier code TOTP de moins de 15 minutes. Seuls
- * `actionImpersonateTenant` (une trace d'audit, que l'adresse directe
- * /sites/<slug>/admin contourne de toute facon) et `actionUpdateBetaFeedback`
- * restent a la fenetre par defaut (12 h).
+ * Ecritures de la plateforme: dernier code TOTP de moins de 15 minutes, comme
+ * `actionUpdateBetaFeedback` et l'espace d'un restaurant en proprietaire
+ * virtuel. Seul `actionImpersonateTenant` reste a la fenetre par defaut (12 h):
+ * il n'ecrit qu'une trace et rend une adresse; l'entree dans le restaurant est
+ * ensuite gardee et tracee par le layout admin (15 min).
  */
 const SENSIBLE = { recentWithinSeconds: FENETRE_SENSIBLE_SECONDES };
 
@@ -244,9 +245,12 @@ export async function actionRestoreAdminUser(adminUserId: string): Promise<Actio
 }
 
 /**
- * Read-only impersonation (option A): records an audit entry and returns the
- * tenant slug so the operator can open the tenant storefront. No session is
- * swapped - the operator only views public/storefront data with a logged trail.
+ * Console button "open this restaurant": records an audit entry and returns the
+ * tenant slug. No session is swapped, but the access is NOT read-only: in the
+ * restaurant's admin the operator is a virtual OWNER (writes included). That
+ * access is gated and traced on its own, whatever the path (console button or
+ * direct URL): 15-minute TOTP window and blocking audit for writes, see
+ * `getAuthenticatedUserWithTenant` and `trace-proprietaire-virtuel.ts`.
  */
 export async function actionImpersonateTenant(tenantId: string): Promise<ImpersonateResponse> {
   try {

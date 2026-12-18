@@ -176,7 +176,7 @@ export default function SettingsSecurity({
           >
             <SettingsDataReset tenantSlug={tenantSlug} />
           </SettingsGroup>
-          <DeleteAccountSection variant="owner" restaurantName={tenantName} />
+          <DeleteAccountSection variant="owner" restaurantName={tenantName} headingLevel="h2" />
         </RoleGuard>
       </div>
     </TabsContent>

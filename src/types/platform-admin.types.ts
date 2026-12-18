@@ -14,6 +14,7 @@ export interface PlatformTenantRow {
   suspended_at: string | null;
   suspend_reason: string | null;
   custom_domain: string | null;
+  currency: string | null;
   created_at: string;
 }
 

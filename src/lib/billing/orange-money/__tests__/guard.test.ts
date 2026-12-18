@@ -31,6 +31,27 @@ describe('refuseIfPaidByOrangeMoney', () => {
     expect(eq).toHaveBeenCalledWith('status', 'applied');
   });
 
+  it('periode enregistree a la main: refus avec un message qui renvoie vers ATTABL', async () => {
+    result.value = { data: [{ id: 'p2', operator: 'manual' }], error: null };
+    const res = await refuseIfPaidByOrangeMoney('t1');
+    expect(res?.status).toBe(409);
+    const body = (await res?.json()) as { error: string; code: string };
+    expect(body.code).toBe('MANUAL_SUBSCRIPTION_ACTIVE');
+    expect(body.error).toContain('contactez ATTABL');
+    expect(body.error).toContain('support@attabl.com');
+  });
+
+  it('periode Orange Money: le message Orange Money reste (temoin)', async () => {
+    result.value = { data: [{ id: 'p1', operator: 'orange_money' }], error: null };
+    const body = (await (await refuseIfPaidByOrangeMoney('t1'))?.json()) as {
+      error: string;
+      code: string;
+    };
+    expect(body.code).toBe('EXISTING_ORANGE_MONEY_SUBSCRIPTION');
+    expect(body.error).toContain('Orange Money');
+    expect(body.error).not.toContain('contactez ATTABL');
+  });
+
   it('laisse passer sans periode payee (temoin negatif)', async () => {
     result.value = { data: [], error: null };
     expect(await refuseIfPaidByOrangeMoney('t1')).toBeNull();

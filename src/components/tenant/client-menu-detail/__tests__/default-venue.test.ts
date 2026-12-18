@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveDefaultVenueId } from '../default-venue';
+import { menusForVenue, resolveDefaultVenueId, resolveTableVenueId } from '../default-venue';
 import type { Menu, Table, Venue, Zone } from '@/types/admin.types';
 
 const venues = [
@@ -7,9 +7,9 @@ const venues = [
   { id: 'lobby', slug: 'lobby' },
 ] as Venue[];
 const menus = [
-  { slug: 'carte-panorama', venue_id: 'pano' },
-  { slug: 'snacks', venue_id: 'lobby' },
-  { slug: 'boissons', venue_id: null },
+  { id: 'm1', slug: 'carte-panorama', venue_id: 'pano' },
+  { id: 'm2', slug: 'snacks', venue_id: 'lobby' },
+  { id: 'm3', slug: 'boissons', venue_id: null },
 ] as unknown as Menu[];
 const zones = [
   { id: 'zp', venue_id: 'pano' },
@@ -19,39 +19,63 @@ const tables = [
   { table_number: 'P01', zone_id: 'zp' },
   { table_number: 'LE10', zone_id: 'zl' },
 ] as Table[];
-const base = { venues, menus, zones, tables };
 
-describe('resolveDefaultVenueId', () => {
-  it('uses the table space when the link lost ?v= (bottom Menu button)', () => {
-    expect(resolveDefaultVenueId({ ...base, tableNumber: 'LE10' })).toBe('lobby');
+describe('resolveDefaultVenueId (browsing)', () => {
+  it('uses the space of the link (?v=)', () => {
+    expect(resolveDefaultVenueId({ venues, menus, venueSlug: 'panorama' })).toBe('pano');
   });
 
-  it('lets ?v= win over the table', () => {
-    expect(resolveDefaultVenueId({ ...base, venueSlug: 'panorama', tableNumber: 'LE10' })).toBe(
-      'pano',
-    );
+  it('uses the space of the carte opened on purpose (?menu=)', () => {
+    expect(resolveDefaultVenueId({ venues, menus, menuSlug: 'carte-panorama' })).toBe('pano');
   });
 
-  it('keeps the carte opened on purpose, even from another space', () => {
+  it('does not filter when the opened carte is shared, or nothing is asked', () => {
+    expect(resolveDefaultVenueId({ venues, menus, menuSlug: 'boissons' })).toBeNull();
+    expect(resolveDefaultVenueId({ venues, menus })).toBeNull();
+  });
+});
+
+describe('resolveTableVenueId (seated)', () => {
+  const base = { menus, zones, tables };
+
+  it('gives the space of the table, and another space for another table', () => {
+    expect(resolveTableVenueId({ ...base, tableNumber: 'LE10' })).toBe('lobby');
+    expect(resolveTableVenueId({ ...base, tableNumber: 'P01' })).toBe('pano');
+  });
+
+  it('gives nothing without a table, or with an unknown one (another restaurant)', () => {
+    expect(resolveTableVenueId(base)).toBeNull();
+    expect(resolveTableVenueId({ ...base, tableNumber: null })).toBeNull();
+    expect(resolveTableVenueId({ ...base, tableNumber: 'X9' })).toBeNull();
+  });
+
+  it('gives nothing for a space that has no carte of its own', () => {
     expect(
-      resolveDefaultVenueId({ ...base, menuSlug: 'carte-panorama', tableNumber: 'LE10' }),
-    ).toBe('pano');
-  });
-
-  it('does not filter when the opened carte is shared', () => {
-    expect(
-      resolveDefaultVenueId({ ...base, menuSlug: 'boissons', tableNumber: 'LE10' }),
+      resolveTableVenueId({ ...base, menus: menus.slice(0, 1), tableNumber: 'LE10' }),
     ).toBeNull();
   });
+});
 
-  it('does not filter without a table, or with an unknown one', () => {
-    expect(resolveDefaultVenueId(base)).toBeNull();
-    expect(resolveDefaultVenueId({ ...base, tableNumber: 'X9' })).toBeNull();
+describe('menusForVenue', () => {
+  const withChild = [
+    ...menus,
+    { id: 'm4', slug: 'brunch', venue_id: null, parent_menu_id: 'm1' },
+    { id: 'm5', slug: 'tapas', venue_id: null, parent_menu_id: 'm2' },
+  ] as unknown as Menu[];
+
+  it('keeps the space cartes, the shared ones and the sub-cartes of those', () => {
+    expect(menusForVenue(withChild, 'lobby').map((m) => m.slug)).toEqual([
+      'snacks',
+      'boissons',
+      'tapas',
+    ]);
   });
 
-  it('does not filter to a space that has no carte of its own', () => {
-    expect(
-      resolveDefaultVenueId({ ...base, menus: menus.slice(0, 1), tableNumber: 'LE10' }),
-    ).toBeNull();
+  it('drops the cartes of the other spaces (witness: Panorama sees the other set)', () => {
+    expect(menusForVenue(withChild, 'pano').map((m) => m.slug)).toEqual([
+      'carte-panorama',
+      'boissons',
+      'brunch',
+    ]);
   });
 });

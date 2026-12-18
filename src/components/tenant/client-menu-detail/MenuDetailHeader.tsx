@@ -109,7 +109,6 @@ export default function MenuDetailHeader({
             variant="ghost"
             onClick={onOpenMenuSheet}
             aria-haspopup="dialog"
-            aria-label={t('sheetMenuTitle')}
             className={cn(
               HIT_AREA_ROW,
               'flex h-auto min-w-0 flex-1 flex-col items-start gap-0 p-0 text-left hover:bg-transparent',

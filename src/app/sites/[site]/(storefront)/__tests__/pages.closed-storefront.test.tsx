@@ -12,7 +12,10 @@ const state = vi.hoisted(() => ({
   menuData: vi.fn(),
 }));
 
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
+}));
 vi.mock('next-intl/server', () => ({
   getMessages: async () => ({}),
   getLocale: async () => 'fr-FR',
@@ -24,7 +27,7 @@ vi.mock('next-intl', () => ({
 vi.mock('@/lib/supabase/server', () => {
   const result = { data: [], error: null };
   const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is', 'order', 'limit']) {
+  for (const m of ['select', 'eq', 'is', 'order', 'limit', 'in']) {
     builder[m] = () => builder;
   }
   builder.then = (resolve: (v: typeof result) => unknown) => resolve(result);

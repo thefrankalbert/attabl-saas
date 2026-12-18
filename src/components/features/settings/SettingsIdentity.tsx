@@ -35,7 +35,7 @@ import { locales, LOCALE_LABELS } from '@/i18n/config';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import type { UseFormReturn } from 'react-hook-form';
 import type { SettingsFormValues } from '@/hooks/useSettingsData';
-import { SETTINGS_ESTABLISHMENT_TYPES, TEAM_SIZE_LABEL_KEY } from '@/lib/establishment-types';
+import { settingsEstablishmentTypes, TEAM_SIZE_LABEL_KEY } from '@/lib/establishment-types';
 import SettingsEstablishmentDetails from './SettingsEstablishmentDetails';
 
 // --- Types -------------------------------------------------
@@ -65,7 +65,7 @@ export default function SettingsIdentity({
     register,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, defaultValues },
   } = form;
 
   const watchedEstablishmentType = watch('establishmentType');
@@ -143,7 +143,10 @@ export default function SettingsIdentity({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SETTINGS_ESTABLISHMENT_TYPES.map((type) => (
+                {settingsEstablishmentTypes(
+                  defaultValues?.establishmentType,
+                  watchedEstablishmentType,
+                ).map((type) => (
                   <SelectItem key={type.value} value={type.value}>
                     {t(type.labelKey)}
                   </SelectItem>

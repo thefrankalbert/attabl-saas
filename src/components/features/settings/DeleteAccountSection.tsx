@@ -29,6 +29,11 @@ interface DeleteAccountSectionProps {
   variant: 'owner' | 'staff';
   /** Nom du restaurant a recopier (proprietaire seulement). */
   restaurantName?: string;
+  /**
+   * Niveau du titre du bloc. h3 dans la fenetre des reglages (sous le titre du volet),
+   * h2 sous le h1 d une page (parametres, acces non autorise): pas de saut.
+   */
+  headingLevel?: 'h2' | 'h3';
 }
 
 function normaliser(valeur: string): string {
@@ -38,6 +43,7 @@ function normaliser(valeur: string): string {
 export default function DeleteAccountSection({
   variant,
   restaurantName = '',
+  headingLevel: Heading = 'h3',
 }: DeleteAccountSectionProps) {
   const t = useTranslations('accountDeletion');
   const expected = variant === 'owner' ? restaurantName : t('staff_confirmWord');
@@ -82,7 +88,7 @@ export default function DeleteAccountSection({
       <Item variant="outline" size="sm" className="mt-2 border-status-error/30">
         <ItemContent>
           <ItemTitle className="text-status-error">
-            <h3>{t(`${variant}_title`)}</h3>
+            <Heading>{t(`${variant}_title`)}</Heading>
           </ItemTitle>
           <ItemDescription className="line-clamp-none">{t(`${variant}_line1`)}</ItemDescription>
         </ItemContent>

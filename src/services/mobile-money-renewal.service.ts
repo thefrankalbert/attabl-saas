@@ -5,6 +5,7 @@ import { PLAN_TOTALS } from '@/lib/billing/pricing';
 import type { BillingInterval, SubscriptionPlan } from '@/types/billing';
 import type { EmailService } from './email.types';
 import { SMS_LATE_MS } from './mobile-money-review.service';
+import { orangeMoneyOpenFor } from '@/lib/billing/orange-money/availability';
 
 const DAY_MS = 24 * 3600 * 1000;
 /** Gel 3 jours apres l'echeance impayee (decision du proprietaire, 2026-12-12). */
@@ -94,15 +95,30 @@ export function createMobileMoneyRenewalService(
     }
     const { data: tenant } = await admin
       .from('tenants')
-      .select('name, slug')
+      .select('name, slug, currency')
       .eq('id', due.tenant_id)
       .maybeSingle();
-    const t = tenant as { name?: string; slug?: string } | null;
+    const t = tenant as { name?: string; slug?: string; currency?: string | null } | null;
     if (!t?.slug) return false;
+    // Le rappel Orange Money (montant, paiement verifie automatiquement) ne
+    // vaut que pour une periode payee par Orange Money dans une devise
+    // qu'Orange Money encaisse. Periode enregistree a la main, ou devise hors
+    // Orange Money : rappel neutre qui renvoie vers ATTABL.
+    const { data: payment, error: paymentError } = await admin
+      .from('subscription_mm_payments')
+      .select('operator')
+      .eq('id', due.payment_id)
+      .eq('tenant_id', due.tenant_id)
+      .maybeSingle();
+    if (paymentError) throw new Error('Lecture du paiement impossible');
+    const operator = (payment as { operator?: string } | null)?.operator;
+    const renewWith =
+      operator === 'orange_money' && orangeMoneyOpenFor(t.currency) ? 'orange_money' : 'contact';
     const msLeft = new Date(due.period_end).getTime() - now.getTime();
     let sent = 0;
     for (const to of recipients) {
       const result = await deps.email.sendRenewalReminderEmail(to, {
+        renewWith,
         restaurantName: t.name ?? 'Votre restaurant',
         subscriptionUrl: `${deps.appUrl}/sites/${t.slug}/admin/subscription`,
         daysLeft: Math.max(1, Math.ceil(msLeft / DAY_MS)),

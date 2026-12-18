@@ -14,6 +14,10 @@ vi.mock('@/lib/auth/get-session', () => ({
 vi.mock('@/lib/billing/assert-tenant-serving', () => ({ assertTenantServing: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
 const mockRelease = vi.fn();
+const mockReleaseAssignment = vi.fn();
+vi.mock('@/services/assignment.service', () => ({
+  createAssignmentService: vi.fn(() => ({ releaseForTableNumber: mockReleaseAssignment })),
+}));
 const mockReleaseStale = vi.fn();
 vi.mock('@/services/order.service', () => ({
   createOrderService: vi.fn(() => ({
@@ -26,6 +30,8 @@ describe('actionReleaseTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue({ tenantId: 'tenant-from-session' });
+    mockRelease.mockResolvedValue(undefined);
+    mockReleaseAssignment.mockResolvedValue(undefined);
   });
 
   // Audit de securite P1: liberer une table est un geste de salle. L'ancienne
@@ -49,6 +55,27 @@ describe('actionReleaseTable', () => {
     const { actionReleaseTable } = await import('../table-release');
 
     expect(await actionReleaseTable('5')).toEqual({ success: false, error: 'Encaissez d abord' });
+  });
+
+  it('ends the table assignment once the session is closed (TZ-02)', async () => {
+    const { actionReleaseTable } = await import('../table-release');
+    await actionReleaseTable('5', 'Salle 5');
+    expect(mockReleaseAssignment).toHaveBeenCalledWith('tenant-from-session', '5');
+  });
+
+  it('keeps the assignment when the release is refused (witness)', async () => {
+    const { ServiceError } = await import('@/services/errors');
+    mockRelease.mockRejectedValue(new ServiceError('Encaissez d abord', 'CONFLICT'));
+    const { actionReleaseTable } = await import('../table-release');
+    await actionReleaseTable('5');
+    expect(mockReleaseAssignment).not.toHaveBeenCalled();
+  });
+
+  it('still reports success when only the assignment cleanup fails', async () => {
+    mockRelease.mockResolvedValue(undefined);
+    mockReleaseAssignment.mockRejectedValue(new Error('db down'));
+    const { actionReleaseTable } = await import('../table-release');
+    expect(await actionReleaseTable('5')).toEqual({ success: true });
   });
 
   it('rejects an empty table number without touching anything (witness)', async () => {

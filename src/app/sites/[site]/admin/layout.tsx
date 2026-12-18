@@ -4,7 +4,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
-import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
+import { tracerAccesProprietaireVirtuel } from '@/lib/auth/trace-proprietaire-virtuel';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -143,6 +145,10 @@ export default async function AdminLayout({
     }
   }
 
+  // Lien "mot de passe oublie" consomme mais mot de passe pas encore change: la
+  // session est complete, on renvoie vers /reset-password avant tout le reste.
+  enforcePasswordStepDone(user);
+
   // Double authentification (K6.13): un compte qui l'a activee n'entre pas en
   // session aal1 (elle ne vaut pas plus qu'avant le code). Le super
   // administrateur, entre ici sans etre membre, doit l'avoir activee.
@@ -151,9 +157,21 @@ export default async function AdminLayout({
     requireEnrollment: viaSuperAdmin,
   });
   // Le proprietaire virtuel n'entre qu'avec une session de plateforme conforme:
-  // facteurs approuves et dernier code de moins de 12 h (sinon /auth/mfa).
+  // facteurs approuves et dernier code de moins de 15 min (sinon /auth/mfa).
+  // Audit L2-M1: 12 h laissaient une session volee agir en proprietaire dans
+  // tout restaurant. La fenetre est celle des ecritures (getAuthenticatedUserWithTenant):
+  // une ecriture refusee pour code trop ancien se resout en rechargeant la
+  // page, qui renvoie ici vers la saisie du code.
   if (viaSuperAdmin) {
-    await enforcePlateforme(supabase, user, { next: `/sites/${tenantSlug}/admin` });
+    await enforcePlateforme(supabase, user, {
+      next: `/sites/${tenantSlug}/admin`,
+      recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
+    });
+    // Trace au journal de la plateforme, quel que soit le chemin d'entree (URL
+    // directe comprise), une ligne par heure. Lecture seule ici: une panne du
+    // journal est journalisee par l'appel et n'empeche pas l'affichage; les
+    // ecritures, elles, la refusent.
+    await tracerAccesProprietaireVirtuel({ userId: user.id, email: user.email }, tenant.id, 'page');
   }
 
   // Fetch all tenants managed by this user (for tenant switcher). Exclude

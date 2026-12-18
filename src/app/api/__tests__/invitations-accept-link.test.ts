@@ -122,6 +122,16 @@ describe('POST /api/invitations/accept-link', () => {
     expect(ok.status).toBe(200);
   });
 
+  it('mot de passe a definir (password_step) : 403 password_reset_required, pas MFA_REQUIRED', async () => {
+    h.getUser.mockResolvedValue({
+      data: { user: { ...USER, app_metadata: { password_step: 'recovery' } } },
+    });
+    const refus = await POST(req({ token: TOKEN }));
+    expect(refus.status).toBe(403);
+    expect(((await refus.json()) as { code: string }).code).toBe('password_reset_required');
+    expect(h.acceptLinkInvitation).not.toHaveBeenCalled();
+  });
+
   it('adresse non confirmee : refus', async () => {
     h.getUser.mockResolvedValue({ data: { user: { ...USER, email_confirmed_at: null } } });
     const res = await POST(req({ token: TOKEN }));

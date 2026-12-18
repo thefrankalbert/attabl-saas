@@ -204,6 +204,8 @@
         "existingTitle": "Your subscription is already active",
         "existingDescription": "To change plans, go to your restaurant's Subscription page.",
         "existingCta": "Open the Subscription page",
+        "manualActiveTitle": "Your subscription is managed by ATTABL",
+        "manualActiveDescription": "To extend it or change plan, contact ATTABL: support@attabl.com.",
         "notOwnerTitle": "Only the owner can subscribe",
         "notOwnerDescription": "Ask the restaurant owner to subscribe from their account.",
         "mfaTitle": "Two-factor authentication required",
@@ -611,7 +613,7 @@
         "title": "Which plan for you?",
         "subtitle": "Spot the profile closest to yours. You can always change later.",
         "p1tag": "Starting out",
-        "p1title": "Counter, cafe, takeaway",
+        "p1title": "Fast food, counter, takeaway",
         "p1body": "A simple register, an online menu, a daily total that adds up. No complications.",
         "p1cta": "Start with Starter",
         "p2tag": "For the dining room",
@@ -728,8 +730,8 @@
       "section7Intro": "No advertising cookies. Visits to attabl.com are counted without cookies by our host (Vercel Web Analytics). Here is exactly what is stored on your device.",
       "cookieAuth": "Login cookies (Supabase): keep your session open. Essential.",
       "cookieLocale": "NEXT_LOCALE: remembers the language you chose, one year.",
-      "cookieRecovery": "attabl_recovery: secures the password change, 15 minutes, hidden from the site's scripts.",
       "cookieStorage": "Browser local storage: light or dark theme, display preferences, currency, a customer's cart. This data stays on your device.",
+      "cookieTable": "attabl_[restaurant]_table: remembers the table you are seated at, to show only your area's menu. Lifetime: 6 hours.",
       "cookieSentry": "Sentry: if an error occurs, a technical report (page, browser, error message) is sent to it. The session is not recorded.",
       "section8Title": "8. How long we keep your data",
       "section8Intro": "Automatic purges run every night. These are the periods we apply.",
@@ -1033,7 +1035,7 @@
       },
       "audience": {
         "eyebrow": "Who it's for",
-        "title": "Restaurants, hotels, bars and cafes.",
+        "title": "Restaurants, hotels, fast food, bars and cafes.",
         "items": {
           "restaurants": {
             "title": "Restaurants",
@@ -1042,8 +1044,13 @@
           },
           "hotels": {
             "title": "Hotels",
-            "body": "Restaurant, bar and room service. Each outlet has its own register, one dashboard to run it all.",
+            "body": "The hotel's restaurant, bar and room service. Each outlet has its own register. One dashboard to run it all.",
             "imageAlt": "Barmaid at her tablet in a large hotel bar"
+          },
+          "fastfoods": {
+            "title": "Fast food",
+            "body": "Order and payment at the counter in seconds. The kitchen keeps up in the right order, dine-in or takeaway.",
+            "imageAlt": "Touchscreen register on a counter, next to its receipt printer"
           },
           "bars": {
             "title": "Bars and cafes",
@@ -1212,6 +1219,7 @@
           "links": {
             "restaurants": "Restaurants",
             "hotels": "Hotels",
+            "quickService": "Quick-service",
             "barsCafes": "Bars & Cafes"
           }
         },
@@ -1234,9 +1242,9 @@
     },
     "about": {
       "metaTitle": "About",
-      "metaDescription": "ATTABL helps restaurants, hotels and bars across Africa digitize their menu, orders and management. Our story.",
+      "metaDescription": "ATTABL helps restaurants, hotels and fast food outlets across Africa digitize their menu, orders and management. Our story.",
       "heading": "About ATTABL",
-      "intro": "ATTABL is an app to run your restaurant or hotel: QR menu, orders, register, kitchen, stock. Built to save you time at every service.",
+      "intro": "ATTABL is an app to run your restaurant, hotel or fast food outlet: QR menu, orders, register, kitchen, stock. Built to save you time at every service.",
       "visionTitle": "Our vision",
       "visionBody": "We believe every establishment, from the small bistro to the large hotel, deserves digital tools that really work. ATTABL brings together, in one place, the QR code menu, real-time orders, the touch register, the preparation screen (KDS) and reports.",
       "techTitle": "On every device",
@@ -1384,13 +1392,13 @@
         "hotel": {
           "tag": "Hotel",
           "mediaLabel": "Inventory",
-          "title": "Room service, without the phone call.",
-          "lead": "Guests order from their room. Restaurant, bar and room service in one console, with your stock in view.",
+          "title": "The hotel's restaurant, bar and room service.",
+          "lead": "The restaurant and the bar take payments, guests order from their room. One console, with your stock in view.",
           "points": {
-            "p1": "Ordering from the room",
-            "p2": "Multiple points of sale (restaurant, bar)",
-            "p3": "Up to 10 establishments in one account",
-            "p4": "Delivery orders"
+            "p1": "Restaurant and bar, each its own point of sale",
+            "p2": "Ordering from the room",
+            "p3": "Reports compared by area: dining room, bar, terrace",
+            "p4": "Up to 10 establishments in one account"
           },
           "offerWhy": "Room service, delivery and multi-establishment come with the Business plan."
         },
@@ -1467,7 +1475,7 @@
     },
     "blog": {
       "metaTitle": "Blog - Advice for restaurants in Africa",
-      "metaDescription": "Practical guides to digitize your restaurant or hotel in Africa.",
+      "metaDescription": "Practical guides to digitize your restaurant, hotel or fast food outlet in Africa.",
       "eyebrow": "The Blog",
       "title": "Run your restaurant better.",
       "subtitle": "Management, service, stock, numbers. Concrete ideas, written for local restaurateurs.",
@@ -1489,13 +1497,13 @@
         "stock": {
           "title": "Stock management for restaurants: the practical guide",
           "excerpt": "How to track your stock on your phone, avoid shortages and order from your suppliers at the right time.",
-          "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants and hotels in Africa.",
+          "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants, hotels and fast food outlets in Africa.",
           "ogDescription": "A practical guide to tracking restaurant stock in Africa.",
           "ctaLead": "Ready to track your kitchen stock?",
           "body": {
             "b01": {
               "type": "p",
-              "text": "Stock management is the backbone of any restaurant or hotel in Africa. Whether it is a restaurant in Douala, a hotel in Abidjan or a catering service in Dakar, kitchen stockouts mean lost sales and unhappy customers."
+              "text": "Stock management is the backbone of any restaurant, hotel or fast food outlet in Africa. Whether it is a restaurant in Douala, a hotel in Abidjan or a catering service in Dakar, kitchen stockouts mean lost sales and unhappy customers."
             },
             "b02": {
               "type": "h2",
@@ -1568,7 +1576,7 @@
             },
             "b16": {
               "type": "p",
-              "text": "Tracking stock with a digital tool is no longer a luxury reserved for large hotel chains. Tools like ATTABL let any restaurant, from the small neighborhood maquis to the fine-dining room, follow stock in real time, prevent stockouts and buy exactly what it needs."
+              "text": "Tracking stock with a digital tool is no longer a luxury reserved for large hotel chains. Tools like ATTABL let a restaurant, a hotel or a fast food outlet follow stock in real time, prevent stockouts and buy exactly what it needs."
             }
           }
         },
@@ -1646,20 +1654,20 @@
             },
             "b13": {
               "type": "p",
-              "text": "The QR code menu is no longer a passing trend, it is the new standard. For restaurants and hotels in Africa, it is a chance to modernize service without a heavy investment. A smartphone, an ATTABL account, and your digital menu is ready in a few minutes."
+              "text": "The QR code menu is no longer a passing trend, it is the new standard. For restaurants, hotels and fast food outlets in Africa, it is a chance to modernize service without a heavy investment. A smartphone, an ATTABL account, and your digital menu is ready in a few minutes."
             }
           }
         },
         "pos": {
           "title": "POS and Mobile Money: taking payments without friction in Africa",
           "excerpt": "Cash, card, mobile money: what a good POS should be able to take, and where ATTABL stands.",
-          "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for businesses in Africa, and where ATTABL stands.",
-          "ogDescription": "A practical guide to cloud-based registers and mobile money for businesses in Africa.",
+          "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for restaurants, hotels and fast food outlets in Africa, and where ATTABL stands.",
+          "ogDescription": "A practical guide to cloud-based registers and mobile money for restaurants, hotels and fast food outlets in Africa.",
           "ctaLead": "Ready to modernize how you take payments?",
           "body": {
             "b01": {
               "type": "p",
-              "text": "In Africa, payment habits differ from other regions. Cash still dominates, but mobile money is growing fast, with hundreds of millions of accounts across the continent. For merchants, offering several payment methods is no longer a bonus, it is a necessity."
+              "text": "In Africa, payment habits differ from other regions. Cash still dominates, but mobile money is growing fast, with hundreds of millions of accounts across the continent. For restaurants and hotels, offering several payment methods is no longer a bonus, it is a necessity."
             },
             "b02": {
               "type": "h2",
@@ -1667,7 +1675,7 @@
             },
             "b03": {
               "type": "p",
-              "text": "Africa leads the world in mobile money. Services like Orange Money, MTN Mobile Money, Wave and M-Pesa have changed how people send and spend money. Yet most businesses still accept only cash, which creates a gap between what customers do and what merchants offer."
+              "text": "Africa leads the world in mobile money. Services like Orange Money, MTN Mobile Money, Wave and M-Pesa have changed how people send and spend money. Yet most restaurants still accept only cash, which creates a gap between what customers do and what they are offered."
             },
             "b04": {
               "type": "p",
@@ -1704,7 +1712,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "Adding mobile money to your POS removes friction for your customers. No more handing back change, no more worrying about fake notes, and transactions are confirmed instantly. For the merchant, the money is available right away in their account."
+              "text": "Adding mobile money to your POS removes friction for your customers. No more handing back change, no more worrying about fake notes, and transactions are confirmed instantly. For the restaurant, the money is available right away in their account."
             },
             "b09": {
               "type": "p",
@@ -1724,7 +1732,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "The future of commerce in Africa is multi-channel. Merchants who adopt a digital POS ready for mobile money today get a head start. The technology is within reach, costs are under control, and the payback is quick thanks to fewer cash-up mistakes and a higher average order."
+              "text": "The future of food service in Africa is multi-channel. Restaurants and hotels that adopt a digital POS ready for mobile money today get a head start. The technology is within reach, costs are under control, and the payback is quick thanks to fewer cash-up mistakes and a higher average order."
             }
           }
         }
@@ -1770,7 +1778,7 @@
           "counter": {
             "place": "The counter",
             "name": "Essential kit",
-            "for": "For the cafe, the bar or takeaway.",
+            "for": "For fast food, the cafe or takeaway.",
             "i1": "A phone or a tablet",
             "i2": "Receipt printer",
             "i3": "Cash drawer"
@@ -2162,10 +2170,11 @@
       "captchaRetry": "Your account is created, but the security check failed. Sign in with your password.",
       "serverError": "Cannot reach the server. Try again.",
       "passwordMismatch": "The passwords do not match.",
-      "title": "You have been invited!",
+      "title": "Create your access",
+      "titleName": "Welcome {name}, create your access",
       "subtitle": "Join the team on ATTABL by creating your account.",
       "joining": "Joining...",
-      "joinWithAccount": "I already have an ATTABL account: join the team",
+      "joinWithAccount": "Join with my account",
       "loginHint": "Sign in with the address that received this invitation, then reopen the link from your email.",
       "fullNameLabel": "Full name",
       "fullNamePlaceholder": "Awa Traore",
@@ -2514,7 +2523,7 @@
           "trial_expired": "trial ended",
           "past_due_overdue": "card overdue",
           "refund": "payment refunded",
-          "mobile_money_unpaid": "Orange Money not renewed"
+          "mobile_money_unpaid": "paid period not renewed"
         },
         "refuseReasons": {
           "notFound": "Transaction not found",
@@ -2574,6 +2583,63 @@
         "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
         "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge.",
         "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
+      },
+      "manualSubscription": {
+        "action": "Subscription",
+        "title": "{name} subscription",
+        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer or another mobile money.",
+        "loading": "Loading subscription...",
+        "loadError": "Subscription unreadable.",
+        "currentStatus": "Current status:",
+        "periodEnd": "Period end:",
+        "stripeWarning": "A card subscription is still recorded. If it is live in Stripe, cancel it first.",
+        "history": "Periods recorded by hand:",
+        "historyEmpty": "None yet.",
+        "historyLine": "{start} to {end} - {plan} - {amount} - {method} - {reference}",
+        "plan": "Plan",
+        "months": "Paid duration",
+        "monthsOption": "{count, plural, =1 {1 month} =12 {12 months (yearly)} other {# months}}",
+        "amount": "Amount received",
+        "amountHelp": "Whole FCFA. EUR or USD: in cents.",
+        "currency": "Currency",
+        "method": "Payment method",
+        "methods": {
+          "cash": "Cash",
+          "bank_transfer": "Bank transfer",
+          "mobile_money": "Mobile money",
+          "other": "Other"
+        },
+        "reference": "Receipt reference",
+        "note": "Internal note (optional)",
+        "extendRule": "Trial in progress: the paid plan applies right away and the period runs from the end of the trial. Same plan: the period is added to the end of the current one. Other plan: it starts today.",
+        "cancel": "Cancel",
+        "submit": "Review before activating",
+        "saving": "Saving...",
+        "genericError": "Activation failed.",
+        "applied": "Subscription active until {date}.",
+        "alreadyApplied": "Already recorded: subscription active until {date}.",
+        "statuses": {
+          "trial": "Trial",
+          "active": "Active",
+          "past_due": "Payment late",
+          "cancelled": "Cancelled",
+          "paused": "Paused",
+          "frozen": "Frozen"
+        },
+        "paidByManual": "Manual payment",
+        "paidByOrangeMoney": "Orange Money",
+        "confirmTitle": "Review before saving",
+        "confirmPlan": "Plan",
+        "confirmPeriod": "Planned period",
+        "confirmPeriodValue": "from {start} to {end}",
+        "confirmAmount": "Amount received",
+        "confirmMethod": "Payment method",
+        "confirmReference": "Reference",
+        "priceWarning": "The amount differs from the {plan} price for this duration ({expected}). Check the amount before confirming.",
+        "priceUnknown": "No catalogue price in {currency}: check the amount before confirming.",
+        "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, do not activate again: contact the technical lead for a traced correction.",
+        "back": "Edit",
+        "confirm": "Confirm activation"
       }
     },
     "tenants": {
@@ -5784,7 +5850,7 @@
     "rightsTitle": "Your rights",
     "rightsDesc": "You can ask for access to your data, its correction or its deletion. Write to {email} or to the restaurant: we answer within 30 days.",
     "aboutTitle": "About",
-    "aboutAppDesc": "ATTABL provides digital menus and online ordering for restaurants and hotels in Africa.",
+    "aboutAppDesc": "ATTABL provides digital menus and online ordering for restaurants, hotels and fast food outlets in Africa.",
     "aboutAppSubtext": "Explore our menu and order directly from your table.",
     "orderBeingPrepared": "Thank you! We're sending it to the kitchen.",
     "orderStatusSent": "Your order has been sent",

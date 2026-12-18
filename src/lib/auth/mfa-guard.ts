@@ -1,7 +1,12 @@
 import 'server-only';
 
 import type { SupabaseClient, User } from '@supabase/supabase-js';
-import { redirectToMfa, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
+import {
+  redirectToMfa,
+  redirectToResetPassword,
+  redirectToUnauthorized,
+} from '@/lib/auth/redirect-to-main';
+import { pendingPasswordStep } from '@/lib/auth/password-step';
 import { currentAssuranceLevel, decideMfaGate, hasVerifiedFactor } from '@/lib/auth/mfa-assurance';
 import { verifierSessionPlateforme } from '@/lib/auth/session-plateforme';
 
@@ -51,4 +56,15 @@ export async function enforcePlateforme(
     redirectToMfa(options.next);
   }
   redirectToUnauthorized();
+}
+
+/**
+ * Garde de PAGE du mot de passe a definir: une session ouverte par un lien
+ * "mot de passe oublie" ou d'activation est une session complete, donc on renvoie
+ * vers la page du mot de passe tant que le drapeau serveur `password_step` (lu sur
+ * `user` de `auth.getUser()`) est la. A appeler AVANT `enforceMfa`.
+ */
+export function enforcePasswordStepDone(user: Pick<User, 'app_metadata'>): void {
+  const step = pendingPasswordStep(user);
+  if (step) redirectToResetPassword(step === 'activation');
 }

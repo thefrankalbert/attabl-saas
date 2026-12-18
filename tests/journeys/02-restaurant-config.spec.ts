@@ -48,7 +48,10 @@ test.describe.serial('02 - Configuration restaurant', () => {
     test.skip(!seeded, 'seed indisponible');
     const item = seeded as SeededMenu;
     const ctx = await newApiContext();
-    const res = await ctx.get('/api/menu-search');
+    // Contrat voulu: sans terme (q), la route refuse en 400 (temoin negatif).
+    const sansTerme = await ctx.get('/api/menu-search');
+    expect(sansTerme.status(), 'sans q: 400 attendu').toBe(400);
+    const res = await ctx.get(`/api/menu-search?q=${encodeURIComponent(item.itemName)}`);
     expect(res.status(), await res.text()).toBe(200);
     const body = (await res.json()) as { items?: Array<{ name: string }> };
     const names = (body.items ?? []).map((i) => i.name);

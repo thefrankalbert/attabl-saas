@@ -244,16 +244,17 @@ describe('resolveAdminPermission - super administrateur', () => {
     expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
   });
 
-  describe('preuve de plateforme (12 h, facteurs approuves)', () => {
+  describe('preuve de plateforme (facteurs approuves; 15 min en proprietaire virtuel)', () => {
     const nonMembreSuper: Reply[] = [
       { data: null, error: null },
       { data: { id: 'au-super' }, error: null },
     ];
     const DOUZE_H = 12 * 3600;
+    const QUINZE_MIN = 15 * 60;
 
-    it('dernier code juste dans la fenetre de 12 h: admis', async () => {
+    it('proprietaire virtuel, code de 14 min: admis', async () => {
       const r = await resolveAdminPermission(
-        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: DOUZE_H - 60 }),
+        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: QUINZE_MIN - 60 }),
         'u1',
         't1',
         'team.manage',
@@ -261,14 +262,26 @@ describe('resolveAdminPermission - super administrateur', () => {
       expect(r).toMatchObject({ allowed: true, needsMfa: false });
     });
 
-    it('dernier code juste hors fenetre: refuse AVEC invite (needsMfa), pas de passe-droit', async () => {
+    it('proprietaire virtuel, code de 16 min (pourtant dans les 12 h): refuse AVEC invite (L2-M1)', async () => {
       const r = await resolveAdminPermission(
-        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: DOUZE_H + 60 }),
+        client(nonMembreSuper, undefined, 'aal2', { ageSeconds: QUINZE_MIN + 60 }),
         'u1',
         't1',
         'team.manage',
       );
       expect(r).toMatchObject({ allowed: false, postes: null, needsMfa: true });
+    });
+
+    it('temoin: ligne de plateforme MEMBRE du restaurant, code de 16 min: proprietaire (12 h)', async () => {
+      const r = await resolveAdminPermission(
+        client([member({ postes: ['waiter'], is_super_admin: true })], undefined, 'aal2', {
+          ageSeconds: QUINZE_MIN + 60,
+        }),
+        'u1',
+        't1',
+        'team.manage',
+      );
+      expect(r).toMatchObject({ allowed: true, postes: ['owner'] });
     });
 
     it('facteur non approuve: refuse SANS invite (la saisie d un code n y changerait rien)', async () => {

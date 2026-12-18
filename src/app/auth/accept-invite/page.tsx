@@ -16,7 +16,7 @@ type Phase =
   | { kind: 'expired' }
   // Retour de Google dont l'invitation n'existe plus (audit PR #550 M1).
   | { kind: 'googleGone' }
-  | { kind: 'email'; token: string }
+  | { kind: 'email'; token: string; firstName?: string | null }
   | { kind: 'link'; token: string | null; info: LinkInviteInfo; fromGoogle: boolean };
 
 interface ValidateResponse {
@@ -145,7 +145,7 @@ function AcceptInviteRouter() {
           return;
         }
         // Un 429 ou un 500 ne dit rien du lien: le formulaire laisse l'envoi trancher.
-        if (token) setPhase({ kind: 'email', token });
+        if (token) setPhase({ kind: 'email', token, firstName: data.firstName });
         else setPhase({ kind: 'invalid' });
       } catch {
         // Network error - let the actual submit handle it
@@ -193,7 +193,7 @@ function AcceptInviteRouter() {
     return <LinkInviteFlow token={phase.token} info={phase.info} fromGoogle={phase.fromGoogle} />;
   }
 
-  return <EmailInviteForm token={phase.token} />;
+  return <EmailInviteForm token={phase.token} firstName={phase.firstName} />;
 }
 
 // --- Main Page ---
