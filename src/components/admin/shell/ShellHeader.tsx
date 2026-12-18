@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useSidebar } from '@/components/ui/sidebar';
 import { TopbarSearch } from '../topbar/TopbarSearch';
 import { HeaderDateFilter } from './HeaderDateFilter';
+import { UpdateAvailableBanner } from '../UpdateAvailableBanner';
 import { useNavLabels } from '@/hooks/useNavLabels';
 import { usePermissions } from '@/hooks/usePermissions';
 import { initialsOf } from '@/lib/initials';
@@ -28,6 +29,7 @@ interface ShellHeaderProps {
   tenantName?: string;
   tenantLogoUrl?: string;
   notifications?: React.ReactNode;
+  appVersion?: string;
 }
 
 export function ShellHeader({
@@ -39,6 +41,7 @@ export function ShellHeader({
   tenantName,
   tenantLogoUrl,
   notifications,
+  appVersion,
 }: ShellHeaderProps) {
   // Etat lu du cookie cote serveur: meme rendu serveur et client. Le mobile se
   // gere en CSS (md:hidden), sans attendre le JS, donc sans saut au chargement.
@@ -57,7 +60,7 @@ export function ShellHeader({
   const canPickPeriod = usePermissions().can('reports.money');
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
+    <header className="group/header flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border)] px-4">
       <Button
         type="button"
         variant="ghost"
@@ -80,6 +83,8 @@ export function ShellHeader({
           <Avatar
             className={cn(
               'size-6 shrink-0 rounded-md max-[359px]:hidden',
+              // Telephone avec l'avis de mise a jour: la pastille cede sa place au nom.
+              'max-sm:group-has-[[data-maj]>button]/header:hidden',
               !collapsed && 'md:hidden',
             )}
           >
@@ -148,11 +153,17 @@ export function ShellHeader({
               }),
             )
           }
-          className="h-7 w-7 rounded-[0.625rem] text-[var(--foreground)] hover:bg-[var(--accent)] lg:hidden"
+          className="h-7 w-7 rounded-[0.625rem] text-[var(--foreground)] hover:bg-[var(--accent)] max-[359px]:group-has-[[data-maj]>button]/header:hidden lg:hidden"
         >
           <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
         </Button>
         {onDashboard && canPickPeriod && <HeaderDateFilter isDark={isDark} />}
+        {/* Sans barre laterale a l'ecran (telephone), l'avis de nouvelle version est ici. */}
+        {appVersion && (
+          <div data-maj className="empty:hidden md:hidden [&>button]:mt-0 [&>button]:size-7">
+            <UpdateAvailableBanner currentVersion={appVersion} collapsed />
+          </div>
+        )}
         {notifications}
         {onToggleTheme && (
           <Button

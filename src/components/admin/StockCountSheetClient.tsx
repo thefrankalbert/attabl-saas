@@ -234,7 +234,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 p-4 sm:p-6 border-b border-app-border">
+      <div className="shrink-0 flex flex-wrap items-center gap-3 p-4 sm:p-6 border-b border-app-border">
         <Button
           variant="ghost"
           size="sm"
@@ -270,7 +270,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
           <Button
             variant="outline"
             size="sm"
-            className="min-h-[44px] text-destructive"
+            className="min-h-[44px] text-destructive max-sm:w-full"
             onClick={() => setShowCancelDialog(true)}
             disabled={isCancelling}
           >

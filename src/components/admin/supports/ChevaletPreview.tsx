@@ -1,16 +1,16 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChevaletConfig } from '@/types/supports.types';
 
-// Scale: 1cm = 28px in preview
+// Echelle pleine: 1cm = 28px. Reduite quand la place manque.
 const SCALE = 28;
 const W_CM = 21.7;
 const H_CM = 11;
-const W_PX = W_CM * SCALE; // 607.6px
-const H_PX = H_CM * SCALE; // 308px
+export const PREVIEW_WIDTH_PX = W_CM * SCALE; // 607.6px
 
 interface ChevaletPreviewProps {
   config: ChevaletConfig;
@@ -23,7 +23,9 @@ function Panel({
   logoUrl,
   label,
   isVersoBgOnly,
+  scale,
 }: {
+  scale: number;
   config: ChevaletConfig;
   logoUrl: string | null;
   label: string;
@@ -36,8 +38,8 @@ function Panel({
       </span>
       <div
         style={{
-          width: W_PX,
-          height: H_PX,
+          width: W_CM * scale,
+          height: H_CM * scale,
           backgroundColor: config.background,
           position: 'relative',
           overflow: 'hidden',
@@ -55,7 +57,7 @@ function Panel({
                 left: '50%',
                 top: '50%',
                 transform: 'translate(-50%, -50%)',
-                width: config.logo.width * SCALE,
+                width: config.logo.width * scale,
                 objectFit: 'contain',
               }}
             />
@@ -69,9 +71,9 @@ function Panel({
                 alt="Logo"
                 style={{
                   position: 'absolute',
-                  left: config.logo.x * SCALE,
-                  top: config.logo.y * SCALE,
-                  width: config.logo.width * SCALE,
+                  left: config.logo.x * scale,
+                  top: config.logo.y * scale,
+                  width: config.logo.width * scale,
                   objectFit: 'contain',
                 }}
               />
@@ -82,9 +84,9 @@ function Panel({
               <span
                 style={{
                   position: 'absolute',
-                  left: config.name.x * SCALE,
-                  top: config.name.y * SCALE,
-                  fontSize: config.name.fontSize * (SCALE / 28),
+                  left: config.name.x * scale,
+                  top: config.name.y * scale,
+                  fontSize: config.name.fontSize * (scale / SCALE),
                   color: config.accentColor,
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
@@ -100,12 +102,12 @@ function Panel({
               <span
                 style={{
                   position: 'absolute',
-                  left: config.tagline.x * SCALE,
-                  top: config.tagline.y * SCALE,
-                  fontSize: config.tagline.fontSize * (SCALE / 28),
+                  left: config.tagline.x * scale,
+                  top: config.tagline.y * scale,
+                  fontSize: config.tagline.fontSize * (scale / SCALE),
                   color: config.accentColor,
                   opacity: 0.75,
-                  maxWidth: (W_CM - config.tagline.x - 0.5) * SCALE,
+                  maxWidth: (W_CM - config.tagline.x - 0.5) * scale,
                   lineHeight: 1.3,
                 }}
               >
@@ -117,15 +119,15 @@ function Panel({
             <div
               style={{
                 position: 'absolute',
-                left: config.qrCode.x * SCALE,
-                top: config.qrCode.y * SCALE,
-                width: config.qrCode.width * SCALE,
-                height: config.qrCode.width * SCALE,
+                left: config.qrCode.x * scale,
+                top: config.qrCode.y * scale,
+                width: config.qrCode.width * scale,
+                height: config.qrCode.width * scale,
               }}
             >
               <QRCodeSVG
                 value={config.qrCode.menuUrl || 'https://attabl.com'}
-                size={config.qrCode.width * SCALE}
+                size={config.qrCode.width * scale}
                 fgColor="#000000"
                 bgColor="#FFFFFF"
                 aria-hidden="true"
@@ -140,9 +142,24 @@ function Panel({
 
 export function ChevaletPreview({ config, logoUrl, previewRef }: ChevaletPreviewProps) {
   const t = useTranslations('sidebar.supports');
+  const regionRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(SCALE);
+
+  // Le chevalet entier tient dans la largeur disponible (jamais rogne).
+  useEffect(() => {
+    const el = regionRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width > 0) setScale(Math.min(SCALE, width / W_CM));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
+      ref={regionRef}
       tabIndex={0}
       role="region"
       aria-label={t('previewRegionLabel')}
@@ -150,12 +167,13 @@ export function ChevaletPreview({ config, logoUrl, previewRef }: ChevaletPreview
     >
       {/* Recto */}
       <div ref={previewRef}>
-        <Panel config={config} logoUrl={logoUrl} label={t('rectoLabel')} />
+        <Panel scale={scale} config={config} logoUrl={logoUrl} label={t('rectoLabel')} />
       </div>
 
       {/* Verso - seulement si pas "none" */}
       {config.verso !== 'none' && (
         <Panel
+          scale={scale}
           config={config}
           logoUrl={logoUrl}
           label={t('versoLabel')}
