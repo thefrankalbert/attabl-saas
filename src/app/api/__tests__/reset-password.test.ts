@@ -112,6 +112,38 @@ describe('POST /api/reset-password (A-06)', () => {
     expect(updateUserById).not.toHaveBeenCalled();
   });
 
+  it('mot de passe pirate (weak_password + pwned): 400 WEAK_PASSWORD pwned, drapeau conserve', async () => {
+    updateUser.mockResolvedValue({
+      error: { code: 'weak_password', message: 'weak', reasons: ['pwned'] },
+    });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: 'WEAK_PASSWORD', pwned: true });
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('weak_password sans pwned: 400 WEAK_PASSWORD, pwned faux', async () => {
+    updateUser.mockResolvedValue({
+      error: { code: 'weak_password', message: 'weak', reasons: ['length'] },
+    });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: 'WEAK_PASSWORD', pwned: false });
+  });
+
+  it('temoin negatif: une autre panne de updateUser reste GENERIC (500)', async () => {
+    updateUser.mockResolvedValue({ error: { code: 'unexpected_failure', message: 'boom' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ code: 'GENERIC' });
+  });
+
   it('drapeau impossible a retirer: erreur 500, la personne reessaie', async () => {
     updateUserById.mockResolvedValue({ error: { message: 'down' } });
 

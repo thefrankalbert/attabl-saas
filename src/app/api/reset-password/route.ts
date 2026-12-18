@@ -13,6 +13,7 @@ import { verifyOrigin } from '@/lib/csrf';
 import { forgotPasswordAdresseLimiter, getClientIp } from '@/lib/rate-limit';
 import { resetPasswordSubmitSchema } from '@/lib/validations/auth.schema';
 import { recoveryEmailMatches } from '@/lib/auth/recovery-email';
+import { weakPasswordRefusal } from '@/lib/auth/weak-password';
 async function clearFlag(userId: string): Promise<boolean> {
   try {
     return await setPasswordStep(createAdminClient(), userId, null);
@@ -114,12 +115,17 @@ export async function POST(request: Request) {
     });
     if (updateError) {
       const code = (updateError as { code?: string }).code;
-      logger.error('Password update failed', { error: updateError.message, code });
+      const weak = weakPasswordRefusal(updateError as { code?: string; reasons?: unknown });
+      if (weak) logger.warn('Password update refused', { code, pwned: weak.pwned });
+      else logger.error('Password update failed', { error: updateError.message, code });
       if (code === 'same_password') {
         // Nouvelle tentative apres un retrait du drapeau en echec: le mot de passe
         // est deja celui-ci, il ne reste qu'a lever le drapeau.
         if (await clearFlag(user.id)) return NextResponse.json({ success: true });
         return NextResponse.json({ code: 'SAME_PASSWORD' }, { status: 400 });
+      }
+      if (weak) {
+        return NextResponse.json({ code: 'WEAK_PASSWORD', pwned: weak.pwned }, { status: 400 });
       }
       return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
     }

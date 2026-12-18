@@ -70,7 +70,7 @@ interface Options {
   /** Membre deja rattache a cet email (null = compte a creer). */
   membreExistant?: { user_id: string; email: string } | null;
   /** Erreur renvoyee par la creation du compte d'authentification. */
-  erreurCreationCompte?: { message: string; code?: string } | null;
+  erreurCreationCompte?: { message: string; code?: string; reasons?: string[] } | null;
   /** Erreur renvoyee par la procedure d'adhesion en base. */
   erreurRpc?: { code?: string; message: string } | null;
   /** Valeur rendue par la procedure d'adhesion. */
@@ -335,11 +335,42 @@ describe('acceptInvitation - adresse deja enregistree sans ligne de membre (audi
   it('temoin negatif : une autre erreur de GoTrue reste generique', async () => {
     const { service } = creerSimulation({
       membreExistant: null,
-      erreurCreationCompte: { message: 'weak', code: 'weak_password' },
+      erreurCreationCompte: { message: 'boom', code: 'unexpected_failure' },
     });
     await expect(
       service.acceptInvitation({ token: 'jeton-valide', fullName: 'Awa', password: 'court' }),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
+  it('weak_password pwned : refus VALIDATION portant WEAK_PASSWORD + pwned, aucune adhesion', async () => {
+    const { service, journal } = creerSimulation({
+      membreExistant: null,
+      erreurCreationCompte: { message: 'weak', code: 'weak_password', reasons: ['pwned'] },
+    });
+    await expect(
+      service.acceptInvitation({
+        token: 'jeton-valide',
+        fullName: 'Awa',
+        password: 'Maquis-2026!Awa',
+      }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      details: { reason: 'WEAK_PASSWORD', pwned: true },
+    });
+    expect(journal.rpc).toHaveLength(0);
+  });
+
+  it('weak_password sans la raison pwned : meme code, pwned faux', async () => {
+    const { service } = creerSimulation({
+      membreExistant: null,
+      erreurCreationCompte: { message: 'weak', code: 'weak_password', reasons: ['length'] },
+    });
+    await expect(
+      service.acceptInvitation({ token: 'jeton-valide', fullName: 'Awa', password: 'court' }),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION',
+      details: { reason: 'WEAK_PASSWORD', pwned: false },
+    });
   });
 });
 

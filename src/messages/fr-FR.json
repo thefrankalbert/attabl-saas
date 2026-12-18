@@ -2144,6 +2144,8 @@
       "missing": "Il manque : {rules}.",
       "tooLong": "Le mot de passe est trop long : 72 caractères au plus (moins avec des accents ou des émojis).",
       "tooCommon": "Ce mot de passe est trop connu. Choisissez-en un autre.",
+      "rejected": "Ce mot de passe ne respecte pas les règles. Vérifiez la liste ci-dessus, puis réessayez.",
+      "pwned": "Ce mot de passe est trop connu : il figure dans des fuites de données. Choisissez-en un autre.",
       "allMet": "Mot de passe solide : toutes les règles sont respectées.",
       "missingShort": "Il manque : {rules}",
       "progress": " ({met, plural, one {# règle respectée} other {# règles respectées}} sur {total})",
