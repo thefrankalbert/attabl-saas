@@ -3,11 +3,11 @@ import { AnimatedWords } from './AnimatedWords';
 import { AudiencePanels, type AudiencePanel } from './AudiencePanels';
 
 const ITEMS = [
-  { key: 'restaurants', photo: 'accueil' },
-  { key: 'hotels', photo: 'bar' },
+  { key: 'restaurants', photo: 'pour-qui/accueil' },
+  { key: 'hotels', photo: 'pour-qui/bar' },
   // Pas encore de photo de fast-food : la caisse au comptoir, deja sur le site.
-  { key: 'fastfoods', photo: '../comptoir-caisse-reel' },
-  { key: 'bars', photo: 'salle' },
+  { key: 'fastfoods', photo: 'comptoir-caisse-reel' },
+  { key: 'bars', photo: 'pour-qui/salle' },
 ] as const;
 
 export async function HomeAudience() {
@@ -16,7 +16,7 @@ export async function HomeAudience() {
     key,
     title: t(`items.${key}.title`),
     body: t(`items.${key}.body`),
-    image: `/marketing/home/pour-qui/${photo}.webp`,
+    image: `/marketing/home/${photo}.webp`,
     imageAlt: t(`items.${key}.imageAlt`),
   }));
 
