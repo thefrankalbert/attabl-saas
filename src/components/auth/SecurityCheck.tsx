@@ -88,7 +88,11 @@ export function SecurityCheck({
         innerRef.current
           ? innerRef.current.getResponsePromise(timeout, retryEvery)
           : Promise.reject(new Error('Turnstile has not been loaded')),
-      reset: () => innerRef.current?.reset(),
+      reset: () => {
+        // Un reset venu du parent (apres un envoi) ouvre un nouveau tour: un reessai auto redevient possible.
+        autoRetried.current = false;
+        innerRef.current?.reset();
+      },
       remove: () => innerRef.current?.remove(),
       render: () => innerRef.current?.render(),
       execute: () => innerRef.current?.execute(),
@@ -182,6 +186,8 @@ export function SecurityCheck({
         }}
         onExpire={() => onToken('')}
         onBeforeInteractive={() => {
+          // Cloudflare reaffiche la case (apres un delai ou une erreur): "Cochez" reprend la main.
+          setProblem(null);
           interactiveRef.current = true;
           setInteractive(true);
           setSlow(false);
