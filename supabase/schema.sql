@@ -155,6 +155,19 @@
 -- des schemas public et private (--quote-all-identifiers, lignes \restrict
 -- retirees), insere a la place de l'ancien corps; annexes conservees.
 --
+-- 2026-12-18 : migrations 20261214120000 (securite, lot de base : politiques RLS
+-- reecrites sur get_my_tenant_ids_array et mes_lignes_membre, droits anon
+-- retires, recettes liees au meme restaurant, notes du convive bornees a 24 h),
+-- 20261214170000 (fin d'affectation de table a la fermeture de la session :
+-- fonction et declencheur trg_terminer_affectation_a_la_fermeture) et
+-- 20261214190000 (activation manuelle d'un abonnement : manual_activate_subscription,
+-- colonnes payment_method, months et note de subscription_mm_payments).
+-- Methode: base locale jetable PostgreSQL 17 chargee avec bootstrap.sql puis
+-- l'instantane precedent (marqueur 20261213150000), puis ces trois migrations en
+-- --single-transaction, pg_dump 17 -s des schemas public et private
+-- (--quote-all-identifiers, lignes \restrict retirees), insere a la place de
+-- l'ancien corps; annexes conservees.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
@@ -165,8 +178,8 @@
 -- ajoutee (ou renumerotee) SOUS le marqueur ne serait jamais rejouee par les
 -- tests ni par le staging (constat A-H1), une migration retiree ou renumerotee
 -- au-dessus serait rejouee alors qu'elle est deja comprise. A mettre a jour avec le marqueur.
--- SCHEMA_SNAPSHOT_MIGRATION=20261213150000
--- SCHEMA_SNAPSHOT_FICHIERS=318
+-- SCHEMA_SNAPSHOT_MIGRATION=20261214190000
+-- SCHEMA_SNAPSHOT_FICHIERS=321
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -3954,6 +3967,34 @@ $$;
 ALTER FUNCTION "public"."enforce_qr_customization_entitlement"() OWNER TO "postgres";
 
 --
+-- Name: enforce_recipe_same_tenant(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."enforce_recipe_same_tenant"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.ingredients i
+     WHERE i.id = NEW.ingredient_id AND i.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'ingredient belongs to another restaurant' USING ERRCODE = '23503';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.menu_items mi
+     WHERE mi.id = NEW.menu_item_id AND mi.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'menu item belongs to another restaurant' USING ERRCODE = '23503';
+  END IF;
+  RETURN NEW;
+END
+$$;
+
+
+ALTER FUNCTION "public"."enforce_recipe_same_tenant"() OWNER TO "postgres";
+
+--
 -- Name: enforce_recipes_entitlement(); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -5170,7 +5211,10 @@ begin
             'modifiers', case when ord.created_at >= now() - interval '24 hours'
                               then coalesce(oi.modifiers, '[]'::jsonb)
                               else coalesce(private.sans_prix(oi.modifiers), '[]'::jsonb) end,
-            'customer_notes', oi.customer_notes
+            -- L1-B8 (2026-12-14) : les notes du convive suivent la meme borne
+            -- que les montants. Passe 24 heures, NULL.
+            'customer_notes', case when ord.created_at >= now() - interval '24 hours'
+                                   then oi.customer_notes end
           ))
           from order_items oi
           left join menu_items mi on mi.id = oi.menu_item_id
@@ -6318,6 +6362,162 @@ $$;
 
 
 ALTER FUNCTION "public"."ma_caisse"("p_tenant" "uuid") OWNER TO "postgres";
+
+--
+-- Name: manual_activate_subscription("uuid", "text", integer, bigint, "text", "text", "text", "text", "uuid", "text", "text", "text", timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone DEFAULT "now"()) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_t public.tenants%ROWTYPE;
+  v_prev public.subscription_mm_payments%ROWTYPE;
+  v_id uuid;
+  v_base timestamptz;
+  v_end timestamptz;
+  v_anchor integer;
+  v_ts timestamp;
+  v_first timestamp;
+  v_last integer;
+  v_interval text;
+BEGIN
+  IF p_actor IS NULL THEN
+    RETURN jsonb_build_object('outcome', 'actor_required');
+  END IF;
+
+  SELECT * INTO v_t FROM public.tenants WHERE id = p_tenant_id FOR UPDATE;
+  IF NOT FOUND OR v_t.deleted_at IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'tenant_not_found');
+  END IF;
+
+  -- Idempotence : la meme reference rejouee A L'IDENTIQUE pour ce restaurant
+  -- ne change rien (double clic, reseau qui rejoue). Meme reference avec
+  -- d'autres parametres : erreur explicite, jamais un faux "deja enregistre".
+  SELECT * INTO v_prev FROM public.subscription_mm_payments
+   WHERE operator = 'manual' AND transaction_ref = p_ref;
+  IF FOUND THEN
+    IF v_prev.tenant_id = p_tenant_id
+       AND (v_prev.plan, v_prev.months, v_prev.amount, v_prev.currency, v_prev.payment_method)
+         IS NOT DISTINCT FROM (p_plan, p_months::smallint, p_amount, p_currency, p_method) THEN
+      RETURN jsonb_build_object(
+        'outcome', 'already_applied',
+        'tenant_id', p_tenant_id,
+        'period_start', v_prev.period_start,
+        'period_end', v_prev.period_end
+      );
+    END IF;
+    IF v_prev.tenant_id = p_tenant_id THEN
+      RETURN jsonb_build_object('outcome', 'ref_conflict');
+    END IF;
+    RETURN jsonb_build_object('outcome', 'ref_used');
+  END IF;
+
+  IF v_t.suspended_at IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'tenant_suspended');
+  END IF;
+  IF v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'dispute' THEN
+    RETURN jsonb_build_object('outcome', 'tenant_in_dispute');
+  END IF;
+  -- Facture Stripe impayee : elle reste due, une periode manuelle ne l'efface pas.
+  IF v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'stripe_unpaid' THEN
+    RETURN jsonb_build_object('outcome', 'tenant_stripe_unpaid');
+  END IF;
+  -- Abonnement Stripe vivant : Stripe prelevera aussi la periode.
+  IF v_t.stripe_subscription_id IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'stripe_still_active');
+  END IF;
+
+  -- Debut de la periode, meme regle que mm_apply_payment :
+  --   - essai en cours : a la fin de l'essai (les jours d'essai ne sont pas
+  --     perdus). La formule payee s'applique TOUT DE SUITE : le statut passe a
+  --     'active' et getEffectivePlan ne donne Business que pendant 'trial' ;
+  --   - meme formule : a la fin de la periode en cours (prolonger, jamais
+  --     raccourcir) ;
+  --   - autre formule : maintenant (la nouvelle formule commence aujourd'hui).
+  v_base := p_now;
+  IF v_t.subscription_status = 'trial' AND v_t.trial_ends_at IS NOT NULL THEN
+    v_base := greatest(v_base, v_t.trial_ends_at);
+  ELSIF v_t.subscription_plan = p_plan AND v_t.subscription_current_period_end IS NOT NULL THEN
+    v_base := greatest(v_base, v_t.subscription_current_period_end);
+  END IF;
+
+  -- Fin ANCREE sur le jour du mois (meme calcul que mm_apply_payment).
+  v_anchor := coalesce(
+    (SELECT p.anchor_day FROM public.subscription_mm_payments p
+      WHERE p.tenant_id = v_t.id AND p.status = 'applied' AND p.period_end = v_base
+      ORDER BY p.created_at DESC LIMIT 1),
+    extract(day FROM (v_base AT TIME ZONE 'UTC'))::int
+  );
+  v_ts := v_base AT TIME ZONE 'UTC';
+  v_first := date_trunc('month', v_ts) + make_interval(months => p_months);
+  v_last := extract(day FROM (v_first + interval '1 month' - interval '1 day'))::int;
+  v_end := ((v_first::date + (least(v_anchor, v_last) - 1)) + v_ts::time) AT TIME ZONE 'UTC';
+  v_interval := CASE WHEN p_months = 12 THEN 'yearly' ELSE 'monthly' END;
+
+  BEGIN
+    INSERT INTO public.subscription_mm_payments (
+      tenant_id, operator, transaction_ref, plan, billing_interval, amount, currency,
+      status, payer_msisdn, decided_by, decided_at, period_start, period_end, anchor_day,
+      payment_method, months, note
+    ) VALUES (
+      v_t.id, 'manual', p_ref, p_plan, v_interval, p_amount, p_currency,
+      'applied', NULL, p_actor, p_now, v_base, v_end, v_anchor,
+      p_method, p_months, nullif(btrim(coalesce(p_note, '')), '')
+    ) RETURNING id INTO v_id;
+  EXCEPTION WHEN unique_violation THEN
+    RETURN jsonb_build_object('outcome', 'ref_used');
+  END;
+
+  UPDATE public.tenants SET
+    subscription_plan = p_plan,
+    billing_interval = v_interval,
+    subscription_current_period_start = v_base,
+    subscription_current_period_end = v_end,
+    subscription_status = 'active',
+    is_active = true,
+    past_due_since = NULL,
+    freeze_reason = NULL
+  WHERE id = v_t.id;
+
+  INSERT INTO public.platform_audit_log (
+    actor_user_id, actor_email, action, target_type, target_id, target_label, tenant_id,
+    reason, metadata
+  ) VALUES (
+    p_actor, p_actor_email, 'subscription_manual_activation', 'subscription_mm_payment', v_id,
+    v_t.name, v_t.id, nullif(btrim(coalesce(p_note, '')), ''),
+    jsonb_build_object(
+      'plan', p_plan,
+      'months', p_months,
+      'amount', p_amount,
+      'currency', p_currency,
+      'payment_method', p_method,
+      'reference', p_ref,
+      'period_start', v_base,
+      'period_end', v_end,
+      'previous_status', v_t.subscription_status,
+      'previous_plan', v_t.subscription_plan,
+      'previous_period_end', v_t.subscription_current_period_end,
+      'previous_freeze_reason', v_t.freeze_reason,
+      'ip_address', p_ip,
+      'user_agent', left(p_user_agent, 500)
+    )
+  );
+
+  RETURN jsonb_build_object(
+    'outcome', 'applied',
+    'payment_id', v_id,
+    'tenant_id', v_t.id,
+    'period_start', v_base,
+    'period_end', v_end,
+    'unfrozen', v_t.subscription_status = 'frozen'
+  );
+END;
+$$;
+
+
+ALTER FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) OWNER TO "postgres";
 
 --
 -- Name: marquer_geste_caisse(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -8458,6 +8658,10 @@ BEGIN
      OR NEW.subtotal IS DISTINCT FROM OLD.subtotal
      OR NEW.discount_amount IS DISTINCT FROM OLD.discount_amount
      OR NEW.service_charge_amount IS DISTINCT FROM OLD.service_charge_amount
+     -- Audit securite du 2026-12-13, constat L3-B1 : la TVA etait la seule
+     -- composante du montant laissee reecrivable. Le rapport fiscal additionne
+     -- cette colonne : un caissier pouvait fausser la TVA declaree.
+     OR NEW.tax_amount IS DISTINCT FROM OLD.tax_amount
   THEN
     RAISE EXCEPTION
       'Les montants d''une commande ne se reecrivent pas apres sa creation'
@@ -9852,6 +10056,33 @@ $$;
 
 
 ALTER FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_min" "text") OWNER TO "postgres";
+
+--
+-- Name: terminer_affectation_a_la_fermeture(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."terminer_affectation_a_la_fermeture"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF NEW.status = 'closed' AND OLD.status IS DISTINCT FROM 'closed' THEN
+    UPDATE public.table_assignments ta
+       SET ended_at = now()
+      FROM public.tables t
+     WHERE t.id = ta.table_id
+       AND t.tenant_id = NEW.tenant_id
+       AND t.table_number::text = NEW.table_number
+       AND ta.tenant_id = NEW.tenant_id
+       AND ta.ended_at IS NULL
+       AND ta.started_at <= coalesce(NEW.closed_at, now());
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."terminer_affectation_a_la_fermeture"() OWNER TO "postgres";
 
 --
 -- Name: tracer_effacement_registre_restaurant(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -11304,6 +11535,7 @@ CREATE TABLE "public"."payments" (
     "reference" "text",
     "cash_tendered" bigint,
     CONSTRAINT "payments_cash_tendered_valide" CHECK ((("cash_tendered" IS NULL) OR (("method" = 'cash'::"text") AND ("status" = 'completed'::"text") AND ("cash_tendered" > 0) AND ("cash_tendered" >= "amount") AND ("cash_tendered" <= 1000000000)))),
+    CONSTRAINT "payments_method_check" CHECK (("method" = ANY (ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"]))),
     CONSTRAINT "payments_reference_format" CHECK ((("reference" IS NULL) OR ("reference" ~ '^[A-Za-z0-9._/-]{4,64}$'::"text"))),
     CONSTRAINT "payments_status_check" CHECK (("status" = ANY (ARRAY['completed'::"text", 'refunded'::"text"])))
 );
@@ -11677,7 +11909,7 @@ CREATE TABLE "public"."subscription_mm_payments" (
     "currency" "text" NOT NULL,
     "status" "text" DEFAULT 'pending'::"text" NOT NULL,
     "sms_id" "uuid",
-    "payer_msisdn" "text" NOT NULL,
+    "payer_msisdn" "text",
     "received_amount" bigint,
     "review_reason" "text",
     "declared_by" "uuid",
@@ -11693,12 +11925,16 @@ CREATE TABLE "public"."subscription_mm_payments" (
     "reminders_for" timestamp with time zone,
     "public_reason" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "payment_method" "text",
+    "months" smallint,
+    "note" "text",
     CONSTRAINT "subscription_mm_payments_amount_check" CHECK (("amount" > 0)),
-    CONSTRAINT "subscription_mm_payments_currency_check" CHECK (("currency" = ANY (ARRAY['XOF'::"text", 'XAF'::"text"]))),
+    CONSTRAINT "subscription_mm_payments_currency_check" CHECK ((("currency" = ANY (ARRAY['XOF'::"text", 'XAF'::"text"])) OR (("operator" = 'manual'::"text") AND ("currency" = ANY (ARRAY['EUR'::"text", 'USD'::"text"]))))),
     CONSTRAINT "subscription_mm_payments_etat_complet" CHECK (((("status" = 'applied'::"text") AND ("period_start" IS NOT NULL) AND ("period_end" IS NOT NULL)) OR (("status" <> 'applied'::"text") AND ("period_start" IS NULL) AND ("period_end" IS NULL)))),
     CONSTRAINT "subscription_mm_payments_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
-    CONSTRAINT "subscription_mm_payments_operator_check" CHECK (("operator" = 'orange_money'::"text")),
-    CONSTRAINT "subscription_mm_payments_payer_check" CHECK (("payer_msisdn" ~ '^[0-9]{8,15}$'::"text")),
+    CONSTRAINT "subscription_mm_payments_manual_check" CHECK (((("operator" <> 'manual'::"text") AND ("payment_method" IS NULL) AND ("months" IS NULL) AND ("note" IS NULL)) OR (("operator" = 'manual'::"text") AND ("status" = 'applied'::"text") AND ("payment_method" = ANY (ARRAY['cash'::"text", 'bank_transfer'::"text", 'mobile_money'::"text", 'other'::"text"])) AND ("months" = ANY (ARRAY[1, 3, 6, 12])) AND ("decided_by" IS NOT NULL) AND (("note" IS NULL) OR ("length"("note") <= 500))))),
+    CONSTRAINT "subscription_mm_payments_operator_check" CHECK (("operator" = ANY (ARRAY['orange_money'::"text", 'manual'::"text"]))),
+    CONSTRAINT "subscription_mm_payments_payer_check" CHECK (((("operator" = 'orange_money'::"text") AND ("payer_msisdn" IS NOT NULL) AND ("payer_msisdn" ~ '^[0-9]{8,15}$'::"text")) OR (("operator" = 'manual'::"text") AND ("payer_msisdn" IS NULL)))),
     CONSTRAINT "subscription_mm_payments_plan_check" CHECK (("plan" = ANY (ARRAY['starter'::"text", 'pro'::"text", 'business'::"text"]))),
     CONSTRAINT "subscription_mm_payments_ref_check" CHECK (("transaction_ref" ~ '^[A-Z0-9._-]{6,40}$'::"text")),
     CONSTRAINT "subscription_mm_payments_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'applied'::"text", 'needs_review'::"text", 'refused'::"text"])))
@@ -11712,6 +11948,27 @@ ALTER TABLE "public"."subscription_mm_payments" OWNER TO "postgres";
 --
 
 COMMENT ON TABLE "public"."subscription_mm_payments" IS 'Declarations de paiement d abonnement Orange Money (une ligne par declaration du restaurant). Ecrit UNIQUEMENT par service_role.';
+
+
+--
+-- Name: COLUMN "subscription_mm_payments"."payment_method"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."subscription_mm_payments"."payment_method" IS 'Paiement enregistre a la main (operator = manual) : cash, bank_transfer, mobile_money, other.';
+
+
+--
+-- Name: COLUMN "subscription_mm_payments"."months"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."subscription_mm_payments"."months" IS 'Paiement enregistre a la main : nombre de mois payes (1, 3, 6 ou 12).';
+
+
+--
+-- Name: COLUMN "subscription_mm_payments"."note"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."subscription_mm_payments"."note" IS 'Paiement enregistre a la main : note interne du super administrateur (jamais lue par le restaurant).';
 
 
 --
@@ -14885,6 +15142,13 @@ CREATE TRIGGER "trg_qr_designs_updated_at" BEFORE UPDATE ON "public"."qr_designs
 
 
 --
+-- Name: recipes trg_recette_meme_restaurant; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_recette_meme_restaurant" BEFORE INSERT OR UPDATE OF "tenant_id", "ingredient_id", "menu_item_id" ON "public"."recipes" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_recipe_same_tenant"();
+
+
+--
 -- Name: ingredients trg_registre_stock_garde; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -14952,6 +15216,13 @@ CREATE TRIGGER "trg_tenants_fuseau_valide" BEFORE INSERT OR UPDATE OF "timezone"
 --
 
 CREATE TRIGGER "trg_tenants_journee_de_service" BEFORE UPDATE OF "timezone", "service_day_start_hour" ON "public"."tenants" FOR EACH ROW EXECUTE FUNCTION "public"."garder_journee_de_service"();
+
+
+--
+-- Name: table_sessions trg_terminer_affectation_a_la_fermeture; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_terminer_affectation_a_la_fermeture" AFTER UPDATE OF "status" ON "public"."table_sessions" FOR EACH ROW WHEN ((("new"."status" = 'closed'::"text") AND ("old"."status" IS DISTINCT FROM 'closed'::"text"))) EXECUTE FUNCTION "public"."terminer_affectation_a_la_fermeture"();
 
 
 --
@@ -16181,11 +16452,7 @@ CREATE POLICY "Admins can read own notifications" ON "public"."notifications" FO
 -- Name: notifications Admins can update own notifications; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Admins can update own notifications" ON "public"."notifications" FOR UPDATE USING ((("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK ((("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) AND ("user_id" = ( SELECT "auth"."uid"() AS "uid"))));
+CREATE POLICY "Admins can update own notifications" ON "public"."notifications" FOR UPDATE USING ((("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])) AND ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK ((("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])) AND ("user_id" = ( SELECT "auth"."uid"() AS "uid"))));
 
 
 --
@@ -16243,18 +16510,14 @@ CREATE POLICY "Admins delete own tenant drafts" ON "public"."dish_photo_drafts" 
 -- Name: ai_photo_credits Admins read own credits; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Admins read own credits" ON "public"."ai_photo_credits" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE (("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("admin_users"."is_active" = true)))));
+CREATE POLICY "Admins read own credits" ON "public"."ai_photo_credits" FOR SELECT USING (("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])));
 
 
 --
 -- Name: ai_credits_ledger Admins read own ledger; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Admins read own ledger" ON "public"."ai_credits_ledger" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE (("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")) AND ("admin_users"."is_active" = true)))));
+CREATE POLICY "Admins read own ledger" ON "public"."ai_credits_ledger" FOR SELECT USING (("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])));
 
 
 --
@@ -17220,9 +17483,7 @@ CREATE POLICY "Tenant members can view assignments" ON "public"."table_assignmen
 -- Name: qr_designs Tenant members can view qr designs; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Tenant members can view qr designs" ON "public"."qr_designs" FOR SELECT USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE (("admin_users"."user_id" = "auth"."uid"()) AND "admin_users"."is_active"))));
+CREATE POLICY "Tenant members can view qr designs" ON "public"."qr_designs" FOR SELECT USING (("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])));
 
 
 --
@@ -17243,9 +17504,7 @@ CREATE POLICY "Un membre gere ses abonnements push de son restaurant" ON "public
 -- Name: user_preferences Users can insert own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Users can insert own preferences" ON "public"."user_preferences" FOR INSERT WITH CHECK (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "Users can insert own preferences" ON "public"."user_preferences" FOR INSERT WITH CHECK ((("user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
@@ -17261,20 +17520,14 @@ CREATE POLICY "Users can insert own sessions" ON "public"."user_sessions" FOR IN
 -- Name: user_preferences Users can update own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Users can update own preferences" ON "public"."user_preferences" FOR UPDATE USING (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "Users can update own preferences" ON "public"."user_preferences" FOR UPDATE USING ((("user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait"))) WITH CHECK ((("user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
 -- Name: user_preferences Users can view own preferences; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Users can view own preferences" ON "public"."user_preferences" FOR SELECT USING ((("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))) OR ("user_id" IN ( SELECT "au"."id"
+CREATE POLICY "Users can view own preferences" ON "public"."user_preferences" FOR SELECT USING (((("user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")) OR ("user_id" IN ( SELECT "au"."id"
    FROM "public"."admin_users" "au"
   WHERE ("au"."tenant_id" IN ( SELECT "public"."get_my_tenant_ids"() AS "get_my_tenant_ids"))))));
 
@@ -17283,9 +17536,7 @@ CREATE POLICY "Users can view own preferences" ON "public"."user_preferences" FO
 -- Name: user_sessions Users can view own sessions; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Users can view own sessions" ON "public"."user_sessions" FOR SELECT USING (("user_id" IN ( SELECT "admin_users"."id"
-   FROM "public"."admin_users"
-  WHERE ("admin_users"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "Users can view own sessions" ON "public"."user_sessions" FOR SELECT USING ((("user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
@@ -17615,11 +17866,7 @@ ALTER TABLE "public"."order_mutation_requests" ENABLE ROW LEVEL SECURITY;
 -- Name: order_mutation_requests order_mutation_requests_tenant_rw; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "order_mutation_requests_tenant_rw" ON "public"."order_mutation_requests" TO "authenticated" USING (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE (("admin_users"."user_id" = "auth"."uid"()) AND "admin_users"."is_active")))) WITH CHECK (("tenant_id" IN ( SELECT "admin_users"."tenant_id"
-   FROM "public"."admin_users"
-  WHERE (("admin_users"."user_id" = "auth"."uid"()) AND "admin_users"."is_active"))));
+CREATE POLICY "order_mutation_requests_tenant_rw" ON "public"."order_mutation_requests" TO "authenticated" USING (("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[]))) WITH CHECK (("tenant_id" = ANY (( SELECT "public"."get_my_tenant_ids_array"() AS "get_my_tenant_ids_array")::"uuid"[])));
 
 
 --
@@ -17779,38 +18026,32 @@ ALTER TABLE "public"."reminder_preferences" ENABLE ROW LEVEL SECURITY;
 -- Name: reminder_preferences reminder_preferences_delete_own; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "reminder_preferences_delete_own" ON "public"."reminder_preferences" FOR DELETE TO "authenticated" USING (("admin_user_id" IN ( SELECT "au"."id"
-   FROM "public"."admin_users" "au"
-  WHERE ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "reminder_preferences_delete_own" ON "public"."reminder_preferences" FOR DELETE TO "authenticated" USING ((("admin_user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
 -- Name: reminder_preferences reminder_preferences_insert_own; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "reminder_preferences_insert_own" ON "public"."reminder_preferences" FOR INSERT TO "authenticated" WITH CHECK ((EXISTS ( SELECT 1
+CREATE POLICY "reminder_preferences_insert_own" ON "public"."reminder_preferences" FOR INSERT TO "authenticated" WITH CHECK ((("admin_user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait") AND (EXISTS ( SELECT 1
    FROM "public"."admin_users" "au"
-  WHERE (("au"."id" = "reminder_preferences"."admin_user_id") AND ("au"."tenant_id" = "reminder_preferences"."tenant_id") AND ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+  WHERE (("au"."id" = "reminder_preferences"."admin_user_id") AND ("au"."tenant_id" = "reminder_preferences"."tenant_id"))))));
 
 
 --
 -- Name: reminder_preferences reminder_preferences_select_own; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "reminder_preferences_select_own" ON "public"."reminder_preferences" FOR SELECT TO "authenticated" USING (("admin_user_id" IN ( SELECT "au"."id"
-   FROM "public"."admin_users" "au"
-  WHERE ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "reminder_preferences_select_own" ON "public"."reminder_preferences" FOR SELECT TO "authenticated" USING ((("admin_user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
 -- Name: reminder_preferences reminder_preferences_update_own; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "reminder_preferences_update_own" ON "public"."reminder_preferences" FOR UPDATE TO "authenticated" USING (("admin_user_id" IN ( SELECT "au"."id"
+CREATE POLICY "reminder_preferences_update_own" ON "public"."reminder_preferences" FOR UPDATE TO "authenticated" USING ((("admin_user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait"))) WITH CHECK ((("admin_user_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait") AND (EXISTS ( SELECT 1
    FROM "public"."admin_users" "au"
-  WHERE ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) WITH CHECK ((EXISTS ( SELECT 1
-   FROM "public"."admin_users" "au"
-  WHERE (("au"."id" = "reminder_preferences"."admin_user_id") AND ("au"."tenant_id" = "reminder_preferences"."tenant_id") AND ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))));
+  WHERE (("au"."id" = "reminder_preferences"."admin_user_id") AND ("au"."tenant_id" = "reminder_preferences"."tenant_id"))))));
 
 
 --
@@ -17878,9 +18119,7 @@ CREATE POLICY "reminders_no_update" ON "public"."reminders" FOR UPDATE TO "authe
 -- Name: reminders reminders_select_own; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "reminders_select_own" ON "public"."reminders" FOR SELECT TO "authenticated" USING (("recipient_id" IN ( SELECT "au"."id"
-   FROM "public"."admin_users" "au"
-  WHERE ("au"."user_id" = ( SELECT "auth"."uid"() AS "uid")))));
+CREATE POLICY "reminders_select_own" ON "public"."reminders" FOR SELECT TO "authenticated" USING ((("recipient_id" = ANY (( SELECT "private"."mes_lignes_membre"() AS "mes_lignes_membre")::"uuid"[])) AND ( SELECT "public"."mfa_satisfait"() AS "mfa_satisfait")));
 
 
 --
@@ -18899,6 +19138,14 @@ GRANT ALL ON FUNCTION "public"."enforce_qr_customization_entitlement"() TO "serv
 
 
 --
+-- Name: FUNCTION "enforce_recipe_same_tenant"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."enforce_recipe_same_tenant"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."enforce_recipe_same_tenant"() TO "service_role";
+
+
+--
 -- Name: FUNCTION "enforce_recipes_entitlement"(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -19459,6 +19706,14 @@ GRANT ALL ON FUNCTION "public"."item_suggestions_modifiee_devient_manuelle"() TO
 REVOKE ALL ON FUNCTION "public"."ma_caisse"("p_tenant" "uuid") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."ma_caisse"("p_tenant" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."ma_caisse"("p_tenant" "uuid") TO "service_role";
+
+
+--
+-- Name: FUNCTION "manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) TO "service_role";
 
 
 --
@@ -20052,6 +20307,14 @@ GRANT ALL ON FUNCTION "public"."tenants_avec_droit"("p_perm" "text", "p_niveau_m
 
 
 --
+-- Name: FUNCTION "terminer_affectation_a_la_fermeture"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."terminer_affectation_a_la_fermeture"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."terminer_affectation_a_la_fermeture"() TO "service_role";
+
+
+--
 -- Name: FUNCTION "tracer_effacement_registre_restaurant"(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -20231,7 +20494,6 @@ GRANT ALL ON TABLE "public"."ads" TO "service_role";
 -- Name: TABLE "ai_credits_ledger"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."ai_credits_ledger" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ai_credits_ledger" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_credits_ledger" TO "service_role";
 
@@ -20240,7 +20502,6 @@ GRANT ALL ON TABLE "public"."ai_credits_ledger" TO "service_role";
 -- Name: TABLE "ai_photo_credits"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."ai_photo_credits" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ai_photo_credits" TO "authenticated";
 GRANT ALL ON TABLE "public"."ai_photo_credits" TO "service_role";
 
@@ -20312,7 +20573,6 @@ GRANT ALL ON TABLE "public"."categories" TO "service_role";
 -- Name: TABLE "coupon_redemptions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."coupon_redemptions" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."coupon_redemptions" TO "authenticated";
 GRANT ALL ON TABLE "public"."coupon_redemptions" TO "service_role";
 
@@ -20336,7 +20596,6 @@ GRANT ALL ON TABLE "public"."cron_heartbeats" TO "service_role";
 -- Name: TABLE "dish_photo_drafts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."dish_photo_drafts" TO "anon";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."dish_photo_drafts" TO "authenticated";
 GRANT ALL ON TABLE "public"."dish_photo_drafts" TO "service_role";
 
@@ -20401,7 +20660,6 @@ GRANT SELECT,INSERT,DELETE ON TABLE "public"."email_unsubscribes" TO "service_ro
 -- Name: TABLE "house_accounts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."house_accounts" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."house_accounts" TO "authenticated";
 GRANT ALL ON TABLE "public"."house_accounts" TO "service_role";
 
@@ -20410,7 +20668,6 @@ GRANT ALL ON TABLE "public"."house_accounts" TO "service_role";
 -- Name: TABLE "ingredients"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."ingredients" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ingredients" TO "authenticated";
 GRANT ALL ON TABLE "public"."ingredients" TO "service_role";
 
@@ -21108,7 +21365,6 @@ GRANT SELECT ON TABLE "public"."mobile_app_config" TO "authenticated";
 -- Name: TABLE "newsletter_subscriber"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."newsletter_subscriber" TO "anon";
 GRANT SELECT,DELETE,UPDATE ON TABLE "public"."newsletter_subscriber" TO "authenticated";
 GRANT ALL ON TABLE "public"."newsletter_subscriber" TO "service_role";
 
@@ -21125,7 +21381,6 @@ GRANT ALL ON TABLE "public"."notification_reads" TO "service_role";
 -- Name: TABLE "notifications"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."notifications" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."notifications" TO "service_role";
 
@@ -21134,7 +21389,6 @@ GRANT ALL ON TABLE "public"."notifications" TO "service_role";
 -- Name: TABLE "onboarding_progress"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."onboarding_progress" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."onboarding_progress" TO "authenticated";
 GRANT ALL ON TABLE "public"."onboarding_progress" TO "service_role";
 
@@ -21151,7 +21405,6 @@ GRANT ALL ON TABLE "public"."orange_money_events" TO "service_role";
 -- Name: TABLE "order_mutation_requests"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."order_mutation_requests" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_mutation_requests" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_mutation_requests" TO "service_role";
 
@@ -21160,7 +21413,6 @@ GRANT ALL ON TABLE "public"."order_mutation_requests" TO "service_role";
 -- Name: TABLE "order_notes"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."order_notes" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."order_notes" TO "authenticated";
 GRANT ALL ON TABLE "public"."order_notes" TO "service_role";
 
@@ -21183,7 +21435,6 @@ GRANT ALL ON TABLE "public"."owner_trial_ledger" TO "service_role";
 -- Name: TABLE "payments"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."payments" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."payments" TO "authenticated";
 GRANT ALL ON TABLE "public"."payments" TO "service_role";
 
@@ -21223,7 +21474,6 @@ GRANT ALL ON TABLE "public"."push_subscriptions" TO "service_role";
 -- Name: TABLE "qr_designs"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."qr_designs" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."qr_designs" TO "authenticated";
 GRANT ALL ON TABLE "public"."qr_designs" TO "service_role";
 
@@ -21232,7 +21482,6 @@ GRANT ALL ON TABLE "public"."qr_designs" TO "service_role";
 -- Name: TABLE "recipes"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."recipes" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."recipes" TO "authenticated";
 GRANT ALL ON TABLE "public"."recipes" TO "service_role";
 
@@ -21274,7 +21523,6 @@ GRANT ALL ON TABLE "public"."restaurant_groups" TO "service_role";
 -- Name: TABLE "settings"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."settings" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."settings" TO "service_role";
 
@@ -21283,7 +21531,6 @@ GRANT ALL ON TABLE "public"."settings" TO "service_role";
 -- Name: TABLE "stock_alert_notifications"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."stock_alert_notifications" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_alert_notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_alert_notifications" TO "service_role";
 
@@ -21292,7 +21539,6 @@ GRANT ALL ON TABLE "public"."stock_alert_notifications" TO "service_role";
 -- Name: TABLE "stock_count_lines"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."stock_count_lines" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_count_lines" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_count_lines" TO "service_role";
 
@@ -21301,7 +21547,6 @@ GRANT ALL ON TABLE "public"."stock_count_lines" TO "service_role";
 -- Name: TABLE "stock_counts"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."stock_counts" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."stock_counts" TO "authenticated";
 GRANT ALL ON TABLE "public"."stock_counts" TO "service_role";
 
@@ -21437,7 +21682,6 @@ GRANT ALL ON TABLE "public"."subscription_mm_sms" TO "service_role";
 -- Name: TABLE "suppliers"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."suppliers" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."suppliers" TO "authenticated";
 GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
 
@@ -21446,7 +21690,6 @@ GRANT ALL ON TABLE "public"."suppliers" TO "service_role";
 -- Name: TABLE "table_assignments"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."table_assignments" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."table_assignments" TO "authenticated";
 GRANT ALL ON TABLE "public"."table_assignments" TO "service_role";
 
@@ -21455,7 +21698,6 @@ GRANT ALL ON TABLE "public"."table_assignments" TO "service_role";
 -- Name: TABLE "table_sessions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."table_sessions" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."table_sessions" TO "authenticated";
 GRANT ALL ON TABLE "public"."table_sessions" TO "service_role";
 
@@ -21473,7 +21715,6 @@ GRANT ALL ON TABLE "public"."tables" TO "service_role";
 -- Name: TABLE "tenant_supports"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."tenant_supports" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."tenant_supports" TO "authenticated";
 GRANT ALL ON TABLE "public"."tenant_supports" TO "service_role";
 
@@ -21938,7 +22179,6 @@ GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants
 -- Name: TABLE "user_preferences"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."user_preferences" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_preferences" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_preferences" TO "service_role";
 
@@ -21947,7 +22187,6 @@ GRANT ALL ON TABLE "public"."user_preferences" TO "service_role";
 -- Name: TABLE "user_sessions"; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT SELECT ON TABLE "public"."user_sessions" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."user_sessions" TO "authenticated";
 GRANT ALL ON TABLE "public"."user_sessions" TO "service_role";
 
@@ -21982,7 +22221,6 @@ GRANT ALL ON TABLE "public"."zones" TO "service_role";
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
 
 
@@ -21991,8 +22229,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQ
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "anon";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
 
 
@@ -22001,7 +22237,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL 
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
 
 
@@ -22010,8 +22245,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUN
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "anon";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
 
 
@@ -22020,7 +22253,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL 
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT SELECT,INSERT,DELETE,UPDATE ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 
 
@@ -22029,10 +22261,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 --
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
-ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
-
 
 
 --
