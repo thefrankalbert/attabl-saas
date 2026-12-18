@@ -32,7 +32,12 @@ vi.mock('@/lib/logger', () => ({
 import { AuthError, getAuthenticatedUser } from '../get-session';
 import { isMfaLevelSatisfied, isMfaSatisfied } from '../mfa-assurance';
 import { enforcePasswordStepDone } from '../mfa-guard';
-import { pendingPasswordStep, setPasswordStep } from '../password-step';
+import {
+  PASSWORD_STEP_GRANT_MS,
+  passwordStepGrantsSession,
+  pendingPasswordStep,
+  setPasswordStep,
+} from '../password-step';
 
 const base = { id: 'u-1', email: 'titulaire@resto.test', factors: [] };
 const flagged = (step: string) => ({ ...base, app_metadata: { password_step: step } });
@@ -55,11 +60,16 @@ describe('setPasswordStep', () => {
     const admin = { auth: { admin: { updateUserById } } } as never;
     expect(await setPasswordStep(admin, 'u-1', 'recovery')).toBe(true);
     expect(updateUserById).toHaveBeenCalledWith('u-1', {
-      app_metadata: { password_step: 'recovery' },
+      app_metadata: {
+        password_step: 'recovery',
+        password_step_session: null,
+        password_step_at: expect.any(String),
+      },
     });
     expect(await setPasswordStep(admin, 'u-1', null)).toBe(true);
+    // Retrait: drapeau, session et heure partent ENSEMBLE.
     expect(updateUserById).toHaveBeenLastCalledWith('u-1', {
-      app_metadata: { password_step: null },
+      app_metadata: { password_step: null, password_step_session: null, password_step_at: null },
     });
   });
 
@@ -153,5 +163,43 @@ describe('garde de page', () => {
     for (const f of shells) {
       expect(readFileSync(f, 'utf8'), f).toContain('enforcePasswordStepDone(user)');
     }
+  });
+});
+
+describe('passwordStepGrantsSession (dispense liee a la session du lien)', () => {
+  const NOW = Date.parse('2026-12-18T12:00:00Z');
+  const ago = (ms: number) => new Date(NOW - ms).toISOString();
+  const user = (over: Record<string, unknown> = {}) => ({
+    app_metadata: {
+      password_step: 'recovery',
+      password_step_session: 'sess-A',
+      password_step_at: ago(60_000),
+      ...over,
+    },
+  });
+
+  it('temoin positif: meme session, moins d 1 h', () => {
+    expect(passwordStepGrantsSession(user(), 'sess-A', NOW)).toBe(true);
+  });
+  it('temoin negatif: autre session du compte', () => {
+    expect(passwordStepGrantsSession(user(), 'sess-B', NOW)).toBe(false);
+    expect(passwordStepGrantsSession(user(), '', NOW)).toBe(false);
+  });
+  it('temoin negatif: pose de plus d 1 h', () => {
+    const vieux = user({ password_step_at: ago(PASSWORD_STEP_GRANT_MS + 1) });
+    expect(passwordStepGrantsSession(vieux, 'sess-A', NOW)).toBe(false);
+  });
+  it('temoin negatif: ancien format sans session ni heure', () => {
+    const ancien = { app_metadata: { password_step: 'recovery' } };
+    expect(passwordStepGrantsSession(ancien, 'sess-A', NOW)).toBe(false);
+  });
+  it('temoin negatif: pas de drapeau, ou heure illisible', () => {
+    expect(passwordStepGrantsSession({ app_metadata: {} }, 'sess-A', NOW)).toBe(false);
+    expect(passwordStepGrantsSession(user({ password_step_at: 'x' }), 'sess-A', NOW)).toBe(false);
+  });
+  it('nouvelle pose: la nouvelle session obtient la dispense, l ancienne la perd', () => {
+    const reposee = user({ password_step_session: 'sess-C', password_step_at: ago(1000) });
+    expect(passwordStepGrantsSession(reposee, 'sess-C', NOW)).toBe(true);
+    expect(passwordStepGrantsSession(reposee, 'sess-A', NOW)).toBe(false);
   });
 });
