@@ -86,9 +86,9 @@ export async function guardInvitationCreation(
     // Siege d'administrateur ou de personnel: regle `isAdminSeat` (G.a).
     try {
       if (isAdminSeat(postes)) {
-        await enforcement.canAddAdmin(tenant as Tenant);
+        await enforcement.canAddAdmin(tenant as Tenant, { countPendingInvitations: true });
       } else {
-        await enforcement.canAddStaff(tenant as Tenant);
+        await enforcement.canAddStaff(tenant as Tenant, { countPendingInvitations: true });
       }
     } catch (limitError) {
       // Limite du plan: les membres deja presents ne sont jamais touches, seul
