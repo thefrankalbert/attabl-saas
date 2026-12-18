@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({ search: '', signInWithOAuth: vi.fn() }));
 // relancerait l'effet de la page en boucle.
 const paramsCache = vi.hoisted(() => new Map<string, URLSearchParams>());
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => {
     if (!paramsCache.has(h.search)) paramsCache.set(h.search, new URLSearchParams(h.search));
     return paramsCache.get(h.search) as URLSearchParams;

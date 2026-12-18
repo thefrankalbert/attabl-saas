@@ -12,6 +12,7 @@ const getTableOccupied = vi.fn(async () => false);
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
+  cookies: async () => ({ get: () => undefined }),
 }));
 vi.mock('next-intl/server', () => ({
   getMessages: async () => ({}),
@@ -32,7 +33,7 @@ vi.mock('@/lib/supabase/server', () => {
     error: null,
   };
   const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is', 'order', 'limit']) {
+  for (const m of ['select', 'eq', 'is', 'order', 'limit', 'in']) {
     builder[m] = () => builder;
   }
   builder.then = (resolve: (v: typeof result) => unknown) => resolve(result);
@@ -53,6 +54,7 @@ vi.mock('@/lib/cache', () => ({
   getCachedTenant: async () => TENANT,
   getCachedTenantOrThrow: async () => TENANT,
   getTableOccupied: (...args: unknown[]) => getTableOccupied(...(args as [])),
+  getCachedMenuData: async () => ({ zones: [] }),
 }));
 
 // The storefront access rule reads Stripe ids in service_role ('server-only')

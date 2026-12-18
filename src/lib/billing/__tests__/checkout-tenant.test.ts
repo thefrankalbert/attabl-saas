@@ -95,13 +95,32 @@ describe('resolveCheckoutTenant', () => {
   it('non authentifie: 401', async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'nope' } });
     const r = await resolveCheckoutTenant();
-    expect(r).toMatchObject({ ok: false, status: 401 });
+    expect(r).toMatchObject({ ok: false, status: 401, code: 'UNAUTHENTICATED' });
+  });
+
+  it('compte a double authentification en session aal1: 403 MFA_REQUIRED', async () => {
+    // Le client de test n'expose pas getClaims: niveau illisible, donc echec ferme.
+    mockGetUser.mockResolvedValue({
+      data: { user: { ...UTILISATEUR, factors: [{ status: 'verified' }] } },
+      error: null,
+    });
+    const r = await resolveCheckoutTenant();
+    expect(r).toMatchObject({ ok: false, status: 403, code: 'MFA_REQUIRED' });
+  });
+
+  it('mot de passe a definir (password_step): 403 password_reset_required, pas MFA_REQUIRED', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { ...UTILISATEUR, app_metadata: { password_step: 'recovery' } } },
+      error: null,
+    });
+    const r = await resolveCheckoutTenant();
+    expect(r).toMatchObject({ ok: false, status: 403, code: 'password_reset_required' });
   });
 
   it('compte sans email: 400', async () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'u', email: null } }, error: null });
     const r = await resolveCheckoutTenant();
-    expect(r).toMatchObject({ ok: false, status: 400 });
+    expect(r).toMatchObject({ ok: false, status: 400, code: 'NO_EMAIL' });
   });
 
   it('restaurant suspendu par la plateforme: 409, avec ou sans cible', async () => {
@@ -113,8 +132,13 @@ describe('resolveCheckoutTenant', () => {
     expect(await resolveCheckoutTenant({ tenantSlug: 'resto' })).toMatchObject({
       ok: false,
       status: 409,
+      code: 'TENANT_SUSPENDED',
     });
-    expect(await resolveCheckoutTenant()).toMatchObject({ ok: false, status: 409 });
+    expect(await resolveCheckoutTenant()).toMatchObject({
+      ok: false,
+      status: 409,
+      code: 'TENANT_SUSPENDED',
+    });
     // La confirmation d'un paiement deja fait n'est pas refusee.
     expect(
       await resolveCheckoutTenant({ tenantSlug: 'resto', allowSuspended: true }),
@@ -126,7 +150,11 @@ describe('resolveCheckoutTenant', () => {
     ferme.tenants = { name: 'Resto', deleted_at: '2026-11-01T00:00:00Z' };
     reponseMembresSansCible = [ferme];
 
-    expect(await resolveCheckoutTenant()).toMatchObject({ ok: false, status: 404 });
+    expect(await resolveCheckoutTenant()).toMatchObject({
+      ok: false,
+      status: 404,
+      code: 'NOT_FOUND',
+    });
   });
 
   /** LE TEST DU DEFAUT: c'est la cible qui est facturee, pas la plus ancienne. */
@@ -141,7 +169,7 @@ describe('resolveCheckoutTenant', () => {
   it('cible inconnue: 404', async () => {
     reponseTenantParSlug = null;
     const r = await resolveCheckoutTenant({ tenantSlug: 'inexistant' });
-    expect(r).toMatchObject({ ok: false, status: 404 });
+    expect(r).toMatchObject({ ok: false, status: 404, code: 'NOT_FOUND' });
   });
 
   it('cible hors des acces de l utilisateur: 403', async () => {
@@ -149,7 +177,7 @@ describe('resolveCheckoutTenant', () => {
     // restaurant de quelqu'un d'autre (IDOR).
     reponseMembreCible = null;
     const r = await resolveCheckoutTenant({ tenantSlug: 'resto-d-un-autre' });
-    expect(r).toMatchObject({ ok: false, status: 403 });
+    expect(r).toMatchObject({ ok: false, status: 403, code: 'NO_ACCESS' });
   });
 
   // Le gerant n'a billing.manage qu'au niveau borne (voir, pas payer).
@@ -158,7 +186,7 @@ describe('resolveCheckoutTenant', () => {
     async (poste) => {
       reponseMembreCible = membre('tenant-2', [poste]);
       const r = await resolveCheckoutTenant({ tenantSlug: 'deuxieme-resto' });
-      expect(r).toMatchObject({ ok: false, status: 403 });
+      expect(r).toMatchObject({ ok: false, status: 403, code: 'NOT_OWNER' });
     },
   );
 
@@ -199,7 +227,7 @@ describe('resolveCheckoutTenant', () => {
     async (poste) => {
       reponseMembresSansCible = [membre('tenant-1', [poste])];
       const r = await resolveCheckoutTenant();
-      expect(r).toMatchObject({ ok: false, status: 403 });
+      expect(r).toMatchObject({ ok: false, status: 403, code: 'NOT_OWNER' });
     },
   );
 
@@ -212,7 +240,7 @@ describe('resolveCheckoutTenant', () => {
   it('aucun restaurant: 404', async () => {
     reponseMembresSansCible = [];
     const r = await resolveCheckoutTenant();
-    expect(r).toMatchObject({ ok: false, status: 404 });
+    expect(r).toMatchObject({ ok: false, status: 404, code: 'NOT_FOUND' });
   });
 
   it('un slug vide est traite comme absent', async () => {

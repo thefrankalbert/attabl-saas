@@ -1,8 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
-import { isMfaSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
-import { refusDEtat } from './tenant-billing-state';
+import { isMfaSatisfied, MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
+import {
+  pendingPasswordStep,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/password-step';
+import { refusDEtat, type RefusDEtat } from './tenant-billing-state';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { toPermissionMap, toPostes } from '@/lib/permissions';
@@ -20,9 +25,29 @@ type CheckoutTenantRow = {
   } | null;
 };
 
+/**
+ * Code stable de chaque refus, pour que la page de paiement explique la cause
+ * au lieu d'un message generique, et que les journaux la nomment.
+ */
+export type CheckoutTenantRefusCode =
+  | 'UNAUTHENTICATED'
+  | typeof MFA_REQUIRED_CODE
+  | typeof PASSWORD_RESET_REQUIRED_CODE
+  | 'NO_EMAIL'
+  | 'NOT_FOUND'
+  | 'NO_ACCESS'
+  | 'NOT_OWNER'
+  | 'TENANT_SUSPENDED'
+  | 'TENANT_AMBIGU';
+
 export type ResolveCheckoutTenantResult =
   | { ok: true; userId: string; email: string; tenant: CheckoutTenantRow }
-  | { ok: false; status: 401 | 403 | 404 | 400 | 409; error: string; code?: 'TENANT_AMBIGU' };
+  | {
+      ok: false;
+      status: 401 | 403 | 404 | 400 | 409;
+      error: string;
+      code: CheckoutTenantRefusCode;
+    };
 
 const COLONNES_FACTURATION =
   'tenant_id, tenants(name, stripe_customer_id, stripe_subscription_id, trial_ends_at, subscription_status, suspended_at, deleted_at)';
@@ -51,7 +76,13 @@ async function refusDeDroit(
     ok: false,
     status: 403,
     error: 'Seul le propriétaire peut souscrire un abonnement.',
+    code: 'NOT_OWNER',
   };
+}
+
+/** Refus d'etat (ferme ou suspendu) complete de son code stable. */
+function avecCodeDEtat(refus: RefusDEtat): ResolveCheckoutTenantResult {
+  return { ...refus, code: refus.status === 409 ? 'TENANT_SUSPENDED' : 'NOT_FOUND' };
 }
 
 function aplatirTenant(brut: unknown): CheckoutTenantRow['tenants'] {
@@ -103,15 +134,28 @@ export async function resolveCheckoutTenant(options?: {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return { ok: false, status: 401, error: 'Non authentifie' };
+    return { ok: false, status: 401, error: 'Non authentifie', code: 'UNAUTHENTICATED' };
   }
 
+  if (pendingPasswordStep(user)) {
+    return {
+      ok: false,
+      status: 403,
+      error: PASSWORD_RESET_REQUIRED_MESSAGE,
+      code: PASSWORD_RESET_REQUIRED_CODE,
+    };
+  }
   if (!(await isMfaSatisfied(supabase, user))) {
-    return { ok: false, status: 403, error: MFA_REQUIRED_MESSAGE };
+    return { ok: false, status: 403, error: MFA_REQUIRED_MESSAGE, code: MFA_REQUIRED_CODE };
   }
 
   if (!user.email) {
-    return { ok: false, status: 400, error: 'Aucune adresse email associée à ce compte' };
+    return {
+      ok: false,
+      status: 400,
+      error: 'Aucune adresse email associée à ce compte',
+      code: 'NO_EMAIL',
+    };
   }
 
   const admin = createAdminClient();
@@ -126,7 +170,7 @@ export async function resolveCheckoutTenant(options?: {
       .maybeSingle();
 
     if (tenantError || !tenant) {
-      return { ok: false, status: 404, error: 'Restaurant non trouve' };
+      return { ok: false, status: 404, error: 'Restaurant non trouve', code: 'NOT_FOUND' };
     }
 
     // L'autorisation, et non la confiance: appartenance VIVANTE + droit.
@@ -144,7 +188,7 @@ export async function resolveCheckoutTenant(options?: {
         userId: user.id,
         tenantId: tenant.id,
       });
-      return { ok: false, status: 403, error: 'Accès refuse à ce restaurant' };
+      return { ok: false, status: 403, error: 'Accès refuse à ce restaurant', code: 'NO_ACCESS' };
     }
 
     const refus = await refusDeDroit(admin, tenant.id, membre);
@@ -152,7 +196,7 @@ export async function resolveCheckoutTenant(options?: {
 
     const tenants = aplatirTenant((membre as { tenants?: unknown }).tenants);
     const refusEtat = refusDEtat(tenants, allowSuspended);
-    if (refusEtat) return refusEtat;
+    if (refusEtat) return avecCodeDEtat(refusEtat);
 
     return {
       ok: true,
@@ -174,7 +218,12 @@ export async function resolveCheckoutTenant(options?: {
     .limit(2);
 
   if (membresError || !membres || membres.length === 0) {
-    return { ok: false, status: 404, error: 'Tenant non trouvé pour cet utilisateur' };
+    return {
+      ok: false,
+      status: 404,
+      error: 'Tenant non trouvé pour cet utilisateur',
+      code: 'NOT_FOUND',
+    };
   }
 
   if (membres.length > 1) {
@@ -195,7 +244,7 @@ export async function resolveCheckoutTenant(options?: {
 
   const tenants = aplatirTenant((membre as { tenants?: unknown }).tenants);
   const refusEtatSansCible = refusDEtat(tenants, allowSuspended);
-  if (refusEtatSansCible) return refusEtatSansCible;
+  if (refusEtatSansCible) return avecCodeDEtat(refusEtatSansCible);
 
   return {
     ok: true,

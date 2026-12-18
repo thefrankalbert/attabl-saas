@@ -1,0 +1,129 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { ServiceError } from '@/services/errors';
+import type { ManualActivationInput } from '@/lib/validations/manual-subscription.schema';
+
+/**
+ * Activation manuelle d'un abonnement (super administrateur). Le client passe
+ * ici est TOUJOURS le client service_role : la fonction SQL
+ * `manual_activate_subscription` n'est executable que par lui. L'appelant a
+ * deja verifie le super administrateur et son code TOTP recent.
+ *
+ * La periode payee devient une ligne `applied` de `subscription_mm_payments`
+ * (operator = 'manual') : rappels, gel a J+3 et garde carte de l'abonnement
+ * Orange Money s'appliquent sans autre code.
+ */
+
+export interface ManualActor {
+  userId: string;
+  email?: string | null;
+  ip: string | null;
+  userAgent: string | null;
+}
+
+export interface ManualHistoryEntry {
+  id: string;
+  plan: string;
+  months: number | null;
+  amount: number;
+  currency: string;
+  paymentMethod: string | null;
+  reference: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  createdAt: string;
+}
+
+export interface ManualSubscriptionState {
+  status: string | null;
+  plan: string | null;
+  periodEnd: string | null;
+  trialEndsAt: string | null;
+  freezeReason: string | null;
+  hasStripeSubscription: boolean;
+  /** Operateur de la derniere periode payee appliquee : 'manual', 'orange_money' ou null. */
+  paidBy: string | null;
+  history: ManualHistoryEntry[];
+}
+
+const HISTORY_LIMIT = 20;
+
+export function createManualSubscriptionService(admin: SupabaseClient) {
+  return {
+    async activate(
+      input: ManualActivationInput,
+      actor: ManualActor,
+      now: Date,
+    ): Promise<Record<string, unknown>> {
+      const { data, error } = await admin.rpc('manual_activate_subscription', {
+        p_tenant_id: input.tenantId,
+        p_plan: input.plan,
+        p_months: input.months,
+        p_amount: input.amount,
+        p_currency: input.currency,
+        p_method: input.method,
+        p_ref: input.reference,
+        p_note: input.note ?? null,
+        p_actor: actor.userId,
+        p_actor_email: actor.email ?? null,
+        p_ip: actor.ip,
+        p_user_agent: actor.userAgent,
+        p_now: now.toISOString(),
+      });
+      if (error) throw new ServiceError('Activation non enregistrée.', 'INTERNAL');
+      return data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    },
+
+    async state(tenantId: string): Promise<ManualSubscriptionState> {
+      const [tenant, rows, last] = await Promise.all([
+        admin
+          .from('tenants')
+          .select(
+            'subscription_status, subscription_plan, subscription_current_period_end, trial_ends_at, freeze_reason, stripe_subscription_id',
+          )
+          .eq('id', tenantId)
+          .maybeSingle(),
+        admin
+          .from('subscription_mm_payments')
+          .select(
+            'id, plan, months, amount, currency, payment_method, transaction_ref, period_start, period_end, created_at',
+          )
+          .eq('tenant_id', tenantId)
+          .eq('operator', 'manual')
+          .order('created_at', { ascending: false })
+          .limit(HISTORY_LIMIT),
+        admin
+          .from('subscription_mm_payments')
+          .select('operator')
+          .eq('tenant_id', tenantId)
+          .eq('status', 'applied')
+          .order('period_end', { ascending: false })
+          .limit(1),
+      ]);
+      if (tenant.error || rows.error || last.error)
+        throw new ServiceError('Abonnement illisible.', 'INTERNAL');
+      if (!tenant.data) throw new ServiceError('Restaurant introuvable.', 'NOT_FOUND');
+      const t = tenant.data as Record<string, string | null>;
+      return {
+        status: t.subscription_status,
+        plan: t.subscription_plan,
+        periodEnd: t.subscription_current_period_end,
+        trialEndsAt: t.trial_ends_at,
+        freezeReason: t.freeze_reason,
+        hasStripeSubscription: t.stripe_subscription_id !== null,
+        paidBy: ((last.data ?? [])[0] as { operator?: string } | undefined)?.operator ?? null,
+        history: ((rows.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+          id: String(r.id),
+          plan: String(r.plan),
+          months: typeof r.months === 'number' ? r.months : null,
+          amount: Number(r.amount),
+          currency: String(r.currency),
+          paymentMethod: (r.payment_method as string | null) ?? null,
+          reference: String(r.transaction_ref),
+          periodStart: (r.period_start as string | null) ?? null,
+          periodEnd: (r.period_end as string | null) ?? null,
+          createdAt: String(r.created_at),
+        })),
+      };
+    },
+  };
+}

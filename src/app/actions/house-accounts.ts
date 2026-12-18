@@ -11,6 +11,7 @@ import { createHouseAccountSettlementService } from '@/services/house-account-se
 import { ServiceError } from '@/services/errors';
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
 import { MONEY_PERMISSIONS } from '@/lib/admin-roles';
+import type { PaymentMethodId } from '@/lib/payments/methods';
 import {
   houseAccountSchema,
   attachHouseAccountSchema,
@@ -117,9 +118,11 @@ export async function actionAttachOrderToHouseAccount(
 export async function actionSettleHouseAccount(
   tenantId: string,
   accountId: string,
+  method: string,
+  reference?: string,
 ): Promise<{ success?: boolean; error?: string }> {
   const parsedTenant = tenantIdSchema.safeParse(tenantId);
-  const parsed = settleHouseAccountSchema.safeParse({ accountId });
+  const parsed = settleHouseAccountSchema.safeParse({ accountId, method, reference });
   if (!parsedTenant.success || !parsed.success) {
     return { error: 'Donnees invalides' };
   }
@@ -138,7 +141,11 @@ export async function actionSettleHouseAccount(
     await createHouseAccountSettlementService(supabase).settle(
       parsed.data.accountId,
       parsedTenant.data,
-      { settledBy: adminUserId },
+      {
+        settledBy: adminUserId,
+        method: parsed.data.method as PaymentMethodId,
+        reference: parsed.data.reference,
+      },
     );
     return { success: true };
   } catch (err) {

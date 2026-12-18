@@ -69,7 +69,10 @@ vi.mock('@/components/admin/LockedSubscriptionRedirect', () => ({
 vi.mock('@/lib/app-version', () => ({ APP_VERSION: 'test' }));
 // Double authentification: la regle est testee dans lib/auth (mfa-guard); ici
 // seul le branchement du layout compte.
-vi.mock('@/lib/auth/mfa-guard', () => ({ enforceMfa: state.enforceMfa }));
+vi.mock('@/lib/auth/mfa-guard', () => ({
+  enforceMfa: state.enforceMfa,
+  enforcePasswordStepDone: () => {},
+}));
 
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),

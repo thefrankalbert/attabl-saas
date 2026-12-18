@@ -11,13 +11,7 @@ import {
   invitationPublicIpLimiter,
 } from '@/lib/rate-limit';
 import { activationSubmitSchema } from '@/lib/validations/platform-client.schema';
-import {
-  ACTIVATION_MARKER_COOKIE,
-  ACTIVATION_MARKER_TTL_SECONDS,
-  signActivationMarker,
-  verifyActivationMarker,
-} from '@/lib/auth/activation-token';
-import { cookies } from 'next/headers';
+import { pendingPasswordStep, setPasswordStep } from '@/lib/auth/password-step';
 import { createPlatformClientService } from '@/services/platform-client.service';
 
 /**
@@ -29,8 +23,9 @@ import { createPlatformClientService } from '@/services/platform-client.service'
  *
  * Ordre: origine (CSRF), limites par IP puis par jeton (fail-closed), jeton
  * signe et nonce du compte, jeton Supabase `invite` fabrique ET consomme dans
- * la meme requete (`verifyOtp` pose la session en cookie), marqueur
- * d'activation pour la page de mot de passe, nonce efface, journal.
+ * la meme requete (`verifyOtp` pose la session en cookie), drapeau serveur
+ * `password_step` pose AVANT la session (echec = pas de session, lien rejouable),
+ * nonce efface, journal.
  *
  * Codes: LIEN_INVALIDE (faux ou expire, meme reponse), LIEN_REMPLACE,
  * DEJA_ACTIVE, AUTRE_SESSION, RATE_LIMITED, INVALID, GENERIC.
@@ -82,10 +77,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ code: prepared.reason }, { status });
     }
 
-    // Signe AVANT d'ouvrir la session: rien ne peut plus lever entre la
-    // session posee et le marqueur (sinon gerant connecte sans marqueur).
-    const marker = signActivationMarker(prepared.userId);
-
     // Client serveur @supabase/ssr: la session est posee en cookie.
     const supabase = await createClient();
 
@@ -98,6 +89,16 @@ export async function POST(request: Request) {
     if (current && current.id !== prepared.userId) {
       return NextResponse.json({ code: 'AUTRE_SESSION' }, { status: 409 });
     }
+    // Drapeau serveur POSE AVANT d'ouvrir la session (echec ferme): si l'ecriture
+    // echoue, aucune session n'existe et le lien reste utilisable (nonce intact).
+    const flagged = await setPasswordStep(createAdminClient(), prepared.userId, 'activation');
+    if (!flagged) {
+      logger.error('Activation client: drapeau password_step non pose', {
+        userId: prepared.userId,
+      });
+      return NextResponse.json({ code: 'GENERIC' }, { status: 500 });
+    }
+
     const { error: verifyError } = await supabase.auth.verifyOtp({
       token_hash: prepared.tokenHash,
       type: 'invite',
@@ -111,15 +112,8 @@ export async function POST(request: Request) {
     }
 
     const response = NextResponse.json({ next: '/reset-password?activation=1' });
-    response.cookies.set(ACTIVATION_MARKER_COOKIE, marker, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: ACTIVATION_MARKER_TTL_SECONDS,
-    });
     // Le compte est confirme et la session ouverte: un echec du nettoyage
-    // (nonce, journal) ne doit pas laisser le gerant sans marqueur. Le nonce
+    // (nonce, journal) ne doit pas defaire l'activation. Le nonce
     // reste alors en place, mais le compte confirme refuse tout rejeu.
     try {
       await service.finishActivation(prepared.userId, prepared.email, {
@@ -141,7 +135,7 @@ export async function POST(request: Request) {
 
 /**
  * GET /api/activation: compte en cours d'activation, pour la page du mot de
- * passe. Exige la session ET le marqueur d'activation de ce compte. Ne rend
+ * passe. Exige la session ET le drapeau serveur `password_step = activation` de ce compte. Ne rend
  * que l'adresse MASQUEE et le nom du restaurant, jamais l'adresse entiere.
  */
 /** Reponse personnelle: jamais en cache (navigateur, CDN), quel que soit le statut. */
@@ -156,8 +150,7 @@ export async function GET(request: Request) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    const marker = (await cookies()).get(ACTIVATION_MARKER_COOKIE)?.value;
-    if (!user?.email || !marker || verifyActivationMarker(marker) !== user.id) {
+    if (!user?.email || pendingPasswordStep(user) !== 'activation') {
       return NextResponse.json({ code: 'NO_ACTIVATION' }, { status: 403, headers: NO_STORE });
     }
     const account = await createPlatformClientService(createAdminClient()).activationAccount(

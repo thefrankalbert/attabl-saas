@@ -3,6 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
 import { createOrderAnnotationService } from './order-annotation.service';
 import { createPaymentService } from './payment.service';
+import { ACTIVE_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
+import {
+  paymentReferenceFor,
+  paymentReferenceIssue,
+} from '@/lib/validations/payment-reference.schema';
 
 /**
  * Solder une ardoise = ENCAISSER ce qu'elle doit, puis la fermer.
@@ -20,6 +25,10 @@ import { createPaymentService } from './payment.service';
  */
 interface SettleInput {
   settledBy?: string | null;
+  /** Moyen reel du reglement (audit PC-01): jamais suppose espaces. */
+  method: PaymentMethodId;
+  /** Reference de la transaction, obligatoire pour le mobile money seulement. */
+  reference?: string | null;
 }
 
 export interface HouseAccountSettlement {
@@ -28,10 +37,6 @@ export interface HouseAccountSettlement {
   /** Montant total entre au registre, en unites MINEURES. */
   collected: number;
 }
-
-// Le seul moyen de paiement actif (src/lib/payments/methods.ts). Une ardoise se
-// regle au comptoir; quand un second moyen sera actif, le demander a l'ecran.
-const SETTLEMENT_METHOD = 'cash';
 
 /**
  * Cle d'idempotence STABLE d'un encaissement de solde: la meme ardoise et la
@@ -56,8 +61,18 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
     async settle(
       accountId: string,
       tenantId: string,
-      { settledBy }: SettleInput,
+      { settledBy, method, reference }: SettleInput,
     ): Promise<HouseAccountSettlement> {
+      // Audit PC-01: le moyen note au registre est celui que le caissier a
+      // encaisse (especes, carte ou mobile money), jamais 'cash' par defaut:
+      // un solde par carte gonflait les especes attendues du tiroir.
+      if (!(ACTIVE_PAYMENT_METHOD_IDS as readonly string[]).includes(method)) {
+        throw new ServiceError('Moyen de paiement inconnu', 'VALIDATION');
+      }
+      const referenceIssue = paymentReferenceIssue(method, reference);
+      if (referenceIssue) throw new ServiceError(referenceIssue, 'VALIDATION');
+      const paymentReference = paymentReferenceFor(method, reference);
+
       const { data: account, error: accountError } = await supabase
         .from('house_accounts')
         .select('id, status')
@@ -78,7 +93,7 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
 
       const { data: orders, error: ordersError } = await supabase
         .from('orders')
-        .select('id')
+        .select('id, session_id')
         .eq('tenant_id', tenantId)
         .eq('house_account_id', accountId)
         .neq('status', 'cancelled')
@@ -98,7 +113,29 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         );
       }
 
+      // Une reference de mobile money ne sert qu'UNE fois (decision du
+      // proprietaire): la base ne tolere la meme que sur les commandes d'une
+      // meme session de table. Sur plusieurs commandes sans session commune, le
+      // 2e encaissement serait refuse apres le 1er: on refuse AVANT d'ecrire,
+      // plutot que de laisser une ardoise a moitie encaissee.
       const payments = createPaymentService(supabase);
+      if (paymentReference && (orders ?? []).length > 1) {
+        // Seules comptent les commandes que ce solde va VRAIMENT encaisser (meme
+        // regle que la boucle d'ecriture: reste > 0), pas celles deja reglees.
+        const aPayer: Array<{ session_id?: string | null }> = [];
+        for (const order of orders ?? []) {
+          const s = await payments.getSummary(order.id as string, tenantId);
+          if (s.due - s.net > 0) aPayer.push(order);
+        }
+        const sessions = new Set(aPayer.map((o) => o.session_id ?? null));
+        if (aPayer.length > 1 && (sessions.size > 1 || sessions.has(null))) {
+          throw new ServiceError(
+            "Cette ardoise a plusieurs commandes qui ne viennent pas de la même table : une référence mobile money ne peut servir qu'une fois. Encaissez chaque commande depuis sa fiche avec sa référence, ou soldez en espèces ou par carte.",
+            'CONFLICT',
+          );
+        }
+      }
+
       let collected = 0;
       let settledOrders = 0;
       for (const order of orders ?? []) {
@@ -122,7 +159,8 @@ export function createHouseAccountSettlementService(supabase: SupabaseClient) {
         }
         const apres = await payments.recordTender(order.id as string, tenantId, {
           amount: remaining,
-          method: SETTLEMENT_METHOD,
+          method,
+          reference: paymentReference,
           createdBy: settledBy ?? null,
           clientRequestId: settlementRequestId(accountId, order.id as string),
         });

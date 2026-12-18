@@ -1,3 +1,8 @@
+import {
+  pendingPasswordStep,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/password-step';
 import { isMfaSatisfied, MFA_REQUIRED_CODE, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -83,6 +88,12 @@ export async function POST(request: Request) {
     } = await sessionClient.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
+    }
+    if (pendingPasswordStep(user)) {
+      return NextResponse.json(
+        { error: PASSWORD_RESET_REQUIRED_MESSAGE, code: PASSWORD_RESET_REQUIRED_CODE },
+        { status: 403 },
+      );
     }
     // Double authentification: un compte qui a un facteur n'accepte qu'en aal2.
     // La page envoie alors vers /auth/mfa, le cookie survit 15 minutes.

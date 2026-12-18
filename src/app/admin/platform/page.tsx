@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSuperAdmin } from '@/lib/auth/require-super-admin';
-import { enforceMfa, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { PlatformConsole } from '@/components/admin/platform/PlatformConsole';
 import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
@@ -40,6 +40,7 @@ export default async function PlatformConsolePage() {
 
   if (!user) redirect('/login?redirect=/admin/platform');
   if (!(await isSuperAdmin(supabase, user.id))) redirect('/unauthorized');
+  enforcePasswordStepDone(user);
   // Double authentification OBLIGATOIRE pour le super administrateur (K6.13):
   // sans facteur -> activation, facteur en session aal1 -> code.
   await enforceMfa(supabase, user, { next: '/admin/platform', requireEnrollment: true });
@@ -51,7 +52,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('tenants')
       .select(
-        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, created_at',
+        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
       )
       // The private platform tenant hosts the super-admin membership; it is not a
       // real storefront and must never appear as a manageable tenant.

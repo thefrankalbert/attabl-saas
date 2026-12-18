@@ -4,25 +4,20 @@ import { signPayload, verifyPayload } from './signed-payload';
 /**
  * Activation d'un client cree par la console super admin.
  *
- * Deux jetons signes, chacun avec son ETIQUETTE (un jeton d'un usage ne vaut
- * rien pour un autre, y compris pour le marqueur de reinitialisation):
+ * Un jeton signe, avec son ETIQUETTE (un jeton d'un usage ne vaut
+ * rien pour un autre):
  *
- * 1. Le jeton du lien (7 jours), envoye au gerant dans le FRAGMENT `#t=`. Il
- *    porte le compte et un nonce; le nonce vit aussi dans `app_metadata` du
- *    compte (non modifiable par l'utilisateur). Un renvoi change le nonce, donc
- *    annule l'ancien lien, sans table.
- * 2. Le marqueur d'activation (15 min), pose en cookie httpOnly par
- *    POST /api/activation apres la verification du lien. Il autorise la page
- *    de mot de passe SANS retaper l'adresse (decision D3): seul un super
- *    administrateur aal2 peut fabriquer un lien d'activation.
+ * Le jeton du lien (7 jours), envoye au gerant dans le FRAGMENT `#t=`. Il
+ * porte le compte et un nonce; le nonce vit aussi dans `app_metadata` du
+ * compte (non modifiable par l'utilisateur). Un renvoi change le nonce, donc
+ * annule l'ancien lien, sans table.
+ *
+ * Apres la verification du lien, l'etat "mot de passe a definir" vit cote serveur
+ * (`app_metadata.password_step`, voir password-step.ts), jamais dans un cookie.
  */
 
 export const ACTIVATION_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_LABEL = 'attabl:activation-client:v1:';
-
-export const ACTIVATION_MARKER_COOKIE = 'attabl_activation';
-export const ACTIVATION_MARKER_TTL_SECONDS = 15 * 60;
-const MARKER_LABEL = 'attabl:activation-marker:v1:';
 
 export function newActivationNonce(): string {
   return randomBytes(16).toString('base64url');
@@ -51,21 +46,6 @@ export function verifyActivationToken(
     return null;
   }
   return { userId: claims.userId, nonce: claims.nonce };
-}
-
-export function signActivationMarker(userId: string, now: number = Date.now()): string {
-  return signPayload(MARKER_LABEL, { userId }, ACTIVATION_MARKER_TTL_SECONDS * 1000, now);
-}
-
-/** Identifiant du compte du marqueur, ou null s'il est invalide ou expire. */
-export function verifyActivationMarker(token: string, now: number = Date.now()): string | null {
-  let claims: Record<string, unknown> | null;
-  try {
-    claims = verifyPayload(MARKER_LABEL, token, now);
-  } catch {
-    return null;
-  }
-  return claims && typeof claims.userId === 'string' ? claims.userId : null;
 }
 
 /** Cle de `app_metadata` qui porte le nonce du lien en cours. */

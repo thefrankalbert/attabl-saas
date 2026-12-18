@@ -36,10 +36,15 @@ vi.mock('@/lib/supabase/server', () => ({
       const rows =
         table === 'tables'
           ? (state.tablesLues++, [{ id: 'table-1', table_number: '1', qr_version: 1 }])
-          : [];
+          : table === 'venues'
+            ? [{ id: 'v1', name: 'Salle', created_at: '2026-01-01' }]
+            : table === 'zones'
+              ? [{ id: 'z1' }]
+              : [];
       const qb = {
         select: () => qb,
         eq: () => qb,
+        in: () => qb,
         is: () => qb,
         order: () => qb,
         then: (resolve: (v: { data: unknown[] }) => void) => resolve({ data: rows }),
@@ -58,7 +63,10 @@ type QrProps = {
 async function props(levels: Record<string, string>): Promise<QrProps> {
   state.levels = levels;
   const { default: Page } = await import('../page');
-  const el = (await Page({ params: Promise.resolve({ site: 'resto' }) })) as ReactElement;
+  const el = (await Page({
+    params: Promise.resolve({ site: 'resto' }),
+    searchParams: Promise.resolve({}),
+  })) as ReactElement;
   const enfant = React.Children.toArray((el.props as { children?: React.ReactNode }).children)[0];
   if (!isValidElement(enfant)) throw new Error('QRCodePage absent');
   return enfant.props as QrProps;

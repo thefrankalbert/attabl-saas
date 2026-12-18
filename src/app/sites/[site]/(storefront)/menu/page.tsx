@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { NextIntlClientProvider } from 'next-intl';
 import ClientMenuDetailPage from '@/components/tenant/ClientMenuDetailPage';
 import { getCachedTenant, getCachedMenuData, getTableOccupied, toPublicTenant } from '@/lib/cache';
-import { keepKnownTable, resolveTableParam } from '@/lib/qr/table-param';
+import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
@@ -94,6 +95,12 @@ export default async function MenuDetailPage({
   // C-061: an unknown table in the URL is ignored, never remembered.
   const initialTable = keepKnownTable(scannedTable, tables);
 
+  // The table remembered by the client (cookie): scopes the first render to its space.
+  const rememberedTable = keepKnownTable(
+    (await cookies()).get(scannedTableCookieName(tenantSlug))?.value,
+    tables,
+  );
+
   // Soft warning: does the scanned table already hold an open session (a likely
   // other party)? Server-side + briefly cached so the page stays ISR.
   const tableOccupied = initialTable ? await getTableOccupied(tenant.id, initialTable) : false;
@@ -107,6 +114,7 @@ export default async function MenuDetailPage({
         transversalMenus={transversalMenus}
         initialMenuSlug={initialMenuSlug}
         initialTable={initialTable}
+        rememberedTable={rememberedTable}
         tableOccupied={tableOccupied}
         initialVenueSlug={initialVenueSlug}
         initialSection={initialSection}

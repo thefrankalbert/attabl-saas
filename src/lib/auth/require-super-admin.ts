@@ -4,6 +4,11 @@ import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { AuthError, authErrorFromRaison } from '@/lib/auth/get-session';
 import {
+  pendingPasswordStep,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/password-step';
+import {
   FENETRE_PLATEFORME_SECONDES,
   verifierSessionPlateforme,
 } from '@/lib/auth/session-plateforme';
@@ -77,6 +82,11 @@ export async function requireSuperAdmin(
 
   if (error || !user) {
     throw new AuthError('Non authentifie', 401);
+  }
+
+  // Mot de passe a definir (lien de recuperation ou d'activation): aucun geste de plateforme.
+  if (pendingPasswordStep(user)) {
+    throw new AuthError(PASSWORD_RESET_REQUIRED_MESSAGE, 403, PASSWORD_RESET_REQUIRED_CODE);
   }
 
   if (!(await isSuperAdmin(supabase, user.id))) {

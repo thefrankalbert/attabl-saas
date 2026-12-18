@@ -1,13 +1,18 @@
 import { headers } from 'next/headers';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { readTenantSlug } from '@/lib/auth/tenant-header';
-import { isMfaSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
+import { isMfaLevelSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
 import {
   FENETRE_SENSIBLE_SECONDES,
   refusPlateforme,
   verifierSessionPlateforme,
   type RaisonRefusPlateforme,
 } from '@/lib/auth/session-plateforme';
+import {
+  pendingPasswordStep,
+  PASSWORD_RESET_REQUIRED_CODE,
+  PASSWORD_RESET_REQUIRED_MESSAGE,
+} from '@/lib/auth/password-step';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
@@ -131,6 +136,12 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser> {
 
   if (error || !user) {
     throw new AuthError('Non authentifié', 401);
+  }
+
+  // Mot de passe a definir (lien de recuperation ou d'activation): aucune action
+  // ni API protegee tant que /api/reset-password n'a pas reussi. Drapeau serveur.
+  if (pendingPasswordStep(user)) {
+    throw new AuthError(PASSWORD_RESET_REQUIRED_MESSAGE, 403, PASSWORD_RESET_REQUIRED_CODE);
   }
 
   await assertMfaSatisfied(supabase, user);
@@ -354,7 +365,7 @@ async function assertMfaSatisfied(
   supabase: Pick<SupabaseClient, 'auth'>,
   user: Pick<User, 'factors'>,
 ): Promise<void> {
-  if (!(await isMfaSatisfied(supabase, user))) {
+  if (!(await isMfaLevelSatisfied(supabase, user))) {
     throw new AuthError(MFA_REQUIRED_MESSAGE, 403);
   }
 }

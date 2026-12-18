@@ -1,15 +1,16 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**
- * A-06: le serveur change le mot de passe seulement pour une session de
- * recuperation (marqueur httpOnly) ET quand l'adresse du compte est retapee.
+ * A-06: le serveur change le mot de passe seulement tant que le drapeau serveur
+ * app_metadata.password_step est present sur le compte (lu sur getUser(), jamais
+ * dans un cookie), ET, en recuperation, quand l'adresse du compte est retapee.
+ * Le drapeau est retire apres un changement reussi, et seulement dans ce cas.
  */
 
 const getUser = vi.fn();
 const updateUser = vi.fn();
 const signOut = vi.fn();
-const cookieGet = vi.fn();
-const cookieDelete = vi.fn();
+const updateUserById = vi.fn();
 const limiterCheck = vi.fn();
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
@@ -18,10 +19,9 @@ vi.mock('@/lib/rate-limit', () => ({
   forgotPasswordAdresseLimiter: { check: (...a: unknown[]) => limiterCheck(...a) },
   getClientIp: () => '203.0.113.7',
 }));
-vi.mock('next/headers', () => ({
-  cookies: async () => ({
-    get: (...a: unknown[]) => cookieGet(...a),
-    delete: (...a: unknown[]) => cookieDelete(...a),
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    auth: { admin: { updateUserById: (...a: unknown[]) => updateUserById(...a) } },
   }),
 }));
 vi.mock('@/lib/supabase/server', () => ({
@@ -35,10 +35,6 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 import { POST } from '../reset-password/route';
-import { signRecoveryMarker, RECOVERY_MARKER_COOKIE } from '@/lib/auth/recovery-marker';
-import { ACTIVATION_MARKER_COOKIE, signActivationMarker } from '@/lib/auth/activation-token';
-
-const ORIGINAL = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 function req(body: unknown): Request {
   return new Request('http://localhost/api/reset-password', {
@@ -49,29 +45,34 @@ function req(body: unknown): Request {
 }
 const VALID = { accountEmail: 'titulaire@resto.test', password: 'MotDePasse-Solide-1' };
 
+function userWith(step?: string) {
+  return {
+    data: {
+      user: {
+        id: 'u-1',
+        email: 'titulaire@resto.test',
+        app_metadata: step ? { password_step: step } : {},
+      },
+    },
+  };
+}
+
 describe('POST /api/reset-password (A-06)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-secret-key';
     limiterCheck.mockResolvedValue({ success: true });
-    getUser.mockResolvedValue({ data: { user: { id: 'u-1', email: 'titulaire@resto.test' } } });
+    getUser.mockResolvedValue(userWith('recovery'));
     updateUser.mockResolvedValue({ error: null });
     signOut.mockResolvedValue({ error: null });
-    cookieGet.mockImplementation((name: string) =>
-      name === RECOVERY_MARKER_COOKIE ? { value: signRecoveryMarker('u-1') } : undefined,
-    );
-  });
-  afterEach(() => {
-    if (ORIGINAL === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    else process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL;
+    updateUserById.mockResolvedValue({ error: null });
   });
 
-  it('change le mot de passe pour une session de recuperation avec la bonne adresse', async () => {
+  it('change le mot de passe puis retire le drapeau (recuperation, bonne adresse)', async () => {
     const res = await POST(req({ ...VALID, accountEmail: ' Titulaire@Resto.test ' }));
 
     expect(res.status).toBe(200);
     expect(updateUser).toHaveBeenCalledWith({ password: VALID.password });
-    expect(cookieDelete).toHaveBeenCalledWith(RECOVERY_MARKER_COOKIE);
+    expect(updateUserById).toHaveBeenCalledWith('u-1', { app_metadata: { password_step: null } });
     // K6.29: une session volee ne survit pas a la reinitialisation.
     expect(signOut).toHaveBeenCalledWith({ scope: 'others' });
   });
@@ -85,40 +86,59 @@ describe('POST /api/reset-password (A-06)', () => {
     expect(signOut).toHaveBeenCalledWith({ scope: 'others' });
   });
 
-  it('ne ferme aucune session quand le changement echoue', async () => {
+  it('ne retire PAS le drapeau et ne ferme aucune session quand le changement echoue', async () => {
     updateUser.mockResolvedValue({ error: { code: 'weak_password', message: 'weak' } });
 
     await POST(req(VALID));
 
     expect(signOut).not.toHaveBeenCalled();
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
-  it('refuse une mauvaise adresse: deconnexion locale, marqueur efface, rien ne change', async () => {
+  it('drapeau impossible a retirer: erreur 500, la personne reessaie', async () => {
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(500);
+  });
+
+  it('retrait rate puis nouvelle tentative: SAME_PASSWORD avec drapeau encore la = drapeau retire, succes', async () => {
+    updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(200);
+    expect(updateUserById).toHaveBeenCalledWith('u-1', { app_metadata: { password_step: null } });
+  });
+
+  it('SAME_PASSWORD et retrait toujours impossible: reste SAME_PASSWORD (400)', async () => {
+    updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
+
+    const res = await POST(req(VALID));
+
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { code: string }).code).toBe('SAME_PASSWORD');
+  });
+
+  it('refuse une mauvaise adresse: deconnexion locale, drapeau conserve, rien ne change', async () => {
     const res = await POST(req({ ...VALID, accountEmail: 'victime@autre.test' }));
 
     expect(res.status).toBe(403);
     expect(((await res.json()) as { code: string }).code).toBe('EMAIL_MISMATCH');
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(updateUser).not.toHaveBeenCalled();
-    expect(cookieDelete).toHaveBeenCalledWith(RECOVERY_MARKER_COOKIE);
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
-  it('refuse une session ordinaire sans marqueur de recuperation', async () => {
-    cookieGet.mockReturnValue(undefined);
+  it('refuse une session ordinaire, sans drapeau', async () => {
+    getUser.mockResolvedValue(userWith());
 
     const res = await POST(req(VALID));
 
     expect(res.status).toBe(403);
     expect(((await res.json()) as { code: string }).code).toBe('NO_RECOVERY');
-    expect(updateUser).not.toHaveBeenCalled();
-  });
-
-  it('refuse un marqueur qui appartient a un autre compte', async () => {
-    cookieGet.mockReturnValue({ value: signRecoveryMarker('autre-compte') });
-
-    const res = await POST(req(VALID));
-
-    expect(res.status).toBe(403);
     expect(updateUser).not.toHaveBeenCalled();
   });
 
@@ -139,42 +159,32 @@ describe('POST /api/reset-password (A-06)', () => {
   });
 
   describe('mode activation (client cree par la console, D3)', () => {
-    const activationOnly = (userId: string) => (name: string) =>
-      name === ACTIVATION_MARKER_COOKIE ? { value: signActivationMarker(userId) } : undefined;
-
-    it('marqueur d activation du compte: mot de passe choisi SANS retaper l adresse', async () => {
-      cookieGet.mockImplementation(activationOnly('u-1'));
+    it('drapeau activation: mot de passe choisi SANS retaper l adresse, drapeau retire', async () => {
+      getUser.mockResolvedValue(userWith('activation'));
       const res = await POST(req({ password: VALID.password }));
       expect(res.status).toBe(200);
       expect(updateUser).toHaveBeenCalledWith({ password: VALID.password });
-      expect(cookieDelete).toHaveBeenCalledWith(ACTIVATION_MARKER_COOKIE);
+      expect(updateUserById).toHaveBeenCalledWith('u-1', {
+        app_metadata: { password_step: null },
+      });
     });
 
-    it('marqueur d activation d un autre compte: NO_RECOVERY', async () => {
-      cookieGet.mockImplementation(activationOnly('autre-compte'));
-      const res = await POST(req({ password: VALID.password }));
-      expect(res.status).toBe(403);
-      expect(updateUser).not.toHaveBeenCalled();
-    });
-
-    it('temoin: marqueur de recuperation sans adresse retapee est refuse (400)', async () => {
+    it('temoin: drapeau de recuperation sans adresse retapee est refuse (400)', async () => {
       const res = await POST(req({ password: VALID.password }));
       expect(res.status).toBe(400);
       expect(updateUser).not.toHaveBeenCalled();
     });
 
-    it('sans aucun marqueur, meme sans adresse: NO_RECOVERY', async () => {
-      cookieGet.mockReturnValue(undefined);
+    it('sans drapeau, meme sans adresse: NO_RECOVERY', async () => {
+      getUser.mockResolvedValue(userWith());
       const res = await POST(req({ password: VALID.password }));
       expect(res.status).toBe(403);
       expect(((await res.json()) as { code: string }).code).toBe('NO_RECOVERY');
       expect(updateUser).not.toHaveBeenCalled();
     });
 
-    it('un marqueur de recuperation glisse dans le cookie d activation ne vaut rien', async () => {
-      cookieGet.mockImplementation((name: string) =>
-        name === ACTIVATION_MARKER_COOKIE ? { value: signRecoveryMarker('u-1') } : undefined,
-      );
+    it('une valeur inconnue du drapeau ne vaut rien', async () => {
+      getUser.mockResolvedValue(userWith('autre'));
       const res = await POST(req({ password: VALID.password }));
       expect(res.status).toBe(403);
       expect(updateUser).not.toHaveBeenCalled();
@@ -183,6 +193,7 @@ describe('POST /api/reset-password (A-06)', () => {
 
   it('signale un mot de passe identique a l ancien', async () => {
     updateUser.mockResolvedValue({ error: { code: 'same_password', message: 'same' } });
+    updateUserById.mockResolvedValue({ error: { message: 'down' } });
 
     const res = await POST(req(VALID));
 

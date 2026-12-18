@@ -310,7 +310,6 @@ describe('classement de toutes les routes API', () => {
     'email/unsubscribe',
     'dev/simulate-subscription',
     // Publiques / authentification / convive.
-    'auth/[...supabase]',
     'auth/signout',
     'login',
     // Verifie le mot de passe de la session en cours (deverrouillage de l'ecran), aucune ecriture.

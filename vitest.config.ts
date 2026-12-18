@@ -73,6 +73,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      'server-only': path.resolve(__dirname, './vitest.server-only.stub.ts'),
       // La barrel ESM de Hugeicons re-exporte ~6000 fichiers: 14 s a l'import en
       // Node (mesure 2026-12-05), contre 0,6 s pour le meme jeu d'icones en un
       // seul fichier CJS. Les tests n'ont besoin que des objets d'icones.
