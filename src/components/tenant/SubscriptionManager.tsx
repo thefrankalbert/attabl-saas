@@ -142,7 +142,9 @@ export function SubscriptionManager({
   };
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    // Une seule zone defilante: l'offre en cours defile avec les formules (figee,
+    // elle cachait le haut des cartes sur un ecran court).
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-hide">
       <div className="shrink-0">
         <CurrentPlanPanel
           plan={currentPlan}
@@ -176,7 +178,7 @@ export function SubscriptionManager({
       {mobileMoneyPayment && <MobileMoneyPaymentNotice payment={mobileMoneyPayment} />}
 
       {canPay ? (
-        <div className="mt-5 min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+        <div className="mt-5 shrink-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="shrink-0 text-sm font-semibold text-app-text">
               {t('subscription.changePlan')}

@@ -45,11 +45,9 @@ export default function AdminModal({
       >
         {/* Marge droite pour la croix (un titre long passait dessous a 375 px),
             symetrique sur telephone ou le titre est centre. */}
-        <DialogHeader className="px-12 sm:pl-6 sm:pr-12 pt-6 pb-4 border-b border-app-border shrink-0">
-          <DialogTitle className="text-lg font-bold tracking-tight text-app-text">
-            {title}
-          </DialogTitle>
-          <DialogDescription className={description ? 'text-sm text-app-text-muted' : 'sr-only'}>
+        <DialogHeader className="px-12 sm:pl-6 sm:pr-12 pt-6 pb-2 shrink-0">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription className={description ? undefined : 'sr-only'}>
             {description ?? title}
           </DialogDescription>
         </DialogHeader>

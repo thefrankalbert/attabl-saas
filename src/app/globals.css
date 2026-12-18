@@ -220,6 +220,22 @@
   --font-titre: var(--font-dm-serif-display);
 }
 
+/* Geist dans toute l'application, portails compris (dialogues, popovers, menus,
+   toasts), qui sortent de .admin-shell. Les variables de police sont posees sur
+   <body> par next/font : un jeton de @theme (:root) ne pourrait pas les lire,
+   d'ou la redeclaration ici. La police choisie par le restaurant (storefront)
+   et les titres serif ont leurs propres regles, plus proches. */
+body {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Sonner impose sa propre pile de polices. */
+body [data-sonner-toaster] {
+  font-family: var(--font-sans);
+}
+
 /* Surtitre des sections marketing (Geist Mono 13 px, majuscules). En couche
    components pour qu'une classe utilitaire (text-[11px]) puisse l'ajuster. */
 @layer components {

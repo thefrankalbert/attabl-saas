@@ -1,6 +1,12 @@
 'use client';
 
-import { WifiOff, RefreshCw, UploadCloud, AlertTriangle } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Alert02Icon,
+  CloudUploadIcon,
+  RefreshIcon,
+  WifiOff01Icon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useOrderOutbox } from '@/hooks/useOrderOutbox';
@@ -33,12 +39,22 @@ export function OfflineIndicator() {
         >
           {isOnline ? (
             <>
-              <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
+              <HugeiconsIcon
+                icon={RefreshIcon}
+                size={16}
+                strokeWidth={1.5}
+                className="shrink-0 animate-spin"
+              />
               {tc('connectionRestored')}
             </>
           ) : (
             <>
-              <WifiOff className="h-4 w-4 shrink-0" />
+              <HugeiconsIcon
+                icon={WifiOff01Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="shrink-0"
+              />
               {tc('offlineMode')}
             </>
           )}
@@ -47,7 +63,7 @@ export function OfflineIndicator() {
 
       {showPending && (
         <div className="flex items-center justify-center gap-2 bg-amber-500/15 px-4 py-2 text-center text-sm font-medium text-amber-500 ring-1 ring-amber-500/30">
-          <UploadCloud className="h-4 w-4 shrink-0" />
+          <HugeiconsIcon icon={CloudUploadIcon} size={16} strokeWidth={1.5} className="shrink-0" />
           {/* Le compte est expose a part du libelle traduit: un test de bout en
               bout doit pouvoir lire le nombre sans dependre de la langue. */}
           <span data-testid="outbox-pending-count" className="sr-only">
@@ -65,7 +81,7 @@ export function OfflineIndicator() {
           aria-label={tc('aria.close')}
           className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none bg-red-500/15 py-2 text-sm font-medium text-red-500 ring-1 ring-red-500/30 hover:bg-red-500/25 hover:text-red-500"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <HugeiconsIcon icon={Alert02Icon} size={16} strokeWidth={1.5} className="shrink-0" />
           {tc('outboxRejected', { count: rejected.length })}
         </Button>
       )}

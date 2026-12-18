@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 
 interface HeroProps {
   /** Revenue today, in `currencyLabel`. */
@@ -134,9 +135,9 @@ export function Hero({ revenueToday, revenueYesterday, lastOrderAt, currencyLabe
             }
           >
             {delta.direction === 'down' ? (
-              <ArrowDownRight size={12} aria-hidden />
+              <HugeiconsIcon icon={ArrowDownRight01Icon} size={12} strokeWidth={1.5} aria-hidden />
             ) : (
-              <ArrowUpRight size={12} aria-hidden />
+              <HugeiconsIcon icon={ArrowUpRight01Icon} size={12} strokeWidth={1.5} aria-hidden />
             )}
             {delta.text}
           </span>

@@ -20,6 +20,7 @@ import { useDashboardInsights } from '@/hooks/queries/useDashboardInsights';
 import type { DashboardRange } from '@/lib/dashboard/range';
 import type { MoneyReadLevel } from '@/lib/auth/money-read-level';
 import { getSegmentFamily } from '@/lib/segment-terms';
+import { useHydrated } from '@/hooks/useHydrated';
 
 // L'anneau tire Recharts: charge a la demande, la carte reserve sa hauteur.
 const CategoryDonut = dynamic(() => import('./CategoryDonut').then((m) => m.CategoryDonut), {
@@ -75,7 +76,9 @@ function useInsights(p: DashboardInsightProps) {
     locale,
     othersLabel: t('categoryOthers'),
   });
-  return { locked, query };
+  // Meme garde que les cartes: pas de cache d'appareil pendant l'hydratation.
+  const hydrated = useHydrated();
+  return { locked, query, pending: !hydrated || query.isPending };
 }
 
 function SeeAllLink({ p }: { p: DashboardInsightProps }) {
@@ -128,7 +131,7 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
   const t = useTranslations('admin');
   const tReports = useTranslations('reports');
   const locale = useLocale();
-  const { locked, query } = useInsights(p);
+  const { locked, query, pending } = useInsights(p);
   const title = t('categoryTitle');
 
   if (locked) {
@@ -138,7 +141,7 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
       </SectionCard>
     );
   }
-  if (query.isPending) {
+  if (pending) {
     return (
       <SectionCard icon={PieChart01Icon} title={title}>
         <LoadingBody rows={5} />
@@ -184,11 +187,7 @@ export function CategoryInsightCard(p: DashboardInsightProps) {
                   style={{ background: s.fill }}
                   aria-hidden="true"
                 />
-                <span
-                  className="truncate"
-                  data-troncature-voulue=""
-                  title={s.isOthers ? t('categoryOthers') : s.name}
-                >
+                <span className="min-w-0 break-words leading-snug">
                   {s.isOthers ? t('categoryOthers') : s.name}
                 </span>
                 <span className="tabular-nums text-muted-foreground">{p.formatValue(s.value)}</span>
@@ -219,7 +218,7 @@ const initials = (name: string) =>
 export function TopDishesInsightCard(p: DashboardInsightProps) {
   const t = useTranslations('admin');
   const tSeg = useTranslations('segment');
-  const { locked, query } = useInsights(p);
+  const { locked, query, pending } = useInsights(p);
   const family = getSegmentFamily(p.establishmentType);
   // Un bar ne vend que des boissons: ni "plats", ni "article" au sens du segment.
   const isBar = p.establishmentType === 'bar';
@@ -232,7 +231,7 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
       </SectionCard>
     );
   }
-  if (query.isPending) {
+  if (pending) {
     return (
       <SectionCard icon={Restaurant01Icon} title={title}>
         <LoadingBody rows={5} />
@@ -269,10 +268,10 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
             <TableBody>
               {dishes.map((d) => (
                 <TableRow key={d.id}>
-                  {/* w-full + max-w-0: le nom prend la place que les chiffres laissent. */}
-                  <TableCell className="w-full max-w-0 px-2">
+                  {/* Le nom prend la place que les chiffres laissent et passe a la ligne. */}
+                  <TableCell className="w-full px-2">
                     <div className="flex items-center gap-2">
-                      <Avatar className="size-7 rounded-md">
+                      <Avatar className="size-7 shrink-0 rounded-md">
                         {d.imageUrl ? (
                           <AvatarImage src={d.imageUrl} alt="" className="object-cover" />
                         ) : null}
@@ -280,9 +279,7 @@ export function TopDishesInsightCard(p: DashboardInsightProps) {
                           {initials(d.name)}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="truncate" data-troncature-voulue="" title={d.name}>
-                        {d.name}
-                      </span>
+                      <span className="min-w-0 break-words leading-snug">{d.name}</span>
                     </div>
                   </TableCell>
                   <TableCell className="px-2 text-right tabular-nums">{d.quantity}</TableCell>

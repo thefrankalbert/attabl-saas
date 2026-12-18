@@ -8,7 +8,7 @@ import { averageLedgerTicket, sumLedgerNet, type LedgerRow } from '@/lib/orders/
 import type { DashboardStats, Order } from '@/types/admin.types';
 import type { DashboardCounter, MoneyReadLevel } from '@/lib/auth/money-read-level';
 import { fetchRestaurantDayStart, serviceDayOffsetMs } from '@/lib/service-day';
-import { dashboardRangeBounds, type DashboardRange } from '@/lib/dashboard/range';
+import { dashboardRangeBounds, inclusiveEnd, type DashboardRange } from '@/lib/dashboard/range';
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 
 interface DashboardData {
@@ -353,6 +353,32 @@ export function useDashboardStats(
       const yesterdayRevenue = sumLedgerNet(yesterdayPayments);
       const yesterdayCount = yesterdayOrders.length;
 
+      const recentTotal = recentRes.count ?? recentOrders.length;
+
+      // Autre periode qu'aujourd'hui : les cartes parlent de la meme periode que
+      // la liste. L'argent vient de la fonction des rapports (agregee en base,
+      // sans le plafond de lignes de PostgREST). Pas de tendance "vs hier".
+      if (range !== 'today') {
+        stats.ordersToday = recentTotal;
+        if (canViewRevenue) {
+          const { data } = await safeQuery<{ total_revenue: number; avg_basket: number }[]>(
+            () =>
+              supabase.rpc('get_order_summary', {
+                p_tenant_id: tenantId,
+                p_start_date: rangeStart.toISOString(),
+                // Fin INCLUSE cote base.
+                p_end_date: (rangeEnd ? inclusiveEnd(rangeEnd) : new Date()).toISOString(),
+              }),
+            'periodSummary',
+          );
+          const summary = data?.[0];
+          stats.revenueToday = Number(summary?.total_revenue ?? 0);
+          stats.avgTicketToday = Math.round(Number(summary?.avg_basket ?? 0));
+          stats.revenueUnavailable = !summary;
+        }
+        return { stats, recentOrders, recentOrdersTotal: recentTotal };
+      }
+
       if (yesterdayCount > 0) {
         stats.ordersTrend = Math.round(
           ((stats.ordersToday - yesterdayCount) / yesterdayCount) * 100,
@@ -373,7 +399,7 @@ export function useDashboardStats(
       return {
         stats,
         recentOrders,
-        recentOrdersTotal: recentRes.count ?? recentOrders.length,
+        recentOrdersTotal: recentTotal,
       };
     },
     enabled: !!tenantId,

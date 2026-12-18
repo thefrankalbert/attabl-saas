@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { LinkSquare02Icon, PaintBoardIcon, QrCode01Icon } from '@hugeicons/core-free-icons';
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
 import { TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import type { UseFormReturn } from 'react-hook-form';
@@ -44,7 +45,7 @@ export default function SettingsBranding({ form, t }: SettingsBrandingProps) {
             description={t('usedForButtonsAndTitles')}
             hint={
               errors.primaryColor ? (
-                <p className="mt-0.5 text-xs text-status-error">{errors.primaryColor.message}</p>
+                <FieldError>{errors.primaryColor.message}</FieldError>
               ) : undefined
             }
           >
@@ -64,7 +65,7 @@ export default function SettingsBranding({ form, t }: SettingsBrandingProps) {
             description={t('usedForTextOnColoredBg')}
             hint={
               errors.secondaryColor ? (
-                <p className="mt-0.5 text-xs text-status-error">{errors.secondaryColor.message}</p>
+                <FieldError>{errors.secondaryColor.message}</FieldError>
               ) : undefined
             }
           >

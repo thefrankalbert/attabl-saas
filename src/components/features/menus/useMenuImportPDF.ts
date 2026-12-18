@@ -32,7 +32,6 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
   const [step, setStep] = useState<Step>('upload');
   const [menuId, setMenuId] = useState<string>(menus.length === 1 ? menus[0].id : '');
   const [file, setFile] = useState<File | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
   const [extractedItems, setExtractedItems] = useState<PdfExtractedItem[]>([]);
   // B72: plats dont le prix est refuse, jamais envoyes a l'import.
   const [notImported, setNotImported] = useState<PdfNotImportedItem[]>([]);
@@ -63,22 +62,6 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
     setTruncated(false);
     setImportResult(null);
     setStep('upload');
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    handleFileSelect(e.dataTransfer.files[0]);
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
   };
 
   // --- Extract --------------------------------------------
@@ -180,16 +163,12 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
     menuId,
     setMenuId,
     file,
-    isDragOver,
     extractedItems,
     notImported,
     truncated,
     importResult,
     fileInputRef,
     handleFileSelect,
-    handleDrop,
-    handleDragOver,
-    handleDragLeave,
     handleExtract,
     removeItem,
     handleImport,

@@ -1,12 +1,13 @@
 'use client';
 
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import { useState, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Alert02Icon, TradeDownIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Table,
   TableHeader,
@@ -41,6 +42,7 @@ export default function LossesReportClient({
 }: LossesReportClientProps) {
   const t = useTranslations('losses');
   const tc = useTranslations('common');
+  const locale = useLocale();
 
   const [rows, setRows] = useState<LossByReason[]>(initialRows);
   const [startDate, setStartDate] = useState('');
@@ -76,36 +78,24 @@ export default function LossesReportClient({
 
           {/* Date-range filter */}
           <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <Label
-                htmlFor="losses-start-date"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {t('from')}
-              </Label>
+            <Field className="w-40 gap-1.5">
+              <FieldLabel htmlFor="losses-start-date">{t('from')}</FieldLabel>
               <Input
                 id="losses-start-date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 w-40"
               />
-            </div>
-            <div>
-              <Label
-                htmlFor="losses-end-date"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {t('to')}
-              </Label>
+            </Field>
+            <Field className="w-40 gap-1.5">
+              <FieldLabel htmlFor="losses-end-date">{t('to')}</FieldLabel>
               <Input
                 id="losses-end-date"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 w-40"
               />
-            </div>
+            </Field>
             <Button
               onClick={applyFilter}
               disabled={loading || invalidRange}
@@ -115,11 +105,7 @@ export default function LossesReportClient({
               {t('apply')}
             </Button>
           </div>
-          {invalidRange && (
-            <p role="alert" className="text-sm text-status-error">
-              {t('invalidRange')}
-            </p>
-          )}
+          {invalidRange && <FieldError>{t('invalidRange')}</FieldError>}
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
@@ -166,7 +152,7 @@ export default function LossesReportClient({
                       <TableCell
                         className={cn(CELL_CLS, 'text-right tabular-nums font-mono text-app-text')}
                       >
-                        {row.total_qty}
+                        {formatQuantity(row.total_qty, locale)}
                       </TableCell>
                       <TableCell className={cn(CELL_CLS, 'text-right tabular-nums text-app-text')}>
                         {formatCurrency(row.total_cost_value, currency as CurrencyCode)}

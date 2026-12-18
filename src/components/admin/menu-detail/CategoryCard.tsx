@@ -60,7 +60,7 @@ export function CategoryCard({ vm, cat }: Props) {
           variant="ghost"
           onClick={toggleExpanded}
           aria-expanded={isExpanded}
-          className="h-auto min-w-0 p-0 text-left text-base font-semibold whitespace-normal break-words hover:bg-transparent"
+          className="h-auto min-w-0 p-0 text-left text-base font-semibold text-app-text whitespace-normal break-words hover:bg-transparent"
         >
           {cat.name}
         </Button>
@@ -68,8 +68,8 @@ export function CategoryCard({ vm, cat }: Props) {
       className={cn(!isCatActive && 'opacity-50')}
       contentClassName={showItems ? 'pt-3' : 'p-0 pb-6'}
       action={
-        // ponytail: retour a la ligne des actions sous 400 px (badge + 6 boutons > largeur de carte).
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        // Boutons de 36 px: badge + cinq actions tiennent sur une ligne a 375 px.
+        <div className="flex flex-wrap items-center justify-end gap-0.5 [&_button]:size-9">
           <Badge variant="muted" className="whitespace-nowrap">
             {t('dishBadge', { count: catItems.length, ...itemTerms })}
           </Badge>

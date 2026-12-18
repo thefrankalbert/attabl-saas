@@ -4,8 +4,10 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, Mail01Icon, SentIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Row } from '@/components/shared/FieldRow';
 import PostesPicker from '@/components/features/users/PostesPicker';
 import LinkInviteForm from '@/components/features/users/LinkInviteForm';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -78,67 +80,60 @@ export default function UserForm({
         />
       </TabsContent>
       <TabsContent value="email">
-        <div className="space-y-4">
-          {/* Seul chemin pour faire entrer du personnel: l'invitation (le titulaire du compte choisit son mot de passe). */}
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="invite-email">{t('memberEmail')}</Label>
-              <div className="relative">
-                <HugeiconsIcon
-                  icon={Mail01Icon}
-                  strokeWidth={1.5}
-                  size={16}
-                  className="absolute left-3 top-3 text-app-text-muted"
-                />
-                <Input
-                  id="invite-email"
-                  className="pl-9"
-                  type="email"
-                  placeholder={seg.emailPlaceholder}
-                  autoComplete="off"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label id="invite-postes-label">{t('postesLabel')}</Label>
-              <p className="text-xs text-app-text-secondary">{t('postesHint')}</p>
-              <PostesPicker
-                idPrefix="invite-poste"
-                labelledBy="invite-postes-label"
-                value={invitePostes}
-                onChange={setInvitePostes}
-                grantable={grantablePostes}
-                suggested={suggestedPostes}
+        {/* Seul chemin pour faire entrer du personnel: l'invitation (le titulaire du compte choisit son mot de passe). */}
+        <FieldGroup>
+          <Row label={t('memberEmail')} htmlFor="invite-email">
+            <InputGroup>
+              <InputGroupAddon>
+                <HugeiconsIcon icon={Mail01Icon} strokeWidth={1.5} size={16} />
+              </InputGroupAddon>
+              <InputGroupInput
+                id="invite-email"
+                type="email"
+                placeholder={seg.emailPlaceholder}
+                autoComplete="off"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
               />
-            </div>
+            </InputGroup>
+          </Row>
 
-            <div className="pt-4 flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={onClose}>
-                {t('cancel')}
-              </Button>
-              <Button
-                size="sm"
-                onClick={onSendInvitation}
-                disabled={inviting || invitePostes.length === 0}
-              >
-                {inviting ? (
-                  <HugeiconsIcon
-                    icon={Loading03Icon}
-                    strokeWidth={1.5}
-                    size={16}
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <HugeiconsIcon icon={SentIcon} strokeWidth={1.5} size={16} />
-                )}
-                {t('sendInvitation')}
-              </Button>
-            </div>
-          </div>
-        </div>
+          <Field>
+            <FieldLabel id="invite-postes-label">{t('postesLabel')}</FieldLabel>
+            <FieldDescription>{t('postesHint')}</FieldDescription>
+            <PostesPicker
+              idPrefix="invite-poste"
+              labelledBy="invite-postes-label"
+              value={invitePostes}
+              onChange={setInvitePostes}
+              grantable={grantablePostes}
+              suggested={suggestedPostes}
+            />
+          </Field>
+        </FieldGroup>
+
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            {t('cancel')}
+          </Button>
+          <Button
+            size="sm"
+            onClick={onSendInvitation}
+            disabled={inviting || invitePostes.length === 0}
+          >
+            {inviting ? (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                size={16}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            ) : (
+              <HugeiconsIcon icon={SentIcon} strokeWidth={1.5} size={16} />
+            )}
+            {t('sendInvitation')}
+          </Button>
+        </DialogFooter>
       </TabsContent>
     </Tabs>
   );

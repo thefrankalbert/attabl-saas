@@ -4,7 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { CheckCircle, Clock } from 'lucide-react';
+import { CheckmarkCircle02Icon, Clock01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
@@ -72,7 +73,11 @@ function CheckoutSuccessContent({ isAuthenticated }: { isAuthenticated: boolean 
           {tenantSlug ? (
             <>
               <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="h-8 w-8 text-green-600" />
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  strokeWidth={1.5}
+                  className="h-8 w-8 text-green-600"
+                />
               </div>
               <h2 className="text-2xl font-bold mb-2">{t('successTitle')}</h2>
               <p className="text-app-text-muted mb-6">{t('successDescription')}</p>
@@ -80,7 +85,11 @@ function CheckoutSuccessContent({ isAuthenticated }: { isAuthenticated: boolean 
           ) : (
             <>
               <div className="h-16 w-16 bg-app-elevated rounded-full flex items-center justify-center mx-auto mb-4">
-                <Clock className="h-8 w-8 text-app-text-muted" />
+                <HugeiconsIcon
+                  icon={Clock01Icon}
+                  strokeWidth={1.5}
+                  className="h-8 w-8 text-app-text-muted"
+                />
               </div>
               <h2 className="text-2xl font-bold mb-2">{t('unverifiedTitle')}</h2>
               <p className="text-app-text-muted mb-6">

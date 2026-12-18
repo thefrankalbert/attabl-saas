@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
@@ -128,58 +134,50 @@ export default function SettingsDataReset({ tenantSlug }: { tenantSlug: string }
             <DialogTitle className="text-status-error">
               {selectedType && t(`reset_${selectedType}_title`)}
             </DialogTitle>
-            <DialogDescription className="text-app-text-secondary">
+            <DialogDescription>
               {selectedType && t(`reset_${selectedType}_warning`)}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            {result && (
-              <Alert
-                variant={result.success ? 'default' : 'destructive'}
-                className={
-                  result.success
-                    ? 'bg-app-status-success-bg text-status-success border-status-success/20'
-                    : 'bg-app-status-error-bg text-status-error border-status-error/20'
-                }
-              >
-                <AlertDescription className="text-sm">{result.message}</AlertDescription>
-              </Alert>
-            )}
+          {result && (
+            <Alert
+              variant={result.success ? 'default' : 'destructive'}
+              className={
+                result.success
+                  ? 'bg-app-status-success-bg text-status-success border-status-success/20'
+                  : 'bg-app-status-error-bg text-status-error border-status-error/20'
+              }
+            >
+              <AlertDescription className="text-sm">{result.message}</AlertDescription>
+            </Alert>
+          )}
 
-            {!result?.success && (
-              <>
-                <div className="p-3 rounded-xl bg-app-status-error-bg/50 border border-status-error/10">
-                  <p className="text-xs text-app-text-secondary">
+          {!result?.success && (
+            <FieldGroup>
+              <Field>
+                <FieldContent>
+                  <FieldLabel htmlFor="confirm-reset">{t('resetConfirmLabel')}</FieldLabel>
+                  <FieldDescription>
                     {t('resetConfirmInstruction')}{' '}
                     <span className="font-mono font-bold text-status-error">
                       {CONFIRMATION_PHRASE}
                     </span>
-                  </p>
-                </div>
+                  </FieldDescription>
+                </FieldContent>
+                <Input
+                  id="confirm-reset"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder={CONFIRMATION_PHRASE}
+                  className="font-mono"
+                  autoComplete="off"
+                  disabled={loading}
+                />
+              </Field>
+            </FieldGroup>
+          )}
 
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="confirm-reset"
-                    className="text-xs uppercase tracking-widest text-app-text-secondary font-medium"
-                  >
-                    {t('resetConfirmLabel')}
-                  </Label>
-                  <Input
-                    id="confirm-reset"
-                    value={confirmText}
-                    onChange={(e) => setConfirmText(e.target.value)}
-                    placeholder={CONFIRMATION_PHRASE}
-                    className="h-11 bg-app-elevated border-app-border text-app-text font-mono text-base md:text-sm rounded-xl focus:ring-2 focus:ring-status-error/20 focus:border-status-error/40"
-                    autoComplete="off"
-                    disabled={loading}
-                  />
-                </div>
-              </>
-            )}
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

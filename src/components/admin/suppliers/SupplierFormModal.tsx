@@ -3,8 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
 import AdminModal from '@/components/admin/AdminModal';
+import { Row } from '@/components/shared/FieldRow';
 import type { SupplierFormController } from './useSupplierForm';
 
 interface SupplierFormModalProps {
@@ -25,87 +27,69 @@ export default function SupplierFormModal({ form }: SupplierFormModalProps) {
       isOpen={form.modalMode !== null}
       onClose={handleClose}
       title={form.modalMode === 'add' ? t('addSupplierTitle') : t('editSupplierTitle')}
-      size="lg"
+      description={t('formDesc')}
     >
-      <div className="space-y-4">
-        <div>
-          <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-            {t('nameLabel')}
-          </Label>
+      <FieldGroup>
+        <Row label={t('nameLabel')} htmlFor="supplier-name">
           <Input
+            id="supplier-name"
             value={form.formName}
             onChange={(e) => form.setFormName(e.target.value)}
             placeholder={t('namePlaceholder')}
             autoFocus
           />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-            {t('contactPerson')}
-          </Label>
+        </Row>
+        <Row label={t('contactPerson')} htmlFor="supplier-contact">
           <Input
+            id="supplier-contact"
             value={form.formContact}
             onChange={(e) => form.setFormContact(e.target.value)}
             placeholder={t('contactPlaceholder')}
           />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-              {t('phoneLabel')}
-            </Label>
-            <Input
-              value={form.formPhone}
-              onChange={(e) => form.setFormPhone(e.target.value)}
-              placeholder="+237..."
-            />
-          </div>
-          <div>
-            <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-              {t('emailLabel')}
-            </Label>
-            <Input
-              type="email"
-              value={form.formEmail}
-              onChange={(e) => form.setFormEmail(e.target.value)}
-              placeholder="contact@..."
-            />
-          </div>
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-            {t('addressLabel')}
-          </Label>
+        </Row>
+        <Row label={t('phoneLabel')} htmlFor="supplier-phone">
           <Input
+            id="supplier-phone"
+            value={form.formPhone}
+            onChange={(e) => form.setFormPhone(e.target.value)}
+            placeholder="+237..."
+          />
+        </Row>
+        <Row label={t('emailLabel')} htmlFor="supplier-email">
+          <Input
+            id="supplier-email"
+            type="email"
+            value={form.formEmail}
+            onChange={(e) => form.setFormEmail(e.target.value)}
+            placeholder="contact@..."
+          />
+        </Row>
+        <Row label={t('addressLabel')} htmlFor="supplier-address">
+          <Input
+            id="supplier-address"
             value={form.formAddress}
             onChange={(e) => form.setFormAddress(e.target.value)}
             placeholder={t('addressPlaceholder')}
           />
-        </div>
-
-        <div>
-          <Label className="text-xs font-medium text-app-text-secondary mb-1 block">
-            {t('notesLabel')}
-          </Label>
+        </Row>
+        <Row label={t('notesLabel')} htmlFor="supplier-notes">
           <Input
+            id="supplier-notes"
             value={form.formNotes}
             onChange={(e) => form.setFormNotes(e.target.value)}
             placeholder={t('notesPlaceholder')}
           />
-        </div>
-      </div>
+        </Row>
+      </FieldGroup>
 
-      <div className="flex justify-end gap-2 mt-6">
+      <DialogFooter className="mt-6 gap-2 sm:gap-0">
         <Button variant="ghost" onClick={handleClose}>
           {t('cancelAction')}
         </Button>
         <Button onClick={form.handleSave} disabled={form.isSubmitting} variant="default">
           {t('save')}
         </Button>
-      </div>
+      </DialogFooter>
     </AdminModal>
   );
 }

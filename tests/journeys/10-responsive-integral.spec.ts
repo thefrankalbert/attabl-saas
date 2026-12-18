@@ -32,7 +32,7 @@ import {
   seedOrderRow,
   teardownTenantBySlug,
 } from './fixtures/seed';
-import { mesurerCasse, attendreContenu } from './fixtures/visual';
+import { mesurerCasse, mesurerReplis, attendreContenu } from './fixtures/visual';
 import {
   observerSauts,
   lireSautsChargement,
@@ -134,6 +134,8 @@ interface Mesure {
   theme: Theme;
   debordementX: number;
   libellesCoupes: string[];
+  surDeuxLignes: string[];
+  ongletsCoupes: string[];
   doubleDefilement: string[];
   ciblesPetites: string[];
   sautsChargement: number;
@@ -223,6 +225,7 @@ async function mesurerPage(
       theme,
       debordementX: casse.debordementX,
       libellesCoupes: casse.libellesCoupes,
+      ...(await mesurerReplis(page)),
       doubleDefilement: await doublesDefilements(page),
       ciblesPetites: largeur < 1024 ? await ciblesPetites(page) : [],
       sautsChargement: sautsChargement,
@@ -238,6 +241,8 @@ async function mesurerPage(
     const ou = `${chemin} a ${largeur}px (${theme})`;
     expect.soft(m.debordementX, `${ou}: la page defile de cote`).toBe(0);
     expect.soft(m.libellesCoupes, `${ou}: textes coupes`).toEqual([]);
+    expect.soft(m.surDeuxLignes, `${ou}: pastille ou bouton sur deux lignes`).toEqual([]);
+    expect.soft(m.ongletsCoupes, `${ou}: onglets coupes`).toEqual([]);
     expect.soft(m.doubleDefilement, `${ou}: double defilement`).toEqual([]);
     expect.soft(m.ciblesPetites, `${ou}: cibles tactiles trop petites`).toEqual([]);
     // Seuil "bon" du CLS (web.dev): 0,1.

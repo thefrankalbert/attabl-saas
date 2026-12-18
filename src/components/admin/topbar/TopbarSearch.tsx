@@ -48,7 +48,7 @@ export function TopbarSearch({ className }: { className?: string }) {
         className,
       )}
     >
-      <HugeiconsIcon icon={Search01Icon} size={15} strokeWidth={1.5} className="shrink-0" />
+      <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} className="shrink-0" />
       <span className="flex-1 truncate text-left" data-troncature-voulue="">
         {tc('placeholder')}
       </span>

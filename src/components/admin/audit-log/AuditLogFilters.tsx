@@ -6,7 +6,6 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
   Select,
@@ -72,32 +71,29 @@ export default function AuditLogFilters({
         />
       </div>
 
-      {/* ScrollArea shadcn (barre visible) au lieu d'un defilement sans indice. */}
-      <ScrollArea type="auto" className="min-w-0 max-w-full pb-3">
-        <div className="flex w-max items-center gap-2">
-          <span className="shrink-0 text-xs text-app-text-muted">{t('filterAction')}</span>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={filterAction || '__all__'}
-            // Radix renvoie '' quand on reclique la puce active: retour a "Toutes".
-            onValueChange={(val) => {
-              setFilterAction(!val || val === '__all__' ? '' : val);
-              setPage(0);
-            }}
-            aria-label={t('filterByAction')}
-            className="w-max"
-          >
-            {['__all__', ...ACTIONS].map((a) => (
-              <ToggleGroupItem key={a} value={a} className={FILTER_CHIP_CLS}>
-                {a === '__all__' ? tc('all') : actionLabels[a as (typeof ACTIONS)[number]]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
+      {/* Les puces passent a la ligne quand la place manque: jamais coupees. */}
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        <span className="shrink-0 text-xs text-app-text-muted">{t('filterAction')}</span>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          value={filterAction || '__all__'}
+          // Radix renvoie '' quand on reclique la puce active: retour a "Toutes".
+          onValueChange={(val) => {
+            setFilterAction(!val || val === '__all__' ? '' : val);
+            setPage(0);
+          }}
+          aria-label={t('filterByAction')}
+          className="w-fit max-w-full flex-wrap justify-start gap-1.5 data-[variant=outline]:shadow-none"
+        >
+          {['__all__', ...ACTIONS].map((a) => (
+            <ToggleGroupItem key={a} value={a} className={FILTER_CHIP_CLS}>
+              {a === '__all__' ? tc('all') : actionLabels[a as (typeof ACTIONS)[number]]}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
 
       <Select
         value={filterEntity || '__all__'}

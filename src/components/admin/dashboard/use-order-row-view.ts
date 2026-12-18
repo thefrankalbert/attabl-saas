@@ -23,6 +23,14 @@ export function useOrderRowView(o: Order, locale: string, nowMs: number | null) 
       : minutes % 60 === 0
         ? t('durationHour', { h: Math.floor(minutes / 60) })
         : t('durationHourMin', { h: Math.floor(minutes / 60), m: minutes % 60 });
+  // Au-dela de 24 h une duree ne se lit plus: on affiche la date.
+  const since =
+    clock && nowMs !== null && clock.minutes >= 1440
+      ? new Date(nowMs - clock.minutes * 60_000).toLocaleDateString(locale, {
+          day: 'numeric',
+          month: 'short',
+        })
+      : null;
   const emporter = o.service_type === 'takeaway' || o.service_type === 'delivery';
   const pay = o.payment_status ? PAYMENT_META[o.payment_status] : null;
 
@@ -42,15 +50,17 @@ export function useOrderRowView(o: Order, locale: string, nowMs: number | null) 
     rel:
       clock === null
         ? '-'
-        : clock.kind === 'pending'
-          ? t('orderClockPending', { duration: duration(clock.minutes) })
-          : clock.kind === 'placed'
-            ? t('orderClockPlaced', { duration: duration(clock.minutes) })
-            : clock.kind === 'ready'
-              ? t('orderClockReady', { duration: duration(clock.minutes) })
-              : clock.minutes < 60
-                ? t('agoMin', { n: clock.minutes })
-                : t('agoHour', { n: Math.floor(clock.minutes / 60) }),
+        : since !== null
+          ? since
+          : clock.kind === 'pending'
+            ? t('orderClockPending', { duration: duration(clock.minutes) })
+            : clock.kind === 'placed'
+              ? t('orderClockPlaced', { duration: duration(clock.minutes) })
+              : clock.kind === 'ready'
+                ? t('orderClockReady', { duration: duration(clock.minutes) })
+                : clock.minutes < 60
+                  ? t('agoMin', { n: clock.minutes })
+                  : t('agoHour', { n: Math.floor(clock.minutes / 60) }),
     tone: TONE[clock?.tone ?? 'muted'],
     pay,
     payLabel: pay ? t(pay.labelKey) : null,

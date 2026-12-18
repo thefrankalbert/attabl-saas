@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { StrictMode } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
@@ -25,8 +26,8 @@ vi.mock('@/services/supports.service', () => ({
   createSupportsService: () => ({ saveConfig }),
 }));
 vi.mock('../ChevaletControls', () => ({
-  ChevaletControls: ({ onChange }: { onChange: (p: { verso: 'none' }) => void }) => (
-    <button type="button" onClick={() => onChange({ verso: 'none' })}>
+  ChevaletControls: ({ onChange }: { onChange: (p: { verso: 'logo' }) => void }) => (
+    <button type="button" onClick={() => onChange({ verso: 'logo' })}>
       modifier
     </button>
   ),
@@ -60,6 +61,17 @@ async function modifierEtAttendreSauvegarde() {
 }
 
 describe('ChevaletEditor: enregistrement automatique', () => {
+  it('n ecrit rien a la simple ouverture, meme en StrictMode', async () => {
+    vi.useFakeTimers();
+    render(
+      <StrictMode>
+        <ChevaletEditor tenant={tenant} savedConfig={null} />
+      </StrictMode>,
+    );
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(saveConfig).not.toHaveBeenCalled();
+  });
+
   it('enregistre pour le restaurant de la page, sans relire admin_users', async () => {
     saveConfig.mockResolvedValue(undefined);
     await modifierEtAttendreSauvegarde();

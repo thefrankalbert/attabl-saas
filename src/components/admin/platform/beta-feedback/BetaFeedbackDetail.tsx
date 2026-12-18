@@ -11,7 +11,8 @@ import { useReverification } from '@/components/shared/mfa/ReverificationDialog'
 import { STATUTS_RETOUR, type StatutRetour } from '@/lib/validations/beta-feedback.schema';
 import type { BetaFeedbackRow } from '@/services/beta-feedback.service';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Item, ItemContent } from '@/components/ui/item';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
@@ -24,6 +25,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
@@ -45,9 +47,11 @@ function TextBlock({ label, text }: { label: string; text: string | null }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-xs font-medium text-app-text-muted">{label}</span>
       {text ? (
-        <p className="whitespace-pre-wrap break-words rounded-xl border border-app-border bg-app-elevated p-3 text-sm text-app-text">
-          {text}
-        </p>
+        <Item variant="outline" size="sm">
+          <ItemContent className="min-w-0">
+            <p className="whitespace-pre-wrap break-words text-sm text-app-text">{text}</p>
+          </ItemContent>
+        </Item>
       ) : (
         <p className="text-sm text-app-text-muted">{t('noText')}</p>
       )}
@@ -147,7 +151,7 @@ function DetailBody({ row }: { row: BetaFeedbackRow }) {
   );
 
   return (
-    <div className="flex flex-col gap-5 px-4 pb-6">
+    <div className="mt-4 flex flex-col gap-5">
       {row.type_retour === 'experience' ? <ExperienceDetail row={row} /> : <IdeaDetail row={row} />}
       <dl className="grid grid-cols-2 gap-4">
         <Info label={t('colDate')}>{when}</Info>
@@ -156,43 +160,51 @@ function DetailBody({ row }: { row: BetaFeedbackRow }) {
           <ContactInfo row={row} />
         </Info>
       </dl>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="beta-statut">{t('status')}</Label>
-        <Select value={statut} onValueChange={(v) => setStatut(v as StatutRetour)}>
-          <SelectTrigger id="beta-statut" className="min-h-[44px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUTS_RETOUR.map((s) => (
-              <SelectItem key={s} value={s} className="min-h-[44px]">
-                {t(`statuses.${s}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="beta-note">{t('note')}</Label>
-        <Textarea
-          id="beta-note"
-          rows={4}
-          maxLength={4000}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={t('notePlaceholder')}
-        />
-      </div>
-      <Button type="button" onClick={save} disabled={pending} className="min-h-[44px]">
-        {pending && (
-          <HugeiconsIcon
-            icon={Loading03Icon}
-            size={16}
-            strokeWidth={1.5}
-            className="animate-spin"
+      <FieldGroup>
+        <Field orientation="responsive">
+          <FieldContent className="flex-1">
+            <FieldLabel htmlFor="beta-statut">{t('status')}</FieldLabel>
+          </FieldContent>
+          <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+            <Select value={statut} onValueChange={(v) => setStatut(v as StatutRetour)}>
+              <SelectTrigger id="beta-statut" className="min-h-[44px] w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUTS_RETOUR.map((s) => (
+                  <SelectItem key={s} value={s} className="min-h-[44px]">
+                    {t(`statuses.${s}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="beta-note">{t('note')}</FieldLabel>
+          <Textarea
+            id="beta-note"
+            rows={4}
+            maxLength={4000}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('notePlaceholder')}
           />
-        )}
-        {pending ? t('saving') : t('save')}
-      </Button>
+        </Field>
+      </FieldGroup>
+      <SheetFooter>
+        <Button type="button" onClick={save} disabled={pending} className="min-h-[44px]">
+          {pending && (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          )}
+          {pending ? t('saving') : t('save')}
+        </Button>
+      </SheetFooter>
       {dialog}
     </div>
   );

@@ -275,7 +275,6 @@ export default function MenusClient({
           isOpen={showModal}
           onClose={() => setShowModal(false)}
           title={editingMenu ? t('editMenuTitle') : t('newMenuTitle')}
-          size="lg"
         >
           {showModal && (
             <MenuForm
@@ -295,7 +294,6 @@ export default function MenusClient({
           isOpen={showImportModal}
           onClose={() => setShowImportModal(false)}
           title={t('importExcel')}
-          size="lg"
         >
           {showImportModal && (
             <MenuImportExcel
@@ -311,7 +309,6 @@ export default function MenusClient({
           isOpen={showPdfImportModal}
           onClose={() => setShowPdfImportModal(false)}
           title={t('importPdfTitle')}
-          size="lg"
         >
           {showPdfImportModal && (
             <MenuImportPDF

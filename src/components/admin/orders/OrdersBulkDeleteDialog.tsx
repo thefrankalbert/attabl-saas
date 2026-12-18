@@ -36,12 +36,8 @@ export default function OrdersBulkDeleteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-app-text">
-            {t('bulkDeleteConfirm', { count: selectedCount })}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-app-text-muted py-2">
-            {t('bulkDeleteDesc')}
-          </DialogDescription>
+          <DialogTitle>{t('bulkDeleteConfirm', { count: selectedCount })}</DialogTitle>
+          <DialogDescription>{t('bulkDeleteDesc')}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isDeleting}>

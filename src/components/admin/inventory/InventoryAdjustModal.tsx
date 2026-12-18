@@ -1,11 +1,18 @@
 'use client';
 
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import type { Dispatch, SetStateAction } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -14,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import AdminModal from '@/components/admin/AdminModal';
+import { Row } from '@/components/shared/FieldRow';
 import { INGREDIENT_UNITS, MOVEMENT_TYPE_LABELS } from '@/types/inventory.types';
 import type { Ingredient, MovementType } from '@/types/inventory.types';
 import type { Supplier } from '@/types/supplier.types';
@@ -62,6 +70,7 @@ export default function InventoryAdjustModal({
 }: InventoryAdjustModalProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
+  const locale = useLocale();
 
   // Only manual_add on an ingredient with a purchase_unit offers the unit choice.
   const canReceiveInPurchaseUnit =
@@ -103,31 +112,21 @@ export default function InventoryAdjustModal({
       isOpen={isOpen}
       onClose={onClose}
       title={canReceiveInPurchaseUnit ? t('receiveStock') : t('adjustStock')}
-      size="sm"
+      description={
+        selectedIngredient
+          ? `${selectedIngredient.name} - ${t('currentStock')} : ${formatQuantity(selectedIngredient.current_stock, locale)} ${baseUnitShort}`
+          : undefined
+      }
     >
       {selectedIngredient && (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-app-text">{selectedIngredient.name}</span>
-            <Badge variant="outline" className="font-normal tabular-nums">
-              {t('currentStock')} : {selectedIngredient.current_stock}{' '}
-              {INGREDIENT_UNITS[selectedIngredient.unit]?.labelShort}
-            </Badge>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <Label
-                htmlFor="adjust-movement-type"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {t('movementType')}
-              </Label>
+          <FieldGroup>
+            <Row label={t('movementType')} htmlFor="adjust-movement-type">
               <Select
                 value={adjustType}
                 onValueChange={(val) => setAdjustType(val as MovementType)}
               >
-                <SelectTrigger id="adjust-movement-type" className="h-10 w-full sm:w-64">
+                <SelectTrigger id="adjust-movement-type" className="h-10">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -144,21 +143,15 @@ export default function InventoryAdjustModal({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Row>
 
             {canReceiveInPurchaseUnit && selectedIngredient && (
-              <div>
-                <Label
-                  htmlFor="adjust-enter-in"
-                  className="text-xs font-medium text-app-text-secondary mb-1 block"
-                >
-                  {t('enterIn')}
-                </Label>
+              <Row label={t('enterIn')} htmlFor="adjust-enter-in">
                 <Select
                   value={receiveUnitMode}
                   onValueChange={(val) => setReceiveUnitMode(val as 'base' | 'purchase')}
                 >
-                  <SelectTrigger id="adjust-enter-in" className="h-10 w-full sm:w-64">
+                  <SelectTrigger id="adjust-enter-in" className="h-10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -170,17 +163,27 @@ export default function InventoryAdjustModal({
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Row>
             )}
 
-            <div>
-              <Label
-                htmlFor="adjust-quantity"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {tc('quantity')}
-              </Label>
-              <div className="flex items-center gap-2">
+            <Field orientation="responsive">
+              <FieldContent>
+                <FieldLabel htmlFor="adjust-quantity">{tc('quantity')}</FieldLabel>
+                {convertedHint && <FieldDescription>{convertedHint}</FieldDescription>}
+                {adjustType === 'opening' && (
+                  <FieldDescription>{t('openingStockHint')}</FieldDescription>
+                )}
+                {adjustType === 'manual_remove' &&
+                  parseFloat(adjustQty) > selectedIngredient.current_stock && (
+                    <FieldDescription role="alert" className="text-status-warning">
+                      {t('exceedsStockWarning', {
+                        stock: selectedIngredient.current_stock,
+                        unit: baseUnitShort,
+                      })}
+                    </FieldDescription>
+                  )}
+              </FieldContent>
+              <div className="flex items-center gap-2 @md/field-group:w-64! @md/field-group:shrink-0">
                 <Input
                   id="adjust-quantity"
                   type="number"
@@ -193,60 +196,42 @@ export default function InventoryAdjustModal({
                 />
                 <span className="text-sm text-app-text-secondary">{enteredUnit}</span>
               </div>
-              {convertedHint && <p className="text-xs text-app-text-muted mt-1">{convertedHint}</p>}
-              {adjustType === 'opening' && (
-                <p className="text-xs text-app-text-muted mt-1">{t('openingStockHint')}</p>
-              )}
-              {adjustType === 'manual_remove' &&
-                parseFloat(adjustQty) > selectedIngredient.current_stock && (
-                  <p role="alert" className="text-xs text-status-warning mt-1">
-                    {t('exceedsStockWarning', {
-                      stock: selectedIngredient.current_stock,
-                      unit: baseUnitShort,
-                    })}
-                  </p>
-                )}
-            </div>
+            </Field>
 
             {adjustType === 'manual_add' && (
-              <div>
-                <Label
-                  htmlFor="adjust-unit-cost"
-                  className="text-xs font-medium text-app-text-secondary mb-1 block"
-                >
-                  {t('purchasePriceLabel', { unit: enteredUnit })}
-                </Label>
-                <Input
-                  id="adjust-unit-cost"
-                  className="w-32"
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.0001"
-                  value={adjustUnitCost}
-                  onChange={(e) => setAdjustUnitCost(e.target.value)}
-                  placeholder={t('purchasePricePlaceholder')}
-                  aria-describedby="adjust-unit-cost-hint"
-                />
-                <p id="adjust-unit-cost-hint" className="text-xs text-app-text-muted mt-1">
-                  {t('purchasePriceHint')}
-                </p>
-              </div>
+              <Field orientation="responsive">
+                <FieldContent>
+                  <FieldLabel htmlFor="adjust-unit-cost">
+                    {t('purchasePriceLabel', { unit: enteredUnit })}
+                  </FieldLabel>
+                  <FieldDescription id="adjust-unit-cost-hint">
+                    {t('purchasePriceHint')}
+                  </FieldDescription>
+                </FieldContent>
+                <div className="flex items-center gap-2 @md/field-group:w-64! @md/field-group:shrink-0">
+                  <Input
+                    id="adjust-unit-cost"
+                    className="w-32"
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.0001"
+                    value={adjustUnitCost}
+                    onChange={(e) => setAdjustUnitCost(e.target.value)}
+                    placeholder={t('purchasePricePlaceholder')}
+                    aria-describedby="adjust-unit-cost-hint"
+                  />
+                </div>
+              </Field>
             )}
 
             {adjustType === 'manual_add' && activeSuppliers.length > 0 && (
-              <div>
-                <Label
-                  htmlFor="adjust-supplier"
-                  className="text-xs font-medium text-app-text-secondary mb-1 block"
-                >
-                  {t('supplierOptional')}
-                </Label>
+              <Row label={t('supplierOptional')} htmlFor="adjust-supplier">
                 <Select
                   value={adjustSupplierId || '__none__'}
                   onValueChange={(val) => setAdjustSupplierId(val === '__none__' ? '' : val)}
                 >
-                  <SelectTrigger id="adjust-supplier" className="h-10 w-full sm:w-64">
+                  <SelectTrigger id="adjust-supplier" className="h-10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -258,33 +243,27 @@ export default function InventoryAdjustModal({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Row>
             )}
 
-            <div>
-              <Label
-                htmlFor="adjust-notes"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {t('notesOptional')}
-              </Label>
+            <Row label={t('notesOptional')} htmlFor="adjust-notes">
               <Input
                 id="adjust-notes"
                 value={adjustNotes}
                 onChange={(e) => setAdjustNotes(e.target.value)}
                 placeholder={t('adjustReasonPlaceholder')}
               />
-            </div>
-          </div>
+            </Row>
+          </FieldGroup>
 
-          <div className="flex justify-end gap-2 mt-6">
+          <DialogFooter className="mt-6 gap-2 sm:gap-0">
             <Button variant="ghost" onClick={onClose}>
               {tc('cancel')}
             </Button>
             <Button onClick={handleAdjust} disabled={!adjustQty || isSubmitting} variant="default">
               {tc('confirm')}
             </Button>
-          </div>
+          </DialogFooter>
         </>
       )}
     </AdminModal>

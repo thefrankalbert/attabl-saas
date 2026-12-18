@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, Undo02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -71,15 +71,13 @@ export default function CancelCompDialog({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t('cancelComp')}</DialogTitle>
             <DialogDescription>{t('cancelCompDescription')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="cancel-comp-reason" className="text-xs">
-              {t('cancelCompReason')}
-            </Label>
+          <Field>
+            <FieldLabel htmlFor="cancel-comp-reason">{t('cancelCompReason')}</FieldLabel>
             <Textarea
               id="cancel-comp-reason"
               value={reason}
@@ -87,8 +85,8 @@ export default function CancelCompDialog({
               maxLength={500}
               rows={3}
             />
-          </div>
-          <DialogFooter>
+          </Field>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
               {tc('cancel')}
             </Button>

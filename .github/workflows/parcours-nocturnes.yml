@@ -139,3 +139,63 @@ jobs:
           name: parcours-nocturnes-report
           path: playwright-report-journeys/
           retention-days: 7
+
+  # Veille des ecrans (2026-12-14): chaque page a 7 largeurs, en clair et en sombre.
+  # Le parcours 10 existait sans tourner nulle part: les defauts ne se voyaient
+  # que chez le proprietaire. Un echec envoie l'e-mail GitHub habituel.
+  veille-ecrans:
+    name: Parcours 10 (mise en page de tous les ecrans)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Get pnpm store directory
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
+
+      - name: Cache pnpm modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.1.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Mise en page de tous les ecrans (Supabase local ephemere)
+        env:
+          RESP_REPORT: ${{ github.workspace }}/veille-ecrans/mesures.jsonl
+          RESP_CAPTURES: ${{ github.workspace }}/veille-ecrans/captures
+        run: |
+          mkdir -p veille-ecrans/captures
+          bash scripts/run-journeys-local.sh "10-responsive"
+
+      - name: Televerser les captures et les mesures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: veille-ecrans
+          path: veille-ecrans/
+          retention-days: 7

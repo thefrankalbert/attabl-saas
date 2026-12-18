@@ -28,7 +28,6 @@ export default function ImageUpload({
 }: ImageUploadProps) {
   const {
     isLoading,
-    isDragging,
     error,
     fileInputRef,
     replaceInputRef,
@@ -43,9 +42,7 @@ export default function ImageUpload({
     openRecrop,
     handleCropAndUpload,
     onFileSelect,
-    onDragOver,
-    onDragLeave,
-    onDrop,
+    openCropper,
   } = useImageUpload({ onChange, value, bucket, aspect, maxWidth });
 
   // --- Crop editor -------------------------------------------
@@ -88,13 +85,9 @@ export default function ImageUpload({
     <ImageUploadDropzone
       disabled={disabled}
       isLoading={isLoading}
-      isDragging={isDragging}
       error={error}
       fileInputRef={fileInputRef}
-      onFileSelect={onFileSelect}
-      onDragOver={onDragOver}
-      onDragLeave={onDragLeave}
-      onDrop={onDrop}
+      onFile={(file) => file && openCropper(file)}
     />
   );
 }

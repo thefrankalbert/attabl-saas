@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Label } from '@/components/ui/label';
+import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import ImageUpload from '@/components/shared/ImageUpload';
 
 /** Nombre maximal de photos supplementaires d'un plat. */
@@ -27,18 +27,20 @@ export function ItemPhotoFields({
   const t = useTranslations('items');
   return (
     <>
-      <div className="space-y-1.5">
-        <Label className="text-app-text">{t('imageUrl')}</Label>
+      <Field>
+        <FieldLabel>{t('imageUrl')}</FieldLabel>
         <ImageUpload
           value={imageUrl}
           onChange={(url) => setImageUrl(url)}
           onRemove={() => setImageUrl('')}
           bucket="menu-items"
         />
-      </div>
-      <div className="space-y-2">
-        <Label className="text-app-text">{t('galleryPhotos')}</Label>
-        <p className="text-xs text-app-text-muted">{t('galleryPhotosDesc')}</p>
+      </Field>
+      <Field>
+        <FieldContent>
+          <FieldLabel>{t('galleryPhotos')}</FieldLabel>
+          <FieldDescription>{t('galleryPhotosDesc')}</FieldDescription>
+        </FieldContent>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {galleryImages.map((url, idx) => (
             <ImageUpload
@@ -63,7 +65,7 @@ export function ItemPhotoFields({
             />
           )}
         </div>
-      </div>
+      </Field>
     </>
   );
 }

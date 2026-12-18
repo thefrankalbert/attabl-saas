@@ -22,13 +22,17 @@ describe('roundQuantity', () => {
 
 describe('formatQuantity', () => {
   it('affiche jusqu a 3 decimales sans zeros inutiles', () => {
-    expect(formatQuantity(0.123)).toBe('0.123');
+    expect(formatQuantity(0.123)).toBe('0,123');
     expect(formatQuantity(12)).toBe('12');
-    expect(formatQuantity(2.5)).toBe('2.5');
-    expect(formatQuantity(13.2250000001)).toBe('13.225');
+    expect(formatQuantity(2.5)).toBe('2,5');
+    expect(formatQuantity(13.2250000001)).toBe('13,225');
+  });
+
+  it('suit la langue demandee', () => {
+    expect(formatQuantity(2.5, 'en-US')).toBe('2.5');
   });
 
   it('arrondit l ecart d un comptage', () => {
-    expect(formatQuantity(12 - 13.225)).toBe('-1.225');
+    expect(formatQuantity(12 - 13.225)).toBe('-1,225');
   });
 });

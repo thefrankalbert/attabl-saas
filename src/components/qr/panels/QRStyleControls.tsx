@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Label } from '@/components/ui/label';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -32,12 +32,10 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
   const t = useTranslations('qrCodes');
 
   return (
-    <div className="space-y-4">
+    <FieldGroup className="gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="qr-dot-style" className="text-xs text-app-text-secondary">
-            {t('dotStyleLabel')}
-          </Label>
+        <Field>
+          <FieldLabel htmlFor="qr-dot-style">{t('dotStyleLabel')}</FieldLabel>
           <Select
             value={config.qrDotStyle}
             onValueChange={(v) => updateField('qrDotStyle', v as QRDotStyle)}
@@ -53,12 +51,10 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="qr-corner-style" className="text-xs text-app-text-secondary">
-            {t('cornerStyleLabel')}
-          </Label>
+        <Field>
+          <FieldLabel htmlFor="qr-corner-style">{t('cornerStyleLabel')}</FieldLabel>
           <Select
             value={config.qrCornerStyle}
             onValueChange={(v) => updateField('qrCornerStyle', v as QRCornerStyle)}
@@ -74,7 +70,7 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Field>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -98,10 +94,8 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
         </p>
       )}
 
-      <div className="space-y-1.5">
-        <Label htmlFor="qr-error-correction" className="text-xs text-app-text-secondary">
-          {t('errorCorrectionLabel')}
-        </Label>
+      <Field>
+        <FieldLabel htmlFor="qr-error-correction">{t('errorCorrectionLabel')}</FieldLabel>
         <Select
           value={config.errorCorrection}
           onValueChange={(v) => updateField('errorCorrection', v as QRErrorCorrectionLevel)}
@@ -117,7 +111,7 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
             ))}
           </SelectContent>
         </Select>
-      </div>
-    </div>
+      </Field>
+    </FieldGroup>
   );
 }

@@ -13,7 +13,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 // facturation exige billing.manage EN ENTIER. Le message reste visible pour
 // tous; seul le bouton suit les permissions.
 
-const sub = { isFrozen: false, isPastDue: false, isInTrial: true, daysRemaining: 2 };
+const sub = { isFrozen: false, isPastDue: false, isInTrial: true };
 vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscription: () => sub }));
 
 vi.mock('next-intl', () => ({
@@ -34,38 +34,9 @@ function renderAs(poste: Poste, overrides: PermissionMap = {}) {
 }
 
 describe('SubscriptionBanners - bouton d action selon les permissions', () => {
-  it('essai: le proprietaire voit le choix du plan', () => {
-    renderAs('owner');
-    expect(screen.getByText('choosePlan')).toBeInTheDocument();
-  });
-
-  it('essai: le gerant (billing.manage borne) voit aussi le choix du plan', () => {
-    renderAs('manager');
-    expect(screen.getByText('choosePlan')).toBeInTheDocument();
-  });
-
-  it('essai: un serveur lit le compte a rebours sans lien vers les plans', () => {
-    renderAs('waiter');
-    // Le compte a rebours dit aussi comment on paiera (carte, decision du 2026-12-03).
-    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
-    expect(screen.queryByText('choosePlan')).toBeNull();
-  });
-
-  it('essai a plus de 3 jours: le bandeau reste affiche avec la mention carte', () => {
-    sub.daysRemaining = 10;
-    renderAs('owner');
-    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
-    sub.daysRemaining = 2;
-  });
-
-  it('essai a plus de 3 jours: le personnel ne voit pas le bandeau (temoin: a 2 jours il le voit)', () => {
-    sub.daysRemaining = 10;
-    renderAs('waiter');
-    expect(screen.queryByRole('status')).toBeNull();
-    sub.daysRemaining = 2;
-    document.body.innerHTML = '';
-    renderAs('waiter');
-    expect(screen.getByRole('status')).toBeInTheDocument();
+  it('essai: aucun bandeau (la pastille de la barre du haut le remplace)', () => {
+    const { container } = renderAs('owner');
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('gel: un caissier ne voit pas "voir les plans"', () => {
@@ -84,18 +55,18 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
   it('impaye: le bouton de carte est reserve a qui a billing.manage en entier (proprietaire)', () => {
     sub.isPastDue = true;
     renderAs('owner');
-    expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'updateCard' })).toBeInTheDocument();
   });
 
   it('impaye: le gerant lit le message mais ne voit pas le bouton de carte', () => {
     sub.isPastDue = true;
     renderAs('manager');
-    expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'updateCard' })).toBeNull();
   });
 
   it('impaye: un gerant avec permission_overrides billing.manage voit le bouton', () => {
     sub.isPastDue = true;
     renderAs('manager', { 'billing.manage': true });
-    expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'updateCard' })).toBeInTheDocument();
   });
 });

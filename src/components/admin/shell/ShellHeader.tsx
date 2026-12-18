@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useSidebar } from '@/components/ui/sidebar';
 import { TopbarSearch } from '../topbar/TopbarSearch';
 import { HeaderDateFilter } from './HeaderDateFilter';
+import { UpdateAvailableBanner } from '../UpdateAvailableBanner';
 import { useNavLabels } from '@/hooks/useNavLabels';
 import { usePermissions } from '@/hooks/usePermissions';
 import { initialsOf } from '@/lib/initials';
@@ -28,6 +29,8 @@ interface ShellHeaderProps {
   tenantName?: string;
   tenantLogoUrl?: string;
   notifications?: React.ReactNode;
+  trialNotice?: React.ReactNode;
+  appVersion?: string;
 }
 
 export function ShellHeader({
@@ -39,6 +42,8 @@ export function ShellHeader({
   tenantName,
   tenantLogoUrl,
   notifications,
+  trialNotice,
+  appVersion,
 }: ShellHeaderProps) {
   // Etat lu du cookie cote serveur: meme rendu serveur et client. Le mobile se
   // gere en CSS (md:hidden), sans attendre le JS, donc sans saut au chargement.
@@ -153,6 +158,13 @@ export function ShellHeader({
           <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.5} />
         </Button>
         {onDashboard && canPickPeriod && <HeaderDateFilter isDark={isDark} />}
+        {/* Sans barre laterale a l'ecran (telephone), l'avis de nouvelle version est ici. */}
+        {appVersion && (
+          <div className="empty:hidden md:hidden [&>button]:mt-0 [&>button]:size-7">
+            <UpdateAvailableBanner currentVersion={appVersion} collapsed />
+          </div>
+        )}
+        {trialNotice}
         {notifications}
         {onToggleTheme && (
           <Button

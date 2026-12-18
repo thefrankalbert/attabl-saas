@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { DayPicker, getDefaultClassNames, type DayButton } from 'react-day-picker';
 
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -113,14 +114,35 @@ function Calendar({
         },
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === 'left') {
-            return <ChevronLeftIcon className={cn('size-4', className)} {...props} />;
+            return (
+              <HugeiconsIcon
+                icon={ArrowLeft01Icon}
+                strokeWidth={1.5}
+                className={cn('size-4', className)}
+                {...props}
+              />
+            );
           }
 
           if (orientation === 'right') {
-            return <ChevronRightIcon className={cn('size-4', className)} {...props} />;
+            return (
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                strokeWidth={1.5}
+                className={cn('size-4', className)}
+                {...props}
+              />
+            );
           }
 
-          return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
+          return (
+            <HugeiconsIcon
+              icon={ArrowDown01Icon}
+              strokeWidth={1.5}
+              className={cn('size-4', className)}
+              {...props}
+            />
+          );
         },
         DayButton: CalendarDayButton,
         WeekNumber: ({ children, ...props }) => {

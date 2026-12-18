@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDashboardStats } from '@/hooks/queries';
 import { useUpdateOrderStatus } from '@/hooks/mutations';
 import { useToast } from '@/components/ui/use-toast';
+import { useHydrated } from '@/hooks/useHydrated';
 import { useSound } from '@/contexts/SoundContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { Order, DashboardStats, CurrencyCode } from '@/types/admin.types';
@@ -78,7 +79,7 @@ export function useDashboardData({
 
   // TanStack Query for dashboard data - pass server-computed sparklines as initialData
   // so charts render immediately on first paint without waiting for client fetch
-  const { data: dashboardData, isLoading: loading } = useDashboardStats(
+  const { data: queryData, isLoading } = useDashboardStats(
     tenantId,
     canViewRevenue,
     {
@@ -91,6 +92,12 @@ export function useDashboardData({
     level,
     dashboardCounter(levels),
   );
+
+  // Le cache persiste de l'appareil n'existe pas sur le serveur: tant que la page
+  // n'est pas hydratee on affiche exactement ce que le serveur a rendu.
+  const hydrated = useHydrated();
+  const dashboardData = hydrated ? queryData : undefined;
+  const loading = hydrated ? isLoading : range !== 'today';
 
   const stats = dashboardData?.stats ?? initialStats;
   const recentOrders =

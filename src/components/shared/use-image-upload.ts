@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback, ChangeEvent, DragEvent } from 'react';
+import { useState, useRef, useCallback, ChangeEvent } from 'react';
 import type { Area, Point } from 'react-easy-crop';
 import { logger } from '@/lib/logger';
 import { compressImage } from '@/lib/image-compress';
@@ -22,7 +22,6 @@ export function useImageUpload({
   maxWidth,
 }: UseImageUploadParams) {
   const [isLoading, setIsLoading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -128,27 +127,8 @@ export function useImageUpload({
     if (e.target) e.target.value = '';
   };
 
-  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const onDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      openCropper(e.dataTransfer.files[0]);
-    }
-  };
-
   return {
     isLoading,
-    isDragging,
     error,
     fileInputRef,
     replaceInputRef,
@@ -163,8 +143,6 @@ export function useImageUpload({
     openRecrop,
     handleCropAndUpload,
     onFileSelect,
-    onDragOver,
-    onDragLeave,
-    onDrop,
+    openCropper,
   };
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, ShieldCheck, WifiOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, SecurityCheckIcon, WifiOff01Icon } from '@hugeicons/core-free-icons';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -133,10 +134,10 @@ export function ManagerCodeDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !loading && onCancel()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4" aria-hidden />
+            <HugeiconsIcon icon={SecurityCheckIcon} size={16} strokeWidth={1.5} aria-hidden />
             {t('title')}
           </DialogTitle>
           <DialogDescription>{t('description', { act: actLabel })}</DialogDescription>
@@ -144,57 +145,68 @@ export function ManagerCodeDialog({
 
         {!isOnline ? (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <HugeiconsIcon
+              icon={WifiOff01Icon}
+              size={16}
+              strokeWidth={1.5}
+              className="mt-0.5 shrink-0"
+              aria-hidden
+            />
             {t('offline')}
           </p>
         ) : (
           <form
-            className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
             }}
           >
-            <div className="space-y-2">
-              <Label htmlFor="manager-code-approver">{t('approverLabel')}</Label>
-              {approvers === null ? (
-                <p className="text-sm text-muted-foreground">{t('loadingApprovers')}</p>
-              ) : approvers.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('noApprover')}</p>
-              ) : (
-                <Select value={approverId} onValueChange={setApproverId}>
-                  <SelectTrigger id="manager-code-approver" className="w-full">
-                    <SelectValue placeholder={t('approverPlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {approvers.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="manager-code-input">{t('codeLabel')}</Label>
-              <Input
-                id="manager-code-input"
-                type="password"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                className="tracking-[0.4em] text-center text-lg"
-                aria-describedby={error ? 'manager-code-error' : undefined}
-              />
-            </div>
-            {error && (
-              <p id="manager-code-error" role="alert" className="text-sm text-[var(--destructive)]">
-                {error}
-              </p>
-            )}
+            <FieldGroup className="mb-6">
+              <Field orientation="responsive">
+                <FieldContent className="flex-1">
+                  <FieldLabel htmlFor="manager-code-approver">{t('approverLabel')}</FieldLabel>
+                </FieldContent>
+                <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+                  {approvers === null ? (
+                    <p className="text-sm text-muted-foreground">{t('loadingApprovers')}</p>
+                  ) : approvers.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t('noApprover')}</p>
+                  ) : (
+                    <Select value={approverId} onValueChange={setApproverId}>
+                      <SelectTrigger id="manager-code-approver" className="w-full">
+                        <SelectValue placeholder={t('approverPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {approvers.map((a) => (
+                          <SelectItem key={a.id} value={a.id}>
+                            {a.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              </Field>
+              <Field orientation="responsive">
+                <FieldContent className="flex-1">
+                  <FieldLabel htmlFor="manager-code-input">{t('codeLabel')}</FieldLabel>
+                  <FieldError id="manager-code-error">{error}</FieldError>
+                </FieldContent>
+                <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+                  <Input
+                    id="manager-code-input"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                    className="tracking-[0.4em] text-center text-lg"
+                    aria-describedby={error ? 'manager-code-error' : undefined}
+                  />
+                </div>
+              </Field>
+            </FieldGroup>
             <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 type="button"
@@ -210,7 +222,15 @@ export function ManagerCodeDialog({
                 className="min-h-[44px]"
                 disabled={loading || !approvers || approvers.length === 0}
               >
-                {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
+                {loading && (
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={14}
+                    strokeWidth={1.5}
+                    className="mr-1.5 animate-spin"
+                    aria-hidden
+                  />
+                )}
                 {t('validate')}
               </Button>
             </DialogFooter>

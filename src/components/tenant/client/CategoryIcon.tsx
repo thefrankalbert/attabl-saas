@@ -1,17 +1,17 @@
 import {
-  Salad,
-  UtensilsCrossed,
-  Soup,
-  Cookie,
-  Wine,
-  Pizza,
-  Beef,
-  ChefHat,
-  Croissant,
-  Wheat,
-} from 'lucide-react';
-import type { LucideProps } from 'lucide-react';
-import { getLucideIcon } from '@/lib/config/lucide-food-icons';
+  ChefHatIcon,
+  CookieIcon,
+  CroissantIcon,
+  DrinkIcon,
+  Pizza01Icon,
+  SaladIcon,
+  SoupIcon,
+  SpoonAndForkIcon,
+  SteakIcon,
+  WheatIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { getFoodIcon } from '@/lib/config/food-icons';
 
 export type CategoryIconKey =
   | 'starter'
@@ -27,19 +27,19 @@ export type CategoryIconKey =
   | 'pasta'
   | 'bakery';
 
-const LEGACY_MAP: Record<CategoryIconKey, React.ComponentType<LucideProps>> = {
-  starter: Salad,
-  main: UtensilsCrossed,
-  side: Soup,
-  dessert: Cookie,
-  drink: Wine,
-  salad: Salad,
-  pizza: Pizza,
-  burger: Beef,
-  asian: Soup,
-  african: ChefHat,
-  pasta: Wheat,
-  bakery: Croissant,
+const LEGACY_MAP: Record<CategoryIconKey, IconSvgElement> = {
+  starter: SaladIcon,
+  main: SpoonAndForkIcon,
+  side: SoupIcon,
+  dessert: CookieIcon,
+  drink: DrinkIcon,
+  salad: SaladIcon,
+  pizza: Pizza01Icon,
+  burger: SteakIcon,
+  asian: SoupIcon,
+  african: ChefHatIcon,
+  pasta: WheatIcon,
+  bakery: CroissantIcon,
 };
 
 export function CategoryIcon({
@@ -51,10 +51,8 @@ export function CategoryIcon({
   size?: number;
   className?: string;
 }) {
-  const Cmp =
-    LEGACY_MAP[name as CategoryIconKey] ??
-    (getLucideIcon(name) as React.ComponentType<LucideProps>);
-  return <Cmp width={size} height={size} strokeWidth={1.6} className={className} />;
+  const icon = LEGACY_MAP[name as CategoryIconKey] ?? getFoodIcon(name);
+  return <HugeiconsIcon icon={icon} size={size} strokeWidth={1.5} className={className} />;
 }
 
 const CATEGORY_COLORS: Record<CategoryIconKey, { bg: string; fg: string }> = {

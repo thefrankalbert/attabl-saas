@@ -21,9 +21,9 @@ interface ReportsSummaryHeaderProps {
   period: Period;
   setPeriod: (p: Period) => void;
   summary: ReportSummary;
-  revenueTrend: number;
-  ordersTrend: number;
-  basketTrend: number;
+  revenueTrend: number | undefined;
+  ordersTrend: number | undefined;
+  basketTrend: number | undefined;
   exporting: boolean;
   exportingCsv: boolean;
   onExportCSV: () => void;

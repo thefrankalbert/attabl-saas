@@ -25,7 +25,8 @@ import { QRExportPanel } from '@/components/qr/QRExportPanel';
 import { QRGuideDialog } from '@/components/qr/QRGuideDialog';
 import { TableQrSecurity } from '@/components/qr/TableQrSecurity';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Label } from '@/components/ui/label';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import {
   Select,
   SelectContent,
@@ -37,6 +38,7 @@ import {
 } from '@/components/ui/select';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import type { Table, Zone } from '@/types/admin.types';
 
 interface QRCodePageProps {
@@ -111,32 +113,20 @@ export function QRCodePage({
 
       {/* --- Tabs Navigation --- */}
       <Tabs defaultValue="choose" className="flex flex-col flex-1 min-h-0">
-        {/* Phone: the four tabs share a full-width line (smaller text) and the
-            Guide button wraps below; next to it they were cut mid-word. */}
+        {/* Phone: the four tabs sit in a 2x2 grid and the Guide button wraps
+            below, so no label is cut. */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
-          <TabsList className="w-full sm:w-auto sm:flex-1 min-w-0 justify-start overflow-x-auto scrollbar-hide">
-            <TabsTrigger
-              value="choose"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:flex sm:w-auto sm:flex-1 min-w-0 sm:justify-start">
+            <TabsTrigger value="choose" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabChoose')}
             </TabsTrigger>
-            <TabsTrigger
-              value="customize"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="customize" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabCustomize')}
             </TabsTrigger>
-            <TabsTrigger
-              value="assign"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="assign" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabAssign')}
             </TabsTrigger>
-            <TabsTrigger
-              value="download"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
+            <TabsTrigger value="download" className="px-1.5 sm:px-3 text-xs sm:text-sm">
               {t('tabDownload')}
             </TabsTrigger>
           </TabsList>
@@ -147,99 +137,95 @@ export function QRCodePage({
         <TabsContent value="choose" className="flex-1 overflow-auto">
           <div>
             {/* Info Banner */}
-            <div className="mb-6 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-              <HugeiconsIcon
-                size={20}
-                icon={InformationCircleIcon}
-                strokeWidth={1.5}
-                className="text-app-text-muted flex-shrink-0 mt-0.5"
-              />
-              <div>
-                <p className="text-sm text-app-text-secondary">
+            <Item variant="outline" className="mb-6">
+              <ItemMedia>
+                <HugeiconsIcon size={20} icon={InformationCircleIcon} strokeWidth={1.5} />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemDescription className="line-clamp-none break-all">
                   <strong>{t('menuUrl')} :</strong>{' '}
-                  <a
-                    href={menuUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:no-underline"
-                  >
+                  <a href={menuUrl} target="_blank" rel="noopener noreferrer">
                     {menuUrl}
                   </a>
-                </p>
-                <p className="text-xs text-app-text-muted mt-1">{t('qrRedirectInfo')}</p>
-              </div>
-            </div>
+                </ItemDescription>
+                <ItemDescription className="line-clamp-none text-xs">
+                  {t('qrRedirectInfo')}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
 
             {/* Table & Menu Selectors */}
             {(tables.length > 0 || menus.length > 0) && (
               <SectionCard icon={Layers01Icon} title={t('selectTableMenu')}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FieldGroup className="gap-4">
                   {/* Table Selector */}
                   {tables.length > 0 && (
-                    <div>
-                      <Label
-                        htmlFor="qr-table-select"
-                        className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
-                      >
-                        <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
-                        {t('table')}
-                      </Label>
-                      <Select
-                        value={selectedTableId || '__none__'}
-                        onValueChange={(val) => setSelectedTableId(val === '__none__' ? '' : val)}
-                      >
-                        <SelectTrigger id="qr-table-select" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none__">{t('noTable')}</SelectItem>
-                          {tablesByZone.map(({ zone, tables: zoneTables }) => (
-                            <SelectGroup key={zone.id}>
-                              <SelectLabel>{zone.name}</SelectLabel>
-                              {zoneTables.map((table) => (
-                                <SelectItem key={table.id} value={table.id}>
-                                  {table.display_name}
-                                  {table.capacity > 0
-                                    ? ` (${t('seats', { count: table.capacity })})`
-                                    : ''}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <Field orientation="responsive">
+                      <FieldContent className="flex-1">
+                        <FieldLabel htmlFor="qr-table-select">
+                          <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
+                          {t('table')}
+                        </FieldLabel>
+                      </FieldContent>
+                      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+                        <Select
+                          value={selectedTableId || '__none__'}
+                          onValueChange={(val) => setSelectedTableId(val === '__none__' ? '' : val)}
+                        >
+                          <SelectTrigger id="qr-table-select" className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__">{t('noTable')}</SelectItem>
+                            {tablesByZone.map(({ zone, tables: zoneTables }) => (
+                              <SelectGroup key={zone.id}>
+                                <SelectLabel>{zone.name}</SelectLabel>
+                                {zoneTables.map((table) => (
+                                  <SelectItem key={table.id} value={table.id}>
+                                    {table.display_name}
+                                    {table.capacity > 0
+                                      ? ` (${t('seats', { count: table.capacity })})`
+                                      : ''}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </Field>
                   )}
 
                   {/* Menu Selector */}
                   {menus.length > 0 && (
-                    <div>
-                      <Label
-                        htmlFor="qr-menu-select"
-                        className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
-                      >
-                        <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
-                        {t('menuLabel')}
-                      </Label>
-                      <Select
-                        value={selectedMenuId || '__all__'}
-                        onValueChange={(val) => setSelectedMenuId(val === '__all__' ? '' : val)}
-                      >
-                        <SelectTrigger id="qr-menu-select" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__all__">{t('allMenus')}</SelectItem>
-                          {menus.map((menu) => (
-                            <SelectItem key={menu.id} value={menu.id}>
-                              {menu.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <Field orientation="responsive">
+                      <FieldContent className="flex-1">
+                        <FieldLabel htmlFor="qr-menu-select">
+                          <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
+                          {t('menuLabel')}
+                        </FieldLabel>
+                      </FieldContent>
+                      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+                        <Select
+                          value={selectedMenuId || '__all__'}
+                          onValueChange={(val) => setSelectedMenuId(val === '__all__' ? '' : val)}
+                        >
+                          <SelectTrigger id="qr-menu-select" className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__all__">{t('allMenus')}</SelectItem>
+                            {menus.map((menu) => (
+                              <SelectItem key={menu.id} value={menu.id}>
+                                {menu.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </Field>
                   )}
-                </div>
+                </FieldGroup>
 
                 <TableQrSecurity
                   tenantId={tenantId}
@@ -278,7 +264,7 @@ export function QRCodePage({
 
         {/* --- Tab: Customize --- */}
         <TabsContent value="customize" className="flex-1 overflow-auto">
-          <div className="bg-app-card rounded-xl border border-app-border p-6">
+          <Card className="p-6">
             <QRCustomizerLayout
               config={config}
               updateField={updateField}
@@ -289,20 +275,19 @@ export function QRCodePage({
               tableName={qrSubtitle}
               logoUrl={tenant.logoUrl}
             />
-          </div>
+          </Card>
         </TabsContent>
 
         {/* --- Tab: Assign (persisted per zone/table) --- */}
         <TabsContent value="assign" className="flex-1 overflow-auto">
-          <div className="mb-4 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-            <HugeiconsIcon
-              size={20}
-              icon={Location01Icon}
-              strokeWidth={1.5}
-              className="text-app-text-muted flex-shrink-0 mt-0.5"
-            />
-            <p className="text-sm text-app-text-secondary">{t('assignIntro')}</p>
-          </div>
+          <Item variant="outline" className="mb-4">
+            <ItemMedia>
+              <HugeiconsIcon size={20} icon={Location01Icon} strokeWidth={1.5} />
+            </ItemMedia>
+            <ItemContent>
+              <ItemDescription className="line-clamp-none">{t('assignIntro')}</ItemDescription>
+            </ItemContent>
+          </Item>
           <QRAssignmentPanel
             zones={zones}
             tables={tables}
@@ -379,18 +364,16 @@ export function QRCodePage({
 
             {/* Tips - one per template */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-app-bg border border-app-border">
-                <h3 className="font-semibold text-app-text mb-1">{t('tipMinimal')}</h3>
-                <p className="text-sm text-app-text-secondary">{t('tipMinimalDesc')}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-app-bg border border-app-border">
-                <h3 className="font-semibold text-app-text mb-1">{t('tipCard')}</h3>
-                <p className="text-sm text-app-text-secondary">{t('tipCardDesc')}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-app-bg border border-app-border">
-                <h3 className="font-semibold text-app-text mb-1">{t('tipEasel')}</h3>
-                <p className="text-sm text-app-text-secondary">{t('tipEaselDesc')}</p>
-              </div>
+              {(['tipMinimal', 'tipCard', 'tipEasel'] as const).map((tip) => (
+                <Item key={tip} variant="outline" className="items-start">
+                  <ItemContent>
+                    <ItemTitle>
+                      <h3>{t(tip)}</h3>
+                    </ItemTitle>
+                    <ItemDescription className="line-clamp-none">{t(`${tip}Desc`)}</ItemDescription>
+                  </ItemContent>
+                </Item>
+              ))}
             </div>
           </div>
         </TabsContent>

@@ -80,7 +80,7 @@ export function SortableRow({ cat, onEdit, onDelete, onAddItem }: SortableRowPro
       )}
       {/* Sous 640 px, les pastilles passent sous le nom: sinon le nom tombait a 30 px. */}
       <div className="flex flex-1 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-        <p className="basis-full truncate font-medium text-app-text text-sm sm:basis-0 sm:flex-1 sm:min-w-0">
+        <p className="basis-full break-words font-medium text-app-text text-sm sm:basis-0 sm:flex-1 sm:min-w-0">
           {cat.name}
         </p>
         {cat.preparation_zone && cat.preparation_zone !== 'kitchen' && (

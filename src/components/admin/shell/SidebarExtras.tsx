@@ -5,6 +5,7 @@ import { Moon02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { SettingsTab } from './SettingsDialog';
 
@@ -90,7 +91,7 @@ export function ThemeToggle({
           </SidebarMenuButton>
         ) : (
           <SidebarMenuButton asChild tooltip={t('darkMode')}>
-            <label className="cursor-pointer">
+            <Label className="cursor-pointer font-normal">
               <Ico icon={Moon02Icon} />
               <span>{t('darkMode')}</span>
               <Switch
@@ -99,7 +100,7 @@ export function ThemeToggle({
                 className="ml-auto"
                 aria-label={t('darkMode')}
               />
-            </label>
+            </Label>
           </SidebarMenuButton>
         )}
       </SidebarMenuItem>

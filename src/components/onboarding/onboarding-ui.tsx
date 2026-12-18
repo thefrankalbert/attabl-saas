@@ -1,15 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
-import { WheelPicker, WheelPickerWrapper } from '@ncdai/react-wheel-picker';
-import '@ncdai/react-wheel-picker/style.css';
+import { WheelPicker, WheelPickerWrapper } from '@/components/wheel-picker';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
@@ -45,37 +42,11 @@ export function StepTitle({ title, subtitle }: { title: string; subtitle: string
   );
 }
 
-/** Settings row (shadcn Field responsive): label left, control sized to its content on the right. */
-export function Row({
-  label,
-  hint,
-  htmlFor,
-  labelId,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  htmlFor?: string;
-  /** Id du libelle, pour un groupe de boutons qui s'y rattache par aria-labelledby. */
-  labelId?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Field orientation="responsive">
-      <FieldContent className="flex-1">
-        <FieldLabel id={labelId} htmlFor={htmlFor}>
-          {label}
-        </FieldLabel>
-        {hint ? <FieldDescription>{hint}</FieldDescription> : null}
-      </FieldContent>
-      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">{children}</div>
-    </Field>
-  );
-}
+export { Row } from '@/components/shared/FieldRow';
 
 export type PickerUnit = 'table' | 'room' | 'seat' | 'register';
 
-/** iOS-style wheel inside a popover (@ncdai/react-wheel-picker) for counts. */
+/** iOS-style wheel inside a popover (shadcn registry `@ncdai/wheel-picker`) for counts. */
 export function CountPicker({
   id,
   value,
@@ -118,17 +89,12 @@ export function CountPicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 p-2">
-        <WheelPickerWrapper className="rounded-md">
+        {/* Reglages d'origine du composant: un visibleCount reduit ecrasait les chiffres. */}
+        <WheelPickerWrapper className="w-full">
           <WheelPicker
             options={options}
             value={String(value)}
             onValueChange={(v) => onChange(Number(v))}
-            optionItemHeight={36}
-            visibleCount={12}
-            classNames={{
-              optionItem: 'text-app-text-muted tabular-nums',
-              highlightWrapper: 'rounded-md bg-app-elevated text-app-text font-medium',
-            }}
           />
         </WheelPickerWrapper>
       </PopoverContent>

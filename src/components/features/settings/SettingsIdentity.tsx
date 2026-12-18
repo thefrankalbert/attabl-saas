@@ -14,6 +14,9 @@ import {
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import ImageUpload from '@/components/shared/ImageUpload';
 import { Input } from '@/components/ui/input';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { FieldError } from '@/components/ui/field';
+import { Item, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { TeamSizePicker } from '@/components/shared/TeamSizePicker';
@@ -116,30 +119,27 @@ export default function SettingsIdentity({
       <div className="space-y-4">
         <SettingsGroup icon={Building03Icon} title={t('identityGroupTitle')}>
           <SettingRow
+            wide
             label={seg.identityLabel}
             htmlFor="name"
-            hint={
-              errors.name ? (
-                <p className="mt-0.5 text-xs text-status-error">{errors.name.message}</p>
-              ) : undefined
-            }
+            hint={errors.name ? <FieldError>{errors.name.message}</FieldError> : undefined}
           >
-            <Input id="name" {...register('name')} className="w-full lg:w-72" />
+            <Input id="name" {...register('name')} className="w-full" />
           </SettingRow>
-          <SettingRow label={t('shortDescription')} htmlFor="description">
+          <SettingRow wide label={t('shortDescription')} htmlFor="description">
             <Textarea
               id="description"
               {...register('description')}
               placeholder={seg.descPlaceholder}
-              className="h-20 w-full resize-none lg:w-72"
+              className="field-sizing-content min-h-20 w-full resize-none"
             />
           </SettingRow>
-          <SettingRow label={t('establishmentType')} htmlFor="settings-establishment-type">
+          <SettingRow wide label={t('establishmentType')} htmlFor="settings-establishment-type">
             <Select
               value={watchedEstablishmentType || 'restaurant'}
               onValueChange={(val) => setValue('establishmentType', val, { shouldDirty: true })}
             >
-              <SelectTrigger id="settings-establishment-type" className="w-full lg:w-56">
+              <SelectTrigger id="settings-establishment-type" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -155,10 +155,11 @@ export default function SettingsIdentity({
             </Select>
           </SettingRow>
           <SettingRow
+            wide
             label={<span id="settings-team-size-label">{t('teamSizeLabel')}</span>}
             description={t('teamSizeHint')}
           >
-            <div className="w-full lg:w-80">
+            <div className="w-full">
               <TeamSizePicker
                 value={watchedTeamSize}
                 onChange={(size) => setValue('teamSize', size, { shouldDirty: true })}
@@ -167,8 +168,12 @@ export default function SettingsIdentity({
               />
             </div>
           </SettingRow>
-          <SettingRow label={t('logo')} description={`${t('recommendedFormat')} - ${t('maxSize')}`}>
-            <div className="w-full lg:w-56">
+          <SettingRow
+            wide
+            label={t('logo')}
+            description={`${t('recommendedFormat')} - ${t('maxSize')}`}
+          >
+            <div className="w-full">
               <ImageUpload
                 value={logoPreview || ''}
                 onChange={(url) => onLogoChange?.(url)}
@@ -188,6 +193,7 @@ export default function SettingsIdentity({
         <SettingsGroup icon={Link01Icon} title={t('webAddressTitle')}>
           {/* Slug (read-only display) */}
           <SettingRow
+            wide
             label={t('slug')}
             htmlFor="slug"
             description={
@@ -203,18 +209,16 @@ export default function SettingsIdentity({
               </>
             }
           >
-            <span className="text-sm text-app-text-muted">https://</span>
-            <Input
-              id="slug"
-              value={tenant.slug}
-              disabled
-              className="min-w-0 flex-1 font-mono text-app-text-secondary lg:w-40 lg:flex-none"
-            />
-            <span className="text-sm text-app-text-muted">.attabl.com</span>
+            <InputGroup>
+              <InputGroupAddon>https://</InputGroupAddon>
+              <InputGroupInput id="slug" value={tenant.slug} disabled className="font-mono" />
+              <InputGroupAddon align="inline-end">.attabl.com</InputGroupAddon>
+            </InputGroup>
           </SettingRow>
 
           {/* Domaine personnalise (ancien onglet a part) */}
           <SettingRow
+            wide
             label={t('customDomain')}
             htmlFor="settings-custom-domain"
             description={t('customDomainDesc')}
@@ -254,7 +258,7 @@ export default function SettingsIdentity({
                 setVerified(false);
               }}
               placeholder={seg.domainPlaceholder}
-              className="min-w-0 flex-1 lg:w-56 lg:flex-none"
+              className="min-w-0 flex-1"
             />
             <Button
               type="button"
@@ -277,13 +281,17 @@ export default function SettingsIdentity({
           </SettingRow>
 
           <div className="space-y-3 pt-3 last:pb-1">
-            <div className="rounded-lg border border-app-border p-3 text-xs text-app-text-secondary">
-              <p className="mb-1 font-medium text-app-text">{t('dnsConfig')}</p>
-              <p>{t('domainInstructions')}</p>
-              <code className="mt-2 block rounded bg-app-elevated p-2 font-mono text-xs">
-                CNAME &rarr; cname.vercel-dns.com
-              </code>
-            </div>
+            <Item variant="outline" size="sm">
+              <ItemContent>
+                <ItemTitle>{t('dnsConfig')}</ItemTitle>
+                <ItemDescription className="line-clamp-none">
+                  {t('domainInstructions')}
+                </ItemDescription>
+                <code className="mt-1 block rounded bg-app-elevated p-2 font-mono text-xs">
+                  CNAME &rarr; cname.vercel-dns.com
+                </code>
+              </ItemContent>
+            </Item>
 
             {domain.trim() && domain.trim() !== tenant.custom_domain && (
               <div className="flex flex-wrap items-center gap-3">
@@ -305,9 +313,9 @@ export default function SettingsIdentity({
         </SettingsGroup>
 
         <SettingsGroup icon={GlobalIcon} title={t('languageSection')}>
-          <SettingRow label={t('languageDescription')} htmlFor="settings-language">
+          <SettingRow wide label={t('languageDescription')} htmlFor="settings-language">
             <Select value={locale} onValueChange={handleLocaleChange}>
-              <SelectTrigger id="settings-language" className="w-full lg:w-48">
+              <SelectTrigger id="settings-language" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -3,12 +3,13 @@
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import {
   isValidPaymentReference,
   normalizePaymentReference,
   paymentReferenceLooksOff,
 } from '@/lib/payments/methods';
+import { cn } from '@/lib/utils';
 
 /** Formes d'exemple (inventees) par moyen, pour l'avertissement de format. */
 const EXAMPLES: Record<string, string> = {
@@ -49,10 +50,10 @@ export function PaymentReferenceInput({
   const off = !invalid && !!method && paymentReferenceLooksOff(method, value);
 
   return (
-    <div className="flex w-full shrink-0 flex-col gap-1.5">
-      <Label htmlFor={id} className={compact ? 'text-xs' : undefined}>
+    <Field className="shrink-0 gap-1.5">
+      <FieldLabel htmlFor={id} className={compact ? 'text-xs' : undefined}>
         {t('referenceLabel')}
-      </Label>
+      </FieldLabel>
       <Input
         id={id}
         value={value}
@@ -68,22 +69,19 @@ export function PaymentReferenceInput({
         aria-describedby={`${id}-help`}
         className={compact ? 'h-9 text-base md:text-sm' : 'h-11 text-base'}
       />
-      <p
+      <FieldDescription
         id={`${id}-help`}
-        className={
-          invalid
-            ? 'text-xs text-status-error'
-            : off
-              ? 'text-xs text-status-warning'
-              : 'text-xs text-app-text-secondary'
-        }
+        className={cn(
+          'text-xs',
+          invalid ? 'text-status-error' : off ? 'text-status-warning' : 'text-app-text-secondary',
+        )}
       >
         {invalid
           ? t('referenceInvalid')
           : off
             ? t('referenceOff', { example: EXAMPLES[method as string] })
             : t('referenceHelp')}
-      </p>
-    </div>
+      </FieldDescription>
+    </Field>
   );
 }

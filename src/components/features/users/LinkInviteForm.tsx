@@ -4,8 +4,10 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Link02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Row } from '@/components/shared/FieldRow';
 import PostesPicker from '@/components/features/users/PostesPicker';
 import type { StaffPoste } from '@/types/permission.types';
 
@@ -41,35 +43,36 @@ export default function LinkInviteForm({
   const t = useTranslations('users');
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-app-text-secondary">{t('linkIntro')}</p>
-      <div className="space-y-2">
-        <Label htmlFor="invite-first-name">{t('linkFirstName')}</Label>
-        <Input
-          id="invite-first-name"
-          autoComplete="off"
-          maxLength={60}
-          placeholder={t('linkFirstNamePlaceholder')}
-          value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-          className="min-h-[44px]"
-        />
-      </div>
+    <>
+      <FieldGroup>
+        <FieldDescription>{t('linkIntro')}</FieldDescription>
+        <Row label={t('linkFirstName')} htmlFor="invite-first-name">
+          <Input
+            id="invite-first-name"
+            autoComplete="off"
+            maxLength={60}
+            placeholder={t('linkFirstNamePlaceholder')}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            className="min-h-[44px]"
+          />
+        </Row>
 
-      <div className="space-y-2">
-        <Label id="link-postes-label">{t('postesLabel')}</Label>
-        <p className="text-xs text-app-text-secondary">{t('postesHint')}</p>
-        <PostesPicker
-          idPrefix="link-poste"
-          labelledBy="link-postes-label"
-          value={postes}
-          onChange={setPostes}
-          grantable={grantablePostes}
-          suggested={suggestedPostes}
-        />
-      </div>
+        <Field>
+          <FieldLabel id="link-postes-label">{t('postesLabel')}</FieldLabel>
+          <FieldDescription>{t('postesHint')}</FieldDescription>
+          <PostesPicker
+            idPrefix="link-poste"
+            labelledBy="link-postes-label"
+            value={postes}
+            onChange={setPostes}
+            grantable={grantablePostes}
+            suggested={suggestedPostes}
+          />
+        </Field>
+      </FieldGroup>
 
-      <div className="pt-4 flex justify-end gap-2">
+      <DialogFooter className="mt-6 gap-2 sm:gap-0">
         <Button variant="ghost" onClick={onClose}>
           {t('cancel')}
         </Button>
@@ -86,7 +89,7 @@ export default function LinkInviteForm({
           )}
           {t('linkCreate')}
         </Button>
-      </div>
-    </div>
+      </DialogFooter>
+    </>
   );
 }

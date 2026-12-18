@@ -3,10 +3,17 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Key01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { actionDefineMyCode } from '@/app/actions/manager-code';
@@ -55,7 +62,7 @@ export default function ValidationCodeCard({ tenantId }: ValidationCodeCardProps
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <KeyRound className="h-4 w-4" aria-hidden />
+          <HugeiconsIcon icon={Key01Icon} size={16} strokeWidth={1.5} aria-hidden />
           {t('codeTitle')}
         </CardTitle>
         <CardDescription>{defined ? t('codeDefined') : t('codeUndefined')}</CardDescription>
@@ -68,42 +75,56 @@ export default function ValidationCodeCard({ tenantId }: ValidationCodeCardProps
             void save();
           }}
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="my-code">{t('codeNew')}</Label>
-              <Input
-                id="my-code"
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(digits(e.target.value))}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="my-code-confirm">{t('codeConfirm')}</Label>
-              <Input
-                id="my-code-confirm"
-                type="password"
-                inputMode="numeric"
-                autoComplete="new-password"
-                maxLength={6}
-                value={confirm}
-                onChange={(e) => setConfirm(digits(e.target.value))}
-                aria-invalid={mismatch}
-              />
-            </div>
-          </div>
-          <p className="text-xs text-app-text-secondary">
-            {mismatch ? t('codeMismatch') : t('codeHelp')}
-          </p>
+          <FieldGroup className="gap-3">
+            <Field orientation="responsive">
+              <FieldContent className="flex-1">
+                <FieldLabel htmlFor="my-code">{t('codeNew')}</FieldLabel>
+              </FieldContent>
+              <div className="flex @md/field-group:w-40! @md/field-group:shrink-0">
+                <Input
+                  id="my-code"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(digits(e.target.value))}
+                />
+              </div>
+            </Field>
+            <Field orientation="responsive">
+              <FieldContent className="flex-1">
+                <FieldLabel htmlFor="my-code-confirm">{t('codeConfirm')}</FieldLabel>
+              </FieldContent>
+              <div className="flex @md/field-group:w-40! @md/field-group:shrink-0">
+                <Input
+                  id="my-code-confirm"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  maxLength={6}
+                  value={confirm}
+                  onChange={(e) => setConfirm(digits(e.target.value))}
+                  aria-invalid={mismatch}
+                />
+              </div>
+            </Field>
+            <FieldDescription>{mismatch ? t('codeMismatch') : t('codeHelp')}</FieldDescription>
+          </FieldGroup>
           <Button
             type="submit"
-            className="min-h-[44px] w-full sm:w-auto"
+            className="min-h-[44px] w-full disabled:opacity-70 sm:w-auto"
             disabled={busy || !CODE.test(code) || code !== confirm}
           >
-            {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+            {busy && (
+              <HugeiconsIcon
+                icon={Loading03Icon}
+                size={16}
+                strokeWidth={1.5}
+                className="mr-1.5 animate-spin"
+                aria-hidden
+              />
+            )}
             {defined ? t('codeChange') : t('codeSave')}
           </Button>
         </form>

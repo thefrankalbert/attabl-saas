@@ -19,16 +19,12 @@ export default function MenuImportPDF({ menus, onImportComplete, onCancel }: Men
     menuId,
     setMenuId,
     file,
-    isDragOver,
     extractedItems,
     notImported,
     truncated,
     importResult,
     fileInputRef,
     handleFileSelect,
-    handleDrop,
-    handleDragOver,
-    handleDragLeave,
     handleExtract,
     removeItem,
     handleImport,
@@ -47,12 +43,8 @@ export default function MenuImportPDF({ menus, onImportComplete, onCancel }: Men
           setMenuId={setMenuId}
           step={step}
           file={file}
-          isDragOver={isDragOver}
           fileInputRef={fileInputRef}
           handleFileSelect={handleFileSelect}
-          handleDrop={handleDrop}
-          handleDragOver={handleDragOver}
-          handleDragLeave={handleDragLeave}
           handleExtract={handleExtract}
           onCancel={onCancel}
         />

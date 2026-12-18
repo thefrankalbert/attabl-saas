@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,6 +10,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { GatedFeature } from '@/contexts/SubscriptionContext';
 
@@ -31,33 +31,22 @@ export function UpgradePromptModal({ feature, checkoutUrl, onClose }: UpgradePro
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted shrink-0">
-              <Lock className="w-5 h-5 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground mb-1">
-                {t('planRequired')}
-              </p>
-              <DialogTitle className="text-lg font-bold leading-tight">
-                {t(`${feature}.title`)}
-              </DialogTitle>
-            </div>
-          </div>
+          <Badge variant="secondary" className="w-fit self-center sm:self-start">
+            {t('planRequired')}
+          </Badge>
+          <DialogTitle>{t(`${feature}.title`)}</DialogTitle>
+          <DialogDescription>{t(`${feature}.desc`)}</DialogDescription>
         </DialogHeader>
-        <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
-          {t(`${feature}.desc`)}
-        </DialogDescription>
-        <DialogFooter className="flex-col gap-2 sm:flex-col">
-          <Button asChild size="lg" className="w-full">
+        <DialogFooter className="gap-2 sm:space-x-0">
+          <Button variant="ghost" onClick={onClose}>
+            {tc('later')}
+          </Button>
+          <Button asChild>
             <Link href={checkoutUrl} onClick={onClose}>
               {t('upgradeCta')}
             </Link>
-          </Button>
-          <Button variant="ghost" size="sm" className="w-full" onClick={onClose}>
-            {tc('later')}
           </Button>
         </DialogFooter>
       </DialogContent>

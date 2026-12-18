@@ -135,31 +135,6 @@ function MenuCard({
           >
             {menu.name}
           </Link>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <Badge variant={menu.is_active ? 'success' : 'muted'}>
-              {menu.is_active ? t('active') : t('inactive')}
-            </Badge>
-            {preview.total > 0 && (
-              <Badge variant="outline" className="gap-1">
-                <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.5} />
-                {t('subMenuCount', { count: preview.total })}
-              </Badge>
-            )}
-            {counts.categories > 0 && (
-              <Badge variant="outline">{t('categoryBadge', { count: counts.categories })}</Badge>
-            )}
-            {counts.categories > 0 && (
-              <Badge variant="outline">
-                {t('dishBadge', { count: counts.dishes, ...itemTerms })}
-              </Badge>
-            )}
-            {menu.venue?.name && (
-              <Badge variant="outline" className="gap-1">
-                <HugeiconsIcon icon={Store01Icon} size={14} strokeWidth={1.5} />
-                {menu.venue.name}
-              </Badge>
-            )}
-          </div>
         </div>
         {canEdit && (
           <div className="flex shrink-0 items-center gap-1.5">
@@ -190,8 +165,35 @@ function MenuCard({
         )}
       </div>
 
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge className="whitespace-nowrap" variant={menu.is_active ? 'success' : 'muted'}>
+          {menu.is_active ? t('active') : t('inactive')}
+        </Badge>
+        {preview.total > 0 && (
+          <Badge variant="outline" className="gap-1 whitespace-nowrap">
+            <HugeiconsIcon icon={Folder01Icon} size={14} strokeWidth={1.5} />
+            {t('subMenuCount', { count: preview.total })}
+          </Badge>
+        )}
+        {counts.categories > 0 && (
+          <Badge className="whitespace-nowrap" variant="outline">
+            {t('categoryBadge', { count: counts.categories })}
+          </Badge>
+        )}
+        {counts.categories > 0 && (
+          <Badge className="whitespace-nowrap" variant="outline">
+            {t('dishBadge', { count: counts.dishes, ...itemTerms })}
+          </Badge>
+        )}
+        {menu.venue?.name && (
+          <Badge variant="outline" className="gap-1 whitespace-nowrap">
+            <HugeiconsIcon icon={Store01Icon} size={14} strokeWidth={1.5} />
+            {menu.venue.name}
+          </Badge>
+        )}
+      </div>
       {preview.total > 0 && (
-        <p className="truncate text-xs text-app-text-muted">
+        <p className="break-words text-xs text-app-text-muted">
           {preview.names.join(', ')}
           {preview.hidden > 0 ? ` +${preview.hidden}` : ''}
         </p>
@@ -326,7 +328,7 @@ export default function MenusTable({
     >
       {/* Loading state */}
       {loading && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-36 rounded-xl" />
           ))}
@@ -337,7 +339,7 @@ export default function MenusTable({
       {allFilteredMenus.length > 0 && (
         <>
           <SortableContext items={pageMenus.map((m) => m.id)} strategy={rectSortingStrategy}>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
               {pageMenus.map((menu) => (
                 <MenuCard
                   key={menu.id}

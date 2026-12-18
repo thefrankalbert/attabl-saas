@@ -3,10 +3,18 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Lock, WifiOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon, LockIcon, WifiOff01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/item';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { actionDeclareCount, actionOpenCash } from '@/app/actions/cash-session';
@@ -108,19 +116,33 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
               {t('defaultFloat', { amount: fmt(view.defaultFloat) })}
             </p>
             {canClose && (
-              <div className="space-y-1.5">
-                <Label htmlFor="cash-open-float">{t('todayFloatLabel')}</Label>
-                <Input
-                  id="cash-open-float"
-                  inputMode="decimal"
-                  value={float}
-                  onChange={(e) => setFloat(e.target.value)}
-                  placeholder={t('todayFloatPlaceholder')}
-                />
-              </div>
+              <FieldGroup>
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel htmlFor="cash-open-float">{t('todayFloatLabel')}</FieldLabel>
+                  </FieldContent>
+                  <div className="flex @md/field-group:w-40! @md/field-group:shrink-0">
+                    <Input
+                      id="cash-open-float"
+                      inputMode="decimal"
+                      value={float}
+                      onChange={(e) => setFloat(e.target.value)}
+                      placeholder={t('todayFloatPlaceholder')}
+                    />
+                  </div>
+                </Field>
+              </FieldGroup>
             )}
             <Button type="submit" className="min-h-[44px] w-full sm:w-auto" disabled={busy}>
-              {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {busy && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-1.5 animate-spin"
+                  aria-hidden
+                />
+              )}
               {t('openButton')}
             </Button>
           </form>
@@ -139,10 +161,16 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
               {t('openingFloat', { amount: fmt(view.session.openingFloat) })}
             </p>
             {view.session.counted ? (
-              <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                {t('alreadyCounted')}
-              </p>
+              <Item variant="outline" size="sm">
+                <ItemMedia>
+                  <HugeiconsIcon icon={LockIcon} size={16} strokeWidth={1.5} aria-hidden />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemDescription className="line-clamp-none text-app-text">
+                    {t('alreadyCounted')}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
             ) : (
               <form
                 className="space-y-3"
@@ -151,21 +179,33 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
                   void declare();
                 }}
               >
-                <div className="space-y-1.5">
-                  <Label htmlFor="cash-count">{t('countLabel')}</Label>
-                  <Input
-                    id="cash-count"
-                    inputMode="decimal"
-                    value={counted}
-                    onChange={(e) => setCounted(e.target.value)}
-                    placeholder={t('countPlaceholder')}
-                    disabled={blocked}
-                  />
-                  <p className="text-xs text-app-text-secondary">{t('countHelp')}</p>
-                </div>
+                <FieldGroup>
+                  <Field orientation="responsive">
+                    <FieldContent className="flex-1">
+                      <FieldLabel htmlFor="cash-count">{t('countLabel')}</FieldLabel>
+                      <FieldDescription>{t('countHelp')}</FieldDescription>
+                    </FieldContent>
+                    <div className="flex @md/field-group:w-40! @md/field-group:shrink-0">
+                      <Input
+                        id="cash-count"
+                        inputMode="decimal"
+                        value={counted}
+                        onChange={(e) => setCounted(e.target.value)}
+                        placeholder={t('countPlaceholder')}
+                        disabled={blocked}
+                      />
+                    </div>
+                  </Field>
+                </FieldGroup>
                 {blocked && (
                   <p role="status" className="flex items-start gap-2 text-sm text-[var(--warning)]">
-                    <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                    <HugeiconsIcon
+                      icon={WifiOff01Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mt-0.5 shrink-0"
+                      aria-hidden
+                    />
                     {!isOnline ? t('countOffline') : t('countPending', { count: pending })}
                   </p>
                 )}
@@ -174,7 +214,15 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
                   className="min-h-[44px] w-full sm:w-auto"
                   disabled={busy || blocked || parseMajor(counted) === null}
                 >
-                  {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+                  {busy && (
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mr-1.5 animate-spin"
+                      aria-hidden
+                    />
+                  )}
                   {t('countButton')}
                 </Button>
               </form>

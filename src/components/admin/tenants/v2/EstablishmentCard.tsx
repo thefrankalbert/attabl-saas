@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowRight, ExternalLink, QrCode } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight02Icon, LinkSquare02Icon, QrCodeIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -119,7 +120,13 @@ export function EstablishmentCard({
                   className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-[var(--cc-text-3)] transition-colors hover:text-[var(--cc-text)]"
                 >
                   <span className="truncate">{url}</span>
-                  <ExternalLink className="size-3 shrink-0" strokeWidth={2} aria-hidden />
+                  <HugeiconsIcon
+                    icon={LinkSquare02Icon}
+                    size={12}
+                    strokeWidth={1.5}
+                    className="shrink-0"
+                    aria-hidden
+                  />
                 </a>
               ) : (
                 <span className="truncate font-mono text-xs text-[var(--cc-text-3)]">{url}</span>
@@ -163,7 +170,7 @@ export function EstablishmentCard({
               className="h-10 flex-1 gap-2 rounded-lg bg-[var(--cc-accent)] text-[13px] font-semibold text-[var(--cc-on-accent)] shadow-none hover:bg-[var(--cc-accent-hover)]"
             >
               {labels.manage}
-              <ArrowRight className="size-4" strokeWidth={2.25} aria-hidden />
+              <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.5} aria-hidden />
             </Button>
             {onQr ? (
               <Button
@@ -177,7 +184,7 @@ export function EstablishmentCard({
                   'hover:bg-[var(--cc-surface-2)] hover:text-[var(--cc-text)]',
                 )}
               >
-                <QrCode className="size-4" strokeWidth={2} />
+                <HugeiconsIcon icon={QrCodeIcon} size={16} strokeWidth={1.5} />
               </Button>
             ) : null}
           </div>

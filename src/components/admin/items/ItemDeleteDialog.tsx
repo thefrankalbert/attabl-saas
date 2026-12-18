@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ItemDeleteDialogProps {
   deleteTarget: { id: string; name: string } | null;
@@ -24,7 +25,7 @@ export function ItemDeleteDialog({ deleteTarget, onOpenChange, onConfirm }: Item
 
   return (
     <AlertDialog open={!!deleteTarget} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle>{tc('confirmDelete')}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -38,7 +39,7 @@ export function ItemDeleteDialog({ deleteTarget, onOpenChange, onConfirm }: Item
               e.preventDefault();
               onConfirm();
             }}
-            className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
+            className={buttonVariants({ variant: 'destructive' })}
           >
             {tc('delete')}
           </AlertDialogAction>

@@ -7,7 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
@@ -19,10 +19,12 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { Row } from '@/components/shared/FieldRow';
 import { useToast } from '@/components/ui/use-toast';
 import {
   actionListHouseAccounts,
@@ -104,10 +106,8 @@ export default function AttachToHouseAccount({
   };
 
   return (
-    <div className="rounded-xl border border-app-border p-3 space-y-2">
-      <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
-        {t('title')}
-      </p>
+    <FieldSet className="gap-2">
+      <FieldLegend variant="label">{t('title')}</FieldLegend>
 
       <div className="flex flex-wrap gap-1.5">
         <Select value={selected} onValueChange={setSelected}>
@@ -154,15 +154,13 @@ export default function AttachToHouseAccount({
       </Button>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('new')}</DialogTitle>
+            <DialogDescription>{t('newDesc')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="ha-name" className="text-xs">
-                {t('name')}
-              </Label>
+          <FieldGroup>
+            <Row label={t('name')} htmlFor="ha-name">
               <Input
                 id="ha-name"
                 value={newName}
@@ -170,11 +168,9 @@ export default function AttachToHouseAccount({
                 maxLength={120}
                 placeholder={t('namePlaceholder')}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ha-description" className="text-xs">
-                {t('description')}
-              </Label>
+            </Row>
+            <Field>
+              <FieldLabel htmlFor="ha-description">{t('description')}</FieldLabel>
               <Textarea
                 id="ha-description"
                 value={newDescription}
@@ -183,9 +179,9 @@ export default function AttachToHouseAccount({
                 rows={2}
                 placeholder={t('descriptionPlaceholder')}
               />
-            </div>
-          </div>
-          <DialogFooter>
+            </Field>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={loading}>
               {tc('cancel')}
             </Button>
@@ -203,6 +199,6 @@ export default function AttachToHouseAccount({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </FieldSet>
   );
 }

@@ -3,8 +3,21 @@
 import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Bell, BellOff, Info } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  InformationCircleIcon,
+  Notification01Icon,
+  NotificationOff01Icon,
+} from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { actionSendTestAlert } from '@/app/actions/push-test';
 
@@ -33,38 +46,44 @@ export function PushOptIn({ tenantId }: PushOptInProps) {
   if (!isSupported) {
     if (!motifIndisponible) return null;
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-app-border p-4">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-app-text-muted" />
-        <div>
-          <p className="text-sm font-medium">{t('title')}</p>
-          <p className="text-xs text-app-text-secondary">{t(`unavailable.${motifIndisponible}`)}</p>
-        </div>
-      </div>
+      <Item variant="outline">
+        <ItemMedia>
+          <HugeiconsIcon icon={InformationCircleIcon} size={20} strokeWidth={1.5} />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>{t('title')}</ItemTitle>
+          <ItemDescription className="line-clamp-none">
+            {t(`unavailable.${motifIndisponible}`)}
+          </ItemDescription>
+        </ItemContent>
+      </Item>
     );
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-app-border p-4">
-      <div className="flex items-center gap-3">
-        {isSubscribed ? (
-          <Bell className="h-5 w-5 text-[var(--success)]" />
-        ) : (
-          <BellOff className="h-5 w-5 text-app-text-muted" />
-        )}
-        <div>
-          <p className="text-sm font-medium">{t('title')}</p>
-          <p className="text-xs text-app-text-secondary">
-            {isSubscribed ? t('enabledDesc') : t('disabledDesc')}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+    <Item variant="outline">
+      <ItemMedia>
+        <HugeiconsIcon
+          icon={isSubscribed ? Notification01Icon : NotificationOff01Icon}
+          size={20}
+          strokeWidth={1.5}
+          className={isSubscribed ? 'text-[var(--success)]' : 'text-app-text-muted'}
+        />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{t('title')}</ItemTitle>
+        <ItemDescription className="line-clamp-none">
+          {isSubscribed ? t('enabledDesc') : t('disabledDesc')}
+        </ItemDescription>
+      </ItemContent>
+      <ItemActions>
         {isSubscribed && (
-          <Button variant="outline" size="sm" onClick={sendTest} disabled={isTesting}>
+          <Button type="button" variant="outline" size="sm" onClick={sendTest} disabled={isTesting}>
             {isTesting ? t('loading') : t('test')}
           </Button>
         )}
         <Button
+          type="button"
           variant={isSubscribed ? 'outline' : 'default'}
           size="sm"
           onClick={() => (isSubscribed ? unsubscribe() : subscribe())}
@@ -72,7 +91,7 @@ export function PushOptIn({ tenantId }: PushOptInProps) {
         >
           {isLoading ? t('loading') : isSubscribed ? t('disable') : t('enable')}
         </Button>
-      </div>
-    </div>
+      </ItemActions>
+    </Item>
   );
 }

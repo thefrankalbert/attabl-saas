@@ -67,29 +67,40 @@ export default function SuggestionsList({
                     <HugeiconsIcon size={16} icon={SquareIcon} strokeWidth={1.5} />
                   )}
                 </Button>
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 px-2 py-0.5 rounded-[0.625rem] text-[10px] font-medium shrink-0',
-                    typeConfig?.color || 'border border-app-border text-app-text-secondary',
-                  )}
-                >
-                  {typeConfig?.emoji} {typeConfig?.label}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-app-text break-words">
-                    <span className="font-medium">
-                      {suggestion.menu_item?.name || tc('unknown')}
-                    </span>
-                    <span className="text-app-text-muted mx-2">→</span>
-                    <span className="font-medium text-accent">
-                      {suggestion.suggested_item?.name || tc('unknown')}
-                    </span>
-                  </p>
-                  {suggestion.description && (
-                    <p className="text-xs text-app-text-muted break-words mt-0.5 italic">
-                      {suggestion.description}
+                {/* Telephone: la pastille passe au-dessus du texte, qui garde la largeur. */}
+                <div className="flex flex-1 min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-4">
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-[0.625rem] text-[10px] font-medium shrink-0 whitespace-nowrap',
+                      typeConfig?.color || 'border border-app-border text-app-text-secondary',
+                    )}
+                  >
+                    {typeConfig && (
+                      <HugeiconsIcon
+                        icon={typeConfig.icon}
+                        size={14}
+                        strokeWidth={1.5}
+                        aria-hidden
+                      />
+                    )}
+                    {typeConfig?.label}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-app-text break-words">
+                      <span className="font-medium">
+                        {suggestion.menu_item?.name || tc('unknown')}
+                      </span>
+                      <span className="text-app-text-muted mx-2">→</span>
+                      <span className="font-medium text-accent">
+                        {suggestion.suggested_item?.name || tc('unknown')}
+                      </span>
                     </p>
-                  )}
+                    {suggestion.description && (
+                      <p className="text-xs text-app-text-muted break-words mt-0.5 italic">
+                        {suggestion.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shrink-0">
                   <Button

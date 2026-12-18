@@ -1,5 +1,7 @@
 {
   "common": {
+    "browse": "Parcourir",
+    "updateCard": "Mettre à jour",
     "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
@@ -2248,7 +2250,7 @@
         "title": "Faire une première vente test",
         "hint": "Ouvrez la caisse, encaissez une vente. Fait dès qu'une commande est payée."
       },
-      "progress": "{done} sur {total}, {percent} %",
+      "progress": "{done} sur {total} ({percent} %)",
       "progressLabel": "{done, plural, one {# étape faite} other {# étapes faites}} sur {total}"
     },
     "platform": {
@@ -2863,6 +2865,11 @@
     "kpiVsYesterdayValue": "Comparé à {value} hier",
     "kpiOrdersYesterday": "{value} hier à la même heure",
     "kpiAvgFoot": "CA du jour / commandes payées",
+    "revenuePeriod": "Chiffre d'affaires",
+    "ordersPeriod": "Commandes",
+    "kpiRevenuePeriodFoot": "Total encaissé sur la période",
+    "kpiOrdersPeriodFoot": "Commandes reçues sur la période",
+    "kpiAvgPeriodFoot": "CA encaissé / commandes payées",
     "kpiAvgUp": "Hausse du ticket moyen",
     "kpiAvgDown": "Recul du ticket moyen",
     "kpiTablesActive": "Service en cours",
@@ -3228,6 +3235,8 @@
     "sortLabel": "Trier"
   },
   "inventory": {
+    "newCountDesc": "Comptez vos articles, puis validez les écarts.",
+    "ingredientFormDesc": "Son nom, son unité et le seuil d'alerte.",
     "inventory": "Inventaire",
     "ingredients": "Articles",
     "recipesTech": "Fiches techniques",
@@ -3355,6 +3364,8 @@
     "newCount": "Nouvel inventaire",
     "countSheet": "Feuille d'inventaire",
     "countReference": "Référence (facultatif)",
+    "countColReference": "Référence",
+    "countNoReference": "Sans référence",
     "countReferencePlaceholder": "Ex : Inventaire juillet, Clôture...",
     "theoreticalQty": "Théorique",
     "countedQty": "Compté",
@@ -3989,7 +4000,7 @@
       "labelX": "Position X",
       "labelY": "Position Y",
       "labelWidth": "Largeur",
-      "labelFontSize": "Taille de la police",
+      "labelFontSize": "Taille",
       "labelText": "Texte",
       "labelBackground": "Couleur de fond",
       "labelAccent": "Couleur accent",
@@ -4091,6 +4102,8 @@
     "tabScheduled": "PLANIFIÉES",
     "tabCompleted": "TERMINÉES",
     "soundOff": "Son coupé. Appuyez ici pour activer la sonnerie des commandes.",
+    "soundOffShort": "Son coupé",
+    "soundOffDismiss": "Plus tard",
     "zoneAll": "Tout",
     "zoneKitchen": "Cuisine",
     "zoneBar": "Bar",
@@ -4672,6 +4685,7 @@
     "usageUnlimited": "{count, plural, one {# utilisation} other {# utilisations}}, sans limite"
   },
   "suppliers": {
+    "formDesc": "Gardez son contact et son téléphone sous la main.",
     "title": "Fournisseurs",
     "addSupplier": "Ajouter un fournisseur",
     "editSupplier": "Modifier le fournisseur",
@@ -4769,9 +4783,9 @@
     "endDateBeforeStartDate": "La date de fin doit être après la date de début"
   },
   "trial": {
+    "pill": "Essai : {count} j",
     "expiresToday": "Votre essai gratuit se termine dans moins de 24 h. Sans offre, les commandes s'arrêtent.",
     "daysRemaining": "Votre essai gratuit se termine dans {count, plural, one {# jour} other {# jours}}.",
-    "closeAriaLabel": "Fermer",
     "choosePlan": "Choisir mon offre",
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",
@@ -5049,7 +5063,7 @@
     "sharedMenu": "Carte partagée (visible dans tous les espaces)",
     "sharedMenuBadge": "Partagé",
     "sharedMenuHint": "Cette carte sera visible dans tous vos espaces (ex : Carte des Boissons)",
-    "transversalMenu": "Carte partagée (disponible partout)",
+    "transversalMenu": "Affichée dans les autres cartes",
     "transversalMenuHint": "Cette carte apparaîtra comme sous-onglet sur toutes les autres cartes (ex : Boissons disponibles depuis n'importe quelle carte).",
     "wizardMenuCreatedMessage": "Carte \"{name}\" créée",
     "wizardAddCategoriesPrompt": "Souhaitez-vous ajouter des catégories maintenant ?",
@@ -5165,6 +5179,7 @@
     "added": "Note ajoutée"
   },
   "houseAccount": {
+    "newDesc": "Un nom pour retrouver qui doit payer plus tard.",
     "title": "Ardoises",
     "new": "Nouvelle ardoise",
     "name": "Nom",
@@ -5190,6 +5205,7 @@
     "error": "Une erreur est survenue"
   },
   "qrCodes": {
+    "saveDesignDesc": "Donnez un nom à ce style pour le réutiliser sur vos tables.",
     "title": "Codes QR",
     "designLoaded": "Modèle \"{name}\" chargé dans l'éditeur.",
     "designLoadError": "Impossible de charger ce modèle (format invalide).",
@@ -5931,6 +5947,7 @@
     "startFreeTrial": "Commencer gratuitement"
   },
   "tables": {
+    "modalAddZoneDesc": "Une salle, une terrasse, un étage : donnez-lui un nom.",
     "venueSelectLabel": "Espace à gérer",
     "title": "Configuration des tables",
     "zonesHeader": "Zones",
@@ -6491,6 +6508,7 @@
     "close": "Fermer"
   },
   "homePage": {
+    "previewEmpty": "Vos plats apparaîtront ici.",
     "adsLabel": "Offres du restaurant",
     "adOpen": "Ouvrir l'offre",
     "featured": "Populaire",

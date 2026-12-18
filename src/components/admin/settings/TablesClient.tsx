@@ -361,7 +361,7 @@ export function TablesClient({
       </div>
 
       {/* Main Layout - its own scroll area: the admin content frame clips overflow */}
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6 flex flex-col lg:flex-row gap-6">
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4 sm:mt-6 flex flex-col xl:flex-row gap-6">
         {/* Left Panel: Zone List */}
         <TableZonesPanel
           zones={zones}

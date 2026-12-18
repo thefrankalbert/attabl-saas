@@ -4,7 +4,9 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AdminModal from '@/components/admin/AdminModal';
@@ -41,58 +43,60 @@ export function ItemEditModal({ vm }: Props) {
       title={t('editItemTitle')}
     >
       {editingItem && (
-        <form onSubmit={handleItemSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="item-name">{t('itemName')}</Label>
-            <Input
-              id="item-name"
-              value={itemFormName}
-              onChange={(e) => setItemFormName(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="item-desc">{t('itemDescription')}</Label>
-            <Textarea
-              id="item-desc"
-              value={itemFormDescription}
-              onChange={(e) => setItemFormDescription(e.target.value)}
-              rows={3}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="item-price">{t('itemPrice')}</Label>
-            <Input
-              id="item-price"
-              type="number"
-              className="w-32"
-              value={itemFormPrice}
-              onChange={(e) =>
-                setItemFormPrice(e.target.value === '' ? '' : Number(e.target.value))
-              }
-              min={0}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>{t('itemPhoto')}</Label>
-            <ImageUpload
-              value={itemFormImageUrl}
-              onChange={(url) => setItemFormImageUrl(url)}
-              onRemove={() => setItemFormImageUrl('')}
-              bucket="menu-items"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="item-available">
-              {t('itemAvailableSwitch', { name: itemFormName || editingItem.name })}
-            </Label>
-            <Switch
-              id="item-available"
-              checked={itemFormAvailable}
-              onCheckedChange={setItemFormAvailable}
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+        <form onSubmit={handleItemSubmit} className="space-y-6">
+          <FieldGroup>
+            <Row label={t('itemName')} htmlFor="item-name">
+              <Input
+                id="item-name"
+                value={itemFormName}
+                onChange={(e) => setItemFormName(e.target.value)}
+                required
+              />
+            </Row>
+            <Field>
+              <FieldLabel htmlFor="item-desc">{t('itemDescription')}</FieldLabel>
+              <Textarea
+                id="item-desc"
+                value={itemFormDescription}
+                onChange={(e) => setItemFormDescription(e.target.value)}
+                rows={3}
+              />
+            </Field>
+            <Row label={t('itemPrice')} htmlFor="item-price">
+              <Input
+                id="item-price"
+                type="number"
+                className="w-32"
+                value={itemFormPrice}
+                onChange={(e) =>
+                  setItemFormPrice(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                min={0}
+              />
+            </Row>
+            <Field>
+              <FieldLabel>{t('itemPhoto')}</FieldLabel>
+              <ImageUpload
+                value={itemFormImageUrl}
+                onChange={(url) => setItemFormImageUrl(url)}
+                onRemove={() => setItemFormImageUrl('')}
+                bucket="menu-items"
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="item-available">
+                  {t('itemAvailableSwitch', { name: itemFormName || editingItem.name })}
+                </FieldLabel>
+              </FieldContent>
+              <Switch
+                id="item-available"
+                checked={itemFormAvailable}
+                onCheckedChange={setItemFormAvailable}
+              />
+            </Field>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
               {t('cancel')}
             </Button>
@@ -107,7 +111,7 @@ export function ItemEditModal({ vm }: Props) {
               )}
               {t('update')}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       )}
     </AdminModal>

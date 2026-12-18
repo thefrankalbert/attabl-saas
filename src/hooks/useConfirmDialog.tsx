@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 
 type ConfirmOptions = {
   title: string;
@@ -60,7 +61,7 @@ export function useConfirmDialog() {
         if (!next) resolve(false);
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle>{options?.title}</AlertDialogTitle>
           <AlertDialogDescription>{options?.description}</AlertDialogDescription>
@@ -71,7 +72,9 @@ export function useConfirmDialog() {
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={() => resolve(true)}
-            className={options?.destructive ? 'bg-red-500 text-white hover:bg-red-600' : undefined}
+            className={
+              options?.destructive ? buttonVariants({ variant: 'destructive' }) : undefined
+            }
           >
             {options?.confirmLabel ?? 'Confirmer'}
           </AlertDialogAction>

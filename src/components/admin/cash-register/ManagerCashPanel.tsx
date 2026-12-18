@@ -3,10 +3,18 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
-import { Info, Loader2 } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { InformationCircleIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/item';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
@@ -127,41 +135,53 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
         <CardDescription>{t('managerDesc')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <p className="flex items-start gap-2 rounded-lg border border-app-border p-3 text-sm text-app-text-secondary">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {t('mobileMoneyReminder')}
-        </p>
+        <Item variant="outline" size="sm">
+          <ItemMedia>
+            <HugeiconsIcon icon={InformationCircleIcon} size={16} strokeWidth={1.5} aria-hidden />
+          </ItemMedia>
+          <ItemContent>
+            <ItemDescription className="line-clamp-none">
+              {t('mobileMoneyReminder')}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
 
         {session && preview && (
           <div className="space-y-3">
             <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              <div className="rounded-lg border border-app-border p-3">
-                <dt className="text-xs text-app-text-secondary">{t('expected')}</dt>
-                <dd className="font-mono tabular-nums text-app-text">
-                  {preview.expected === null ? '-' : fmt(preview.expected)}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-app-border p-3">
-                <dt className="text-xs text-app-text-secondary">{t('counted')}</dt>
-                <dd className="font-mono tabular-nums text-app-text">
-                  {preview.counted === null ? t('notCountedYet') : fmt(preview.counted)}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-app-border p-3">
-                <dt className="text-xs text-app-text-secondary">{t('variance')}</dt>
-                <dd
-                  className={cn(
-                    'font-mono tabular-nums',
-                    variance === null || variance === 0
-                      ? 'text-app-text'
-                      : variance < 0
-                        ? 'text-status-error'
-                        : 'text-[var(--warning)]',
-                  )}
-                >
-                  {variance === null ? '-' : fmt(variance)}
-                </dd>
-              </div>
+              <Item variant="outline" size="sm" asChild>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('expected')}</dt>
+                  <dd className="font-mono tabular-nums text-app-text">
+                    {preview.expected === null ? '-' : fmt(preview.expected)}
+                  </dd>
+                </div>
+              </Item>
+              <Item variant="outline" size="sm" asChild>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('counted')}</dt>
+                  <dd className="font-mono tabular-nums text-app-text">
+                    {preview.counted === null ? t('notCountedYet') : fmt(preview.counted)}
+                  </dd>
+                </div>
+              </Item>
+              <Item variant="outline" size="sm" asChild>
+                <div className="flex-col items-start gap-1">
+                  <dt className="text-xs text-app-text-secondary">{t('variance')}</dt>
+                  <dd
+                    className={cn(
+                      'font-mono tabular-nums',
+                      variance === null || variance === 0
+                        ? 'text-app-text'
+                        : variance < 0
+                          ? 'text-status-error'
+                          : 'text-[var(--warning)]',
+                    )}
+                  >
+                    {variance === null ? '-' : fmt(variance)}
+                  </dd>
+                </div>
+              </Item>
             </dl>
             {preview.cashAfterCount !== 0 && (
               <p className="text-sm text-[var(--warning)]">
@@ -170,8 +190,8 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
             )}
 
             {session.counted && (
-              <div className="space-y-1.5">
-                <Label htmlFor="cash-recount-reason">{t('recountLabel')}</Label>
+              <Field>
+                <FieldLabel htmlFor="cash-recount-reason">{t('recountLabel')}</FieldLabel>
                 <Textarea
                   id="cash-recount-reason"
                   rows={2}
@@ -188,33 +208,49 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
                   onClick={() => void recount()}
                 >
                   {busy === 'recount' && (
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                    <HugeiconsIcon
+                      icon={Loading03Icon}
+                      size={16}
+                      strokeWidth={1.5}
+                      className="mr-1.5 animate-spin"
+                      aria-hidden
+                    />
                   )}
                   {t('recountButton')}
                 </Button>
-              </div>
+              </Field>
             )}
 
-            <div className="space-y-1.5">
+            <FieldGroup className="gap-3">
               {!session.counted && (
-                <>
-                  <Label htmlFor="cash-close-amount">{t('closeAmountLabel')}</Label>
-                  <Input
-                    id="cash-close-amount"
-                    inputMode="decimal"
-                    value={closeAmount}
-                    onChange={(e) => setCloseAmount(e.target.value)}
-                    placeholder={t('countPlaceholder')}
-                  />
-                </>
+                <Field orientation="responsive">
+                  <FieldContent className="flex-1">
+                    <FieldLabel htmlFor="cash-close-amount">{t('closeAmountLabel')}</FieldLabel>
+                  </FieldContent>
+                  <div className="flex @md/field-group:w-40! @md/field-group:shrink-0">
+                    <Input
+                      id="cash-close-amount"
+                      inputMode="decimal"
+                      value={closeAmount}
+                      onChange={(e) => setCloseAmount(e.target.value)}
+                      placeholder={t('countPlaceholder')}
+                    />
+                  </div>
+                </Field>
               )}
-              <Label htmlFor="cash-close-note">{t('closeNoteLabel')}</Label>
-              <Input
-                id="cash-close-note"
-                maxLength={500}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
+              <Field orientation="responsive">
+                <FieldContent className="flex-1">
+                  <FieldLabel htmlFor="cash-close-note">{t('closeNoteLabel')}</FieldLabel>
+                </FieldContent>
+                <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">
+                  <Input
+                    id="cash-close-note"
+                    maxLength={500}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
+              </Field>
               <Button
                 type="button"
                 className="min-h-[44px] w-full sm:w-auto"
@@ -222,25 +258,33 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
                 onClick={() => void close()}
               >
                 {busy === 'close' && (
-                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />
+                  <HugeiconsIcon
+                    icon={Loading03Icon}
+                    size={16}
+                    strokeWidth={1.5}
+                    className="mr-1.5 animate-spin"
+                    aria-hidden
+                  />
                 )}
                 {t('closeButton')}
               </Button>
-            </div>
+            </FieldGroup>
           </div>
         )}
 
         <form
-          className="space-y-1.5"
+          className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
             void saveDefault();
           }}
         >
-          <Label htmlFor="cash-default-float">{t('defaultFloatLabel')}</Label>
-          <p className="text-xs text-app-text-secondary">
-            {t('defaultFloat', { amount: fmt(view?.defaultFloat ?? 0) })}
-          </p>
+          <FieldContent>
+            <FieldLabel htmlFor="cash-default-float">{t('defaultFloatLabel')}</FieldLabel>
+            <FieldDescription>
+              {t('defaultFloat', { amount: fmt(view?.defaultFloat ?? 0) })}
+            </FieldDescription>
+          </FieldContent>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
             <Input
               id="cash-default-float"
@@ -252,10 +296,18 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
             <Button
               type="submit"
               variant="outline"
-              className="min-h-[44px]"
+              className="min-h-[44px] disabled:opacity-70"
               disabled={busy !== null || parseMajor(defaultFloat) === null}
             >
-              {busy === 'float' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+              {busy === 'float' && (
+                <HugeiconsIcon
+                  icon={Loading03Icon}
+                  size={16}
+                  strokeWidth={1.5}
+                  className="mr-1.5 animate-spin"
+                  aria-hidden
+                />
+              )}
               {t('defaultFloatSave')}
             </Button>
           </div>

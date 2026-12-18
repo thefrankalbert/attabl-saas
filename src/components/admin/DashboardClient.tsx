@@ -103,6 +103,11 @@ export default function DashboardClient(props: DashboardClientProps) {
   // null on the server and during hydration, then the real minute (see hook).
   const nowMs = useMinuteClock();
 
+  // Les cartes suivent le selecteur de l'en-tete ; sans lecture complete (L1),
+  // le hook ne lit que la journee en cours.
+  const period = level === 'L1' ? range : 'today';
+  const revenueUnavailable = !!stats.revenueUnavailable;
+
   // -- KPI section cards
   // Depend on primitive stat values, not the whole `stats` object -
   // TanStack Query returns a fresh reference on every refetch even when
@@ -145,21 +150,34 @@ export default function DashboardClient(props: DashboardClientProps) {
         : undefined;
 
     const tablesTotal = activeTablesTotal || activeCards;
+    const isToday = period === 'today';
+    const periodName = t(
+      period === 'yesterday' ? 'periodYesterday' : period === '7d' ? 'period7d' : 'period30d',
+    );
+    const moneyValue = (minor: number) =>
+      !showFin ? '•••' : revenueUnavailable ? '-' : fmtMoney(minor);
+    const moneyUnit = showFin && !revenueUnavailable ? ` ${currencySymbol}` : '';
 
     const cards: SectionCardData[] = [
       {
-        desc: t('revenueToday'),
+        desc: isToday ? t('revenueToday') : t('revenuePeriod'),
         icon: Coins01Icon,
-        value: showFin ? fmtMoney(revenueToday) : '•••',
+        value: moneyValue(revenueToday),
         masked: !showFin,
-        unit: showFin ? ` ${currencySymbol}` : '',
+        unit: moneyUnit,
         deltaText: deltaText(revenueTrend),
         up: (revenueTrend ?? 0) >= 0,
         // No prior-day data -> no trend to claim. Avoid showing "En hausse" on a 0/empty day.
-        line1:
-          revenueTrend === undefined ? t('kpiFlat') : revenueTrend >= 0 ? t('kpiUp') : t('kpiDown'),
-        line2:
-          revYest !== undefined && showFin
+        line1: !isToday
+          ? periodName
+          : revenueTrend === undefined
+            ? t('kpiFlat')
+            : revenueTrend >= 0
+              ? t('kpiUp')
+              : t('kpiDown'),
+        line2: !isToday
+          ? t('kpiRevenuePeriodFoot')
+          : revYest !== undefined && showFin
             ? t('kpiVsYesterdayValue', { value: `${fmtMoney(revYest)} ${currencySymbol}` })
             : t('pageSubtitle'),
       },
@@ -170,33 +188,42 @@ export default function DashboardClient(props: DashboardClientProps) {
             ? t('myOrdersToday')
             : counter === 'kitchen'
               ? t('kitchenTicketsNow')
-              : t('ordersToday'),
+              : isToday
+                ? t('ordersToday')
+                : t('ordersPeriod'),
         icon: ShoppingBag01Icon,
         value: String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
-        line1:
-          ordersTrend === undefined ? t('kpiFlat') : ordersTrend >= 0 ? t('kpiUp') : t('kpiDown'),
-        line2:
-          ordYest !== undefined
+        line1: !isToday
+          ? periodName
+          : ordersTrend === undefined
+            ? t('kpiFlat')
+            : ordersTrend >= 0
+              ? t('kpiUp')
+              : t('kpiDown'),
+        line2: !isToday
+          ? t('kpiOrdersPeriodFoot')
+          : ordYest !== undefined
             ? t('kpiOrdersYesterday', { value: fmtNum(ordYest) })
             : t('liveLabel'),
       },
       {
         desc: t('avgTicket'),
         icon: DivideSignIcon,
-        value: showFin ? fmtMoney(ticketToday) : '•••',
+        value: moneyValue(ticketToday),
         masked: !showFin,
-        unit: showFin ? ` ${currencySymbol}` : '',
+        unit: moneyUnit,
         deltaText: deltaText(ticketTrend),
         up: (ticketTrend ?? 0) >= 0,
-        line1:
-          ticketTrend === undefined
+        line1: !isToday
+          ? periodName
+          : ticketTrend === undefined
             ? t('kpiAvgFlat')
             : ticketTrend >= 0
               ? t('kpiAvgUp')
               : t('kpiAvgDown'),
-        line2: t('kpiAvgFoot'),
+        line2: isToday ? t('kpiAvgFoot') : t('kpiAvgPeriodFoot'),
       },
       {
         desc: t('activeTables'),
@@ -238,6 +265,8 @@ export default function DashboardClient(props: DashboardClientProps) {
     ticketTrend,
     activeTablesUsed,
     activeTablesTotal,
+    period,
+    revenueUnavailable,
   ]);
 
   // -- Insights (L1 seulement): lus cote client pour la periode du selecteur
@@ -327,6 +356,7 @@ export default function DashboardClient(props: DashboardClientProps) {
               series={initialChannelBuckets}
               formatValue={fmtF}
               locale={locale}
+              headerRange={range}
               labels={{
                 title: t('chartSalesTitle'),
                 empty: t('chartRevenueEmpty'),

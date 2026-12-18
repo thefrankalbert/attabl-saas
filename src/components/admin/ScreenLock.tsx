@@ -3,12 +3,18 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 import { SecurityCheck } from '@/components/auth/SecurityCheck';
 import { cleControleSupabase } from '@/lib/turnstile-client';
 
@@ -213,8 +219,8 @@ export function ScreenLock({
                   className="mt-6 w-full max-w-xs space-y-3"
                 >
                   <p className="truncate text-left text-xs text-app-text-muted">{userEmail}</p>
-                  <div className="relative">
-                    <Input
+                  <InputGroup className="h-12 rounded-xl border-app-border bg-app-elevated">
+                    <InputGroupInput
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
                       placeholder={t('password')}
@@ -225,19 +231,23 @@ export function ScreenLock({
                       }}
                       required
                       autoFocus
-                      className="h-12 rounded-xl border-app-border bg-app-elevated pr-12 text-app-text placeholder:text-app-text-muted"
+                      className="text-app-text placeholder:text-app-text-muted"
                     />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-1 top-1/2 h-10 w-10 -translate-y-1/2 text-app-text-muted hover:text-app-text"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </Button>
-                  </div>
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        size="icon-sm"
+                        aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="size-10 text-app-text-muted hover:text-app-text"
+                      >
+                        {showPassword ? (
+                          <HugeiconsIcon icon={ViewOffSlashIcon} size={16} strokeWidth={1.5} />
+                        ) : (
+                          <HugeiconsIcon icon={ViewIcon} size={16} strokeWidth={1.5} />
+                        )}
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
 
                   {error && <p className="text-left text-sm text-status-error">{error}</p>}
 

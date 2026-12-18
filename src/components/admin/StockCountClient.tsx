@@ -10,8 +10,16 @@ import type { ColumnDef } from '@tanstack/react-table';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -66,10 +74,12 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
     {
       accessorKey: 'reference',
       header: ({ column }) => (
-        <SortableHeader column={column}>{t('countReference')}</SortableHeader>
+        <SortableHeader column={column}>{t('countColReference')}</SortableHeader>
       ),
       cell: ({ row }) => (
-        <span className="font-medium text-sm">{row.original.reference ?? '-'}</span>
+        <span className="text-sm font-medium">
+          {row.original.reference ?? t('countNoReference')}
+        </span>
       ),
     },
     {
@@ -92,6 +102,7 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
     },
     {
       id: 'actions',
+      header: () => tc('actions'),
       cell: ({ row }) => (
         <Button
           variant="ghost"
@@ -196,13 +207,13 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
       )}
 
       <Dialog open={isNewCountOpen} onOpenChange={setIsNewCountOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('newCount')}</DialogTitle>
+            <DialogDescription>{t('newCountDesc')}</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4 pt-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="count-reference">{t('countReference')}</Label>
+          <FieldGroup>
+            <Row label={t('countReference')} htmlFor="count-reference">
               <Input
                 id="count-reference"
                 placeholder={t('countReferencePlaceholder')}
@@ -215,27 +226,27 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
                   }
                 }}
               />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsNewCountOpen(false);
-                  setReference('');
-                }}
-                disabled={isSubmitting}
-              >
-                {tc('cancel')}
-              </Button>
-              <Button
-                onClick={() => void handleOpenCount()}
-                disabled={isSubmitting}
-                className="min-h-[44px]"
-              >
-                {isSubmitting ? t('saving') : t('newCount')}
-              </Button>
-            </div>
-          </div>
+            </Row>
+          </FieldGroup>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsNewCountOpen(false);
+                setReference('');
+              }}
+              disabled={isSubmitting}
+            >
+              {tc('cancel')}
+            </Button>
+            <Button
+              onClick={() => void handleOpenCount()}
+              disabled={isSubmitting}
+              className="min-h-[44px]"
+            >
+              {isSubmitting ? t('saving') : t('newCount')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

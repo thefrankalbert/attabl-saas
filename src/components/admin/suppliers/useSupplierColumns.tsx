@@ -44,9 +44,7 @@ export function useSupplierColumns({
         header: ({ column }) => <SortableHeader column={column}>{t('name')}</SortableHeader>,
         cell: ({ row }) => (
           <div className="min-w-0 max-w-[220px]">
-            <p className="truncate font-medium text-app-text" title={row.original.name}>
-              {row.original.name}
-            </p>
+            <p className="break-words font-medium text-app-text">{row.original.name}</p>
             {row.original.contact_name && (
               <p
                 className="truncate text-xs text-app-text-secondary"
@@ -60,7 +58,7 @@ export function useSupplierColumns({
       },
       {
         accessorKey: 'email',
-        header: () => t('email'),
+        header: () => <span className="whitespace-nowrap">{t('email')}</span>,
         cell: ({ row }) => (
           <span
             className="block max-w-[200px] truncate text-app-text-secondary"
@@ -99,7 +97,7 @@ export function useSupplierColumns({
       },
       {
         id: 'status',
-        header: () => <span className="w-full text-center block">{t('filterActive')}</span>,
+        header: () => <span className="w-full text-center block">{tc('status')}</span>,
         cell: ({ row }) => (
           <div className="text-center">
             <StatusBadge
@@ -116,7 +114,7 @@ export function useSupplierColumns({
         ? ([
             {
               id: 'actions',
-              header: () => <span className="w-full text-right block">{t('edit')}</span>,
+              header: () => <span className="w-full text-right block">{tc('actions')}</span>,
               cell: ({ row }) => {
                 const supplier = row.original;
                 return (

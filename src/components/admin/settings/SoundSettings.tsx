@@ -16,6 +16,8 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { FieldDescription } from '@/components/ui/field';
+import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/item';
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { useToast } from '@/components/ui/use-toast';
 import { useSubscription } from '@/contexts/SubscriptionContext';
@@ -368,15 +370,21 @@ export function SoundSettings({
               </>
             )}
           </Button>
-          <p className="text-xs text-app-text-muted">
+          <FieldDescription>
             MP3, WAV, OGG - {t('maxFileSize', { size: t('soundMaxSize') })}
-          </p>
+          </FieldDescription>
         </div>
       ) : (
-        <div className="mt-3 flex items-center gap-2 rounded-lg border border-app-border p-3 text-sm text-status-warning">
-          <HugeiconsIcon icon={Crown02Icon} strokeWidth={1.5} size={16} className="shrink-0" />
-          <span>{t('customSoundPremiumOnly')}</span>
-        </div>
+        <Item variant="outline" size="sm" className="mt-3">
+          <ItemMedia>
+            <HugeiconsIcon icon={Crown02Icon} strokeWidth={1.5} size={16} />
+          </ItemMedia>
+          <ItemContent>
+            <ItemDescription className="line-clamp-none text-status-warning">
+              {t('customSoundPremiumOnly')}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
       )}
     </SettingsGroup>
   );

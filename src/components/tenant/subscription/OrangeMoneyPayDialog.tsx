@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Copy } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Copy01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -101,7 +102,7 @@ export function OrangeMoneyPayDialog({
                 toast.success(t('copied'));
               }}
             >
-              <Copy className="size-4" />
+              <HugeiconsIcon icon={Copy01Icon} className="size-4" />
             </Button>
           </div>
         </div>

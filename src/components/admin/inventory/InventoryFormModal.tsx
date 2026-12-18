@@ -6,7 +6,15 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -16,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import AdminModal from '@/components/admin/AdminModal';
+import { Row } from '@/components/shared/FieldRow';
 import { INGREDIENT_UNITS } from '@/types/inventory.types';
 import { isFixedPurchaseFactor, purchaseFactor } from '@/lib/inventory/unit-conversion';
 import type { IngredientUnit, INGREDIENT_UNITS as UNITS_TYPE } from '@/types/inventory.types';
@@ -113,16 +122,10 @@ export default function InventoryFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={mode === 'add' ? t('addIngredient') : t('editIngredient')}
-      size="md"
+      description={t('ingredientFormDesc')}
     >
-      <div className="space-y-4">
-        <div>
-          <Label
-            htmlFor="ingredient-form-name"
-            className="text-xs font-medium text-app-text-secondary mb-1 block"
-          >
-            {tc('name')}
-          </Label>
+      <FieldGroup>
+        <Row label={tc('name')} htmlFor="ingredient-form-name">
           <Input
             id="ingredient-form-name"
             value={formName}
@@ -130,18 +133,35 @@ export default function InventoryFormModal({
             placeholder={t('ingredientNamePlaceholder')}
             autoFocus
           />
-        </div>
+        </Row>
 
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="min-w-40 flex-1">
-            <Label
-              htmlFor="ingredient-form-unit"
-              className="text-xs font-medium text-app-text-secondary mb-1 block"
-            >
-              {tc('unit')}
-            </Label>
+        <Field orientation="responsive">
+          <FieldContent>
+            <FieldLabel htmlFor="ingredient-form-unit">{tc('unit')}</FieldLabel>
+            {unitChanged && originalUnit && (
+              <>
+                <FieldDescription role="alert" className="text-status-warning">
+                  {t('unitChangeWarning', {
+                    from: INGREDIENT_UNITS[originalUnit]?.labelShort ?? originalUnit,
+                    to: baseUnitShort,
+                  })}
+                </FieldDescription>
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="ingredient-form-unit-ack"
+                    checked={unitChangeAcknowledged}
+                    onCheckedChange={(checked) => setUnitChangeAcknowledged(checked === true)}
+                  />
+                  <FieldLabel htmlFor="ingredient-form-unit-ack" className="font-normal">
+                    {t('unitChangeAcknowledge')}
+                  </FieldLabel>
+                </Field>
+              </>
+            )}
+          </FieldContent>
+          <div className="flex items-center gap-2 @md/field-group:w-64! @md/field-group:shrink-0">
             <Select value={formUnit} onValueChange={(val) => setFormUnit(val as IngredientUnit)}>
-              <SelectTrigger id="ingredient-form-unit" className="w-full h-10">
+              <SelectTrigger id="ingredient-form-unit" className="h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -152,145 +172,99 @@ export default function InventoryFormModal({
                 ))}
               </SelectContent>
             </Select>
-            {unitChanged && originalUnit && (
-              <div className="mt-1 space-y-2">
-                <p role="alert" className="text-xs text-status-warning">
-                  {t('unitChangeWarning', {
-                    from: INGREDIENT_UNITS[originalUnit]?.labelShort ?? originalUnit,
-                    to: baseUnitShort,
-                  })}
-                </p>
-                <Label className="flex items-start gap-2 text-xs text-app-text-secondary">
-                  <Checkbox
-                    checked={unitChangeAcknowledged}
-                    onCheckedChange={(checked) => setUnitChangeAcknowledged(checked === true)}
-                    className="mt-0.5"
-                  />
-                  <span>{t('unitChangeAcknowledge')}</span>
-                </Label>
-              </div>
-            )}
           </div>
-          {mode === 'add' && (
-            <div className="w-32">
-              <Label
-                htmlFor="ingredient-form-stock"
-                className="text-xs font-medium text-app-text-secondary mb-1 block"
-              >
-                {t('currentStock')}
-              </Label>
-              <Input
-                id="ingredient-form-stock"
-                type="number"
-                step="0.01"
-                value={formStock}
-                onChange={(e) => setFormStock(e.target.value)}
-                placeholder="0"
-              />
-            </div>
-          )}
-        </div>
+        </Field>
 
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="w-32">
-            <Label
-              htmlFor="ingredient-form-min-alert"
-              className="text-xs font-medium text-app-text-secondary mb-1 block"
-            >
-              {t('minAlert')}
-            </Label>
+        {mode === 'add' && (
+          <Row label={t('currentStock')} htmlFor="ingredient-form-stock">
             <Input
-              id="ingredient-form-min-alert"
+              id="ingredient-form-stock"
               type="number"
               step="0.01"
-              value={formMinAlert}
-              onChange={(e) => setFormMinAlert(e.target.value)}
+              className="w-32"
+              value={formStock}
+              onChange={(e) => setFormStock(e.target.value)}
               placeholder="0"
             />
-          </div>
-          <div className="w-32">
-            <Label
-              htmlFor="ingredient-form-cost"
-              className="text-xs font-medium text-app-text-secondary mb-1 block"
-            >
-              {t('costPerUnit')}
-            </Label>
-            <Input
-              id="ingredient-form-cost"
-              type="number"
-              step="0.0001"
-              value={formCostPerUnit}
-              onChange={(e) => setFormCostPerUnit(e.target.value)}
-              placeholder="0"
-            />
-          </div>
-        </div>
+          </Row>
+        )}
 
-        <div>
-          <Label
-            htmlFor="ingredient-form-category"
-            className="text-xs font-medium text-app-text-secondary mb-1 block"
-          >
-            {t('categoryOptional')}
-          </Label>
+        <Row label={t('minAlert')} htmlFor="ingredient-form-min-alert">
+          <Input
+            id="ingredient-form-min-alert"
+            type="number"
+            step="0.01"
+            className="w-32"
+            value={formMinAlert}
+            onChange={(e) => setFormMinAlert(e.target.value)}
+            placeholder="0"
+          />
+        </Row>
+
+        <Row label={t('costPerUnit')} htmlFor="ingredient-form-cost">
+          <Input
+            id="ingredient-form-cost"
+            type="number"
+            step="0.0001"
+            className="w-32"
+            value={formCostPerUnit}
+            onChange={(e) => setFormCostPerUnit(e.target.value)}
+            placeholder="0"
+          />
+        </Row>
+
+        <Row label={t('categoryOptional')} htmlFor="ingredient-form-category">
           <Input
             id="ingredient-form-category"
             value={formCategory}
             onChange={(e) => setFormCategory(e.target.value)}
             placeholder={t('categoryPlaceholder')}
           />
-        </div>
+        </Row>
 
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="min-w-40 flex-1">
-            <Label
-              htmlFor="ingredient-form-purchase-unit"
-              className="text-xs font-medium text-app-text-secondary mb-1 block"
-            >
-              {t('purchaseUnitOptional')}
-            </Label>
-            <Input
-              id="ingredient-form-purchase-unit"
-              value={formPurchaseUnit}
-              onChange={(e) => setFormPurchaseUnit(e.target.value)}
-              placeholder={t('purchaseUnit')}
-              maxLength={40}
-            />
-          </div>
-          <div className="w-32">
-            <Label
-              htmlFor="ingredient-form-units-per-purchase"
-              className="text-xs font-medium text-app-text-secondary mb-1 block"
-            >
+        <Row label={t('purchaseUnitOptional')} htmlFor="ingredient-form-purchase-unit">
+          <Input
+            id="ingredient-form-purchase-unit"
+            value={formPurchaseUnit}
+            onChange={(e) => setFormPurchaseUnit(e.target.value)}
+            placeholder={t('purchaseUnit')}
+            maxLength={40}
+          />
+        </Row>
+
+        <Field orientation="responsive">
+          <FieldContent>
+            <FieldLabel htmlFor="ingredient-form-units-per-purchase">
               {t('unitsPerPurchase')}
-            </Label>
+            </FieldLabel>
+            {showPurchaseHint && (
+              <FieldDescription>
+                {t('unitsPerPurchaseHint', {
+                  purchaseUnit: formPurchaseUnit.trim(),
+                  units: parsedUpp,
+                  baseUnit: baseUnitShort,
+                })}
+              </FieldDescription>
+            )}
+            {showFactorError && <FieldError>{t('purchaseFactorInvalid')}</FieldError>}
+          </FieldContent>
+          <div className="flex items-center gap-2 @md/field-group:w-64! @md/field-group:shrink-0">
             <Input
               id="ingredient-form-units-per-purchase"
               type="number"
               step="0.001"
               min="0"
+              className="w-32"
               value={fixedFactor ? String(parsedUpp) : formUnitsPerPurchase}
               disabled={fixedFactor}
               onChange={(e) => setFormUnitsPerPurchase(e.target.value)}
               placeholder="1"
             />
           </div>
-        </div>
-        {showPurchaseHint && (
-          <p className="text-xs text-app-text-muted">
-            {t('unitsPerPurchaseHint', {
-              purchaseUnit: formPurchaseUnit.trim(),
-              units: parsedUpp,
-              baseUnit: baseUnitShort,
-            })}
-          </p>
-        )}
-        {showFactorError && (
-          <p className="text-xs text-status-error">{t('purchaseFactorInvalid')}</p>
-        )}
-      </div>
+        </Field>
+      </FieldGroup>
 
-      <div className="flex justify-between gap-2 mt-6">
+      <DialogFooter className="mt-6 gap-2 sm:justify-between sm:gap-0">
         <div>
           {mode === 'edit' &&
             (confirmDeactivate ? (
@@ -325,7 +299,7 @@ export default function InventoryFormModal({
             {tc('save')}
           </Button>
         </div>
-      </div>
+      </DialogFooter>
     </AdminModal>
   );
 }

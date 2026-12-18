@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CheckCircle2, TriangleAlert } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -149,7 +150,7 @@ export function MobileMoneyReviewPanel({
             : '[&>svg]:text-status-success'
         }
       >
-        {silent ? <TriangleAlert className="size-4" /> : <CheckCircle2 className="size-4" />}
+        <HugeiconsIcon icon={silent ? Alert02Icon : CheckmarkCircle02Icon} className="size-4" />
         <AlertTitle>{t(silent ? 'deviceSilent' : 'deviceOk')}</AlertTitle>
         <AlertDescription>
           {device && lastSignal > 0

@@ -13,14 +13,12 @@ import {
   ViewIcon,
   ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog,
@@ -33,6 +31,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import AdminModal from '@/components/admin/AdminModal';
+import { DialogFooter } from '@/components/ui/dialog';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { DatePickerField } from '@/components/ui/date-picker-field';
@@ -227,10 +228,10 @@ export default function AnnouncementsClient({
             {announcements.map((ann) => (
               <div
                 key={ann.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
+                className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4 px-4 py-3 border-b border-app-border hover:bg-app-bg/50 transition-colors group cursor-pointer"
                 onClick={() => openEdit(ann)}
               >
-                <div className="basis-48 flex-1 min-w-0">
+                <div className="flex-1 min-w-0">
                   <p className="font-medium text-app-text text-sm break-words">{ann.title}</p>
                   {ann.description && (
                     <p className="text-xs text-app-text-muted break-words mt-0.5">
@@ -238,53 +239,59 @@ export default function AnnouncementsClient({
                     </p>
                   )}
                 </div>
-                <Badge variant="outline" className="shrink-0 gap-1">
-                  <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
-                  <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
-                  {ann.end_date && (
-                    <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
-                  )}
-                </Badge>
-                <Badge variant={ann.is_active ? 'success' : 'muted'} className="shrink-0">
-                  {ann.is_active ? t('statusActive') : t('statusInactive')}
-                </Badge>
-                <div
-                  className="flex items-center gap-1 shrink-0"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    title={ann.is_active ? t('hide') : t('show')}
-                    onClick={() => toggleActive(ann)}
-                  >
-                    {ann.is_active ? (
-                      <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
-                    ) : (
-                      <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
+                {/* Pastilles et actions restent groupees: meme place sur chaque ligne. */}
+                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                  <Badge variant="outline" className="shrink-0 gap-1 whitespace-nowrap">
+                    <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
+                    <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
+                    {ann.end_date && (
+                      <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
                     )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    title={tc('edit')}
-                    aria-label={tc('edit')}
-                    onClick={() => openEdit(ann)}
+                  </Badge>
+                  <Badge
+                    variant={ann.is_active ? 'success' : 'muted'}
+                    className="shrink-0 whitespace-nowrap"
                   >
-                    <HugeiconsIcon size={14} icon={PencilEdit02Icon} strokeWidth={1.5} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
-                    title={t('deleteAction')}
-                    aria-label={t('deleteAction')}
-                    onClick={() => requestDelete(ann.id)}
+                    {ann.is_active ? t('statusActive') : t('statusInactive')}
+                  </Badge>
+                  <div
+                    className="flex items-center gap-1 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      title={ann.is_active ? t('hide') : t('show')}
+                      onClick={() => toggleActive(ann)}
+                    >
+                      {ann.is_active ? (
+                        <HugeiconsIcon size={14} icon={ViewOffSlashIcon} strokeWidth={1.5} />
+                      ) : (
+                        <HugeiconsIcon size={14} icon={ViewIcon} strokeWidth={1.5} />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      title={tc('edit')}
+                      aria-label={tc('edit')}
+                      onClick={() => openEdit(ann)}
+                    >
+                      <HugeiconsIcon size={14} icon={PencilEdit02Icon} strokeWidth={1.5} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-status-error hover:text-status-error hover:bg-status-error-bg"
+                      title={t('deleteAction')}
+                      aria-label={t('deleteAction')}
+                      onClick={() => requestDelete(ann.id)}
+                    >
+                      <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -314,90 +321,80 @@ export default function AnnouncementsClient({
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingAnnouncement ? t('editAnnouncement') : t('newAnnouncement')}
-        size="lg"
       >
-        <div className="space-y-4">
-          <div>
-            <Label className="mb-1.5 block text-app-text">{t('titleField')}</Label>
+        <FieldGroup>
+          <Row label={t('titleField')} htmlFor="announcement-title">
             <Input
+              id="announcement-title"
               placeholder={t('titlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="rounded-lg focus-visible:ring-accent/30"
             />
-          </div>
+          </Row>
 
-          <div>
-            <Label className="mb-1.5 block text-app-text">{t('descriptionField')}</Label>
+          <Field>
+            <FieldLabel htmlFor="announcement-desc">{t('descriptionField')}</FieldLabel>
             <Textarea
+              id="announcement-desc"
               placeholder={t('descriptionPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[100px] rounded-lg focus-visible:ring-accent/30"
+              className="min-h-[100px]"
             />
-          </div>
+          </Field>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <Label className="mb-1.5 block text-app-text">{t('startDateRequired')}</Label>
-              <DatePickerField
-                value={startDate}
-                onChange={setStartDate}
-                placeholder={t('startDateRequired')}
-              />
-            </div>
-            <div>
-              <Label className="mb-1.5 block text-app-text">{t('endDateOptional')}</Label>
-              <DatePickerField
-                value={endDate}
-                onChange={setEndDate}
-                placeholder={t('endDateOptional')}
-              />
-            </div>
-          </div>
+          <Row label={t('startDateRequired')} htmlFor="announcement-start">
+            <DatePickerField
+              id="announcement-start"
+              value={startDate}
+              onChange={setStartDate}
+              placeholder={t('startDateRequired')}
+            />
+          </Row>
+          <Row label={t('endDateOptional')} htmlFor="announcement-end">
+            <DatePickerField
+              id="announcement-end"
+              value={endDate}
+              onChange={setEndDate}
+              placeholder={t('endDateOptional')}
+            />
+          </Row>
 
-          <div className="flex items-center justify-between gap-3 pt-2">
-            <Label htmlFor="active-mode" className="text-app-text">
-              {t('enableImmediately')}
-            </Label>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="active-mode">{t('enableImmediately')}</FieldLabel>
+            </FieldContent>
             <Switch checked={isActive} onCheckedChange={setIsActive} id="active-mode" />
-          </div>
+          </Field>
+        </FieldGroup>
 
-          <div
-            className={cn(
-              'pt-4 flex gap-2',
-              editingAnnouncement ? 'justify-between' : 'justify-end',
+        <DialogFooter className="mt-6 gap-2 sm:gap-0">
+          {editingAnnouncement && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-status-error hover:bg-status-error-bg hover:text-status-error sm:mr-auto"
+              onClick={() => requestDelete(editingAnnouncement.id)}
+            >
+              <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
+              {t('deleteAction')}
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
+            {t('cancel')}
+          </Button>
+          <Button onClick={handleSave} disabled={loading} variant="default">
+            {loading && (
+              <HugeiconsIcon
+                size={16}
+                icon={Loading03Icon}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
             )}
-          >
-            {editingAnnouncement && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-status-error hover:text-status-error hover:bg-status-error-bg"
-                onClick={() => requestDelete(editingAnnouncement.id)}
-              >
-                <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
-                {t('deleteAction')}
-              </Button>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
-                {t('cancel')}
-              </Button>
-              <Button onClick={handleSave} disabled={loading} variant="default">
-                {loading && (
-                  <HugeiconsIcon
-                    size={16}
-                    icon={Loading03Icon}
-                    strokeWidth={1.5}
-                    className="animate-spin"
-                  />
-                )}
-                {editingAnnouncement ? tc('save') : t('publish')}
-              </Button>
-            </div>
-          </div>
-        </div>
+            {editingAnnouncement ? tc('save') : t('publish')}
+          </Button>
+        </DialogFooter>
       </AdminModal>
 
       <AlertDialog
@@ -406,7 +403,7 @@ export default function AnnouncementsClient({
           if (!open) setAnnouncementPendingDelete(null);
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('deleteAnnouncement')}</AlertDialogTitle>
             <AlertDialogDescription>{t('deleteConfirm')}</AlertDialogDescription>
@@ -420,7 +417,7 @@ export default function AnnouncementsClient({
                   setAnnouncementPendingDelete(null);
                 }
               }}
-              className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
+              className={buttonVariants({ variant: 'destructive' })}
             >
               {t('deleteAction')}
             </AlertDialogAction>

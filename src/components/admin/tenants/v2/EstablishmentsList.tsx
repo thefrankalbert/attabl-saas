@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { ArrowRight, ExternalLink, Plus } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { ArrowRight02Icon, LinkSquare02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Sparkline } from '@/components/admin/tenants/v2/Sparkline';
@@ -82,7 +83,7 @@ export function EstablishmentsList({
               style={{ color: 'var(--cc-text-3)' }}
               aria-label={t('add')}
             >
-              <Plus className="size-3.5" strokeWidth={2} />
+              <HugeiconsIcon icon={PlusSignIcon} size={14} strokeWidth={1.5} />
             </Button>
           )}
           {onSeeAll && hasMore && (
@@ -94,7 +95,7 @@ export function EstablishmentsList({
               style={{ color: 'var(--cc-text-3)' }}
             >
               {t('seeAll')}
-              <ArrowRight className="size-3" strokeWidth={2} aria-hidden />
+              <HugeiconsIcon icon={ArrowRight02Icon} size={12} strokeWidth={1.5} aria-hidden />
             </Button>
           )}
         </div>
@@ -218,10 +219,12 @@ function EstablishmentRow({
             {new Intl.NumberFormat(locale).format(location.orders_today)} {ordersLabel}
           </span>
         </div>
-        <ArrowRight
-          className="size-3.5 opacity-0 transition-[opacity,transform] duration-100 group-focus-within:opacity-100 group-hover:translate-x-0.5 group-hover:opacity-100"
+        <HugeiconsIcon
+          icon={ArrowRight02Icon}
+          size={14}
+          strokeWidth={1.5}
+          className="opacity-0 transition-[opacity,transform] duration-100 group-focus-within:opacity-100 group-hover:translate-x-0.5 group-hover:opacity-100"
           style={{ color: 'var(--cc-text-3)' }}
-          strokeWidth={2}
           aria-hidden
         />
       </Button>
@@ -236,7 +239,7 @@ function EstablishmentRow({
           style={{ color: 'var(--cc-text-3)' }}
           aria-label={openMenuLabel}
         >
-          <ExternalLink className="size-3" strokeWidth={2} />
+          <HugeiconsIcon icon={LinkSquare02Icon} size={12} strokeWidth={1.5} />
         </Button>
       )}
     </div>

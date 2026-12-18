@@ -21,6 +21,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -234,7 +235,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-3 p-4 sm:p-6 border-b border-app-border">
+      <div className="shrink-0 flex flex-wrap items-center gap-3 p-4 sm:p-6 border-b border-app-border">
         <Button
           variant="ghost"
           size="sm"
@@ -270,7 +271,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
           <Button
             variant="outline"
             size="sm"
-            className="min-h-[44px] text-destructive"
+            className="min-h-[44px] text-destructive max-sm:w-full"
             onClick={() => setShowCancelDialog(true)}
             disabled={isCancelling}
           >
@@ -301,12 +302,12 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
                     <div className="text-xs text-app-text-muted">{line.ingredient?.unit ?? ''}</div>
                   </TableCell>
                   <TableCell className={cn(CELL_CLS, 'text-right tabular-nums')}>
-                    {formatQuantity(line.theoretical_qty)}
+                    {formatQuantity(line.theoretical_qty, locale)}
                   </TableCell>
                   <TableCell className={cn(CELL_CLS, 'text-right')}>
                     {isReadOnly ? (
                       <span className="tabular-nums">
-                        {line.counted_qty === null ? '-' : formatQuantity(line.counted_qty)}
+                        {line.counted_qty === null ? '-' : formatQuantity(line.counted_qty, locale)}
                       </span>
                     ) : (
                       <Input
@@ -342,8 +343,8 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
                     {variance === null
                       ? '-'
                       : variance > 0
-                        ? `+${formatQuantity(variance)}`
-                        : formatQuantity(variance)}
+                        ? `+${formatQuantity(variance, locale)}`
+                        : formatQuantity(variance, locale)}
                   </TableCell>
                 </TableRow>
               );
@@ -404,7 +405,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
               {t('commitConfirmBody')}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2 pt-2">
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button
               variant="outline"
               onClick={() => setShowCommitDialog(false)}
@@ -419,7 +420,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
             >
               {isCommitting ? t('saving') : t('commitCount')}
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

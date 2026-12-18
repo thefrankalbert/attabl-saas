@@ -127,7 +127,7 @@ export function ShellAccountMenu({
   return (
     <>
       <AlertDialog open={blockedBy !== null} onOpenChange={(open) => !open && setBlockedBy(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>{t('logoutBlocked')}</AlertDialogTitle>
             {/* Le texte dit ce qui se passe vraiment: les commandes ne sont pas

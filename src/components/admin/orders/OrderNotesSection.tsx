@@ -6,6 +6,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import { actionAddOrderNote, actionListOrderNotes } from '@/app/actions/orders';
@@ -58,7 +59,7 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
   };
 
   return (
-    <div className="rounded-xl border border-app-border p-3 space-y-2">
+    <Card className="space-y-2 p-3">
       <p className="text-[10px] font-medium text-app-text-secondary uppercase tracking-wider">
         {t('title')}
       </p>
@@ -116,6 +117,6 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
           {t('add')}
         </Button>
       </div>
-    </div>
+    </Card>
   );
 }

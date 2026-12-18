@@ -7,11 +7,8 @@ import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-// ponytail: exception Lucide assumee. Les noms d'icones sont stockes en base et la vitrine
-// (components/tenant/client/CategoryIcon.tsx) les rend avec Lucide: l'admin doit montrer la
-// meme icone que le client. Migrer vers Hugeicons demande une table de correspondance ET
-// la migration de la vitrine (hors lot Carte).
-import { FOOD_ICONS } from '@/lib/config/lucide-food-icons';
+// Noms stockes en base: la meme table sert ici et a la vitrine (CategoryIcon).
+import { FOOD_ICONS } from '@/lib/config/food-icons';
 
 interface CategoryIconPickerProps {
   value: string | null;
@@ -59,7 +56,6 @@ export function CategoryIconPicker({ value, usedIcons, onChange }: CategoryIconP
       </div>
       <div className="grid grid-cols-6 gap-1.5 max-h-48 overflow-y-auto scrollbar-hide">
         {filtered.map((icon) => {
-          const Icon = icon.component;
           const isSelected = value === icon.name;
           const isUsed = usedIcons.includes(icon.name) && !isSelected;
 
@@ -81,7 +77,7 @@ export function CategoryIconPicker({ value, usedIcons, onChange }: CategoryIconP
               disabled={isUsed}
               aria-pressed={isSelected}
             >
-              <Icon className="w-4 h-4" />
+              <HugeiconsIcon icon={icon.component} strokeWidth={1.5} className="w-4 h-4" />
             </Button>
           );
         })}

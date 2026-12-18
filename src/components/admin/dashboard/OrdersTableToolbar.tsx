@@ -15,6 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { ColKey, TabKey } from './orders-table.constants';
 import { OPTIONAL_COL_CLS, TYPE_COL_CLS } from './orders-table.constants';
 
@@ -47,7 +54,24 @@ export function OrdersTableToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[0.625rem] bg-[var(--muted)] p-[3px]">
+      {/* Sous lg les cinq onglets ne tiennent pas sur une ligne: liste deroulante
+          (patron du bloc shadcn dashboard-01). */}
+      <Select value={tab} onValueChange={(v) => onChangeTab(v as TabKey)}>
+        <SelectTrigger
+          className="h-8 w-auto gap-2 text-[13px] lg:hidden"
+          aria-label={t('colStatus')}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TABS.map(({ key, label }) => (
+            <SelectItem key={key} value={key}>
+              {`${label} (${counts[key]})`}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <div className="hidden gap-0.5 rounded-[0.625rem] bg-[var(--muted)] p-[3px] lg:inline-flex">
         {TABS.map(({ key, label }) => (
           <Button
             key={key}
@@ -86,7 +110,7 @@ export function OrdersTableToolbar({
             >
               <HugeiconsIcon
                 icon={Layout3ColumnIcon}
-                size={15}
+                size={14}
                 strokeWidth={1.5}
                 className="text-[var(--muted-foreground)]"
               />
@@ -127,7 +151,7 @@ export function OrdersTableToolbar({
           <Link href={`${adminBase}/pos`}>
             <HugeiconsIcon
               icon={PlusSignIcon}
-              size={15}
+              size={14}
               strokeWidth={1.5}
               className="text-[var(--muted-foreground)]"
             />

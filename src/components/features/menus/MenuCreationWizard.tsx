@@ -9,6 +9,14 @@ import MenuForm from '@/components/features/menus/MenuForm';
 import WizardStepCategories from '@/components/features/menus/WizardStepCategories';
 import WizardStepItems from '@/components/features/menus/WizardStepItems';
 import { Button } from '@/components/ui/button';
+import { DialogFooter } from '@/components/ui/dialog';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import type { MenuFormData } from '@/hooks/useMenusData';
 import type { Menu, Venue, Category, CurrencyCode, WizardItem } from '@/types/admin.types';
 
@@ -120,7 +128,7 @@ export default function MenuCreationWizard({
   };
 
   return (
-    <AdminModal isOpen={isOpen} onClose={handleClose} title={getTitle()} size="lg">
+    <AdminModal isOpen={isOpen} onClose={handleClose} title={getTitle()}>
       {isOpen && (
         <>
           {/* Step 1: Menu form */}
@@ -137,32 +145,27 @@ export default function MenuCreationWizard({
 
           {/* Step 1.5: Confirmation - add categories? */}
           {step === 'confirm' && createdMenu && (
-            <div className="py-8 text-center space-y-6">
-              <div className="w-14 h-14 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto">
-                <HugeiconsIcon
-                  icon={Tick02Icon}
-                  size={28}
-                  strokeWidth={1.5}
-                  className="text-accent"
-                />
-              </div>
-              <div>
-                <p className="text-base font-bold text-app-text">
-                  {t('wizardMenuCreatedMessage', { name: createdMenu.name })}
-                </p>
-                <p className="text-sm text-app-text-secondary mt-1">
-                  {t('wizardAddCategoriesPrompt')}
-                </p>
-              </div>
-              <div className="flex justify-center gap-3">
+            <div className="space-y-6">
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <HugeiconsIcon icon={Tick02Icon} strokeWidth={1.5} />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {t('wizardMenuCreatedMessage', { name: createdMenu.name })}
+                  </EmptyTitle>
+                  <EmptyDescription>{t('wizardAddCategoriesPrompt')}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button variant="ghost" onClick={handleClose}>
                   {t('wizardFinish')}
                 </Button>
-                <Button variant="default" onClick={goToCategories} className="gap-1.5">
+                <Button variant="default" onClick={goToCategories}>
                   <HugeiconsIcon size={16} icon={FolderAddIcon} strokeWidth={1.5} />
                   {t('wizardAddCategories')}
                 </Button>
-              </div>
+              </DialogFooter>
             </div>
           )}
 

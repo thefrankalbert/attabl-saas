@@ -1,3 +1,4 @@
+import type { IconSvgElement } from '@hugeicons/react';
 import type { SuggestionType } from '@/types/inventory.types';
 
 export interface MenuItem {
@@ -21,6 +22,6 @@ export interface Suggestion {
 export interface SuggestionTypeConfig {
   value: SuggestionType;
   label: string;
-  emoji: string;
+  icon: IconSvgElement;
   color: string;
 }

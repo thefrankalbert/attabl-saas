@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
 import { SortableHeader } from '@/components/admin/ResponsiveDataTable';
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { StockMovement } from '@/types/inventory.types';
 import { MOVEMENT_STYLES } from './movement-styles';
@@ -45,7 +46,7 @@ export function useStockHistoryColumns({
         ),
         cell: ({ row }) => (
           <div className="min-w-0">
-            <span className="font-medium text-sm text-app-text block truncate">
+            <span className="font-medium text-sm text-app-text block break-words">
               {row.original.ingredient?.name || '-'}
             </span>
             {row.original.ingredient?.unit && (
@@ -109,7 +110,7 @@ export function useStockHistoryColumns({
                 )}
               >
                 {isPositive ? '+' : ''}
-                {row.original.quantity}
+                {formatQuantity(row.original.quantity, locale)}
               </span>
             </div>
           );
@@ -121,10 +122,7 @@ export function useStockHistoryColumns({
         accessorFn: (row) => row.supplier?.name ?? '',
         header: () => t('columnSupplier'),
         cell: ({ row }) => (
-          <span
-            className="block max-w-48 truncate text-app-text-secondary"
-            title={row.original.supplier?.name || undefined}
-          >
+          <span className="block max-w-48 break-words text-app-text-secondary">
             {row.original.supplier?.name || '-'}
           </span>
         ),
@@ -135,7 +133,9 @@ export function useStockHistoryColumns({
         accessorFn: (row) => row.author_name ?? '',
         header: () => t('columnAuthor'),
         cell: ({ row }) => (
-          <span className="text-app-text-secondary text-sm">{row.original.author_name || '-'}</span>
+          <span className="whitespace-nowrap text-sm text-app-text-secondary">
+            {row.original.author_name || '-'}
+          </span>
         ),
         enableSorting: false,
       },
@@ -154,10 +154,7 @@ export function useStockHistoryColumns({
               .filter(Boolean)
               .join(' - ') || null;
           return (
-            <span
-              className="text-app-text-secondary max-w-48 truncate block"
-              title={label ?? undefined}
-            >
+            <span className="block min-w-32 max-w-64 break-words text-app-text-secondary">
               {label || '-'}
             </span>
           );

@@ -12,7 +12,17 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from '@/components/ui/field';
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
+import { Row } from '@/components/shared/FieldRow';
 import type { ItemModifier } from '@/types/admin.types';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
@@ -123,124 +133,119 @@ export default function ItemModifierEditor({
   };
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-app-text-secondary">{t('editingFor', { item: menuItemName })}</p>
+    <div className="space-y-6">
+      <FieldDescription>{t('editingFor', { item: menuItemName })}</FieldDescription>
 
       {/* Existing modifiers */}
       {modifiers.length > 0 ? (
-        <div className="space-y-1.5">
+        <ItemGroup className="gap-2">
           {modifiers.map((mod) => (
-            <div key={mod.id} className="flex items-center gap-2 p-2.5 bg-app-bg rounded-lg group">
-              <HugeiconsIcon
-                size={14}
-                icon={DragDropVerticalIcon}
-                strokeWidth={1.5}
-                className="text-app-text-muted shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <span className="text-sm font-medium text-app-text">{mod.name}</span>
-                {mod.name_en && (
-                  <span className="text-xs text-app-text-muted ml-1.5">({mod.name_en})</span>
-                )}
-              </div>
-              <span className="text-sm font-bold text-app-text tabular-nums shrink-0">
-                +{mod.price} FCFA
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => handleToggleAvailable(mod)}
-                className={cn(
-                  'px-2 py-0.5 rounded-[0.625rem] text-[10px] font-medium shrink-0 h-auto',
-                  mod.is_available
-                    ? 'border border-[var(--border)] text-[var(--success)]'
-                    : 'bg-app-elevated text-app-text-secondary border-app-border',
-                )}
-              >
-                {mod.is_available ? t('available') : t('unavailable')}
-              </Button>
-              {/* Supprimer un supplement payant exige `menu.price`: sans ce
-                  droit le bouton n'est pas propose (il finirait en refus). */}
-              {(canPrice || !isPriced(mod)) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(mod)}
-                  disabled={deletingId === mod.id}
-                  title={tc('delete')}
-                  className="h-8 w-8 p-0 text-app-text-muted hover:text-[var(--destructive)] opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  {deletingId === mod.id ? (
-                    <HugeiconsIcon
-                      size={14}
-                      icon={Loading03Icon}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <HugeiconsIcon size={14} icon={Delete02Icon} strokeWidth={1.5} />
+            <Item key={mod.id} role="listitem" variant="outline" size="sm" className="group">
+              <ItemMedia>
+                <HugeiconsIcon
+                  size={16}
+                  icon={DragDropVerticalIcon}
+                  strokeWidth={1.5}
+                  className="text-muted-foreground"
+                />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemTitle>
+                  <span>{mod.name}</span>
+                  {mod.name_en && (
+                    <span className="text-xs text-muted-foreground">({mod.name_en})</span>
                   )}
+                </ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <span className="text-sm font-medium tabular-nums">+{mod.price} FCFA</span>
+                <Button
+                  variant={mod.is_available ? 'outline' : 'secondary'}
+                  size="sm"
+                  onClick={() => handleToggleAvailable(mod)}
+                >
+                  {mod.is_available ? t('available') : t('unavailable')}
                 </Button>
-              )}
-            </div>
+                {/* Supprimer un supplement payant exige `menu.price`: sans ce
+                    droit le bouton n'est pas propose (il finirait en refus). */}
+                {(canPrice || !isPriced(mod)) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDelete(mod)}
+                    disabled={deletingId === mod.id}
+                    title={tc('delete')}
+                    className="h-8 w-8 p-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+                  >
+                    {deletingId === mod.id ? (
+                      <HugeiconsIcon
+                        size={16}
+                        icon={Loading03Icon}
+                        strokeWidth={1.5}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <HugeiconsIcon size={16} icon={Delete02Icon} strokeWidth={1.5} />
+                    )}
+                  </Button>
+                )}
+              </ItemActions>
+            </Item>
           ))}
-        </div>
+        </ItemGroup>
       ) : (
-        <p className="text-sm text-app-text-muted py-3">{t('empty')}</p>
+        <FieldDescription>{t('empty')}</FieldDescription>
       )}
 
       {/* Add new modifier */}
-      <div className="border-t border-app-border pt-4">
-        <p className="text-xs font-semibold text-app-text mb-2">{t('addNew')}</p>
-        <div className="flex gap-2">
-          <Input
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder={t('namePlaceholder')}
-            aria-label={t('namePlaceholder')}
-            className="flex-1 text-base md:text-sm"
-          />
-          <Input
-            value={newNameEn}
-            onChange={(e) => setNewNameEn(e.target.value)}
-            placeholder={t('nameEnPlaceholder')}
-            aria-label={t('nameEnPlaceholder')}
-            className="flex-1 text-base md:text-sm"
-          />
-          <Input
-            type="number"
-            value={newPrice}
-            onChange={(e) => setNewPrice(e.target.value)}
-            placeholder={t('pricePlaceholder')}
-            aria-label={t('pricePlaceholder')}
-            className="w-24 text-base md:text-sm"
-            min={0}
-          />
-          <Button
-            onClick={handleAdd}
-            disabled={saving || !newName.trim()}
-            size="sm"
-            aria-label={t('addNew')}
-            title={t('addNew')}
-          >
-            {saving ? (
-              <HugeiconsIcon
-                size={16}
-                icon={Loading03Icon}
-                strokeWidth={1.5}
-                className="animate-spin"
-              />
-            ) : (
-              <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
-            )}
-          </Button>
-        </div>
-      </div>
+      <FieldSet>
+        <FieldLegend variant="label">{t('addNew')}</FieldLegend>
+        <FieldGroup>
+          <Row label={t('namePlaceholder')} htmlFor="modifier-name">
+            <Input
+              id="modifier-name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+          </Row>
+          <Row label={t('nameEnPlaceholder')} htmlFor="modifier-name-en">
+            <Input
+              id="modifier-name-en"
+              value={newNameEn}
+              onChange={(e) => setNewNameEn(e.target.value)}
+            />
+          </Row>
+          <Row label={t('pricePlaceholder')} htmlFor="modifier-price">
+            <Input
+              id="modifier-price"
+              type="number"
+              value={newPrice}
+              onChange={(e) => setNewPrice(e.target.value)}
+              className="w-32"
+              min={0}
+            />
+          </Row>
+        </FieldGroup>
+        <Button onClick={handleAdd} disabled={saving || !newName.trim()} className="self-end">
+          {saving ? (
+            <HugeiconsIcon
+              size={16}
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              className="animate-spin"
+            />
+          ) : (
+            <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
+          )}
+          {t('addNew')}
+        </Button>
+      </FieldSet>
 
-      <div className="flex justify-end pt-2 border-t border-app-border">
-        <Button variant="outline" size="sm" onClick={onClose}>
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
           {tc('close')}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   );
 }

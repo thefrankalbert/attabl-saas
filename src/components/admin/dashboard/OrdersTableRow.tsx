@@ -91,7 +91,7 @@ export function OrdersTableRow({
             className="inline-flex items-center gap-1 rounded-full px-[7px] py-px text-[11px]"
             style={{ background: v.tone.bg, color: v.tone.fg }}
           >
-            <HugeiconsIcon icon={Clock01Icon} size={11} strokeWidth={1.5} />
+            <HugeiconsIcon icon={Clock01Icon} size={12} strokeWidth={1.5} />
             {v.rel}
           </span>
         </span>
@@ -111,7 +111,7 @@ export function OrdersTableRow({
         <span className="inline-flex items-center gap-1.5 rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
           <HugeiconsIcon
             icon={v.meta.icon}
-            size={13}
+            size={14}
             strokeWidth={1.5}
             className={cn(v.meta.className, v.meta.spin && 'animate-spin')}
           />
@@ -124,7 +124,7 @@ export function OrdersTableRow({
             <span className="inline-flex items-center gap-[5px] rounded-[0.625rem] border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted-foreground)]">
               <HugeiconsIcon
                 icon={CreditCardIcon}
-                size={13}
+                size={14}
                 strokeWidth={1.5}
                 className={v.pay.color}
               />
@@ -148,7 +148,7 @@ export function OrdersTableRow({
               className="size-7"
               aria-label={t('rowMenuLabel')}
             >
-              <HugeiconsIcon icon={MoreVerticalIcon} size={15} strokeWidth={1.5} />
+              <HugeiconsIcon icon={MoreVerticalIcon} size={16} strokeWidth={1.5} />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

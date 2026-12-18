@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 
 interface CategoryDeleteDialogProps {
   deleteTarget: { id: string; name: string } | null;
@@ -28,7 +29,7 @@ export function CategoryDeleteDialog({
 
   return (
     <AlertDialog open={!!deleteTarget} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle>{tc('confirmDelete')}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -39,7 +40,7 @@ export function CategoryDeleteDialog({
           <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
+            className={buttonVariants({ variant: 'destructive' })}
           >
             {tc('delete')}
           </AlertDialogAction>

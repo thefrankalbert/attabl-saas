@@ -79,7 +79,7 @@ export function OrdersTableFooter({
             onClick={() => setPage(0)}
             aria-label={tc('aria.firstPage')}
           >
-            <HugeiconsIcon icon={ArrowLeftDoubleIcon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon icon={ArrowLeftDoubleIcon} size={16} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -90,7 +90,7 @@ export function OrdersTableFooter({
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             aria-label={tc('previousPage')}
           >
-            <HugeiconsIcon icon={ArrowLeft01Icon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -101,7 +101,7 @@ export function OrdersTableFooter({
             onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
             aria-label={tc('nextPage')}
           >
-            <HugeiconsIcon icon={ArrowRight01Icon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
           </Button>
           <Button
             type="button"
@@ -112,7 +112,7 @@ export function OrdersTableFooter({
             onClick={() => setPage(pageCount - 1)}
             aria-label={tc('aria.lastPage')}
           >
-            <HugeiconsIcon icon={ArrowRightDoubleIcon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon icon={ArrowRightDoubleIcon} size={16} strokeWidth={1.5} />
           </Button>
         </div>
       </div>

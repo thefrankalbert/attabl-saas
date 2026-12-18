@@ -2,7 +2,8 @@
 
 import { useId } from 'react';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import { Field, FieldLabel } from '@/components/ui/field';
 import type { UnitSystem } from '@/types/supports.types';
 
 function cmToUnit(cm: number, unit: UnitSystem): number {
@@ -47,10 +48,10 @@ export function UnitInput({
     step !== undefined ? cmToUnit(step, unit) : unit === 'px' ? 1 : unit === 'mm' ? 0.5 : 0.1;
 
   return (
-    <div className={className}>
-      <Label htmlFor={inputId} className="text-xs text-app-text-secondary mb-1 block">
+    <Field className={cn('gap-1.5', className)}>
+      <FieldLabel htmlFor={inputId} className="text-xs">
         {label}
-      </Label>
+      </FieldLabel>
       <Input
         id={inputId}
         type="number"
@@ -64,8 +65,8 @@ export function UnitInput({
             onChange(unitToCm(raw, unit));
           }
         }}
-        className="h-8 text-base md:text-xs font-mono bg-app-elevated/50 border-app-border rounded-lg"
+        className="h-8 text-base md:text-xs font-mono"
       />
-    </div>
+    </Field>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -21,6 +21,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Field, FieldContent, FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -61,6 +62,21 @@ const PLAN_LABELS: Record<(typeof CLIENT_PLANS)[number], string> = {
   pro: 'Pro',
   business: 'Business',
 };
+
+/** Ligne de formulaire: libelle et erreur a gauche, controle a droite. */
+function ClientRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <FormItem>
+      <Field orientation="responsive">
+        <FieldContent className="flex-1">
+          <FormLabel>{label}</FormLabel>
+          <FormMessage />
+        </FieldContent>
+        <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">{children}</div>
+      </Field>
+    </FormItem>
+  );
+}
 
 /**
  * "Creer un client" (console super admin): le compte du gerant est cree sans
@@ -130,74 +146,63 @@ export function CreateClientDialog({
         ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
-              {form.formState.errors.root && (
-                <Alert variant="destructive">
-                  <AlertDescription className="text-sm">
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
-                </Alert>
-              )}
-              <FormField
-                control={form.control}
-                name="restaurantName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('restaurantName')}</FormLabel>
-                    <FormControl>
-                      <Input autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+              <FieldGroup>
+                {form.formState.errors.root && (
+                  <Alert variant="destructive">
+                    <AlertDescription className="text-sm">
+                      {form.formState.errors.root.message}
+                    </AlertDescription>
+                  </Alert>
                 )}
-              />
-              <FormField
-                control={form.control}
-                name="ownerName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('ownerName')}</FormLabel>
-                    <FormControl>
-                      <Input autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="restaurantName"
+                  render={({ field }) => (
+                    <ClientRow label={t('restaurantName')}>
+                      <FormControl>
+                        <Input autoComplete="off" {...field} />
+                      </FormControl>
+                    </ClientRow>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="ownerName"
+                  render={({ field }) => (
+                    <ClientRow label={t('ownerName')}>
+                      <FormControl>
+                        <Input autoComplete="off" {...field} />
+                      </FormControl>
+                    </ClientRow>
+                  )}
+                />
                 <FormField
                   control={form.control}
                   name="email"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('email')}</FormLabel>
+                    <ClientRow label={t('email')}>
                       <FormControl>
                         <Input type="email" autoComplete="off" {...field} />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
                 <FormField
                   control={form.control}
                   name="phone"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('phone')}</FormLabel>
+                    <ClientRow label={t('phone')}>
                       <FormControl>
                         <Input type="tel" autoComplete="off" {...field} />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="country"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('country')}</FormLabel>
+                    <ClientRow label={t('country')}>
                       <Select
                         value={field.value}
                         onValueChange={(value) => {
@@ -218,31 +223,25 @@ export function CreateClientDialog({
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
                 <FormField
                   control={form.control}
                   name="city"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('city')}</FormLabel>
+                    <ClientRow label={t('city')}>
                       <FormControl>
                         <Input autoComplete="off" {...field} />
                       </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="currency"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('currency')}</FormLabel>
+                    <ClientRow label={t('currency')}>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -257,16 +256,14 @@ export function CreateClientDialog({
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
                 <FormField
                   control={form.control}
                   name="plan"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('plan')}</FormLabel>
+                    <ClientRow label={t('plan')}>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger className="w-full">
@@ -281,11 +278,10 @@ export function CreateClientDialog({
                           ))}
                         </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
+                    </ClientRow>
                   )}
                 />
-              </div>
+              </FieldGroup>
               <DialogFooter>
                 <Button
                   type="button"

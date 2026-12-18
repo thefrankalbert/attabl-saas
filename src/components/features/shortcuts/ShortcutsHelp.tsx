@@ -8,6 +8,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { Field, FieldGroup, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { getModifierSymbol, type ShortcutDefinition } from '@/hooks/useKeyboardShortcuts';
 
 // --- Types ----------------------------------------------
@@ -18,16 +20,6 @@ interface ShortcutsHelpProps {
   shortcuts: ShortcutDefinition[];
 }
 
-// --- Kbd badge ------------------------------------------
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 bg-app-elevated border border-app-border rounded-md text-xs font-mono font-medium text-app-text-secondary">
-      {children}
-    </kbd>
-  );
-}
-
 // --- Key display ----------------------------------------
 
 function ShortcutKeys({ shortcut }: { shortcut: ShortcutDefinition }) {
@@ -35,21 +27,21 @@ function ShortcutKeys({ shortcut }: { shortcut: ShortcutDefinition }) {
 
   if (shortcut.modifier) {
     return (
-      <span className="flex items-center gap-1">
+      <KbdGroup>
         <Kbd>{getModifierSymbol()}</Kbd>
         <Kbd>{shortcut.keys[0].toUpperCase()}</Kbd>
-      </span>
+      </KbdGroup>
     );
   }
 
   // Go-sequence (2 keys)
   if (shortcut.keys.length === 2) {
     return (
-      <span className="flex items-center gap-1">
+      <KbdGroup>
         <Kbd>{shortcut.keys[0].toUpperCase()}</Kbd>
         <span className="text-[10px] text-app-text-muted">{t('then')}</span>
         <Kbd>{shortcut.keys[1].toUpperCase()}</Kbd>
-      </span>
+      </KbdGroup>
     );
   }
 
@@ -104,7 +96,7 @@ export function ShortcutsHelp({ open, onOpenChange, shortcuts }: ShortcutsHelpPr
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 mt-2">
+        <FieldGroup className="gap-6">
           {/* Global */}
           <Section title={t('sectionGlobal')}>
             {globalShortcuts.map((s) => (
@@ -129,7 +121,7 @@ export function ShortcutsHelp({ open, onOpenChange, shortcuts }: ShortcutsHelpPr
               ))}
             </Section>
           )}
-        </div>
+        </FieldGroup>
 
         <p className="text-[11px] text-app-text-muted mt-3 text-center">
           {t('modifierNote', { modifier })}
@@ -143,20 +135,18 @@ export function ShortcutsHelp({ open, onOpenChange, shortcuts }: ShortcutsHelpPr
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <h3 className="text-xs font-semibold text-app-text-muted uppercase tracking-wider mb-2">
-        {title}
-      </h3>
-      <div className="space-y-1.5">{children}</div>
-    </div>
+    <FieldSet className="gap-0">
+      <FieldLegend variant="label">{title}</FieldLegend>
+      <FieldGroup className="gap-3">{children}</FieldGroup>
+    </FieldSet>
   );
 }
 
 function ShortcutRow({ shortcut }: { shortcut: ShortcutDefinition }) {
   return (
-    <div className="flex items-center justify-between py-1">
-      <span className="text-sm text-app-text-secondary">{shortcut.label}</span>
+    <Field orientation="horizontal">
+      <FieldTitle className="flex-auto font-normal">{shortcut.label}</FieldTitle>
       <ShortcutKeys shortcut={shortcut} />
-    </div>
+    </Field>
   );
 }

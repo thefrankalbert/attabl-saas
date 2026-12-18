@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
 
@@ -108,12 +108,12 @@ export function ColorPicker({
   };
 
   return (
-    <div className={disabled ? 'opacity-50 pointer-events-none' : undefined}>
+    <Field className={cn('gap-2', disabled && 'opacity-50 pointer-events-none')}>
       {/* Label */}
-      {label && <Label className="mb-2 block text-sm font-medium text-app-text">{label}</Label>}
+      {label && <FieldLabel>{label}</FieldLabel>}
 
       {/* Preset Swatches */}
-      <div className="flex flex-wrap gap-2 mb-3">
+      <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
           <Button
             key={preset}
@@ -166,6 +166,6 @@ export function ColorPicker({
           aria-label={t('hexValueLabel')}
         />
       </div>
-    </div>
+    </Field>
   );
 }

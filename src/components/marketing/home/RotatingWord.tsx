@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
-import { Pause, Play } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PauseIcon, PlayIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { WordRotate } from '@/components/shared/WordRotate';
 
@@ -21,7 +22,7 @@ export function RotationProvider({ children }: { children: ReactNode }) {
 /** WCAG 2.2.2 : la boucle est sans fin, ce bouton permet de l'arreter. */
 export function RotationToggle({ pause, play }: { pause: string; play: string }) {
   const { paused, toggle } = useContext(Rotation);
-  const Icon = paused ? Play : Pause;
+  const icon = paused ? PlayIcon : PauseIcon;
   return (
     <Button
       type="button"
@@ -31,7 +32,7 @@ export function RotationToggle({ pause, play }: { pause: string; play: string })
       aria-label={paused ? play : pause}
       className="absolute right-3 bottom-3 z-10 size-11 rounded-full text-white/80 hover:bg-white/15 hover:text-white motion-reduce:hidden"
     >
-      <Icon aria-hidden="true" />
+      <HugeiconsIcon icon={icon} size={16} strokeWidth={1.5} aria-hidden="true" />
     </Button>
   );
 }

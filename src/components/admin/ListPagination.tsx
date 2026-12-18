@@ -1,6 +1,12 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  ArrowLeft01Icon,
+  ArrowLeftDoubleIcon,
+  ArrowRight01Icon,
+  ArrowRightDoubleIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -55,7 +61,7 @@ export function ListPagination({
           className="h-9 w-9 p-0"
           aria-label={tc('aria.firstPage')}
         >
-          <ChevronsLeft className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowLeftDoubleIcon} size={16} strokeWidth={1.5} />
         </Button>
         <Button
           variant="outline"
@@ -65,7 +71,7 @@ export function ListPagination({
           className="h-9 w-9 p-0"
           aria-label={tc('aria.previous')}
         >
-          <ChevronLeft className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowLeft01Icon} size={16} strokeWidth={1.5} />
         </Button>
         <span className="text-sm font-medium text-app-text px-3 tabular-nums min-w-[4.5rem] text-center">
           {tc('paginationPage', { current: page + 1, total: totalPages })}
@@ -78,7 +84,7 @@ export function ListPagination({
           className="h-9 w-9 p-0"
           aria-label={tc('aria.next')}
         >
-          <ChevronRight className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowRight01Icon} size={16} strokeWidth={1.5} />
         </Button>
         <Button
           variant="outline"
@@ -88,7 +94,7 @@ export function ListPagination({
           className="h-9 w-9 p-0"
           aria-label={tc('aria.lastPage')}
         >
-          <ChevronsRight className="w-4 h-4" />
+          <HugeiconsIcon icon={ArrowRightDoubleIcon} size={16} strokeWidth={1.5} />
         </Button>
       </div>
     </div>

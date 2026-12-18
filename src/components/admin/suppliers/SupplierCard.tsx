@@ -44,10 +44,12 @@ export default function SupplierCard({
       </div>
 
       {/* Row 2: Contact info */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-app-text-secondary">
-        {supplier.phone && <span>{supplier.phone}</span>}
-        {supplier.email && <span className="break-all">{supplier.email}</span>}
-      </div>
+      {(supplier.phone || supplier.email) && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-app-text-secondary">
+          {supplier.phone && <span>{supplier.phone}</span>}
+          {supplier.email && <span className="break-all">{supplier.email}</span>}
+        </div>
+      )}
 
       {/* Row 3: Actions */}
       {canEdit && (

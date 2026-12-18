@@ -6,7 +6,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Dialog,
@@ -84,28 +85,31 @@ export default function DeleteAccountSection({
     <>
       {/* Le volet "Mon compte" a une hauteur fixe: le detail passe dans la
           fenetre de confirmation, lue avant tout geste. */}
-      <div className="mt-2 border-t border-status-error/20 pt-4">
-        <Heading className="text-sm font-semibold text-status-error mb-1">
-          {t(`${variant}_title`)}
-        </Heading>
-        <p className="text-xs text-app-text-muted mb-3">{t(`${variant}_line1`)}</p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setOpen(true)}
-          className="min-h-[44px] w-full sm:w-auto border-status-error/40 text-status-error hover:bg-app-status-error-bg/30 hover:text-status-error"
-        >
-          {t('openButton')}
-        </Button>
-      </div>
+      <Item variant="outline" size="sm" className="mt-2 border-status-error/30">
+        <ItemContent>
+          <ItemTitle className="text-status-error">
+            <Heading>{t(`${variant}_title`)}</Heading>
+          </ItemTitle>
+          <ItemDescription className="line-clamp-none">{t(`${variant}_line1`)}</ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOpen(true)}
+            className="min-h-[44px] border-status-error/40 text-status-error hover:bg-app-status-error-bg/30 hover:text-status-error"
+          >
+            {t('openButton')}
+          </Button>
+        </ItemActions>
+      </Item>
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-status-error">{t(`${variant}_dialogTitle`)}</DialogTitle>
-            <DialogDescription className="text-app-text-secondary">
-              {t(`${variant}_dialogWarning`)}
-            </DialogDescription>
+            <DialogDescription>{t(`${variant}_dialogWarning`)}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -122,24 +126,23 @@ export default function DeleteAccountSection({
               </Alert>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="confirm-account-deletion" className="text-xs text-app-text-secondary">
+            <Field>
+              <FieldLabel htmlFor="confirm-account-deletion" className="flex-wrap">
                 {t(`${variant}_confirmLabel`)}{' '}
                 <span className="font-mono font-bold text-status-error break-all">{expected}</span>
-              </Label>
+              </FieldLabel>
               <Input
                 id="confirm-account-deletion"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder={expected}
-                className="h-11 text-base md:text-sm"
                 autoComplete="off"
                 disabled={loading}
               />
-            </div>
+            </Field>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

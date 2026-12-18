@@ -8,6 +8,7 @@ import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import OrderDetails from '@/components/admin/OrderDetails';
 import type { Order, CurrencyCode, Tenant } from '@/types/admin.types';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
+import { useSetBreadcrumbLabel } from '@/hooks/useBreadcrumbLabel';
 
 interface SingleOrderClientProps {
   order: Order;
@@ -26,6 +27,7 @@ export default function SingleOrderClient({
   const tc = useTranslations('common');
 
   const displayLabel = orderDisplayLabel(initialOrder);
+  useSetBreadcrumbLabel(initialOrder.id, initialOrder.order_number || displayLabel);
 
   return (
     // Audit B129: no fixed-height split view. The actions column is taller than

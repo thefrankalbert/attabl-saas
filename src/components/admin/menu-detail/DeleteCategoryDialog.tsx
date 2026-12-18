@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 import type { MenuDetailVM } from './use-menu-detail';
 
 interface Props {
@@ -24,7 +25,7 @@ export function DeleteCategoryDialog({ vm }: Props) {
       open={!!deleteTarget}
       onOpenChange={(open: boolean) => !open && setDeleteTarget(null)}
     >
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-md">
         <AlertDialogHeader>
           <AlertDialogTitle>{tc('confirmDelete')}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -35,7 +36,7 @@ export function DeleteCategoryDialog({ vm }: Props) {
           <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={confirmDeleteCategory}
-            className="bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:bg-[var(--destructive)] hover:opacity-90"
+            className={buttonVariants({ variant: 'destructive' })}
           >
             {tc('delete')}
           </AlertDialogAction>

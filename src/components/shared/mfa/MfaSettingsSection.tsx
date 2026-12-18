@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+} from '@/components/ui/field';
 import { actionDisableMfa, actionGetMfaStatus } from '@/app/actions/mfa';
 import { MfaCodeForm } from './MfaCodeForm';
 import { MfaEnrollPanel } from './MfaEnrollPanel';
@@ -52,50 +63,53 @@ export function MfaSettingsSection() {
   };
 
   return (
-    <div className="mt-2 space-y-3 border-t border-[var(--border)] pt-4">
-      <div className="space-y-1">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[var(--foreground)]">
-          <ShieldCheck className="size-4" />
+    <FieldGroup className="gap-5">
+      <FieldSeparator />
+      <FieldSet className="gap-3">
+        <FieldLegend variant="label" className="flex items-center gap-1.5">
+          <HugeiconsIcon icon={SecurityCheckIcon} size={16} strokeWidth={1.5} />
           {t('settingsTitle')}
-        </h3>
-        <p className="text-xs text-[var(--muted-foreground)]">{t('settingsSub')}</p>
-      </div>
+        </FieldLegend>
+        <FieldDescription>{t('settingsSub')}</FieldDescription>
 
-      {status.isPending ? (
-        <p className="text-xs text-[var(--muted-foreground)]">{t('loading')}</p>
-      ) : status.isError ? (
-        <p role="alert" className="text-sm text-status-error">
-          {t('errors.failed')}
-        </p>
-      ) : status.data ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm font-medium text-status-success">{t('statusOn')}</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setDisableOpen(true)}
-            className="min-h-[44px] w-full sm:w-auto"
-          >
-            {t('disable')}
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-sm text-[var(--muted-foreground)]">{t('statusOff')}</p>
-          <MfaEnrollPanel
-            startLabel={t('enable')}
-            onEnrolled={() => {
-              // Le serveur vient de verifier le code: le facteur est actif. On
-              // l'affiche tout de suite, la relecture confirme ensuite (sur un
-              // reseau lent, l'ancien etat "pas encore activee" restait visible).
-              queryClient.setQueryData(STATUS_KEY, true);
-              void refresh();
-            }}
-            onCancel={() => undefined}
-            textClassName="text-[var(--muted-foreground)]"
-          />
-        </div>
-      )}
+        {status.isPending ? (
+          <FieldDescription>{t('loading')}</FieldDescription>
+        ) : status.isError ? (
+          <p role="alert" className="text-sm text-status-error">
+            {t('errors.failed')}
+          </p>
+        ) : status.data ? (
+          <Field orientation="responsive">
+            <FieldContent className="flex-1">
+              <FieldTitle className="text-status-success">{t('statusOn')}</FieldTitle>
+            </FieldContent>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDisableOpen(true)}
+              className="min-h-[44px]"
+            >
+              {t('disable')}
+            </Button>
+          </Field>
+        ) : (
+          <div className="space-y-3">
+            <FieldDescription>{t('statusOff')}</FieldDescription>
+            <MfaEnrollPanel
+              startLabel={t('enable')}
+              onEnrolled={() => {
+                // Le serveur vient de verifier le code: le facteur est actif. On
+                // l'affiche tout de suite, la relecture confirme ensuite (sur un
+                // reseau lent, l'ancien etat "pas encore activee" restait visible).
+                queryClient.setQueryData(STATUS_KEY, true);
+                void refresh();
+              }}
+              onCancel={() => undefined}
+              textClassName="text-[var(--muted-foreground)]"
+            />
+          </div>
+        )}
+      </FieldSet>
 
       <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
         <DialogContent className="sm:max-w-md">
@@ -120,6 +134,6 @@ export function MfaSettingsSection() {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </FieldGroup>
   );
 }

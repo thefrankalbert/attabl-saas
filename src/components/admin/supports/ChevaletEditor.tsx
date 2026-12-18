@@ -11,7 +11,7 @@ import { createClient } from '@/lib/supabase/client';
 import { createSupportsService } from '@/services/supports.service';
 import { useToast } from '@/components/ui/use-toast';
 import { ChevaletControls } from './ChevaletControls';
-import { ChevaletPreview } from './ChevaletPreview';
+import { ChevaletPreview, PREVIEW_WIDTH_PX } from './ChevaletPreview';
 import type { ChevaletConfig, TenantForEditor, UnitSystem } from '@/types/supports.types';
 import { expandShortHex } from '@/lib/utils/hex-color';
 
@@ -51,11 +51,14 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
   const previewRef = useRef<HTMLDivElement | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasMountedRef = useRef(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const [config, setConfig] = useState<ChevaletConfig>(savedConfig ?? buildDefaultConfig(tenant));
   const [unit, setUnit] = useState<UnitSystem>(savedConfig?.unit ?? 'cm');
+  // Dernier etat connu de la base (ou etat d'ouverture): rien a ecrire tant que
+  // la configuration n'en differe pas. Un drapeau "premier montage" ne suffit
+  // pas, StrictMode rejoue l'effet et enregistrait a la simple ouverture.
+  const savedRef = useRef(JSON.stringify(config));
 
   const service = useMemo(() => createSupportsService(createClient()), []);
 
@@ -70,6 +73,7 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
       try {
         await service.saveConfig(tenant.id, cfg);
         saved = true;
+        savedRef.current = JSON.stringify(cfg);
       } catch (error) {
         logger.error('Autosave chevalet impossible', error, { tenantId: tenant.id });
         toast({ title: t('saveError'), variant: 'destructive' });
@@ -91,10 +95,10 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
     [],
   );
 
-  // Debounced autosave - 2 seconds after last change, skip initial mount
+  // Debounced autosave - 2 seconds after last change, only when something changed
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
+    if (JSON.stringify(config) === savedRef.current) {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       return;
     }
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
@@ -148,7 +152,12 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
     if (!el) return;
     try {
       const { default: html2canvas } = await import('html2canvas-pro');
-      const canvas = await html2canvas(el, { scale: 4, useCORS: true, backgroundColor: null });
+      // L'apercu est reduit sur petit ecran: le PNG garde la meme definition.
+      const canvas = await html2canvas(el, {
+        scale: (4 * PREVIEW_WIDTH_PX) / (el.offsetWidth || PREVIEW_WIDTH_PX),
+        useCORS: true,
+        backgroundColor: null,
+      });
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
       a.download = `chevalet-${tenant.slug}.png`;
@@ -159,9 +168,9 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
   };
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       {/* Panneau gauche - controles */}
-      <div className="w-80 shrink-0 border-r border-app-border h-full overflow-y-auto flex flex-col">
+      <div className="order-2 w-full shrink-0 border-t border-app-border flex flex-col lg:order-1 lg:h-full lg:w-80 lg:overflow-y-auto lg:border-r lg:border-t-0">
         <ChevaletControls
           config={config}
           unit={unit}
@@ -171,7 +180,7 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
       </div>
 
       {/* Zone droite - preview + export */}
-      <div className="flex-1 flex flex-col items-center justify-start gap-6 p-6 overflow-y-auto">
+      <div className="order-1 min-w-0 shrink-0 flex flex-col items-center justify-start gap-6 p-4 sm:p-6 lg:order-2 lg:flex-1 lg:shrink lg:overflow-y-auto">
         {/* Statut sauvegarde */}
         <div className="w-full flex justify-end">
           {saveStatus !== 'idle' && (
@@ -186,7 +195,7 @@ export function ChevaletEditor({ tenant, savedConfig }: ChevaletEditorProps) {
         <ChevaletPreview config={config} logoUrl={tenant.logoUrl} previewRef={previewRef} />
 
         {/* Boutons export */}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-center gap-3">
           <Button
             type="button"
             onClick={() => void handleExportPdf()}

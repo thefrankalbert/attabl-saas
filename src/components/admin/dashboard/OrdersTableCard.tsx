@@ -87,13 +87,13 @@ export function OrdersTableCard({
             className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-[7px] py-px text-[11px]"
             style={{ background: v.tone.bg, color: v.tone.fg }}
           >
-            <HugeiconsIcon icon={Clock01Icon} size={11} strokeWidth={1.5} />
+            <HugeiconsIcon icon={Clock01Icon} size={12} strokeWidth={1.5} />
             {v.rel}
           </span>
           <span className={BADGE_CLS}>
             <HugeiconsIcon
               icon={v.meta.icon}
-              size={13}
+              size={14}
               strokeWidth={1.5}
               className={cn(v.meta.className, v.meta.spin && 'animate-spin')}
             />
@@ -103,7 +103,7 @@ export function OrdersTableCard({
             <span className={BADGE_CLS}>
               <HugeiconsIcon
                 icon={CreditCardIcon}
-                size={13}
+                size={14}
                 strokeWidth={1.5}
                 className={v.pay.color}
               />
@@ -122,7 +122,7 @@ export function OrdersTableCard({
             className="-my-1.5 -mr-1.5 size-11 shrink-0"
             aria-label={t('rowMenuLabel')}
           >
-            <HugeiconsIcon icon={MoreVerticalIcon} size={15} strokeWidth={1.5} />
+            <HugeiconsIcon icon={MoreVerticalIcon} size={16} strokeWidth={1.5} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

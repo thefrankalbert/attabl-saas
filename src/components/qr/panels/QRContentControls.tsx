@@ -6,7 +6,13 @@ import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Upload01Icon } from '@hugeicons/core-free-icons';
 import { fileToResizedDataUrl } from '@/lib/qr/resize-image';
-import { Label } from '@/components/ui/label';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -63,7 +69,7 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
   );
 
   return (
-    <div className="space-y-4">
+    <FieldGroup className="gap-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Minimal has no accented element, so its accent control would be a
             no-op - only show it for templates that render the accent color. */}
@@ -82,20 +88,20 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
       </div>
 
       {/* Logo */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <Label htmlFor="qr-logo" className="cursor-pointer">
+      <Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="qr-logo" className="cursor-pointer">
               {t('logoLabel')}
-            </Label>
-            <p className="text-xs text-app-text-muted">{t('logoHint')}</p>
-          </div>
+            </FieldLabel>
+            <FieldDescription>{t('logoHint')}</FieldDescription>
+          </FieldContent>
           <Switch
             id="qr-logo"
             checked={config.logo.enabled}
             onCheckedChange={(v) => updateField('logo', { ...config.logo, enabled: v })}
           />
-        </div>
+        </Field>
         {config.logo.enabled && (
           <>
             <Button
@@ -118,13 +124,11 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
             />
           </>
         )}
-      </div>
+      </Field>
 
       {/* CTA */}
-      <div className="space-y-1.5">
-        <Label htmlFor="qr-cta-preset" className="text-xs text-app-text-secondary">
-          {t('ctaLabel')}
-        </Label>
+      <Field>
+        <FieldLabel htmlFor="qr-cta-preset">{t('ctaLabel')}</FieldLabel>
         <Select
           value={config.ctaPreset}
           onValueChange={(v) => {
@@ -153,19 +157,21 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
             onChange={(e) => updateField('ctaText', e.target.value)}
           />
         )}
-      </div>
+      </Field>
 
       {/* Powered by */}
-      <div className="flex items-center justify-between">
-        <Label htmlFor="qr-powered" className="cursor-pointer">
-          {t('poweredByLabel')}
-        </Label>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="qr-powered" className="cursor-pointer">
+            {t('poweredByLabel')}
+          </FieldLabel>
+        </FieldContent>
         <Switch
           id="qr-powered"
           checked={config.showPoweredBy}
           onCheckedChange={(v) => updateField('showPoweredBy', v)}
         />
-      </div>
-    </div>
+      </Field>
+    </FieldGroup>
   );
 }

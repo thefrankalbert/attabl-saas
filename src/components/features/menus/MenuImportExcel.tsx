@@ -4,17 +4,15 @@ import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useItemTermParams } from '@/hooks/useItemTermParams';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  AlertCircleIcon,
-  CheckmarkCircle02Icon,
-  Download01Icon,
-  Loading03Icon,
-  Upload01Icon,
-} from '@hugeicons/core-free-icons';
+import { Download01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
 import { useImportPost } from '@/hooks/useImportPost';
+import { FileDropItem } from '@/components/shared/FileDropItem';
+import { ImportResultList } from '@/components/shared/ImportResultList';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { DialogFooter } from '@/components/ui/dialog';
+import { FieldGroup } from '@/components/ui/field';
+import { Row } from '@/components/shared/FieldRow';
 import {
   Select,
   SelectContent,
@@ -22,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import type { Menu } from '@/types/admin.types';
 
 // --- Types ----------------------------------------------
@@ -67,7 +64,6 @@ export default function MenuImportExcel({
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
-  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (file: File | undefined) => {
@@ -83,23 +79,6 @@ export default function MenuImportExcel({
     }
     setImportFile(file);
     setImportResult(null);
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files[0];
-    handleFileSelect(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
   };
 
   const handleImport = async () => {
@@ -155,158 +134,84 @@ export default function MenuImportExcel({
   return (
     <div className="space-y-5">
       {/* Download template link */}
-      <a
-        href="/api/menu-import"
-        download
-        className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent/80 transition-colors"
-      >
-        <HugeiconsIcon size={16} icon={Download01Icon} strokeWidth={1.5} />
-        {t('downloadTemplate')}
-      </a>
+      <Button asChild variant="link" className="h-auto p-0">
+        <a href="/api/menu-import" download>
+          <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.5} />
+          {t('downloadTemplate')}
+        </a>
+      </Button>
 
       {/* Target menu selector */}
-      <div className="space-y-1.5">
-        <Label htmlFor="import-menu" className="text-app-text">
-          {t('targetMenu')}
-        </Label>
-        <Select value={importMenuId || undefined} onValueChange={setImportMenuId}>
-          <SelectTrigger id="import-menu" className="w-full">
-            <SelectValue placeholder={t('selectTargetMenu')} />
-          </SelectTrigger>
-          <SelectContent>
-            {menus.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FieldGroup>
+        <Row label={t('targetMenu')} htmlFor="import-menu">
+          <Select value={importMenuId || undefined} onValueChange={setImportMenuId}>
+            <SelectTrigger id="import-menu" className="w-full">
+              <SelectValue placeholder={t('selectTargetMenu')} />
+            </SelectTrigger>
+            <SelectContent>
+              {menus.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+      </FieldGroup>
 
-      {/* File upload drop zone */}
-      <div
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onClick={() => fileInputRef.current?.click()}
-        className={cn(
-          'relative flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 cursor-pointer transition-all',
-          isDragOver
-            ? 'border-app-border bg-app-hover'
-            : 'border-app-border bg-app-elevated hover:border-app-border hover:bg-app-hover',
-        )}
-      >
-        {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".xlsx"
-          className="hidden"
-          onChange={(e) => handleFileSelect(e.target.files?.[0])}
-        />
-        <div className="w-12 h-12 bg-app-card rounded-xl border border-app-border flex items-center justify-center">
-          <HugeiconsIcon
-            size={20}
-            icon={Upload01Icon}
-            strokeWidth={1.5}
-            className="text-app-text-muted"
-          />
-        </div>
-        {importFile ? (
-          <div className="text-center">
-            <p className="text-sm font-semibold text-app-text">{importFile.name}</p>
-            <p className="text-xs text-app-text-secondary mt-0.5">
-              {formatFileSize(importFile.size)}
-            </p>
-          </div>
-        ) : (
-          <div className="text-center">
-            <p className="text-sm text-app-text-secondary">{t('dragAndDrop')}</p>
-            <p className="text-xs text-app-text-muted mt-1">{t('maxFileSize')}</p>
-          </div>
-        )}
-      </div>
+      <FileDropItem
+        accept=".xlsx"
+        inputRef={fileInputRef}
+        onFile={handleFileSelect}
+        title={importFile ? importFile.name : t('dragAndDrop')}
+        description={importFile ? formatFileSize(importFile.size) : t('maxFileSize')}
+      />
 
       {/* Import results */}
       {importResult && (
-        <div className="rounded-xl border border-app-border bg-app-elevated p-4 space-y-2">
-          {importResult.categoriesCreated > 0 && (
-            <div className="flex items-center gap-2 text-sm text-status-success">
-              <HugeiconsIcon
-                size={16}
-                icon={CheckmarkCircle02Icon}
-                strokeWidth={1.5}
-                className="flex-shrink-0"
-              />
-              {t('categoriesCreated', { count: importResult.categoriesCreated })}
-            </div>
-          )}
-          {importResult.itemsCreated > 0 && (
-            <div className="flex items-center gap-2 text-sm text-status-success">
-              <HugeiconsIcon
-                size={16}
-                icon={CheckmarkCircle02Icon}
-                strokeWidth={1.5}
-                className="flex-shrink-0"
-              />
-              {t('itemsCreated', { count: importResult.itemsCreated, ...itemTerms })}
-            </div>
-          )}
-          {importResult.itemsUpdated > 0 && (
-            <div className="flex items-center gap-2 text-sm text-status-success">
-              <HugeiconsIcon
-                size={16}
-                icon={CheckmarkCircle02Icon}
-                strokeWidth={1.5}
-                className="flex-shrink-0"
-              />
-              {t('itemsUpdated', { count: importResult.itemsUpdated, ...itemTerms })}
-            </div>
-          )}
-          {importResult.itemsSkipped > 0 && (
-            <div className="flex items-center gap-2 text-sm text-status-warning">
-              <HugeiconsIcon
-                size={16}
-                icon={AlertCircleIcon}
-                strokeWidth={1.5}
-                className="flex-shrink-0"
-              />
-              {t('itemsSkipped', { count: importResult.itemsSkipped, ...itemTerms })}
-            </div>
-          )}
-          {importResult.errors.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-medium text-status-error">
-                <HugeiconsIcon
-                  size={16}
-                  icon={AlertCircleIcon}
-                  strokeWidth={1.5}
-                  className="flex-shrink-0"
-                />
-                {t('errorsFound', { count: importResult.errors.length })}
-              </div>
-              <ul className="ml-6 space-y-0.5">
-                {importResult.errors.map((err, i) => (
-                  <li key={i} className="text-xs text-status-error">
-                    {t('rowError', { row: err.row, message: err.message })}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <ImportResultList
+          rows={[
+            {
+              show: importResult.categoriesCreated > 0,
+              tone: 'success',
+              label: t('categoriesCreated', { count: importResult.categoriesCreated }),
+            },
+            {
+              show: importResult.itemsCreated > 0,
+              tone: 'success',
+              label: t('itemsCreated', { count: importResult.itemsCreated, ...itemTerms }),
+            },
+            {
+              show: importResult.itemsUpdated > 0,
+              tone: 'success',
+              label: t('itemsUpdated', { count: importResult.itemsUpdated, ...itemTerms }),
+            },
+            {
+              show: importResult.itemsSkipped > 0,
+              tone: 'warning',
+              label: t('itemsSkipped', { count: importResult.itemsSkipped, ...itemTerms }),
+            },
+            {
+              show: importResult.errors.length > 0,
+              tone: 'error',
+              label: t('errorsFound', { count: importResult.errors.length }),
+              details: importResult.errors.map((err) =>
+                t('rowError', { row: err.row, message: err.message }),
+              ),
+            },
+          ]}
+        />
       )}
 
       {/* Action buttons */}
-      <div className="flex justify-end gap-3 pt-4 border-t border-app-border">
+      <DialogFooter className="gap-2 sm:gap-0">
         <Button type="button" variant="ghost" onClick={onCancel}>
           {t('cancel')}
         </Button>
         <Button
           variant="default"
-          disabled={importing || (!!importFile && !importMenuId)}
-          onClick={importFile ? handleImport : () => fileInputRef.current?.click()}
-          className="gap-2 rounded-xl"
+          disabled={importing || !importFile || !importMenuId}
+          onClick={handleImport}
         >
           {importing && (
             <HugeiconsIcon
@@ -316,9 +221,9 @@ export default function MenuImportExcel({
               className="animate-spin"
             />
           )}
-          {importing ? t('importing') : importFile ? t('importExcel') : t('chooseFile')}
+          {importing ? t('importing') : t('importExcel')}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   );
 }

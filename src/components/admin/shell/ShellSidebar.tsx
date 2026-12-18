@@ -359,12 +359,7 @@ export function ShellSidebar({
         {/* L'offre "Passer au Pro" mene a /subscription: cachee a qui ne peut
             pas l'ouvrir (le personnel, par defaut). */}
         {canOpen('/subscription') && (
-          <SidebarPlanCard
-            basePath={basePath}
-            planName={planName}
-            planRaw={planRaw}
-            trialEndsAt={tenant.trial_ends_at}
-          />
+          <SidebarPlanCard basePath={basePath} planName={planName} planRaw={planRaw} />
         )}
         <ShellAccountMenu
           basePath={basePath}

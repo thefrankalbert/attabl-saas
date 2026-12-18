@@ -6,7 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { FloppyDiskIcon, Loading03Icon, Notification01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
-import { Label } from '@/components/ui/label';
+import { FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -62,9 +62,9 @@ export function ReminderSettingsPanel({ initial, hasOpeningHours }: ReminderSett
     onChange: (v: number) => void,
   ) => (
     <>
-      <Label htmlFor={id} className="text-xs text-app-text-muted">
+      <FieldLabel htmlFor={id} className="font-normal text-muted-foreground">
         {t('after')}
-      </Label>
+      </FieldLabel>
       <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
         <SelectTrigger id={id} className="w-28">
           <SelectValue />
@@ -115,7 +115,9 @@ export function ReminderSettingsPanel({ initial, hasOpeningHours }: ReminderSett
             }
             hint={
               rule === 'pre_service_stock' && settings.rules[rule] && !hasOpeningHours ? (
-                <p className="mt-0.5 text-xs text-status-warning">{t('needsHours')}</p>
+                <FieldDescription className="text-status-warning">
+                  {t('needsHours')}
+                </FieldDescription>
               ) : undefined
             }
           >
