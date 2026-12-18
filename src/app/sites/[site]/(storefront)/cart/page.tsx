@@ -81,6 +81,7 @@ export default function CartPage() {
     serviceChargeRate,
     currencyCode,
     appliedCoupon,
+    couponRevalidationError,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -251,6 +252,13 @@ export default function CartPage() {
       setPromoApplying(false);
     }
   }, [promoInput, applyCoupon, t]);
+
+  // PC-02: the cart changed and the coupon no longer qualifies, tell the customer.
+  useEffect(() => {
+    if (!couponRevalidationError) return;
+    setPromoError(t(couponRevalidationError));
+    setPromoOpen(true);
+  }, [couponRevalidationError, t]);
 
   const handleRemovePromo = useCallback(() => {
     removeCoupon();

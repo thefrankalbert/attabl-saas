@@ -1,0 +1,124 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { CartProvider, useCart } from '../CartContext';
+
+vi.mock('../TenantContext', () => ({
+  useTenant: () => ({
+    tenantId: 't1',
+    slug: 'resto',
+    tenant: { currency: 'XOF', enable_tax: false, enable_service_charge: false },
+  }),
+}));
+vi.mock('@/lib/device-id', () => ({ getDeviceId: () => 'dev-1' }));
+
+const wrapper = ({ children }: { children: ReactNode }) => <CartProvider>{children}</CartProvider>;
+const line = { id: 'plat', name: 'Plat', price: 10000, quantity: 1 };
+
+// Mimics the server: -10%, minimum order 5000.
+const serverAnswer = (subtotal: number) =>
+  subtotal < 5000
+    ? { ok: false, body: { valid: false, error: 'min' } }
+    : { ok: true, body: { valid: true, couponId: 'c1', discountAmount: subtotal * 0.1 } };
+
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
+    const { subtotal } = JSON.parse(init.body);
+    const a = serverAnswer(subtotal);
+    return { ok: a.ok, json: async () => a.body };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const withCoupon = async () => {
+  const hook = renderHook(() => useCart(), { wrapper });
+  act(() => hook.result.current.addToCart(line, 'r1', true));
+  await act(async () => {
+    await hook.result.current.applyCoupon('promo');
+  });
+  fetchMock.mockClear();
+  return hook;
+};
+
+describe('PC-02: remise du panier revalidee', () => {
+  it('recalcule la remise quand le sous-total augmente', async () => {
+    const { result } = await withCoupon();
+    expect(result.current.discountAmount).toBe(1000);
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.discountAmount).toBe(3000);
+    expect(result.current.appliedCoupon?.discountAmount).toBe(3000);
+  });
+
+  it('retire le coupon quand le panier passe sous le minimum', async () => {
+    const { result } = await withCoupon();
+    act(() => result.current.removeFromCart('plat'));
+    act(() => result.current.addToCart({ ...line, price: 3000 }, 'r1', true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.appliedCoupon).toBeNull();
+    expect(result.current.discountAmount).toBe(0);
+    expect(result.current.couponRevalidationError).toBe('promoInvalid');
+  });
+
+  it('ne rappelle pas le serveur quand le sous-total ne change pas', async () => {
+    const { result } = await withCoupon();
+    act(() => result.current.setNotes('sans piment'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.current.discountAmount).toBe(1000);
+  });
+
+  it('ignore une reponse perimee', async () => {
+    const { result } = await withCoupon();
+    let release: (v: unknown) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    act(() => result.current.updateQuantity('plat', 2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    // The cart changes again while the first answer is still in flight.
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      release({
+        ok: true,
+        json: async () => ({ valid: true, couponId: 'c1', discountAmount: 2000 }),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    // The stale answer (for 20000) must not be applied while the new check waits.
+    expect(result.current.discountAmount).toBe(1000);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.discountAmount).toBe(3000);
+  });
+
+  it('annule le minuteur au demontage', async () => {
+    const { result, unmount } = await withCoupon();
+    act(() => result.current.updateQuantity('plat', 2));
+    unmount();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
