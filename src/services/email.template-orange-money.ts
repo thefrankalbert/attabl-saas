@@ -13,7 +13,29 @@ function groupThousands(amount: number): string {
   return String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
+const SUPPORT_EMAIL = 'support@attabl.com';
+
+/** Rappel neutre : aucune consigne de paiement, ATTABL renouvelle a la main. */
+function buildContactReminderEmail(data: RenewalReminderEmailData): EmailContent {
+  const safeName = escapeHtml(data.restaurantName);
+  const title = `Votre abonnement se termine le ${data.periodEndLabel}.`;
+  const subject = `${data.restaurantName} - ${title}`;
+  const body = `Votre offre ${data.planLabel} court jusqu'au ${data.periodEndLabel}. Contactez ATTABL pour renouveler : ${SUPPORT_EMAIL}.`;
+  const html = wrap(
+    title,
+    card(
+      `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
+          <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">${escapeHtml(body)}</p>
+          ${cta(`mailto:${SUPPORT_EMAIL}`, 'Contacter ATTABL')}`,
+    ),
+  );
+  const text = `${data.restaurantName} - ${title}\n\n${body}\n\n${FOOTER}`;
+  return { subject, html, text };
+}
+
 export function buildRenewalReminderEmail(data: RenewalReminderEmailData): EmailContent {
+  if (data.renewWith === 'contact') return buildContactReminderEmail(data);
   const safeName = escapeHtml(data.restaurantName);
   const amount = `${groupThousands(data.amount)} FCFA`;
   const title =

@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
 import { createMobileMoneyRenewalService } from '../mobile-money-renewal.service';
+import { buildRenewalReminderEmail } from '../email.template-orange-money';
 
 const NOW = new Date('2026-12-12T10:00:00.000Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
@@ -14,6 +15,8 @@ interface Tables {
   late?: unknown[];
   review?: unknown[];
   devices?: unknown[];
+  currency?: string;
+  operator?: string;
 }
 
 /** Faux client: chaque table rend ses lignes, les UPDATE sont enregistres. */
@@ -40,7 +43,10 @@ function fakeAdmin(due: unknown[], frozen: number, t: Tables) {
     });
     q.limit = vi.fn(async () => ({ data: rows(), error: null }));
     q.maybeSingle = vi.fn(async () => ({
-      data: { name: 'Le Jardin', slug: 'jardin' },
+      data:
+        table === 'subscription_mm_payments'
+          ? { operator: t.operator ?? 'orange_money' }
+          : { name: 'Le Jardin', slug: 'jardin', currency: t.currency ?? 'XOF' },
       error: null,
     }));
     q.update = vi.fn((values: Record<string, unknown>) => {
@@ -75,8 +81,13 @@ describe('createMobileMoneyRenewalService', () => {
   });
 
   beforeEach(() => {
+    vi.stubEnv('ORANGE_MONEY_SUBSCRIPTION_NUMBER', '70000000');
     sendRenewalReminderEmail.mockReset().mockResolvedValue({ success: true });
     sendMobileMoneyAlertEmail.mockReset().mockResolvedValue({ success: true });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('rappel J-3 au proprietaire avec le montant et la page abonnement, puis memorise', async () => {
@@ -84,6 +95,7 @@ describe('createMobileMoneyRenewalService', () => {
     const res = await createMobileMoneyRenewalService(client, deps()).run(NOW);
     expect(res.reminded).toBe(1);
     expect(sendRenewalReminderEmail).toHaveBeenCalledWith('o@x.com', {
+      renewWith: 'orange_money',
       restaurantName: 'Le Jardin',
       subscriptionUrl: 'https://attabl.com/sites/jardin/admin/subscription',
       daysLeft: 3,
@@ -98,6 +110,42 @@ describe('createMobileMoneyRenewalService', () => {
       p_period_end: due.period_end,
       p_now: NOW.toISOString(),
     });
+  });
+
+  it('periode manuelle en XAF: rappel neutre qui renvoie vers ATTABL', async () => {
+    const { client } = fakeAdmin([due], 0, {
+      owners: [{ email: 'o@x.com' }],
+      currency: 'XAF',
+      operator: 'manual',
+    });
+    const res = await createMobileMoneyRenewalService(client, deps()).run(NOW);
+    expect(res.reminded).toBe(1);
+    const data = sendRenewalReminderEmail.mock.calls[0][1];
+    expect(data.renewWith).toBe('contact');
+    const mail = buildRenewalReminderEmail(data);
+    expect(mail.text).toContain('Votre abonnement se termine le 15/12/2026.');
+    expect(mail.text).toContain('Contactez ATTABL pour renouveler');
+    expect(mail.text).toContain('support@attabl.com');
+    expect(mail.text).not.toContain('Orange Money');
+    expect(mail.text).not.toContain('automatique');
+    expect(mail.text).not.toContain('FCFA');
+  });
+
+  it('periode manuelle en XOF: rappel neutre aussi (pas de consigne Orange Money)', async () => {
+    const { client } = fakeAdmin([due], 0, { owners: [{ email: 'o@x.com' }], operator: 'manual' });
+    await createMobileMoneyRenewalService(client, deps()).run(NOW);
+    expect(sendRenewalReminderEmail.mock.calls[0][1].renewWith).toBe('contact');
+  });
+
+  it('periode Orange Money en XOF: le rappel Orange Money reste (temoin)', async () => {
+    const { client } = fakeAdmin([due], 0, { owners: [{ email: 'o@x.com' }] });
+    await createMobileMoneyRenewalService(client, deps()).run(NOW);
+    const data = sendRenewalReminderEmail.mock.calls[0][1];
+    expect(data.renewWith).toBe('orange_money');
+    const mail = buildRenewalReminderEmail(data);
+    expect(mail.text).toContain('par Orange Money');
+    expect(mail.text).toContain('79 000 FCFA');
+    expect(mail.text).not.toContain('Contactez ATTABL');
   });
 
   it('envoi rate: rien n est memorise, le passage suivant retente (temoin negatif)', async () => {
