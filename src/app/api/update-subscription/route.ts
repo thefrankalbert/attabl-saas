@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { checkoutLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
+import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 import { updateSubscriptionSchema } from '@/lib/validations/checkout.schema';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
@@ -86,6 +87,10 @@ export async function POST(request: Request) {
         { status: 403 },
       );
     }
+
+    // Deja paye par Orange Money pour la periode: pas de changement de plan Stripe.
+    const refusOrangeMoney = await refuseIfPaidByOrangeMoney(tenant.id);
+    if (refusOrangeMoney) return refusOrangeMoney;
 
     // Membership + droit verified above with the session client: the Stripe id
     // is now read with the service role (column not readable by `authenticated`).

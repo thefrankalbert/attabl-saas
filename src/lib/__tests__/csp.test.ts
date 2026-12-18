@@ -42,4 +42,28 @@ describe('buildCspHeader en production', () => {
     const connect = directives().find((d) => d.startsWith('connect-src')) ?? '';
     expect(connect).not.toContain('exchangerate-api.com');
   });
+
+  const section = (name: string): string => directives().find((d) => d.startsWith(name)) ?? '';
+
+  it('L4-B6: epingle l hote Supabase du projet, plus de joker *.supabase.co', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abcdefgh.supabase.co');
+    const connect = section('connect-src');
+    expect(connect).toContain('https://abcdefgh.supabase.co');
+    expect(connect).toContain('wss://abcdefgh.supabase.co');
+    expect(connect).not.toContain('*.supabase.co');
+    expect(section('img-src')).toContain('https://abcdefgh.supabase.co');
+    expect(section('img-src')).not.toContain('*.supabase.co');
+  });
+
+  it('temoin: sans variable (build nu), le joker sert de repli', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    expect(section('connect-src')).toContain('wss://*.supabase.co');
+  });
+
+  it('L5-B2: plus de *.sentry.io ni de cdn.jsdelivr.net (tunnel /monitoring, aucun usage)', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://abcdefgh.supabase.co');
+    const all = directives().join('; ');
+    expect(all).not.toContain('sentry.io');
+    expect(all).not.toContain('jsdelivr');
+  });
 });

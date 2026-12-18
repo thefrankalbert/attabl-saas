@@ -28,7 +28,10 @@ export interface OpenTableSession {
 }
 
 export interface ServiceManagerService {
-  loadDashboard(tenantId: string): Promise<{
+  loadDashboard(
+    tenantId: string,
+    venueId: string,
+  ): Promise<{
     zones: ServiceZoneRow[];
     servers: FloorServer[];
     // readyOrders is typed unknown[] because it is produced by the protected
@@ -37,6 +40,8 @@ export interface ServiceManagerService {
     openSessions: OpenTableSession[];
   }>;
   listOpenSessions(tenantId: string): Promise<OpenTableSession[]>;
+  /** Today's ready orders, without those placed on a table of ANOTHER venue. */
+  listReadyOrders(tenantId: string, venueId: string): Promise<unknown[]>;
 }
 
 /**
@@ -46,16 +51,45 @@ export interface ServiceManagerService {
 export function createServiceManagerService(supabase: SupabaseClient): ServiceManagerService {
   const orderService = createOrderService(supabase);
 
+  /**
+   * Ready orders of the venue shown. An order is dropped only when its table
+   * belongs to ANOTHER venue of the tenant; an order with no table (takeaway)
+   * or a table number matching no table keeps showing, as before.
+   */
+  async function readyOrdersForVenue(tenantId: string, venueId: string): Promise<unknown[]> {
+    const [orders, foreign] = await Promise.all([
+      orderService.listReadyOrdersToday(tenantId),
+      supabase
+        .from('tables')
+        .select('table_number, zones!inner(venue_id)')
+        .eq('tenant_id', tenantId)
+        .neq('zones.venue_id', venueId),
+    ]);
+    if (foreign.error) {
+      throw new ServiceError('Erreur chargement tables', 'INTERNAL', foreign.error);
+    }
+    const otherVenueTables = new Set(
+      ((foreign.data ?? []) as { table_number: string }[]).map((t) => t.table_number),
+    );
+    return orders.filter((o) => {
+      const tableNumber = (o as { table_number?: string | null }).table_number;
+      return !tableNumber || !otherVenueTables.has(tableNumber);
+    });
+  }
+
   return {
     /**
      * Load the initial service-manager dashboard state:
-     * - zones (with their tables) for the tenant's venues
+     * - zones (with their tables) of ONE venue of the tenant
      * - servers (members whose effective rights include `orders.take`)
      * - today's ready orders (kitchen-ready, for the "ready to serve" list)
      * - open table sessions (the canonical "table occupied" signal, same one
      *   the tenant dashboard uses; a dine-in order opens one, settling closes it)
      */
-    async loadDashboard(tenantId: string): Promise<{
+    async loadDashboard(
+      tenantId: string,
+      venueId: string,
+    ): Promise<{
       zones: ServiceZoneRow[];
       servers: FloorServer[];
       readyOrders: unknown[];
@@ -67,6 +101,7 @@ export function createServiceManagerService(supabase: SupabaseClient): ServiceMa
             .from('zones')
             .select('*, tables(*), venues!inner(tenant_id)')
             .eq('venues.tenant_id', tenantId)
+            .eq('venue_id', venueId)
             .order('display_order'),
           supabase
             .from('admin_users')
@@ -84,7 +119,7 @@ export function createServiceManagerService(supabase: SupabaseClient): ServiceMa
             .select('table_number, opened_at')
             .eq('tenant_id', tenantId)
             .eq('status', 'open'),
-          orderService.listReadyOrdersToday(tenantId),
+          readyOrdersForVenue(tenantId, venueId),
         ]);
 
       if (zonesResult.error) {
@@ -144,6 +179,8 @@ export function createServiceManagerService(supabase: SupabaseClient): ServiceMa
      * Reload just the open table sessions (occupancy signal). Used by the
      * realtime subscription: an order insert opens a session, settling closes it.
      */
+    listReadyOrders: readyOrdersForVenue,
+
     async listOpenSessions(tenantId: string): Promise<OpenTableSession[]> {
       const { data, error } = await supabase
         .from('table_sessions')

@@ -65,10 +65,13 @@ const APP_ROOT_ONLY_PREFIXES = [
  */
 const TENANT_NOT_FOUND_PATH = '/restaurant-introuvable';
 
+/** Comparaison PAR SEGMENT: `/login-interne` n'est pas `/login`. */
+function matchesPrefixBySegment(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function isAppRootOnlyPath(pathname: string): boolean {
-  return APP_ROOT_ONLY_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return APP_ROOT_ONLY_PREFIXES.some((prefix) => matchesPrefixBySegment(pathname, prefix));
 }
 
 /**
@@ -80,10 +83,11 @@ function isPublicMainDomainPath(pathname: string): boolean {
   if (pathname === '/') return true;
 
   // Préfixes connus qui ne nécessitent jamais d'auth
-  if (SKIP_AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  if (SKIP_AUTH_PREFIXES.some((prefix) => matchesPrefixBySegment(pathname, prefix))) return true;
 
   // Pages marketing (pricing, features, verticals, etc.)
-  if (SKIP_AUTH_MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  if (SKIP_AUTH_MARKETING_PREFIXES.some((prefix) => matchesPrefixBySegment(pathname, prefix)))
+    return true;
 
   return false;
 }
@@ -226,20 +230,19 @@ export async function proxy(request: NextRequest) {
       // de `poserEnteteTenant`.
       request.headers.set(TENANT_SLUG_HEADER, tenantSlug);
 
-      // B-1: cette branche RETOURNE avant la garde d'etat du tenant plus bas,
-      // donc le tableau de bord d'un tenant coupe restait ouvert sur son
-      // domaine personnalise. Le verrou est applique ici, sur la meme
-      // resolution que les deux autres formes d'URL.
-      const customDomainGate = resolveAdminGate(pathname, tenantSlug);
-      if (customDomainGate) {
-        const lockedUrl = await lockedTenantRedirectUrl(customDomainGate, request.nextUrl.origin);
-        if (lockedUrl) {
-          const redirectResponse = NextResponse.redirect(lockedUrl);
-          sessionResponse.cookies.getAll().forEach((cookie) => {
-            redirectResponse.cookies.set(cookie);
-          });
-          return redirectResponse;
-        }
+      // L2-B4: l'administration ne se sert JAMAIS sur un domaine personnalise
+      // (le cookie de session est pose sur `.attabl.com`, pas sur un domaine
+      // tiers), et cette branche sort avant les gardes de connexion et de role.
+      // On renvoie vers le sous-domaine du restaurant, qui passe par toutes les
+      // gardes. Couvre `/admin/...` et la forme `/sites/<slug>/admin/...`.
+      const adminPath = pathname.replace(/^\/sites\/[^/]+(?=\/admin(\/|$))/, '');
+      if (/^\/admin(\/|$)/.test(adminPath)) {
+        const appDomain = (process.env.NEXT_PUBLIC_APP_DOMAIN || 'attabl.com')
+          .replace(/^www\./, '')
+          .split(':')[0];
+        return NextResponse.redirect(
+          `https://${tenantSlug}.${appDomain}${adminPath}${request.nextUrl.search}`,
+        );
       }
 
       if (pathname.startsWith('/api/') || isAppRootOnlyPath(pathname)) {

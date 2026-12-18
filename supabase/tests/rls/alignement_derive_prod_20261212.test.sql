@@ -109,8 +109,10 @@ reset role;
 
 select ok(not has_table_privilege('anon', 'public.derive_20261212_temoin', 'SELECT'),
   'defaut: une table creee ensuite n est pas lisible par anon');
-select ok(has_table_privilege('authenticated', 'public.derive_20261212_temoin', 'SELECT'),
-  'defaut: authenticated y recoit SELECT (temoin)');
+-- Depuis 20261214120000 (audit L1-B2), authenticated ne recoit plus rien par
+-- defaut non plus : le temoin positif est service_role.
+select ok(has_table_privilege('service_role', 'public.derive_20261212_temoin', 'SELECT'),
+  'defaut: service_role y recoit SELECT (temoin)');
 select ok(not has_function_privilege('anon', 'public.derive_20261212_temoin_fn()', 'EXECUTE'),
   'defaut: une fonction creee ensuite n est pas executable par anon');
 select ok(

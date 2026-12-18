@@ -49,6 +49,14 @@ export const FREEZE_REASONS = {
    * n'est pas un litige gagne.
    */
   REFUND: 'refund',
+  /**
+   * Periode payee (Orange Money, ou enregistree a la main par ATTABL) non
+   * renouvelee 3 jours apres l'echeance (cron `mobile-money`, fonction
+   * `mm_freeze_overdue`). Leve par un nouveau paiement Orange Money rapproche
+   * (`mm_apply_payment`) ou une activation manuelle
+   * (`manual_activate_subscription`).
+   */
+  MOBILE_MONEY_UNPAID: 'mobile_money_unpaid',
 } as const;
 
 export type FreezeReason = (typeof FREEZE_REASONS)[keyof typeof FREEZE_REASONS];

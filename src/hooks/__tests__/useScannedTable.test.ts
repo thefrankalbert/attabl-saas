@@ -5,6 +5,7 @@ import {
   readScannedTable,
   readScannedTableToken,
   saveScannedTable,
+  clearScannedTable,
   useScannedTable,
   SCANNED_TABLE_TTL_MS,
 } from '../useScannedTable';
@@ -95,5 +96,14 @@ describe('useScannedTable', () => {
     renderHook(() => useScannedTable('resto', 'TER-1'));
     expect(readScannedTableToken('resto')).toBe('abcdefghijklmnopqrstuv');
     window.history.replaceState(null, '', '/');
+  });
+
+  it('mirrors the table in a cookie for the server-rendered home, and drops it on clear', () => {
+    saveScannedTable('resto', 'LE10');
+    expect(document.cookie).toContain('attabl_resto_table=LE10');
+    // Witness: another restaurant has its own cookie, untouched.
+    expect(document.cookie).not.toContain('attabl_autre_table');
+    clearScannedTable('resto');
+    expect(document.cookie).not.toContain('attabl_resto_table=LE10');
   });
 });

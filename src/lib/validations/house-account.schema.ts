@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { ACTIVE_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
+import { paymentReferenceField } from '@/lib/validations/payment-reference.schema';
 
 /**
  * Zod schemas for comp (offert), manager notes, and house accounts (ardoise).
@@ -28,6 +30,11 @@ export const attachHouseAccountSchema = z.object({
   accountId: z.string().uuid(),
 });
 
+// Moyen reel du reglement (audit PC-01, 2026-12-14): plus de 'cash' en dur. Seuls
+// les moyens ACTIFS du registre passent; la regle moyen/reference est jugee par
+// le service de solde (meme `paymentReferenceIssue` que l'encaissement d'une commande).
 export const settleHouseAccountSchema = z.object({
   accountId: z.string().uuid(),
+  method: z.enum(ACTIVE_PAYMENT_METHOD_IDS as [string, ...string[]]),
+  reference: paymentReferenceField,
 });

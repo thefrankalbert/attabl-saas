@@ -392,19 +392,23 @@ export function buildTrialEndReminderEmail(data: TrialEndReminderEmailData): Ema
   const safeName = escapeHtml(data.restaurantName);
   const title =
     data.daysLeft <= 1
-      ? 'Votre essai gratuit se termine demain.'
+      ? "Votre essai gratuit se termine aujourd'hui."
       : `Votre essai gratuit se termine dans ${data.daysLeft} jours.`;
   const subject = `${data.restaurantName} - ${title}`;
+  const how =
+    data.payWith === 'orange_money'
+      ? 'À la fin des 14 jours, vous payez par Orange Money, depuis votre page Abonnement.'
+      : 'À la fin des 14 jours, vous payez par carte bancaire.';
   const html = wrap(
-    'À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt).',
+    how,
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">${escapeHtml(title)}</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.</p>
-          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#4b5563;">${how} Choisissez votre offre maintenant : vos commandes continuent sans coupure.</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#4b5563;">Sans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez dès que vous payez.</p>
           ${cta(data.subscriptionUrl, 'Choisir mon plan')}`,
     ),
   );
-  const text = `${data.restaurantName} - ${title}\n\nÀ la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt). Choisissez votre offre maintenant : vos commandes continuent sans coupure.\n\nSans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez des que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
+  const text = `${data.restaurantName} - ${title}\n\n${how} Choisissez votre offre maintenant : vos commandes continuent sans coupure.\n\nSans offre, les commandes s'arrêtent. Votre menu et vos données restent intacts : vous repartez dès que vous payez.\n\n${data.subscriptionUrl}\n\n${FOOTER}`;
   return { subject, html, text };
 }
