@@ -387,6 +387,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     setCurrentRestaurantId(null);
     setNotes('');
     setAppliedCoupon(null);
+    setCouponRevalidationError(null);
     setServiceTypeState('dine_in');
     setRoomNumberState('');
     setDeliveryAddressState('');
@@ -487,7 +488,8 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   const couponCode = appliedCoupon?.code;
   const couponValidatedSubtotal = appliedCoupon?.validatedSubtotal;
   useEffect(() => {
-    if (!isHydrated || !couponCode || couponValidatedSubtotal === subtotal) return;
+    // An empty cart is left to the existing flow (clearCart drops the coupon).
+    if (!isHydrated || !couponCode || subtotal <= 0 || couponValidatedSubtotal === subtotal) return;
     let stale = false;
     const timer = setTimeout(async () => {
       try {
@@ -495,7 +497,10 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code: couponCode, subtotal, device_id: getDeviceId() }),
+          signal: AbortSignal.timeout(10000),
         });
+        // 429 and 5xx are "no verdict" (rate limit, outage), not a rejection.
+        if (response.status === 429 || response.status >= 500) return;
         const data = await response.json();
         if (stale) return;
         if (!response.ok || !data.valid) {
@@ -504,16 +509,13 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           return;
         }
         setAppliedCoupon((prev) =>
-          prev && prev.code === couponCode
+          prev
             ? { ...prev, discountAmount: data.discountAmount, validatedSubtotal: subtotal }
             : prev,
         );
       } catch {
-        if (stale) return;
-        // Not checked = not applied: keeping a discount computed on another cart
-        // would announce a wrong amount.
-        setAppliedCoupon(null);
-        setCouponRevalidationError('connectionError');
+        // Network error or timeout = no verdict: keep the coupon and its last
+        // known discount (the server stays the source of truth at order time).
       }
     }, 400);
     return () => {

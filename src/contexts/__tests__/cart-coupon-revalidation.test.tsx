@@ -30,7 +30,7 @@ beforeEach(() => {
   fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
     const { subtotal } = JSON.parse(init.body);
     const a = serverAnswer(subtotal);
-    return { ok: a.ok, json: async () => a.body };
+    return { ok: a.ok, status: a.ok ? 200 : 400, json: async () => a.body };
   });
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -102,6 +102,7 @@ describe('PC-02: remise du panier revalidee', () => {
     await act(async () => {
       release({
         ok: true,
+        status: 200,
         json: async () => ({ valid: true, couponId: 'c1', discountAmount: 2000 }),
       });
       await vi.advanceTimersByTimeAsync(0);
@@ -120,5 +121,91 @@ describe('PC-02: remise du panier revalidee', () => {
     unmount();
     await vi.advanceTimersByTimeAsync(1000);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('debounce: aucun appel a 399 ms, un seul a 400 ms avec le dernier sous-total', async () => {
+    const { result } = await withCoupon();
+    act(() => result.current.updateQuantity('plat', 2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(399);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).subtotal).toBe(30000);
+  });
+
+  it.each([429, 500, 503])('garde le coupon sans message sur une reponse %i', async (status) => {
+    const { result } = await withCoupon();
+    fetchMock.mockImplementationOnce(async () => ({
+      ok: false,
+      status,
+      json: async () => ({ valid: false, error: 'limite' }),
+    }));
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.appliedCoupon?.code).toBe('PROMO');
+    expect(result.current.discountAmount).toBe(1000);
+    expect(result.current.couponRevalidationError).toBeNull();
+  });
+
+  it('garde le coupon sans message sur une erreur reseau', async () => {
+    const { result } = await withCoupon();
+    fetchMock.mockRejectedValueOnce(new TypeError('network'));
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.appliedCoupon?.code).toBe('PROMO');
+    expect(result.current.discountAmount).toBe(1000);
+    expect(result.current.couponRevalidationError).toBeNull();
+  });
+
+  it('ignore un refus perime (garde stale du verdict invalide)', async () => {
+    const { result } = await withCoupon();
+    let release: (v: unknown) => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    act(() => result.current.updateQuantity('plat', 2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      release({ ok: false, status: 400, json: async () => ({ valid: false }) });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(result.current.appliedCoupon?.code).toBe('PROMO');
+    expect(result.current.couponRevalidationError).toBeNull();
+  });
+
+  it('panier vide: pas de revalidation, clearCart remet l erreur a zero', async () => {
+    const { result } = await withCoupon();
+    act(() => result.current.removeFromCart('plat'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    // Force an error state, then clear the cart.
+    act(() => result.current.addToCart({ ...line, price: 3000 }, 'r1', true));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(result.current.couponRevalidationError).toBe('promoInvalid');
+    act(() => result.current.clearCart());
+    expect(result.current.couponRevalidationError).toBeNull();
   });
 });
