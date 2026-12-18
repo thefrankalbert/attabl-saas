@@ -166,7 +166,7 @@
     "retry": "Réessayer",
     "page": {
       "title": "ATTABL - Abonnement",
-      "securePayment": "Paiement sécurisé par Stripe. ATTABL ne voit jamais votre numéro de carte.",
+      "securePayment": "Paiement sécurisé.",
       "errorTitle": "Le paiement ne s'est pas chargé",
       "errorDescription": "Revenez en arrière et réessayez. Si le problème continue, écrivez-nous depuis la page Support.",
       "amount": "{amount} F",
@@ -383,7 +383,7 @@
         "monthly": "Mensuel",
         "yearly": "Annuel",
         "yearlyDiscount": "environ 15 % d'économie",
-        "noCommitment": "Essai sans carte bancaire, sans engagement. À la fin des 14 jours, vous payez par carte bancaire. Mobile money (Orange Money, MTN MoMo, Moov, Wave) : bientôt."
+        "noCommitment": "Essai sans carte bancaire, sans engagement. Pour payer l'abonnement après les 14 jours, contactez-nous."
       },
       "priceSuffix": "FCFA HT / mois",
       "perDay": "{amount} FCFA HT par jour",
@@ -433,8 +433,8 @@
           "featuresTitle": "Inclus dans BUSINESS",
           "features": {
             "f1": "Tout ce qui est dans PRO",
-            "f2": "Service en chambre",
-            "f3": "Commandes en livraison",
+            "f2": "Commandes en chambre saisies à la caisse",
+            "f3": "Commandes en livraison saisies à la caisse",
             "f4": "Jusqu'à 10 établissements",
             "f5": "Admins et employés illimités",
             "f6": "Rapports avancés et par espace",
@@ -468,8 +468,8 @@
               "qrCustomization": "Personnalisation du QR (couleurs, logo, modèles)",
               "onsiteOrders": "Commandes sur place",
               "takeawayOrders": "Commandes à emporter",
-              "deliveryOrders": "Commandes en livraison",
-              "roomService": "Service en chambre"
+              "deliveryOrders": "Livraison (saisie à la caisse)",
+              "roomService": "Service en chambre (saisi à la caisse)"
             }
           },
           "checkout": {
@@ -545,7 +545,7 @@
         "items": {
           "q1": {
             "question": "Comment fonctionne l'essai gratuit ?",
-            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et suggestions automatiques. À la fin des 14 jours, vous payez par carte bancaire (mobile money : bientôt), ou vous arrêtez."
+            "answer": "Pendant 14 jours, vous testez tout, sans carte bancaire : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre et suggestions automatiques. À la fin des 14 jours, vous choisissez une offre ou vous arrêtez."
           },
           "q2": {
             "question": "Que se passe-t-il après les 14 jours ?",
@@ -561,7 +561,7 @@
           },
           "q5": {
             "question": "Comment je paie ?",
-            "answer": "Par carte bancaire (Visa, Mastercard), sur une page de paiement sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix. Les prix sont hors taxes. Le paiement par mobile money (Orange Money, MTN MoMo, Moov, Wave) arrive bientôt."
+            "answer": "Au mois ou à l'année, selon votre choix. Les prix sont hors taxes. Contactez-nous pour le paiement de votre abonnement."
           },
           "q6": {
             "question": "Je dois acheter du matériel ?",
@@ -763,7 +763,7 @@
       "categories": {
         "menu": {
           "title": "Menu & commandes",
-          "desc": "Le client commande, la commande arrive. Sur place, à emporter, en livraison ou en chambre.",
+          "desc": "Le client commande sur place ou à emporter. En chambre et en livraison, votre équipe saisit la commande à la caisse.",
           "offer": "Menu QR dès Starter - livraison et service en chambre avec Business",
           "mediaAlt": "Liste des commandes du service avec leur statut et leur table",
           "items": {
@@ -785,11 +785,11 @@
             },
             "truck": {
               "title": "Commandes en livraison",
-              "desc": "Commandes avec adresse de livraison, suivies comme les autres."
+              "desc": "Saisies avec l'adresse par votre équipe à la caisse (offre Business)."
             },
             "bed": {
               "title": "Service en chambre",
-              "desc": "Pour les hôtels : commande depuis la chambre."
+              "desc": "Pour les hôtels : commandes en chambre saisies par votre équipe à la caisse (offre Business)."
             }
           }
         },
@@ -808,7 +808,7 @@
             },
             "tip": {
               "title": "Pourboires intégrés",
-              "desc": "Répartis par employé, sans calcul manuel."
+              "desc": "Suivis par serveur dans les rapports."
             },
             "offline": {
               "title": "Mode hors ligne",
@@ -860,7 +860,7 @@
             },
             "suppliers": {
               "title": "Suivi des fournisseurs",
-              "desc": "Commandes et livraisons, sans le carnet."
+              "desc": "Vos contacts fournisseurs, reliés à vos produits en stock."
             },
             "cost": {
               "title": "Coût matière",
@@ -870,8 +870,8 @@
         },
         "rapports": {
           "title": "Rapports & statistiques",
-          "desc": "Votre chiffre en direct, sans recompter. Meilleures ventes, canaux, multi-établissements.",
-          "offer": "Rapports dès Pro - multi-établissements avec Business",
+          "desc": "Votre chiffre en direct, sans recompter. Meilleures ventes, serveurs, rapports par espace.",
+          "offer": "Rapports dès Pro - rapports par espace avec Business",
           "items": {
             "dashboard": {
               "title": "Tableau de bord",
@@ -879,15 +879,15 @@
             },
             "reports": {
               "title": "Rapports de vente",
-              "desc": "Par jour, par canal, par employé."
+              "desc": "Par jour, par article, par serveur."
             },
             "bestsellers": {
               "title": "Meilleures ventes",
               "desc": "Ce qui marche, ce qui traîne."
             },
             "multivenue": {
-              "title": "Rapports multi-établissements",
-              "desc": "Tous vos établissements dans une seule vue."
+              "title": "Rapports par espace",
+              "desc": "Salle, terrasse, bar : tous vos espaces dans une seule vue."
             }
           }
         },
@@ -919,7 +919,7 @@
     "home": {
       "hero": {
         "title": "Votre restaurant,\nsous contrôle.",
-        "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. Même quand internet coupe.",
+        "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. La caisse continue même quand internet coupe.",
         "ctaPrimary": "Essai gratuit",
         "ctaWhatsapp": "Nous contacter",
         "proof": "Ils tiennent leur service avec Attabl",
@@ -951,7 +951,7 @@
       "range": {
         "eyebrow": "La gamme Attabl",
         "title": "Une installation à votre mesure.",
-        "intro": "Une tablette au comptoir, une dans la main de chaque serveur, une en cuisine, et le bureau du patron. Tout reste synchronisé, et la caisse continue si internet coupe.",
+        "intro": "Une tablette au comptoir, une dans la main de chaque serveur, une en cuisine, et le bureau du patron. Avec internet, tout reste synchronisé. Sans internet, la caisse continue.",
         "cards": {
           "comptoir": {
             "name": "Attabl Comptoir",
@@ -1015,7 +1015,7 @@
         "items": {
           "offline": {
             "title": "Hors ligne",
-            "body": "La caisse continue en local et se remet à jour toute seule au retour du réseau. Vous ne perdez rien."
+            "body": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, les ventes en attente sont à vérifier avant envoi."
           },
           "fcfa": {
             "title": "En FCFA",
@@ -1087,7 +1087,7 @@
             "desc": "Hôtel, chaîne ou plusieurs sites.",
             "badge": "Essai 14 jours",
             "points": {
-              "p1": "Tout Pro, plus service en chambre, livraison et rapports avancés.",
+              "p1": "Tout Pro, plus chambre et livraison saisies à la caisse, et rapports avancés.",
               "p2": "Jusqu'à 10 établissements.",
               "p3": "Admins et employés illimités."
             }
@@ -1104,7 +1104,7 @@
         "items": {
           "q1": {
             "q": "Et si internet coupe en plein service ?",
-            "a": "La caisse continue en local et se remet à jour toute seule au retour du réseau. Vous ne perdez rien."
+            "a": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, les ventes en attente sont à vérifier avant envoi."
           },
           "q2": {
             "q": "Mon équipe va-t-elle s'y faire ?",
@@ -1261,7 +1261,7 @@
       "section2Body": "L'accès à ATTABL nécessite la création d'un compte utilisateur. L'utilisateur s'engage à fournir des informations exactes et à jour lors de son inscription.",
       "section3Title": "3. Abonnements et tarifs",
       "section3Body": "ATTABL propose des plans d'abonnement mensuels et annuels. Les tarifs en vigueur sont disponibles sur la page",
-      "section3BodyCont": ". Les prix des abonnements sont indiqués hors taxes. L'abonnement se paie par carte bancaire. Le paiement par mobile money (Orange Money, MTN MoMo, Moov, Wave) arrive bientôt. Toute modification tarifaire sera communiquée 30 jours à l'avance.",
+      "section3BodyCont": ". Les prix des abonnements sont indiqués hors taxes. Les modalités de paiement de l'abonnement vous sont communiquées à la souscription. Toute modification tarifaire sera communiquée 30 jours à l'avance.",
       "section3Link": "Tarifs",
       "section4Title": "4. Résiliation et remboursement",
       "section4Body": "Vous pouvez résilier votre abonnement à tout moment, depuis votre tableau de bord ou en nous écrivant. La résiliation prend effet à la fin de la période déjà payée (fin du mois ou de l'année). Aucun remboursement au prorata n'est fait pour la période en cours, sauf erreur de facturation de notre part : dans ce cas, écrivez-nous et nous corrigeons.",
@@ -1298,11 +1298,11 @@
       },
       "releases": {
         "r1": {
-          "title": "Pourboires répartis par employé",
-          "body": "Chaque pourboire est rattaché à l'employé qui a encaissé, et réparti automatiquement en fin de service. Fini le calcul à la main.",
-          "i1": "Répartition automatique par employé",
+          "title": "Pourboires suivis par serveur",
+          "body": "Chaque pourboire est rattaché au serveur de la commande et apparaît dans les rapports.",
+          "i1": "Pourboires rattachés au serveur",
           "i2": "Rapport pourboires dans le tableau de bord",
-          "i3": "Historique par service"
+          "i3": "Filtre par période"
         },
         "r2": {
           "title": "Le mode hors ligne, plus solide",
@@ -1312,7 +1312,7 @@
           "i3": "Tickets conservés à leur heure réelle"
         },
         "r3": {
-          "title": "Rapports multi-établissements",
+          "title": "Rapports par espace",
           "body": "Comparez les espaces de votre établissement dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen.",
           "i1": "Vue d'ensemble de tous vos espaces",
           "i2": "Comparaison par espace : salle, terrasse, salon",
@@ -1357,10 +1357,10 @@
         },
         "r9": {
           "title": "Service en chambre et livraison",
-          "body": "Deux nouveaux canaux pour l'offre Business : la commande depuis la chambre pour les hôtels, et la livraison.",
-          "i1": "Commande depuis la chambre (hôtels)",
-          "i2": "Canal livraison avec suivi",
-          "i3": "Rapports par canal de vente"
+          "body": "Deux nouveautés pour l'offre Business : les commandes en chambre et en livraison, saisies par votre équipe à la caisse.",
+          "i1": "Commandes en chambre à la caisse (hôtels)",
+          "i2": "Commandes en livraison avec adresse",
+          "i3": "Réservé à l'offre Business"
         }
       }
     },
@@ -1391,10 +1391,10 @@
           "tag": "Hôtel",
           "mediaLabel": "Inventaire",
           "title": "Le restaurant, le bar et le service en chambre de l'hôtel.",
-          "lead": "Le restaurant et le bar encaissent, le client commande depuis sa chambre. Un seul écran, avec votre stock sous les yeux.",
+          "lead": "Le restaurant et le bar encaissent, votre équipe saisit les commandes en chambre à la caisse. Un seul écran, avec votre stock sous les yeux.",
           "points": {
             "p1": "Restaurant et bar, chacun son point de vente",
-            "p2": "Commande depuis la chambre",
+            "p2": "Commandes en chambre saisies à la caisse",
             "p3": "Rapports comparés par espace : salle, bar, terrasse",
             "p4": "Jusqu'à 10 établissements dans un seul compte"
           },
@@ -1417,11 +1417,11 @@
           "tag": "Bar & Café",
           "mediaLabel": "Stock",
           "title": "Le comptoir qui compte juste.",
-          "lead": "Chaque tournée enregistrée, chaque stock suivi, chaque pourboire réparti.",
+          "lead": "Chaque tournée enregistrée, chaque stock suivi, chaque pourboire rattaché à son serveur.",
           "points": {
             "p1": "Encaissement rapide au comptoir",
             "p2": "Stock des boissons et alertes de rupture",
-            "p3": "Pourboires par employé",
+            "p3": "Pourboires par serveur",
             "p4": "Meilleures ventes en temps réel"
           },
           "offerWhy": "Stock, alertes de rupture et pourboires sont inclus dès l'offre Pro."
@@ -1438,13 +1438,13 @@
           },
           "hotel": {
             "tag": "Hôtel",
-            "title": "Le client commande sans décrocher.",
-            "body": "Restaurant, bar, service en chambre : chaque commande arrive à la cuisine avec sa provenance, sans coup de fil ni erreur de chambre."
+            "title": "La réception saisit, la cuisine reçoit.",
+            "body": "Restaurant, bar, service en chambre : votre équipe saisit la commande à la caisse, avec le numéro de chambre. La cuisine la reçoit avec sa provenance."
           },
           "bar": {
             "tag": "Bar & Café",
             "title": "Le stock ne vous surprend plus.",
-            "body": "Chaque tournée déstocke ce qu'il faut, une alerte tombe avant la rupture, et les pourboires se répartissent sans calcul de fin de service."
+            "body": "Chaque tournée déstocke ce qu'il faut, une alerte tombe avant la rupture, et les pourboires de chaque serveur apparaissent dans les rapports."
           }
         }
       },
@@ -1644,7 +1644,7 @@
             },
             "b11": {
               "type": "p",
-              "text": "Pour les hôtels, le menu QR simplifie le room service. Le client scanne le code dans sa chambre, commande depuis son lit, et la cuisine reçoit la commande instantanément. Plus d'appels téléphoniques, plus de malentendus."
+              "text": "Pour les hôtels, le client appelle la réception, qui saisit la commande à la caisse avec le numéro de chambre (offre Business). La cuisine la reçoit à l'écran."
             },
             "b12": {
               "type": "h2",
@@ -1753,7 +1753,7 @@
         },
         "printer": {
           "title": "Imprimante ticket",
-          "body": "Compatible avec les imprimantes thermiques Bluetooth et réseau les plus courantes."
+          "body": "Impression des tickets sur imprimante thermique 80 mm depuis le navigateur."
         },
         "drawer": {
           "title": "Tiroir-caisse",
@@ -1762,10 +1762,6 @@
         "terminal": {
           "title": "Moyens de paiement",
           "body": "Espèces, carte, Wave, Orange Money ou MTN MoMo : vous notez comment le client a payé."
-        },
-        "scanner": {
-          "title": "Lecteur code-barres",
-          "body": "Pour la vente au comptoir et l'inventaire rapide."
         }
       },
       "kits": {
@@ -1796,19 +1792,19 @@
             "for": "Pour restaurant, bar et service en chambre.",
             "i1": "Une tablette par point de vente",
             "i2": "Écran cuisine dédié",
-            "i3": "Imprimantes par poste",
-            "i4": "QR codes en chambre"
+            "i3": "Commandes en chambre à la caisse",
+            "i4": "Imprimante ticket 80 mm"
           }
         }
       },
       "reassure": {
         "wireless": {
-          "title": "Bluetooth et réseau",
-          "body": "Vos imprimantes se connectent sans câble compliqué."
+          "title": "Depuis le navigateur",
+          "body": "Les tickets passent par la fenêtre d'impression de votre appareil."
         },
         "brands": {
-          "title": "Marques courantes",
-          "body": "Compatible avec les imprimantes thermiques les plus répandues."
+          "title": "Votre imprimante",
+          "body": "Vérifiez que votre appareil sait déjà imprimer dessus avant d'acheter."
         },
         "nocontract": {
           "title": "Aucun contrat matériel",
@@ -1987,7 +1983,7 @@
         "perks": {
           "p1": "Réponse sous 24 heures en général, en français",
           "p2": "On forme votre équipe avec vous",
-          "p3": "Même hors ligne, le service continue"
+          "p3": "Même hors ligne, la caisse continue"
         },
         "stepLabel": "Guide {n}, durée :"
       },
@@ -2014,7 +2010,7 @@
       "loginTitle": "Votre établissement vous attend.",
       "loginSubtitle": "Commandes, stock, chiffre d'affaires. Tout est là.",
       "signupTitle": "Créez votre compte en 2 minutes. 14 jours gratuits.",
-      "signupSubtitle": "Sans carte pendant l'essai. Ensuite, paiement par carte.",
+      "signupSubtitle": "Sans carte pendant l'essai.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "vous@exemple.com",
       "passwordLabel": "Mot de passe",
@@ -3024,11 +3020,11 @@
       "switchTo": "Passer à {plan}",
       "yourCurrentPlan": "Votre offre actuelle",
       "subscribeTo": "S'abonner à {plan}",
-      "trialCardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt.",
-      "cardHint": "Paiement par carte bancaire (Visa, Mastercard) sur une page sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix. Prix hors taxes. Mobile money : bientôt.",
+      "trialCardNotice": "Pour payer votre abonnement, contactez-nous.",
+      "cardHint": "Pour payer votre abonnement, contactez-nous. Prix hors taxes.",
       "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes.",
       "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
-      "frozenBody": "Choisissez votre offre et payez par carte : vos commandes reprennent tout de suite. Mobile money : bientôt.",
+      "frozenBody": "Choisissez votre offre et contactez-nous : vos commandes reprennent dès le paiement reçu.",
       "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
       "exportOrders": "Télécharger mes commandes",
       "exportMenu": "Télécharger ma carte",
@@ -4783,7 +4779,7 @@
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",
     "menuVisibleDaysLeft": "Votre carte reste visible encore {count, plural, one {# jour} other {# jours}}. Choisissez une offre pour reprendre les commandes.",
-    "cardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt."
+    "cardNotice": "Pour payer votre abonnement après l'essai, contactez-nous."
   },
   "ads": {
     "confirmDelete": "Supprimer cette publicité ?",
