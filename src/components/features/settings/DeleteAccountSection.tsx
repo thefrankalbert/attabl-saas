@@ -29,8 +29,8 @@ interface DeleteAccountSectionProps {
   /** Nom du restaurant a recopier (proprietaire seulement). */
   restaurantName?: string;
   /**
-   * Niveau du titre du bloc. h3 dans les reglages (sous les titres de section),
-   * h2 seul sous le h1 d'une page (acces non autorise): pas de saut de niveau.
+   * Niveau du titre du bloc. h3 dans la fenetre des reglages (sous le titre du volet),
+   * h2 sous le h1 d une page (parametres, acces non autorise): pas de saut.
    */
   headingLevel?: 'h2' | 'h3';
 }
