@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { GlobalIcon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { cn } from '@/lib/utils';
@@ -46,6 +47,7 @@ export default function MenuForm({
   const t = useTranslations('menus');
   const tc = useTranslations('common');
   const { toast } = useToast();
+  const photoPending = usePendingPhotoGuard();
 
   // Form state - initialized from editingMenu or defaults
   const [formName, setFormName] = useState(editingMenu?.name ?? '');
@@ -68,6 +70,7 @@ export default function MenuForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (photoPending()) return;
     // Un nom vide ou fait d'espaces abandonnait sans un mot (audit 2026-11-10, C-060).
     if (!formName.trim()) {
       toast({ title: tc('nameRequired'), variant: 'destructive' });

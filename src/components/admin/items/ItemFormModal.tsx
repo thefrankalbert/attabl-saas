@@ -20,6 +20,7 @@ import { ItemPhotoFields } from './ItemPhotoFields';
 import { cn } from '@/lib/utils';
 import { ALLERGENS } from '@/lib/config/allergens';
 import { useToast } from '@/components/ui/use-toast';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 import type { Category, CurrencyCode, MenuItem } from '@/types/admin.types';
 
 export type FormStep = 1 | 2 | 3;
@@ -84,6 +85,7 @@ export function ItemFormModal({
   const t = useTranslations('items');
   const ta = useTranslations('allergens');
   const { toast } = useToast();
+  const photoPending = usePendingPhotoGuard();
 
   const {
     name,
@@ -397,7 +399,15 @@ export function ItemFormModal({
                 {t('next')}
               </Button>
             ) : (
-              <Button type="button" disabled={saving} variant="default" onClick={onSubmit}>
+              <Button
+                type="button"
+                disabled={saving}
+                variant="default"
+                onClick={() => {
+                  if (photoPending()) return;
+                  onSubmit();
+                }}
+              >
                 {saving && (
                   <HugeiconsIcon
                     size={16}

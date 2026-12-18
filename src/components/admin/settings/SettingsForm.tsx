@@ -39,6 +39,7 @@ import SettingsOpeningHours from '@/components/features/settings/SettingsOpening
 import { PushOptIn } from '@/components/admin/PushOptIn';
 import { ReminderSettingsPanel } from './ReminderSettingsPanel';
 import type { ReminderSettings } from '@/lib/validations/reminders.schema';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 
 // --- Types -------------------------------------------------
 
@@ -70,6 +71,7 @@ export function SettingsForm({
 }: SettingsFormProps) {
   const t = useTranslations('settings');
   const tc = useTranslations('common');
+  const photoPending = usePendingPhotoGuard();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // The active tab lives in the URL (?tab=), read on the client so a tab click
@@ -118,7 +120,16 @@ export function SettingsForm({
 
   return (
     <RoleGuard permission="settings.edit">
-      <form onSubmit={form.handleSubmit(onSubmit, onValidationError)} className="flex flex-col">
+      <form
+        onSubmit={(e) => {
+          if (photoPending()) {
+            e.preventDefault();
+            return;
+          }
+          void form.handleSubmit(onSubmit, onValidationError)(e);
+        }}
+        className="flex flex-col"
+      >
         {/* Acces aux trois pages de gestion: une rangee compacte qui passe a la ligne quand la largeur manque. */}
         <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
           <p className="mr-1 text-sm font-medium text-app-text">{t('management.title')}</p>
