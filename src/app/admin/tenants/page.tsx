@@ -153,7 +153,10 @@ export default async function TenantsPage() {
   const { data: ownerTenants } = await adminSupabase
     .from('tenants')
     .select('id, name, slug, subscription_plan, subscription_status, logo_url, is_active, currency')
-    .in('id', tenantIds.length > 0 ? tenantIds : ['__none__']);
+    .in('id', tenantIds.length > 0 ? tenantIds : ['__none__'])
+    // Un restaurant mis a la corbeille n'est plus pilote (verification du
+    // 2026-12-19): sans ce filtre, il restait affiche et compte.
+    .is('deleted_at', null);
 
   const serverRestaurants = (ownerTenants || []).map((t) => ({
     tenant_id: t.id,
