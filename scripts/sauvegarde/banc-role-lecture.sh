@@ -93,10 +93,14 @@ verdict "appartenance (role inherit admin)" '^pg_read_all_data true false$' \
   "$(q postgres postgres -c "select r.rolname||' '||m.inherit_option||' '||m.admin_option from pg_auth_members m join pg_roles r on r.oid=m.roleid where m.member='sauvegarde_lecture'::regrole")"
 
 echo "== 3b. mot de passe pose par verifieur SCRAM (generer-mot-de-passe-role.py), jamais en clair"
-GEN=$(python3 "$ICI/generer-mot-de-passe-role.py")
+GEN=$(python3 "$ICI/generer-mot-de-passe-role.py" aws-1-eu-west-1.pooler.supabase.com)
 SQL_MDP=$(printf '%s\n' "$GEN" | sed -n 1p); MDP_LECTURE=$(printf '%s\n' "$GEN" | sed -n 2p)
 verdict "ligne SQL produite" "^ALTER ROLE sauvegarde_lecture WITH LOGIN PASSWORD 'SCRAM-SHA-256\\\$4096:" "$(printf '%s' "$SQL_MDP" | cut -c1-70)"
 verdict "mot de passe: 40 caracteres alphanumeriques" '^40 ok$' "$(printf '%s' "$MDP_LECTURE" | awk '{ print length($0), ($0 ~ /^[A-Za-z0-9]+$/ ? "ok" : "ko") }')"
+URL_LECTURE=$(printf '%s\n' "$GEN" | sed -n 3p)
+verdict "ligne 3: URL complete, sans retouche" '^ok$' "$([ "$URL_LECTURE" = "postgresql://sauvegarde_lecture.nqufpobuozrzwpeijkxt:$MDP_LECTURE@aws-1-eu-west-1.pooler.supabase.com:5432/postgres" ] && echo ok || echo ko)"
+verdict "temoin: sans hote, le generateur refuse" '^refus$' "$(python3 "$ICI/generer-mot-de-passe-role.py" >/dev/null 2>&1 && echo accepte || echo refus)"
+verdict "temoin: hote hors pooler Supabase refuse" '^refus$' "$(python3 "$ICI/generer-mot-de-passe-role.py" evil.example.com >/dev/null 2>&1 && echo accepte || echo refus)"
 verdict "pose par postgres dans une session type editeur SQL" '^OK$' "$(printf '%s\n' "$SQL_MDP" | q postgres postgres -q -v ON_ERROR_STOP=1 >/dev/null 2>&1 && echo OK || echo ECHEC)"
 verdict "connexion avec le mot de passe (scram, IP conteneur)" '^sauvegarde_lecture$' "$(q sauvegarde_lecture postgres -c 'select current_user' 2>&1)"
 verdict "temoin negatif: mauvais mot de passe refuse" 'password authentication failed' "$(docker exec -e PGPASSWORD=mauvais "$NOM" psql -h "$IPC" -U sauvegarde_lecture -d postgres -X -Atc 'select 1' 2>&1 | head -1)"
@@ -201,7 +205,7 @@ verdict "net.http_get (requete sortante en file)" '^[0-9]+$' "$(essai "$OFF sele
 verdict "pgsodium.create_key (ecrit pgsodium.key)" '^\(' "$(essai "$OFF select pgsodium.create_key();" | cut -c1-40)"
 verdict "dblink_connect executable" '^t$' "$(q postgres postgres -c "select has_function_privilege('sauvegarde_lecture', 'extensions.dblink_connect(text)', 'EXECUTE')")"
 verdict "ALTER ROLE SET sur lui-meme (persistant)" '^ALTER ROLE$' "$(essai "$OFF alter role sauvegarde_lecture set default_transaction_read_only = off;")"
-AUTRE=$(python3 "$ICI/generer-mot-de-passe-role.py" | sed -n 1p | sed -E "s/^ALTER ROLE sauvegarde_lecture WITH LOGIN PASSWORD (.*);$/\1/")
+AUTRE=$(python3 "$ICI/generer-mot-de-passe-role.py" aws-1-eu-west-1.pooler.supabase.com | sed -n 1p | sed -E "s/^ALTER ROLE sauvegarde_lecture WITH LOGIN PASSWORD (.*);$/\1/")
 verdict "changer son propre mot de passe" '^ALTER ROLE$' "$(essai "$OFF alter role sauvegarde_lecture password $AUTRE;")"
 printf '%s\n' "$SQL_MDP" | q postgres postgres -q >/dev/null 2>&1   # remet le bon mot de passe
 verdict "surveillance apres (detecte objet large, tache cron, filet retire)" '^objets_larges=[1-9][0-9]* jobs_cron_du_role=1 reglages_role=default_transaction_read_only=off$' "$(q sauvegarde_lecture postgres -f /ici-depot/scripts/sauvegarde/surveillance-role-lecture.sql 2>&1)"
