@@ -112,12 +112,45 @@ function writeStructuredLog(
   console.info(line);
 }
 
+/**
+ * Quota Sentry (19/12/2026): la panne de la base du 17/12 a produit environ
+ * 2 400 evenements identiques (un par minute, cron des rappels) et vide le
+ * quota mensuel d'erreurs; de vraies erreurs se sont ensuite perdues. Un meme
+ * message (niveau, texte, erreur) ne part donc vers Sentry qu'une fois par
+ * fenetre de 10 min; le nombre retenu accompagne l'envoi suivant. Les
+ * journaux (stdout, Vercel) gardent tout.
+ * shortcut: memoire du processus serveur ou de l'onglet, pas globale; passer a
+ * un compteur partage (Redis) si une seule erreur sature encore le quota.
+ */
+const FENETRE_SENTRY_MS = 10 * 60_000;
+const MAX_MESSAGES_SUIVIS = 500;
+const derniersEnvois = new Map<string, { depuis: number; retenus: number }>();
+
+/** Nombre d'envois retenus depuis le dernier, ou null si celui-ci est retenu. */
+function laisserPasserVersSentry(cle: string): number | null {
+  const maintenant = Date.now();
+  const vu = derniersEnvois.get(cle);
+  if (vu && maintenant - vu.depuis < FENETRE_SENTRY_MS) {
+    vu.retenus++;
+    return null;
+  }
+  if (!vu && derniersEnvois.size >= MAX_MESSAGES_SUIVIS) derniersEnvois.clear();
+  derniersEnvois.set(cle, { depuis: maintenant, retenus: 0 });
+  return vu?.retenus ?? 0;
+}
+
 function sendToSentry(
   level: LogLevel,
   message: string,
   context?: LogContext,
   error?: unknown,
 ): void {
+  if (level !== 'info') {
+    const cause = error instanceof Error ? error.message : '';
+    const retenus = laisserPasserVersSentry(`${level}|${message}|${cause}`);
+    if (retenus === null) return;
+    if (retenus > 0) context = { ...context, envoisRetenus: retenus };
+  }
   const extra = { ...redactContext(context) };
   const safeError = redactSecrets(error);
   const correlationId = resolveCorrelationId(context);
