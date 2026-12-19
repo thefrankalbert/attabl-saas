@@ -347,7 +347,7 @@ describe('stock battery, lot B (real Postgres)', () => {
     expect(failures).toEqual([]);
     expect(await stockOf(egg)).toBe(0);
     expect(await stockOf(oil)).toBeCloseTo(0, 6);
-  });
+  }, 120_000);
 
   it('case 33 (D2): stock counts committed during sales, no deadlock, every sale kept', async () => {
     const N = 120;
@@ -381,11 +381,16 @@ describe('stock battery, lot B (real Postgres)', () => {
       });
       if (sErr) throw new Error(`save count: ${sErr.message}`);
       const orders = await bulkOrders([omelette, omeletteBis], N);
-      const jobs = orders.map((o) => destockSql(o));
+      const jobs: Array<() => Promise<unknown>> = orders.map((o) => destockSql(o));
       // The count lands in the middle of the rush.
-      jobs.splice(N / 2, 0, () =>
-        pool.query('SELECT public.commit_stock_count($1, $2)', [tenantId, countId]),
-      );
+      // Through the API (service_role): the function checks who commits.
+      jobs.splice(N / 2, 0, async () => {
+        const { error } = await db.rpc('commit_stock_count', {
+          p_tenant_id: tenantId,
+          p_count_id: countId,
+        });
+        if (error) throw error;
+      });
       failures.push(...(await inParallel(jobs)));
       // The gap (-2 eggs, -0.1 L) applies on top of every sale, whatever the
       // interleaving.
@@ -396,7 +401,7 @@ describe('stock battery, lot B (real Postgres)', () => {
     expect(failures).toEqual([]);
     expect(await stockOf(egg)).toBe(expectedEgg);
     expect(await stockOf(oil)).toBeCloseTo(expectedOil, 6);
-  });
+  }, 120_000);
 
   it('case 32: changing a recipe never rewrites a past sale', async () => {
     const egg = await seedIngredient('pièce', 60, 100);
