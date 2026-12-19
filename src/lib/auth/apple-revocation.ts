@@ -70,8 +70,8 @@ function nomErreur(body: Record<string, unknown>): string | undefined {
 
 export async function revokeAppleAuthorization(input: {
   code: string;
-  /** `identity.id` de l'identite apple du compte (jamais `identity_id`). */
-  expectedSub: string;
+  /** `identity.id` de chaque identite apple du compte (jamais `identity_id`). */
+  expectedSubs: string[];
 }): Promise<void> {
   const {
     APPLE_TEAM_ID: teamId,
@@ -92,6 +92,8 @@ export async function revokeAppleAuthorization(input: {
       signal,
     );
     if (token.status === 400 && nomErreur(token.body) === 'invalid_grant') {
+      // Message fixe: ni code, ni jeton, ni corps. Aussi vrai d'un client_id qui n'est pas celui de l'app.
+      logger.warn('Revocation Apple : code refuse (invalid_grant)');
       throw new ServiceError('Code Apple invalide ou expire', 'UNAUTHORIZED');
     }
     const { refresh_token: refreshToken, id_token: idToken } = token.body;
@@ -104,7 +106,7 @@ export async function revokeAppleAuthorization(input: {
 
     // Reponse directe d'Apple en TLS: la signature de l'id_token n'est pas verifiee.
     const { sub } = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString());
-    if (sub !== input.expectedSub) {
+    if (!input.expectedSubs.includes(sub)) {
       logger.warn('Revocation Apple: le code appartient a un autre compte Apple');
       throw new ServiceError('Compte Apple different', 'UNAUTHORIZED');
     }

@@ -248,7 +248,27 @@ describe('POST /api/mobile/account-deletion', () => {
       expect(revokeAppleAuthorization).not.toHaveBeenCalled(); // c'est le service qui l'appelle
       await arg.avantEffacement();
       expect(revokeAppleAuthorization).toHaveBeenCalledTimes(1);
-      expect(revokeAppleAuthorization).toHaveBeenCalledWith({ code: 'c-apple', expectedSub: SUB });
+      expect(revokeAppleAuthorization).toHaveBeenCalledWith({
+        code: 'c-apple',
+        expectedSubs: [SUB],
+      });
+    });
+
+    it('several Apple identities: all their subs are accepted by the revocation', async () => {
+      const u = appleUser();
+      u.identities.push({
+        id: 'autre-sub',
+        identity_id: 'uuid-2',
+        provider: 'apple',
+        identity_data: { sub: 'autre-sub' },
+      });
+      getUser.mockResolvedValue({ data: { user: u }, error: null });
+      expect((await call(body)).status).toBe(200);
+      await deleteStaffAccount.mock.calls[0][0].avantEffacement();
+      expect(revokeAppleAuthorization).toHaveBeenCalledWith({
+        code: 'c-apple',
+        expectedSubs: [SUB, 'autre-sub'],
+      });
     });
 
     it('owner: the code is ignored, no revocation', async () => {

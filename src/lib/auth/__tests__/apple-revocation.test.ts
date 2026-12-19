@@ -29,7 +29,7 @@ const tokenOk = (sub = SUB) =>
   });
 
 const fetchMock = vi.fn();
-const call = () => revokeAppleAuthorization({ code: CODE, expectedSub: SUB });
+const call = () => revokeAppleAuthorization({ code: CODE, expectedSubs: [SUB] });
 const form = (n: number) => new URLSearchParams(fetchMock.mock.calls[n][1].body as URLSearchParams);
 
 async function expectCode(code: 'UNAUTHORIZED' | 'INTERNAL') {
@@ -119,6 +119,59 @@ describe('revokeAppleAuthorization', () => {
     fetchMock.mockResolvedValueOnce(reply(400, { error: 'invalid_grant' }));
     await expectCode('UNAUTHORIZED');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts the sub of any of the account Apple identities', async () => {
+    fetchMock
+      .mockResolvedValueOnce(tokenOk('000777.second.0000'))
+      .mockResolvedValueOnce(reply(200));
+    await revokeAppleAuthorization({ code: CODE, expectedSubs: [SUB, '000777.second.0000'] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('id_token without sub: UNAUTHORIZED, no revoke', async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(200, {
+        refresh_token: REFRESH,
+        id_token: `h.${Buffer.from('{}').toString('base64url')}.s`,
+      }),
+    );
+    await expectCode('UNAUTHORIZED');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a form-urlencoded body: special characters in the code stay in ONE parameter', async () => {
+    const code = 'a&grant_type=refresh_token&x=+/ é';
+    fetchMock.mockResolvedValueOnce(tokenOk()).mockResolvedValueOnce(reply(200));
+    await revokeAppleAuthorization({ code, expectedSubs: [SUB] });
+    const { body, headers } = fetchMock.mock.calls[0][1];
+    expect(headers['Content-Type']).toBe('application/x-www-form-urlencoded');
+    expect(body).toBeInstanceOf(URLSearchParams);
+    const raw = body.toString();
+    expect(raw).not.toContain('a&grant_type'); // le & du code est encode
+    expect(form(0).get('code')).toBe(code);
+    expect(form(0).getAll('grant_type')).toEqual(['authorization_code']);
+  });
+
+  it('invalid_grant: fixed warn, no code, secret, token or raw body in the logs', async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(400, { error: 'invalid_grant', error_description: `leak ${CODE} ${REFRESH}` }),
+    );
+    await expectCode('UNAUTHORIZED');
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(logger.warn).toHaveBeenCalledWith('Revocation Apple : code refuse (invalid_grant)');
+    const logs = JSON.stringify(Object.values(logger).flatMap((f) => f.mock.calls));
+    for (const s of [CODE, REFRESH, 'leak', 'eyJ', 'BEGIN']) expect(logs).not.toContain(s);
+  });
+
+  it('the raw Apple response body is never logged (access_token without refresh_token)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply(200, { access_token: 'a1234-access-secret', id_token: idToken(SUB) }),
+    );
+    await expectCode('INTERNAL');
+    const logs = JSON.stringify(Object.values(logger).flatMap((f) => f.mock.calls));
+    expect(logs).not.toContain('a1234-access-secret');
+    expect(logs).not.toContain('access_token');
   });
 
   it('code of another Apple account: UNAUTHORIZED, no revoke', async () => {

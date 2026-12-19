@@ -93,8 +93,8 @@ export async function POST(request: Request) {
   if (!(await isRecentSignIn(supabase, token))) return refus('forbidden');
 
   // `id` (jamais `identity_id`, l'UUID interne) = `sub` Apple.
-  const appleSub = user.identities?.find((i) => i.provider === 'apple')?.id;
-  if (kind === 'staff' && appleSub && !appleAuthorizationCode) return refus('forbidden');
+  const appleSubs = (user.identities ?? []).filter((i) => i.provider === 'apple').map((i) => i.id);
+  if (kind === 'staff' && appleSubs.length && !appleAuthorizationCode) return refus('forbidden');
 
   // Meme compartiment que l'action web: 3 essais par heure et par COMPTE.
   const { success: allowed } = await adminResetLimiter.check(`account-deletion:${user.id}`);
@@ -116,10 +116,10 @@ export async function POST(request: Request) {
         userId: user.id,
         confirmation,
         channel: 'ios',
-        ...(appleSub &&
+        ...(appleSubs.length &&
           appleAuthorizationCode && {
             avantEffacement: () =>
-              revokeAppleAuthorization({ code: appleAuthorizationCode, expectedSub: appleSub }),
+              revokeAppleAuthorization({ code: appleAuthorizationCode, expectedSubs: appleSubs }),
           }),
       });
     } else {
