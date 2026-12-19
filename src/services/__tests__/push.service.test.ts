@@ -534,4 +534,35 @@ describe('createPushService', () => {
       createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE),
     ).resolves.toEqual({ envoyees: 0, expirees: 0, echecs: 2, refuses: 0 });
   });
+
+  // ==========================================================================
+  // Cles VAPID absentes: une panne en production, une banalite ailleurs
+  // ==========================================================================
+  it('cles VAPID absentes en production: logger.error (Sentry)', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    delete process.env.VAPID_PRIVATE_KEY;
+
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('Push non configure'),
+      undefined,
+      expect.objectContaining({ tenantId: TENANT }),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it('cles VAPID absentes hors production: simple warn (temoin negatif)', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    delete process.env.VAPID_PRIVATE_KEY;
+
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Push non configure'),
+      expect.objectContaining({ tenantId: TENANT }),
+    );
+    expect(logger.error).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });

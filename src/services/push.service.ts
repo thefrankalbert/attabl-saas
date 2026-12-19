@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { verifierEndpointPush } from '@/lib/push/endpoints-autorises';
 
 /**
@@ -214,7 +215,9 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
       try {
         const cles = lireClesVapid();
         if (!cles) {
-          logger.warn('Push non configure ou clés invalides: aucun envoi', { tenantId });
+          journaliserConfigManquante('Push non configure ou clés invalides: aucun envoi', {
+            tenantId,
+          });
           return RESULTAT_INDISPONIBLE;
         }
 
