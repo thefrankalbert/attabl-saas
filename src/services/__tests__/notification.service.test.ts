@@ -452,6 +452,18 @@ describe('notifyDestockFailed', () => {
     expect(row.link).toBe('/inventory');
   });
 
+  it('case 26 (D4): a failed restock says so, in its own words', async () => {
+    const { notifyDestockFailed } = await import('../notification.service');
+    wire({ orderNumber: 'CMD-8' });
+
+    await notifyDestockFailed({ tenantId: 'tenant-1', orderId: 'order-2', kind: 'restock' });
+
+    const row = insertSpy.mock.calls[0][0] as Record<string, unknown>;
+    expect(row.title).toBe('Stock non remis - commande CMD-8');
+    expect(row.body).toContain("n'ont pas été remis en stock");
+    expect(row.link).toBe('/inventory');
+  });
+
   it('stays silent when the same warning was already raised recently', async () => {
     const { notifyDestockFailed } = await import('../notification.service');
     wire({ recent: [{ id: 'notif-existing' }] });
