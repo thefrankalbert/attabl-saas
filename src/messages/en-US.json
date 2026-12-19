@@ -2329,7 +2329,8 @@
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
           "reconcile-payments": "Payment reconciliation (nightly)",
-          "trial-idle-emails": "Idle trial follow-up (every morning)"
+          "trial-idle-emails": "Idle trial follow-up (every morning)",
+          "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",

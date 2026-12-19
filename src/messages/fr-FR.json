@@ -2329,7 +2329,8 @@
           "reminders": "Rappels (chaque minute)",
           "freeze-expired-trials": "Gel des essais expirés (chaque nuit)",
           "reconcile-payments": "Rapprochement des paiements (chaque nuit)",
-          "trial-idle-emails": "Relance des essais inactifs (chaque matin)"
+          "trial-idle-emails": "Relance des essais inactifs (chaque matin)",
+          "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)"
         },
         "running": "Tourne normalement",
         "silent": "Ne passe plus : à vérifier",
