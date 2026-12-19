@@ -3202,6 +3202,10 @@
       "venueReports": {
         "title": "Reports by space",
         "desc": "Terrace, bar, poolside: see what each space brings in. Revenue, orders, average ticket and best sellers, side by side."
+      },
+      "qrCustomization": {
+        "title": "QR codes in your colors",
+        "desc": "Pick a template, your colors and your logo. The QR codes on your tables look like your restaurant, not like a plain QR."
       }
     },
     "myOrdersToday": "My orders today",
