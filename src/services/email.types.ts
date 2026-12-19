@@ -15,7 +15,7 @@ export type { UnsubscribeLinks };
 export interface EmailResult {
   success: boolean;
   error?: string;
-  /** Le prestataire a rendu un refus net: rien n'est parti (ni delai ni coupure, ou l'envoi a pu aboutir). */
+  /** Refus sur de Resend apres lequel un nouvel essai a du sens (429, 401, 403): rien n'est parti. Jamais sur coupure, 5xx ni refus definitif. */
   refused?: boolean;
 }
 export interface WelcomeEmailData {

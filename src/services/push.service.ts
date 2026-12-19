@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { verifierEndpointPush } from '@/lib/push/endpoints-autorises';
 
 /**
@@ -131,6 +132,17 @@ const MAX_APPAREILS_PAR_ENVOI = 500;
 const TAILLE_LOT = 10;
 /** web-push n'arme aucun delai de garde: une socket qui pend tiendrait la fonction. */
 const DELAI_RESEAU_MS = 10_000;
+
+// Un seul nouvel essai, apres cette courte pause, sur une panne passagere.
+// Accepte: si le premier envoi a abouti sans reponse, l'appareil peut recevoir
+// la notification deux fois (doublon prefere a une alerte perdue).
+const DELAI_REESSAI_MS = 300;
+
+// Passager: coupure ou delai (aucun code), limitation (429) ou panne du service
+// de push (5xx). Tout autre refus (401, 403, 404, 410...) est definitif.
+function estPassager(code: number | undefined): boolean {
+  return code === undefined || code === 429 || code >= 500;
+}
 /** Une alerte de service ne vaut plus rien le lendemain. */
 const DUREE_DE_VIE_S = 1_800;
 
@@ -214,7 +226,9 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
       try {
         const cles = lireClesVapid();
         if (!cles) {
-          logger.warn('Push non configure ou clés invalides: aucun envoi', { tenantId });
+          journaliserConfigManquante('Push non configure ou clés invalides: aucun envoi', {
+            tenantId,
+          });
           return RESULTAT_INDISPONIBLE;
         }
 
@@ -318,14 +332,22 @@ export function createPushService(supabase: SupabaseClient): ServicePush {
 
         await parLots(abonnements, TAILLE_LOT, async (abonnement) => {
           try {
-            await webpush.sendNotification(
-              {
-                endpoint: abonnement.endpoint,
-                keys: { p256dh: abonnement.p256dh, auth: abonnement.auth },
-              },
-              corpsChiffre,
-              options,
-            );
+            const envoi = () =>
+              webpush.sendNotification(
+                {
+                  endpoint: abonnement.endpoint,
+                  keys: { p256dh: abonnement.p256dh, auth: abonnement.auth },
+                },
+                corpsChiffre,
+                options,
+              );
+            try {
+              await envoi();
+            } catch (premiere) {
+              if (!estPassager((premiere as { statusCode?: number }).statusCode)) throw premiere;
+              await new Promise((resoudre) => setTimeout(resoudre, DELAI_REESSAI_MS));
+              await envoi();
+            }
             envoyees += 1;
             reussies.push(abonnement.id);
           } catch (erreur) {

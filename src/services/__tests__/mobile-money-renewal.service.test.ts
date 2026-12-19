@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
 import { createMobileMoneyRenewalService } from '../mobile-money-renewal.service';
+import { logger } from '@/lib/logger';
 import { buildRenewalReminderEmail } from '../email.template-orange-money';
 
 const NOW = new Date('2026-12-12T10:00:00.000Z');
@@ -208,5 +209,30 @@ describe('createMobileMoneyRenewalService', () => {
     const res = await createMobileMoneyRenewalService(client, deps(null)).run(NOW);
     expect(res.alerts).toBe(0);
     expect(sendMobileMoneyAlertEmail).not.toHaveBeenCalled();
+  });
+
+  it('adresse d alerte absente: logger.error en production, warn ailleurs', async () => {
+    const lancer = async () => {
+      const { client } = fakeAdmin([], 0, {});
+      await createMobileMoneyRenewalService(client, deps(null)).run(NOW);
+    };
+
+    vi.stubEnv('VERCEL_ENV', 'production');
+    await lancer();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('MOBILE_MONEY_ALERT_EMAIL'),
+      undefined,
+      undefined,
+    );
+
+    vi.clearAllMocks();
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    await lancer();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('MOBILE_MONEY_ALERT_EMAIL'),
+      undefined,
+    );
+    expect(logger.error).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 });

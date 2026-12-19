@@ -6,6 +6,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { createEmailService } from '../email.service';
+import { logger } from '@/lib/logger';
 
 describe('EmailService - delivery reporting', () => {
   const ORIGINAL_KEY = process.env.RESEND_API_KEY;
@@ -35,5 +36,31 @@ describe('EmailService - delivery reporting', () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toBe('EMAIL_NOT_CONFIGURED');
+  });
+
+  it('RESEND_API_KEY absente: logger.error en production, warn ailleurs', async () => {
+    delete process.env.RESEND_API_KEY;
+    const envoi = () =>
+      createEmailService().sendWelcomeEmail('owner@test.com', {
+        confirmationUrl: 'https://attabl.com/auth/confirm?token_hash=abc&type=signup',
+      });
+
+    vi.stubEnv('VERCEL_ENV', 'production');
+    await envoi();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining('RESEND_API_KEY'),
+      undefined,
+      expect.anything(),
+    );
+
+    vi.clearAllMocks();
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    await envoi();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('RESEND_API_KEY'),
+      expect.anything(),
+    );
+    expect(logger.error).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 });

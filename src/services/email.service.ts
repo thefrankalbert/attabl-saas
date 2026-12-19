@@ -7,6 +7,7 @@
 
 import { Resend } from 'resend';
 import { logger } from '@/lib/logger';
+import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { escapeHtml } from './email.render';
 import {
   buildWelcomeEmail,
@@ -156,7 +157,7 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       // Do NOT report success here: a missing API key means no email was sent.
       // Callers (e.g. signup confirmation) must be able to surface this to the
       // user instead of silently claiming "check your inbox".
-      logger.warn('RESEND_API_KEY not configured - email NOT sent', { subject });
+      journaliserConfigManquante('RESEND_API_KEY not configured - email NOT sent', { subject });
       return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
     }
 
@@ -194,7 +195,12 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
 
       if (error) {
         logger.error('Resend API error', error, { subject });
-        return { success: false, error: error.message, refused: true };
+        // Liberer le creneau seulement si rien n'est parti et qu'un nouvel
+        // essai a du sens. Coupure (statusCode null) et 5xx: l'envoi a pu
+        // aboutir. 4xx definitif (422...): un nouvel essai echouerait sans fin.
+        const code = error.statusCode;
+        const refused = code === 429 || code === 401 || code === 403;
+        return { success: false, error: error.message, refused };
       }
 
       return { success: true };

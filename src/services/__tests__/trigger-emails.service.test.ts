@@ -89,6 +89,7 @@ function fakeDb(opts: {
 }) {
   const tenantFilters: unknown[][] = [];
   const claims: string[] = [];
+  const releases: string[] = [];
   const unsubscribeReads: string[][] = [];
   const client = {
     from(table: string) {
@@ -148,7 +149,11 @@ function fakeDb(opts: {
       };
       return chain;
     },
-    async rpc(_name: string, args: { p_tenant_id: string; p_event_key: string }) {
+    async rpc(name: string, args: { p_tenant_id: string; p_event_key: string }) {
+      if (name === 'release_activation_event') {
+        releases.push(`${args.p_tenant_id}:${args.p_event_key}`);
+        return { data: true, error: null };
+      }
       claims.push(args.p_tenant_id);
       return { data: opts.claim ?? true, error: null };
     },
@@ -171,7 +176,7 @@ function fakeDb(opts: {
       },
     },
   } as unknown as SupabaseClient;
-  return { client, tenantFilters, claims, unsubscribeReads };
+  return { client, tenantFilters, claims, releases, unsubscribeReads };
 }
 
 const tenant = (id: string, lastActive: string | null, email: string | null = 'p@x.test'): Row => ({
@@ -395,6 +400,45 @@ describe('lot desabonnement: premiere et dixieme commande, fin d essai', () => {
     const { client } = fakeDb({ claim: false });
     await claimAndSendOrderEmail(client, 'first_order_email_sent', target);
     expect(sendFirstOrderTriggerEmail).not.toHaveBeenCalled();
+  });
+
+  // Un refus NET du prestataire (rien n'est parti) libere le creneau, comme les
+  // rappels de fin d'essai: sinon l'e-mail est perdu pour toujours.
+  it.each(['first_order_email_sent', 'tenth_order_email_sent'])(
+    '%s refuse net: le creneau est libere',
+    async (key) => {
+      const { client, releases } = fakeDb({});
+      const refus = { success: false, error: 'adresse invalide', refused: true };
+      sendFirstOrderTriggerEmail.mockResolvedValue(refus);
+      sendTenthOrderTriggerEmail.mockResolvedValue(refus);
+      await claimAndSendOrderEmail(client, key, target);
+      expect(releases).toEqual([`t1:${key}`]);
+    },
+  );
+
+  it('echec sans refus net (delai, coupure): le creneau reste pris, pas de doublon', async () => {
+    const { client, releases } = fakeDb({});
+    sendFirstOrderTriggerEmail.mockResolvedValue({ success: false, error: 'delai depasse' });
+    await claimAndSendOrderEmail(client, 'first_order_email_sent', target);
+    expect(releases).toEqual([]);
+  });
+
+  it('envoi reussi: aucune liberation', async () => {
+    const { client, releases } = fakeDb({});
+    await claimAndSendOrderEmail(client, 'first_order_email_sent', target);
+    expect(releases).toEqual([]);
+  });
+
+  it('relance d inactivite refusee net: creneau libere; delai: creneau garde', async () => {
+    const refuse = fakeDb({ tenants: [tenant('t1', ago(72), 'proprio@resto.test')] });
+    sendTrialIdleEmail.mockResolvedValueOnce({ success: false, error: 'x', refused: true });
+    await sendTrialIdleEmails(refuse.client, NOW);
+    expect(refuse.releases).toEqual(['t1:idle_email_sent']);
+
+    const delai = fakeDb({ tenants: [tenant('t2', ago(72), 'proprio@resto.test')] });
+    sendTrialIdleEmail.mockResolvedValueOnce({ success: false, error: 'delai' });
+    await sendTrialIdleEmails(delai.client, NOW);
+    expect(delai.releases).toEqual([]);
   });
 });
 
