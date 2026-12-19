@@ -25,6 +25,8 @@ export const mobileAccountDeletionSchema = accountDeletionSchema
   .extend({
     kind: z.enum(['owner', 'staff']),
     tenantSlug: z.string().trim().min(1).max(100).optional(),
+    // Code de la reconfirmation Apple, exige pour effacer un compte lie a Apple.
+    appleAuthorizationCode: z.string().min(1).max(2048).optional(),
   })
   .refine((d) => d.kind === 'staff' || Boolean(d.tenantSlug), {
     message: 'Restaurant requis',
