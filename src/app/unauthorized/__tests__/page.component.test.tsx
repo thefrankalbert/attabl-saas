@@ -17,6 +17,12 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: { getUser: async () => ({ data: { user: auth.user } }) },
   }),
 }));
+// Since #637 the delete dialog reads the account type when it opens.
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({
+    auth: { getUser: async () => ({ data: { user: null }, error: null }) },
+  }),
+}));
 vi.mock('@/app/actions/account-deletion', () => ({
   actionDeleteOwnerAccount: vi.fn(),
   actionDeleteStaffAccount: vi.fn(),

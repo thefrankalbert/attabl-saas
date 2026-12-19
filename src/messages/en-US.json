@@ -2094,6 +2094,14 @@
       "emailPlaceholder": "you@example.com",
       "submit": "Send reset link"
     },
+    "recoveryLink": {
+      "title": "Choose your new password",
+      "body": "You asked to change your password. Click Continue to choose a new one.",
+      "continueButton": "Continue",
+      "invalidTitle": "Incomplete link",
+      "invalidBody": "This link does not work. Ask for a new one: it arrives by e-mail within a minute.",
+      "newLink": "Get a new link"
+    },
     "emailChange": {
       "title": "Confirm the address change",
       "currentBody": "An administrator of your restaurant wants to change your account e-mail to {email}. Do you allow this?",
@@ -6664,6 +6672,7 @@
     "tableTokenInvalid": "This QR code is no longer valid. Scan the QR code on your table, or order takeaway.",
     "tableTokenUnavailable": "Table ordering is unavailable right now, please call a waiter. You can still order takeaway.",
     "invalidCoupon": "Invalid promo code",
+    "couponUnavailable": "Promo code reservation is unavailable right now. Please try again in a moment.",
     "tenantConfigNotFound": "Establishment settings not found",
     "orderSuccess": "Order placed successfully!",
     "serverError": "Server error",
@@ -6836,8 +6845,8 @@
   },
   "updateBanner": {
     "message": "A new version is available.",
-    "sidebarLabel": "Update available",
-    "refreshHint": "Click to refresh"
+    "sidebarLabel": "New version",
+    "refresh": "Refresh"
   },
   "inventoryImport": {
     "downloadTemplate": "Download Excel template",
@@ -6910,7 +6919,12 @@
     "error_forbidden": "This account can't do that here.",
     "error_failed": "That didn't work. Try again in a moment.",
     "staff_confirmWord": "DELETE",
-    "error_ownerMustClose": "You own an open restaurant. Close it first from My account, in that restaurant."
+    "error_ownerMustClose": "You own an open restaurant. Close it first from My account, in that restaurant.",
+    "passwordLabel": "Your password:",
+    "googleReauthHint": "You sign in with Google: no password to type. You only need to have signed in less than 10 minutes ago.",
+    "error_wrongPassword": "Wrong password. Check it and try again.",
+    "error_captchaFailed": "The security check failed. Try again.",
+    "error_reauthRequired": "For your security, sign out, sign back in with Google, then try again within 10 minutes."
   },
   "unauthorized": {
     "title": "Access denied",

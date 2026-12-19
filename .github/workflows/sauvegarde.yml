@@ -215,7 +215,7 @@ jobs:
       always() &&
       (needs.sauvegarde.result != 'success' || needs.restauration.result != 'success' || needs.fichiers.result != 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: read
       issues: write

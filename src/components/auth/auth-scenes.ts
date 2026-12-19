@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
  */
 const photo = (name: string) => `/auth/cnx-${name}.webp`;
 
-const SLIDESHOW = ['accueil', 'cuisine', 'service', 'bar', 'patisserie', 'salle'].map(photo);
+const SLIDESHOW = ['accueil', 'cuisine', 'bar', 'patisserie', 'salle'].map(photo);
 
 export const AUTH_SCENES = {
   login: SLIDESHOW,
@@ -17,7 +17,7 @@ export const AUTH_SCENES = {
   forgot: [photo('patisserie')],
   reset: [photo('cuisine')],
   emailChange: [photo('accueil')],
-  invite: [photo('service')],
+  invite: [photo('salle')],
   unauthorized: [photo('bar')],
   unsubscribe: [photo('salle')],
 } as const satisfies Record<string, readonly string[]>;

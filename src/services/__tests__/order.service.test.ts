@@ -358,6 +358,62 @@ describe('OrderService', () => {
       expect(result.validatedTotal).toBe(10);
     });
 
+    // Une panne de lecture des supplements ou des variantes n'est pas un
+    // panier invalide: un 400 est definitif pour la file hors ligne et ferait
+    // perdre la vente. Erreur de service non definitive (INTERNAL, 500).
+    it.each(['item_modifiers', 'item_price_variants'])(
+      'panne de lecture de %s: erreur INTERNAL, jamais un panier invalide',
+      async (table) => {
+        const supabase = createMockSupabase();
+        supabase._getChain('menu_items').in.mockResolvedValue({
+          data: [{ id: 'item-1', name: 'Pizza', price: 10, is_available: true }],
+          error: null,
+        });
+        mockNoModifiers(supabase);
+        supabase._getChain(table).in.mockResolvedValue({
+          data: null,
+          error: { code: '08006', message: 'panne' },
+        });
+
+        const service = createOrderService(asSupabase(supabase));
+        const items = [
+          {
+            id: 'item-1',
+            name: 'Pizza',
+            price: 10,
+            quantity: 1,
+            modifiers: [{ name: 'Fromage', price: 2 }],
+            selectedVariant: { name_fr: 'Grande', price: 10 },
+          },
+        ] as OrderItemInput[];
+
+        await expect(service.validateOrderItems('tenant-123', items)).rejects.toMatchObject({
+          code: 'INTERNAL',
+        });
+      },
+    );
+
+    // La lecture des supplements ne sert qu'aux lignes qui en portent: un panier
+    // sans supplement passe malgre sa panne.
+    it('panne de lecture des supplements, panier sans supplement: la commande passe', async () => {
+      const supabase = createMockSupabase();
+      supabase._getChain('menu_items').in.mockResolvedValue({
+        data: [{ id: 'item-1', name: 'Pizza', price: 10, is_available: true }],
+        error: null,
+      });
+      mockNoModifiers(supabase);
+      supabase._getChain('item_modifiers').in.mockResolvedValue({
+        data: null,
+        error: { code: '08006', message: 'panne' },
+      });
+
+      const service = createOrderService(asSupabase(supabase));
+      const items = [{ id: 'item-1', name: 'Pizza', price: 10, quantity: 1 }] as OrderItemInput[];
+
+      const result = await service.validateOrderItems('tenant-123', items);
+      expect(result.validatedTotal).toBe(10);
+    });
+
     it('should reject unknown variant', async () => {
       const supabase = createMockSupabase();
       supabase._getChain('menu_items').in.mockResolvedValue({

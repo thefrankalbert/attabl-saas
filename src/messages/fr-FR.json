@@ -2094,6 +2094,14 @@
       "emailPlaceholder": "vous@exemple.com",
       "submit": "Envoyer le lien"
     },
+    "recoveryLink": {
+      "title": "Choisissez votre nouveau mot de passe",
+      "body": "Vous avez demandé à changer votre mot de passe. Cliquez sur Continuer pour en choisir un nouveau.",
+      "continueButton": "Continuer",
+      "invalidTitle": "Lien incomplet",
+      "invalidBody": "Ce lien ne fonctionne pas. Demandez-en un nouveau : il arrive par e-mail en une minute.",
+      "newLink": "Recevoir un nouveau lien"
+    },
     "emailChange": {
       "title": "Confirmer le changement d'adresse",
       "currentBody": "Un administrateur de votre restaurant demande que l'adresse de votre compte devienne {email}. Autorisez-vous ce changement ?",
@@ -6664,6 +6672,7 @@
     "tableTokenInvalid": "Ce QR code n'est plus valide. Scannez le QR posé sur votre table, ou commandez à emporter.",
     "tableTokenUnavailable": "Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.",
     "invalidCoupon": "Code promo invalide",
+    "couponUnavailable": "Réservation du code promo indisponible pour le moment. Réessayez dans un instant.",
     "tenantConfigNotFound": "Réglages du restaurant introuvables",
     "orderSuccess": "Commande enregistrée avec succès !",
     "serverError": "Un problème est survenu de notre côté. Réessayez dans un instant.",
@@ -6836,8 +6845,8 @@
   },
   "updateBanner": {
     "message": "Une nouvelle version est disponible.",
-    "sidebarLabel": "Mise à jour disponible",
-    "refreshHint": "Cliquez pour recharger"
+    "sidebarLabel": "Nouvelle version",
+    "refresh": "Actualiser"
   },
   "inventoryImport": {
     "downloadTemplate": "Télécharger le modèle Excel",
@@ -6910,7 +6919,12 @@
     "error_forbidden": "Ce compte ne peut pas faire ça ici.",
     "error_failed": "Ça n'a pas marché. Réessayez dans un instant.",
     "staff_confirmWord": "SUPPRIMER",
-    "error_ownerMustClose": "Vous êtes propriétaire d'un restaurant ouvert. Fermez-le d'abord depuis Mon compte, dans ce restaurant."
+    "error_ownerMustClose": "Vous êtes propriétaire d'un restaurant ouvert. Fermez-le d'abord depuis Mon compte, dans ce restaurant.",
+    "passwordLabel": "Votre mot de passe :",
+    "googleReauthHint": "Vous vous connectez avec Google : pas de mot de passe à taper. Il faut seulement vous être connecté il y a moins de 10 minutes.",
+    "error_wrongPassword": "Mot de passe incorrect. Vérifiez et réessayez.",
+    "error_captchaFailed": "La vérification de sécurité a échoué. Réessayez.",
+    "error_reauthRequired": "Par sécurité, déconnectez-vous, reconnectez-vous avec Google, puis recommencez dans les 10 minutes."
   },
   "unauthorized": {
     "title": "Accès non autorisé",
