@@ -23,7 +23,7 @@ jobs:
   veille:
     name: Taches planifiees passees dans leur seuil
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: read
       issues: write
