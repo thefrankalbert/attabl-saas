@@ -17,7 +17,8 @@ type GatedFeature =
   | 'service'
   | 'tables'
   | 'venueReports'
-  | 'advancedReports';
+  | 'advancedReports'
+  | 'qrCustomization';
 
 const FEATURE_EVENT_KEY: Record<GatedFeature, string> = {
   kds: 'kds_access_attempted',
@@ -28,6 +29,7 @@ const FEATURE_EVENT_KEY: Record<GatedFeature, string> = {
   tables: 'tables_access_attempted',
   venueReports: 'venue_reports_access_attempted',
   advancedReports: 'advanced_reports_access_attempted',
+  qrCustomization: 'qr_customization_access_attempted',
 };
 
 // Plan minimal de chaque fonction: le libelle et le bouton le disent.
