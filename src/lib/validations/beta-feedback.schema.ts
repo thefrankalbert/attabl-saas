@@ -47,10 +47,10 @@ export type AvisPrix = (typeof AVIS_PRIX)[number];
 
 // U+0080-U+009F aussi : la base refuse [[:cntrl:]], qui les couvre en UTF-8.
 /** Champs courts : aucun caractere de controle, retour a la ligne compris. */
-const CONTROLE = /[\u0000-\u001F\u007F-\u009F]/;
+export const CONTROLE = /[\u0000-\u001F\u007F-\u009F]/;
 /** Textes longs : tout controle sauf \n, \r et tabulation. */
-const CONTROLE_SAUF_RETOURS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
-const MSG_CONTROLE = 'Ce champ contient un caractère non autorisé.';
+export const CONTROLE_SAUF_RETOURS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
+export const MSG_CONTROLE = 'Ce champ contient un caractère non autorisé.';
 const WHATSAPP = /^\+[0-9][0-9 ]{5,19}$/;
 
 /** Texte court facultatif : vide ("" ou espaces) devient `undefined`. */

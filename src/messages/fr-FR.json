@@ -140,6 +140,7 @@
     "dropImageHint": "JPG, PNG, WebP - Max 10 Mo",
     "pastDueBanner": "Votre paiement a échoué. Mettez à jour votre carte.",
     "pastDueBannerContact": "Votre paiement a échoué. Contactez-nous pour régulariser votre abonnement.",
+    "pastDueBannerAction": "Mettre à jour",
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
@@ -567,7 +568,7 @@
           },
           "q5": {
             "question": "Comment je paie ?",
-            "answer": "Au mois ou à l'année, selon votre choix. Les prix sont hors taxes. Pour payer votre abonnement après l'essai, contactez-nous. Les gros établissements peuvent payer par virement."
+            "answer": "Au mois ou à l'année, selon votre choix. Les prix sont hors taxes. Pour payer votre abonnement après l'essai, contactez-nous. Avec la formule Business ou sur devis, vous pouvez payer par virement."
           },
           "q6": {
             "question": "Je dois acheter du matériel ?",
@@ -2031,6 +2032,7 @@
       "securityCheckFailedNative": "La vérification de sécurité n'a pas pu se faire. Touchez Réessayer en haut de l'écran, ou Annuler.",
       "securityCheckSlowNative": "La vérification prend du temps. Touchez Réessayer si cela dure.",
       "securityCheckInteractive": "Cochez la case ci-dessous pour continuer.",
+      "securityCheckInteractiveStuck": "Vous ne voyez pas la case ? Réessayez.",
       "securityCheckTimeout": "La case n'a pas été cochée à temps. Utilisez le bouton Réessayer.",
       "securityCheckUnsupported": "Ce navigateur ne permet pas la vérification de sécurité. Essayez-en un autre.",
       "securityCheckRetry": "Réessayer",
@@ -2093,6 +2095,14 @@
       "emailLabel": "E-mail",
       "emailPlaceholder": "vous@exemple.com",
       "submit": "Envoyer le lien"
+    },
+    "recoveryLink": {
+      "title": "Choisissez votre nouveau mot de passe",
+      "body": "Vous avez demandé à changer votre mot de passe. Cliquez sur Continuer pour en choisir un nouveau.",
+      "continueButton": "Continuer",
+      "invalidTitle": "Lien incomplet",
+      "invalidBody": "Ce lien ne fonctionne pas. Demandez-en un nouveau : il arrive par e-mail en une minute.",
+      "newLink": "Recevoir un nouveau lien"
     },
     "emailChange": {
       "title": "Confirmer le changement d'adresse",
@@ -3192,6 +3202,10 @@
       "venueReports": {
         "title": "Rapports par espace",
         "desc": "Terrasse, bar, piscine : voyez ce que chaque espace rapporte. Chiffre d'affaires, commandes, ticket moyen et meilleures ventes, côte à côte."
+      },
+      "qrCustomization": {
+        "title": "QR à vos couleurs",
+        "desc": "Choisissez un modèle, vos couleurs et votre logo. Vos QR sur les tables ressemblent à votre restaurant, pas à un QR de base."
       }
     },
     "myOrdersToday": "Mes commandes du jour",
@@ -6664,6 +6678,7 @@
     "tableTokenInvalid": "Ce QR code n'est plus valide. Scannez le QR posé sur votre table, ou commandez à emporter.",
     "tableTokenUnavailable": "Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.",
     "invalidCoupon": "Code promo invalide",
+    "couponUnavailable": "Réservation du code promo indisponible pour le moment. Réessayez dans un instant.",
     "tenantConfigNotFound": "Réglages du restaurant introuvables",
     "orderSuccess": "Commande enregistrée avec succès !",
     "serverError": "Un problème est survenu de notre côté. Réessayez dans un instant.",
@@ -6836,8 +6851,8 @@
   },
   "updateBanner": {
     "message": "Une nouvelle version est disponible.",
-    "sidebarLabel": "Mise à jour disponible",
-    "refreshHint": "Cliquez pour recharger"
+    "sidebarLabel": "Nouvelle version",
+    "refresh": "Actualiser"
   },
   "inventoryImport": {
     "downloadTemplate": "Télécharger le modèle Excel",
@@ -6910,7 +6925,12 @@
     "error_forbidden": "Ce compte ne peut pas faire ça ici.",
     "error_failed": "Ça n'a pas marché. Réessayez dans un instant.",
     "staff_confirmWord": "SUPPRIMER",
-    "error_ownerMustClose": "Vous êtes propriétaire d'un restaurant ouvert. Fermez-le d'abord depuis Mon compte, dans ce restaurant."
+    "error_ownerMustClose": "Vous êtes propriétaire d'un restaurant ouvert. Fermez-le d'abord depuis Mon compte, dans ce restaurant.",
+    "passwordLabel": "Votre mot de passe :",
+    "googleReauthHint": "Vous vous connectez avec Google : pas de mot de passe à taper. Il faut seulement vous être connecté il y a moins de 10 minutes.",
+    "error_wrongPassword": "Mot de passe incorrect. Vérifiez et réessayez.",
+    "error_captchaFailed": "La vérification de sécurité a échoué. Réessayez.",
+    "error_reauthRequired": "Par sécurité, déconnectez-vous, reconnectez-vous avec Google, puis recommencez dans les 10 minutes."
   },
   "unauthorized": {
     "title": "Accès non autorisé",

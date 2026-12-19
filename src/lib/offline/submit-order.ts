@@ -13,7 +13,13 @@
 import { getOrderOutbox } from './outbox-idb';
 import { getOutboxIdentity } from './outbox-identity';
 import type { Outbox } from './outbox';
-import { classifyStatus, readJson, replayOrderEntry, OUTBOX_SYNC_TAG } from './outbox-replay';
+import {
+  classifyStatus,
+  isDefinitiveRefusal,
+  readJson,
+  replayOrderEntry,
+  OUTBOX_SYNC_TAG,
+} from './outbox-replay';
 
 // replayOrderEntry / OUTBOX_SYNC_TAG live in the DOM-free outbox-replay module so
 // they can also run inside the service worker. replayOrderEntry is re-exported
@@ -179,6 +185,16 @@ export async function submitOrder({
       code: typeof errBody.code === 'string' ? errBody.code : undefined,
     };
   }
-  // transient (5xx / 429 / 408): queue for replay
+  if (response.status === 401 || response.status === 403) {
+    const refusal = await readJson(response);
+    if (isDefinitiveRefusal(response.status, refusal)) {
+      return {
+        status: 'rejected',
+        error: refusal.error ?? `Erreur ${response.status}`,
+        code: typeof refusal.code === 'string' ? refusal.code : undefined,
+      };
+    }
+  }
+  // transient (5xx / 429 / 408, session 401/403): queue for replay
   return queue(`http_${response.status}`);
 }

@@ -2,6 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
+import { verifyOrigin } from '@/lib/csrf';
+import { getClientIp, invitationAcceptLimiter } from '@/lib/rate-limit';
 import { hashEmail } from '@/lib/hash-email';
 import { createSignupService } from '@/services/signup.service';
 import { ServiceError } from '@/services/errors';
@@ -22,6 +24,33 @@ import {
 import { currentSessionId, setPasswordStep } from '@/lib/auth/password-step';
 
 /**
+ * Le lien de recuperation ouvre une session COMPLETE: on marque le compte cote
+ * serveur (app_metadata.password_step) pour que les gardes l'obligent a definir
+ * son mot de passe. ECHEC FERME: si le drapeau ne peut pas etre pose, la session
+ * qui vient d'etre ouverte est refermee et la personne redemande un lien.
+ */
+async function markRecoveryOrCloseSession(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string | undefined,
+): Promise<boolean> {
+  let marked = false;
+  // Le drapeau est lie a la session ouverte par ce lien (voir password-step.ts).
+  const sessionId = await currentSessionId(supabase);
+  if (userId && sessionId) {
+    try {
+      marked = await setPasswordStep(createAdminClient(), userId, 'recovery', sessionId);
+    } catch (err) {
+      logger.error('Recovery: client admin indisponible', { error: String(err) });
+    }
+  }
+  if (!marked) {
+    logger.error('Recovery: drapeau password_step non pose, session refermee');
+    await supabase.auth.signOut({ scope: 'local' });
+  }
+  return marked;
+}
+
+/**
  * Efface le cookie d'invitation par lien (lot 4, conception A.3 point 6) : tout
  * passage par le callback qui ne mene pas a l'ecran de confirmation le retire,
  * pour qu'il ne detourne jamais une connexion ou une inscription ulterieure.
@@ -31,49 +60,86 @@ function clearInviteIntent(response: NextResponse): NextResponse {
   return response;
 }
 
+/** Longueur maximale d'un `token_hash` accepte (un vrai fait 56 caracteres). */
+const TOKEN_HASH_MAX = 256;
+
+/**
+ * POST /auth/callback (champs `token_hash` et `type=recovery`): consomme le lien
+ * de recuperation du mot de passe.
+ *
+ * Audit securite du 2026-12-13 (L4-B5): le lien etait consomme par un simple
+ * GET. Un analyseur de liens de messagerie pouvait le griller, et un attaquant
+ * pouvait envoyer le lien de SON compte a une victime, connectee d'un clic au
+ * compte de l'attaquant. Desormais le GET n'ouvre que la page /auth/recovery,
+ * dont le bouton "Continuer" poste ici: seule une decision de la personne
+ * consomme le lien.
+ */
+export async function POST(request: Request) {
+  const origin = new URL(request.url).origin;
+
+  const originErr = verifyOrigin(request);
+  if (originErr) return originErr;
+
+  // Limite par IP (audit 2026-12-13, B-2): limiteur existant fail-closed de
+  // /api/activation (meme role, lien d'un courriel), cle prefixee pour un
+  // budget separe. Refus: meme ecran qu'un lien invalide, un nouveau lien
+  // se demande depuis "mot de passe oublie".
+  const { success: allowed } = await invitationAcceptLimiter.check(
+    `recovery:${getClientIp(request)}`,
+  );
+  if (!allowed) {
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
+  const form = await request.formData().catch(() => null);
+  const tokenHash = form?.get('token_hash');
+  const type = form?.get('type');
+  if (
+    typeof tokenHash !== 'string' ||
+    tokenHash === '' ||
+    tokenHash.length > TOKEN_HASH_MAX ||
+    type !== 'recovery'
+  ) {
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
+  const supabase = await createClient();
+  const { data: recoveryData, error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: 'recovery',
+  });
+
+  if (error) {
+    logger.error('Recovery token verification failed', {
+      errorMessage: error.message,
+      errorCode: error.code,
+    });
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+
+  if (!(await markRecoveryOrCloseSession(supabase, recoveryData?.user?.id))) {
+    return NextResponse.redirect(`${origin}/reset-password?error=invalid_token`, 303);
+  }
+  // 303: la page de reinitialisation est ouverte en GET apres le POST.
+  return NextResponse.redirect(`${origin}/reset-password`, 303);
+}
+
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const tokenHash = requestUrl.searchParams.get('token_hash');
   const type = requestUrl.searchParams.get('type');
 
-  // Handle token_hash-based recovery (custom password reset email flow)
+  // Lien de recuperation (courriel "mot de passe oublie"): le GET ne consomme
+  // RIEN, il ouvre la page intermediaire dont le bouton poste vers POST
+  // ci-dessus (audit securite du 2026-12-13, L4-B5). Les liens deja envoyes,
+  // qui pointent ici, restent valables. Le jeton passe dans le FRAGMENT
+  // (#t=, jamais envoye a un serveur ni journalise), comme /auth/activation
+  // (audit du 2026-12-13, M-1 et I-1).
   if (tokenHash && type === 'recovery') {
-    const supabase = await createClient();
-    const { data: recoveryData, error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: 'recovery',
-    });
-
-    if (error) {
-      logger.error('Recovery token verification failed', {
-        errorMessage: error.message,
-        errorCode: error.code,
-      });
-      return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=invalid_token`);
-    }
-
-    // Le lien ouvre une session COMPLETE: on marque le compte cote serveur
-    // (app_metadata.password_step) pour que les gardes l'obligent a definir son
-    // mot de passe. ECHEC FERME: si le drapeau ne peut pas etre pose, la session
-    // qui vient d'etre ouverte est refermee et la personne redemande un lien.
-    const recoveredUserId = recoveryData?.user?.id;
-    let marked = false;
-    // Le drapeau est lie a la session ouverte par ce lien (voir password-step.ts).
-    const sessionId = await currentSessionId(supabase);
-    if (recoveredUserId && sessionId) {
-      try {
-        marked = await setPasswordStep(createAdminClient(), recoveredUserId, 'recovery', sessionId);
-      } catch (err) {
-        logger.error('Recovery: client admin indisponible', { error: String(err) });
-      }
-    }
-    if (!marked) {
-      logger.error('Recovery: drapeau password_step non pose, session refermee');
-      await supabase.auth.signOut({ scope: 'local' });
-      return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=invalid_token`);
-    }
-    return NextResponse.redirect(`${requestUrl.origin}/reset-password`);
+    const page = new URL('/auth/recovery', requestUrl.origin);
+    page.hash = `t=${encodeURIComponent(tokenHash)}`;
+    return NextResponse.redirect(page, 303);
   }
 
   if (code) {

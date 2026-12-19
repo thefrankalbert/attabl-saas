@@ -14,7 +14,10 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
 Sentry.init({
   dsn,
-  enabled: !!dsn,
+  // Previews (19/12/2026): rien n'est envoye. Le quota mensuel d'erreurs est
+  // partage avec la production, et la CSP des previews bloque deja leur
+  // tunnel /monitoring cote navigateur. Les journaux Vercel gardent tout.
+  enabled: !!dsn && process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview',
   // production / preview on Vercel, local otherwise: errors from a laptop no
   // longer land in the production view.
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV || 'local',

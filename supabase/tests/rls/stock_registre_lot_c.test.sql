@@ -79,8 +79,10 @@ select 'f9000000-0000-4000-8000-00000000000d', 'f9100000-0000-4000-8000-00000000
 analyze public.stock_movements;
 set local enable_seqscan = off;
 select matches(
+  -- Lot B (19/12): le controle filtre aussi le restaurant, comme destock_order.
   pg_temp.plan_texte($$select 1 from public.stock_movements
-    where reference_id = 'f9400000-0000-4000-8000-000000000001' and movement_type = 'order_destock'$$),
+    where tenant_id = 'f9000000-0000-4000-8000-00000000000d'
+      and reference_id = 'f9400000-0000-4000-8000-000000000001' and movement_type = 'order_destock'$$),
   'idx_stock_movements_reference',
   'D7: le controle anti-doublon de destock_order passe par idx_stock_movements_reference');
 select matches(

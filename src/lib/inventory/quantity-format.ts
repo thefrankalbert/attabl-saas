@@ -20,7 +20,12 @@ export function roundQuantity(value: number): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-/** Texte d'une quantite: 3 decimales au plus, sans zeros inutiles ("12", "0.123"). */
-export function formatQuantity(value: number): string {
-  return String(roundQuantity(value));
+/**
+ * Texte d'une quantite dans la langue de l'ecran: 3 decimales au plus, sans
+ * zeros inutiles ("12", "2,985" en fr, "2.985" en en). Meme format que
+ * l'historique du stock (cas 30 de la batterie stock: "2.985 L" se lisait
+ * deux mille litres en francais).
+ */
+export function formatQuantity(value: number, locale: string): string {
+  return roundQuantity(value).toLocaleString(locale, { maximumFractionDigits: 3 });
 }

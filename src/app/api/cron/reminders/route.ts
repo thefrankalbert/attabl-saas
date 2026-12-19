@@ -5,6 +5,7 @@ import { isCronAuthorized } from '@/lib/auth/cron-secret';
 import { runApiRoute } from '@/lib/api-route-context';
 import { surveillerCron } from '@/lib/cron-monitor';
 import { CRON_JOBS } from '@/lib/cron-jobs';
+import { veillerBase } from '@/lib/veille-base';
 import { createPushService } from '@/services/push.service';
 import { createReminderService } from '@/services/reminders/reminder.service';
 
@@ -28,6 +29,13 @@ async function executer(request: Request): Promise<Response> {
     }
     if (!isCronAuthorized(request.headers.get('authorization'), cronSecret)) {
       return NextResponse.json({ error: 'Non autorise' }, { status: 401 });
+    }
+
+    // Cette tache tourne chaque minute: elle porte aussi la veille de la base
+    // (e-mail d'alerte si la base ne repond plus, panne du 17/12/2026).
+    const veille = await veillerBase();
+    if (veille.startsWith('panne')) {
+      return NextResponse.json({ error: 'Base injoignable', veille }, { status: 503 });
     }
 
     const admin = createAdminClient();
