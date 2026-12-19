@@ -44,7 +44,12 @@ export function SubscriptionBanners({
   }
 
   if (isPastDue) {
-    return <PastDueBanner showManageCard={canOpenBillingPortal && cardPaymentOpen} />;
+    return (
+      <PastDueBanner
+        showManageCard={canOpenBillingPortal && cardPaymentOpen}
+        cardPaymentOpen={cardPaymentOpen}
+      />
+    );
   }
 
   return null;

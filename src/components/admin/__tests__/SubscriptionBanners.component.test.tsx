@@ -71,8 +71,9 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
   });
 
   // Cle Stripe de test en production: le portail refuse (503). Le bouton
-  // menerait a un clic sans effet; il disparait, le message reste.
-  it('impaye, carte fermee: le proprietaire lit le message, sans bouton de carte', () => {
+  // menerait a un clic sans effet; il disparait, et le message renvoie au
+  // contact au lieu de demander une mise a jour de carte impossible.
+  it('impaye, carte fermee: le proprietaire lit le message de contact, sans bouton de carte', () => {
     sub.isPastDue = true;
     const levels = getEffectiveLevels({ postes: ['owner'], permission_overrides: {} });
     render(
@@ -80,7 +81,15 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
         <SubscriptionBanners tenantSlug="resto" cardPaymentOpen={false} />
       </PermissionsProvider>,
     );
-    expect(screen.getByText('pastDueBanner')).toBeInTheDocument();
+    expect(screen.getByText('pastDueBannerContact')).toBeInTheDocument();
+    expect(screen.queryByText('pastDueBanner')).toBeNull();
     expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+  });
+
+  it('impaye, carte ouverte: le message demande la mise a jour de la carte', () => {
+    sub.isPastDue = true;
+    renderAs('owner');
+    expect(screen.getByText('pastDueBanner')).toBeInTheDocument();
+    expect(screen.queryByText('pastDueBannerContact')).toBeNull();
   });
 });
