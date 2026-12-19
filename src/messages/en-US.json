@@ -3975,12 +3975,9 @@
     "secGestion": "Management",
     "accountMenu": "Account",
     "planLabel": "{plan} plan",
-    "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
     "planCardUpsellPro": "Unlock the kitchen display, tables, stock and reports.",
     "planTrial": "Trial",
-    "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
-    "planCardTrialCta": "Choose my plan",
     "navAds": "Ads",
     "navSupports": "Print Materials",
     "navInventoryCounts": "Physical inventory",
@@ -4035,7 +4032,6 @@
     "mobileMenuDesc": "Navigation",
     "newOrderShortcut": "Shortcut: G then P",
     "navServiceHall": "Floor and service",
-    "planCardTrialDays": "Your trial ends in {count, plural, one {# day} other {# days}}.",
     "planCardUpgradeCta": "Upgrade to Pro",
     "navCashRegister": "Cash drawer"
   },
@@ -4776,9 +4772,9 @@
     "endDateBeforeStartDate": "End date must be after start date"
   },
   "trial": {
+    "pill": "Trial: {count}d",
     "expiresToday": "Your free trial ends in less than 24 hours. Without a plan, orders stop.",
     "daysRemaining": "Your free trial ends in {count, plural, one {# day} other {# days}}.",
-    "closeAriaLabel": "Close",
     "choosePlan": "Choose my plan",
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",

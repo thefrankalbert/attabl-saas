@@ -40,7 +40,7 @@ export function BillingIntervalToggle({ value, onChange }: BillingIntervalToggle
           <ToggleGroupItem
             key={interval}
             value={interval}
-            className="gap-1.5 px-3 text-xs data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
+            className="flex-none gap-1.5 px-3 text-xs data-[state=on]:bg-app-elevated data-[state=on]:text-app-text"
           >
             {label[interval]}
             {savings > 0 && (

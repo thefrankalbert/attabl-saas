@@ -3975,12 +3975,9 @@
     "secGestion": "Gestion",
     "accountMenu": "Mon compte",
     "planLabel": "Offre {plan}",
-    "planCardTitle": "Offre actuelle",
     "planCardCta": "Passer au {plan}",
     "planCardUpsellPro": "Débloquez l'écran cuisine, les tables, le stock et les rapports.",
     "planTrial": "Essai",
-    "planCardTrial": "Pendant l'essai, tout est ouvert. Choisissez votre offre avant la fin.",
-    "planCardTrialCta": "Choisir mon offre",
     "navAds": "Publicités",
     "navSupports": "Supports",
     "navInventoryCounts": "Inventaires physiques",
@@ -4035,7 +4032,6 @@
     "mobileMenuDesc": "Navigation de l'établissement",
     "newOrderShortcut": "Raccourci : G puis P",
     "navServiceHall": "Salle et service",
-    "planCardTrialDays": "Votre essai se termine dans {count, plural, one {# jour} other {# jours}}.",
     "planCardUpgradeCta": "Passer à l'offre Pro",
     "navCashRegister": "Tiroir-caisse"
   },
@@ -4776,9 +4772,9 @@
     "endDateBeforeStartDate": "La date de fin doit être après la date de début"
   },
   "trial": {
+    "pill": "Essai : {count} j",
     "expiresToday": "Votre essai gratuit se termine dans moins de 24 h. Sans offre, les commandes s'arrêtent.",
     "daysRemaining": "Votre essai gratuit se termine dans {count, plural, one {# jour} other {# jours}}.",
-    "closeAriaLabel": "Fermer",
     "choosePlan": "Choisir mon offre",
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",
