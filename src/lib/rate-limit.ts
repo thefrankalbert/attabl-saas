@@ -1011,20 +1011,6 @@ export const exchangeRateLimiter = createLimiter(
   Ratelimit.slidingWindow(60, '1 m'),
 );
 
-/**
- * Points techniques publics en lecture (/api/health, /api/version), Short
- * securite du 19/12/2026: 600 par minute et par adresse, compartiment partage.
- * Genereux expres: onglets admin (une fois par minute et a chaque retour sur
- * l'onglet), tablettes cuisine (toutes les 5 s pendant une mise a jour) et sonde
- * Sentry (toutes les 5 min) peuvent partager une meme adresse d'operateur. En
- * cas de panne Redis la requete passe: la sonde ne doit jamais crier a la panne
- * a cause du limiteur lui-meme.
- */
-export const sondePubliqueLimiter = createLimiter(
-  'sonde-publique',
-  Ratelimit.slidingWindow(600, '1 m'),
-);
-
 // --- IP extraction helpers ---
 
 /**

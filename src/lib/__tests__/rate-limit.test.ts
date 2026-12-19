@@ -224,15 +224,6 @@ describe('comportement en PANNE Redis, compartiment par compartiment', () => {
     expect((await dataExportLimiter.check('1.2.3.4')).success).toBe(false);
   });
 
-  it('les points techniques publics (/api/health, /api/version) LAISSENT PASSER en panne', async () => {
-    // La sonde Sentry interroge /api/health: un limiteur ferme en panne Redis la
-    // ferait crier a la panne de l'application a cause du limiteur lui-meme.
-    upstash.shouldThrow = true;
-    const { sondePubliqueLimiter } = await loadWithRedis();
-
-    expect((await sondePubliqueLimiter.check('1.2.3.4')).success).toBe(true);
-  });
-
   it('la creation de commande LAISSE PASSER (fail-open, delibere)', async () => {
     // RL-FAILOPEN demandait l'inverse. Applique tel quel, une panne Upstash
     // renvoyait 429 sur TOUTE commande, dans tous les restaurants a la fois, et
@@ -506,11 +497,6 @@ describe('plafonds justifies par la mesure', () => {
     ['pdfImportLimiter', 30, 'importer un menu est iteratif'],
     ['menuSearchLimiter', 300, 'tous les convives d un lieu derriere une adresse'],
     ['checkoutLimiter', 10, 'comparer mensuel et annuel cree une session par bascule'],
-    [
-      'sondePubliqueLimiter',
-      600,
-      'onglets admin et tablettes cuisine derriere une adresse d operateur',
-    ],
   ])('%s autorise %i (%s)', async (nom, attendu) => {
     const mod = (await loadWithRedis()) as unknown as Record<
       string,

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
-import { getClientIp, sondePubliqueLimiter } from '@/lib/rate-limit';
+import { sondeAutorisee } from '@/lib/limite-sonde';
+import { getClientIp } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -84,10 +85,10 @@ async function sonderBase(): Promise<boolean> {
 }
 
 export async function GET(request: Request) {
-  // Limite genereuse et ouverte en panne Redis (sondePubliqueLimiter): la sonde
-  // Sentry n'est jamais bloquee par le limiteur lui-meme.
-  const { success } = await sondePubliqueLimiter.check(getClientIp(request));
-  if (!success) return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
+  // Limite genereuse, en memoire (src/lib/limite-sonde.ts): ni Redis ni base,
+  // la sonde Sentry n'est jamais bloquee par une panne du limiteur.
+  if (!sondeAutorisee(getClientIp(request)))
+    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
   const [base, redis] = await Promise.all([baseRepond(), redisRepond()]);
   if (!redis) logger.error('Health check: Redis unreachable');
 
