@@ -14,11 +14,16 @@ import { verifyOrigin } from '@/lib/csrf';
 import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { expireOtherOpenCheckouts } from '@/lib/billing/expire-open-checkouts';
+import { refuseIfCardPaymentClosed } from '@/lib/stripe/card-payment';
 
 export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
+
+    // Cle Stripe de test en production: aucune session, donc aucun abonnement gratuit.
+    const carteFermee = refuseIfCardPaymentClosed();
+    if (carteFermee) return carteFermee;
 
     // 0. Rate limiting
     const ip = getClientIp(request);

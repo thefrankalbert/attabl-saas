@@ -204,6 +204,8 @@
         "existingCta": "Ouvrir la page Abonnement",
         "manualActiveTitle": "Votre abonnement est géré par ATTABL",
         "manualActiveDescription": "Pour le prolonger ou changer de formule, contactez ATTABL : support@attabl.com.",
+        "cardClosedTitle": "Le paiement par carte n'est pas encore ouvert",
+        "cardClosedDescription": "Pour payer votre abonnement, contactez-nous : support@attabl.com.",
         "notOwnerTitle": "Seul le propriétaire peut s'abonner",
         "notOwnerDescription": "Demandez au propriétaire du restaurant de souscrire depuis son compte.",
         "mfaTitle": "Double authentification requise",

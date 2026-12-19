@@ -27,6 +27,8 @@ interface PlanCardProps {
   ctaLabel?: string;
   /** Le plan actuel reste payable (renouvellement par lien de paiement). */
   repayable?: boolean;
+  /** Faux quand aucun paiement n'est ouvert: la carte presente l'offre, sans bouton. */
+  showAction?: boolean;
 }
 
 /**
@@ -45,6 +47,7 @@ export function PlanCard({
   onChoose,
   ctaLabel,
   repayable = false,
+  showAction = true,
 }: PlanCardProps) {
   const t = useTranslations('admin');
   const locale = useLocale();
@@ -80,25 +83,27 @@ export function PlanCard({
       </div>
       <p className="mt-1 min-h-5 text-xs text-app-text-muted">{yearlyTotal}</p>
 
-      <Button
-        onClick={() => !locked && onChoose()}
-        disabled={disabled || locked}
-        variant={isRecommended && !locked ? 'default' : 'outline'}
-        className="mt-5 w-full"
-      >
-        {isLoading ? (
-          <HugeiconsIcon
-            icon={Loading03Icon}
-            strokeWidth={1.5}
-            size={16}
-            className="animate-spin motion-reduce:animate-none"
-          />
-        ) : locked ? (
-          t('subscription.yourCurrentPlan')
-        ) : (
-          (ctaLabel ?? t('subscription.switchTo', { plan: PLAN_NAMES[plan] }))
-        )}
-      </Button>
+      {showAction && (
+        <Button
+          onClick={() => !locked && onChoose()}
+          disabled={disabled || locked}
+          variant={isRecommended && !locked ? 'default' : 'outline'}
+          className="mt-5 w-full"
+        >
+          {isLoading ? (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              strokeWidth={1.5}
+              size={16}
+              className="animate-spin motion-reduce:animate-none"
+            />
+          ) : locked ? (
+            t('subscription.yourCurrentPlan')
+          ) : (
+            (ctaLabel ?? t('subscription.switchTo', { plan: PLAN_NAMES[plan] }))
+          )}
+        </Button>
+      )}
 
       <div className="mt-5 border-t border-app-border pt-4">
         <p className="text-xs font-medium text-app-text-muted">
