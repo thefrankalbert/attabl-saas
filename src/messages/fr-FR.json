@@ -140,6 +140,7 @@
     "dropImageHint": "JPG, PNG, WebP - Max 10 Mo",
     "pastDueBanner": "Votre paiement a échoué. Mettez à jour votre carte.",
     "pastDueBannerContact": "Votre paiement a échoué. Contactez-nous pour régulariser votre abonnement.",
+    "pastDueBannerAction": "Mettre à jour",
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
