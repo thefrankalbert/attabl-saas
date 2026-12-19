@@ -53,9 +53,9 @@ export function UpdateAvailableBanner({
   }
 
   return (
-    <Item variant="outline" size="sm" role="status" className="mt-1">
+    <Item variant="outline" size="sm" role="status" className="mt-1 gap-2 px-3">
       <ItemContent>
-        <ItemTitle>{t('sidebarLabel')}</ItemTitle>
+        <ItemTitle className="whitespace-nowrap">{t('sidebarLabel')}</ItemTitle>
       </ItemContent>
       <ItemActions>
         <Button type="button" variant="outline" size="sm" onClick={reload}>
