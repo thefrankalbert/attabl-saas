@@ -204,6 +204,8 @@
         "existingCta": "Open the Subscription page",
         "manualActiveTitle": "Your subscription is managed by ATTABL",
         "manualActiveDescription": "To extend it or change plan, contact ATTABL: support@attabl.com.",
+        "cardClosedTitle": "Card payment is not open yet",
+        "cardClosedDescription": "To pay for your subscription, contact us: support@attabl.com.",
         "notOwnerTitle": "Only the owner can subscribe",
         "notOwnerDescription": "Ask the restaurant owner to subscribe from their account.",
         "mfaTitle": "Two-factor authentication required",
