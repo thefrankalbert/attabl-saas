@@ -37,6 +37,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/lib/permissions';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
+import { isCardPaymentOpen } from '@/lib/stripe/card-payment';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { cookies } from 'next/headers';
 import {
@@ -353,6 +354,7 @@ export default async function AdminLayout({
                             <SubscriptionBanners
                               tenantSlug={tenantSlug}
                               menuDaysLeft={menuDaysLeft}
+                              cardPaymentOpen={isCardPaymentOpen()}
                             />
                           }
                         >

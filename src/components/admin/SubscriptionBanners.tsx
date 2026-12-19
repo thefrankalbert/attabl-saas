@@ -11,13 +11,19 @@ interface SubscriptionBannersProps {
   tenantSlug: string;
   /** Jours de carte encore visible apres la fin de l'essai, sinon `null`. */
   menuDaysLeft?: number | null;
+  /** Faux avec une cle Stripe de test en production: le portail refuse (503). */
+  cardPaymentOpen?: boolean;
 }
 
 /**
  * Renders the appropriate subscription status banner based on current status.
  * Only one banner is shown at a time, in priority order: frozen > past_due.
  */
-export function SubscriptionBanners({ tenantSlug, menuDaysLeft = null }: SubscriptionBannersProps) {
+export function SubscriptionBanners({
+  tenantSlug,
+  menuDaysLeft = null,
+  cardPaymentOpen = true,
+}: SubscriptionBannersProps) {
   const { isFrozen, isPastDue } = useSubscription();
   // Le message reste visible pour toute l'equipe; le bouton d'action seulement
   // pour qui peut agir. /subscription s'ouvre avec `billing.manage` (niveau
@@ -38,7 +44,12 @@ export function SubscriptionBanners({ tenantSlug, menuDaysLeft = null }: Subscri
   }
 
   if (isPastDue) {
-    return <PastDueBanner showManageCard={canOpenBillingPortal} />;
+    return (
+      <PastDueBanner
+        showManageCard={canOpenBillingPortal && cardPaymentOpen}
+        cardPaymentOpen={cardPaymentOpen}
+      />
+    );
   }
 
   return null;

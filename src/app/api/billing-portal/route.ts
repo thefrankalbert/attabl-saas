@@ -12,11 +12,17 @@ import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
 import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
+import { refuseIfCardPaymentClosed } from '@/lib/stripe/card-payment';
 
 export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
+
+    // Cle de test en production: le webhook ignore les evenements du mode test,
+    // donc une resiliation ou une carte changee ici ne serait jamais repercutee.
+    const carteFermee = refuseIfCardPaymentClosed();
+    if (carteFermee) return carteFermee;
 
     // 0. Rate limiting
     const ip = getClientIp(request);

@@ -166,7 +166,8 @@ export function SubscriptionManager({
           }
           billingInterval={billingInterval}
           hasSubscription={hasSubscription}
-          canOpenPortal={canPay}
+          // Portail Stripe ferme avec la carte (cle de test en production).
+          canOpenPortal={canPay && cardPaymentOpen}
           isBillingLoading={isBillingLoading}
           onManageBilling={handleManageBilling}
         />
