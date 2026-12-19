@@ -4,12 +4,7 @@ import { useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {
-  Chair01Icon,
-  Coins01Icon,
-  DivideSignIcon,
-  ShoppingBag01Icon,
-} from '@hugeicons/core-free-icons';
+import {} from '@hugeicons/core-free-icons';
 import { useTranslations, useLocale } from 'next-intl';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { parseDashboardRange } from '@/hooks/queries/useDashboardStats';
@@ -161,7 +156,6 @@ export default function DashboardClient(props: DashboardClientProps) {
     const cards: SectionCardData[] = [
       {
         desc: isToday ? t('revenueToday') : t('revenuePeriod'),
-        icon: Coins01Icon,
         value: moneyValue(revenueToday),
         masked: !showFin,
         unit: moneyUnit,
@@ -191,7 +185,6 @@ export default function DashboardClient(props: DashboardClientProps) {
               : isToday
                 ? t('ordersToday')
                 : t('ordersPeriod'),
-        icon: ShoppingBag01Icon,
         value: stats.ordersUnavailable ? '-' : String(ordersToday),
         deltaText: deltaText(ordersTrend),
         up: (ordersTrend ?? 0) >= 0,
@@ -210,7 +203,6 @@ export default function DashboardClient(props: DashboardClientProps) {
       },
       {
         desc: t('avgTicket'),
-        icon: DivideSignIcon,
         value: moneyValue(ticketToday),
         masked: !showFin,
         unit: moneyUnit,
@@ -227,7 +219,6 @@ export default function DashboardClient(props: DashboardClientProps) {
       },
       {
         desc: t('activeTables'),
-        icon: Chair01Icon,
         tone: 'neutral',
         value: String(activeTablesUsed),
         unit: ` ${t('kpiTablesOutOf', { total: tablesTotal })}`,

@@ -1,12 +1,18 @@
 'use client';
 
 import { ArrowDownRight01Icon, ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { IconTile } from './IconTile';
 
 export type SectionCardData = {
   /** KPI title (e.g. "Chiffre du jour") */
@@ -27,7 +33,6 @@ export type SectionCardData = {
   line1: string;
   /** Footer line 2 (muted) */
   line2: string;
-  icon?: IconSvgElement;
 };
 
 interface SectionCardsProps {
@@ -46,46 +51,39 @@ export function SectionCards({ cards }: SectionCardsProps) {
       )}
     >
       {cards.map((c) => (
-        <Card key={c.desc} className="flex min-w-0 flex-col">
-          <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-3">
-            {c.icon && <IconTile icon={c.icon} />}
-            <div className="min-w-0 flex-1">
-              <CardDescription>{c.desc}</CardDescription>
-              <CardTitle className="mt-1 text-2xl font-semibold leading-tight tracking-tight tabular-nums 2xl:text-3xl">
-                <span className="whitespace-nowrap" aria-hidden={c.masked || undefined}>
-                  {c.value}
-                </span>
-                {c.masked && <span className="sr-only">{t('kpiMasked')}</span>}
-                {c.unit && (
-                  <span className="text-sm font-normal tracking-normal text-muted-foreground">
-                    {c.unit}
-                  </span>
-                )}
-              </CardTitle>
-            </div>
-          </CardHeader>
-          <CardFooter className="mt-auto flex-col items-start gap-1 px-5 pb-5 pt-0 text-sm">
+        <Card
+          key={c.desc}
+          className="flex min-w-0 flex-col bg-gradient-to-t from-primary/5 to-app-card shadow-xs"
+        >
+          <CardHeader>
+            <CardDescription>{c.desc}</CardDescription>
+            <CardTitle className="text-2xl font-semibold tabular-nums 2xl:text-3xl">
+              <span className="whitespace-nowrap" aria-hidden={c.masked || undefined}>
+                {c.value}
+              </span>
+              {c.masked && <span className="sr-only">{t('kpiMasked')}</span>}
+              {c.unit && (
+                <span className="text-sm font-normal text-muted-foreground">{c.unit}</span>
+              )}
+            </CardTitle>
             {/* Une tendance n'a pas de sens sous une valeur masquee. */}
-            {!c.masked && (
-              <div className="flex flex-wrap items-center gap-2">
-                {c.deltaText && (
-                  <Badge
-                    variant={c.tone === 'neutral' ? 'secondary' : c.up ? 'success' : 'destructive'}
-                    className="gap-1"
-                  >
-                    {c.tone !== 'neutral' && (
-                      <HugeiconsIcon
-                        icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
-                        size={12}
-                        strokeWidth={1.5}
-                      />
-                    )}
-                    {c.deltaText}
-                  </Badge>
-                )}
-                <p className="font-medium">{c.line1}</p>
-              </div>
+            {!c.masked && c.deltaText && (
+              <CardAction>
+                <Badge variant="outline" className="gap-1">
+                  {c.tone !== 'neutral' && (
+                    <HugeiconsIcon
+                      icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}
+                      size={12}
+                      strokeWidth={1.5}
+                    />
+                  )}
+                  {c.deltaText}
+                </Badge>
+              </CardAction>
             )}
+          </CardHeader>
+          <CardFooter className="mt-auto flex-col items-start gap-1.5 text-sm">
+            {!c.masked && <p className="font-medium">{c.line1}</p>}
             <p className="text-muted-foreground">{c.line2}</p>
           </CardFooter>
         </Card>
