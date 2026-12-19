@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import type { Ref } from 'react';
@@ -47,6 +54,27 @@ const PENDING_AFTER_MS = 1500;
  * fois (turnstile.reset). Au-dela, c'est le bouton Reessayer du visiteur.
  */
 const AUTO_RETRY_AFTER_MS = 15000;
+
+/**
+ * Une page de connexion porte deux controles: un seul message a la fois. Tant qu'un
+ * controle est en echec, les autres se taisent (sinon "Cochez la case" s'affichait
+ * a cote de "Utilisez le bouton Reessayer"). Le registre est partage par instance.
+ */
+const failing = new Set<string>();
+const failingListeners = new Set<() => void>();
+function setFailing(key: string, on: boolean) {
+  if (failing.has(key) === on) return;
+  if (on) failing.add(key);
+  else failing.delete(key);
+  failingListeners.forEach((listener) => listener());
+}
+function subscribeFailing(listener: () => void) {
+  failingListeners.add(listener);
+  return () => {
+    failingListeners.delete(listener);
+  };
+}
+const anyFailing = () => failing.size > 0;
 
 /**
  * Controle anti-robot (Cloudflare Turnstile) ET son explication.
@@ -132,26 +160,39 @@ export function SecurityCheck({
   }
 
   const failed = problem !== null;
+  const key = useId();
+  const someFailure = useSyncExternalStore(subscribeFailing, anyFailing, () => false);
+  useEffect(() => {
+    setFailing(key, failed);
+    return () => setFailing(key, false);
+  }, [key, failed]);
+  // Un autre controle est en echec: son message seul parle, le notre se tait.
+  const otherFailure = someFailure && !failed;
   const suffix = native ? 'Native' : '';
-  const message = token
-    ? null
-    : problem === 'unsupported'
-      ? t('securityCheckUnsupported')
-      : problem === 'timeout'
-        ? t('securityCheckTimeout')
-        : problem === 'error'
-          ? t(`securityCheckFailed${suffix}`)
-          : interactive
-            ? t('securityCheckInteractive')
-            : slow
-              ? t(`securityCheckSlow${suffix}`)
-              : pendingShown && !invisible
-                ? t('securityCheckPending')
-                : null;
+  const message =
+    token || otherFailure
+      ? null
+      : problem === 'unsupported'
+        ? t('securityCheckUnsupported')
+        : problem === 'timeout'
+          ? t('securityCheckTimeout')
+          : problem === 'error'
+            ? t(`securityCheckFailed${suffix}`)
+            : interactive
+              ? t('securityCheckInteractive')
+              : slow
+                ? t(`securityCheckSlow${suffix}`)
+                : pendingShown && !invisible
+                  ? t('securityCheckPending')
+                  : null;
   // Le visiteur de l'application native a Reessayer dans la feuille; un navigateur
   // non pris en charge ne se soigne pas par un nouvel essai.
   const showRetry =
-    !token && !native && problem !== 'unsupported' && (failed || (slow && !interactive));
+    !token &&
+    !otherFailure &&
+    !native &&
+    problem !== 'unsupported' &&
+    (failed || (slow && !interactive));
 
   return (
     <>
