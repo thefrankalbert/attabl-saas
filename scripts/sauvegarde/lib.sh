@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fonctions pures (sans base) de la sauvegarde, testees par
-# scripts/__tests__/sauvegarde-comptages.test.sh.
+# scripts/__tests__/sauvegarde-comptages.test.sh et
+# scripts/__tests__/cause-erreur-pg.test.sh.
 
 # Lit sur stdin la sortie de `pg_restore --data-only -f -` et ecrit
 # "schema.table N" pour chaque bloc COPY. En format COPY texte, un saut de
@@ -33,4 +34,28 @@ comparer_comptages() {
     fi
   done < "$attendu"
   [ "$ecarts" -eq 0 ]
+}
+
+# cause_erreur_pg FICHIER: lit l'erreur brute de psql/pg_dump et ecrit une
+# cause en texte FIXE. Le depot est PUBLIC: l'erreur brute ne doit jamais
+# finir dans une issue ni dans le journal d'un run, car elle peut contenir des
+# morceaux du mot de passe (mesure le 19/12: un mot de passe avec %, / ou @
+# ressort en clair ou en partie).
+cause_erreur_pg() {
+  local f=$1
+  if grep -qiE 'password authentication failed|no password supplied|tenant or user not found|tenant/user .* not found|(database|role) "[^"]*" does not exist' "$f"; then
+    echo "acces refuse a la base (mot de passe, utilisateur, base ou projet) : verifier le secret BACKUP_DB_URL."
+  elif grep -qiE 'invalid (uri|integer|port)|missing "=" after|invalid connection option|percent-encoded' "$f"; then
+    echo "adresse de connexion illisible : verifier le format du secret BACKUP_DB_URL."
+  elif grep -qiE 'certificate|does not support ssl|sslmode|ssl negotiation' "$f"; then
+    echo "connexion chiffree refusee (SSL ou certificat) : verifier les parametres de connexion du secret BACKUP_DB_URL."
+  elif grep -qiE 'max client connections|too many (clients|connections)|remaining connection slots' "$f"; then
+    echo "la base est saturee (trop de connexions ouvertes). Verifier le tableau de bord Supabase."
+  elif grep -qiE 'could not translate host name|connection refused|timeout expired|could not connect|network is unreachable|no route to host|server closed the connection' "$f"; then
+    echo "la base de production ne repond pas (serveur injoignable, ou secret BACKUP_DB_URL mal forme). Verifier le tableau de bord Supabase et https://status.supabase.com."
+  elif grep -qE '(^|: )ERROR:' "$f"; then
+    echo "la base repond mais la requete echoue (schema modifie par une migration ?)."
+  else
+    echo "erreur inconnue : relancer a la main et verifier la base et le secret BACKUP_DB_URL."
+  fi
 }
