@@ -1861,7 +1861,7 @@
         },
         "contact": {
           "title": "Contact",
-          "description": "Une question ? Écrivez-nous, on répond vite. Demander une démo."
+          "description": "Une question ? Écrivez-nous. Demander une démo."
         },
         "support": {
           "title": "Support",
@@ -3771,7 +3771,7 @@
     "heading": "Comment peut-on vous aider ?",
     "intro": "Un guide pour chaque tâche courante. Et si ça bloque, une personne de l'équipe vous répond.",
     "contactTitle": "Parlez à quelqu'un de l'équipe",
-    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On répond en général sous 24 heures, du lundi au vendredi.",
+    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On vous répond en français.",
     "whatsappCta": "Écrire sur WhatsApp",
     "whatsappMessage": "Bonjour ATTABL, j'ai besoin d'aide pour {restaurant}.",
     "copyNumber": "Copier le numéro",
@@ -3885,7 +3885,7 @@
       },
       "f5": {
         "q": "Comment contacter le support ?",
-        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On répond en général sous 24 heures, du lundi au vendredi."
+        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On vous répond en français."
       }
     }
   },
@@ -5875,7 +5875,7 @@
     "helpLabel": "Centre d'aide",
     "helpSubtitle": "Centre d'assistance",
     "reportIssueLabel": "Un souci ?",
-    "reportIssueSubtitle": "Dites-nous tout, on répond vite",
+    "reportIssueSubtitle": "Dites-nous tout",
     "helpAndSupport": "Aide et assistance",
     "helpAndSupportSubtitle": "Une question ? On est là",
     "helpModalTitle": "Aide et assistance",

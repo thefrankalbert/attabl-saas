@@ -1861,7 +1861,7 @@
         },
         "contact": {
           "title": "Contact",
-          "description": "A question? Write to us, we answer fast. Request a demo."
+          "description": "A question? Write to us. Request a demo."
         },
         "support": {
           "title": "Support",
@@ -3771,7 +3771,7 @@
     "heading": "How can we help?",
     "intro": "A guide for each everyday task. And if you are stuck, someone from the team answers you.",
     "contactTitle": "Talk to someone on the team",
-    "contactBodyPhone": "Message us on WhatsApp at {phone}. We usually reply within 24 hours, Monday to Friday.",
+    "contactBodyPhone": "Message us on WhatsApp at {phone}. We reply in French.",
     "whatsappCta": "Write on WhatsApp",
     "whatsappMessage": "Hello ATTABL, I need help with {restaurant}.",
     "copyNumber": "Copy the number",
@@ -3885,7 +3885,7 @@
       },
       "f5": {
         "q": "How do I contact support?",
-        "a": "On WhatsApp or by email at support@attabl.com, with the buttons at the top of this page. We usually reply within 24 hours, Monday to Friday."
+        "a": "On WhatsApp or by email at support@attabl.com, with the buttons at the top of this page. We reply in French."
       }
     }
   },
@@ -5871,7 +5871,7 @@
     "helpLabel": "Help center",
     "helpSubtitle": "Help center",
     "reportIssueLabel": "Got an issue?",
-    "reportIssueSubtitle": "Tell us, we reply fast",
+    "reportIssueSubtitle": "Tell us",
     "helpAndSupport": "Help & Support",
     "helpAndSupportSubtitle": "A question? We're here",
     "helpModalTitle": "Help & Support",

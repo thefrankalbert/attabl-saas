@@ -379,7 +379,7 @@ export function buildTrialIdleEmail(data: MarketingEmailData): EmailContent {
     card(
       `<p style="margin:0 0 4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;">${safeName}</p>
           <p style="margin:0 0 16px;font-size:20px;font-weight:600;color:#111827;">On est là si vous avez besoin.</p>
-          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - répondez directement à cet e-mail. On répond vite.</p>
+          <p style="margin:0 0 16px;font-size:15px;color:#4b5563;">Votre essai gratuit est actif. Si quelque chose bloque - la configuration, les menus, les QR codes - répondez directement à cet e-mail.</p>
           <p style="margin:0 0 20px;font-size:15px;color:#4b5563;">Sinon, votre tableau de bord vous attend.</p>
           ${cta(data.dashboardUrl, 'Reprendre ou poser une question')}`,
     ) + unsubscribeFooter(data.unsubscribe.pageUrl),
