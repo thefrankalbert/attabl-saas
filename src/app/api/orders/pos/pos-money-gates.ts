@@ -107,6 +107,13 @@ export async function consumePosCouponOverride(
     );
     return null;
   } catch (err) {
+    // Panne (pas un refus de la base): 503 non marque, la vente reste en file.
+    if (err instanceof ServiceError && err.code === 'INTERNAL') {
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
+    }
     if (err instanceof ServiceError) {
       return NextResponse.json(
         {

@@ -789,6 +789,33 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
       expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
     });
 
+    it('coupon du caissier, base en panne a la consommation: 503 sans marque, coupon non reserve', async () => {
+      mockValidateCoupon.mockResolvedValueOnce({
+        valid: true,
+        discountAmount: 100,
+        coupon: { id: 'cpn-1' },
+      });
+      mockMemberRpc.mockResolvedValueOnce({
+        data: null,
+        error: { code: '08006', message: 'panne' },
+      });
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const { status, body } = await parseResponse(
+        await POST(
+          createMockRequest({
+            ...validPosBody(),
+            coupon_code: 'PROMO10',
+            discount_autorisation: '77777777-7777-4777-a777-777777777777',
+          }),
+        ),
+      );
+      expect(status).toBe(503);
+      expect(body.definitif).toBeUndefined();
+      expect(classifyStatus(status, '/api/orders/pos')).not.toBe('permanent');
+      expect(mockClaimUsage).not.toHaveBeenCalled();
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+    });
+
     it('laisse le serveur envoyer une commande impayee en cuisine', async () => {
       asPostes(['waiter']);
 
