@@ -101,6 +101,7 @@ URL_LECTURE=$(printf '%s\n' "$GEN" | sed -n 3p)
 verdict "ligne 3: URL complete, sans retouche" '^ok$' "$([ "$URL_LECTURE" = "postgresql://sauvegarde_lecture.nqufpobuozrzwpeijkxt:$MDP_LECTURE@aws-1-eu-west-1.pooler.supabase.com:5432/postgres" ] && echo ok || echo ko)"
 verdict "temoin: sans hote, le generateur refuse" '^refus$' "$(python3 "$ICI/generer-mot-de-passe-role.py" >/dev/null 2>&1 && echo accepte || echo refus)"
 verdict "temoin: hote hors pooler Supabase refuse" '^refus$' "$(python3 "$ICI/generer-mot-de-passe-role.py" evil.example.com >/dev/null 2>&1 && echo accepte || echo refus)"
+verdict "temoin: hote suivi d un saut de ligne refuse" '^refus$' "$(python3 "$ICI/generer-mot-de-passe-role.py" $'x.pooler.supabase.com\n' >/dev/null 2>&1 && echo accepte || echo refus)"
 verdict "pose par postgres dans une session type editeur SQL" '^OK$' "$(printf '%s\n' "$SQL_MDP" | q postgres postgres -q -v ON_ERROR_STOP=1 >/dev/null 2>&1 && echo OK || echo ECHEC)"
 verdict "connexion avec le mot de passe (scram, IP conteneur)" '^sauvegarde_lecture$' "$(q sauvegarde_lecture postgres -c 'select current_user' 2>&1)"
 verdict "temoin negatif: mauvais mot de passe refuse" 'password authentication failed' "$(docker exec -e PGPASSWORD=mauvais "$NOM" psql -h "$IPC" -U sauvegarde_lecture -d postgres -X -Atc 'select 1' 2>&1 | head -1)"

@@ -55,6 +55,6 @@ def main(hote: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or not HOTE_VALIDE.match(sys.argv[1]):
+    if len(sys.argv) != 2 or not HOTE_VALIDE.fullmatch(sys.argv[1]):
         sys.exit("usage : python3 generer-mot-de-passe-role.py HOTE_DU_POOLER (ex. aws-1-eu-west-1.pooler.supabase.com)")
     main(sys.argv[1])
