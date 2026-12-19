@@ -120,6 +120,8 @@ describe('veille de la base', () => {
     const [sujet, texte] = envoyer.mock.calls[1];
     expect(sujet).toMatch(/repond de nouveau/);
     expect(texte).toContain('1 h 32 min');
+    // La contrepartie du verrou horaire est dite a l'exploitant.
+    expect(texte).toContain('fin de cette heure');
   });
 
   it('sans adresse d alerte: rien ne part, le verdict le dit', async () => {

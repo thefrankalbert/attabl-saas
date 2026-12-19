@@ -11,7 +11,10 @@ import { logger } from '@/lib/logger';
  * oscille n'envoie rien. Ensuite, au plus un e-mail par heure, puis un e-mail
  * "retablie" si une alerte est vraiment partie. Le verrou horaire survit au
  * retour de la base: une base qui oscille envoie au plus une alerte et un
- * "retablie" par heure.
+ * "retablie" par heure. Contrepartie assumee (quota Resend partage avec les
+ * e-mails clients): une rechute dans l'heure qui suit l'alerte n'est signalee
+ * qu'a l'expiration du verrou, et pas du tout si elle finit avant. L'e-mail
+ * "retablie" le dit; Sentry et les journaux gardent la trace.
  *
  * L'etat de la panne vit dans Redis (Upstash), pas dans la base en panne.
  * Sans Redis (cas rare: Redis ET base en panne), repli sans etat: un e-mail
@@ -143,7 +146,10 @@ export function createVeilleBaseService(deps: VeilleBaseDeps) {
       await deps.envoyer(
         'ATTABL : la base de production repond de nouveau',
         `La base de production ATTABL repond de nouveau. Panne de ${dureeLisible(fin.debut, maintenant)} (debut ${fin.debut} UTC).\n` +
-          `Verifier les taches planifiees et les paiements de la periode.`,
+          `Verifier les taches planifiees et les paiements de la periode.\n` +
+          `Attention : si la base retombe en panne dans l'heure qui suit la derniere alerte, ` +
+          `la nouvelle alerte n'arrivera qu'a la fin de cette heure (ou pas du tout si la panne est plus courte). ` +
+          `Surveiller le tableau de bord Supabase en cas de doute.`,
       );
     }
     return 'base_retablie';

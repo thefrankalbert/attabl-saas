@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fonctions pures (sans base) de la sauvegarde, testees par
-# scripts/__tests__/sauvegarde-comptages.test.sh.
+# scripts/__tests__/sauvegarde-comptages.test.sh et
+# scripts/__tests__/cause-erreur-pg.test.sh.
 
 # Lit sur stdin la sortie de `pg_restore --data-only -f -` et ecrit
 # "schema.table N" pour chaque bloc COPY. En format COPY texte, un saut de
@@ -51,7 +52,7 @@ cause_erreur_pg() {
   elif grep -qiE 'max client connections|too many (clients|connections)|remaining connection slots' "$f"; then
     echo "la base est saturee (trop de connexions ouvertes). Verifier le tableau de bord Supabase."
   elif grep -qiE 'could not translate host name|connection refused|timeout expired|could not connect|network is unreachable|no route to host|server closed the connection' "$f"; then
-    echo "la base de production ne repond pas (serveur injoignable). Verifier le tableau de bord Supabase et https://status.supabase.com."
+    echo "la base de production ne repond pas (serveur injoignable, ou secret BACKUP_DB_URL mal forme). Verifier le tableau de bord Supabase et https://status.supabase.com."
   elif grep -qE '(^|: )ERROR:' "$f"; then
     echo "la base repond mais la requete echoue (schema modifie par une migration ?)."
   else
