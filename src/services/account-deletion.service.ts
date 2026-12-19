@@ -66,7 +66,8 @@ interface DeleteStaffAccountInput {
   channel: AccountDeletionChannel;
   /**
    * Etape externe irreversible (revocation Apple), executee apres les gardes
-   * et la trace, avant toute ecriture. Si elle echoue, rien n'est efface.
+   * et la trace, avant le retrait et l'effacement. Si elle echoue, rien n'est
+   * retire ni efface.
    */
   avantEffacement?: () => Promise<void>;
 }
