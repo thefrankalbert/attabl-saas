@@ -3024,7 +3024,7 @@
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
       "subscribeTo": "Subscribe to {plan}",
-      "trialCardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon.",
+      "trialCardNotice": "At the end of the 14 days, we will contact you about payment.",
       "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose. Prices exclude taxes. Mobile money: coming soon.",
       "frozenTrialTitle": "Your trial has ended. Your data is safe.",
       "frozenTitle": "Your access is paused. Your data is safe.",
@@ -4779,7 +4779,7 @@
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
     "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
-    "cardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon."
+    "cardNotice": "At the end of the 14 days, we will contact you about payment."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",

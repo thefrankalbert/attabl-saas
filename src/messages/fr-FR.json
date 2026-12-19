@@ -3024,7 +3024,7 @@
       "switchTo": "Passer à {plan}",
       "yourCurrentPlan": "Votre offre actuelle",
       "subscribeTo": "S'abonner à {plan}",
-      "trialCardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt.",
+      "trialCardNotice": "À la fin des 14 jours, nous vous contacterons pour le paiement.",
       "cardHint": "Paiement par carte bancaire (Visa, Mastercard) sur une page sécurisée Stripe. Vous êtes débité chaque mois ou chaque année, selon votre choix. Prix hors taxes. Mobile money : bientôt.",
       "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes.",
       "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
@@ -4779,7 +4779,7 @@
     "expired": "Votre essai est terminé. Choisissez une offre pour continuer.",
     "seePlans": "Voir les offres",
     "menuVisibleDaysLeft": "Votre carte reste visible encore {count, plural, one {# jour} other {# jours}}. Choisissez une offre pour reprendre les commandes.",
-    "cardNotice": "À la fin des 14 jours, vous payez par carte bancaire. Mobile money : bientôt."
+    "cardNotice": "À la fin des 14 jours, nous vous contacterons pour le paiement."
   },
   "ads": {
     "confirmDelete": "Supprimer cette publicité ?",

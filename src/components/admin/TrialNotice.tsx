@@ -19,8 +19,9 @@ interface TrialNoticeProps {
 
 /**
  * Essai gratuit, dans la barre du haut: une pastille (Button + Popover shadcn)
- * au lieu d'un bandeau pleine largeur. Le detail (paiement par carte, decision
- * du 2026-12-03) et le bouton d'offre sont dans le panneau.
+ * au lieu d'un bandeau pleine largeur. Le detail (nous contactons le restaurant
+ * pour le paiement: aucun moyen reel ouvert au 2026-12-19) et le bouton d'offre
+ * sont dans le panneau.
  */
 export function TrialNotice({ tenantSlug, trialEndsAt }: TrialNoticeProps) {
   const t = useTranslations('trial');
