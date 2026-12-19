@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fonctions pures (sans base) de la sauvegarde, testees par
-# scripts/__tests__/sauvegarde-comptages.test.sh et
-# scripts/__tests__/cause-erreur-pg.test.sh.
+# scripts/__tests__/sauvegarde-comptages.test.sh,
+# scripts/__tests__/cause-erreur-pg.test.sh et
+# scripts/__tests__/signaler-reessai.test.sh.
 
 # Lit sur stdin la sortie de `pg_restore --data-only -f -` et ecrit
 # "schema.table N" pour chaque bloc COPY. En format COPY texte, un saut de
@@ -58,4 +59,20 @@ cause_erreur_pg() {
   else
     echo "erreur inconnue : relancer a la main et verifier la base et le secret BACKUP_DB_URL."
   fi
+}
+
+# gh_reessai ARGS...: lance `gh ARGS...`, 4 essais au plus (pauses de
+# ALERTE_PAUSE_S x 1, 2, 3 secondes, 15 par defaut). GitHub repond parfois 503
+# (mesure le 19/12/2026 sur veille-taches): sans reessai, la veille mourait
+# avant d'alerter. Un 5xx recu APRES une ecriture reussie peut doubler un
+# commentaire ou une issue: une alerte en double vaut mieux qu'une alerte perdue.
+# Les refus definitifs (401, 403, 422) sont reessayes aussi: 90 s perdues, sans danger.
+gh_reessai() {
+  local essai pause="${ALERTE_PAUSE_S:-15}"
+  for essai in 1 2 3 4; do
+    if gh "$@"; then return 0; fi
+    [ "$essai" -lt 4 ] && sleep $((pause * essai))
+  done
+  echo "alerte: GitHub injoignable apres 4 essais" >&2
+  return 1
 }

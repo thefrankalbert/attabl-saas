@@ -22,6 +22,7 @@ trap 'rm -rf "$BAC"' EXIT
 mkdir -p "$BAC/copie"
 cp "$SCRIPT" "$BAC/copie/veiller.sh"
 cp "$RACINE/scripts/sauvegarde/signaler.sh" "$BAC/copie/signaler.sh"
+cp "$RACINE/scripts/sauvegarde/lib.sh" "$BAC/copie/lib.sh"
 
 # Le script calcule l'age avec `date -d` (GNU). Sur macOS, gdate le fournit.
 if ! date -u -d "2026-01-01T00:00:00Z" +%s > /dev/null 2>&1; then
