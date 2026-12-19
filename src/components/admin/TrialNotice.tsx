@@ -32,7 +32,8 @@ export function TrialNotice({ tenantSlug, trialEndsAt }: TrialNoticeProps) {
 
   const days = getTrialDaysRemaining(trialEndsAt, nowMs);
   // Le personnel, qui ne peut pas payer, ne la voit qu'a l'approche de la fin.
-  if (days > 3 && !canOpenPlans) return null;
+  // Essai fini pendant que la page est ouverte: le prochain chargement dit la suite.
+  if (days === 0 || (days > 3 && !canOpenPlans)) return null;
 
   return (
     <Popover>
@@ -42,13 +43,14 @@ export function TrialNotice({ tenantSlug, trialEndsAt }: TrialNoticeProps) {
           variant="outline"
           size="sm"
           className={cn(
-            'h-7 gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs',
+            // Telephone: l'icone seule, pour laisser la place au nom du restaurant.
+            'h-7 gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs max-sm:w-7 max-sm:px-0',
             days <= 1 && 'text-status-error',
             days === 2 && 'text-status-warning',
           )}
         >
           <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />
-          {t('pill', { count: days })}
+          <span className="max-sm:sr-only">{t('pill', { count: days })}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="grid w-72 gap-3 text-sm">
