@@ -22,9 +22,14 @@ import { PAYMENT_REFERENCE_REQUIRED_MESSAGE } from '@/lib/validations/payment-re
 
 // actions/orders.ts reaches push.service (server-only) via order-ready.service.
 vi.mock('server-only', () => ({}));
+// Collected, not run: only the stock test below runs them, to see what a
+// refund schedules after its response.
+const scheduled: (() => unknown)[] = [];
 vi.mock('next/server', async (importActual) => ({
   ...(await importActual<typeof import('next/server')>()),
-  after: () => {},
+  after: (cb: () => unknown) => {
+    scheduled.push(cb);
+  },
 }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next-intl/server', () => ({
@@ -143,6 +148,14 @@ vi.mock('@/services/house-account-settlement.service', () => ({
   createHouseAccountSettlementService: vi.fn(() => ({ settle: mockSettle })),
 }));
 vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
+const mockRestockOrder = vi.fn();
+const mockDestockOrder = vi.fn();
+vi.mock('@/services/inventory.service', () => ({
+  createInventoryService: vi.fn(() => ({
+    restockOrder: mockRestockOrder,
+    destockOrder: mockDestockOrder,
+  })),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -440,6 +453,17 @@ describe('lot 3 : rembourser et offrir, acte par acte', () => {
       TENANT_ID,
       expect.objectContaining({ overrideId: undefined }),
     );
+  });
+
+  it('cas 13 du stock : un remboursement ne touche jamais au stock', async () => {
+    member.poste = 'manager';
+    scheduled.length = 0;
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    expect((await actionRefundOrder(TENANT_ID, ORDER_ID, 100, 'cash')).success).toBe(true);
+    await Promise.all(scheduled.splice(0).map((cb) => cb()));
+    // Le plat a ete servi et mange : rendre l'argent ne rend pas les ingredients.
+    expect(mockRestockOrder).not.toHaveBeenCalled();
+    expect(mockDestockOrder).not.toHaveBeenCalled();
   });
 
   it('rembourser : le caissier sans code est renvoye vers la validation', async () => {

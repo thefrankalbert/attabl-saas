@@ -81,4 +81,27 @@ describe('useSettingsData: baseline after save', () => {
     });
     expect((updateSettings.mock.calls[0][0] as FormData).has('tableCount')).toBe(false);
   });
+
+  // Audit securite du 2026-12-13 (L4-B4): le serveur n'accepte plus qu'un logo
+  // de notre stockage. Un logo enregistre avant, pas modifie, ne doit pas
+  // bloquer l'enregistrement des autres reglages: il n'est pas renvoye.
+  it('does not resend an untouched logo, but sends a changed or removed one', async () => {
+    updateSettings.mockResolvedValue({ success: true });
+    const ancien = { ...tenant, logo_url: 'https://ancien.example/logo.png' } as SettingsTenant;
+    const { result } = renderHook(() => useSettingsData(ancien));
+
+    act(() => {
+      result.current.form.setValue('name', 'Resto Ouaga', { shouldDirty: true });
+    });
+    await act(async () => {
+      await result.current.onSubmit(result.current.form.getValues());
+    });
+    expect((updateSettings.mock.calls[0][0] as FormData).has('logoUrl')).toBe(false);
+
+    act(() => result.current.handleLogoRemove());
+    await act(async () => {
+      await result.current.onSubmit(result.current.form.getValues());
+    });
+    expect((updateSettings.mock.calls[1][0] as FormData).get('logoUrl')).toBe('');
+  });
 });

@@ -20,7 +20,7 @@ jobs:
   veille:
     name: Sauvegarde reussie depuis moins de 30 h
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     permissions:
       contents: read
       actions: read

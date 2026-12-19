@@ -19,8 +19,9 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (cle: string) => cle,
 }));
+const loggerInfo = vi.fn();
 vi.mock('@/lib/logger', () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+  logger: { error: vi.fn(), warn: vi.fn(), info: (...args: unknown[]) => loggerInfo(...args) },
 }));
 vi.mock('@/lib/rate-limit', () => ({
   contactLimiter: { check: async () => ({ success: true }) },
@@ -92,6 +93,30 @@ describe('actionSubmitContactForm', () => {
     const etat = await actionSubmitContactForm({}, formulaireReel({ website: 'spam.example' }));
 
     expect(etat.success).toBe(true);
+    expect(sendContactFormEmail).not.toHaveBeenCalled();
+  });
+
+  // Audit securite du 2026-12-13 (L4-B2): aucun texte libre dans les journaux.
+  it('ne journalise que des longueurs, jamais le texte saisi', async () => {
+    loggerInfo.mockReset();
+    await actionSubmitContactForm({}, formulaireReel({ date: 'mardi 10h' }));
+
+    const journal = JSON.stringify(loggerInfo.mock.calls);
+    expect(journal).not.toContain('Le Jardin');
+    expect(journal).not.toContain('mardi 10h');
+    expect(journal).not.toContain('Awa Ouedraogo');
+    expect(journal).not.toContain('demonstration');
+    expect(loggerInfo.mock.calls[0][1]).toMatchObject({
+      companyLength: 'Le Jardin'.length,
+      preferredDateLength: 'mardi 10h'.length,
+    });
+  });
+
+  it('refuse un nom avec retour a la ligne et n envoie rien', async () => {
+    const etat = await actionSubmitContactForm({}, formulaireReel({ name: 'Awa\nBcc: x' }));
+
+    expect(etat.success).toBe(false);
+    expect(etat.errors?.name).toBeDefined();
     expect(sendContactFormEmail).not.toHaveBeenCalled();
   });
 });

@@ -35,6 +35,11 @@ import {
   type TrackedLineModifier,
 } from '@/lib/utils/order-line-display';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
+import {
+  createStatusConfirmer,
+  fetchConfirmedStatus,
+  readStatusBroadcast,
+} from '@/components/tenant/client-orders/confirmed-status';
 
 // --- Types -----------------------------------------------
 interface OrderData {
@@ -215,34 +220,39 @@ function OrderConfirmedContent() {
   // The broadcast carries a non-PII payload ({ id, status }) on a public per-order
   // topic, so anon no longer needs any table SELECT on orders to track its order
   // (the full-row postgres_changes payload to anon is removed).
+  // The topic is public, so anyone holding the id can also SEND on it (audit
+  // 2026-12-13, L1-B7): an event is only a signal, the status shown (and the
+  // "ready" alert) comes from get_orders_for_tracking, re-read just after.
   useEffect(() => {
     if (!orderId || !tenantId) return;
 
     const supabase = supabaseRef.current;
 
-    const channel = supabase
-      .channel(`order:${orderId}`)
-      .on('broadcast', { event: 'status' }, (message) => {
-        const payload = (message.payload ?? {}) as { id?: string; status?: string };
-        const status = payload.status;
-        if (!status) return;
-        logger.info('Order status updated via realtime', {
-          orderId: payload.id,
-          status,
-        });
+    const confirmer = createStatusConfirmer(
+      (id) => fetchConfirmedStatus(supabase, tenantId, id),
+      (id, status) => {
+        logger.info('Order status updated via realtime', { orderId: id, status });
         setOrder((prev) => {
+          if (!prev || prev.id !== id) return prev;
           // Trigger notification only when transitioning TO "ready"
           if (
             status === 'ready' &&
-            prev &&
             prev.status !== 'ready' &&
             previousStatusRef.current !== 'ready'
           ) {
             notifyOrderReadyRef.current(prev.order_number || prev.id.slice(0, 5));
           }
           previousStatusRef.current = status;
-          return prev ? { ...prev, status } : prev;
+          return { ...prev, status };
         });
+      },
+    );
+
+    const channel = supabase
+      .channel(`order:${orderId}`)
+      .on('broadcast', { event: 'status' }, (message) => {
+        const id = readStatusBroadcast(message.payload, orderId);
+        if (id) confirmer.request(id);
       })
       .subscribe((status) => {
         // Realtime is a best-effort enhancement: the order already renders from the
@@ -254,6 +264,7 @@ function OrderConfirmedContent() {
       });
 
     return () => {
+      confirmer.cancel();
       channel.unsubscribe();
       supabase.removeChannel(channel);
       // Reset the "was ready" guard so a different order id (searchParams change

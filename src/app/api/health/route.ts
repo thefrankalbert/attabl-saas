@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
+import { sondeAutorisee } from '@/lib/limite-sonde';
+import { getClientIp } from '@/lib/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,9 +15,9 @@ const DELAI_REDIS_MS = 2000;
  * le regarde pas repond "ok" pendant que personne ne peut se connecter.
  * Sans Redis configure (poste local), il n'y a rien a sonder.
  */
-// Le point de sante est public et sans limiteur. Chaque sonde Redis est une
-// commande facturee: son resultat est garde 30 s par instance, pour qu'une
-// boucle anonyme ne puisse pas epuiser le quota dont dependent les limiteurs.
+// Le point de sante est public (limite par adresse, voir GET). Chaque sonde
+// Redis est une commande facturee: son resultat est garde 30 s par instance,
+// pour qu'une boucle anonyme ne puisse pas epuiser le quota des limiteurs.
 const DUREE_CACHE_REDIS_MS = 30_000;
 let dernierRedis: { ok: boolean; a: number } | null = null;
 
@@ -43,7 +45,7 @@ async function sonderRedis(): Promise<boolean> {
 }
 
 // S10 (audit securite 2026-12-04): la sonde de la base etait lancee a CHAQUE
-// appel, sur un point public et sans limiteur: une rafale consommait des
+// appel, sur un point public alors sans limiteur: une rafale consommait des
 // connexions a la base. Son resultat est garde 10 s par instance, et les appels
 // simultanes partagent la meme sonde. La sonde Sentry (toutes les 5 min) voit
 // donc toujours un resultat de moins de 10 s.
@@ -82,7 +84,11 @@ async function sonderBase(): Promise<boolean> {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Limite genereuse, en memoire (src/lib/limite-sonde.ts): ni Redis ni base,
+  // la sonde Sentry n'est jamais bloquee par une panne du limiteur.
+  if (!sondeAutorisee(getClientIp(request)))
+    return NextResponse.json({ error: 'Trop de requetes' }, { status: 429 });
   const [base, redis] = await Promise.all([baseRepond(), redisRepond()]);
   if (!redis) logger.error('Health check: Redis unreachable');
 

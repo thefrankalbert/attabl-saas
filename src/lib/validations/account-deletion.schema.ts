@@ -14,6 +14,18 @@ export const accountDeletionSchema = z.object({
 });
 
 /**
+ * Formulaire web (audit securite du 2026-12-13, L2-B6): en plus du texte de
+ * confirmation, le mot de passe du compte, verifie comme au deverrouillage de
+ * l'ecran, et le jeton Turnstile que le serveur Auth exige. Le mot de passe est
+ * facultatif ici: un compte ouvert par Google n'en a pas, et l'action exige
+ * alors une connexion recente (voir account-deletion.ts).
+ */
+export const webAccountDeletionSchema = accountDeletionSchema.extend({
+  password: z.string().max(100, 'Mot de passe trop long').optional(),
+  captchaToken: z.string().max(2048).optional(),
+});
+
+/**
  * Corps de POST /api/mobile/account-deletion (application iOS).
  * `confirmation` est compare par le service: le nom exact du restaurant
  * (proprietaire, casse et espaces ignores), ou le mot "supprimer" ou "delete"

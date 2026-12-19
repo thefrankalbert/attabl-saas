@@ -21,7 +21,11 @@ import {
 import { checkPosMoneyGates, consumePosCouponOverride } from './pos-money-gates';
 import { checkDineInTable } from '@/services/order/dine-in-table';
 import { canAccessFeature, getPlanLimits } from '@/lib/plans/features';
-import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
+import {
+  getAuthenticatedUserWithTenant,
+  AuthError,
+  PERMISSION_DENIED_CODE,
+} from '@/lib/auth/get-session';
 import { SERVICE_POSTES } from '@/lib/admin-roles';
 import { TENANT_LOCK_COLUMNS, tenantLockReason } from '@/lib/billing/tenant-lock';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
@@ -68,6 +72,7 @@ export async function POST(request: Request) {
       user,
       postes,
       levels,
+      levelsDegraded,
       supabase: memberSupabase,
     } = await getAuthenticatedUserWithTenant('orders.take');
 
@@ -120,16 +125,28 @@ export async function POST(request: Request) {
     // 4. Get admin user record for server_id
     const adminSupabase = createAdminClient();
 
-    const { data: adminUser } = await adminSupabase
+    const { data: adminUser, error: adminUserError } = await adminSupabase
       .from('admin_users')
       .select('id, tenant_id')
       .eq('user_id', user.id)
       .eq('tenant_id', tenant_id)
       .eq('is_active', true)
-      .single();
+      .maybeSingle();
+
+    // Controle C4: une lecture en echec (base indisponible) n'est PAS un refus.
+    // 503 = la caisse garde la vente en file et la rejoue au retour.
+    if (adminUserError) {
+      logger.error('POS order: admin_users read failed', adminUserError);
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
+    }
 
     if (!adminUser) {
-      return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
+      // `definitif`: refus metier, la caisse l'affiche au lieu de le mettre en
+      // file (M2, audit 2026-12-18; voir isDefinitiveRefusal).
+      return NextResponse.json({ error: 'Accès refusé', definitif: true }, { status: 403 });
     }
 
     // Encaissement, pourboire et coupon : droits du poste (pos-money-gates.ts).
@@ -141,7 +158,15 @@ export async function POST(request: Request) {
       couponCode: coupon_code,
       discountAutorisation: discount_autorisation,
     });
-    if (gateRefusal) return gateRefusal;
+    // Droits fermes par une panne de lecture (C5): pas un refus metier, la
+    // vente reste en file et repasse au retour de la base.
+    if (gateRefusal)
+      return levelsDegraded
+        ? NextResponse.json(
+            { error: 'Service momentanément indisponible, nouvel essai automatique' },
+            { status: 503 },
+          )
+        : gateRefusal;
 
     // Ordre 2026-12-05 : pour le mobile money, la reference de la transaction
     // (telephone) est obligatoire ; especes et carte n'en ont pas (decision du
@@ -196,6 +221,13 @@ export async function POST(request: Request) {
       .is('deleted_at', null)
       .single();
 
+    // Lecture en echec (autre que "aucune ligne") = panne passagere, pas un
+    // restaurant introuvable: 503, la vente reste en file.
+    if (lockError && lockError.code !== 'PGRST116')
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
     if (lockError || !lockRow) {
       return NextResponse.json({ error: 'Restaurant non trouve' }, { status: 404 });
     }
@@ -206,8 +238,16 @@ export async function POST(request: Request) {
         tenantId: tenant_id,
         reason: lockReason,
       });
+      // M2: le caissier doit savoir tout de suite que la vente n'est pas
+      // enregistree, et pourquoi, au lieu d'un "en attente d'envoi".
       return NextResponse.json(
-        { error: 'Ce restaurant est temporairement indisponible' },
+        {
+          error:
+            lockReason === 'subscription'
+              ? "L'abonnement du restaurant n'est plus actif. Cette vente n'est pas enregistrée : réglez l'abonnement, puis refaites-la."
+              : "Ce restaurant est temporairement indisponible. Cette vente n'est pas enregistrée.",
+          definitif: true,
+        },
         { status: 403 },
       );
     }
@@ -287,6 +327,11 @@ export async function POST(request: Request) {
     }
 
     const { data: tenant, error: tenantError } = tenantResult;
+    if (tenantError && tenantError.code !== 'PGRST116')
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
     if (tenantError || !tenant) {
       return NextResponse.json(
         { error: 'Configuration du restaurant non trouvee' },
@@ -410,6 +455,11 @@ export async function POST(request: Request) {
         tenant.currency,
       );
       if (!validation.valid) {
+        if (validation.indisponible)
+          return NextResponse.json(
+            { error: 'Service momentanément indisponible, nouvel essai automatique' },
+            { status: 503 },
+          );
         return NextResponse.json({ error: validation.error || 'Coupon invalide' }, { status: 400 });
       }
       discountAmount = validation.discountAmount;
@@ -653,7 +703,13 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof AuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      // Poste sans le droit de prendre une commande: refus metier definitif.
+      // Les autres (session expiree, double verification...) restent en file.
+      const definitif = error.code === PERMISSION_DENIED_CODE;
+      return NextResponse.json(
+        { error: error.message, ...(definitif ? { definitif: true } : {}) },
+        { status: error.status },
+      );
     }
     if (error instanceof ServiceError) {
       if (error.details) {
@@ -662,9 +718,11 @@ export async function POST(request: Request) {
           details: error.details,
         });
       }
+      const status = serviceErrorToStatus(error.code);
+      // Option hors offre (pourboire, livraison...): refus metier definitif.
       return NextResponse.json(
-        { error: error.message },
-        { status: serviceErrorToStatus(error.code) },
+        { error: error.message, ...(status === 401 || status === 403 ? { definitif: true } : {}) },
+        { status },
       );
     }
     const errMsg = error instanceof Error ? error.message : String(error);

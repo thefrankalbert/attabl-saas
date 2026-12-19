@@ -97,6 +97,18 @@ describe('createManagerCodeService.consumeCouponOverride', () => {
     ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
+  // La fonction SQL leve 42501 pour tout refus metier (utilisee, expiree, droit
+  // retire). Toute autre erreur (reseau, base) est une panne, pas un refus.
+  it.each([
+    ['erreur de base', { code: '08006', message: 'panne' }],
+    ['erreur reseau sans code', { message: 'fetch failed' }],
+  ])('panne (%s): INTERNAL, jamais UNAUTHORIZED', async (_cas, error) => {
+    const { supabase } = client({ error });
+    await expect(
+      createManagerCodeService(supabase).consumeCouponOverride(TENANT, 'aut-1', 'cpn-1'),
+    ).rejects.toMatchObject({ code: 'INTERNAL' });
+  });
+
   it('temoin : consomme l acte remise pour CE coupon', async () => {
     const { rpc, supabase } = client({ data: null });
     await createManagerCodeService(supabase).consumeCouponOverride(TENANT, 'aut-1', 'cpn-1');
