@@ -183,6 +183,32 @@ describe('SecurityCheck', () => {
       expect(turnstile.reset).not.toHaveBeenCalled();
     });
 
+    it('case demandee mais jamais cochee (iframe invisible ou bloquee): Reessayer apres 30 s', () => {
+      // Mesure en prod le 19/12: "Cochez la case" restait seul, sans aucun recours,
+      // quand la case n'apparaissait pas (iframe bloquee par un bloqueur, ecran etroit).
+      vi.useFakeTimers();
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => vi.advanceTimersByTime(29000));
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(screen.getByText(f.securityCheckInteractiveStuck)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: f.securityCheckRetry }));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText(f.securityCheckInteractiveStuck)).not.toBeInTheDocument();
+    });
+
+    it('temoin negatif: case cochee avant 30 s, ni message de secours ni Reessayer', () => {
+      vi.useFakeTimers();
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => vi.advanceTimersByTime(10000));
+      act(() => turnstile.props?.onAfterInteractive());
+      act(() => vi.advanceTimersByTime(60000));
+      expect(screen.queryByText(f.securityCheckInteractiveStuck)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+    });
+
     it('temoin negatif: pas de reessai automatique pendant que la case attend un clic', () => {
       vi.useFakeTimers();
       wrap('');
