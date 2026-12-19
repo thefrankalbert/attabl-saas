@@ -34,6 +34,10 @@ export async function createMiddlewareClient(
             // carries the auth cookies; 'strict' would break exchangeCodeForSession.
             options.sameSite = 'lax';
           }
+          // Audit L2-B1: meme regle que server.ts, `Secure` en production (HTTPS seul).
+          // Pas de HttpOnly: le client navigateur (`createBrowserClient`) lit ces
+          // cookies pour connaitre la session; le forcer couperait l'auth cote client.
+          if (process.env.NODE_ENV === 'production') options.secure = true;
           // Mettre à jour le cookie sur la request (pour les lectures suivantes)
           request.cookies.set({ name, value, ...options });
           // Accumuler pour la response finale
@@ -44,6 +48,7 @@ export async function createMiddlewareClient(
           if (process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_APP_DOMAIN) {
             options.domain = `.${process.env.NEXT_PUBLIC_APP_DOMAIN}`;
           }
+          if (process.env.NODE_ENV === 'production') options.secure = true;
           request.cookies.set({ name, value: '', ...options });
           cookiesToSet.push({ name, value: '', options });
         },

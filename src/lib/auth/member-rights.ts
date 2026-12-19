@@ -61,7 +61,22 @@ export async function resolveMemberLevels(
   tenantId: string,
   member: MemberRights,
 ): Promise<PermissionLevels> {
-  if (isOwner(member)) return getEffectiveLevels(member);
+  return (await resolveMemberLevelsWithStatus(supabase, tenantId, member)).levels;
+}
+
+/**
+ * Comme resolveMemberLevels, en disant si les niveaux sont fermes par une
+ * PANNE de lecture (`degraded`) : un refus qui en decoule n'est pas un refus
+ * metier, la caisse doit garder la vente en file (controle de la PR M2, C5).
+ */
+export async function resolveMemberLevelsWithStatus(
+  supabase: SupabaseClient,
+  tenantId: string,
+  member: MemberRights,
+): Promise<{ levels: PermissionLevels; degraded: boolean }> {
+  if (isOwner(member)) return { levels: getEffectiveLevels(member), degraded: false };
   const { overrides, failed } = await loadPosteOverrides(supabase, tenantId, member.postes);
-  return failed ? getFailClosedLevels(member) : getEffectiveLevels(member, overrides);
+  return failed
+    ? { levels: getFailClosedLevels(member), degraded: true }
+    : { levels: getEffectiveLevels(member, overrides), degraded: false };
 }
