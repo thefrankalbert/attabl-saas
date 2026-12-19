@@ -32,14 +32,14 @@ export function ReportKpiCard({
         <IconTile
           icon={icon}
           // De md a xl les trois tuiles se partagent la ligne: sans la tuile, le chiffre garde sa place.
-          className={compact ? 'max-sm:hidden' : 'md:max-xl:hidden'}
+          className={cn('md:max-xl:hidden', compact && 'max-sm:hidden')}
         />
         <div className="min-w-0 flex-1">
           <CardDescription>{label}</CardDescription>
           <CardTitle
             className={cn(
               'mt-1 flex flex-wrap items-end gap-x-2 font-semibold leading-tight tracking-tight tabular-nums',
-              compact ? 'text-lg sm:text-2xl' : 'text-2xl md:max-xl:text-xl',
+              compact ? 'text-lg sm:text-2xl md:max-xl:text-xl' : 'text-2xl md:max-xl:text-xl',
               valueClassName,
             )}
           >

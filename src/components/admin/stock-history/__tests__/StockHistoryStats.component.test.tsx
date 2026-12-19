@@ -7,7 +7,10 @@ import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => 'fr-FR',
+}));
 
 import StockHistoryStats from '@/components/admin/stock-history/StockHistoryStats';
 
@@ -23,5 +26,10 @@ describe('StockHistoryStats', () => {
     render(<StockHistoryStats stats={{ additions: 12, removals: 3, uniqueIngredients: 2 }} />);
     expect(screen.getByText('+12')).toBeInTheDocument();
     expect(screen.getByText('-3')).toBeInTheDocument();
+  });
+
+  it('les decimales s ecrivent a la francaise (63,903 et non 63.903)', () => {
+    render(<StockHistoryStats stats={{ additions: 0, removals: 63.903, uniqueIngredients: 1 }} />);
+    expect(screen.getByText('-63,903')).toBeInTheDocument();
   });
 });

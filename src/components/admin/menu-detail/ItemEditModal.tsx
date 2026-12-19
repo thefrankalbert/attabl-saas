@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import AdminModal from '@/components/admin/AdminModal';
 import ImageUpload from '@/components/shared/ImageUpload';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 import type { MenuDetailVM } from './use-menu-detail';
 
 interface Props {
@@ -33,6 +34,7 @@ export function ItemEditModal({ vm }: Props) {
     setItemFormAvailable,
     savingItem,
   } = vm;
+  const photoPending = usePendingPhotoGuard();
 
   return (
     <AdminModal
@@ -41,7 +43,16 @@ export function ItemEditModal({ vm }: Props) {
       title={t('editItemTitle')}
     >
       {editingItem && (
-        <form onSubmit={handleItemSubmit} className="space-y-4">
+        <form
+          onSubmit={(e) => {
+            if (photoPending()) {
+              e.preventDefault();
+              return;
+            }
+            handleItemSubmit(e);
+          }}
+          className="space-y-4"
+        >
           <div className="space-y-2">
             <Label htmlFor="item-name">{t('itemName')}</Label>
             <Input

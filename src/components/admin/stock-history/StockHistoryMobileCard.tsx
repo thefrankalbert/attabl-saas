@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowDownRight01Icon,
@@ -22,6 +22,7 @@ export default function StockHistoryMobileCard({
   formatDate,
 }: StockHistoryMobileCardProps) {
   const t = useTranslations('stockHistory');
+  const locale = useLocale();
   const style = MOVEMENT_STYLES[movement.movement_type];
   const isPositive = movement.quantity > 0;
   const icon = style?.icon || Package01Icon;
@@ -80,7 +81,7 @@ export default function StockHistoryMobileCard({
             )}
           >
             {isPositive ? '+' : ''}
-            {movement.quantity}
+            {movement.quantity.toLocaleString(locale, { maximumFractionDigits: 3 })}
           </span>
         </div>
       </div>

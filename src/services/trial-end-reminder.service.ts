@@ -10,7 +10,7 @@ import { orangeMoneyOpenFor } from '@/lib/billing/orange-money/availability';
  * planifiee `trial-idle-emails` (une fois par jour).
  *
  * Avis de SERVICE, pas relance commerciale: il annonce l'arret des commandes et
- * comment payer (Orange Money quand il est ouvert, sinon carte bancaire). Il
+ * comment payer (Orange Money quand il est ouvert, sinon contact). Il
  * part donc sans lien de desabonnement, comme un avis de facturation.
  *
  * Idempotent: un seul envoi par restaurant et par rappel, garanti par le

@@ -379,6 +379,7 @@ function AuthForm({ mode }: AuthFormProps) {
           {turnstileSiteKey && (
             <>
               <SecurityCheck
+                id="cf-turnstile-app"
                 siteKey={turnstileSiteKey}
                 token={cfToken}
                 onToken={setCfToken}
@@ -386,6 +387,7 @@ function AuthForm({ mode }: AuthFormProps) {
               />
               {isLogin && (
                 <SecurityCheck
+                  id="cf-turnstile-auth"
                   siteKey={cleControleSupabase(turnstileSiteKey).siteKey}
                   invisible={cleControleSupabase(turnstileSiteKey).invisible}
                   token={captchaToken}

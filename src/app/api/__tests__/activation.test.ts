@@ -15,6 +15,8 @@ const {
   activationAccount,
   verifyOtp,
   getUser,
+  getClaims,
+  signOut,
   updateUserById,
 } = vi.hoisted(() => ({
   verifyOrigin: vi.fn(),
@@ -25,6 +27,8 @@ const {
   activationAccount: vi.fn(),
   verifyOtp: vi.fn(),
   getUser: vi.fn(),
+  getClaims: vi.fn(),
+  signOut: vi.fn(),
   updateUserById: vi.fn(),
 }));
 
@@ -40,7 +44,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({ auth: { admin: { updateUserById } } }),
 }));
 vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({ auth: { verifyOtp, getUser } }),
+  createClient: async () => ({ auth: { verifyOtp, getUser, getClaims, signOut } }),
 }));
 vi.mock('@/services/platform-client.service', () => ({
   createPlatformClientService: () => ({ prepareActivation, finishActivation, activationAccount }),
@@ -74,6 +78,8 @@ beforeEach(() => {
   });
   verifyOtp.mockResolvedValue({ data: {}, error: null });
   updateUserById.mockResolvedValue({ error: null });
+  getClaims.mockResolvedValue({ data: { claims: { session_id: 'sess-1' } }, error: null });
+  signOut.mockResolvedValue({ error: null });
   getUser.mockResolvedValue({ data: { user: null } });
 });
 
@@ -87,12 +93,20 @@ describe('POST /api/activation', () => {
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash-123', type: 'invite' });
     expect(finishActivation).toHaveBeenCalledWith('u-1', 'awa@jardin.test', expect.any(Object));
     // Le drapeau est serveur (app_metadata), jamais un cookie, et pose AVANT la session.
-    expect(updateUserById).toHaveBeenCalledWith('u-1', {
-      app_metadata: { password_step: 'activation' },
+    expect(updateUserById).toHaveBeenNthCalledWith(1, 'u-1', {
+      app_metadata: expect.objectContaining({ password_step: 'activation' }),
     });
     expect(updateUserById.mock.invocationCallOrder[0]).toBeLessThan(
       verifyOtp.mock.invocationCallOrder[0],
     );
+    // Puis lie a la session ouverte par le lien (session_id du jeton verifie).
+    expect(updateUserById).toHaveBeenNthCalledWith(2, 'u-1', {
+      app_metadata: expect.objectContaining({
+        password_step: 'activation',
+        password_step_session: 'sess-1',
+        password_step_at: expect.any(String),
+      }),
+    });
     expect(res.headers.get('set-cookie') ?? '').toBe('');
   });
 
@@ -102,6 +116,15 @@ describe('POST /api/activation', () => {
     expect(res.status).toBe(500);
     expect(verifyOtp).not.toHaveBeenCalled();
     expect(finishActivation).not.toHaveBeenCalled();
+  });
+
+  it('liaison a la session impossible: session refermee, erreur (echec ferme)', async () => {
+    updateUserById.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({
+      error: { message: 'down' },
+    });
+    const res = await POST(req({ token: TOKEN }));
+    expect(res.status).toBe(500);
+    expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
   it('journal: IP et navigateur de la personne qui active', async () => {

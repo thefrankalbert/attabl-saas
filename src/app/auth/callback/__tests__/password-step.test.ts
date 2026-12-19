@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const verifyOtp = vi.fn();
 const exchangeCodeForSession = vi.fn();
 const signOut = vi.fn();
+const getClaims = vi.fn();
 const updateUserById = vi.fn();
 const fromAdminUsers = vi.fn();
 
@@ -18,7 +19,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
-    auth: { verifyOtp, exchangeCodeForSession, signOut },
+    auth: { verifyOtp, exchangeCodeForSession, signOut, getClaims },
     from: fromAdminUsers,
   }),
 }));
@@ -33,6 +34,7 @@ describe('GET /auth/callback (recuperation)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     signOut.mockResolvedValue({ error: null });
+    getClaims.mockResolvedValue({ data: { claims: { session_id: 'sess-9' } }, error: null });
     updateUserById.mockResolvedValue({ error: null });
   });
 
@@ -44,7 +46,11 @@ describe('GET /auth/callback (recuperation)', () => {
     );
 
     expect(updateUserById).toHaveBeenCalledWith('u-7', {
-      app_metadata: { password_step: 'recovery' },
+      app_metadata: expect.objectContaining({
+        password_step: 'recovery',
+        password_step_session: 'sess-9',
+        password_step_at: expect.any(String),
+      }),
     });
     expect(res.headers.get('location')).toBe('https://attabl.com/reset-password');
     expect(res.headers.get('set-cookie') ?? '').toBe('');

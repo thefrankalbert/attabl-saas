@@ -12,6 +12,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  */
 const SITE_ADMIN = /^\/sites\/([^/?#]+)\/admin(?:[/?#]|$)/;
 
+/**
+ * Vrai si `next` vise l'espace d'administration d'un restaurant. Combine a
+ * `nextExigePreuvePlateforme` (vrai = non membre), c'est l'entree en
+ * proprietaire virtuel, qui exige un code de moins de 15 min (audit L2-M1).
+ */
+export function estEspaceRestaurant(next: string): boolean {
+  return SITE_ADMIN.test(next);
+}
+
 export async function nextExigePreuvePlateforme(
   supabase: Pick<SupabaseClient, 'from'>,
   userId: string,

@@ -37,7 +37,7 @@ export function MinimumZones({
       <div className="overflow-hidden rounded-lg border border-app-border">
         {zones.map((zone, index) => (
           <div key={index} className="border-b border-app-border px-3 py-2 last:border-b-0">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
               <Input
                 type="text"
                 placeholder={t('zoneNamePlaceholder')}
@@ -50,7 +50,7 @@ export function MinimumZones({
                 }
                 className="h-9 min-w-0 flex-1 border-transparent bg-transparent shadow-none focus-visible:border-app-border"
               />
-              <div className="w-32 shrink-0 sm:w-36">
+              <div className="order-last w-full sm:order-none sm:w-48 sm:shrink-0">
                 <CountPicker
                   id={`zone-count-${index}`}
                   value={zone.tableCount}

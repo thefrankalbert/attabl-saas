@@ -17,6 +17,7 @@ import {
 import { toCheckoutApiError } from '@/lib/stripe/checkout-errors';
 import type { SubscriptionPlan, BillingInterval } from '@/types/billing';
 import { expireOtherOpenCheckouts } from '@/lib/billing/expire-open-checkouts';
+import { refuseIfCardPaymentClosed } from '@/lib/stripe/card-payment';
 
 type SelfServicePlan = Exclude<SubscriptionPlan, 'enterprise'>;
 
@@ -143,6 +144,10 @@ export async function POST(request: Request) {
       logger.warn('Embedded checkout: refus', { status: originErr.status, code: 'ORIGIN_REFUSED' });
       return originErr;
     }
+
+    // Cle Stripe de test en production: aucune session, donc aucun abonnement gratuit.
+    const carteFermee = refuseIfCardPaymentClosed();
+    if (carteFermee) return carteFermee;
 
     const ip = getClientIp(request);
     const { success: allowed, reset } = await checkoutLimiter.check(ip);

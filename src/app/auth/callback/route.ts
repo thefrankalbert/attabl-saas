@@ -19,7 +19,7 @@ import {
   inviteIntentCookieOptions,
   readInviteIntent,
 } from '@/lib/auth/invite-intent';
-import { setPasswordStep } from '@/lib/auth/password-step';
+import { currentSessionId, setPasswordStep } from '@/lib/auth/password-step';
 
 /**
  * Efface le cookie d'invitation par lien (lot 4, conception A.3 point 6) : tout
@@ -59,9 +59,11 @@ export async function GET(request: Request) {
     // qui vient d'etre ouverte est refermee et la personne redemande un lien.
     const recoveredUserId = recoveryData?.user?.id;
     let marked = false;
-    if (recoveredUserId) {
+    // Le drapeau est lie a la session ouverte par ce lien (voir password-step.ts).
+    const sessionId = await currentSessionId(supabase);
+    if (recoveredUserId && sessionId) {
       try {
-        marked = await setPasswordStep(createAdminClient(), recoveredUserId, 'recovery');
+        marked = await setPasswordStep(createAdminClient(), recoveredUserId, 'recovery', sessionId);
       } catch (err) {
         logger.error('Recovery: client admin indisponible', { error: String(err) });
       }

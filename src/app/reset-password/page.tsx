@@ -70,6 +70,7 @@ function ResetPasswordContent() {
   const searchParams = useSearchParams();
   const t = useTranslations('auth.reset');
   const tForm = useTranslations('auth.form');
+  const tPw = useTranslations('auth.passwordRules');
   // Client cree par la console super admin: pas d'adresse a retaper (D3). Le
   // serveur lit alors le drapeau d'activation du compte, le parametre ne decide rien.
   const activationMode = searchParams.get('activation') === '1';
@@ -192,7 +193,10 @@ function ResetPasswordContent() {
         return;
       }
 
-      const { code } = (await response.json().catch(() => ({}))) as { code?: string };
+      const { code, pwned } = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        pwned?: boolean;
+      };
       if (code === 'EMAIL_MISMATCH') {
         // Ce lien n'est pas celui de cette personne: on coupe la session ouverte
         // par le lien (le serveur l'a deja fait) et on renvoie a la connexion.
@@ -211,6 +215,10 @@ function ResetPasswordContent() {
             ? '/auth/mfa?next=%2Freset-password%3Factivation%3D1'
             : '/auth/mfa?next=/reset-password',
         );
+        return;
+      }
+      if (code === 'WEAK_PASSWORD') {
+        form.setError('root', { message: tPw(pwned ? 'pwned' : 'rejected') });
         return;
       }
       if (code === 'SAME_PASSWORD') {

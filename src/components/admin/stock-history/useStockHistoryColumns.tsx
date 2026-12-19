@@ -109,7 +109,7 @@ export function useStockHistoryColumns({
                 )}
               >
                 {isPositive ? '+' : ''}
-                {row.original.quantity}
+                {row.original.quantity.toLocaleString(locale, { maximumFractionDigits: 3 })}
               </span>
             </div>
           );

@@ -6,6 +6,7 @@ import { betaFeedbackLimiter, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { BETA_ACCESS_CODE_MIN_LENGTH, isBetaAccessCodeValid } from '@/lib/auth/beta-access-code';
 import { requireSuperAdmin } from '@/lib/auth/require-super-admin';
+import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { AuthError } from '@/lib/auth/get-session';
 import { ServiceError } from '@/services/errors';
 import { createBetaFeedbackService } from '@/services/beta-feedback.service';
@@ -79,14 +80,21 @@ export async function actionSubmitBetaFeedback(
   return { success: true };
 }
 
-/** Changement de statut et note interne : super administrateur aal2 seulement. */
+/**
+ * Changement de statut et note interne : super administrateur aal2, dernier
+ * code de moins de 15 min. La politique UPDATE de `beta_feedback` exige la meme
+ * fenetre (migration de la PR #645) : a 12 h, l'ecriture etait refusee en
+ * silence par la base ("Retour introuvable"), sans proposer la re-saisie du code.
+ */
 export async function actionUpdateBetaFeedback(input: {
   id: string;
   statut: string;
   noteInterne?: string;
 }): Promise<{ success?: boolean; error?: string; code?: string }> {
   try {
-    const { supabase } = await requireSuperAdmin();
+    const { supabase } = await requireSuperAdmin({
+      recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
+    });
     const parsed = betaFeedbackUpdateSchema.safeParse(input);
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
