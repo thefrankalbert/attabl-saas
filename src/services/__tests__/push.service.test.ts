@@ -298,7 +298,7 @@ describe('createPushService', () => {
   // B80: la purge des abonnements inactifs lit last_used_at; un appareil joint
   // doit donc etre rafraichi, et lui seul, dans CE restaurant.
   it('rafraichit last_used_at des seuls appareils joints, dans ce restaurant', async () => {
-    envoyer.mockRejectedValueOnce(new RefusDuService(500));
+    envoyer.mockRejectedValueOnce(new RefusDuService(401));
     await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
 
     const maj = appels.find((a) => a.type === 'update')!;
@@ -416,23 +416,79 @@ describe('createPushService', () => {
   });
 
   /**
-   * Un 500 ou un 401 n'est PAS un appareil mort: supprimer desabonnerait un
-   * restaurateur a cause d'un incident chez Google ou d'une rotation de cles,
-   * et il ne le saurait jamais.
+   * Un 401 ou un 403 n'est PAS un appareil mort: supprimer desabonnerait un
+   * restaurateur a cause d'une rotation de cles, et il ne le saurait jamais.
+   * C'est aussi un refus definitif: rien ne sert de le rejouer.
    */
-  it.each([500, 401, 403, 429])('ne supprime rien sur un %i', async (code) => {
+  it.each([401, 403])('ne supprime rien et ne rejoue pas sur un %i', async (code) => {
     envoyer.mockRejectedValueOnce(new RefusDuService(code));
 
     const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
 
     expect(r).toEqual({ envoyees: 1, expirees: 0, echecs: 1, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(2);
     expect(suppression()).toBeUndefined();
   });
 
-  it('ne supprime rien quand l erreur ne porte aucun code', async () => {
-    envoyer.mockRejectedValueOnce(new Error('reseau coupe'));
+  // ==========================================================================
+  // Un seul nouvel essai sur une panne passagere, jamais sur un appareil mort
+  // ==========================================================================
+  it.each([500, 503, 429])('rejoue UNE fois sur un %i, et le push arrive', async (code) => {
+    envoyer.mockRejectedValueOnce(new RefusDuService(code));
+
     const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
-    expect(r).toEqual({ envoyees: 1, expirees: 0, echecs: 1, refuses: 0 });
+
+    expect(r).toEqual({ envoyees: 2, expirees: 0, echecs: 0, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(3);
+    expect(suppression()).toBeUndefined();
+  });
+
+  it('rejoue UNE fois sur une coupure sans code (delai, reseau), et le push arrive', async () => {
+    envoyer.mockRejectedValueOnce(new Error('reseau coupe'));
+
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(r).toEqual({ envoyees: 2, expirees: 0, echecs: 0, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(3);
+  });
+
+  it('la panne persiste: un seul nouvel essai, puis un echec compte', async () => {
+    reponseAbonnements = { data: [abonnement('un')], error: null };
+    envoyer.mockRejectedValue(new RefusDuService(500));
+
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(r).toEqual({ envoyees: 0, expirees: 0, echecs: 1, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(2);
+  });
+
+  // Temoin negatif: un abonnement mort (404, 410) n'est JAMAIS rejoue, et reste
+  // nettoye comme avant.
+  it.each([404, 410])('un %i n est pas rejoue et l abonnement est nettoye', async (code) => {
+    envoyer.mockRejectedValueOnce(new RefusDuService(code));
+
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(r).toEqual({ envoyees: 1, expirees: 1, echecs: 0, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(2);
+    expect(suppression()).toBeDefined();
+  });
+
+  it('passager puis 410 au nouvel essai: l abonnement mort est nettoye', async () => {
+    reponseAbonnements = { data: [abonnement('un')], error: null };
+    envoyer
+      .mockRejectedValueOnce(new RefusDuService(503))
+      .mockRejectedValueOnce(new RefusDuService(410));
+
+    const r = await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+
+    expect(r).toEqual({ envoyees: 0, expirees: 1, echecs: 0, refuses: 0 });
+    expect(envoyer).toHaveBeenCalledTimes(2);
+  });
+
+  it('un succes du premier coup n est pas rejoue', async () => {
+    await createPushService(fausseBase()).envoyerAuxAppareilsDuTenant(TENANT, CHARGE);
+    expect(envoyer).toHaveBeenCalledTimes(2);
   });
 
   // ==========================================================================
