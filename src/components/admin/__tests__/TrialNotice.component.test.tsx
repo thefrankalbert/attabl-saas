@@ -9,7 +9,10 @@ import type { Poste } from '@/types/permission.types';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderAs(poste: Poste, days: number) {
   const levels = getEffectiveLevels({ postes: [poste], permission_overrides: {} });
@@ -50,6 +53,5 @@ describe('TrialNotice', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-19T10:00:30Z') });
     renderAs('waiter', 3 + 1 / 24);
     expect(screen.getByRole('button', { name: 'pill' })).toBeInTheDocument();
-    vi.useRealTimers();
   });
 });
