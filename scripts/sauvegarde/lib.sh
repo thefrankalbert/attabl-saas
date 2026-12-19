@@ -42,10 +42,14 @@ comparer_comptages() {
 # ressort en clair ou en partie).
 cause_erreur_pg() {
   local f=$1
-  if grep -qiE 'password authentication failed|no password supplied|tenant or user not found' "$f"; then
-    echo "acces refuse a la base (mot de passe, utilisateur ou projet) : verifier le secret BACKUP_DB_URL."
-  elif grep -qiE 'invalid (uri|integer|port)|missing "=" after|invalid connection option' "$f"; then
+  if grep -qiE 'password authentication failed|no password supplied|tenant or user not found|tenant/user .* not found|(database|role) "[^"]*" does not exist' "$f"; then
+    echo "acces refuse a la base (mot de passe, utilisateur, base ou projet) : verifier le secret BACKUP_DB_URL."
+  elif grep -qiE 'invalid (uri|integer|port)|missing "=" after|invalid connection option|percent-encoded' "$f"; then
     echo "adresse de connexion illisible : verifier le format du secret BACKUP_DB_URL."
+  elif grep -qiE 'certificate|does not support ssl|sslmode|ssl negotiation' "$f"; then
+    echo "connexion chiffree refusee (SSL ou certificat) : verifier les parametres de connexion du secret BACKUP_DB_URL."
+  elif grep -qiE 'max client connections|too many (clients|connections)|remaining connection slots' "$f"; then
+    echo "la base est saturee (trop de connexions ouvertes). Verifier le tableau de bord Supabase."
   elif grep -qiE 'could not translate host name|connection refused|timeout expired|could not connect|network is unreachable|no route to host|server closed the connection' "$f"; then
     echo "la base de production ne repond pas (serveur injoignable). Verifier le tableau de bord Supabase et https://status.supabase.com."
   elif grep -qE '(^|: )ERROR:' "$f"; then

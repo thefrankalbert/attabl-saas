@@ -38,6 +38,18 @@ verifier "pooler sans projet: acces refuse"
 verifier "URL mal formee: adresse illisible"
 [[ "$(classe 'psql:<stdin>:12: ERROR:  relation "public.cron_heartbeats" does not exist')" == *"requete echoue"* ]]
 verifier "erreur SQL: requete en echec"
+[[ "$(classe 'psql: error: invalid percent-encoded token: "Fx%Se"')" == *"illisible"* ]]
+verifier "mot de passe avec %: adresse illisible"
+[[ "$(classe 'FATAL:  database "postgress" does not exist')" == *"acces refuse"* ]]
+verifier "base inexistante: acces refuse"
+[[ "$(classe 'FATAL:  (ENOTFOUND) tenant/user postgres.abc not found')" == *"acces refuse"* ]]
+verifier "pooler Supavisor ENOTFOUND: acces refuse"
+[[ "$(classe 'SSL error: certificate verify failed')" == *"SSL"* ]]
+verifier "certificat refuse: connexion chiffree"
+[[ "$(classe 'FATAL:  Max client connections reached')" == *"saturee"* ]]
+verifier "pooler plein: base saturee"
+[[ "$(classe 'SSL SYSCALL error: EOF detected. server closed the connection unexpectedly')" == *"ne repond pas"* ]]
+verifier "connexion coupee (SSL SYSCALL): base injoignable"
 [[ "$(classe 'quelque chose d inattendu')" == *"erreur inconnue"* ]]
 verifier "erreur inconnue: texte fixe"
 

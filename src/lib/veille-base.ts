@@ -29,9 +29,15 @@ export function creerEtatPanne(redis: Redis): EtatPanne {
       if ((await redis.set(CLE_ALERTE, '1', { nx: true, ex: UNE_HEURE_S })) !== 'OK') {
         return 'occupe';
       }
-      // Si Redis tombe entre ces deux commandes, le service bascule sur le repli
-      // horaire (un e-mail a la minute 0): pas de panne muette, choix assume.
-      const premier = (await redis.set(CLE_ALERTEE, '1', { nx: true, ex: SEPT_JOURS_S })) === 'OK';
+      let premier: boolean;
+      try {
+        premier = (await redis.set(CLE_ALERTEE, '1', { nx: true, ex: SEPT_JOURS_S })) === 'OK';
+      } catch (err) {
+        // Rend le creneau puis laisse le service basculer sur le repli horaire
+        // (un e-mail a la minute 0): sinon la premiere alerte attendrait 1 h.
+        await redis.del(CLE_ALERTE).catch(() => undefined);
+        throw err;
+      }
       return premier ? 'pris_premier' : 'pris';
     },
     async relacherCreneau(premier) {
@@ -45,9 +51,9 @@ export function creerEtatPanne(redis: Redis): EtatPanne {
         .getdel<string>(CLE_ALERTEE)
         .exec<[string | null, string | null]>();
       if (!debut) return null;
-      // Le verrou horaire ne tombe qu'apres une vraie alerte: une base qui
-      // oscille sans jamais franchir le seuil ne peut pas le contourner.
-      if (alertee !== null) await redis.del(CLE_ALERTE);
+      // Le verrou horaire (CLE_ALERTE) survit au retour de la base: une base
+      // qui oscille envoie au plus une alerte et un "retablie" par heure
+      // (mesure du 19/12: 30 e-mails par heure sans cela).
       return { debut, alertee: alertee !== null };
     },
   };

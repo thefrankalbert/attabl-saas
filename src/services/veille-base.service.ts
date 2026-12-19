@@ -9,7 +9,9 @@ import { logger } from '@/lib/logger';
  * envoie un e-mail par Resend (independant de la base) seulement si la panne
  * dure depuis au moins SEUIL_PANNE_MS: une sonde ratee isolee ou une base qui
  * oscille n'envoie rien. Ensuite, au plus un e-mail par heure, puis un e-mail
- * "retablie" si une alerte est vraiment partie.
+ * "retablie" si une alerte est vraiment partie. Le verrou horaire survit au
+ * retour de la base: une base qui oscille envoie au plus une alerte et un
+ * "retablie" par heure.
  *
  * L'etat de la panne vit dans Redis (Upstash), pas dans la base en panne.
  * Sans Redis (cas rare: Redis ET base en panne), repli sans etat: un e-mail

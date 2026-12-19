@@ -34,7 +34,6 @@ function etatMemoire(): EtatPanne {
       if (!debut) return null;
       const fin = { debut, alertee };
       debut = null;
-      if (alertee) creneauPris = false;
       alertee = false;
       return fin;
     },
@@ -86,6 +85,15 @@ describe('veille de la base', () => {
     const { service, envoyer } = veille({ base: oscille.map((ok) => !ok) });
     await minutes(service, 60);
     expect(envoyer).not.toHaveBeenCalled();
+  });
+
+  it('base qui oscille au-dessus du seuil (3 min en panne, 1 min ok): 2 e-mails par heure au plus', async () => {
+    const base = Array.from({ length: 60 }, (_, i) => i % 4 === 3);
+    const { service, envoyer } = veille({ base });
+    await minutes(service, 60);
+    expect(envoyer).toHaveBeenCalledTimes(2);
+    expect(envoyer.mock.calls[0][0]).toMatch(/ne repond plus/);
+    expect(envoyer.mock.calls[1][0]).toMatch(/repond de nouveau/);
   });
 
   it('panne continue: un e-mail a la 3e sonde ratee (2 min), puis plus rien dans l heure', async () => {

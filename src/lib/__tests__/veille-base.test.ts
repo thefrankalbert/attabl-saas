@@ -98,13 +98,27 @@ describe('adaptateur Redis de la veille', () => {
     expect(cles.has('veille-base:alertee')).toBe(true);
   });
 
-  it('fin de panne alertee: toutes les cles tombent, "alertee" vraie', async () => {
+  it('fin de panne alertee: debut et "alertee" tombent, le verrou horaire reste', async () => {
     const { cles, redis } = fauxRedis();
     const etat = creerEtatPanne(redis);
     await etat.noterDebut(T0);
     await etat.prendreCreneauAlerte();
     expect(await etat.finirPanne()).toEqual({ debut: T0.toISOString(), alertee: true });
-    expect(cles.size).toBe(0);
+    // Base qui oscille: pas de nouvelle alerte avant l'expiration du verrou.
+    expect([...cles.keys()]).toEqual(['veille-base:alerte']);
+    await etat.noterDebut(T0);
+    expect(await etat.prendreCreneauAlerte()).toBe('occupe');
+  });
+
+  it('second SET en echec: le creneau est rendu et l erreur remonte (repli horaire)', async () => {
+    const { cles, redis } = fauxRedis();
+    const setReel = redis.set.bind(redis);
+    vi.spyOn(redis, 'set').mockImplementation(async (k, v, o) => {
+      if (k === 'veille-base:alertee') throw new Error('redis tombe');
+      return setReel(k, v, o as never);
+    });
+    await expect(creerEtatPanne(redis).prendreCreneauAlerte()).rejects.toThrow('redis tombe');
+    expect(cles.has('veille-base:alerte')).toBe(false);
   });
 
   it('fin de panne jamais alertee: le verrou horaire reste en place', async () => {
