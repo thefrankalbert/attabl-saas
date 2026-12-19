@@ -8,19 +8,8 @@
 set -euo pipefail
 MESSAGE="${1:?message requis}"
 TITRE="${TITRE_ALERTE:-Sauvegarde nocturne: alerte}"
-# GitHub repond parfois 503 (mesure le 19/12/2026 sur veille-taches): sans
-# reessai, l'alerte se perdait au premier appel. Un 5xx apres ecriture peut
-# doubler un commentaire: une alerte en double vaut mieux qu'une alerte perdue.
-PAUSE_S="${ALERTE_PAUSE_S:-15}"
-gh_reessai() {
-  local essai
-  for essai in 1 2 3 4; do
-    if gh "$@"; then return 0; fi
-    [ "$essai" -lt 4 ] && sleep $((PAUSE_S * essai))
-  done
-  echo "alerte: GitHub injoignable apres 4 essais" >&2
-  return 1
-}
+# shellcheck source=scripts/sauvegarde/lib.sh
+. "$(dirname "$0")/lib.sh"
 EXISTANTE="$(gh_reessai issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITRE\"" --json number --jq '.[0].number // empty')"
 if [ -n "$EXISTANTE" ]; then
   gh_reessai issue comment "$EXISTANTE" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"
