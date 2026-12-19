@@ -47,12 +47,15 @@ export function checkPosMoneyGates(input: PosMoneyGateInput): NextResponse | nul
     const payLevel = levels['orders.pay'];
     if (!payLevel) {
       return NextResponse.json(
-        { error: "Votre poste ne permet pas d'encaisser. Envoyez la commande sans paiement." },
+        {
+          error: "Votre poste ne permet pas d'encaisser. Envoyez la commande sans paiement.",
+          definitif: true,
+        },
         { status: 403 },
       );
     }
     if (payLevel === 'limited' && (!paymentMethod || !isMerchantMethod(paymentMethod))) {
-      return NextResponse.json({ error: MERCHANT_ONLY_MESSAGE }, { status: 403 });
+      return NextResponse.json({ error: MERCHANT_ONLY_MESSAGE, definitif: true }, { status: 403 });
     }
   }
   if (couponCode) {
@@ -62,6 +65,7 @@ export function checkPosMoneyGates(input: PosMoneyGateInput): NextResponse | nul
         {
           error:
             "Votre poste ne permet pas d'appliquer un coupon. Envoyez la commande sans coupon.",
+          definitif: true,
         },
         { status: 403 },
       );
@@ -103,6 +107,13 @@ export async function consumePosCouponOverride(
     );
     return null;
   } catch (err) {
+    // Panne (pas un refus de la base): 503 non marque, la vente reste en file.
+    if (err instanceof ServiceError && err.code === 'INTERNAL') {
+      return NextResponse.json(
+        { error: 'Service momentanément indisponible, nouvel essai automatique' },
+        { status: 503 },
+      );
+    }
     if (err instanceof ServiceError) {
       return NextResponse.json(
         {

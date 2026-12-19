@@ -34,6 +34,10 @@ const row = {
   service_charge_amount: null,
   discount_amount: null,
   tip_amount: 500,
+  house_account_id: null,
+  room_number: null,
+  display_currency: null,
+  server: null,
   order_items: [],
 };
 
@@ -59,5 +63,27 @@ describe('toAdminOrder', () => {
   });
   it('temoin negatif: pas de pourboire en base vaut 0, pas undefined', () => {
     expect(toAdminOrder({ ...row, tip_amount: null }).tip_amount).toBe(0);
+  });
+  // Banc 19/12: la fiche n'affichait jamais "Sur l'ardoise" (ni la chambre,
+  // ni le serveur) car ces champs etaient lus en base puis perdus ici.
+  it('transmet ardoise, chambre, devise et serveur', () => {
+    const out = toAdminOrder({
+      ...row,
+      house_account_id: 'ha1',
+      room_number: '204',
+      display_currency: 'XOF',
+      server: { id: 's1', full_name: 'Awa' },
+    });
+    expect(out.house_account_id).toBe('ha1');
+    expect(out.room_number).toBe('204');
+    expect(out.display_currency).toBe('XOF');
+    expect(out.server?.full_name).toBe('Awa');
+  });
+  it('temoin negatif: rien en base donne undefined, pas de faux badge', () => {
+    const out = toAdminOrder(row);
+    expect(out.house_account_id).toBeUndefined();
+    expect(out.room_number).toBeUndefined();
+    expect(out.display_currency).toBeUndefined();
+    expect(out.server).toBeUndefined();
   });
 });

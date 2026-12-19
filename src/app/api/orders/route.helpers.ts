@@ -28,6 +28,8 @@ export const FALLBACK_ERRORS: Record<string, string> = {
     'Commande à table indisponible pour le moment, appelez un serveur. Vous pouvez commander à emporter.',
   tenantConfigNotFound: 'Configuration du restaurant non trouvee',
   invalidCoupon: 'Coupon invalide',
+  couponUnavailable:
+    'Réservation du code promo indisponible pour le moment. Réessayez dans un instant.',
   orderSuccess: 'Commande envoyée avec succès',
   serverError: 'Erreur serveur',
   connectionError: 'Erreur de connexion',

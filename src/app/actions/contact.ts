@@ -70,11 +70,13 @@ export async function actionSubmitContactForm(prevState: ContactState, formData:
 
   const { name, email, company, date, message } = validatedFields.data;
 
+  // Audit securite du 2026-12-13 (L4-B2): le journal ne recoit que des
+  // longueurs et l'empreinte de l'adresse, jamais un texte saisi librement.
   logger.info('New appointment request', {
     nameLength: name.length,
     emailHash: hashEmail(email),
-    company,
-    preferredDate: date,
+    companyLength: company?.length ?? 0,
+    preferredDateLength: date?.length ?? 0,
     messageLength: message.length,
   });
 

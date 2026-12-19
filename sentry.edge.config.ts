@@ -4,11 +4,16 @@
 
 import * as Sentry from '@sentry/nextjs';
 
+import { scrubServerEvent } from '@/lib/sentry-scrub';
+
 const dsn = (process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
 
 Sentry.init({
   dsn,
-  enabled: !!dsn,
+  // Previews (19/12/2026): rien n'est envoye. Le quota mensuel d'erreurs est
+  // partage avec la production, et la CSP des previews bloque deja leur
+  // tunnel /monitoring cote navigateur. Les journaux Vercel gardent tout.
+  enabled: !!dsn && process.env.VERCEL_ENV !== 'preview',
   // production / preview on Vercel, local otherwise: errors from a laptop no
   // longer land in the production view.
   environment: process.env.VERCEL_ENV || 'local',
@@ -20,4 +25,8 @@ Sentry.init({
   // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
   // each send in the runtime logs: the way to check Sentry really runs there.
   debug: process.env.SENTRY_DEBUG === '1',
+
+  // Token URLs (token_hash, code) must not reach Sentry from the edge either
+  beforeSend: scrubServerEvent,
+  beforeSendTransaction: scrubServerEvent,
 });

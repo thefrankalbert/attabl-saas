@@ -213,6 +213,46 @@ describe('submitOrder', () => {
     expect(entries).toHaveLength(0);
   });
 
+  // M2 (audit fonctionnel 2026-12-18): un refus metier de la caisse s'affiche
+  // tout de suite. Temoin: un 401/403 SANS la marque (session) reste en file.
+  it('rejects at once a POS 401/403 marked definitif (business refusal)', async () => {
+    for (const status of [401, 403]) {
+      const { outbox, entries } = fakeOutbox();
+      const fetchImpl = vi.fn(async () =>
+        jsonResponse(status, { error: "L'abonnement n'est plus actif", definitif: true }),
+      );
+      const result = await submitOrder({
+        endpoint: '/api/orders/pos',
+        body: {},
+        clientRequestId: `key-def-${status}`,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        outbox,
+      });
+      expect(result).toEqual({
+        status: 'rejected',
+        error: "L'abonnement n'est plus actif",
+        code: undefined,
+      });
+      expect(entries).toHaveLength(0);
+    }
+  });
+
+  it('temoin: still queues a POS 401/403 without the mark (expired session)', async () => {
+    for (const status of [401, 403]) {
+      const { outbox, entries } = fakeOutbox();
+      const fetchImpl = vi.fn(async () => jsonResponse(status, { error: 'Non authentifie' }));
+      const result = await submitOrder({
+        endpoint: '/api/orders/pos',
+        body: {},
+        clientRequestId: `key-sess-${status}`,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+        outbox,
+      });
+      expect(result.status).toBe('queued');
+      expect(entries).toHaveLength(1);
+    }
+  });
+
   it('returns failed when there is no durable store and the network is down', async () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error('offline');
@@ -262,6 +302,16 @@ describe('replayOrderEntry', () => {
       const fetchImpl = vi.fn(async () => jsonResponse(status, { error: 'Refus' }));
       const outcome = await replayOrderEntry(guest, fetchImpl as unknown as typeof fetch);
       expect(outcome).toEqual({ kind: 'permanent', reason: 'Refus' });
+    }
+  });
+
+  it('drops a queued POS order whose 401/403 is marked definitif', async () => {
+    for (const status of [401, 403]) {
+      const fetchImpl = vi.fn(async () =>
+        jsonResponse(status, { error: 'Option hors offre', definitif: true }),
+      );
+      const outcome = await replayOrderEntry(entry, fetchImpl as unknown as typeof fetch);
+      expect(outcome).toEqual({ kind: 'permanent', reason: 'Option hors offre' });
     }
   });
 

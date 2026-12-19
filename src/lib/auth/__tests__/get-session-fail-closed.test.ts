@@ -37,7 +37,11 @@ vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 
-import { getAuthenticatedUserForTenant, getAuthenticatedUserWithTenant } from '../get-session';
+import {
+  getAuthenticatedUserForTenant,
+  getAuthenticatedUserWithTenant,
+  PERMISSION_DENIED_CODE,
+} from '../get-session';
 import { getEffectiveLevels } from '@/lib/permissions';
 
 type Result = { data: unknown; error?: { message: string } | null };
@@ -136,6 +140,28 @@ describe('B22 - lecture poste_permissions en erreur: echec ferme', () => {
     );
     const res = await getAuthenticatedUserForTenant('tenant-A', 'orders.pay');
     expect(res.postes).toEqual(['manager']);
+  });
+  // Controle de la PR M2 (C5): un refus cause par la panne n'est pas un refus
+  // metier. Le code PERMISSION_DENIED_CODE (vente refusee pour de bon a la
+  // caisse) n'est pose que si les reglages ont ete lus.
+  it('refus cause par la panne: 403 sans code de refus metier', async () => {
+    mockFrom.mockImplementation((t: string) =>
+      t === 'poste_permissions' ? posteChain(PANNE) : chain({ data: MANAGER }),
+    );
+    const err = await getAuthenticatedUserForTenant('tenant-A', 'billing.manage').catch(
+      (e: unknown) => e,
+    );
+    expect(err).toMatchObject({ status: 403 });
+    expect((err as { code?: string }).code).toBeUndefined();
+  });
+
+  it('temoin: reglages lus, droit refuse: 403 avec le code de refus metier', async () => {
+    mockFrom.mockImplementation((t: string) =>
+      t === 'poste_permissions' ? posteChain({ data: [] }) : chain({ data: MANAGER }),
+    );
+    await expect(getAuthenticatedUserForTenant('tenant-A', 'billing.manage')).rejects.toMatchObject(
+      { status: 403, code: PERMISSION_DENIED_CODE },
+    );
   });
 });
 

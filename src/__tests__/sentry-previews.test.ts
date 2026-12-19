@@ -1,0 +1,44 @@
+/**
+ * Previews (19/12/2026): aucune erreur n'est envoyee a Sentry depuis une
+ * preview. Le quota mensuel est partage avec la production; la panne du 17/12
+ * l'a deja vide.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const init = vi.fn();
+vi.mock('@sentry/nextjs', () => ({
+  init: (...args: unknown[]) => init(...args),
+  captureRouterTransitionStart: vi.fn(),
+}));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+  init.mockClear();
+});
+
+const CONFIGS = [
+  { fichier: '../../sentry.server.config', env: 'VERCEL_ENV', dsn: 'SENTRY_DSN' },
+  { fichier: '../../sentry.edge.config', env: 'VERCEL_ENV', dsn: 'SENTRY_DSN' },
+  {
+    fichier: '../instrumentation-client',
+    env: 'NEXT_PUBLIC_VERCEL_ENV',
+    dsn: 'NEXT_PUBLIC_SENTRY_DSN',
+  },
+] as const;
+
+describe.each(CONFIGS)('$fichier', ({ fichier, env, dsn }) => {
+  it('preview: Sentry desactive', async () => {
+    vi.stubEnv(dsn, 'https://cle@exemple.ingest.sentry.io/1');
+    vi.stubEnv(env, 'preview');
+    await import(fichier);
+    expect(init.mock.calls[0][0]).toMatchObject({ enabled: false });
+  });
+
+  it('temoin: production, Sentry actif', async () => {
+    vi.stubEnv(dsn, 'https://cle@exemple.ingest.sentry.io/1');
+    vi.stubEnv(env, 'production');
+    await import(fichier);
+    expect(init.mock.calls[0][0]).toMatchObject({ enabled: true });
+  });
+});
