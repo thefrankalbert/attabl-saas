@@ -191,6 +191,11 @@ BEGIN
     -- "prep_waste" (-servi). Le stock ne remonte que du non servi, la somme du
     -- registre reste juste, et la ligne order_restock garde l'idempotence
     -- ci-dessus (un second appel ne refait rien).
+    -- Limite assumee: pour des lignes servies une a une, la part servie se
+    -- calcule avec la fiche technique ACTUELLE (la fiche n'est pas figee a la
+    -- vente). Un ingredient retire de la fiche entre la vente et l'annulation
+    -- revient donc en stock au lieu d'etre une perte. Cas rare, et l'ecart
+    -- reste visible au registre (vente sans perte correspondante).
     v_loss := CASE
       WHEN v_served THEN ABS(v_mov.net_destocked)
       ELSE LEAST(ABS(v_mov.net_destocked), COALESCE((

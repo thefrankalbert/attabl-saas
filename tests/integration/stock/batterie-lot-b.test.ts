@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import fc from 'fast-check';
 import { Pool } from 'pg';
 import { getAdmin, teardownTenantBySlug } from '../../journeys/fixtures/seed';
 
@@ -16,6 +17,9 @@ const db = getAdmin();
 const dbUrl = process.env.JOURNEY_DB_URL;
 if (!dbUrl) throw new Error('JOURNEY_DB_URL manquant (URL Postgres du banc local)');
 const pool = new Pool({ connectionString: dbUrl, max: 20 });
+// An idle connection dropped by the server must fail the run, not crash it.
+const poolErrors: Error[] = [];
+pool.on('error', (err) => poolErrors.push(err));
 
 let tenantId: string;
 let otherTenantId: string;
@@ -204,6 +208,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool.end();
+  expect(poolErrors).toEqual([]);
   await teardownTenantBySlug(SLUG);
   await teardownTenantBySlug(OTHER_SLUG);
 });
@@ -382,7 +387,8 @@ describe('stock battery, lot B (real Postgres)', () => {
       if (sErr) throw new Error(`save count: ${sErr.message}`);
       const orders = await bulkOrders([omelette, omeletteBis], N);
       const jobs: Array<() => Promise<unknown>> = orders.map((o) => destockSql(o));
-      // The count lands in the middle of the rush.
+      // inParallel starts every job at once: the count runs ALONGSIDE the
+      // 120 sales, not after them.
       // Through the API (service_role): the function checks who commits.
       jobs.splice(N / 2, 0, async () => {
         const { error } = await db.rpc('commit_stock_count', {
@@ -449,4 +455,74 @@ describe('stock battery, lot B (real Postgres)', () => {
     await destock(order);
     expect(await stockOf(egg)).toBe(57);
   });
+});
+
+describe('stock battery, lot B: properties (real Postgres)', () => {
+  type Op = { kind: 'sale' | 'cancelBefore' | 'cancelServed'; dish: 0 | 1; qty: number };
+  const op = fc.record({
+    kind: fc.constantFrom<Op['kind']>('sale', 'sale', 'cancelBefore', 'cancelServed'),
+    dish: fc.constantFrom<0 | 1>(0, 1),
+    qty: fc.integer({ min: 1, max: 3 }),
+  });
+
+  async function ledgerSum(ingredientId: string): Promise<number> {
+    const { rows } = await pool.query<{ s: string }>(
+      'SELECT COALESCE(SUM(quantity), 0) AS s FROM public.stock_movements WHERE tenant_id = $1 AND ingredient_id = $2',
+      [tenantId, ingredientId],
+    );
+    return Number(rows[0]?.s ?? 0);
+  }
+
+  it('any sequence of sales and cancellations: stock = hand model, ledger sum = stock', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(op, { minLength: 1, maxLength: 10 }), async (ops) => {
+        const egg = await seedIngredient('pièce', 1000, 100);
+        const oil = await seedIngredient('L', 50, 1200);
+        const dishes = [
+          await seedDish([
+            [egg, 3],
+            [oil, 0.015],
+          ]),
+          await seedDish([
+            [oil, 0.03],
+            [egg, 2],
+          ]),
+        ];
+        const need = [
+          { egg: 3, oil: 0.015 },
+          { egg: 2, oil: 0.03 },
+        ];
+        let modelEgg = 1000;
+        let modelOil = 50;
+        const open: Array<{ order: string; dish: 0 | 1; qty: number }> = [];
+
+        for (const o of ops) {
+          if (o.kind === 'sale') {
+            const order = await seedOrder(dishes[o.dish], o.qty);
+            await destock(order);
+            modelEgg -= need[o.dish].egg * o.qty;
+            modelOil -= need[o.dish].oil * o.qty;
+            open.push({ order, dish: o.dish, qty: o.qty });
+          } else {
+            const last = open.pop();
+            if (!last) continue;
+            const served = o.kind === 'cancelServed';
+            await setStatus(last.order, 'cancelled', served);
+            await restock(last.order);
+            await restock(last.order); // a replay never counts twice
+            if (!served) {
+              modelEgg += need[last.dish].egg * last.qty;
+              modelOil += need[last.dish].oil * last.qty;
+            }
+          }
+        }
+
+        expect(await stockOf(egg)).toBeCloseTo(modelEgg, 3);
+        expect(await stockOf(oil)).toBeCloseTo(modelOil, 3);
+        expect(await ledgerSum(egg)).toBeCloseTo(await stockOf(egg), 3);
+        expect(await ledgerSum(oil)).toBeCloseTo(await stockOf(oil), 3);
+      }),
+      { numRuns: 25 },
+    );
+  }, 180_000);
 });
