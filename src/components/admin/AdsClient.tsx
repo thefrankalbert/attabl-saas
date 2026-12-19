@@ -12,6 +12,7 @@ import {
   ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons';
 import { useToast } from '@/components/ui/use-toast';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -49,6 +50,7 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
   const tc = useTranslations('common');
   const { confirm, Dialog: ConfirmDialog } = useConfirmDialog();
   const { toast } = useToast();
+  const photoPending = usePendingPhotoGuard();
 
   const resetForm = () => {
     setImageUrl('');
@@ -58,6 +60,7 @@ export default function AdsClient({ tenantId, initialAds }: AdsClientProps) {
   };
 
   const handleSave = async () => {
+    if (photoPending()) return;
     if (!imageUrl) {
       toast({ title: t('imageRequired'), variant: 'destructive' });
       return;

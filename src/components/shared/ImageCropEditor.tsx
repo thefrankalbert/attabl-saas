@@ -148,7 +148,7 @@ export default function ImageCropEditor({
           onClick={resetCrop}
           disabled={isLoading}
         >
-          Annuler
+          {tc('cancel')}
         </Button>
         <Button
           type="button"
@@ -160,12 +160,12 @@ export default function ImageCropEditor({
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Envoi...
+              {tc('sending')}
             </>
           ) : (
             <>
               <Check className="h-4 w-4" />
-              Appliquer
+              {tc('apply')}
             </>
           )}
         </Button>
