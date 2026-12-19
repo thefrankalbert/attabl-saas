@@ -12,11 +12,16 @@ import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { getTenantBillingIds } from '@/lib/billing/tenant-billing-ids';
 import { resolveLiveMember } from '@/lib/auth/resolve-admin-permission';
 import { refusDEtat } from '@/lib/billing/tenant-billing-state';
+import { refuseIfCardPaymentClosed } from '@/lib/stripe/card-payment';
 
 export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
+
+    // Cle Stripe de test en production: un changement d'offre se paierait aussi avec 4242.
+    const carteFermee = refuseIfCardPaymentClosed();
+    if (carteFermee) return carteFermee;
 
     // 0. Rate limiting
     const ip = getClientIp(request);

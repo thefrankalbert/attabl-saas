@@ -7,8 +7,18 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { logger } from '@/lib/logger';
 
-/** `showManageCard`: faux pour qui n'est ni owner ni admin (le portail le refuse). */
-export function PastDueBanner({ showManageCard = true }: { showManageCard?: boolean }) {
+/**
+ * `showManageCard`: faux pour qui n'est ni owner ni admin (le portail le refuse).
+ * `cardPaymentOpen`: faux avec une cle Stripe de test en production; le message
+ * renvoie alors au contact, la carte ne pouvant pas etre mise a jour.
+ */
+export function PastDueBanner({
+  showManageCard = true,
+  cardPaymentOpen = true,
+}: {
+  showManageCard?: boolean;
+  cardPaymentOpen?: boolean;
+}) {
   const tc = useTranslations('common');
   const [loading, setLoading] = useState(false);
   // Les abonnements se paient par carte, chez Stripe seul (decision du
@@ -40,7 +50,7 @@ export function PastDueBanner({ showManageCard = true }: { showManageCard?: bool
           className="text-status-warning shrink-0"
         />
         <p className="text-xs sm:text-sm font-medium text-status-warning truncate">
-          {tc('pastDueBanner')}
+          {tc(cardPaymentOpen ? 'pastDueBanner' : 'pastDueBannerContact')}
         </p>
       </div>
       {canOpenPortal && (

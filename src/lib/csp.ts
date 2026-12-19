@@ -28,6 +28,26 @@ function supabaseSources(): { http: string; ws: string } {
   }
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+/**
+ * QA locale: le client Supabase vise http://127.0.0.1:<port> (port libre, pas
+ * toujours 54321), que connect-src bloquerait (ecran admin blanc). Retourne
+ * l'origine (sans chemin ni identifiants) et son equivalent ws, SEULEMENT en
+ * NODE_ENV=development et si l'hote est une boucle locale. URL invalide: ignoree.
+ */
+function devSupabaseOrigins(): string {
+  if (process.env.NODE_ENV !== 'development') return '';
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    if (!LOOPBACK_HOSTS.has(url.hostname) || !url.protocol.startsWith('http')) return '';
+    const ws = url.origin.replace(/^http/, 'ws');
+    return ` ${url.origin} ${ws}`;
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Build the full CSP header string with a given nonce.
  * style-src keeps 'unsafe-inline' because Tailwind v4 requires it
@@ -55,7 +75,9 @@ export function buildCspHeader(nonce: string): string {
     "font-src 'self'",
     ['connect-src', "'self'", supabase.http, supabase.ws, 'https://*.stripe.com']
       .filter(Boolean)
-      .join(' ') + devConnectExtras,
+      .join(' ') +
+      devConnectExtras +
+      devSupabaseOrigins(),
     'frame-src https://*.stripe.com https://challenges.cloudflare.com',
     "worker-src 'self' blob:",
     "manifest-src 'self'",

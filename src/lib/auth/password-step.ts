@@ -31,8 +31,53 @@ export function pendingPasswordStep(user: MetadataCarrier | null | undefined): P
   return step === 'recovery' || step === 'activation' ? step : null;
 }
 
+/** Cles liees au drapeau: la session qui a consomme le lien et l'heure de la pose. */
+export const PASSWORD_STEP_SESSION_KEY = 'password_step_session';
+export const PASSWORD_STEP_AT_KEY = 'password_step_at';
+
+/** Duree pendant laquelle la session du lien peut changer le mot de passe sans autre preuve. */
+export const PASSWORD_STEP_GRANT_MS = 60 * 60 * 1000;
+
 /**
- * Pose (`step`) ou retire (null) le drapeau avec le client service_role.
+ * Identifiant de la session courante, lu dans le jeton VERIFIE (`getClaims`),
+ * jamais dans un cookie ni un champ du client. Chaine vide si illisible.
+ */
+export async function currentSessionId(supabase: Pick<SupabaseClient, 'auth'>): Promise<string> {
+  try {
+    const { data } = await supabase.auth.getClaims();
+    const id = data?.claims?.session_id;
+    return typeof id === 'string' ? id : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Le changement de mot de passe sans autre preuve n'est accorde qu'a la session
+ * qui a consomme le lien, dans l'heure qui suit la pose. Une autre session du
+ * compte (appareil vole), un drapeau plus vieux ou pose avant ce controle (pas
+ * de session memorisee) ne l'obtiennent pas. Les gardes, elles, restent
+ * fermees tant que le drapeau est la: un nouveau lien ecrase l'ancien.
+ */
+export function passwordStepGrantsSession(
+  user: MetadataCarrier | null | undefined,
+  sessionId: string,
+  now: number = Date.now(),
+): boolean {
+  if (!pendingPasswordStep(user) || sessionId === '') return false;
+  const meta = user?.app_metadata;
+  const at = Date.parse(String(meta?.[PASSWORD_STEP_AT_KEY] ?? ''));
+  return (
+    meta?.[PASSWORD_STEP_SESSION_KEY] === sessionId &&
+    Number.isFinite(at) &&
+    now - at >= 0 &&
+    now - at < PASSWORD_STEP_GRANT_MS
+  );
+}
+
+/**
+ * Pose (`step`, avec la session du lien) ou retire (null) le drapeau avec le
+ * client service_role. Session et heure sont ecrites et effacees AVEC lui.
  * `app_metadata` est FUSIONNE par GoTrue (les autres cles restent), une cle a
  * null est supprimee. Renvoie faux en cas d'echec: l'appelant ferme (refus).
  */
@@ -40,10 +85,15 @@ export async function setPasswordStep(
   admin: Pick<SupabaseClient, 'auth'>,
   userId: string,
   step: PasswordStep | null,
+  sessionId?: string,
 ): Promise<boolean> {
   try {
     const { error } = await admin.auth.admin.updateUserById(userId, {
-      app_metadata: { [PASSWORD_STEP_KEY]: step },
+      app_metadata: {
+        [PASSWORD_STEP_KEY]: step,
+        [PASSWORD_STEP_SESSION_KEY]: step ? (sessionId ?? null) : null,
+        [PASSWORD_STEP_AT_KEY]: step ? new Date().toISOString() : null,
+      },
     });
     return !error;
   } catch {

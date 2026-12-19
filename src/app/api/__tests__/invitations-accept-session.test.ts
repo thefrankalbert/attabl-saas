@@ -309,4 +309,39 @@ describe('POST /api/invitations/accept - session du titulaire', () => {
     expect(res.status).toBe(400);
     expect(auditLog).not.toHaveBeenCalled();
   });
+
+  it('mot de passe pirate: 400 avec le code WEAK_PASSWORD et pwned (rien n est journalise)', async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const { ServiceError } = await import('@/services/errors');
+    acceptInvitation.mockRejectedValue(
+      new ServiceError('Mot de passe refusé', 'VALIDATION', {
+        reason: 'WEAK_PASSWORD',
+        pwned: true,
+      }),
+    );
+    const res = await POST(
+      buildRequest({ token: TOKEN, full_name: 'Awa Traore', password: 'Motdepasse-Solide-7' }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'WEAK_PASSWORD', pwned: true });
+    expect(auditLog).not.toHaveBeenCalled();
+  });
+
+  it('temoin negatif: un refus sans pwned ne porte pas le drapeau pwned', async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const { ServiceError } = await import('@/services/errors');
+    acceptInvitation.mockRejectedValue(
+      new ServiceError('Mot de passe refusé', 'VALIDATION', {
+        reason: 'WEAK_PASSWORD',
+        pwned: false,
+      }),
+    );
+    const res = await POST(
+      buildRequest({ token: TOKEN, full_name: 'Awa Traore', password: 'Motdepasse-Solide-7' }),
+    );
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(res.status).toBe(400);
+    expect(body.code).toBe('WEAK_PASSWORD');
+    expect(body).not.toHaveProperty('pwned');
+  });
 });

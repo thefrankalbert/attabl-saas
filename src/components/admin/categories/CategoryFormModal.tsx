@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import ImageUpload from '@/components/shared/ImageUpload';
+import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 import { Switch } from '@/components/ui/switch';
 import {
   Select,
@@ -84,6 +85,7 @@ export function CategoryFormModal({
   const t = useTranslations('categories');
   const tc = useTranslations('common');
   const seg = useSegmentTerms();
+  const photoPending = usePendingPhotoGuard();
 
   const featuredCount = categories.filter((c) => c.is_featured_on_home === true).length;
 
@@ -94,7 +96,16 @@ export function CategoryFormModal({
       title={editingCategory ? t('editCategoryTitle') : t('newCategoryTitle')}
       size="lg"
     >
-      <form onSubmit={onSubmit} className="space-y-5">
+      <form
+        onSubmit={(e) => {
+          if (photoPending()) {
+            e.preventDefault();
+            return;
+          }
+          onSubmit(e);
+        }}
+        className="space-y-5"
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label htmlFor="cat-name" className="text-app-text">

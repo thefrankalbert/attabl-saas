@@ -29,6 +29,10 @@ vi.mock('next/headers', () => ({
   headers: vi.fn(() => Promise.resolve({ get: mockHeaderGet })),
 }));
 vi.mock('@/lib/cache', () => ({ getTenant: mockGetTenant }));
+// Trace du proprietaire virtuel (L2-M1): testee dans trace-proprietaire-virtuel.test.ts.
+vi.mock('@/lib/auth/trace-proprietaire-virtuel', () => ({
+  tracerAccesProprietaireVirtuel: vi.fn(async () => true),
+}));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));

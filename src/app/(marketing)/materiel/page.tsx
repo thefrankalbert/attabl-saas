@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Archive01Icon,
-  BarcodeScanIcon,
-  BluetoothIcon,
+  BrowserIcon,
   CheckmarkBadge01Icon,
   CreditCardIcon,
   FileRemoveIcon,
@@ -42,7 +41,6 @@ const DEVICES = [
   { key: 'printer', icon: PrinterIcon },
   { key: 'drawer', icon: Archive01Icon },
   { key: 'terminal', icon: CreditCardIcon },
-  { key: 'scanner', icon: BarcodeScanIcon },
 ] as const;
 
 const KITS = [
@@ -52,7 +50,7 @@ const KITS = [
 ] as const;
 
 const REASSURE = [
-  { key: 'wireless', icon: BluetoothIcon },
+  { key: 'wireless', icon: BrowserIcon },
   { key: 'brands', icon: CheckmarkBadge01Icon },
   { key: 'nocontract', icon: FileRemoveIcon },
   { key: 'offline', icon: WifiOff01Icon },

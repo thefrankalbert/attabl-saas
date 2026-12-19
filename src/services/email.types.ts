@@ -83,10 +83,10 @@ export interface MarketingEmailData {
  */
 export interface TrialEndReminderEmailData {
   restaurantName: string;
-  /** Page abonnement du restaurant, ou l'on choisit un plan et paie par carte. */
+  /** Page abonnement du restaurant, ou l'on voit comment payer. */
   subscriptionUrl: string;
   daysLeft: number;
-  /** Moyen de paiement ouvert au restaurant (defaut: carte). */
+  /** Moyen de paiement ouvert au restaurant (defaut : contacter ATTABL). */
   payWith?: 'card' | 'orange_money';
 }
 

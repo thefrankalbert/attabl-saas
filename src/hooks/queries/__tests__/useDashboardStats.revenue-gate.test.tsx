@@ -27,7 +27,7 @@ vi.mock('@/lib/supabase/client', () => ({
         q.opts = opts;
         return c;
       });
-      for (const m of ['eq', 'gte', 'lt', 'order', 'limit', 'in'])
+      for (const m of ['eq', 'gte', 'lt', 'order', 'limit', 'in', 'range'])
         c[m] = vi.fn((col: unknown, val?: unknown) => {
           q.calls.push([m, m === 'limit' ? col : val]);
           return c;
@@ -131,5 +131,15 @@ describe('useDashboardStats - argent selon reports.money', () => {
     expect(list!.opts).toEqual({ count: 'exact' });
     expect(result.current.data?.recentOrdersTotal).toBe(0);
     expect(result.current.data?.recentOrders).toHaveLength(1);
+  });
+
+  it('periode sans la fonction des rapports (Starter): recette lue dans le registre', async () => {
+    const { result } = renderHook(
+      () => useDashboardStats('t1', true, undefined, 'Africa/Ouagadougou', '7d'),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.stats.revenueToday).toBe(5000);
+    expect(result.current.data?.stats.revenueUnavailable).toBe(false);
   });
 });

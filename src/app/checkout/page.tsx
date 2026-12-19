@@ -56,6 +56,7 @@ const KNOWN_CODES = {
   TENANT_AMBIGU: 'ambiguous',
   NOT_FOUND: 'notFound',
   SUBSCRIPTION_CHECK_FAILED: 'checkFailed',
+  CARD_PAYMENT_UNAVAILABLE: 'cardClosed',
 } as const;
 
 type KnownCode = keyof typeof KNOWN_CODES;
