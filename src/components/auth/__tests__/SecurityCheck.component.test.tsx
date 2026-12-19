@@ -23,6 +23,7 @@ interface WidgetProps {
 }
 const turnstile = vi.hoisted(() => ({
   props: null as null | WidgetProps,
+  byId: {} as Record<string, WidgetProps>,
   reset: vi.fn(),
   refNulls: 0,
 }));
@@ -31,6 +32,7 @@ vi.mock('@marsidev/react-turnstile', async () => {
   return {
     Turnstile: (props: WidgetProps) => {
       turnstile.props = props;
+      if (props.id) turnstile.byId[props.id] = props;
       useEffect(() => {
         const handle = props.ref;
         if (handle) handle.current = { reset: turnstile.reset };
@@ -123,14 +125,17 @@ describe('SecurityCheck', () => {
     expect(screen.getByText(fr.auth.form.securityCheckFailed)).toBeInTheDocument();
   });
 
-  it('sans cle invisible, second controle silencieux en echec: aucune ligne (pas de doublon rouge)', () => {
+  it("sans cle invisible, un controle silencieux en echec reste visible (jamais d'echec muet)", () => {
     render(
       <NextIntlClientProvider locale="fr-FR" messages={fr}>
         <SecurityCheck siteKey="k" token="" onToken={vi.fn()} silent />
       </NextIntlClientProvider>,
     );
     act(() => turnstile.props?.onError());
-    expect(screen.queryByText(fr.auth.form.securityCheckFailed)).not.toBeInTheDocument();
+    expect(screen.getByText(fr.auth.form.securityCheckFailed)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: fr.auth.form.securityCheckRetry }),
+    ).toBeInTheDocument();
   });
 
   describe('interaction demandee, reessai et nettoyage', () => {
@@ -358,6 +363,126 @@ describe('SecurityCheck', () => {
         act(() => vi.advanceTimersByTime(15000));
         expect(turnstile.reset).toHaveBeenCalledTimes(3);
       });
+    });
+  });
+
+  describe('un seul message a la fois: "Cochez" et l\'echec ne se montrent jamais ensemble', () => {
+    const f = fr.auth.form;
+    function pasLesDeux() {
+      const cochez = screen.queryByText(f.securityCheckInteractive);
+      const echec = screen.queryByText(f.securityCheckFailed);
+      expect(cochez !== null && echec !== null).toBe(false);
+    }
+
+    it('echec seul: message d\'echec et Reessayer, pas "Cochez"', () => {
+      wrap('');
+      act(() => turnstile.props?.onError());
+      expect(screen.getByText(f.securityCheckFailed)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: f.securityCheckRetry })).toBeInTheDocument();
+      pasLesDeux();
+    });
+
+    it('interaction seule: "Cochez", sans message d\'echec ni Reessayer', () => {
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckFailed)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: f.securityCheckRetry })).not.toBeInTheDocument();
+    });
+
+    it("echec pendant une interaction: seul l'echec reste", () => {
+      wrap('');
+      act(() => turnstile.props?.onBeforeInteractive());
+      act(() => turnstile.props?.onError());
+      expect(screen.getByText(f.securityCheckFailed)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckInteractive)).not.toBeInTheDocument();
+    });
+
+    it('interaction redemandee apres un echec: "Cochez" reprend et l\'echec est efface', () => {
+      wrap('');
+      act(() => turnstile.props?.onError());
+      act(() => turnstile.props?.onBeforeInteractive());
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckFailed)).not.toBeInTheDocument();
+    });
+
+    it("deux controles (connexion): l'echec de l'un fait taire le \"Cochez\" de l'autre", () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="premier" siteKey="k" token="" onToken={vi.fn()} />
+          <SecurityCheck id="second" siteKey="k" token="" onToken={vi.fn()} invisible silent />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.byId.premier?.onBeforeInteractive());
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+      act(() => turnstile.byId.second?.onError());
+      expect(screen.getByText(f.securityCheckFailed)).toBeInTheDocument();
+      expect(screen.queryByText(f.securityCheckInteractive)).not.toBeInTheDocument();
+      pasLesDeux();
+      // L'echec resolu, "Cochez" revient pour le controle qui le demande encore.
+      act(() => turnstile.byId.second?.onSuccess('jeton'));
+      expect(screen.getByText(f.securityCheckInteractive)).toBeInTheDocument();
+    });
+
+    it("deux controles: un seul bouton Reessayer quand l'un echoue et l'autre est lent", () => {
+      vi.useFakeTimers();
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="a" siteKey="k" token="" onToken={vi.fn()} />
+          <SecurityCheck id="b" siteKey="k" token="" onToken={vi.fn()} />
+        </NextIntlClientProvider>,
+      );
+      act(() => vi.advanceTimersByTime(8000));
+      expect(screen.getAllByRole('button', { name: f.securityCheckRetry })).toHaveLength(2);
+      act(() => turnstile.byId.a?.onError());
+      expect(screen.getAllByRole('button', { name: f.securityCheckRetry })).toHaveLength(1);
+      expect(screen.getAllByText(f.securityCheckFailed)).toHaveLength(1);
+      expect(screen.queryByText(f.securityCheckSlow)).not.toBeInTheDocument();
+    });
+
+    it('deux controles en echec: exactement 1 message et 1 bouton, qui relance les DEUX widgets', () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="a" siteKey="k" token="" onToken={vi.fn()} />
+          <SecurityCheck id="b" siteKey="k" token="" onToken={vi.fn()} invisible silent />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.byId.b?.onError());
+      act(() => turnstile.byId.a?.onError());
+      expect(screen.getAllByText(f.securityCheckFailed)).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: f.securityCheckRetry })).toHaveLength(1);
+      turnstile.reset.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: f.securityCheckRetry }));
+      expect(turnstile.reset).toHaveBeenCalledTimes(2);
+      // Relances: plus aucun echec affiche.
+      expect(screen.queryByText(f.securityCheckFailed)).not.toBeInTheDocument();
+    });
+
+    it("temoin: un seul controle en echec, un seul reset (l'autre garde son jeton)", () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="a" siteKey="k" token="" onToken={vi.fn()} />
+          <SecurityCheck id="b" siteKey="k" token="jeton" onToken={vi.fn()} invisible silent />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.byId.a?.onError());
+      turnstile.reset.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: f.securityCheckRetry }));
+      expect(turnstile.reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('sans cle invisible, le second controle echoue: l\'echec et Reessayer restent visibles, "Cochez" se tait', () => {
+      render(
+        <NextIntlClientProvider locale="fr-FR" messages={fr}>
+          <SecurityCheck id="a" siteKey="k" token="" onToken={vi.fn()} />
+          <SecurityCheck id="b" siteKey="k" token="" onToken={vi.fn()} silent />
+        </NextIntlClientProvider>,
+      );
+      act(() => turnstile.byId.a?.onBeforeInteractive());
+      act(() => turnstile.byId.b?.onError());
+      expect(screen.getAllByText(f.securityCheckFailed)).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: f.securityCheckRetry })).toHaveLength(1);
+      expect(screen.queryByText(f.securityCheckInteractive)).not.toBeInTheDocument();
     });
   });
 });

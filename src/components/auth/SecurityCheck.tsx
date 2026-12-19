@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslations } from 'next-intl';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import type { Ref } from 'react';
@@ -47,6 +54,48 @@ const PENDING_AFTER_MS = 1500;
  * fois (turnstile.reset). Au-dela, c'est le bouton Reessayer du visiteur.
  */
 const AUTO_RETRY_AFTER_MS = 15000;
+
+/**
+ * Une page de connexion porte deux controles: un seul message et un seul bouton
+ * Reessayer a la fois. Parmi les controles en echec, le premier monte est elu
+ * afficheur; les autres se taisent (sinon "Cochez la case" s'affichait a cote de
+ * "Utilisez le bouton Reessayer", ou deux echecs affichaient deux boutons). Le
+ * bouton de l'afficheur relance tous les controles qui n'ont pas de jeton.
+ */
+interface RegistryEntry {
+  seq: number;
+  failed: boolean;
+  retry: () => void;
+}
+const registry = new Map<string, RegistryEntry>();
+const registryListeners = new Set<() => void>();
+let nextSeq = 0;
+function publish(key: string, entry: RegistryEntry | null) {
+  if (entry) registry.set(key, entry);
+  else registry.delete(key);
+  registryListeners.forEach((listener) => listener());
+}
+function subscribeRegistry(listener: () => void) {
+  registryListeners.add(listener);
+  return () => {
+    registryListeners.delete(listener);
+  };
+}
+/** Cle de l'afficheur elu parmi les controles en echec ('' s'il n'y en a aucun). */
+function electedKey(): string {
+  let best = '';
+  let bestSeq = Infinity;
+  registry.forEach((entry, key) => {
+    if (entry.failed && entry.seq < bestSeq) {
+      best = key;
+      bestSeq = entry.seq;
+    }
+  });
+  return best;
+}
+function retryAll() {
+  registry.forEach((entry) => entry.retry());
+}
 
 /**
  * Controle anti-robot (Cloudflare Turnstile) ET son explication.
@@ -123,6 +172,8 @@ export function SecurityCheck({
   }, [token, attempt]);
 
   function retry() {
+    // Un jeton deja obtenu ne doit pas etre perdu par le reessai d'un autre controle.
+    if (token) return;
     autoRetried.current = false;
     interactiveRef.current = false;
     setInteractive(false);
@@ -132,30 +183,44 @@ export function SecurityCheck({
   }
 
   const failed = problem !== null;
+  const key = useId();
+  const [seq] = useState(() => nextSeq++);
+  const retryRef = useRef(retry);
+  useEffect(() => {
+    retryRef.current = retry;
+  });
+  useEffect(() => {
+    publish(key, { seq, failed, retry: () => retryRef.current() });
+    return () => publish(key, null);
+  }, [key, seq, failed]);
+  const elected = useSyncExternalStore(subscribeRegistry, electedKey, () => '');
+  // En echec: seul l'afficheur elu parle. Sinon: on se tait des qu'un echec est affiche ailleurs.
+  const speaks = failed ? elected === key : elected === '';
   const suffix = native ? 'Native' : '';
-  const message = token
-    ? null
-    : problem === 'unsupported'
-      ? t('securityCheckUnsupported')
-      : problem === 'timeout'
-        ? t('securityCheckTimeout')
-        : problem === 'error'
-          ? t(`securityCheckFailed${suffix}`)
-          : interactive
-            ? t('securityCheckInteractive')
-            : slow
-              ? t(`securityCheckSlow${suffix}`)
-              : pendingShown && !invisible
-                ? t('securityCheckPending')
-                : null;
+  const message =
+    token || !speaks
+      ? null
+      : problem === 'unsupported'
+        ? t('securityCheckUnsupported')
+        : problem === 'timeout'
+          ? t('securityCheckTimeout')
+          : problem === 'error'
+            ? t(`securityCheckFailed${suffix}`)
+            : interactive
+              ? t('securityCheckInteractive')
+              : slow
+                ? t(`securityCheckSlow${suffix}`)
+                : pendingShown && !invisible
+                  ? t('securityCheckPending')
+                  : null;
   // Le visiteur de l'application native a Reessayer dans la feuille; un navigateur
   // non pris en charge ne se soigne pas par un nouvel essai.
   const showRetry =
-    !token && !native && problem !== 'unsupported' && (failed || (slow && !interactive));
+    !token && speaks && !native && problem !== 'unsupported' && (failed || (slow && !interactive));
 
   return (
     <>
-      {(!silent || firstDone || (failed && invisible)) && (
+      {(!silent || firstDone || (failed && speaks)) && (
         <>
           <p
             aria-live="polite"
@@ -165,7 +230,7 @@ export function SecurityCheck({
           </p>
           {showRetry && (
             <div className="flex justify-center">
-              <Button type="button" variant="outline" size="sm" onClick={retry}>
+              <Button type="button" variant="outline" size="sm" onClick={retryAll}>
                 {t('securityCheckRetry')}
               </Button>
             </div>
