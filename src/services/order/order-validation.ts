@@ -50,8 +50,10 @@ export function createValidationMethods(supabase: SupabaseClient) {
       // and falls back to name for legacy carts saved before ids were sent.
       // Une panne de lecture n'est pas un panier invalide: sans ce garde, les
       // index vides feraient refuser (400, definitif) toute ligne avec supplement.
+      // Un panier sans supplement n'a pas besoin de cette lecture: il passe.
       const { data: dbModifiers, error: modifiersError } = modifiersRes;
-      if (modifiersError) {
+      const cartHasModifiers = items.some((item) => (item.modifiers?.length ?? 0) > 0);
+      if (modifiersError && cartHasModifiers) {
         logger.error('Error fetching item modifiers', modifiersError);
         throw new ServiceError(
           'Erreur lors de la vérification du menu',

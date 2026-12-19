@@ -870,6 +870,45 @@ describe('POST /api/orders', () => {
     expect(body.error).toBe('couponUnavailable');
   });
 
+  // Temoin: un coupon epuise (claimUsage rend false) reste un refus net, 400.
+  it('coupon epuise au moment de la reservation: 400 coupon invalide, aucune commande', async () => {
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-xyz' },
+    } as unknown as CouponValidationResult);
+    mockClaimUsage.mockResolvedValue(false);
+
+    const { POST } = await import('@/app/api/orders/route');
+    const { status, body } = await parseResponse(
+      await POST(createMockRequest({ ...validOrderBody(), coupon_code: 'SAVE10' })),
+    );
+
+    expect(status).toBe(400);
+    expect(body.error).toBe('invalidCoupon');
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  // Une exception inattendue (pas une ServiceError) n'est pas maquillee en
+  // message de coupon: elle remonte a l'erreur serveur generique.
+  it('exception inattendue pendant la reservation: erreur serveur, aucune commande', async () => {
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-xyz' },
+    } as unknown as CouponValidationResult);
+    mockClaimUsage.mockRejectedValue(new Error('boom'));
+
+    const { POST } = await import('@/app/api/orders/route');
+    const { status, body } = await parseResponse(
+      await POST(createMockRequest({ ...validOrderBody(), coupon_code: 'SAVE10' })),
+    );
+
+    expect(status).toBe(500);
+    expect(body.error).not.toBe('couponUnavailable');
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
   // -- 9. ServiceError mapped to correct HTTP status ----------
 
   it('should map ServiceError CONFLICT to 409', async () => {

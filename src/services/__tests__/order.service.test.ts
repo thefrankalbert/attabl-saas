@@ -393,6 +393,27 @@ describe('OrderService', () => {
       },
     );
 
+    // La lecture des supplements ne sert qu'aux lignes qui en portent: un panier
+    // sans supplement passe malgre sa panne.
+    it('panne de lecture des supplements, panier sans supplement: la commande passe', async () => {
+      const supabase = createMockSupabase();
+      supabase._getChain('menu_items').in.mockResolvedValue({
+        data: [{ id: 'item-1', name: 'Pizza', price: 10, is_available: true }],
+        error: null,
+      });
+      mockNoModifiers(supabase);
+      supabase._getChain('item_modifiers').in.mockResolvedValue({
+        data: null,
+        error: { code: '08006', message: 'panne' },
+      });
+
+      const service = createOrderService(asSupabase(supabase));
+      const items = [{ id: 'item-1', name: 'Pizza', price: 10, quantity: 1 }] as OrderItemInput[];
+
+      const result = await service.validateOrderItems('tenant-123', items);
+      expect(result.validatedTotal).toBe(10);
+    });
+
     it('should reject unknown variant', async () => {
       const supabase = createMockSupabase();
       supabase._getChain('menu_items').in.mockResolvedValue({
