@@ -48,7 +48,17 @@ export function createValidationMethods(supabase: SupabaseClient) {
       // Index modifiers/variants BOTH by stable id and by name (audit H4). The
       // server prefers the id when the cart carries one (collision/rename-proof)
       // and falls back to name for legacy carts saved before ids were sent.
-      const { data: dbModifiers } = modifiersRes;
+      // Une panne de lecture n'est pas un panier invalide: sans ce garde, les
+      // index vides feraient refuser (400, definitif) toute ligne avec supplement.
+      const { data: dbModifiers, error: modifiersError } = modifiersRes;
+      if (modifiersError) {
+        logger.error('Error fetching item modifiers', modifiersError);
+        throw new ServiceError(
+          'Erreur lors de la vérification du menu',
+          'INTERNAL',
+          modifiersError,
+        );
+      }
       const modifiersByItem = new Map<string, Map<string, number>>();
       const modifiersByItemId = new Map<string, Map<string, number>>();
       // Libelles lus en base, par article puis par id ou par nom normalise. Ils
@@ -73,7 +83,11 @@ export function createValidationMethods(supabase: SupabaseClient) {
         }
       }
 
-      const { data: dbVariants } = variantsRes;
+      const { data: dbVariants, error: variantsError } = variantsRes;
+      if (variantsError) {
+        logger.error('Error fetching item price variants', variantsError);
+        throw new ServiceError('Erreur lors de la vérification du menu', 'INTERNAL', variantsError);
+      }
       const variantsByItem = new Map<string, Map<string, number>>();
       const variantsByItemId = new Map<string, Map<string, number>>();
       const variantNames = new Map<string, string>();
