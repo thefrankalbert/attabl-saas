@@ -420,6 +420,42 @@ export const sendContactFormEmail = async (data: {
   }
 };
 
+/**
+ * Alerte d'exploitation (base injoignable, puis retablie). Envoi direct par
+ * Resend, sans aucune lecture en base: elle doit partir pendant une panne de
+ * la base, quand la liste des adresses bloquees est illisible.
+ */
+export const sendAlerteExploitationEmail = async (
+  to: string,
+  subject: string,
+  text: string,
+): Promise<boolean> => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    logger.error('RESEND_API_KEY not configured - operations alert NOT sent', { subject });
+    return false;
+  }
+  try {
+    const { error } = await avecDelai(
+      new Resend(apiKey).emails.send({
+        from: process.env.RESEND_FROM_EMAIL || 'noreply@attabl.com',
+        to: [to],
+        subject,
+        html: `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`,
+        text,
+      }),
+    );
+    if (error) {
+      logger.error('Resend operations alert error', error, { subject });
+      return false;
+    }
+    return true;
+  } catch (err) {
+    logger.error('Failed to send operations alert', err, { subject });
+    return false;
+  }
+};
+
 export const sendStockAlertEmail = async (
   to: string[],
   data: {

@@ -1,11 +1,13 @@
-# Veille des taches planifiees quotidiennes (gel des essais expires,
-# rapprochement des paiements, e-mails de relance).
+# Veille des 5 taches planifiees (gel des essais expires, rapprochement des
+# paiements, e-mails de relance, rappels, mobile money).
 #
-# Sentry ne surveille qu'une tache planifiee dans l'offre gratuite (reminders).
-# Une tache quotidienne qui s'arrete ne produit aucune erreur, donc aucune
-# alerte: des essais expires continueraient de servir. Cette veille lit chaque
-# jour la table cron_heartbeats (lecture seule) et ouvre l'issue d'alerte si une
-# tache n'a pas reussi depuis plus de 26 heures (scripts/sauvegarde/veiller-taches.sh).
+# Une tache qui s'arrete ne produit aucune erreur, donc aucune alerte: des
+# essais expires continueraient de servir. Cette veille lit chaque jour la
+# table cron_heartbeats (lecture seule) et ouvre l'issue d'alerte si une tache
+# n'a pas reussi depuis plus que son seuil (26 h pour les quotidiennes, 1 h
+# reminders, 3 h mobile-money), ou si la base est illisible
+# (scripts/sauvegarde/veiller-taches.sh). Gratuit, a la place des moniteurs
+# Sentry que l'offre gratuite ne couvre pas.
 
 name: Veille des taches planifiees
 
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   veille:
-    name: Taches quotidiennes reussies depuis moins de 26 h
+    name: Taches planifiees passees dans leur seuil
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
