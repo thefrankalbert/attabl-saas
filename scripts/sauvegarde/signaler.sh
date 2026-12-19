@@ -8,11 +8,24 @@
 set -euo pipefail
 MESSAGE="${1:?message requis}"
 TITRE="${TITRE_ALERTE:-Sauvegarde nocturne: alerte}"
-EXISTANTE="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITRE\"" --json number --jq '.[0].number // empty')"
+# GitHub repond parfois 503 (mesure le 19/12/2026 sur veille-taches): sans
+# reessai, l'alerte se perdait au premier appel. Un 5xx apres ecriture peut
+# doubler un commentaire: une alerte en double vaut mieux qu'une alerte perdue.
+PAUSE_S="${ALERTE_PAUSE_S:-15}"
+gh_reessai() {
+  local essai
+  for essai in 1 2 3 4; do
+    if gh "$@"; then return 0; fi
+    [ "$essai" -lt 4 ] && sleep $((PAUSE_S * essai))
+  done
+  echo "alerte: GitHub injoignable apres 4 essais" >&2
+  return 1
+}
+EXISTANTE="$(gh_reessai issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITRE\"" --json number --jq '.[0].number // empty')"
 if [ -n "$EXISTANTE" ]; then
-  gh issue comment "$EXISTANTE" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"
+  gh_reessai issue comment "$EXISTANTE" --repo "$GITHUB_REPOSITORY" --body "$MESSAGE"
   echo "alerte: commentaire ajoute a l'issue #$EXISTANTE"
 else
-  gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITRE" --body "$MESSAGE"
+  gh_reessai issue create --repo "$GITHUB_REPOSITORY" --title "$TITRE" --body "$MESSAGE"
   echo "alerte: issue ouverte"
 fi
