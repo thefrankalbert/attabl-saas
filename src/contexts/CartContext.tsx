@@ -1,6 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import { useTenant } from './TenantContext';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { logger } from '@/lib/logger';
@@ -382,10 +390,14 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     [removeFromCart],
   );
 
+  // Bumped on every customer change of coupon, read by the revalidation (PC-02).
+  const couponGeneration = useRef(0);
+
   const clearCart = useCallback(() => {
     setItems([]);
     setCurrentRestaurantId(null);
     setNotes('');
+    couponGeneration.current += 1;
     setAppliedCoupon(null);
     setCouponRevalidationError(null);
     setServiceTypeState('dine_in');
@@ -449,6 +461,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           return { success: false, errorKey: 'promoInvalid' };
         }
 
+        couponGeneration.current += 1;
         setAppliedCoupon({
           code: code.toUpperCase().trim(),
           discountAmount: data.discountAmount,
@@ -466,6 +479,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   );
 
   const removeCoupon = useCallback(() => {
+    couponGeneration.current += 1;
     setAppliedCoupon(null);
     setCouponRevalidationError(null);
   }, []);
@@ -492,6 +506,9 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     if (!isHydrated || !couponCode || subtotal <= 0 || couponValidatedSubtotal === subtotal) return;
     let stale = false;
     const timer = setTimeout(async () => {
+      // A verdict on the coupon as it was: ignored if the customer applied,
+      // removed or cleared a coupon meanwhile (the effect cleanup runs too late).
+      const generation = couponGeneration.current;
       try {
         const response = await fetch('/api/coupons/validate', {
           method: 'POST',
@@ -502,7 +519,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         // 429 and 5xx are "no verdict" (rate limit, outage), not a rejection.
         if (response.status === 429 || response.status >= 500) return;
         const data = await response.json();
-        if (stale) return;
+        if (stale || generation !== couponGeneration.current) return;
         if (!response.ok || !data.valid) {
           setAppliedCoupon(null);
           setCouponRevalidationError('promoInvalid');

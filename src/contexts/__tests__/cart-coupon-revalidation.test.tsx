@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -208,4 +209,72 @@ describe('PC-02: remise du panier revalidee', () => {
     act(() => result.current.clearCart());
     expect(result.current.couponRevalidationError).toBeNull();
   });
+
+  it('abandonne la requete apres 10 s sans reponse et garde le coupon', async () => {
+    // AbortSignal.timeout pilote par les faux minuteurs, pour tenir le delai exact.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+    const { result } = await withCoupon();
+    let aborted = false;
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener('abort', () => {
+            aborted = true;
+            reject(init.signal.reason);
+          });
+        }),
+    );
+    act(() => result.current.updateQuantity('plat', 3));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400 + 9999);
+    });
+    // Temoin : a 9,999 s la requete attend encore.
+    expect(AbortSignal.timeout).toHaveBeenCalledWith(10000);
+    expect(aborted).toBe(false);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(aborted).toBe(true);
+    expect(result.current.appliedCoupon?.code).toBe('PROMO');
+    expect(result.current.discountAmount).toBe(1000);
+    expect(result.current.couponRevalidationError).toBeNull();
+  });
+
+  for (const verdict of ['valide', 'refuse'] as const) {
+    it(`un ancien verdict (${verdict}) n ecrase pas un code applique entre-temps`, async () => {
+      const { result } = await withCoupon();
+      let releaseOld: (v: unknown) => void = () => {};
+      let releaseNew: (v: unknown) => void = () => {};
+      fetchMock
+        .mockImplementationOnce(() => new Promise((r) => (releaseOld = r)))
+        .mockImplementationOnce(() => new Promise((r) => (releaseNew = r)));
+      act(() => result.current.updateQuantity('plat', 3));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400);
+      });
+      // Revalidation de PROMO en vol ; le client applique AUTRE.
+      await act(async () => {
+        const applying = result.current.applyCoupon('autre');
+        releaseNew({
+          ok: true,
+          status: 200,
+          json: async () => ({ valid: true, couponId: 'c2', discountAmount: 500 }),
+        });
+        await applying;
+        releaseOld(
+          verdict === 'valide'
+            ? { ok: true, status: 200, json: async () => ({ valid: true, discountAmount: 3000 }) }
+            : { ok: false, status: 400, json: async () => ({ valid: false }) },
+        );
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(result.current.appliedCoupon?.code).toBe('AUTRE');
+      expect(result.current.appliedCoupon?.discountAmount).toBe(500);
+      expect(result.current.couponRevalidationError).toBeNull();
+    });
+  }
 });

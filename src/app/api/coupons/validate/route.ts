@@ -150,6 +150,8 @@ export async function POST(request: Request) {
     // Mask internal error details from the client - log the real message
     // server-side only. Raw error.message can leak DB errors, timeouts, etc.
     logger.error('Coupon validate unexpected error', error);
-    return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
+    // 503 : pas de verdict (panne). Le panier garde alors le coupon (PC-02) ;
+    // la caisse ne lit que `valid` et affiche le meme message qu'avant.
+    return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
   }
 }

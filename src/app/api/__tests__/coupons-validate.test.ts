@@ -265,4 +265,19 @@ describe('POST /api/coupons/validate', () => {
     expect(json.valid).toBe(true);
     expect(json.discount).toBe(500);
   });
+
+  it('panne pendant la verification : 503 (pas de verdict), detail interne masque', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(createMockSupabase() as never);
+    vi.mocked(createCouponService).mockReturnValue({
+      validateCoupon: vi.fn().mockRejectedValue(new Error('canceling statement due to timeout')),
+    } as never);
+
+    const res = await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
+    const json = (await res.json()) as { valid: boolean; error: string };
+
+    expect(res.status).toBe(503);
+    expect(json.valid).toBe(false);
+    expect(JSON.stringify(json)).not.toContain('canceling');
+  });
 });
