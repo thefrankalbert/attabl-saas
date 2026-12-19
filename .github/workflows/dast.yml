@@ -11,6 +11,14 @@
 # reponses, et Nuclei exclut les modeles intrusifs, de deni de service et de
 # fuzzing. Rien n'est ecrit en base. Debit limite (10 requetes/s).
 #
+# La cible est la PRODUCTION: ZAP ne doit donc jamais SOUMETTRE de formulaire.
+# Le 19/12, l'araignee AJAX (-j) remplissait et envoyait le formulaire de
+# contact, et des e-mails de test "ZAP" arrivaient sur support@attabl.com a
+# chaque passage. Sans -j, et avec l'envoi de formulaires coupe dans
+# l'araignee classique (spider.processform et spider.postform), ZAP ne fait plus
+# que des GET. A terme: viser une preview ou le banc local plutot que la
+# production.
+#
 # Quand: chaque jour, apres chaque mise en production, et a la demande.
 # Un constat fait echouer le run: GitHub previent alors le proprietaire par
 # e-mail. Un faux positif prouve est ecarte dans .zap/rules.tsv (ZAP) ou
@@ -55,7 +63,8 @@ jobs:
         with:
           target: ${{ env.TARGET }}
           rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -j -T 15'
+          # Jamais -j (araignee AJAX qui remplit et soumet les formulaires).
+          cmd_options: '-a -T 15 -z "-config spider.processform=false -config spider.postform=false"'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-baseline
