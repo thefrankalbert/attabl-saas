@@ -31,7 +31,9 @@ export function TrialNotice({ tenantSlug, trialEndsAt }: TrialNoticeProps) {
   const nowMs = useMinuteClock();
   if (nowMs === null) return null;
 
-  const days = getTrialDaysRemaining(trialEndsAt, nowMs);
+  // L'horloge est arrondie a la minute passee: sans la minute ajoutee, un essai
+  // tout neuf de 14 jours s'annoncait "15 jours".
+  const days = getTrialDaysRemaining(trialEndsAt, nowMs + 60_000);
   // Le personnel, qui ne peut pas payer, ne la voit qu'a l'approche de la fin.
   // Essai fini pendant que la page est ouverte: le prochain chargement dit la suite.
   if (days === 0 || (days > 3 && !canOpenPlans)) return null;

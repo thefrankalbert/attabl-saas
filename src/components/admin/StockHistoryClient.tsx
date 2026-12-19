@@ -207,6 +207,7 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
                 data={filtered}
                 emptyMessage={t('noMovements')}
                 storageKey="stockHistory"
+                cardsBelowXl
                 mobileConfig={{
                   renderCard: (movement) => (
                     <StockHistoryMobileCard movement={movement} formatDate={formatDate} />

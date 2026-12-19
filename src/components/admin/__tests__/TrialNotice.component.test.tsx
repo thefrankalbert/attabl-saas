@@ -44,4 +44,12 @@ describe('TrialNotice', () => {
     expect(screen.getByText('cardNotice')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  it('l horloge arrondie a la minute n ajoute pas un jour a un essai qui vient de commencer', () => {
+    // 30 s apres la minute: sans correction, 3 jours pile compteraient pour 4.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-19T10:00:30Z') });
+    renderAs('waiter', 3 + 1 / 24);
+    expect(screen.getByRole('button', { name: 'pill' })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });
