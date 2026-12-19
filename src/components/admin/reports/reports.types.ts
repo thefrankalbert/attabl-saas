@@ -25,6 +25,8 @@ export interface CategoryBreakdown {
 }
 
 export interface ServerStats {
+  serverId: string;
+  /** Vide quand le membre n'a pas de nom: l'affichage met un libelle traduit. */
   serverName: string;
   orders: number;
   revenue: number;

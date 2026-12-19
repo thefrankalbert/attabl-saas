@@ -12,6 +12,14 @@ export interface CouponValidationResult {
   coupon?: Coupon;
   discountAmount: number;
   error?: string;
+  /** Lecture en echec (base indisponible): pas un refus du code, a reessayer. */
+  indisponible?: boolean;
+}
+
+// PGRST116 = aucune ligne (code inconnu): un vrai refus. Toute autre erreur
+// est une panne de lecture.
+function isReadFailure(error: { code?: string } | null): boolean {
+  return error !== null && error.code !== 'PGRST116';
 }
 
 export interface CouponService {
@@ -93,6 +101,7 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
           valid: false,
           discountAmount: 0,
           error: "Ce restaurant n'accepte pas les codes promo",
+          indisponible: isReadFailure(tenantError),
         };
       }
 
@@ -107,7 +116,12 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
         .single();
 
       if (error || !coupon) {
-        return { valid: false, discountAmount: 0, error: 'Code promo invalide' };
+        return {
+          valid: false,
+          discountAmount: 0,
+          error: 'Code promo invalide',
+          indisponible: isReadFailure(error),
+        };
       }
 
       // Check validity period
@@ -176,8 +190,10 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
         p_coupon_id: couponId,
       });
       if (error) {
+        // Panne, pas un coupon epuise: lever pour que l'appelant reponde 5xx
+        // (la caisse garde la vente en file) au lieu d'un 400 definitif.
         logger.error('Failed to claim coupon usage', error);
-        return false;
+        throw new ServiceError('Reservation du coupon indisponible', 'INTERNAL', error);
       }
       return data === true;
     },
