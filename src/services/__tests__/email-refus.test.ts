@@ -36,7 +36,8 @@ describe('email: quand le creneau est libere (refused)', () => {
     envoyer.mockReset();
   });
   afterEach(() => {
-    process.env.RESEND_API_KEY = avant;
+    if (avant === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = avant;
   });
 
   it.each([429, 401, 403])('refus %s: rien n est parti, nouvel essai utile', async (code) => {
