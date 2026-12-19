@@ -42,6 +42,7 @@ export function PastDueBanner({
 
   return (
     <div className="bg-status-warning/10 border-b border-status-warning/20 px-4 py-2.5 flex items-center justify-between gap-3">
+      {/* Phrase entiere sur mobile: tronquee, la consigne (contacter, mettre a jour) disparaissait. */}
       <div className="flex items-center gap-2 min-w-0">
         <HugeiconsIcon
           icon={CreditCardIcon}
@@ -49,7 +50,7 @@ export function PastDueBanner({
           strokeWidth={1.5}
           className="text-status-warning shrink-0"
         />
-        <p className="text-xs sm:text-sm font-medium text-status-warning truncate">
+        <p className="text-xs sm:text-sm font-medium text-status-warning">
           {tc(cardPaymentOpen ? 'pastDueBanner' : 'pastDueBannerContact')}
         </p>
       </div>
@@ -60,7 +61,7 @@ export function PastDueBanner({
           disabled={loading}
           className="shrink-0 bg-status-warning-solid text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:opacity-90 disabled:opacity-50 h-auto"
         >
-          {loading ? 'Chargement...' : 'Mettre à jour'}
+          {loading ? tc('loading') : tc('pastDueBannerAction')}
         </Button>
       )}
     </div>

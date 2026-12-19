@@ -55,19 +55,19 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
   it('impaye: le bouton de carte est reserve a qui a billing.manage en entier (proprietaire)', () => {
     sub.isPastDue = true;
     renderAs('owner');
-    expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pastDueBannerAction' })).toBeInTheDocument();
   });
 
   it('impaye: le gerant lit le message mais ne voit pas le bouton de carte', () => {
     sub.isPastDue = true;
     renderAs('manager');
-    expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'pastDueBannerAction' })).toBeNull();
   });
 
   it('impaye: un gerant avec permission_overrides billing.manage voit le bouton', () => {
     sub.isPastDue = true;
     renderAs('manager', { 'billing.manage': true });
-    expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'pastDueBannerAction' })).toBeInTheDocument();
   });
 
   // Cle Stripe de test en production: le portail refuse (503). Le bouton
@@ -83,7 +83,15 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
     );
     expect(screen.getByText('pastDueBannerContact')).toBeInTheDocument();
     expect(screen.queryByText('pastDueBanner')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'pastDueBannerAction' })).toBeNull();
+  });
+
+  // Sur mobile la phrase tronquee ("Contactez-nous pour regu...") cachait la
+  // consigne: le message doit pouvoir passer a la ligne.
+  it('impaye: le message n est jamais tronque', () => {
+    Object.assign(sub, { isPastDue: true });
+    renderAs('owner');
+    expect(screen.getByText('pastDueBanner')).not.toHaveClass('truncate');
   });
 
   it('impaye, carte ouverte: le message demande la mise a jour de la carte', () => {
