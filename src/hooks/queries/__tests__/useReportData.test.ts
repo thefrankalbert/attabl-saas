@@ -180,14 +180,26 @@ describe('parseServerPerformance', () => {
   it('lit les pourboires de chaque serveur et calcule le panier moyen', () => {
     const rows = [{ server_id: 's1', server_name: 'Awa', orders: 2, revenue: 11000, tips: 1000 }];
     expect(parseServerPerformance(rows)).toEqual([
-      { serverName: 'Awa', orders: 2, revenue: 11000, avgOrder: 5500, tips: 1000 },
+      { serverId: 's1', serverName: 'Awa', orders: 2, revenue: 11000, avgOrder: 5500, tips: 1000 },
     ]);
   });
 
   it('vaut zero quand la colonne manque (ancienne fonction) ou sans donnees', () => {
     expect(
       parseServerPerformance([{ server_id: 's1', server_name: 'Awa', orders: 0, revenue: 0 }]),
-    ).toEqual([{ serverName: 'Awa', orders: 0, revenue: 0, avgOrder: 0, tips: 0 }]);
+    ).toEqual([{ serverId: 's1', serverName: 'Awa', orders: 0, revenue: 0, avgOrder: 0, tips: 0 }]);
     expect(parseServerPerformance(null)).toEqual([]);
+  });
+
+  // Banc 19/12: sans full_name, la fonction SQL renvoie l'uuid en guise de nom
+  // et le rapport l'affichait tel quel.
+  it('un membre sans nom n affiche jamais son identifiant', () => {
+    const id = 'cf7a0f75-1111-2222-3333-444455556666';
+    const out = parseServerPerformance([
+      { server_id: id, server_name: id, orders: 1, revenue: 100 },
+      { server_id: 's2', server_name: null, orders: 1, revenue: 100 },
+    ]);
+    expect(out.map((s) => s.serverName)).toEqual(['', '']);
+    expect(out.map((s) => s.serverId)).toEqual([id, 's2']);
   });
 });

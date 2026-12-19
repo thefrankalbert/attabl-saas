@@ -48,6 +48,21 @@ export function classifyStatus(
 export interface OrderResponseBody {
   error?: string;
   details?: string[];
+  /** Refus metier marque par /api/orders/pos (voir isDefinitiveRefusal). */
+  definitif?: boolean;
+}
+
+/**
+ * M2 (audit fonctionnel 2026-12-18): sur /api/orders/pos, un 401/403 reste "a
+ * reessayer" (session expiree pendant une coupure, recuperable). Mais un refus
+ * METIER (restaurant gele, essai fini, option hors offre, poste sans droit)
+ * echouera pareil a chaque envoi: le mettre en file affichait "en attente
+ * d'envoi" comme une coupure reseau, le caissier rendait la monnaie, puis la
+ * vente disparaissait. Le serveur marque ces refus `definitif: true`; sans la
+ * marque (session, ancien serveur, proxy), on garde le comportement prudent.
+ */
+export function isDefinitiveRefusal(status: number, body: OrderResponseBody): boolean {
+  return (status === 401 || status === 403) && body.definitif === true;
 }
 
 export async function readJson(
@@ -91,6 +106,12 @@ export async function replayOrderEntry(
 
   const verdict = classifyStatus(response.status, entry.endpoint);
   if (verdict === 'success') return { kind: 'success' };
+  if (verdict === 'retry' && (response.status === 401 || response.status === 403)) {
+    const refusal = await readJson(response);
+    if (isDefinitiveRefusal(response.status, refusal)) {
+      return { kind: 'permanent', reason: refusal.error ?? `http_${response.status}` };
+    }
+  }
   if (verdict === 'retry') {
     // All server-answered transient statuses (401/403/408/413/429/5xx) count
     // toward the bounded attempt budget. This is deliberate for 401/403 too:
