@@ -379,13 +379,13 @@ async function assertMfaSatisfied(
   }
 }
 
+/** Le poste du membre n'a pas le droit demande (refus metier, pas une session). */
+export const PERMISSION_DENIED_CODE = 'permission_refusee';
+
 /**
  * Custom error class for authentication/authorization failures.
  * Includes HTTP status code for API responses.
  */
-/** Le poste du membre n'a pas le droit demande (refus metier, pas une session). */
-export const PERMISSION_DENIED_CODE = 'permission_refusee';
-
 export class AuthError extends Error {
   public readonly status: number;
   /** Code stable lisible par les interfaces (ex: `reverification_requise`). */

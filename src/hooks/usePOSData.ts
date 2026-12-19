@@ -20,14 +20,14 @@ import {
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
 import { toast as sonnerToast } from 'sonner';
-
-const ORDER_REFUSAL_TOAST_ID = 'pos-order-refusal';
 import { useSessionState } from '@/hooks/useSessionState';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
 import { fromMinorUnits } from '@/lib/utils/money';
 import type { ServiceType, PricingBreakdown } from '@/types/admin.types';
 import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
+
+const ORDER_REFUSAL_TOAST_ID = 'pos-order-refusal';
 
 /** Translated text of each refusal code of the transaction reference. */
 const REFERENCE_ERROR_KEYS = {
