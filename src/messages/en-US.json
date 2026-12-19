@@ -6664,6 +6664,7 @@
     "tableTokenInvalid": "This QR code is no longer valid. Scan the QR code on your table, or order takeaway.",
     "tableTokenUnavailable": "Table ordering is unavailable right now, please call a waiter. You can still order takeaway.",
     "invalidCoupon": "Invalid promo code",
+    "couponUnavailable": "Promo code reservation is unavailable right now. Please try again in a moment.",
     "tenantConfigNotFound": "Establishment settings not found",
     "orderSuccess": "Order placed successfully!",
     "serverError": "Server error",
