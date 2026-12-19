@@ -1306,21 +1306,21 @@
       "releases": {
         "r1": {
           "title": "Tips tracked per server",
-          "body": "Every tip is tied to the server on the order and shows up in the reports.",
+          "body": "Every tip is tied to the server on the order. You find it in your reports, counted on the day the order is paid. Pro plan and above.",
           "i1": "Tips tied to the server",
-          "i2": "Tips report in the dashboard",
-          "i3": "Filter by period"
+          "i2": "Tip total per server in the reports",
+          "i3": "Period filter, from today to 90 days"
         },
         "r2": {
           "title": "Offline mode, more solid",
-          "body": "The register keeps running locally when the network drops and re-syncs without duplicates as soon as the connection returns.",
-          "i1": "Re-sync with no duplicates",
+          "body": "When the network drops, the register keeps orders on the tablet and sends them as soon as the connection returns, without duplicates.",
+          "i1": "Sent without duplicates when the network returns",
           "i2": "Live network status indicator",
-          "i3": "Tickets keep their real timestamp"
+          "i3": "An order stuck offline for more than 6 hours is flagged to you instead of being sent on its own"
         },
         "r3": {
           "title": "Reports by area",
-          "body": "Compare the areas of your establishment in one view: revenue, share of the total, orders and average ticket.",
+          "body": "Compare the areas of your establishment in one view: revenue, share of the total, orders and average ticket. Business plan.",
           "i1": "Overview of all your areas",
           "i2": "Comparison by area: dining room, terrace, lounge",
           "i3": "Period filter, from today to 90 days",
@@ -1328,39 +1328,31 @@
         },
         "r4": {
           "title": "Automatic stock draw-down per recipe",
-          "body": "For each item sold, the recipe ingredients are removed from stock. Your stock levels stay accurate with no data entry.",
-          "i1": "Recipe and stock linked",
-          "i2": "Thresholds recalculated",
-          "i3": "Food cost updated in real time"
-        },
-        "r5": {
-          "title": "Preparation screen fixes",
-          "body": "Several fixes on the preparation screen for big services.",
-          "i1": "Ticket order stabilized",
-          "i2": "More accurate timer",
-          "i3": "Kitchen notes display fixed",
-          "mediaAlt": "Preparation screen: digital tickets per table"
+          "body": "For each dish ordered, the ingredients of its recipe leave the stock. Pro plan and above.",
+          "i1": "Recipe linked to stock",
+          "i2": "Alert when an ingredient drops below its threshold",
+          "i3": "Food cost and margin per dish in the advanced reports (Business)"
         },
         "r6": {
           "title": "Custom QR code with your branding",
-          "body": "The code on your tables now carries your colors and your logo. Several print-ready templates.",
+          "body": "The code on your tables carries your colors and your logo, with several print-ready templates. Pro plan and above. On Starter, you print the standard QR code.",
           "i1": "Your colors and logo",
           "i2": "Print-ready templates",
           "i3": "One code per table, generated in a click"
         },
         "r7": {
           "title": "Multi-currency display",
-          "body": "Your online menu can show prices in FCFA, euros or dollars, depending on the guest.",
+          "body": "Your online menu shows prices in FCFA, euros or dollars, as the guest chooses. Pro plan and above.",
           "i1": "FCFA, EUR, USD",
-          "i2": "Currency choice on the guest side",
-          "i3": "Reference price always in FCFA"
+          "i2": "The guest chooses the currency",
+          "i3": "You can set your own price per currency, otherwise prices are converted"
         },
         "r8": {
           "title": "Table plan and assignments",
-          "body": "You draw your floor plan in ATTABL: each table has its status, each employee has their tables.",
-          "i1": "Live floor plan",
-          "i2": "Staff assignment per table",
-          "i3": "Table status from the register"
+          "body": "Your tables appear room by room with their live status, and each server has their tables. Pro plan and above.",
+          "i1": "Live status of every table",
+          "i2": "Server assignment per table",
+          "i3": "Drag tables into place (layout saved on the device)"
         },
         "r9": {
           "title": "Room service and delivery",
@@ -1368,6 +1360,27 @@
           "i1": "Room orders at the register (hotels)",
           "i2": "Delivery orders with an address",
           "i3": "Business plan only"
+        },
+        "r10": {
+          "title": "Several positions per person",
+          "body": "Tick one or more positions for each team member: they get the rights of each one.",
+          "i1": "Combined positions, for example waiter and cashier",
+          "i2": "Invitation by link to send on WhatsApp",
+          "i3": "Rights adjustable person by person"
+        },
+        "r11": {
+          "title": "Your menu installs like an app",
+          "body": "On iPhone and Android, your guests can add your menu to their home screen and open it full screen.",
+          "i1": "Invitation to install from the menu",
+          "i2": "Navigation designed for the phone",
+          "i3": "Nothing to download from an app store"
+        },
+        "r12": {
+          "title": "Service and QR codes, one area at a time",
+          "body": "The Service view and the QR codes no longer mix the rooms of your areas. A table is occupied only when a visit is open. Pro plan and above.",
+          "i1": "Choose which area is shown",
+          "i2": "An assigned table with no visit stays free",
+          "i3": "Freeing a table also removes its server"
         }
       }
     },
