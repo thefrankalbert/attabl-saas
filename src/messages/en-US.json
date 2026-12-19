@@ -140,6 +140,7 @@
     "dropImageHint": "JPG, PNG, WebP - Max 10 MB",
     "pastDueBanner": "Your payment failed. Update your card.",
     "pastDueBannerContact": "Your payment failed. Contact us to settle your subscription.",
+    "pastDueBannerAction": "Update",
     "errorPages": {
       "eyebrow404": "Error 404",
       "eyebrow500": "Error 500",
@@ -561,7 +562,7 @@
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "Monthly or yearly, as you choose. Prices exclude taxes. To pay for your subscription after the trial, contact us. Larger businesses can pay by bank transfer."
+            "answer": "Monthly or yearly, as you choose. Prices exclude taxes. To pay for your subscription after the trial, contact us. With the Business plan or a custom quote, you can pay by bank transfer."
           },
           "q6": {
             "question": "Do I need to buy hardware?",

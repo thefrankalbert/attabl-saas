@@ -140,6 +140,7 @@
     "dropImageHint": "JPG, PNG, WebP - Max 10 Mo",
     "pastDueBanner": "Votre paiement a échoué. Mettez à jour votre carte.",
     "pastDueBannerContact": "Votre paiement a échoué. Contactez-nous pour régulariser votre abonnement.",
+    "pastDueBannerAction": "Mettre à jour",
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
@@ -561,7 +562,7 @@
           },
           "q5": {
             "question": "Comment je paie ?",
-            "answer": "Au mois ou à l'année, selon votre choix. Les prix sont hors taxes. Pour payer votre abonnement après l'essai, contactez-nous. Les gros établissements peuvent payer par virement."
+            "answer": "Au mois ou à l'année, selon votre choix. Les prix sont hors taxes. Pour payer votre abonnement après l'essai, contactez-nous. Avec la formule Business ou sur devis, vous pouvez payer par virement."
           },
           "q6": {
             "question": "Je dois acheter du matériel ?",
