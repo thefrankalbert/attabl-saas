@@ -8,8 +8,8 @@ import DeleteAccountSection from '@/components/features/settings/DeleteAccountSe
 
 export default async function UnauthorizedPage() {
   // Un membre du personnel d'un restaurant gele n'atteint QUE cette page (le
-  // proxy le renvoie vers /subscription, qu'il ne peut pas ouvrir): c'est donc
-  // ici qu'il doit pouvoir supprimer son compte (Apple 5.1.1(v)).
+  // proxy le renvoie vers /subscription, qu'il ne peut pas ouvrir): il garde ici,
+  // en lien discret, la suppression de son compte (Apple 5.1.1(v)).
   const t = await getTranslations('unauthorized');
   const supabase = await createClient();
   const {
@@ -42,8 +42,8 @@ export default async function UnauthorizedPage() {
             </Link>
           </div>
           {user && (
-            <div className="mt-6 text-left">
-              <DeleteAccountSection variant="staff" headingLevel="h2" />
+            <div className="mt-4">
+              <DeleteAccountSection variant="staff" presentation="link" />
             </div>
           )}
         </div>
