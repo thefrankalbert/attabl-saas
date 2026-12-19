@@ -849,6 +849,27 @@ describe('POST /api/orders', () => {
     expect(mockClaimUsage).toHaveBeenCalledWith('coupon-xyz');
   });
 
+  // Panne de la reservation du coupon: message traduit (cle i18n), pas le
+  // texte francais du service, et statut 500 (a reessayer).
+  it('reservation du coupon en panne: 500 avec le message traduit', async () => {
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-xyz' },
+    } as unknown as CouponValidationResult);
+    mockClaimUsage.mockRejectedValue(
+      new ServiceError('Reservation du coupon indisponible', 'INTERNAL'),
+    );
+
+    const { POST } = await import('@/app/api/orders/route');
+    const { status, body } = await parseResponse(
+      await POST(createMockRequest({ ...validOrderBody(), coupon_code: 'SAVE10' })),
+    );
+
+    expect(status).toBe(500);
+    expect(body.error).toBe('couponUnavailable');
+  });
+
   // -- 9. ServiceError mapped to correct HTTP status ----------
 
   it('should map ServiceError CONFLICT to 409', async () => {
