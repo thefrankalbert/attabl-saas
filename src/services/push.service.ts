@@ -134,6 +134,8 @@ const TAILLE_LOT = 10;
 const DELAI_RESEAU_MS = 10_000;
 
 // Un seul nouvel essai, apres cette courte pause, sur une panne passagere.
+// Accepte: si le premier envoi a abouti sans reponse, l'appareil peut recevoir
+// la notification deux fois (doublon prefere a une alerte perdue).
 const DELAI_REESSAI_MS = 300;
 
 // Passager: coupure ou delai (aucun code), limitation (429) ou panne du service

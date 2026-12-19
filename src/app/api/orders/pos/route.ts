@@ -538,12 +538,19 @@ export async function POST(request: Request) {
       // after(): la reponse ne depend pas de cette ligne d'audit (rien n'en est
       // lu), et une promesse non attendue peut mourir avec la fonction gelee.
       after(async () => {
-        await couponService.recordRedemption({
-          tenantId: tenant_id,
-          couponId: redeemedCouponId,
-          orderId: redeemedOrderId,
-          discountAmount,
-        });
+        try {
+          await couponService.recordRedemption({
+            tenantId: tenant_id,
+            couponId: redeemedCouponId,
+            orderId: redeemedOrderId,
+            discountAmount,
+          });
+        } catch (error) {
+          logger.error('Coupon redemption audit failed after response', error, {
+            couponId: redeemedCouponId,
+            orderId: redeemedOrderId,
+          });
+        }
       });
     }
 
