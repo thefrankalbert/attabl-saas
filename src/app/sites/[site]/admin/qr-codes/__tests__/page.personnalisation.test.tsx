@@ -90,6 +90,10 @@ describe('Page QR - personnalisation selon l offre (M1)', () => {
       trial_ends_at: null,
     });
     expect(isValidElement(p.customizationWall)).toBe(true);
+    // Le mur est construit a chaque visite de la page (meme pour imprimer):
+    // sans tenantId, il n'enregistre pas de fausse "tentative d'acces".
+    const mur = p.customizationWall as ReactElement<{ tenantId?: string }>;
+    expect(mur.props.tenantId).toBeUndefined();
     expect(p.designs).toEqual([]);
     expect(state.designsLus).toBe(0);
   });

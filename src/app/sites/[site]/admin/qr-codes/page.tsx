@@ -148,7 +148,8 @@ export default async function QRCodesPage({
             <FeatureUpgradeWall
               feature="qrCustomization"
               checkoutUrl={`/sites/${tenant.slug}/admin/subscription`}
-              tenantId={tenant.id}
+              // Pas de tenantId: le mur est rendu a chaque visite (impression
+              // comprise), il ne doit pas compter une tentative d'acces.
             />
           )
         }
