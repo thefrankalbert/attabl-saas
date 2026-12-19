@@ -11,6 +11,7 @@ const {
   closeOwnerRestaurant,
   deleteStaffAccount,
   revalidateTag,
+  revokeAppleAuthorization,
 } = vi.hoisted(() => ({
   getUser: vi.fn(),
   getClaims: vi.fn(),
@@ -18,12 +19,14 @@ const {
   closeOwnerRestaurant: vi.fn(),
   deleteStaffAccount: vi.fn(),
   revalidateTag: vi.fn(),
+  revokeAppleAuthorization: vi.fn(),
 }));
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({ auth: { getUser, getClaims } }),
 }));
 vi.mock('next/cache', () => ({ revalidateTag }));
+vi.mock('@/lib/auth/apple-revocation', () => ({ revokeAppleAuthorization }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/lib/stripe/server', () => ({ stripe: {} }));
 vi.mock('@/lib/rate-limit', () => ({ adminResetLimiter: { check: limiterCheck } }));
@@ -76,6 +79,7 @@ describe('POST /api/mobile/account-deletion', () => {
     closeOwnerRestaurant.mockReset().mockResolvedValue({ alreadyClosed: false });
     deleteStaffAccount.mockReset().mockResolvedValue(undefined);
     revalidateTag.mockReset();
+    revokeAppleAuthorization.mockReset().mockResolvedValue(undefined);
   });
 
   it('no token: forbidden, nothing read', async () => {
@@ -204,5 +208,81 @@ describe('POST /api/mobile/account-deletion', () => {
       });
     }
     expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  describe('compte lie a Apple', () => {
+    // Format GoTrue: `id` = sub Apple, `identity_id` = UUID interne de la ligne.
+    const SUB = '000123.abcdef0123456789abcdef0123456789.1234';
+    const appleUser = () => ({
+      id: 'u-1',
+      factors: [],
+      identities: [
+        { id: 'g-1', identity_id: 'uuid-g', provider: 'google', identity_data: { sub: 'g-1' } },
+        {
+          id: SUB,
+          identity_id: '5c1f0a52-3a1c-4d5e-9d0e-2f6b8f0c1a11',
+          provider: 'apple',
+          identity_data: { sub: SUB },
+        },
+      ],
+    });
+    const body = { kind: 'staff', confirmation: 'supprimer', appleAuthorizationCode: 'c-apple' };
+
+    beforeEach(() => {
+      getUser.mockResolvedValue({ data: { user: appleUser() }, error: null });
+    });
+
+    it('staff without code: forbidden, no quota used, nothing deleted', async () => {
+      expect(await call({ kind: 'staff', confirmation: 'supprimer' })).toEqual({
+        status: 403,
+        json: { error: 'forbidden' },
+      });
+      expect(limiterCheck).not.toHaveBeenCalled();
+      expect(deleteStaffAccount).not.toHaveBeenCalled();
+      expect(revokeAppleAuthorization).not.toHaveBeenCalled();
+    });
+
+    it('staff with code: revocation is handed to the service, compared with identity.id', async () => {
+      expect(await call(body)).toEqual({ status: 200, json: { status: 'deleted' } });
+      const arg = deleteStaffAccount.mock.calls[0][0];
+      expect(revokeAppleAuthorization).not.toHaveBeenCalled(); // c'est le service qui l'appelle
+      await arg.avantEffacement();
+      expect(revokeAppleAuthorization).toHaveBeenCalledTimes(1);
+      expect(revokeAppleAuthorization).toHaveBeenCalledWith({ code: 'c-apple', expectedSub: SUB });
+    });
+
+    it('owner: the code is ignored, no revocation', async () => {
+      const res = await call({ ...body, kind: 'owner', tenantSlug: 'chez-a' });
+      expect(res.status).toBe(200);
+      expect(closeOwnerRestaurant).toHaveBeenCalledTimes(1);
+      expect(deleteStaffAccount).not.toHaveBeenCalled();
+      expect(revokeAppleAuthorization).not.toHaveBeenCalled();
+    });
+
+    it('account without Apple identity: the code is ignored, no hook', async () => {
+      getUser.mockResolvedValue({
+        data: { user: { id: 'u-1', factors: [], identities: [{ id: 'g-1', provider: 'google' }] } },
+        error: null,
+      });
+      expect((await call(body)).status).toBe(200);
+      expect(deleteStaffAccount).toHaveBeenCalledWith({
+        userId: 'u-1',
+        confirmation: 'supprimer',
+        channel: 'ios',
+      });
+      expect(deleteStaffAccount.mock.calls[0][0]).not.toHaveProperty('avantEffacement');
+    });
+
+    it('revocation errors keep their code: wrong code or account 403, Apple down 500', async () => {
+      deleteStaffAccount.mockRejectedValueOnce(new ServiceError('x', 'UNAUTHORIZED'));
+      expect(await call(body)).toEqual({ status: 403, json: { error: 'forbidden' } });
+      deleteStaffAccount.mockRejectedValueOnce(new ServiceError('x', 'INTERNAL'));
+      expect(await call(body)).toEqual({ status: 500, json: { error: 'failed' } });
+    });
+
+    it('a code longer than 2048 characters is invalid', async () => {
+      const res = await call({ ...body, appleAuthorizationCode: 'x'.repeat(2049) });
+      expect(res).toEqual({ status: 400, json: { error: 'invalid' } });
+    });
   });
 });

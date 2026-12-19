@@ -14,6 +14,7 @@ import {
 } from '@/services/account-deletion.service';
 import { ServiceError } from '@/services/errors';
 import { logger } from '@/lib/logger';
+import { revokeAppleAuthorization } from '@/lib/auth/apple-revocation';
 
 /**
  * Suppression de compte depuis l'application iOS Atfood (Apple 5.1.1(v)).
@@ -24,12 +25,18 @@ import { logger } from '@/lib/logger';
  * restaurant du proprietaire vient du corps (`tenantSlug`), le service
  * verifiant en base que ce compte en est bien proprietaire.
  *
- * Corps: {"kind":"owner"|"staff","tenantSlug":string (owner),"confirmation":string}
+ * Corps: {"kind":"owner"|"staff","tenantSlug":string (owner),"confirmation":string,
+ *   "appleAuthorizationCode":string (staff, compte lie a Apple)}
  * Reponses: 200 {"status":"deleted"}; sinon {"error": code} avec
  *   invalid 400, forbidden 403, mismatch 422, ownerMustClose 409,
  *   rateLimited 429, failed 500.
  * forbidden couvre aussi: compte avec facteur hors aal2, et jeton dont la
  *   derniere authentification (claim `amr`) date de plus de 5 minutes.
+ *
+ * Compte lie a Apple: l'appel `staff` (celui qui efface le compte) exige le
+ * code d'autorisation de la reconfirmation Apple (403 sinon); l'autorisation
+ * est revoquee par le service juste avant l'effacement. Le code est ignore
+ * pour `owner` et pour un compte sans identite Apple.
  */
 
 const STATUS: Record<AccountDeletionErrorCode, number> = {
@@ -62,7 +69,7 @@ export async function POST(request: Request) {
   }
   const parsed = mobileAccountDeletionSchema.safeParse(body);
   if (!parsed.success) return refus('invalid');
-  const { kind, tenantSlug, confirmation } = parsed.data;
+  const { kind, tenantSlug, confirmation, appleAuthorizationCode } = parsed.data;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -85,6 +92,10 @@ export async function POST(request: Request) {
   // dont la derniere preuve d'identite a plus de 5 minutes est refuse.
   if (!(await isRecentSignIn(supabase, token))) return refus('forbidden');
 
+  // `id` (jamais `identity_id`, l'UUID interne) = `sub` Apple.
+  const appleSub = user.identities?.find((i) => i.provider === 'apple')?.id;
+  if (kind === 'staff' && appleSub && !appleAuthorizationCode) return refus('forbidden');
+
   // Meme compartiment que l'action web: 3 essais par heure et par COMPTE.
   const { success: allowed } = await adminResetLimiter.check(`account-deletion:${user.id}`);
   if (!allowed) return refus('rateLimited');
@@ -101,7 +112,16 @@ export async function POST(request: Request) {
       revalidateTag(tenantConfigTag(tenantSlug), 'max');
       revalidateTag(CACHE_TAG_TENANT_DOMAIN, 'max');
     } else if (kind === 'staff') {
-      await service.deleteStaffAccount({ userId: user.id, confirmation, channel: 'ios' });
+      await service.deleteStaffAccount({
+        userId: user.id,
+        confirmation,
+        channel: 'ios',
+        ...(appleSub &&
+          appleAuthorizationCode && {
+            avantEffacement: () =>
+              revokeAppleAuthorization({ code: appleAuthorizationCode, expectedSub: appleSub }),
+          }),
+      });
     } else {
       // Proprietaire sans restaurant: jamais de repli sur le compte entier.
       return refus('invalid');

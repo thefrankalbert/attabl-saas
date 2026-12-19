@@ -427,4 +427,71 @@ describe('createAccountDeletionService.deleteStaffAccount', () => {
     // La date de retrait d'origine n'est pas reecrite.
     expect(second.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at).toBe(deletedAt);
   });
+
+  describe('avantEffacement (revocation Apple)', () => {
+    const delWith = (
+      s: ReturnType<typeof setup>,
+      avantEffacement: () => Promise<void>,
+      userId = STAFF,
+    ) =>
+      s.service.deleteStaffAccount({
+        userId,
+        confirmation: 'supprimer',
+        channel: 'ios',
+        avantEffacement,
+      });
+
+    it('runs once, after the guards and the trace, before any write', async () => {
+      const s = setup(seed);
+      let vu: unknown;
+      const avant = vi.fn(async () => {
+        vu = {
+          trace: (s.db as Record<string, Row[]>).account_deletion_log.length,
+          deletedAt: s.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at,
+          revoked: [...s.revoked],
+          erased: s.deleteUser.mock.calls.length,
+        };
+      });
+      await delWith(s, avant);
+      expect(avant).toHaveBeenCalledTimes(1);
+      expect(vu).toEqual({ trace: 1, deletedAt: null, revoked: [], erased: 0 });
+      expect(s.deleteUser).toHaveBeenCalledWith(STAFF, true);
+    });
+
+    it('erases and anonymises nothing when it fails, but the trace stays', async () => {
+      const s = setup(seed);
+      const avant = vi.fn(async () => {
+        throw new ServiceError('apple', 'UNAUTHORIZED');
+      });
+      await expectServiceError(delWith(s, avant), 'UNAUTHORIZED');
+      expect(s.db.admin_users.find((m) => m.id === 'm-3')?.deleted_at).toBeNull();
+      expect(s.db.admin_users.find((m) => m.id === 'm-3')?.email).toBe(`${STAFF}@example.com`);
+      expect((s.db as Record<string, Row[]>).account_deletion_log).toHaveLength(1);
+      expect(s.revoked).toEqual([]);
+      expect(s.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('is not called when a guard refuses (word, owner of an open restaurant, platform account)', async () => {
+      const avant = vi.fn(async () => {});
+      await expectServiceError(
+        setup(seed).service.deleteStaffAccount({
+          userId: STAFF,
+          confirmation: 'non',
+          channel: 'ios',
+          avantEffacement: avant,
+        }),
+        'VALIDATION',
+      );
+      await expectServiceError(delWith(setup(seed), avant, OWNER), 'CONFLICT');
+      seed.admin_users.push(member('m-7', STAFF, 't-b', 'manager', { is_super_admin: true }));
+      await expectServiceError(delWith(setup(seed), avant), 'UNAUTHORIZED');
+      expect(avant).not.toHaveBeenCalled();
+    });
+
+    it('is not called when the trace cannot be written', async () => {
+      const avant = vi.fn(async () => {});
+      await expectServiceError(delWith(setup(seed, { traceError: true }), avant), 'INTERNAL');
+      expect(avant).not.toHaveBeenCalled();
+    });
+  });
 });

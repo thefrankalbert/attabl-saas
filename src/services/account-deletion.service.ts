@@ -64,6 +64,11 @@ interface DeleteStaffAccountInput {
   userId: string;
   confirmation: string;
   channel: AccountDeletionChannel;
+  /**
+   * Etape externe irreversible (revocation Apple), executee apres les gardes
+   * et la trace, avant toute ecriture. Si elle echoue, rien n'est efface.
+   */
+  avantEffacement?: () => Promise<void>;
 }
 
 interface TenantRow {
@@ -345,6 +350,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
       }
 
       await tracer({ userId: input.userId, role: 'staff', tenantId: null, channel: input.channel });
+      await input.avantEffacement?.();
 
       // Retrait ET anonymisation de chaque ligne, meme forme que la purge de
       // conservation, sauf `ban_reason`: ce n'est pas une donnee de contact et
