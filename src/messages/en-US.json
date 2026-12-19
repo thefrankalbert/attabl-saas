@@ -6845,8 +6845,8 @@
   },
   "updateBanner": {
     "message": "A new version is available.",
-    "sidebarLabel": "Update available",
-    "refreshHint": "Click to refresh"
+    "sidebarLabel": "New version",
+    "refresh": "Refresh"
   },
   "inventoryImport": {
     "downloadTemplate": "Download Excel template",

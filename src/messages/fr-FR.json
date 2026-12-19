@@ -6845,8 +6845,8 @@
   },
   "updateBanner": {
     "message": "Une nouvelle version est disponible.",
-    "sidebarLabel": "Mise à jour disponible",
-    "refreshHint": "Cliquez pour recharger"
+    "sidebarLabel": "Nouvelle version",
+    "refresh": "Actualiser"
   },
   "inventoryImport": {
     "downloadTemplate": "Télécharger le modèle Excel",
