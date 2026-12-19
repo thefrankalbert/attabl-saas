@@ -122,6 +122,11 @@ overrides:
   # source-map-js: DoS de la boucle d'evenements via une recherche indexee de
   # source. Tire par postcss, donc present dans le graphe de production.
   source-map-js: '>=1.2.2'
+  # 2026-12-19, alerte Dependabot 121: ReDoS dans l'analyse des plages semver
+  # (7.0.0 a 7.8.5, corrige en 7.8.6). Seul @serwist/next tirait 7.8.5, au build
+  # (lecture de la version de Next): aucune entree utilisateur n'atteint semver
+  # cote serveur. semver 6.x (babel) n'est pas concerne.
+  semver@>=7.0.0 <7.8.6: '>=7.8.6 <8'
 
 auditConfig:
   ignoreGhsas:
