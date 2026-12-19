@@ -21,13 +21,11 @@ function FeatureCell({
   unlimitedLabel,
   includedLabel,
   notIncludedLabel,
-  supportLabels,
 }: {
   value: ComparisonValue;
   unlimitedLabel: string;
   includedLabel: string;
   notIncludedLabel: string;
-  supportLabels: { whatsappPro: string; whatsappBusiness: string; whatsappEnterprise: string };
 }) {
   if (value === true)
     return (
@@ -61,16 +59,9 @@ function FeatureCell({
         <span className="text-[13px] font-medium text-encre dark:text-white">{unlimitedLabel}</span>
       );
     }
-    const v = value.value;
-    const resolved =
-      v === 'whatsappPro'
-        ? supportLabels.whatsappPro
-        : v === 'whatsappBusiness'
-          ? supportLabels.whatsappBusiness
-          : v === 'whatsappEnterprise'
-            ? supportLabels.whatsappEnterprise
-            : v;
-    return <span className="text-[13px] font-medium text-encre dark:text-white">{resolved}</span>;
+    return (
+      <span className="text-[13px] font-medium text-encre dark:text-white">{value.value}</span>
+    );
   }
   return null;
 }
@@ -81,11 +72,6 @@ const PRO_HL = 'bg-gris';
 export function FeatureComparison() {
   const t = useTranslations('marketing.pricing');
 
-  const supportLabels = {
-    whatsappPro: t('comparison.categories.support.features.whatsappPro'),
-    whatsappBusiness: t('comparison.categories.support.features.whatsappBusiness'),
-    whatsappEnterprise: t('comparison.categories.support.features.whatsappEnterprise'),
-  };
   const unlimitedLabel = t('comparison.unlimited');
   const includedLabel = t('comparison.included');
   const notIncludedLabel = t('comparison.notIncluded');
@@ -159,7 +145,6 @@ export function FeatureComparison() {
                               unlimitedLabel={unlimitedLabel}
                               includedLabel={includedLabel}
                               notIncludedLabel={notIncludedLabel}
-                              supportLabels={supportLabels}
                             />
                           </TableCell>
                         ))}

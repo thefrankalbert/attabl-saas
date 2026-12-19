@@ -456,9 +456,7 @@
           "features": {
             "f1": "Tout ce qui est dans BUSINESS",
             "f2": "Établissements illimités",
-            "f3": "Disponibilité garantie à 99,9 %",
-            "f4": "Un interlocuteur dédié",
-            "f5": "Support téléphone prioritaire, réponse en 1 h"
+            "f3": "Un interlocuteur dédié"
           }
         }
       },
@@ -527,11 +525,7 @@
             "features": {
               "email": "Support par e-mail",
               "whatsapp": "Support WhatsApp",
-              "whatsappPro": "24h",
-              "whatsappBusiness": "4h prioritaire",
-              "whatsappEnterprise": "1h téléphone prioritaire",
-              "manager": "Un interlocuteur dédié",
-              "sla": "SLA garanti"
+              "manager": "Un interlocuteur dédié"
             }
           },
           "volumes": {
@@ -610,8 +604,8 @@
         "c2b": "Vous partez avec, si vous partez.",
         "c3t": "Mises à jour incluses",
         "c3b": "Les nouveautés arrivent sans surcoût.",
-        "c4t": "Une équipe près de vous",
-        "c4b": "Yaoundé, Ouagadougou, N'Djamena."
+        "c4t": "Un support en français",
+        "c4b": "Par e-mail et WhatsApp, dans toutes les offres."
       },
       "whichPlan": {
         "title": "Quelle offre pour vous ?",
@@ -626,7 +620,7 @@
         "p2cta": "Prenez Pro",
         "p3tag": "Vous grandissez",
         "p3title": "Hôtel, plusieurs établissements",
-        "p3body": "Service en chambre, livraison, jusqu'à 10 établissements et support prioritaire.",
+        "p3body": "Service en chambre, livraison et jusqu'à 10 établissements.",
         "p3cta": "Passez en Business",
         "help": "Un doute sur le bon choix ?",
         "helpLink": "On vous aide à décider"
@@ -1472,7 +1466,7 @@
       },
       "cta": {
         "title": "On installe Attabl avec vous.",
-        "subtitle": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena vous accompagne.",
+        "subtitle": "Une équipe en français vous accompagne.",
         "primary": "Démarrer gratuitement",
         "secondary": "Voir les tarifs"
       }
@@ -1867,7 +1861,7 @@
         },
         "contact": {
           "title": "Contact",
-          "description": "Une question ? Écrivez-nous, on répond vite. Demander une démo."
+          "description": "Une question ? Écrivez-nous. Demander une démo."
         },
         "support": {
           "title": "Support",
@@ -1897,7 +1891,7 @@
     },
     "support": {
       "metaTitle": "Support",
-      "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl. Réponse sous 24 heures en général, du lundi au vendredi, en français.",
+      "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl, en français.",
       "eyebrow": "Support",
       "title": "On ne vous laisse pas seul.",
       "subtitle": "Une aide en français, par des gens qui ont vu un service du soir. Cherchez une réponse, ou écrivez-nous.",
@@ -1933,7 +1927,7 @@
       "faq": {
         "title": "Questions fréquentes",
         "subtitle": "Aucune réponse ne correspond ?",
-        "cta": "Écrivez-nous, on répond vite.",
+        "cta": "Écrivez-nous.",
         "items": {
           "q1": {
             "q": "Combien de temps pour être opérationnel ?",
@@ -1987,7 +1981,7 @@
           }
         },
         "perks": {
-          "p1": "Réponse sous 24 heures en général, en français",
+          "p1": "Une aide en français",
           "p2": "On forme votre équipe avec vous",
           "p3": "Même hors ligne, la caisse continue"
         },
@@ -1995,7 +1989,7 @@
       },
       "contact": {
         "title": "Vous n'avez pas trouvé ?",
-        "hours": "Une personne vous répond, du lundi au vendredi, en général sous 24 heures.",
+        "hours": "Une vraie personne vous répond, en français.",
         "whatsapp": {
           "title": "WhatsApp",
           "body": "Le plus direct : un message, une vraie personne."
@@ -2006,7 +2000,7 @@
         },
         "cities": {
           "title": "Où nous trouver",
-          "body": "Yaoundé, Ouagadougou, N'Djamena."
+          "body": "N'Djamena (siège) et Ouagadougou."
         }
       }
     }
@@ -3777,7 +3771,7 @@
     "heading": "Comment peut-on vous aider ?",
     "intro": "Un guide pour chaque tâche courante. Et si ça bloque, une personne de l'équipe vous répond.",
     "contactTitle": "Parlez à quelqu'un de l'équipe",
-    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On répond en général sous 24 heures, du lundi au vendredi.",
+    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On vous répond en français.",
     "whatsappCta": "Écrire sur WhatsApp",
     "whatsappMessage": "Bonjour ATTABL, j'ai besoin d'aide pour {restaurant}.",
     "copyNumber": "Copier le numéro",
@@ -3891,7 +3885,7 @@
       },
       "f5": {
         "q": "Comment contacter le support ?",
-        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On répond en général sous 24 heures, du lundi au vendredi."
+        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On vous répond en français."
       }
     }
   },
@@ -5881,12 +5875,12 @@
     "helpLabel": "Centre d'aide",
     "helpSubtitle": "Centre d'assistance",
     "reportIssueLabel": "Un souci ?",
-    "reportIssueSubtitle": "Dites-nous tout, on répond vite",
+    "reportIssueSubtitle": "Dites-nous tout",
     "helpAndSupport": "Aide et assistance",
     "helpAndSupportSubtitle": "Une question ? On est là",
     "helpModalTitle": "Aide et assistance",
     "helpEmailLabel": "Envoyer un e-mail au support",
-    "helpEmailSubtitle": "Réponse sous 24h",
+    "helpEmailSubtitle": "support@attabl.com",
     "helpCallSupportLabel": "Appeler le support",
     "privacySubtitle": "Vos données",
     "aboutSubtitle": "Informations app",
@@ -6597,40 +6591,26 @@
     "disclaimer": "En envoyant, vous acceptez d'être contacté par notre équipe.",
     "eyebrow": "Contact",
     "heroTitle": "Parlons de votre restaurant.",
-    "heroSubtitle": "Une équipe en français, à Yaoundé, Ouagadougou et N'Djamena. On vous répond en général sous 24 heures, du lundi au vendredi.",
+    "heroSubtitle": "Une aide en français, sur WhatsApp ou par e-mail.",
     "formTitle": "Écrivez-nous",
     "formSubtitle": "Dites-nous où vous en êtes. On revient vers vous avec une réponse concrète, pas un discours.",
-    "formNote": "On vous répond en général sous 24 heures, du lundi au vendredi, en français.",
+    "formNote": "On vous répond en français.",
     "networkError": "Votre message n'est pas parti : la connexion semble coupée. Vérifiez-la et réessayez. Votre texte est conservé.",
     "chWhatsapp": "WhatsApp",
     "chWhatsappDesc": "Le plus direct : un message, une vraie personne.",
     "chWhatsappCta": "Ouvrir WhatsApp",
     "chEmail": "E-mail",
-    "chOffices": "Nos bureaux",
+    "chOffices": "Où nous sommes",
     "chDemoTitle": "Vous préférez voir Attabl en action ?",
     "chDemoSub": "14 jours d'essai, sans carte bancaire.",
     "chDemoCta": "Essayer gratuitement",
-    "citiesTitle": "Trois villes, une même équipe.",
-    "citiesSubtitle": "Attabl est présent au Cameroun, au Burkina Faso et au Tchad. On connaît votre marché parce qu'on y travaille.",
-    "cities": {
-      "yaounde": {
-        "name": "Yaoundé",
-        "country": "Cameroun"
-      },
-      "ouaga": {
-        "name": "Ouagadougou",
-        "country": "Burkina Faso"
-      },
-      "ndjamena": {
-        "name": "N'Djamena",
-        "country": "Tchad"
-      }
-    },
+    "citiesTitle": "Tchad et Burkina Faso.",
+    "citiesSubtitle": "Siège à N'Djamena, exploitation à Ouagadougou.",
     "faqTitle": "Questions fréquentes.",
     "faq": {
       "q1": {
-        "q": "Vous répondez en combien de temps ?",
-        "a": "En général sous 24 heures, du lundi au vendredi, sur WhatsApp comme par e-mail."
+        "q": "Comment vous joindre ?",
+        "a": "Sur WhatsApp, par e-mail ou par téléphone, avec les coordonnées de cette page."
       },
       "q2": {
         "q": "Je peux tester avant de parler à quelqu'un ?",
@@ -6638,7 +6618,7 @@
       },
       "q3": {
         "q": "Vous êtes où exactement ?",
-        "a": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena. On connaît votre marché."
+        "a": "Le siège est à N'Djamena, au Tchad. L'exploitation est à Ouagadougou, au Burkina Faso."
       }
     },
     "supportPhone": "Support : {phone}"

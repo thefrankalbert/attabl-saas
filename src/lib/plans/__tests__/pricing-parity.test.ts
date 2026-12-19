@@ -52,7 +52,7 @@ const QUANT_MAP: Record<string, keyof PlanLimits> = {
 const ALWAYS_ON = new Set(['qrMenu', 'onsiteOrders', 'takeawayOrders', 'dashboard', 'email']);
 
 // Support lines are commercial copy, not enforced feature flags.
-const SUPPORT_ONLY = new Set(['whatsapp', 'manager', 'sla']);
+const SUPPORT_ONLY = new Set(['whatsapp', 'manager']);
 
 // Enforcement flags with no advertised pricing line. Every boolean flag maps to
 // a pricing line; keep the list so a future internal-only flag can be documented.
