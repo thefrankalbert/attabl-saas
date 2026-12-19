@@ -69,4 +69,18 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
     renderAs('manager', { 'billing.manage': true });
     expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
   });
+
+  // Cle Stripe de test en production: le portail refuse (503). Le bouton
+  // menerait a un clic sans effet; il disparait, le message reste.
+  it('impaye, carte fermee: le proprietaire lit le message, sans bouton de carte', () => {
+    sub.isPastDue = true;
+    const levels = getEffectiveLevels({ postes: ['owner'], permission_overrides: {} });
+    render(
+      <PermissionsProvider postes={['owner']} levels={levels}>
+        <SubscriptionBanners tenantSlug="resto" cardPaymentOpen={false} />
+      </PermissionsProvider>,
+    );
+    expect(screen.getByText('pastDueBanner')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+  });
 });

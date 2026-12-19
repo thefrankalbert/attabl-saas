@@ -2,23 +2,28 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /**
  * Faille du 2026-12-19: en production avec une cle Stripe de TEST, la carte 4242
- * activait un abonnement sans paiement. Les trois routes qui ouvrent un paiement
- * par carte doivent refuser (503) AVANT tout appel a Stripe.
+ * activait un abonnement sans paiement. Les routes qui ouvrent un paiement par
+ * carte, et le portail de facturation (le webhook ignore les evenements du mode
+ * test en production: une resiliation faite la ne retirerait aucun acces),
+ * doivent refuser (503) AVANT tout appel a Stripe.
  */
 
 const createSession = vi.fn();
 const updateSubscription = vi.fn();
+const createPortalSession = vi.fn();
 const limiterCheck = vi.fn(async () => ({ success: true, reset: Date.now() + 60_000 }));
 
 vi.mock('@/lib/stripe/server', () => ({
   stripe: {
     checkout: { sessions: { create: createSession } },
     subscriptions: { update: updateSubscription, retrieve: vi.fn() },
+    billingPortal: { sessions: { create: createPortalSession } },
   },
   getStripePriceId: vi.fn().mockReturnValue('price_test_123'),
 }));
 vi.mock('@/lib/rate-limit', () => ({
   checkoutLimiter: { check: limiterCheck },
+  billingPortalLimiter: { check: limiterCheck },
   getClientIp: vi.fn().mockReturnValue('127.0.0.1'),
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
@@ -37,6 +42,7 @@ const ROUTES = [
   ['create-checkout-session', () => import('../create-checkout-session/route')],
   ['create-embedded-checkout', () => import('../create-embedded-checkout/route')],
   ['update-subscription', () => import('../update-subscription/route')],
+  ['billing-portal', () => import('../billing-portal/route')],
 ] as const;
 
 function requete(route: string): Request {
@@ -65,6 +71,7 @@ describe('paiement par carte ferme en production avec une cle de test', () => {
     expect(await res.json()).toMatchObject({ code: 'CARD_PAYMENT_UNAVAILABLE' });
     expect(createSession).not.toHaveBeenCalled();
     expect(updateSubscription).not.toHaveBeenCalled();
+    expect(createPortalSession).not.toHaveBeenCalled();
     expect(limiterCheck).not.toHaveBeenCalled();
   });
 

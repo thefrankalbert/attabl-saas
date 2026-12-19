@@ -80,6 +80,28 @@ describe('SubscriptionManager - paiement par carte ferme', () => {
     );
     expect(screen.queryByRole('button', { name: /Passer à|S'abonner|Payer/ })).toBeNull();
   });
+
+  // Le webhook ignore le mode test en production: une resiliation faite dans le
+  // portail Stripe ne serait jamais repercutee. Le portail ferme avec la carte.
+  it('abonne Stripe, carte fermee: pas de bouton vers le portail de facturation', () => {
+    const tenant = {
+      ...baseTenant,
+      subscription_plan: 'pro',
+      subscription_status: 'active',
+      stripe_subscription_id: 'sub_1',
+    };
+    const portail = messages.admin.subscription.manageBilling;
+    const { unmount } = render(
+      <SubscriptionManager tenant={tenant} siteSlug="demo" canPay cardPaymentOpen={false} />,
+      { wrapper },
+    );
+    expect(screen.queryByRole('button', { name: portail })).toBeNull();
+    unmount();
+
+    // Temoin: carte ouverte, le bouton revient.
+    render(<SubscriptionManager tenant={tenant} siteSlug="demo" canPay />, { wrapper });
+    expect(screen.getByRole('button', { name: portail })).toBeInTheDocument();
+  });
 });
 
 describe('SubscriptionManager - choix de formule', () => {
