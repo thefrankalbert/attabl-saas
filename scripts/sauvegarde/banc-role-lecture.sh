@@ -8,7 +8,7 @@
 # Chaque verdict est [OK] ou [ECHEC] ; code de sortie 1 au moindre ECHEC.
 # Aucune connexion a la production. Le conteneur est supprime a la fin (trap).
 # Le mot de passe genere n'est jamais affiche.
-# Usage: bash tester-role-lecture.sh [chemin du depot]
+# Usage: bash scripts/sauvegarde/banc-role-lecture.sh [chemin du depot]
 set -uo pipefail
 ICI="$(cd "$(dirname "$0")" && pwd)"  # scripts/sauvegarde
 DEPOT="${1:-$(cd "$ICI/../.." && pwd)}"
