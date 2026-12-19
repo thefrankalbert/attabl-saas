@@ -119,6 +119,11 @@ vi.mock('@/services/inventory.service', () => ({
   createInventoryService: vi.fn(() => ({ restockOrder: mockRestockOrder })),
 }));
 
+const mockNotifyDestockFailed = vi.fn<() => Promise<void>>();
+vi.mock('@/services/notification.service', () => ({
+  notifyDestockFailed: mockNotifyDestockFailed,
+}));
+
 const mockAuditLog = vi.fn();
 vi.mock('@/services/audit.service', () => ({
   createAuditService: vi.fn(() => ({ log: mockAuditLog })),
@@ -301,6 +306,13 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
       expect.any(Error),
       expect.objectContaining({ tags: { area: 'inventory-restock' } }),
     );
+    // Case 26 (D4): a failed restock is TOLD to the restaurant, like a failed
+    // deduction; otherwise the gap only shows at the next physical count.
+    expect(mockNotifyDestockFailed).toHaveBeenCalledWith({
+      tenantId: TENANT_ID,
+      orderId: ORDER_ID,
+      kind: 'restock',
+    });
   });
 });
 

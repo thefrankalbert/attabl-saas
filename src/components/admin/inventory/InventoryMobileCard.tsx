@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { TradeDownIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,7 @@ export default function InventoryMobileCard({
 }: InventoryMobileCardProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const badge = getStockBadge(ing, t);
   const unitLabel = INGREDIENT_UNITS[ing.unit]?.labelShort || ing.unit;
   return (
@@ -52,7 +53,7 @@ export default function InventoryMobileCard({
         <span className="text-app-text-secondary">
           {t('currentStock')}:{' '}
           <span className="font-mono font-bold text-app-text">
-            {formatQuantity(ing.current_stock)}
+            {formatQuantity(ing.current_stock, locale)}
           </span>{' '}
           {unitLabel}
         </span>

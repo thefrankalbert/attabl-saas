@@ -496,6 +496,14 @@ export async function actionUpdateOrderStatus(
               tags: { area: 'inventory-restock' },
               extra: { orderId: cancelledOrderId, tenantId: cancelledTenantId },
             });
+            // Case 26 (D4): the restaurant is told, like a failed deduction.
+            // notifyDestockFailed never throws (it is itself the error path).
+            const { notifyDestockFailed } = await import('@/services/notification.service');
+            await notifyDestockFailed({
+              tenantId: cancelledTenantId,
+              orderId: cancelledOrderId,
+              kind: 'restock',
+            });
           }
         });
       }
