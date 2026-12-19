@@ -91,22 +91,37 @@ export default async function TenantsPage() {
     // server-side tenant search.
     const SUPERADMIN_DIRECTORY_LIMIT = 2000;
 
+    // Le compte prive `__platform` (porte l'adhesion du super administrateur) et
+    // les restaurants supprimes ne sont pas des sites a piloter: sans ce filtre,
+    // ils etaient comptes ("1 / 3 en ligne") et declenchaient une fausse alerte
+    // "Site desactive" (verification du 2026-12-19, KO-1). Filtres repetes sur
+    // chaque requete: une fonction commune ferait perdre le typage de select().
     const [tenantsRes, directoryRes, activeCountRes, totalCountRes] = await Promise.all([
       adminSupabase
         .from('tenants')
         .select('id, slug, name, subscription_status, subscription_plan, is_active, currency')
+        .neq('slug', '__platform')
+        .is('deleted_at', null)
         .order('name')
         .limit(SUPERADMIN_TENANT_LIMIT),
       adminSupabase
         .from('tenants')
         .select('id, slug, name, subscription_plan, is_active')
+        .neq('slug', '__platform')
+        .is('deleted_at', null)
         .order('name')
         .limit(SUPERADMIN_DIRECTORY_LIMIT),
       adminSupabase
         .from('tenants')
         .select('id', { count: 'exact', head: true })
+        .neq('slug', '__platform')
+        .is('deleted_at', null)
         .eq('is_active', true),
-      adminSupabase.from('tenants').select('id', { count: 'exact', head: true }),
+      adminSupabase
+        .from('tenants')
+        .select('id', { count: 'exact', head: true })
+        .neq('slug', '__platform')
+        .is('deleted_at', null),
     ]);
 
     return (
