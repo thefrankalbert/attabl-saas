@@ -1,0 +1,447 @@
+/**
+ * Stock battery, lot B (plan: stock-batterie-tests.md, cases 10, 12, 17, 32
+ * and finding D7), against a REAL local Postgres (`pnpm test:db`).
+ *
+ * Values are the hand-computed ones of the plan: omelette = 3 eggs + 0.015 L
+ * oil + 2.5 g salt; braised chicken = 400 g chicken + 0.030 L oil (1 336 F).
+ */
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
+import { getAdmin, teardownTenantBySlug } from '../../journeys/fixtures/seed';
+
+const SLUG = 'stock-batterie-lot-b';
+const OTHER_SLUG = 'stock-batterie-lot-b-autre';
+const db = getAdmin();
+const dbUrl = process.env.JOURNEY_DB_URL;
+if (!dbUrl) throw new Error('JOURNEY_DB_URL manquant (URL Postgres du banc local)');
+const pool = new Pool({ connectionString: dbUrl, max: 20 });
+
+let tenantId: string;
+let otherTenantId: string;
+let categoryId: string;
+
+async function seedTenant(slug: string, name: string): Promise<string> {
+  const { data, error } = await db
+    .from('tenants')
+    .insert({
+      slug,
+      name,
+      is_active: true,
+      // Stock needs Pro or more: a running trial gives Business.
+      subscription_status: 'trial',
+      trial_ends_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+    })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error(`seed tenant: ${error?.message}`);
+  return data.id;
+}
+
+async function seedIngredient(unit: string, stock: number, cost: number): Promise<string> {
+  const { data, error } = await db
+    .from('ingredients')
+    .insert({
+      tenant_id: tenantId,
+      name: `Ing-${randomUUID().slice(0, 8)}`,
+      unit,
+      min_stock_alert: 0,
+      cost_per_unit: cost,
+    })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error(`seed ingredient: ${error?.message}`);
+  const { error: sErr } = await db.rpc('set_opening_stock', {
+    p_tenant_id: tenantId,
+    p_ingredient_id: data.id,
+    p_quantity: stock,
+  });
+  if (sErr) throw new Error(`set_opening_stock: ${sErr.message}`);
+  return data.id;
+}
+
+async function seedDish(recipe: Array<[string, number]>): Promise<string> {
+  const { data, error } = await db
+    .from('menu_items')
+    .insert({
+      tenant_id: tenantId,
+      category_id: categoryId,
+      name: `Plat-${randomUUID().slice(0, 8)}`,
+      price: 2500,
+      is_available: true,
+    })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error(`seed menu item: ${error?.message}`);
+  // Inserted in the given order: the order of the lines is part of case 17.
+  for (const [ingredientId, quantity] of recipe) {
+    const { error: rErr } = await db.from('recipes').insert({
+      tenant_id: tenantId,
+      menu_item_id: data.id,
+      ingredient_id: ingredientId,
+      quantity_needed: quantity,
+    });
+    if (rErr) throw new Error(`seed recipe: ${rErr.message}`);
+  }
+  return data.id;
+}
+
+async function seedOrder(menuItemId: string, quantity: number): Promise<string> {
+  const { data: order, error } = await db
+    .from('orders')
+    .insert({
+      tenant_id: tenantId,
+      order_number: `LB-${randomUUID().slice(0, 12)}`,
+      status: 'pending',
+      subtotal: 2500,
+      total: 2500,
+      preparation_zone: 'kitchen',
+    })
+    .select('id')
+    .single();
+  if (error || !order) throw new Error(`seed order: ${error?.message}`);
+  const { error: iErr } = await db.from('order_items').insert({
+    order_id: order.id,
+    menu_item_id: menuItemId,
+    quantity,
+    price_at_order: 2500,
+    item_name: 'Plat',
+  });
+  if (iErr) throw new Error(`seed order_item: ${iErr.message}`);
+  return order.id;
+}
+
+async function stockOf(ingredientId: string): Promise<number> {
+  const { data, error } = await db
+    .from('ingredients')
+    .select('current_stock')
+    .eq('id', ingredientId)
+    .single();
+  if (error || !data) throw new Error(`read stock: ${error?.message}`);
+  return Number(data.current_stock);
+}
+
+async function kitchenRef(orderId: string): Promise<string> {
+  const { data, error } = await db.from('orders').select('kitchen_id').eq('id', orderId).single();
+  if (error || !data) throw new Error(`read kitchen_id: ${error?.message}`);
+  return data.kitchen_id as string;
+}
+
+async function movements(orderId: string) {
+  const { data, error } = await db
+    .from('stock_movements')
+    .select('ingredient_id, movement_type, quantity, reason_code')
+    .eq('tenant_id', tenantId)
+    .eq('reference_id', await kitchenRef(orderId));
+  if (error) throw new Error(`read movements: ${error.message}`);
+  return (data ?? []).map((m) => ({ ...m, quantity: Number(m.quantity) }));
+}
+
+async function setStatus(orderId: string, status: string, served: boolean) {
+  const { error } = await db
+    .from('orders')
+    .update({ status, served_at: served ? new Date().toISOString() : null })
+    .eq('id', orderId)
+    .eq('tenant_id', tenantId);
+  if (error) throw new Error(`set status: ${error.message}`);
+}
+
+/** N orders, alternating the given dishes, in two SQL statements. */
+async function bulkOrders(dishes: string[], n: number): Promise<string[]> {
+  const { rows } = await pool.query<{ id: string }>(
+    `INSERT INTO public.orders (tenant_id, order_number, status, subtotal, total, preparation_zone)
+     SELECT $1, 'LB-' || gen_random_uuid(), 'pending', 2500, 2500, 'kitchen'
+       FROM generate_series(1, $2)
+     RETURNING id`,
+    [tenantId, n],
+  );
+  const ids = rows.map((r) => r.id);
+  await pool.query(
+    `INSERT INTO public.order_items (order_id, menu_item_id, quantity, price_at_order, item_name)
+     SELECT o.id, ($2::uuid[])[1 + (o.ord % array_length($2::uuid[], 1))], 1, 2500, 'Plat'
+       FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, ord)`,
+    [ids, dishes],
+  );
+  return ids;
+}
+
+const destockSql = (orderId: string) => () =>
+  pool.query('SELECT public.destock_order($1, $2)', [orderId, tenantId]);
+
+/** Runs every job at once over the 20-connection pool; returns the SQLSTATEs. */
+async function inParallel(jobs: Array<() => Promise<unknown>>): Promise<string[]> {
+  const settled = await Promise.allSettled(jobs.map((job) => job()));
+  return settled
+    .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    .map((r) => String((r.reason as { code?: string }).code ?? r.reason));
+}
+
+const destock = (orderId: string) =>
+  db.rpc('destock_order', { p_order_id: orderId, p_tenant_id: tenantId });
+const restock = (orderId: string) =>
+  db.rpc('restock_order', { p_order_id: orderId, p_tenant_id: tenantId });
+
+beforeAll(async () => {
+  await teardownTenantBySlug(SLUG);
+  await teardownTenantBySlug(OTHER_SLUG);
+  tenantId = await seedTenant(SLUG, 'Batterie lot B');
+  otherTenantId = await seedTenant(OTHER_SLUG, 'Batterie lot B (autre)');
+
+  const { data: menu, error: mErr } = await db
+    .from('menus')
+    .insert({ tenant_id: tenantId, name: 'Menu LB', slug: 'menu-lb' })
+    .select('id')
+    .single();
+  if (mErr || !menu) throw new Error(`seed menu: ${mErr?.message}`);
+  const { data: category, error: cErr } = await db
+    .from('categories')
+    .insert({ tenant_id: tenantId, menu_id: menu.id, name: 'Plats' })
+    .select('id')
+    .single();
+  if (cErr || !category) throw new Error(`seed category: ${cErr?.message}`);
+  categoryId = category.id;
+});
+
+afterAll(async () => {
+  await pool.end();
+  await teardownTenantBySlug(SLUG);
+  await teardownTenantBySlug(OTHER_SLUG);
+});
+
+describe('stock battery, lot B (real Postgres)', () => {
+  it('case 10: cancelled BEFORE service, every gram comes back', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const oil = await seedIngredient('L', 3, 1200);
+    const dish = await seedDish([
+      [chicken, 400],
+      [oil, 0.03],
+    ]);
+    const order = await seedOrder(dish, 2);
+    await destock(order);
+    await setStatus(order, 'cancelled', false);
+    await restock(order);
+
+    expect(await stockOf(chicken)).toBe(8000);
+    expect(await stockOf(oil)).toBe(3);
+    const sum = (await movements(order)).reduce((s, m) => s + m.quantity, 0);
+    expect(sum).toBeCloseTo(0, 6);
+  });
+
+  it('case 12 (D3): cancelled AFTER service, nothing returns to stock and the loss is recorded once', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const oil = await seedIngredient('L', 3, 1200);
+    const dish = await seedDish([
+      [chicken, 400],
+      [oil, 0.03],
+    ]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    await setStatus(order, 'cancelled', true);
+    await restock(order);
+    await restock(order); // a second tap or a replay changes nothing
+
+    // The dish was eaten: the food is gone either way.
+    expect(await stockOf(chicken)).toBe(7600);
+    expect(await stockOf(oil)).toBeCloseTo(2.97, 6);
+
+    // The ledger says WHY it is gone: one prep_waste loss per ingredient,
+    // worth 400 g x 3.25 + 0.030 L x 1 200 = 1 336 F.
+    const losses = (await movements(order)).filter((m) => m.movement_type === 'loss');
+    expect(losses.map((m) => m.reason_code)).toEqual(['prep_waste', 'prep_waste']);
+    const byIngredient = new Map(losses.map((m) => [m.ingredient_id, m.quantity]));
+    expect(byIngredient.get(chicken)).toBe(-400);
+    expect(byIngredient.get(oil)).toBeCloseTo(-0.03, 6);
+    const { data: costs, error: cErr } = await db
+      .from('ingredients')
+      .select('id, cost_per_unit')
+      .in('id', [chicken, oil]);
+    if (cErr || !costs) throw new Error(`read costs: ${cErr?.message}`);
+    const cost = new Map(costs.map((c) => [c.id, Number(c.cost_per_unit)]));
+    const value = losses.reduce((v, m) => v - m.quantity * (cost.get(m.ingredient_id) ?? 0), 0);
+    expect(value).toBeCloseTo(1336, 2);
+  });
+
+  it('case 12, lines served one by one: only the served line is a loss, the rest comes back', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const dish = await seedDish([[chicken, 400]]);
+    const order = await seedOrder(dish, 1);
+    // A second line of the same dish, never served.
+    const { error: iErr } = await db.from('order_items').insert({
+      order_id: order,
+      menu_item_id: dish,
+      quantity: 1,
+      price_at_order: 2500,
+      item_name: 'Plat',
+    });
+    if (iErr) throw new Error(`seed second line: ${iErr.message}`);
+    await destock(order);
+    expect(await stockOf(chicken)).toBe(7200);
+
+    const { data: lines } = await db
+      .from('order_items')
+      .select('id')
+      .eq('order_id', order)
+      .order('created_at')
+      .limit(1);
+    const { error: sErr } = await db
+      .from('order_items')
+      .update({ item_status: 'served' })
+      .eq('id', lines?.[0]?.id ?? '');
+    if (sErr) throw new Error(`serve line: ${sErr.message}`);
+    await setStatus(order, 'cancelled', false);
+    await restock(order);
+
+    expect(await stockOf(chicken)).toBe(7600);
+    const losses = (await movements(order)).filter((m) => m.movement_type === 'loss');
+    expect(losses.map((m) => m.quantity)).toEqual([-400]);
+  });
+
+  it('case 12 at the end of a trial (M1): the loss is still recorded, nothing is refused', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const dish = await seedDish([[chicken, 400]]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    // The trial ends between the sale and the cancellation (plan = starter).
+    const { error: tErr } = await db
+      .from('tenants')
+      .update({
+        subscription_status: 'trial',
+        trial_ends_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      .eq('id', tenantId);
+    if (tErr) throw new Error(`end trial: ${tErr.message}`);
+    try {
+      await setStatus(order, 'cancelled', true);
+      const { error } = await restock(order);
+      expect(error).toBeNull();
+      expect(await stockOf(chicken)).toBe(7600);
+      expect(
+        (await movements(order)).filter((m) => m.movement_type === 'loss').map((m) => m.quantity),
+      ).toEqual([-400]);
+    } finally {
+      await db
+        .from('tenants')
+        .update({ trial_ends_at: new Date(Date.now() + 14 * 86_400_000).toISOString() })
+        .eq('id', tenantId);
+    }
+  });
+
+  // Cases 17 and 33 (D2) run on REAL parallel connections (20, like the
+  // 12/12 study: 95 % of sales lost to 40P01 before the fix), straight to
+  // Postgres: PostgREST would queue the calls on its own small pool.
+  it('case 17 (D2): 400 crossed sales on 20 connections, no deadlock, no sale lost', async () => {
+    const N = 400;
+    const egg = await seedIngredient('pièce', 3 * N, 100);
+    const oil = await seedIngredient('L', 0.015 * N, 1200);
+    const omelette = await seedDish([
+      [egg, 3],
+      [oil, 0.015],
+    ]);
+    const omeletteBis = await seedDish([
+      [oil, 0.015],
+      [egg, 3],
+    ]);
+    const orders = await bulkOrders([omelette, omeletteBis], N);
+    const failures = await inParallel(orders.map((o) => destockSql(o)));
+
+    expect(failures).toEqual([]);
+    expect(await stockOf(egg)).toBe(0);
+    expect(await stockOf(oil)).toBeCloseTo(0, 6);
+  });
+
+  it('case 33 (D2): stock counts committed during sales, no deadlock, every sale kept', async () => {
+    const N = 120;
+    const ROUNDS = 5;
+    const egg = await seedIngredient('pièce', 3 * N * ROUNDS + 100, 100);
+    const oil = await seedIngredient('L', 0.015 * N * ROUNDS + 10, 1200);
+    const omelette = await seedDish([
+      [egg, 3],
+      [oil, 0.015],
+    ]);
+    const omeletteBis = await seedDish([
+      [oil, 0.015],
+      [egg, 3],
+    ]);
+    const failures: string[] = [];
+    let expectedEgg = 3 * N * ROUNDS + 100;
+    let expectedOil = 0.015 * N * ROUNDS + 10;
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const { data: countId, error: oErr } = await db.rpc('open_stock_count', {
+        p_tenant_id: tenantId,
+        p_ingredient_ids: [egg, oil],
+      });
+      if (oErr || !countId) throw new Error(`open count: ${oErr?.message}`);
+      const { error: sErr } = await db.rpc('save_stock_count_lines', {
+        p_tenant_id: tenantId,
+        p_count_id: countId,
+        p_lines: [
+          { ingredient_id: egg, counted_qty: expectedEgg - 2 },
+          { ingredient_id: oil, counted_qty: expectedOil - 0.1 },
+        ],
+      });
+      if (sErr) throw new Error(`save count: ${sErr.message}`);
+      const orders = await bulkOrders([omelette, omeletteBis], N);
+      const jobs = orders.map((o) => destockSql(o));
+      // The count lands in the middle of the rush.
+      jobs.splice(N / 2, 0, () =>
+        pool.query('SELECT public.commit_stock_count($1, $2)', [tenantId, countId]),
+      );
+      failures.push(...(await inParallel(jobs)));
+      // The gap (-2 eggs, -0.1 L) applies on top of every sale, whatever the
+      // interleaving.
+      expectedEgg -= 3 * N + 2;
+      expectedOil -= 0.015 * N + 0.1;
+    }
+
+    expect(failures).toEqual([]);
+    expect(await stockOf(egg)).toBe(expectedEgg);
+    expect(await stockOf(oil)).toBeCloseTo(expectedOil, 6);
+  });
+
+  it('case 32: changing a recipe never rewrites a past sale', async () => {
+    const egg = await seedIngredient('pièce', 60, 100);
+    const dish = await seedDish([[egg, 3]]);
+    const first = await seedOrder(dish, 1);
+    await destock(first);
+
+    const { error } = await db
+      .from('recipes')
+      .update({ quantity_needed: 4 })
+      .eq('tenant_id', tenantId)
+      .eq('menu_item_id', dish)
+      .eq('ingredient_id', egg);
+    if (error) throw new Error(`update recipe: ${error.message}`);
+    const second = await seedOrder(dish, 1);
+    await destock(second);
+
+    expect(await stockOf(egg)).toBe(53);
+    expect((await movements(first)).map((m) => m.quantity)).toEqual([-3]);
+    expect((await movements(second)).map((m) => m.quantity)).toEqual([-4]);
+  });
+
+  it('D7: another restaurant s movement never blocks this restaurant s sale', async () => {
+    const egg = await seedIngredient('pièce', 60, 100);
+    const dish = await seedDish([[egg, 3]]);
+    const order = await seedOrder(dish, 1);
+
+    // A row of ANOTHER restaurant carrying the same reference (forged or
+    // colliding): the "already destocked" check must ignore it.
+    const { data: foreignIng, error: fErr } = await db
+      .from('ingredients')
+      .insert({ tenant_id: otherTenantId, name: 'Oeuf autre', unit: 'pièce', min_stock_alert: 0 })
+      .select('id')
+      .single();
+    if (fErr || !foreignIng) throw new Error(`seed foreign ingredient: ${fErr?.message}`);
+    const { error: mErr } = await db.from('stock_movements').insert({
+      tenant_id: otherTenantId,
+      ingredient_id: foreignIng.id,
+      movement_type: 'order_destock',
+      quantity: -1,
+      reference_id: await kitchenRef(order),
+    });
+    if (mErr) throw new Error(`seed foreign movement: ${mErr.message}`);
+
+    await destock(order);
+    expect(await stockOf(egg)).toBe(57);
+  });
+});
