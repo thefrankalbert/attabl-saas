@@ -140,6 +140,7 @@
     "dropImageHint": "JPG, PNG, WebP - Max 10 MB",
     "pastDueBanner": "Your payment failed. Update your card.",
     "pastDueBannerContact": "Your payment failed. Contact us to settle your subscription.",
+    "pastDueBannerAction": "Update",
     "errorPages": {
       "eyebrow404": "Error 404",
       "eyebrow500": "Error 500",
