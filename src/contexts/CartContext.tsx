@@ -1,6 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import { useTenant } from './TenantContext';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { logger } from '@/lib/logger';
@@ -44,6 +52,8 @@ export type AppliedCoupon = {
   code: string;
   discountAmount: number;
   couponId: string;
+  /** Subtotal the discount was computed on; a different cart re-checks it (PC-02). */
+  validatedSubtotal?: number;
 } | null;
 
 type CartContextType = {
@@ -66,6 +76,8 @@ type CartContextType = {
   canAddToCart: (restaurantId: string) => boolean;
   // --- Phase 3: new state & methods --------------------
   appliedCoupon: AppliedCoupon;
+  /** i18n key set when a coupon was dropped because the changed cart no longer qualifies. */
+  couponRevalidationError: string | null;
   serviceType: ServiceType;
   roomNumber: string;
   deliveryAddress: string;
@@ -100,6 +112,7 @@ type CartDataContextType = Pick<
   | 'pendingAddToCart'
   | 'notes'
   | 'appliedCoupon'
+  | 'couponRevalidationError'
   | 'serviceType'
   | 'roomNumber'
   | 'deliveryAddress'
@@ -177,6 +190,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
 
   // --- Phase 3: new state ---------------------------------
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon>(null);
+  const [couponRevalidationError, setCouponRevalidationError] = useState<string | null>(null);
   const [serviceType, setServiceTypeState] = useState<ServiceType>('dine_in');
   const [roomNumber, setRoomNumberState] = useState<string>('');
   const [deliveryAddress, setDeliveryAddressState] = useState<string>('');
@@ -376,11 +390,16 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     [removeFromCart],
   );
 
+  // Bumped on every customer change of coupon, read by the revalidation (PC-02).
+  const couponGeneration = useRef(0);
+
   const clearCart = useCallback(() => {
     setItems([]);
     setCurrentRestaurantId(null);
     setNotes('');
+    couponGeneration.current += 1;
     setAppliedCoupon(null);
+    setCouponRevalidationError(null);
     setServiceTypeState('dine_in');
     setRoomNumberState('');
     setDeliveryAddressState('');
@@ -419,15 +438,16 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   const applyCoupon = useCallback(
     async (code: string): Promise<{ success: boolean; errorKey?: string }> => {
       try {
+        const couponSubtotal = items.reduce((acc, item) => {
+          const modifiersTotal = item.modifiers?.reduce((s, m) => s + m.price, 0) || 0;
+          return acc + (item.price + modifiersTotal) * item.quantity;
+        }, 0);
         const response = await fetch('/api/coupons/validate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             code,
-            subtotal: items.reduce((acc, item) => {
-              const modifiersTotal = item.modifiers?.reduce((s, m) => s + m.price, 0) || 0;
-              return acc + (item.price + modifiersTotal) * item.quantity;
-            }, 0),
+            subtotal: couponSubtotal,
             // D8 (audit 2026-12-03): cle des limites de debit a la place de l'IP.
             device_id: getDeviceId(),
           }),
@@ -441,11 +461,14 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           return { success: false, errorKey: 'promoInvalid' };
         }
 
+        couponGeneration.current += 1;
         setAppliedCoupon({
           code: code.toUpperCase().trim(),
           discountAmount: data.discountAmount,
           couponId: data.couponId,
+          validatedSubtotal: couponSubtotal,
         });
+        setCouponRevalidationError(null);
 
         return { success: true };
       } catch {
@@ -456,7 +479,9 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   );
 
   const removeCoupon = useCallback(() => {
+    couponGeneration.current += 1;
     setAppliedCoupon(null);
+    setCouponRevalidationError(null);
   }, []);
 
   // --- Derived pricing calculations ------------------------
@@ -469,6 +494,52 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       return acc + (item.price + modifiersTotal) * item.quantity;
     }, 0);
   }, [items]);
+
+  // PC-02: the discount was computed on the cart as it was (a percentage, a
+  // minimum order or a cap depend on the subtotal). Re-check it server-side once
+  // the cart settles, as the POS does (usePosCoupon), instead of showing a stale
+  // amount that the order would not honour.
+  const couponCode = appliedCoupon?.code;
+  const couponValidatedSubtotal = appliedCoupon?.validatedSubtotal;
+  useEffect(() => {
+    // An empty cart is left to the existing flow (clearCart drops the coupon).
+    if (!isHydrated || !couponCode || subtotal <= 0 || couponValidatedSubtotal === subtotal) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      // A verdict on the coupon as it was: ignored if the customer applied,
+      // removed or cleared a coupon meanwhile (the effect cleanup runs too late).
+      const generation = couponGeneration.current;
+      try {
+        const response = await fetch('/api/coupons/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: couponCode, subtotal, device_id: getDeviceId() }),
+          signal: AbortSignal.timeout(10000),
+        });
+        // 429 and 5xx are "no verdict" (rate limit, outage), not a rejection.
+        if (response.status === 429 || response.status >= 500) return;
+        const data = await response.json();
+        if (stale || generation !== couponGeneration.current) return;
+        if (!response.ok || !data.valid) {
+          setAppliedCoupon(null);
+          setCouponRevalidationError('promoInvalid');
+          return;
+        }
+        setAppliedCoupon((prev) =>
+          prev
+            ? { ...prev, discountAmount: data.discountAmount, validatedSubtotal: subtotal }
+            : prev,
+        );
+      } catch {
+        // Network error or timeout = no verdict: keep the coupon and its last
+        // known discount (the server stays the source of truth at order time).
+      }
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [isHydrated, couponCode, couponValidatedSubtotal, subtotal]);
 
   // Full pricing breakdown using calculateOrderTotal
 
@@ -512,6 +583,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       pendingAddToCart,
       notes,
       appliedCoupon,
+      couponRevalidationError,
       serviceType,
       roomNumber,
       deliveryAddress,
@@ -535,6 +607,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       pendingAddToCart,
       notes,
       appliedCoupon,
+      couponRevalidationError,
       serviceType,
       roomNumber,
       deliveryAddress,

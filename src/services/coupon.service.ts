@@ -88,7 +88,13 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
         .select('enable_coupons')
         .eq('id', tenantId)
         .single();
-      if (tenantError || !tenantRow?.enable_coupons) {
+      // Panne de lecture (autre que "aucune ligne") : erreur, pas un refus, pour
+      // que le panier n'affiche pas un faux refus. Reste un echec ferme.
+      if (tenantError && tenantError.code !== 'PGRST116') {
+        logger.error('Coupon tenant lookup failed', { tenantId, code: tenantError.code });
+        throw new ServiceError('Verification du code promo indisponible', 'INTERNAL');
+      }
+      if (!tenantRow?.enable_coupons) {
         return {
           valid: false,
           discountAmount: 0,
@@ -106,7 +112,13 @@ export function createCouponService(supabase: SupabaseClient): CouponService {
         .eq('is_active', true)
         .single();
 
-      if (error || !coupon) {
+      // PGRST116 = aucune ligne : code inconnu. Toute autre erreur est une panne,
+      // pas un refus : le panier garderait sinon un faux "code invalide".
+      if (error && error.code !== 'PGRST116') {
+        logger.error('Coupon lookup failed', { tenantId, code: error.code });
+        throw new ServiceError('Verification du code promo indisponible', 'INTERNAL');
+      }
+      if (!coupon) {
         return { valid: false, discountAmount: 0, error: 'Code promo invalide' };
       }
 

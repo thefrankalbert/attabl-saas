@@ -159,6 +159,19 @@ describe('CouponService', () => {
       expect(result.error).toBe('Code promo invalide');
     });
 
+    it('panne de base (autre que "introuvable") : erreur levee, pas un faux "code invalide"', async () => {
+      // PC-02 (19/12) : le panier retirait un coupon valide pendant une panne.
+      const supabase = createMockSupabase();
+      supabase._getChain('coupons').single.mockResolvedValue({
+        data: null,
+        error: { code: '57014', message: 'canceling statement due to statement timeout' },
+      });
+      const service = createCouponService(asSupabase(supabase));
+      await expect(service.validateCoupon('PROMO', 'tenant-123', 1000)).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+    });
+
     it('should return invalid when coupon expired', async () => {
       const supabase = createMockSupabase();
       supabase._getChain('coupons').single.mockResolvedValue({
@@ -298,8 +311,11 @@ describe('CouponService', () => {
       supabase._getChain('coupons').single.mockResolvedValue({ data: makeCoupon(), error: null });
 
       const service = createCouponService(asSupabase(supabase));
-      const result = await service.validateCoupon('SUMMER10', 'tenant-123', 1000);
-      expect(result.valid).toBe(false);
+      // Toujours ferme (aucune remise), mais signale comme une panne et non comme
+      // un refus : le panier garde alors le coupon (PC-02, 19/12).
+      await expect(service.validateCoupon('SUMMER10', 'tenant-123', 1000)).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
     });
 
     it('should normalize coupon code to uppercase and trim', async () => {
