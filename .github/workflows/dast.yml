@@ -64,7 +64,9 @@ jobs:
           target: ${{ env.TARGET }}
           rules_file_name: .zap/rules.tsv
           # Jamais -j (araignee AJAX qui remplit et soumet les formulaires).
-          cmd_options: '-a -T 15 -z "-config spider.processform=false -config spider.postform=false"'
+          # --autooff: sans lui, zap-baseline passe par l'Automation Framework,
+          # dont le SpiderJob remet processForm/postForm a true et ecrase -config.
+          cmd_options: '-a -T 15 --autooff -z "-config spider.processform=false -config spider.postform=false"'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-baseline
@@ -81,7 +83,7 @@ jobs:
           args: >-
             -u ${{ env.TARGET }}
             -severity low,medium,high,critical
-            -etags intrusive,dos,fuzz,bruteforce
+            -etags intrusive,dos,fuzz,bruteforce,default-login
             -rate-limit 10
             -jsonl -output nuclei.jsonl
             -silent -no-color
