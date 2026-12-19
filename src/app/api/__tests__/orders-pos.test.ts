@@ -9,13 +9,20 @@ import { classifyStatus } from '@/lib/offline/outbox-replay';
 import { ServiceError } from '@/services/errors';
 
 // --- Mock external dependencies --------------------------------
-// after() runs its callback inline; NextResponse kept real.
+// after() runs its callback inline, sauf si un test demande de le differer
+// (`afterDiffere.actif`): les callbacks sont alors mis en file, comme Vercel les
+// execute APRES la reponse. NextResponse kept real.
+const afterDiffere = vi.hoisted(() => ({
+  actif: false,
+  file: [] as Array<() => unknown>,
+}));
 vi.mock('next/server', async (importActual) => {
   const actual = await importActual<typeof import('next/server')>();
   return {
     ...actual,
     after: (cb: () => unknown) => {
-      void cb();
+      if (afterDiffere.actif) afterDiffere.file.push(cb);
+      else void cb();
     },
   };
 });
@@ -71,18 +78,21 @@ vi.mock('@/services/order.service', () => ({
   })),
 }));
 
-const { mockValidateCoupon, mockClaimUsage, mockMemberRpc } = vi.hoisted(() => ({
-  mockValidateCoupon: vi.fn(),
-  mockClaimUsage: vi.fn(),
-  // Client Supabase DE L'EMPLOYE (lot 3 : consommation de l'autorisation).
-  mockMemberRpc: vi.fn(),
-}));
+const { mockValidateCoupon, mockClaimUsage, mockMemberRpc, mockRecordRedemption } = vi.hoisted(
+  () => ({
+    mockRecordRedemption: vi.fn(),
+    mockValidateCoupon: vi.fn(),
+    mockClaimUsage: vi.fn(),
+    // Client Supabase DE L'EMPLOYE (lot 3 : consommation de l'autorisation).
+    mockMemberRpc: vi.fn(),
+  }),
+);
 vi.mock('@/services/coupon.service', () => ({
   createCouponService: vi.fn(() => ({
     validateCoupon: mockValidateCoupon,
     claimUsage: mockClaimUsage,
     unclaimUsage: vi.fn(),
-    recordRedemption: vi.fn(),
+    recordRedemption: mockRecordRedemption,
   })),
 }));
 
@@ -306,6 +316,11 @@ async function parseResponse(
 
 // --- Test Suite - POS auto-destock wiring ----------------------
 describe('POST /api/orders/pos - auto-destock wiring', () => {
+  afterEach(() => {
+    afterDiffere.actif = false;
+    afterDiffere.file.length = 0;
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockRateLimitCheck.mockResolvedValue({ success: true });
@@ -393,6 +408,63 @@ describe('POST /api/orders/pos - auto-destock wiring', () => {
     expect(String(ligne.body)).not.toMatch(/XAF|FCFA|\d\s*\d{3}/);
     // Temoin: le titre de la ligne reste celui de la table.
     expect(ligne.title).toBe('Nouvelle commande POS - Table 5');
+  });
+
+  // La notification de cloche et l'enregistrement du coupon n'ont pas a retarder
+  // ni a faire echouer la vente: ils partent par after(), apres la reponse
+  // (sinon Vercel peut geler la fonction et perdre la promesse non attendue).
+  it('notification de commande: ecrite APRES la reponse (after), pas avant', async () => {
+    afterDiffere.actif = true;
+    mockNotificationInsert.mockClear();
+
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(createMockRequest(validPosBody()));
+
+    expect((await parseResponse(response)).status).toBe(200);
+    expect(mockNotificationInsert).not.toHaveBeenCalled();
+    for (const tache of afterDiffere.file) await tache();
+    expect(mockNotificationInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('coupon: recordRedemption part APRES la reponse (after), reponse inchangee', async () => {
+    afterDiffere.actif = true;
+    mockValidateCoupon.mockResolvedValueOnce({
+      valid: true,
+      discountAmount: 100,
+      coupon: { id: 'cpn-1' },
+    });
+    mockClaimUsage.mockResolvedValueOnce(true);
+    mockMemberRpc.mockResolvedValueOnce({ data: null, error: null });
+    mockRecordRedemption.mockClear();
+
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const response = await POST(
+      createMockRequest({
+        ...validPosBody(),
+        coupon_code: 'PROMO10',
+        discount_autorisation: '77777777-7777-4777-a777-777777777777',
+      }),
+    );
+
+    const { status, body } = await parseResponse(response);
+    expect(status).toBe(200);
+    expect(body.orderId).toBe('order-pos-1');
+    expect(mockRecordRedemption).not.toHaveBeenCalled();
+    for (const tache of afterDiffere.file) await tache();
+    expect(mockRecordRedemption).toHaveBeenCalledWith(
+      expect.objectContaining({
+        couponId: 'cpn-1',
+        orderId: 'order-pos-1',
+        tenantId: 'tenant-abc',
+      }),
+    );
+  });
+
+  it('temoin: sans coupon, aucun recordRedemption', async () => {
+    mockRecordRedemption.mockClear();
+    const { POST } = await import('@/app/api/orders/pos/route');
+    await POST(createMockRequest(validPosBody()));
+    expect(mockRecordRedemption).not.toHaveBeenCalled();
   });
 
   it('does NOT destock when the plan lacks inventory', async () => {
