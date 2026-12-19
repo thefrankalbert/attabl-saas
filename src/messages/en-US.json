@@ -2026,6 +2026,7 @@
       "securityCheckFailedNative": "The security check could not run. Tap Réessayer at the top of the screen, or Annuler.",
       "securityCheckSlowNative": "The check is taking a while. Tap Réessayer if it keeps going.",
       "securityCheckInteractive": "Tick the box below to continue.",
+      "securityCheckInteractiveStuck": "No box to tick? Retry.",
       "securityCheckTimeout": "The box was not ticked in time. Use the Retry button.",
       "securityCheckUnsupported": "This browser cannot run the security check. Try another one.",
       "securityCheckRetry": "Retry",

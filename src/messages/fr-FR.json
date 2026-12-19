@@ -2026,6 +2026,7 @@
       "securityCheckFailedNative": "La vérification de sécurité n'a pas pu se faire. Touchez Réessayer en haut de l'écran, ou Annuler.",
       "securityCheckSlowNative": "La vérification prend du temps. Touchez Réessayer si cela dure.",
       "securityCheckInteractive": "Cochez la case ci-dessous pour continuer.",
+      "securityCheckInteractiveStuck": "Vous ne voyez pas la case ? Réessayez.",
       "securityCheckTimeout": "La case n'a pas été cochée à temps. Utilisez le bouton Réessayer.",
       "securityCheckUnsupported": "Ce navigateur ne permet pas la vérification de sécurité. Essayez-en un autre.",
       "securityCheckRetry": "Réessayer",
