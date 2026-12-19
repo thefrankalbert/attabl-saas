@@ -6,6 +6,11 @@
 #   10024 mot de passe dans l'URL: formulaires d'authentification en method="post"
 #   10037 X-Powered-By: poweredByHeader false
 #   10055 CSP sans repli: frame-ancestors 'none' ajoute
+#
+# Action OUTOFSCOPE (officielle, zap_common.load_config): la regle reste ACTIVE
+# partout (une page sans Permissions-Policy fait toujours echouer le scan) et
+# n'est ecartee que pour les URL qui correspondent a l'expression reguliere de
+# la troisieme colonne (re.match, ancree au debut de l'URL).
 10015	IGNORE	(Cache-control a revoir) manifest.json, robots.txt, sitemap.xml: fichiers publics, mis en cache volontairement
 10021	IGNORE	(nosniff absent) une seule reponse d'image optimisee servie par le CDN d'images Vercel; type image/webp exact, affichee dans <img>, rien a interpreter
 10024	IGNORE	(information sensible dans l'URL) /monitoring?o=&p= est le tunnel Sentry: o et p sont les identifiants publics de l'organisation et du projet, deja presents dans le DSN envoye au navigateur
@@ -21,3 +26,4 @@
 10202	IGNORE	(jeton anti-CSRF absent) formulaire de contact: Server Action Next.js, protegee par la verification d'origine integree et des cookies SameSite=Lax
 90004	IGNORE	(COEP absent) require-corp casserait Stripe, Turnstile et les images Supabase; COOP same-origin et CORP same-origin sont deja servis
 90005	IGNORE	(Sec-Fetch-Dest absent) en-tete de REQUETE envoye par les navigateurs, absent des requetes du robot ZAP
+10063	OUTOFSCOPE	https://attabl\.com/[0-9a-f]{16}/script\.js(\?.*)?$
