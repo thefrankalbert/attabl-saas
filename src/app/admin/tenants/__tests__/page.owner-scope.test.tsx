@@ -4,8 +4,9 @@ import { describe, it, expect, vi } from 'vitest';
 // lisait en service_role TOUS les restaurants de l'utilisateur, y compris ceux
 // ou il n'est qu'employe (plan, abonnement, logo). Le filtre lit les postes.
 
-const { adminIn, memberships } = vi.hoisted(() => ({
+const { adminIn, adminIs, memberships } = vi.hoisted(() => ({
   adminIn: vi.fn(),
+  adminIs: vi.fn(),
   memberships: {
     rows: [] as Array<{
       role: string;
@@ -48,7 +49,13 @@ vi.mock('@/lib/supabase/admin', () => ({
       select: () => ({
         in: (col: string, ids: string[]) => {
           adminIn(col, ids);
-          return Promise.resolve({ data: [] });
+          const res = Promise.resolve({ data: [] });
+          return Object.assign(res, {
+            is: (c: string, v: unknown) => {
+              adminIs(c, v);
+              return res;
+            },
+          });
         },
       }),
     }),
@@ -75,5 +82,17 @@ describe('/admin/tenants en mode proprietaire', () => {
     ];
     await TenantsPage();
     expect(adminIn).toHaveBeenCalledWith('id', ['resto-a', 'resto-c']);
+  });
+
+  it('un restaurant supprime (corbeille) n est pas lu', async () => {
+    // Verification super administrateur du 2026-12-19: la requete proprietaire
+    // ne filtrait pas deleted_at, un restaurant mis a la corbeille restait
+    // affiche et compte dans son pilotage.
+    adminIs.mockClear();
+    memberships.rows = [
+      { role: 'owner', postes: ['owner'], tenant_id: 'resto-a', is_super_admin: false },
+    ];
+    await TenantsPage();
+    expect(adminIs).toHaveBeenCalledWith('deleted_at', null);
   });
 });

@@ -177,6 +177,7 @@ export async function POST(request: Request) {
     if (error instanceof ServiceError) {
       // B54: refus metier (membre retire): code dedie, pas une panne a journaliser.
       const reason = (error.details as { reason?: string } | undefined)?.reason;
+      const pwned = (error.details as { pwned?: boolean } | undefined)?.pwned === true;
       if (error.details && !reason) {
         logger.error('Invitation accept ServiceError details', {
           code: error.code,
@@ -184,7 +185,7 @@ export async function POST(request: Request) {
         });
       }
       return NextResponse.json(
-        { error: error.message, ...(reason ? { code: reason } : {}) },
+        { error: error.message, ...(reason ? { code: reason } : {}), ...(pwned ? { pwned } : {}) },
         { status: serviceErrorToStatus(error.code) },
       );
     }

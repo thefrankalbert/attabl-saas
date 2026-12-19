@@ -51,6 +51,7 @@ export function SubscriptionManager({
   exportUntil = null,
   orangeMoneyNumber = null,
   mobileMoneyPayment = null,
+  cardPaymentOpen = true,
 }: {
   tenant: Tenant;
   siteSlug: string;
@@ -72,6 +73,12 @@ export function SubscriptionManager({
   orangeMoneyNumber?: string | null;
   /** Derniere declaration Orange Money a montrer (en cours ou refusee). */
   mobileMoneyPayment?: MobileMoneyPaymentSummary | null;
+  /**
+   * Faux quand Stripe tourne avec une cle de TEST en production (voir
+   * `isCardPaymentOpen`): les routes de paiement refusent, donc sans Orange
+   * Money les cartes d'offre n'ont pas de bouton et l'on annonce un contact.
+   */
+  cardPaymentOpen?: boolean;
 }) {
   const t = useTranslations('admin');
   const router = useRouter();
@@ -159,7 +166,8 @@ export function SubscriptionManager({
           }
           billingInterval={billingInterval}
           hasSubscription={hasSubscription}
-          canOpenPortal={canPay}
+          // Portail Stripe ferme avec la carte (cle de test en production).
+          canOpenPortal={canPay && cardPaymentOpen}
           isBillingLoading={isBillingLoading}
           onManageBilling={handleManageBilling}
         />
@@ -207,6 +215,9 @@ export function SubscriptionManager({
                 }
                 // Sans abonnement (essai, gele, resilie), la formule actuelle se paie aussi.
                 repayable={!hasSubscription}
+                // Un abonne Stripe change d'offre par carte (update-subscription),
+                // meme quand Orange Money est ouvert: sans carte, pas de bouton.
+                showAction={cardPaymentOpen || (orangeMoneyNumber !== null && !hasSubscription)}
               />
             ))}
           </div>

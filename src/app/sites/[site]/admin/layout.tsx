@@ -11,6 +11,7 @@ import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { SubscriptionBanners } from '@/components/admin/SubscriptionBanners';
+import { TrialNotice } from '@/components/admin/TrialNotice';
 import { AdminIdleWrapper } from '@/components/admin/AdminIdleWrapper';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { OfflineIndicator } from '@/components/admin/OfflineIndicator';
@@ -36,6 +37,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/lib/permissions';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
+import { isCardPaymentOpen } from '@/lib/stripe/card-payment';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { cookies } from 'next/headers';
 import {
@@ -306,6 +308,17 @@ export default async function AdminLayout({
                   }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
+                  trialNotice={
+                    isTrialActive(
+                      tenant.subscription_status as SubscriptionStatus | null,
+                      tenant.trial_ends_at,
+                    ) ? (
+                      <TrialNotice
+                        tenantSlug={tenantSlug}
+                        trialEndsAt={tenant.trial_ends_at ?? null}
+                      />
+                    ) : null
+                  }
                   initialSidebarCollapsed={initialSidebarCollapsed}
                   initialDark={initialDark}
                   followsSystemTheme={followsSystemTheme}
@@ -341,6 +354,7 @@ export default async function AdminLayout({
                             <SubscriptionBanners
                               tenantSlug={tenantSlug}
                               menuDaysLeft={menuDaysLeft}
+                              cardPaymentOpen={isCardPaymentOpen()}
                             />
                           }
                         >

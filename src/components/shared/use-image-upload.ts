@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useRef, useCallback, ChangeEvent, DragEvent } from 'react';
+import { useState, useRef, useCallback, useEffect, ChangeEvent, DragEvent } from 'react';
 import type { Area, Point } from 'react-easy-crop';
 import { logger } from '@/lib/logger';
 import { compressImage } from '@/lib/image-compress';
 import { getCroppedBlob } from './image-crop';
+import { markImageUploadPending } from './pending-image-upload';
 
 interface UseImageUploadParams {
   onChange: (value: string) => void;
@@ -34,6 +35,10 @@ export function useImageUpload({
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   // Track if we're re-cropping an existing image
   const [isRecrop, setIsRecrop] = useState(false);
+
+  // Recadrage ouvert ou envoi en cours: la photo n'est pas encore dans le formulaire.
+  const busy = cropSrc !== null || isLoading;
+  useEffect(() => (busy ? markImageUploadPending() : undefined), [busy]);
 
   const onCropComplete = useCallback((_: Area, croppedPixels: Area) => {
     setCroppedAreaPixels(croppedPixels);

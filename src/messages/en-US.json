@@ -11,6 +11,9 @@
     "cancelSelection": "Cancel selection",
     "skipToContent": "Skip to content",
     "nameRequired": "Name is required.",
+    "photoCropPending": "Click \"Apply\" under the photo to keep your crop, then save.",
+    "apply": "Apply",
+    "sending": "Sending...",
     "offlineMode": "Offline mode - Showing cached data",
     "connectionRestored": "Connection restored - Syncing...",
     "outboxPending": "{count, plural, one {# order waiting to send} other {# orders waiting to send}}",
@@ -136,6 +139,7 @@
     "dropImagePrompt": "Click or drag an image",
     "dropImageHint": "JPG, PNG, WebP - Max 10 MB",
     "pastDueBanner": "Your payment failed. Update your card.",
+    "pastDueBannerContact": "Your payment failed. Contact us to settle your subscription.",
     "errorPages": {
       "eyebrow404": "Error 404",
       "eyebrow500": "Error 500",
@@ -166,7 +170,7 @@
     "retry": "Try again",
     "page": {
       "title": "ATTABL - Subscription",
-      "securePayment": "Secure payment by Stripe. ATTABL never sees your card number.",
+      "securePayment": "Secure payment.",
       "errorTitle": "The payment page did not load",
       "errorDescription": "Go back and try again. If it keeps happening, write to us from the Support page.",
       "amount": "{amount} F",
@@ -204,6 +208,8 @@
         "existingCta": "Open the Subscription page",
         "manualActiveTitle": "Your subscription is managed by ATTABL",
         "manualActiveDescription": "To extend it or change plan, contact ATTABL: support@attabl.com.",
+        "cardClosedTitle": "Card payment is not open yet",
+        "cardClosedDescription": "To pay for your subscription, contact us: support@attabl.com.",
         "notOwnerTitle": "Only the owner can subscribe",
         "notOwnerDescription": "Ask the restaurant owner to subscribe from their account.",
         "mfaTitle": "Two-factor authentication required",
@@ -383,7 +389,7 @@
         "monthly": "Monthly",
         "yearly": "Yearly",
         "yearlyDiscount": "about 15% off",
-        "noCommitment": "Trial with no card, no commitment. At the end of the 14 days, you pay by bank card. Mobile money (Orange Money, MTN MoMo, Moov, Wave): coming soon."
+        "noCommitment": "Trial with no card, no commitment. To pay for your subscription after the 14 days, contact us."
       },
       "priceSuffix": "FCFA / month, excl. tax",
       "perDay": "{amount} FCFA per day, excl. tax",
@@ -433,8 +439,8 @@
           "featuresTitle": "Included in BUSINESS",
           "features": {
             "f1": "Everything in PRO",
-            "f2": "Room service",
-            "f3": "Delivery orders",
+            "f2": "Room orders entered at the register",
+            "f3": "Delivery orders entered at the register",
             "f4": "Up to 10 establishments",
             "f5": "Unlimited admins and staff",
             "f6": "Advanced and per-area reports",
@@ -468,8 +474,8 @@
               "qrCustomization": "QR customization (colors, logo, templates)",
               "onsiteOrders": "Dine-in orders",
               "takeawayOrders": "Takeaway orders",
-              "deliveryOrders": "Delivery orders",
-              "roomService": "Room service"
+              "deliveryOrders": "Delivery (entered at the register)",
+              "roomService": "Room service (entered at the register)"
             }
           },
           "checkout": {
@@ -545,7 +551,7 @@
         "items": {
           "q1": {
             "question": "How does the free trial work?",
-            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and automatic suggestions. At the end of the 14 days, you pay by bank card (mobile money: coming soon), or you stop."
+            "answer": "For 14 days you test everything, no credit card: register, preparation screen, stock, tables, reports, delivery, room service and automatic suggestions. At the end of the 14 days, you pick a plan or you stop."
           },
           "q2": {
             "question": "What happens after the 14 days?",
@@ -561,7 +567,7 @@
           },
           "q5": {
             "question": "How do I pay?",
-            "answer": "By card (Visa, Mastercard), on a secure Stripe payment page. You are charged every month or every year, as you choose. Prices exclude taxes. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon."
+            "answer": "Monthly or yearly, as you choose. Prices exclude taxes. To pay for your subscription after the trial, contact us. Larger businesses can pay by bank transfer."
           },
           "q6": {
             "question": "Do I need to buy hardware?",
@@ -763,7 +769,7 @@
       "categories": {
         "menu": {
           "title": "Menu & orders",
-          "desc": "The guest orders, the order arrives. Dine-in, takeaway, delivery or room.",
+          "desc": "Guests order for dine-in or takeaway. For rooms and delivery, your team enters the order at the register.",
           "offer": "QR menu from Starter - delivery and room service with Business",
           "mediaAlt": "List of the service orders with their status and table",
           "items": {
@@ -785,11 +791,11 @@
             },
             "truck": {
               "title": "Delivery orders",
-              "desc": "Orders with a delivery address, tracked like any other."
+              "desc": "Entered with the address by your team at the register (Business plan)."
             },
             "bed": {
               "title": "Room service",
-              "desc": "For hotels: order from the room."
+              "desc": "For hotels: room orders entered by your team at the register (Business plan)."
             }
           }
         },
@@ -808,7 +814,7 @@
             },
             "tip": {
               "title": "Built-in tips",
-              "desc": "Split per employee, no manual math."
+              "desc": "Tracked per server in the reports."
             },
             "offline": {
               "title": "Offline mode",
@@ -860,7 +866,7 @@
             },
             "suppliers": {
               "title": "Supplier tracking",
-              "desc": "Orders and deliveries, no notebook."
+              "desc": "Your supplier contacts, linked to your stock items."
             },
             "cost": {
               "title": "Food cost",
@@ -870,8 +876,8 @@
         },
         "rapports": {
           "title": "Reports & analytics",
-          "desc": "Your numbers live, no recounting. Best sellers, channels, multi-establishment.",
-          "offer": "Reports from Pro - multi-establishment with Business",
+          "desc": "Your numbers live, no recounting. Best sellers, servers, reports by area.",
+          "offer": "Reports from Pro - reports by area with Business",
           "items": {
             "dashboard": {
               "title": "Dashboard",
@@ -879,15 +885,15 @@
             },
             "reports": {
               "title": "Sales reports",
-              "desc": "By day, by channel, by employee."
+              "desc": "By day, by item, by server."
             },
             "bestsellers": {
               "title": "Best sellers",
               "desc": "What works, what lags."
             },
             "multivenue": {
-              "title": "Multi-establishment reports",
-              "desc": "All your establishments in one view."
+              "title": "Reports by area",
+              "desc": "Dining room, terrace, bar: all your areas in one view."
             }
           }
         },
@@ -919,7 +925,7 @@
     "home": {
       "hero": {
         "title": "Your restaurant,\nunder control.",
-        "subtitle": "Register, orders, kitchen and stock in one app. Even when the internet drops.",
+        "subtitle": "Register, orders, kitchen and stock in one app. The register keeps going even when the internet drops.",
         "ctaPrimary": "Start free trial",
         "ctaWhatsapp": "Contact sales",
         "proof": "They run their service with ATTABL",
@@ -951,7 +957,7 @@
       "range": {
         "eyebrow": "The ATTABL range",
         "title": "A setup that fits you.",
-        "intro": "A tablet at the counter, one in each server's hand, one in the kitchen, and the boss's office. Everything stays in sync, and the register keeps going if the internet drops.",
+        "intro": "A tablet at the counter, one in each server's hand, one in the kitchen, and the boss's office. Online, everything stays in sync. Offline, the register keeps going.",
         "cards": {
           "comptoir": {
             "name": "Attabl Comptoir",
@@ -1015,7 +1021,7 @@
         "items": {
           "offline": {
             "title": "Offline",
-            "body": "The register keeps running locally and syncs on its own when the network returns. You lose nothing."
+            "body": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, check pending sales before sending them."
           },
           "fcfa": {
             "title": "In FCFA",
@@ -1087,7 +1093,7 @@
             "desc": "Hotel, chain or multiple sites.",
             "badge": "14-day trial",
             "points": {
-              "p1": "Everything in Pro, plus room service, delivery and advanced reports.",
+              "p1": "Everything in Pro, plus room and delivery orders entered at the register, and advanced reports.",
               "p2": "Up to 10 establishments.",
               "p3": "Unlimited admins and staff."
             }
@@ -1104,7 +1110,7 @@
         "items": {
           "q1": {
             "q": "What if the internet drops mid-service?",
-            "a": "The register keeps running locally and syncs on its own when the network returns. You lose nothing."
+            "a": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, check pending sales before sending them."
           },
           "q2": {
             "q": "Will my team pick it up?",
@@ -1261,7 +1267,7 @@
       "section2Body": "Access to ATTABL requires the creation of a user account. The user undertakes to provide accurate and up-to-date information when registering.",
       "section3Title": "3. Subscriptions and pricing",
       "section3Body": "ATTABL offers monthly and annual subscription plans. Current pricing is available on the",
-      "section3BodyCont": " page. Subscription prices are shown excluding taxes. The subscription is paid by bank card. Payment by mobile money (Orange Money, MTN MoMo, Moov, Wave) is coming soon. Any pricing change will be communicated 30 days in advance.",
+      "section3BodyCont": " page. Subscription prices are shown excluding taxes. Payment terms for the subscription are given to you when you subscribe. Any pricing change will be communicated 30 days in advance.",
       "section3Link": "Pricing",
       "section4Title": "4. Cancellation and refunds",
       "section4Body": "You can cancel your subscription at any time, from your dashboard or by writing to us. Cancellation takes effect at the end of the period already paid (end of the month or year). No prorated refund is made for the current period, except for a billing error on our side: in that case, write to us and we will fix it.",
@@ -1298,11 +1304,11 @@
       },
       "releases": {
         "r1": {
-          "title": "Tips split per employee",
-          "body": "Every tip is tied to the employee who took the payment, and split automatically at the end of service. No more manual math.",
-          "i1": "Automatic split per employee",
+          "title": "Tips tracked per server",
+          "body": "Every tip is tied to the server on the order and shows up in the reports.",
+          "i1": "Tips tied to the server",
           "i2": "Tips report in the dashboard",
-          "i3": "History per service"
+          "i3": "Filter by period"
         },
         "r2": {
           "title": "Offline mode, more solid",
@@ -1312,7 +1318,7 @@
           "i3": "Tickets keep their real timestamp"
         },
         "r3": {
-          "title": "Multi-establishment reports",
+          "title": "Reports by area",
           "body": "Compare the areas of your establishment in one view: revenue, share of the total, orders and average ticket.",
           "i1": "Overview of all your areas",
           "i2": "Comparison by area: dining room, terrace, lounge",
@@ -1357,10 +1363,10 @@
         },
         "r9": {
           "title": "Room service and delivery",
-          "body": "Two new channels for the Business plan: ordering from the room for hotels, and delivery.",
-          "i1": "Ordering from the room (hotels)",
-          "i2": "Delivery channel with tracking",
-          "i3": "Reports by sales channel"
+          "body": "Two additions to the Business plan: room orders and delivery orders, entered by your team at the register.",
+          "i1": "Room orders at the register (hotels)",
+          "i2": "Delivery orders with an address",
+          "i3": "Business plan only"
         }
       }
     },
@@ -1391,10 +1397,10 @@
           "tag": "Hotel",
           "mediaLabel": "Inventory",
           "title": "The hotel's restaurant, bar and room service.",
-          "lead": "The restaurant and the bar take payments, guests order from their room. One console, with your stock in view.",
+          "lead": "The restaurant and the bar take payments, your team enters room orders at the register. One console, with your stock in view.",
           "points": {
             "p1": "Restaurant and bar, each its own point of sale",
-            "p2": "Ordering from the room",
+            "p2": "Room orders entered at the register",
             "p3": "Reports compared by area: dining room, bar, terrace",
             "p4": "Up to 10 establishments in one account"
           },
@@ -1417,11 +1423,11 @@
           "tag": "Bar & Cafe",
           "mediaLabel": "Stock",
           "title": "A counter that adds up.",
-          "lead": "Every round logged, every item tracked in stock, every tip shared.",
+          "lead": "Every round logged, every item tracked in stock, every tip tied to its server.",
           "points": {
             "p1": "Fast counter payment",
             "p2": "Drink stock and low-stock alerts",
-            "p3": "Tips per employee",
+            "p3": "Tips per server",
             "p4": "Best sellers in real time"
           },
           "offerWhy": "Stock, low-stock alerts and tips are included from the Pro plan."
@@ -1438,13 +1444,13 @@
           },
           "hotel": {
             "tag": "Hotel",
-            "title": "The guest orders without picking up the phone.",
-            "body": "Restaurant, bar, room service: each order reaches the kitchen with its origin, no phone call and no wrong room."
+            "title": "The front desk enters it, the kitchen gets it.",
+            "body": "Restaurant, bar, room service: your team enters the order at the register, with the room number. The kitchen gets it with its origin."
           },
           "bar": {
             "tag": "Bar & Cafe",
             "title": "Stock stops surprising you.",
-            "body": "Every round draws down what it should, an alert fires before you run out, and tips are shared with no end-of-service math."
+            "body": "Every round draws down what it should, an alert fires before you run out, and each server's tips show up in the reports."
           }
         }
       },
@@ -1644,7 +1650,7 @@
             },
             "b11": {
               "type": "p",
-              "text": "For hotels, a QR menu makes room service simpler. The guest scans the code in their room, orders from bed, and the kitchen gets the order instantly. No more phone calls, no more misunderstandings."
+              "text": "For hotels, the guest calls the front desk, which enters the order at the register with the room number (Business plan). The kitchen gets it on screen."
             },
             "b12": {
               "type": "h2",
@@ -1753,7 +1759,7 @@
         },
         "printer": {
           "title": "Receipt printer",
-          "body": "Works with the most common Bluetooth and network thermal printers."
+          "body": "Receipts print on an 80 mm thermal printer from the browser."
         },
         "drawer": {
           "title": "Cash drawer",
@@ -1762,10 +1768,6 @@
         "terminal": {
           "title": "Payment methods",
           "body": "Cash, card, Wave, Orange Money or MTN MoMo: you record how the customer paid."
-        },
-        "scanner": {
-          "title": "Barcode scanner",
-          "body": "For counter sales and quick stocktaking."
         }
       },
       "kits": {
@@ -1796,19 +1798,19 @@
             "for": "For restaurant, bar and room service.",
             "i1": "One tablet per point of sale",
             "i2": "Dedicated preparation screen",
-            "i3": "Printers per station",
-            "i4": "In-room QR codes"
+            "i3": "Room orders at the register",
+            "i4": "80 mm receipt printer"
           }
         }
       },
       "reassure": {
         "wireless": {
-          "title": "Bluetooth and network",
-          "body": "Your printers connect with no messy cables."
+          "title": "From the browser",
+          "body": "Receipts go through your device's own print window."
         },
         "brands": {
-          "title": "Common brands",
-          "body": "Works with the thermal printers most restaurants already use."
+          "title": "Your printer",
+          "body": "Before buying, check that your device can already print to it."
         },
         "nocontract": {
           "title": "No hardware contract",
@@ -1987,7 +1989,7 @@
         "perks": {
           "p1": "We usually reply within 24 hours, in French",
           "p2": "We train your team with you",
-          "p3": "Even offline, service goes on"
+          "p3": "Even offline, the register keeps going"
         },
         "stepLabel": "Guide {n}, duration:"
       },
@@ -2014,7 +2016,7 @@
       "loginTitle": "Your establishment is waiting for you.",
       "loginSubtitle": "Orders, inventory, revenue. It's all here.",
       "signupTitle": "Create your account in 2 minutes. 14-day free trial.",
-      "signupSubtitle": "No card needed during the trial. After that, you pay by card.",
+      "signupSubtitle": "No card needed during the trial.",
       "emailLabel": "Email",
       "emailPlaceholder": "you@example.com",
       "passwordLabel": "Password",
@@ -2024,10 +2026,14 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "securityCheckPending": "Security check in progress, one moment.",
-      "securityCheckSlow": "The check is taking a while. Check your connection, or reload the page.",
-      "securityCheckFailed": "The security check could not run. Reload the page. If an ad blocker is on, allow attabl.com.",
+      "securityCheckSlow": "The check is taking a while. Check your connection, then use the Retry button.",
+      "securityCheckFailed": "The security check could not run. Use the Retry button. If an ad blocker is on, allow attabl.com.",
       "securityCheckFailedNative": "The security check could not run. Tap Réessayer at the top of the screen, or Annuler.",
       "securityCheckSlowNative": "The check is taking a while. Tap Réessayer if it keeps going.",
+      "securityCheckInteractive": "Tick the box below to continue.",
+      "securityCheckTimeout": "The box was not ticked in time. Use the Retry button.",
+      "securityCheckUnsupported": "This browser cannot run the security check. Try another one.",
+      "securityCheckRetry": "Retry",
       "submitLogin": "Sign in",
       "submitSignup": "Get started",
       "submittingLogin": "Signing in...",
@@ -2152,6 +2158,8 @@
       "missing": "Still missing: {rules}.",
       "tooLong": "The password is too long: 72 characters at most (fewer with accents or emoji).",
       "tooCommon": "This password is too common. Choose another one.",
+      "rejected": "This password does not meet the rules. Check the list above, then try again.",
+      "pwned": "This password is too well known: it appears in data leaks. Choose another one.",
       "allMet": "Strong password: every rule is met.",
       "missingShort": "Missing: {rules}",
       "progress": " ({met, plural, one {# rule met} other {# rules met}} out of {total})",
@@ -2333,7 +2341,8 @@
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
           "reconcile-payments": "Payment reconciliation (nightly)",
-          "trial-idle-emails": "Idle trial follow-up (every morning)"
+          "trial-idle-emails": "Idle trial follow-up (every morning)",
+          "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",
@@ -2871,6 +2880,11 @@
     "kpiVsYesterdayValue": "vs {value} yesterday",
     "kpiOrdersYesterday": "{value} at the same time yesterday",
     "kpiAvgFoot": "Daily revenue / paid orders",
+    "revenuePeriod": "Revenue",
+    "ordersPeriod": "Orders",
+    "kpiRevenuePeriodFoot": "Total collected over the period",
+    "kpiOrdersPeriodFoot": "Orders received over the period",
+    "kpiAvgPeriodFoot": "Collected revenue / paid orders",
     "kpiAvgUp": "Average ticket up",
     "kpiAvgDown": "Average ticket down",
     "kpiTablesActive": "Service in progress",
@@ -3025,11 +3039,11 @@
       "switchTo": "Switch to {plan}",
       "yourCurrentPlan": "Your current plan",
       "subscribeTo": "Subscribe to {plan}",
-      "trialCardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon.",
-      "cardHint": "Pay by bank card (Visa, Mastercard) on a secure Stripe page. You are charged every month or every year, as you choose. Prices exclude taxes. Mobile money: coming soon.",
+      "trialCardNotice": "To pay for your subscription, contact us.",
+      "cardHint": "To pay for your subscription, contact us. Prices exclude taxes.",
       "frozenTrialTitle": "Your trial has ended. Your data is safe.",
       "frozenTitle": "Your access is paused. Your data is safe.",
-      "frozenBody": "Pick your plan and pay by card: orders start again right away. Mobile money: coming soon.",
+      "frozenBody": "Pick your plan and contact us: orders start again once payment is received.",
       "exportLine": "Until {date}, you can also download your orders and your menu.",
       "exportOrders": "Download my orders",
       "exportMenu": "Download my menu",
@@ -3976,12 +3990,9 @@
     "secGestion": "Management",
     "accountMenu": "Account",
     "planLabel": "{plan} plan",
-    "planCardTitle": "Current plan",
     "planCardCta": "Upgrade to {plan}",
     "planCardUpsellPro": "Unlock the kitchen display, tables, stock and reports.",
     "planTrial": "Trial",
-    "planCardTrial": "During the trial, everything is open. Pick your plan before it ends.",
-    "planCardTrialCta": "Choose my plan",
     "navAds": "Ads",
     "navSupports": "Print Materials",
     "navInventoryCounts": "Physical inventory",
@@ -3997,7 +4008,7 @@
       "labelX": "X position",
       "labelY": "Y position",
       "labelWidth": "Width",
-      "labelFontSize": "Font size",
+      "labelFontSize": "Size",
       "labelText": "Text",
       "labelBackground": "Background color",
       "labelAccent": "Accent color",
@@ -4036,7 +4047,6 @@
     "mobileMenuDesc": "Navigation",
     "newOrderShortcut": "Shortcut: G then P",
     "navServiceHall": "Floor and service",
-    "planCardTrialDays": "Your trial ends in {count, plural, one {# day} other {# days}}.",
     "planCardUpgradeCta": "Upgrade to Pro",
     "navCashRegister": "Cash drawer"
   },
@@ -4777,14 +4787,14 @@
     "endDateBeforeStartDate": "End date must be after start date"
   },
   "trial": {
+    "pill": "Trial: {count}d",
     "expiresToday": "Your free trial ends in less than 24 hours. Without a plan, orders stop.",
     "daysRemaining": "Your free trial ends in {count, plural, one {# day} other {# days}}.",
-    "closeAriaLabel": "Close",
     "choosePlan": "Choose my plan",
     "expired": "Your trial has ended. Choose a plan to continue.",
     "seePlans": "See plans",
     "menuVisibleDaysLeft": "Your menu stays visible for {count, plural, one {# more day} other {# more days}}. Choose a plan to take orders again.",
-    "cardNotice": "At the end of the 14 days, you pay by bank card. Mobile money: coming soon."
+    "cardNotice": "To pay for your subscription after the trial, contact us."
   },
   "ads": {
     "confirmDelete": "Delete this ad?",

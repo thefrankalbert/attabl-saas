@@ -1,17 +1,20 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
+import { useState, type ReactNode } from 'react';
+import { MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
-import { WheelPicker, WheelPickerWrapper } from '@ncdai/react-wheel-picker';
-import '@ncdai/react-wheel-picker/style.css';
 
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group';
 import { Switch } from '@/components/ui/switch';
 
 /** Hugeicons icon at the project stroke (1.5). */
@@ -75,7 +78,11 @@ export function Row({
 
 export type PickerUnit = 'table' | 'room' | 'seat' | 'register';
 
-/** iOS-style wheel inside a popover (@ncdai/react-wheel-picker) for counts. */
+/**
+ * Nombre (tables, chambres, places, caisses) : boutons - et + et saisie au clavier
+ * (shadcn InputGroup). Remplace la roulette en popover (defauts 5 et 25, 18/12) :
+ * on ne pouvait ni taper 40 ni utiliser les fleches.
+ */
 export function CountPicker({
   id,
   value,
@@ -94,45 +101,57 @@ export function CountPicker({
   ariaLabel?: string;
 }) {
   const t = useTranslations('onboarding');
-  const options = Array.from({ length: max - min + 1 }, (_, i) => ({
-    value: String(min + i),
-    label: String(min + i),
-  }));
+  const tc = useTranslations('common');
+  // Brouillon : laisse taper "4" puis "0" sans que le 4 soit borne entre-temps.
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  const unit = t(`pickerUnit.${unitKey}`, { count: value });
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          id={id}
-          variant="outline"
-          aria-label={ariaLabel}
-          aria-describedby={`${id}-value`}
-          className="min-h-11 w-full justify-between font-normal tabular-nums"
+    <InputGroup className="h-11">
+      <InputGroupAddon align="inline-start">
+        <InputGroupButton
+          size="icon-sm"
+          className="size-11"
+          aria-label={`${tc('decrease')} - ${ariaLabel ?? unit}`}
+          disabled={value <= min}
+          onClick={() => onChange(clamp(value - 1))}
         >
-          <span id={`${id}-value`}>
-            {value}{' '}
-            <span className="text-app-text-muted">
-              {t(`pickerUnit.${unitKey}`, { count: value })}
-            </span>
-          </span>
-          <Ico icon={ArrowDown01Icon} className="text-app-text-muted" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-56 p-2">
-        <WheelPickerWrapper className="rounded-md">
-          <WheelPicker
-            options={options}
-            value={String(value)}
-            onValueChange={(v) => onChange(Number(v))}
-            optionItemHeight={36}
-            visibleCount={12}
-            classNames={{
-              optionItem: 'text-app-text-muted tabular-nums',
-              highlightWrapper: 'rounded-md bg-app-elevated text-app-text font-medium',
-            }}
-          />
-        </WheelPickerWrapper>
-      </PopoverContent>
-    </Popover>
+          <Ico icon={MinusSignIcon} />
+        </InputGroupButton>
+      </InputGroupAddon>
+      <InputGroupInput
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        aria-label={ariaLabel}
+        value={draft ?? String(value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const n = Number.parseInt(e.target.value, 10);
+          if (!Number.isNaN(n) && n >= min && n <= max) onChange(n);
+        }}
+        onBlur={() => {
+          const n = Number.parseInt(draft ?? '', 10);
+          if (draft !== null && !Number.isNaN(n)) onChange(clamp(n));
+          setDraft(null);
+        }}
+        className="min-w-0 pr-0 text-right tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <InputGroupAddon align="inline-end">
+        <InputGroupText className="text-app-text-muted">{unit}</InputGroupText>
+        <InputGroupButton
+          size="icon-sm"
+          className="size-11"
+          aria-label={`${tc('increase')} - ${ariaLabel ?? unit}`}
+          disabled={value >= max}
+          onClick={() => onChange(clamp(value + 1))}
+        >
+          <Ico icon={PlusSignIcon} />
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 
