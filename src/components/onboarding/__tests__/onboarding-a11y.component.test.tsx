@@ -2,7 +2,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import fr from '@/messages/fr-FR.json';
 import type { OnboardingData } from '@/app/onboarding/page';
@@ -42,7 +42,7 @@ describe('accessibilite de l onboarding', () => {
         removeZone={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText(fr.onboarding.zoneTableCount)).toHaveTextContent('4');
+    expect(screen.getByLabelText(fr.onboarding.zoneTableCount)).toHaveValue(4);
     expect(screen.getByLabelText(fr.onboarding.zoneName)).toHaveValue('Salle');
     expect(screen.getByLabelText(fr.onboarding.zonePrefix)).toHaveValue('SAL');
   });
@@ -102,22 +102,27 @@ describe('accessibilite de l onboarding', () => {
     expect(home).toHaveAttribute('href', '/');
   });
 
-  it('la roue de comptage annonce sa valeur courante (description accessible)', () => {
+  it('nombre de tables: saisi au clavier, borne au relachement (defauts 5 et 25)', () => {
+    const updateZone = vi.fn();
     wrap(
       <CompleteZones
         zones={[{ name: 'Salle', prefix: 'SAL', tableCount: 4, defaultCapacity: 2 }]}
         issues={[]}
-        updateZone={vi.fn()}
+        updateZone={updateZone}
         addZone={vi.fn()}
         removeZone={vi.fn()}
       />,
     );
-    const picker = screen.getByLabelText(fr.onboarding.zoneTableCount);
-    const described = picker.getAttribute('aria-describedby');
-    expect(described).toBeTruthy();
-    expect(document.getElementById(described as string)).toHaveTextContent('4');
-    // temoin negatif: une autre valeur n'est pas annoncee
-    expect(document.getElementById(described as string)).not.toHaveTextContent('9');
+    const field = screen.getByLabelText(fr.onboarding.zoneTableCount);
+    fireEvent.change(field, { target: { value: '40' } });
+    expect(updateZone).toHaveBeenLastCalledWith(0, 'tableCount', 40);
+    // temoin negatif: hors bornes, rien n'est envoye pendant la saisie...
+    updateZone.mockClear();
+    fireEvent.change(field, { target: { value: '999' } });
+    expect(updateZone).not.toHaveBeenCalled();
+    // ...puis la valeur est ramenee au maximum en quittant le champ.
+    fireEvent.blur(field);
+    expect(updateZone).toHaveBeenLastCalledWith(0, 'tableCount', 200);
   });
 
   it('en-tete: nom du restaurant affiche, et ecran inconnu (-1) retombe sur l etape 1', () => {
