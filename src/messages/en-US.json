@@ -6835,7 +6835,7 @@
   },
   "updateBanner": {
     "message": "A new version is available.",
-    "sidebarLabel": "Update available",
+    "sidebarLabel": "New version",
     "refresh": "Refresh"
   },
   "inventoryImport": {

@@ -45,7 +45,7 @@ export function UpdateAvailableBanner({
         onClick={reload}
         title={t('message')}
         aria-label={t('message')}
-        className="mx-auto mt-1"
+        className="mx-auto mt-1 border-status-info text-status-info"
       >
         <HugeiconsIcon icon={RefreshIcon} size={16} strokeWidth={1.5} />
       </Button>

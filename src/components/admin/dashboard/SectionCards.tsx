@@ -69,7 +69,10 @@ export function SectionCards({ cards }: SectionCardsProps) {
             {/* Une tendance n'a pas de sens sous une valeur masquee. */}
             {!c.masked && c.deltaText && (
               <CardAction>
-                <Badge variant="outline" className="gap-1">
+                <Badge
+                  variant={c.tone === 'neutral' ? 'secondary' : c.up ? 'success' : 'destructive'}
+                  className="gap-1"
+                >
                   {c.tone !== 'neutral' && (
                     <HugeiconsIcon
                       icon={c.up ? ArrowUpRight01Icon : ArrowDownRight01Icon}

@@ -4,7 +4,6 @@ import { useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import {} from '@hugeicons/core-free-icons';
 import { useTranslations, useLocale } from 'next-intl';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { parseDashboardRange } from '@/hooks/queries/useDashboardStats';
