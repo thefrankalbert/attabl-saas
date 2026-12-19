@@ -25,6 +25,8 @@ interface DailyStats {
 }
 
 interface ServerStats {
+  serverId: string;
+  /** Vide quand le membre n'a pas de nom: l'affichage met un libelle traduit. */
   serverName: string;
   orders: number;
   revenue: number;
@@ -157,19 +159,28 @@ export function parseOrderSummary(data: unknown): ReportSummaryShape {
  */
 export function parseServerPerformance(data: unknown): ServerStats[] {
   if (!Array.isArray(data)) return [];
-  return (data as { server_name: string; orders: number; revenue: number; tips?: number }[]).map(
-    (s) => {
-      const orders = Number(s.orders) || 0;
-      const revenue = Number(s.revenue) || 0;
-      return {
-        serverName: s.server_name,
-        orders,
-        revenue,
-        avgOrder: orders > 0 ? Math.round(revenue / orders) : 0,
-        tips: Number(s.tips) || 0,
-      };
-    },
-  );
+  return (
+    data as {
+      server_id: string;
+      server_name: string | null;
+      orders: number;
+      revenue: number;
+      tips?: number;
+    }[]
+  ).map((s) => {
+    const orders = Number(s.orders) || 0;
+    const revenue = Number(s.revenue) || 0;
+    // Sans full_name, get_server_performance renvoie l'uuid comme nom.
+    const name = s.server_name?.trim() ?? '';
+    return {
+      serverId: s.server_id,
+      serverName: name === s.server_id ? '' : name,
+      orders,
+      revenue,
+      avgOrder: orders > 0 ? Math.round(revenue / orders) : 0,
+      tips: Number(s.tips) || 0,
+    };
+  });
 }
 
 const EMPTY_SUMMARY: ReportSummaryShape = { revenue: 0, orders: 0, avgBasket: 0, tips: 0 };
