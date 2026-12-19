@@ -84,12 +84,12 @@ describe('AuthPhotoPanel', () => {
     expect(activePhoto()).toBe('/auth/cnx-accueil.webp');
     tick(200);
     expect(activePhoto()).toBe('/auth/cnx-cuisine.webp');
-    tick(6_000 * 5);
-    // 6 photos: after 6 steps the slideshow is back on the first one.
+    tick(6_000 * 4);
+    // 5 photos: after 5 steps the slideshow is back on the first one.
     expect(activePhoto()).toBe('/auth/cnx-accueil.webp');
   });
 
-  it('requests each photo one slide ahead, never all six at once', async () => {
+  it('requests each photo one slide ahead, never all five at once', async () => {
     const { AuthPhotoPanel } = await load();
     render(<AuthPhotoPanel scene="login" />);
 
@@ -116,11 +116,11 @@ describe('AuthPhotoPanel', () => {
     const { AuthPhotoPanel } = await load();
     const login = render(<AuthPhotoPanel scene="login" />);
     tick(12_000);
-    expect(activePhoto()).toBe('/auth/cnx-service.webp');
+    expect(activePhoto()).toBe('/auth/cnx-bar.webp');
     login.unmount();
 
     render(<AuthPhotoPanel scene="signup" />);
-    expect(activePhoto()).toBe('/auth/cnx-service.webp');
+    expect(activePhoto()).toBe('/auth/cnx-bar.webp');
     expect(screen.getByText('phrases.signup')).toBeInTheDocument();
   });
 
