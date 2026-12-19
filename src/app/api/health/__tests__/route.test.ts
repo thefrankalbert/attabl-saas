@@ -57,9 +57,13 @@ describe('GET /api/health', () => {
   });
 
   it('au-dela de 600 par minute depuis une adresse: 429, sans sonder la base', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
     const { GET } = await routeNeuve();
     for (let i = 0; i < 600; i++) await GET(requete());
     const n = requetesBase.n;
+    // Cache base expire (10 s), fenetre du limiteur (60 s) toujours ouverte:
+    // si le limiteur passait apres la base, celle-ci serait sondee ici.
+    vi.setSystemTime(Date.now() + 10_001);
     expect((await GET(requete())).status).toBe(429);
     expect(requetesBase.n).toBe(n);
   });
