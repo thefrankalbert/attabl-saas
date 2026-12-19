@@ -407,7 +407,7 @@ export async function handleSubscriptionDeleted(
  * le statut NI l'acces, et il n'ecrit plus rien (audit B99): il posait un
  * drapeau `trial_warning_sent`, colonne absente en production et que rien ne
  * lisait, donc une erreur journalisee a chaque evenement. Le bandeau d'essai
- * (TrialBanner) calcule les jours restants par `useSubscription`.
+ * (TrialNotice) calcule les jours restants avec `getTrialDaysRemaining`.
  */
 export async function handleTrialWillEnd(
   { supabase }: StripeWebhookDeps,

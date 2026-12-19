@@ -8,7 +8,7 @@ import { averageLedgerTicket, sumLedgerNet, type LedgerRow } from '@/lib/orders/
 import type { DashboardStats, Order } from '@/types/admin.types';
 import type { DashboardCounter, MoneyReadLevel } from '@/lib/auth/money-read-level';
 import { fetchRestaurantDayStart, serviceDayOffsetMs } from '@/lib/service-day';
-import { dashboardRangeBounds, type DashboardRange } from '@/lib/dashboard/range';
+import { dashboardRangeBounds, inclusiveEnd, type DashboardRange } from '@/lib/dashboard/range';
 import { kitchenActiveSince } from '@/lib/kitchen/fetch-kitchen-orders';
 
 interface DashboardData {
@@ -129,6 +129,8 @@ async function fetchWithoutOrders(
     recentOrdersTotal: 0,
   };
 }
+
+const LEDGER_PAGE = 1000;
 
 /**
  * Fetch dashboard stats: today's orders, revenue, active items, active venues,
@@ -353,6 +355,56 @@ export function useDashboardStats(
       const yesterdayRevenue = sumLedgerNet(yesterdayPayments);
       const yesterdayCount = yesterdayOrders.length;
 
+      const recentTotal = recentRes.count ?? recentOrders.length;
+
+      // Autre periode qu'aujourd'hui : les cartes parlent de la meme periode que
+      // la liste. L'argent vient de la fonction des rapports (agregee en base,
+      // sans le plafond de lignes de PostgREST). Pas de tendance "vs hier".
+      if (range !== 'today') {
+        stats.ordersToday = recentTotal;
+        if (canViewRevenue) {
+          const { data } = await safeQuery<{ total_revenue: number; avg_basket: number }[]>(
+            () =>
+              supabase.rpc('get_order_summary', {
+                p_tenant_id: tenantId,
+                p_start_date: rangeStart.toISOString(),
+                // Fin INCLUSE cote base.
+                p_end_date: (rangeEnd ? inclusiveEnd(rangeEnd) : new Date()).toISOString(),
+              }),
+            'periodSummary',
+          );
+          const summary = data?.[0];
+          if (summary) {
+            stats.revenueToday = Number(summary.total_revenue);
+            stats.avgTicketToday = Number(summary.avg_basket);
+          } else {
+            // Fonction des rapports reservee a la formule Pro: sur Starter, le
+            // registre est lu page par page (PostgREST plafonne a 1000 lignes).
+            const rows: LedgerEntry[] = [];
+            let failed = false;
+            for (let from = 0; ; from += LEDGER_PAGE) {
+              const page = await safeQuery<LedgerEntry[]>(() => {
+                const query = supabase
+                  .from('payments')
+                  .select('order_id, amount, status, created_at')
+                  .eq('tenant_id', tenantId)
+                  .gte('created_at', rangeStart.toISOString());
+                return (rangeEnd ? query.lt('created_at', rangeEnd.toISOString()) : query)
+                  .order('id')
+                  .range(from, from + LEDGER_PAGE - 1);
+              }, 'periodPayments');
+              failed = !page.data;
+              rows.push(...(page.data ?? []));
+              if ((page.data?.length ?? 0) < LEDGER_PAGE) break;
+            }
+            stats.revenueToday = sumLedgerNet(rows);
+            stats.avgTicketToday = averageLedgerTicket(rows);
+            stats.revenueUnavailable = failed;
+          }
+        }
+        return { stats, recentOrders, recentOrdersTotal: recentTotal };
+      }
+
       if (yesterdayCount > 0) {
         stats.ordersTrend = Math.round(
           ((stats.ordersToday - yesterdayCount) / yesterdayCount) * 100,
@@ -373,7 +425,7 @@ export function useDashboardStats(
       return {
         stats,
         recentOrders,
-        recentOrdersTotal: recentRes.count ?? recentOrders.length,
+        recentOrdersTotal: recentTotal,
       };
     },
     enabled: !!tenantId,

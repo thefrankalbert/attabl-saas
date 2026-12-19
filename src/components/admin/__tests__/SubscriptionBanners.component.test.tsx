@@ -13,7 +13,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 // facturation exige billing.manage EN ENTIER. Le message reste visible pour
 // tous; seul le bouton suit les permissions.
 
-const sub = { isFrozen: false, isPastDue: false, isInTrial: true, daysRemaining: 2 };
+const sub = { isFrozen: false, isPastDue: false, isInTrial: true };
 vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscription: () => sub }));
 
 vi.mock('next-intl', () => ({
@@ -34,38 +34,9 @@ function renderAs(poste: Poste, overrides: PermissionMap = {}) {
 }
 
 describe('SubscriptionBanners - bouton d action selon les permissions', () => {
-  it('essai: le proprietaire voit le choix du plan', () => {
-    renderAs('owner');
-    expect(screen.getByText('choosePlan')).toBeInTheDocument();
-  });
-
-  it('essai: le gerant (billing.manage borne) voit aussi le choix du plan', () => {
-    renderAs('manager');
-    expect(screen.getByText('choosePlan')).toBeInTheDocument();
-  });
-
-  it('essai: un serveur lit le compte a rebours sans lien vers les plans', () => {
-    renderAs('waiter');
-    // Le compte a rebours dit aussi comment on paiera (carte, decision du 2026-12-03).
-    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
-    expect(screen.queryByText('choosePlan')).toBeNull();
-  });
-
-  it('essai a plus de 3 jours: le bandeau reste affiche avec la mention carte', () => {
-    sub.daysRemaining = 10;
-    renderAs('owner');
-    expect(screen.getByText('daysRemaining cardNotice')).toBeInTheDocument();
-    sub.daysRemaining = 2;
-  });
-
-  it('essai a plus de 3 jours: le personnel ne voit pas le bandeau (temoin: a 2 jours il le voit)', () => {
-    sub.daysRemaining = 10;
-    renderAs('waiter');
-    expect(screen.queryByRole('status')).toBeNull();
-    sub.daysRemaining = 2;
-    document.body.innerHTML = '';
-    renderAs('waiter');
-    expect(screen.getByRole('status')).toBeInTheDocument();
+  it('essai: aucun bandeau (la pastille de la barre du haut le remplace)', () => {
+    const { container } = renderAs('owner');
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('gel: un caissier ne voit pas "voir les plans"', () => {
@@ -97,5 +68,28 @@ describe('SubscriptionBanners - bouton d action selon les permissions', () => {
     sub.isPastDue = true;
     renderAs('manager', { 'billing.manage': true });
     expect(screen.getByRole('button', { name: /Mettre/ })).toBeInTheDocument();
+  });
+
+  // Cle Stripe de test en production: le portail refuse (503). Le bouton
+  // menerait a un clic sans effet; il disparait, et le message renvoie au
+  // contact au lieu de demander une mise a jour de carte impossible.
+  it('impaye, carte fermee: le proprietaire lit le message de contact, sans bouton de carte', () => {
+    sub.isPastDue = true;
+    const levels = getEffectiveLevels({ postes: ['owner'], permission_overrides: {} });
+    render(
+      <PermissionsProvider postes={['owner']} levels={levels}>
+        <SubscriptionBanners tenantSlug="resto" cardPaymentOpen={false} />
+      </PermissionsProvider>,
+    );
+    expect(screen.getByText('pastDueBannerContact')).toBeInTheDocument();
+    expect(screen.queryByText('pastDueBanner')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Mettre/ })).toBeNull();
+  });
+
+  it('impaye, carte ouverte: le message demande la mise a jour de la carte', () => {
+    sub.isPastDue = true;
+    renderAs('owner');
+    expect(screen.getByText('pastDueBanner')).toBeInTheDocument();
+    expect(screen.queryByText('pastDueBannerContact')).toBeNull();
   });
 });

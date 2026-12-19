@@ -5,11 +5,18 @@ import { claimsAal2 } from './plateforme-fixtures';
 // Mocks (hoisted)
 // ---------------------------------------------------------------------------
 
-const { mockGetUser, mockGetClaims, mockFrom, mockHeaderGet } = vi.hoisted(() => ({
+const { mockGetUser, mockGetClaims, mockFrom, mockHeaderGet, mockTrace } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockGetClaims: vi.fn(),
   mockFrom: vi.fn(),
   mockHeaderGet: vi.fn(),
+  mockTrace: vi.fn(),
+}));
+
+// Trace au journal de la plateforme (testee pour elle-meme dans
+// trace-proprietaire-virtuel.test.ts) : ici, seul son effet sur la garde compte.
+vi.mock('@/lib/auth/trace-proprietaire-virtuel', () => ({
+  tracerAccesProprietaireVirtuel: mockTrace,
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -62,6 +69,7 @@ const USER = { id: 'auth-user-1', email: 'owner@test.com' };
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetUser.mockResolvedValue({ data: { user: USER }, error: null });
+  mockTrace.mockResolvedValue(true);
 });
 
 describe('getAuthenticatedUserWithTenant - tenant scoping', () => {
@@ -198,8 +206,8 @@ describe('getAuthenticatedUserWithTenant - tenant scoping', () => {
     expect(res.estProprietaireVirtuel).toBe(false);
   });
 
-  describe('proprietaire virtuel: meme regle de preuve que la plateforme (M3)', () => {
-    const DOUZE_H = 12 * 3600;
+  describe('proprietaire virtuel: code de moins de 15 min et audit bloquant (L2-M1)', () => {
+    const QUINZE_MIN = 15 * 60;
     beforeEach(() => {
       mockGetUser.mockResolvedValue({
         data: { user: { ...USER, factors: [{ status: 'verified' }] } },
@@ -208,26 +216,62 @@ describe('getAuthenticatedUserWithTenant - tenant scoping', () => {
       superAdminSurClientB();
     });
 
-    it('dernier code juste dans les 12 h: admis', async () => {
+    it('code de 14 min: admis, et l acces est trace au journal (voie action)', async () => {
       mockGetClaims.mockResolvedValue({
-        data: { claims: claimsAal2(DOUZE_H - 60) },
+        data: { claims: claimsAal2(QUINZE_MIN - 60) },
         error: null,
       });
       await expect(getAuthenticatedUserWithTenant()).resolves.toMatchObject({
         estProprietaireVirtuel: true,
       });
+      expect(mockTrace).toHaveBeenCalledWith(
+        { userId: USER.id, email: USER.email },
+        'tenant-client-b',
+        'action',
+      );
     });
 
-    it('dernier code juste hors 12 h: 403 reverification_requise', async () => {
+    it('code de 16 min (pourtant dans les 12 h): 403 reverification_requise, sans trace', async () => {
+      // Avant L2-M1, ce code etait admis jusqu'a 12 h: une session volee
+      // agissait en proprietaire (remboursements, equipe, exports).
       mockGetClaims.mockResolvedValue({
-        data: { claims: claimsAal2(DOUZE_H + 60) },
+        data: { claims: claimsAal2(QUINZE_MIN + 60) },
         error: null,
       });
       await expect(getAuthenticatedUserWithTenant()).rejects.toMatchObject({
         status: 403,
         code: 'reverification_requise',
       });
+      expect(mockTrace).not.toHaveBeenCalled();
     });
+
+    it('journal de la plateforme en panne: l ecriture est REFUSEE (503)', async () => {
+      mockGetClaims.mockResolvedValue({ data: { claims: claimsAal2() }, error: null });
+      mockTrace.mockResolvedValue(false);
+      await expect(getAuthenticatedUserWithTenant()).rejects.toMatchObject({ status: 503 });
+    });
+  });
+
+  it('temoin negatif: un vrai membre n est ni soumis aux 15 min ni trace', async () => {
+    // Un membre n'a pas de preuve de plateforme a fournir: aucune revendication
+    // n'est lue, aucune ligne n'est ecrite au journal de la plateforme.
+    mockHeaderGet.mockReturnValue('client-a');
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'tenants') return chain({ data: { id: 'tenant-A' } });
+      if (table === 'poste_permissions') return posteChain([]);
+      return chain({
+        data: {
+          id: 'membership-A',
+          tenant_id: 'tenant-A',
+          postes: ['owner'],
+          permission_overrides: null,
+        },
+      });
+    });
+    const res = await getAuthenticatedUserWithTenant('settings.edit');
+    expect(res.tenantId).toBe('tenant-A');
+    expect(mockGetClaims).not.toHaveBeenCalled();
+    expect(mockTrace).not.toHaveBeenCalled();
   });
 });
 

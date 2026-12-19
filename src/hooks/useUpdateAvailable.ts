@@ -36,6 +36,8 @@ export function useUpdateAvailable(currentVersion: string | undefined): boolean 
   useEffect(() => {
     if (!currentVersion || currentVersion === 'dev') return;
 
+    // Des le montage: sur telephone, personne n'attend une minute.
+    void check();
     const interval = setInterval(check, POLL_INTERVAL_MS);
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') check();

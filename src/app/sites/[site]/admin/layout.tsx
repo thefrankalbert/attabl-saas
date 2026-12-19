@@ -5,10 +5,13 @@ import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
 import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
+import { tracerAccesProprietaireVirtuel } from '@/lib/auth/trace-proprietaire-virtuel';
 import { AdminLayoutClient } from '@/components/admin/AdminLayoutClient';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { SubscriptionBanners } from '@/components/admin/SubscriptionBanners';
+import { TrialNotice } from '@/components/admin/TrialNotice';
 import { AdminIdleWrapper } from '@/components/admin/AdminIdleWrapper';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { OfflineIndicator } from '@/components/admin/OfflineIndicator';
@@ -34,6 +37,7 @@ import type { PermissionMap, Poste } from '@/types/permission.types';
 import { NO_LEVELS, toPermissionMap, toPostes, type PermissionLevels } from '@/lib/permissions';
 import { resolveMemberLevels } from '@/lib/auth/member-rights';
 import { logger } from '@/lib/logger';
+import { isCardPaymentOpen } from '@/lib/stripe/card-payment';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { cookies } from 'next/headers';
 import {
@@ -154,9 +158,21 @@ export default async function AdminLayout({
     requireEnrollment: viaSuperAdmin,
   });
   // Le proprietaire virtuel n'entre qu'avec une session de plateforme conforme:
-  // facteurs approuves et dernier code de moins de 12 h (sinon /auth/mfa).
+  // facteurs approuves et dernier code de moins de 15 min (sinon /auth/mfa).
+  // Audit L2-M1: 12 h laissaient une session volee agir en proprietaire dans
+  // tout restaurant. La fenetre est celle des ecritures (getAuthenticatedUserWithTenant):
+  // une ecriture refusee pour code trop ancien se resout en rechargeant la
+  // page, qui renvoie ici vers la saisie du code.
   if (viaSuperAdmin) {
-    await enforcePlateforme(supabase, user, { next: `/sites/${tenantSlug}/admin` });
+    await enforcePlateforme(supabase, user, {
+      next: `/sites/${tenantSlug}/admin`,
+      recentWithinSeconds: FENETRE_SENSIBLE_SECONDES,
+    });
+    // Trace au journal de la plateforme, quel que soit le chemin d'entree (URL
+    // directe comprise), une ligne par heure. Lecture seule ici: une panne du
+    // journal est journalisee par l'appel et n'empeche pas l'affichage; les
+    // ecritures, elles, la refusent.
+    await tracerAccesProprietaireVirtuel({ userId: user.id, email: user.email }, tenant.id, 'page');
   }
 
   // Fetch all tenants managed by this user (for tenant switcher). Exclude
@@ -292,6 +308,17 @@ export default async function AdminLayout({
                   }
                   statusBar={<OfflineIndicator />}
                   appVersion={APP_VERSION}
+                  trialNotice={
+                    isTrialActive(
+                      tenant.subscription_status as SubscriptionStatus | null,
+                      tenant.trial_ends_at,
+                    ) ? (
+                      <TrialNotice
+                        tenantSlug={tenantSlug}
+                        trialEndsAt={tenant.trial_ends_at ?? null}
+                      />
+                    ) : null
+                  }
                   initialSidebarCollapsed={initialSidebarCollapsed}
                   initialDark={initialDark}
                   followsSystemTheme={followsSystemTheme}
@@ -327,6 +354,7 @@ export default async function AdminLayout({
                             <SubscriptionBanners
                               tenantSlug={tenantSlug}
                               menuDaysLeft={menuDaysLeft}
+                              cardPaymentOpen={isCardPaymentOpen()}
                             />
                           }
                         >

@@ -13,6 +13,7 @@
 -- Execution: scripts/run-pgtap.sh --local (ou la CI .github/workflows/pgtap.yml)
 
 begin;
+-- Super administrateur : un code TOTP recent est exige pour ecrire (20261214200000).
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
@@ -47,7 +48,7 @@ insert into public.platform_settings (key, value) values
 -- 1. cron_heartbeats: service_role seulement (3)
 -- ===========================================================================
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"e2222222-2222-2222-2222-222222222222","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','e2222222-2222-2222-2222-222222222222','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 select throws_ok(
   $$select count(*) from public.cron_heartbeats$$,
   '42501', null,
@@ -101,7 +102,7 @@ select is(
 );
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"e2222222-2222-2222-2222-222222222222","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','e2222222-2222-2222-2222-222222222222','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 select lives_ok(
   $$update public.platform_settings set value = '{"phone": "+237 6 99 00 11 22"}'
     where key = 'support_contact'$$,
@@ -129,7 +130,7 @@ select is(
 
 delete from public.platform_settings;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"e2222222-2222-2222-2222-222222222222","aal":"aal2"}';
+select set_config('request.jwt.claims', jsonb_build_object('sub','e2222222-2222-2222-2222-222222222222','aal','aal2','amr',jsonb_build_array(jsonb_build_object('method','totp','timestamp',floor(extract(epoch from now()))::bigint)))::text, true);
 select lives_ok(
   $$insert into public.platform_settings (key, value) values ('support_contact', '{"phone": "+221 77 000 00 00"}')$$,
   'super admin: ajoute le numero du support'

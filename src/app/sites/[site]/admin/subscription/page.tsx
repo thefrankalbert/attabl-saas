@@ -15,6 +15,7 @@ import { adminPageMetadata } from '@/lib/admin-page-metadata';
 import { orangeMoneyNumberFor } from '@/lib/billing/orange-money/availability';
 import { recentDeclarationCutoff } from '@/services/mobile-money-review.service';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { isCardPaymentOpen } from '@/lib/stripe/card-payment';
 
 export async function generateMetadata() {
   return adminPageMetadata('sidebar', 'navSubscription');
@@ -106,6 +107,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
         trialEnded={trialEnded}
         orangeMoneyNumber={orangeMoneyNumber}
         mobileMoneyPayment={mobileMoneyPayment}
+        cardPaymentOpen={isCardPaymentOpen()}
         exportUntil={
           trialEnded && meetsRequirement(levels, 'reports.money')
             ? trialExportOpenUntil(tenant)

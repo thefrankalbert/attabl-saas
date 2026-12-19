@@ -23,6 +23,87 @@ const baseTenant = {
   billing_interval: 'monthly',
 };
 
+describe('SubscriptionManager - paiement par carte ferme', () => {
+  it('sans carte ni Orange Money: aucun bouton de paiement, la page renvoie au contact', () => {
+    render(
+      <SubscriptionManager
+        tenant={{
+          ...baseTenant,
+          subscription_plan: 'starter',
+          subscription_status: 'trial',
+          trial_ends_at: '2026-12-01T00:00:00Z',
+        }}
+        siteSlug="demo"
+        canPay
+        cardPaymentOpen={false}
+      />,
+      { wrapper },
+    );
+    expect(screen.queryByRole('button', { name: "S'abonner à Starter" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Passer à/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Pour payer votre abonnement, contactez-nous. Prix hors taxes.'),
+    ).toBeInTheDocument();
+  });
+
+  it('avec Orange Money, les boutons restent meme si la carte est fermee', () => {
+    render(
+      <SubscriptionManager
+        tenant={{ ...baseTenant, subscription_plan: 'starter', subscription_status: 'frozen' }}
+        siteSlug="demo"
+        canPay
+        cardPaymentOpen={false}
+        orangeMoneyNumber="70000000"
+      />,
+      { wrapper },
+    );
+    expect(
+      screen.getAllByRole('button', { name: /Passer à|S'abonner|Payer/ }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('abonne Stripe avec Orange Money et carte fermee: aucun bouton (le changement passe par la carte)', () => {
+    render(
+      <SubscriptionManager
+        tenant={{
+          ...baseTenant,
+          subscription_plan: 'starter',
+          subscription_status: 'active',
+          stripe_subscription_id: 'sub_1',
+        }}
+        siteSlug="demo"
+        canPay
+        cardPaymentOpen={false}
+        orangeMoneyNumber="70000000"
+      />,
+      { wrapper },
+    );
+    expect(screen.queryByRole('button', { name: /Passer à|S'abonner|Payer/ })).toBeNull();
+  });
+
+  // Le webhook ignore le mode test en production: une resiliation faite dans le
+  // portail Stripe ne serait jamais repercutee. Le portail ferme avec la carte.
+  it('abonne Stripe, carte fermee: pas de bouton vers le portail de facturation', () => {
+    const tenant = {
+      ...baseTenant,
+      subscription_plan: 'pro',
+      subscription_status: 'active',
+      stripe_subscription_id: 'sub_1',
+    };
+    const portail = messages.admin.subscription.manageBilling;
+    const { unmount } = render(
+      <SubscriptionManager tenant={tenant} siteSlug="demo" canPay cardPaymentOpen={false} />,
+      { wrapper },
+    );
+    expect(screen.queryByRole('button', { name: portail })).toBeNull();
+    unmount();
+
+    // Temoin: carte ouverte, le bouton revient.
+    render(<SubscriptionManager tenant={tenant} siteSlug="demo" canPay />, { wrapper });
+    expect(screen.getByRole('button', { name: portail })).toBeInTheDocument();
+  });
+});
+
 describe('SubscriptionManager - choix de formule', () => {
   it('recommande Pro a un restaurant en essai Starter et le laisse payer Starter', () => {
     render(

@@ -77,6 +77,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
     }
 
+    // Un evenement du mode TEST ne donne jamais d'acces en production: avec une
+    // cle de test, la carte 4242 activait un abonnement sans paiement reel.
+    // Consomme (200) et non refuse: un refus ferait rejouer Stripe trois jours
+    // puis desactiver l'endpoint, pour une condition qui ne changera pas.
+    if (process.env.VERCEL_ENV === 'production' && event.livemode === false) {
+      logger.warn('Stripe test-mode event ignored in production', {
+        eventId: event.id,
+        eventType: event.type,
+      });
+      return NextResponse.json({ received: true, ignored: 'test_mode' });
+    }
+
     // Utiliser admin client pour bypass RLS
     const supabase = createAdminClient();
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { nextExigePreuvePlateforme } from '../next-exige-plateforme';
+import { estEspaceRestaurant, nextExigePreuvePlateforme } from '../next-exige-plateforme';
 
 type Reponse = { data: unknown; error: unknown };
 
@@ -60,5 +60,20 @@ describe('nextExigePreuvePlateforme', () => {
       const { supabase } = client(NON_MEMBRE);
       expect(await nextExigePreuvePlateforme(supabase, 'u1', next)).toBe(false);
     },
+  );
+});
+
+describe('estEspaceRestaurant (fenetre de 15 min du proprietaire virtuel, L2-M1)', () => {
+  it.each(['/sites/resto/admin', '/sites/resto/admin/orders', '/sites/resto/admin?x=1'])(
+    'espace d un restaurant (%s): vrai',
+    (next) => expect(estEspaceRestaurant(next)).toBe(true),
+  );
+  it.each([
+    '/admin/platform',
+    '/admin/tenants',
+    '/sites/resto/menu',
+    '/sites/resto/administration',
+  ])('hors espace d un restaurant (%s): faux', (next) =>
+    expect(estEspaceRestaurant(next)).toBe(false),
   );
 });

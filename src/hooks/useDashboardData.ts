@@ -92,7 +92,20 @@ export function useDashboardData({
     dashboardCounter(levels),
   );
 
-  const stats = dashboardData?.stats ?? initialStats;
+  // Periode en cours de chargement: des tirets, jamais les chiffres du jour sous
+  // le libelle d'une autre periode.
+  const stats =
+    dashboardData?.stats ??
+    (range === 'today'
+      ? initialStats
+      : {
+          ...initialStats,
+          revenueUnavailable: true,
+          ordersUnavailable: true,
+          revenueTrend: undefined,
+          ordersTrend: undefined,
+          avgTicketTrend: undefined,
+        });
   const recentOrders =
     dashboardData?.recentOrders ?? (range === 'today' ? initialRecentOrders : []);
   const recentOrdersTotal = dashboardData?.recentOrdersTotal ?? recentOrders.length;
