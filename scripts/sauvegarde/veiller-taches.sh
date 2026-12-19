@@ -20,6 +20,8 @@ SEUIL_H="${SEUIL_H:-26}"
 # (mesure le 2026-12-12, default_transaction_read_only restait a off).
 # Base injoignable: le 17/12/2026, psql echouait ici et `set -e` arretait le
 # script AVANT l'alerte. La veille mourait avec ce qu'elle surveille.
+# shellcheck source=scripts/sauvegarde/lib.sh
+. "$(dirname "$0")/lib.sh"
 ERREUR_PSQL="$(mktemp)"
 trap 'rm -f "$ERREUR_PSQL"' EXIT
 if ! PROBLEMES="$(psql "$BACKUP_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -v seuil="$SEUIL_H" 2>"$ERREUR_PSQL" <<'SQL'
@@ -46,11 +48,9 @@ WHERE h.job IS NULL
    OR h.last_run_at < now() - make_interval(hours => a.seuil_h);
 SQL
 )"; then
-  # Le message de psql distingue une base injoignable d'un secret faux ou
-  # d'une erreur SQL apres migration (jamais de mot de passe: psql ne l'affiche pas).
-  MESSAGE="Lecture des passages des taches planifiees impossible : la base de production ne repond pas, ou l'acces a change.
-Erreur psql : $(head -c 500 "$ERREUR_PSQL")
-Verifier le tableau de bord Supabase, https://status.supabase.com et le secret BACKUP_DB_URL."
+  # Depot PUBLIC: jamais l'erreur brute de psql, seulement une cause classee (lib.sh).
+  CAUSE="$(cause_erreur_pg "$ERREUR_PSQL")"
+  MESSAGE="Lecture des passages des taches planifiees impossible : ${CAUSE}"
   echo "$MESSAGE"
   if [ "${VEILLE_SANS_ALERTE:-0}" != "1" ]; then
     TITRE_ALERTE="Taches planifiees: alerte" bash "$(dirname "$0")/signaler.sh" "$MESSAGE"

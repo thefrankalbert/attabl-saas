@@ -20,6 +20,7 @@ trap 'rm -rf "$BAC"' EXIT
 mkdir -p "$BAC/copie"
 cp "$SCRIPT" "$BAC/copie/veiller-taches.sh"
 cp "$RACINE/scripts/sauvegarde/signaler.sh" "$BAC/copie/signaler.sh"
+cp "$RACINE/scripts/sauvegarde/lib.sh" "$BAC/copie/lib.sh"
 
 # Doublure de gh: note chaque appel, n'ouvre aucune issue.
 cat > "$BAC/gh" <<'DOUBLURE'
@@ -56,8 +57,8 @@ grep -q "issue create" "$BAC/appels"
 verifier "base injoignable: issue d alerte ouverte"
 grep -q "ne repond pas" <<<"$SORTIE"
 verifier "base injoignable: message explicite"
-grep -q "could not translate host name" "$BAC/appels"
-verifier "base injoignable: l'issue cite l'erreur de psql"
+grep -q "ne repond pas" "$BAC/appels"
+verifier "base injoignable: l'issue donne la cause classee"
 
 # Temoin: base joignable, aucune tache en retard -> aucune alerte.
 lancer sain
@@ -67,6 +68,18 @@ grep -q "^veille-taches: OK" <<<"$SORTIE"
 verifier "base saine: verdict OK"
 [ ! -s "$BAC/appels" ]
 verifier "base saine: aucun appel a gh"
+
+# Depot PUBLIC: une erreur de psql qui contient le mot de passe ne doit
+# jamais finir dans l'issue ni dans le journal (mesure du 19/12).
+printf '#!/usr/bin/env bash\necho "psql: error: password authentication failed for user postgres:FauxMdp%%42" >&2\nexit 2\n' > "$BAC/psql"
+chmod +x "$BAC/psql"
+: > "$BAC/appels"
+SORTIE="$(PATH="$BAC:$PATH" APPELS_GH="$BAC/appels" BACKUP_DB_URL=postgres://faux GH_TOKEN=faux \
+  GITHUB_REPOSITORY=exemple/depot bash "$BAC/copie/veiller-taches.sh" 2>&1)"
+! grep -q "FauxMdp" "$BAC/appels" && ! grep -q "FauxMdp" <<<"$SORTIE"
+verifier "mot de passe dans l'erreur de psql: absent de l'issue et du journal"
+grep -q "acces refuse" "$BAC/appels"
+verifier "mot de passe refuse: cause classee"
 
 # Chaque tache de src/lib/cron-jobs.ts est surveillee: le 19/12, la veille n'en
 # lisait que 3 sur 5 (reminders et mobile-money sans aucune surveillance).

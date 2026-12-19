@@ -20,14 +20,15 @@ function etatMemoire(): EtatPanne {
       return debut;
     },
     async prendreCreneauAlerte() {
-      if (creneauPris) return false;
+      if (creneauPris) return 'occupe';
       creneauPris = true;
+      const premier = !alertee;
       alertee = true;
-      return true;
+      return premier ? 'pris_premier' : 'pris';
     },
-    async relacherCreneau() {
+    async relacherCreneau(premier) {
       creneauPris = false;
-      alertee = false;
+      if (premier) alertee = false;
     },
     async finirPanne() {
       if (!debut) return null;
@@ -138,6 +139,18 @@ describe('veille de la base', () => {
     ]);
   });
 
+  it('renvoi horaire refuse apres une alerte recue: le "retablie" part quand meme', async () => {
+    const etat = etatMemoire();
+    const { service, envoyer } = veille({ base: [false, false, false, false, true], etat });
+    await minutes(service, 3);
+    // L'heure suivante, le creneau se libere et le renvoi est refuse par Resend.
+    await etat.relacherCreneau(false);
+    envoyer.mockResolvedValueOnce(false);
+    expect(await service.veiller(plus(62))).toBe('panne_alerte_echouee');
+    expect(await service.veiller(plus(63))).toBe('base_retablie');
+    expect(envoyer.mock.calls.at(-1)?.[0]).toMatch(/repond de nouveau/);
+  });
+
   it('seuil tolerant au decalage du cron: alerte a la minute 2 meme a 119,4 s', async () => {
     const { service, envoyer } = veille({ base: [false, false, false] });
     await service.veiller(new Date(T0.getTime() + 800));
@@ -159,7 +172,7 @@ describe('veille de la base', () => {
       noterDebut: async () => {
         throw new Error('redis injoignable');
       },
-      prendreCreneauAlerte: async () => true,
+      prendreCreneauAlerte: async () => 'pris_premier',
       relacherCreneau: async () => undefined,
       finirPanne: async () => null,
     };

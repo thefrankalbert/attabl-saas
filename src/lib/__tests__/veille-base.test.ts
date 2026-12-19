@@ -72,19 +72,30 @@ describe('adaptateur Redis de la veille', () => {
   it('creneau: une fois par heure, et "alertee" posee en meme temps', async () => {
     const { cles, redis } = fauxRedis();
     const etat = creerEtatPanne(redis);
-    expect(await etat.prendreCreneauAlerte()).toBe(true);
-    expect(await etat.prendreCreneauAlerte()).toBe(false);
+    expect(await etat.prendreCreneauAlerte()).toBe('pris_premier');
+    expect(await etat.prendreCreneauAlerte()).toBe('occupe');
     expect(cles.get('veille-base:alerte')?.ex).toBe(3600);
     expect(cles.get('veille-base:alertee')?.ex).toBeGreaterThan(0);
   });
 
-  it('relacher le creneau apres un envoi refuse: rien ne reste', async () => {
+  it('premiere alerte refusee: relacher efface tout, la suivante redevient la premiere', async () => {
     const { cles, redis } = fauxRedis();
     const etat = creerEtatPanne(redis);
     await etat.prendreCreneauAlerte();
-    await etat.relacherCreneau();
+    await etat.relacherCreneau(true);
     expect(cles.size).toBe(0);
-    expect(await etat.prendreCreneauAlerte()).toBe(true);
+    expect(await etat.prendreCreneauAlerte()).toBe('pris_premier');
+  });
+
+  it('renvoi refuse apres une alerte recue: "alertee" reste (le retablie partira)', async () => {
+    const { cles, redis } = fauxRedis();
+    const etat = creerEtatPanne(redis);
+    await etat.prendreCreneauAlerte();
+    await redis.del('veille-base:alerte'); // l'heure passe
+    expect(await etat.prendreCreneauAlerte()).toBe('pris');
+    await etat.relacherCreneau(false);
+    expect(cles.has('veille-base:alerte')).toBe(false);
+    expect(cles.has('veille-base:alertee')).toBe(true);
   });
 
   it('fin de panne alertee: toutes les cles tombent, "alertee" vraie', async () => {

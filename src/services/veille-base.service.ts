@@ -30,6 +30,12 @@ export interface FinDePanne {
   alertee: boolean;
 }
 
+/**
+ * Creneau horaire d'alerte: 'occupe' (deja pris dans l'heure), 'pris', ou
+ * 'pris_premier' (premiere alerte de cette panne: "alertee" vient d'etre posee).
+ */
+export type CreneauAlerte = 'occupe' | 'pris' | 'pris_premier';
+
 export interface EtatPanne {
   /** Note le debut de la panne s'il n'est pas deja note; renvoie le debut (ISO). */
   noterDebut(maintenant: Date): Promise<string>;
@@ -38,9 +44,13 @@ export interface EtatPanne {
    * meme temps qu'une alerte part pour la panne en cours, pour que le
    * "retablie" ne se perde pas si la base revient pendant l'envoi.
    */
-  prendreCreneauAlerte(): Promise<boolean>;
-  /** Rend le creneau apres un envoi refuse: la minute suivante reessaie. */
-  relacherCreneau(): Promise<void>;
+  prendreCreneauAlerte(): Promise<CreneauAlerte>;
+  /**
+   * Rend le creneau apres un envoi refuse: la minute suivante reessaie.
+   * "alertee" n'est effacee que si cet envoi etait la premiere alerte: une
+   * alerte deja recue garde son e-mail "retablie".
+   */
+  relacherCreneau(premier: boolean): Promise<void>;
   /** Efface la panne en cours; null s'il n'y en avait pas. */
   finirPanne(): Promise<FinDePanne | null>;
 }
@@ -73,6 +83,7 @@ export function createVeilleBaseService(deps: VeilleBaseDeps) {
   async function signalerPanne(maintenant: Date): Promise<VerdictVeille> {
     let debut = maintenant.toISOString();
     let creneau = maintenant.getUTCMinutes() === 0;
+    let premier = false;
     let avecEtat = false;
     if (deps.etat) {
       try {
@@ -80,7 +91,9 @@ export function createVeilleBaseService(deps: VeilleBaseDeps) {
         if (maintenant.getTime() - Date.parse(debut) < SEUIL_PANNE_MS) {
           return 'panne_en_observation';
         }
-        creneau = await deps.etat.prendreCreneauAlerte();
+        const pris = await deps.etat.prendreCreneauAlerte();
+        creneau = pris !== 'occupe';
+        premier = pris === 'pris_premier';
         avecEtat = true;
       } catch (err) {
         // Redis en panne aussi: repli sans etat, un e-mail par heure.
@@ -102,9 +115,12 @@ export function createVeilleBaseService(deps: VeilleBaseDeps) {
     if (envoye) return 'panne_alerte_envoyee';
     if (avecEtat && deps.etat) {
       try {
-        await deps.etat.relacherCreneau();
+        await deps.etat.relacherCreneau(premier);
       } catch (err) {
-        logger.warn('Veille base: creneau non rendu apres un envoi refuse', { error: String(err) });
+        // Le prochain essai attendra l'heure suivante: seul canal d'alerte, donc error.
+        logger.error('Veille base: creneau non rendu apres un envoi refuse', {
+          error: String(err),
+        });
       }
     }
     return 'panne_alerte_echouee';

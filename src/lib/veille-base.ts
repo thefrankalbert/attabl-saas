@@ -26,12 +26,16 @@ export function creerEtatPanne(redis: Redis): EtatPanne {
       return (await redis.get<string>(CLE_DEBUT)) ?? maintenant.toISOString();
     },
     async prendreCreneauAlerte() {
-      const pris = (await redis.set(CLE_ALERTE, '1', { nx: true, ex: UNE_HEURE_S })) === 'OK';
-      if (pris) await redis.set(CLE_ALERTEE, '1', { ex: SEPT_JOURS_S });
-      return pris;
+      if ((await redis.set(CLE_ALERTE, '1', { nx: true, ex: UNE_HEURE_S })) !== 'OK') {
+        return 'occupe';
+      }
+      // Si Redis tombe entre ces deux commandes, le service bascule sur le repli
+      // horaire (un e-mail a la minute 0): pas de panne muette, choix assume.
+      const premier = (await redis.set(CLE_ALERTEE, '1', { nx: true, ex: SEPT_JOURS_S })) === 'OK';
+      return premier ? 'pris_premier' : 'pris';
     },
-    async relacherCreneau() {
-      await redis.del(CLE_ALERTE, CLE_ALERTEE);
+    async relacherCreneau(premier) {
+      await (premier ? redis.del(CLE_ALERTE, CLE_ALERTEE) : redis.del(CLE_ALERTE));
     },
     async finirPanne() {
       // Transaction: les deux cles tombent ensemble, jamais d'"alertee" orpheline.
