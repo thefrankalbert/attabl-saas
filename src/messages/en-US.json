@@ -604,8 +604,8 @@
         "c2b": "If you leave, your data leaves with you.",
         "c3t": "Updates included",
         "c3b": "New features arrive at no extra cost.",
-        "c4t": "Support in French",
-        "c4b": "By email and WhatsApp, on every plan."
+        "c4t": "A team close to you",
+        "c4b": "Yaounde, Ouagadougou, N'Djamena."
       },
       "whichPlan": {
         "title": "Which plan for you?",
@@ -1466,7 +1466,7 @@
       },
       "cta": {
         "title": "We set ATTABL up with you.",
-        "subtitle": "A French-speaking team supports you.",
+        "subtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena supports you.",
         "primary": "Start for free",
         "secondary": "See pricing"
       }
@@ -2000,7 +2000,7 @@
         },
         "cities": {
           "title": "Where to find us",
-          "body": "N'Djamena (head office) and Ouagadougou."
+          "body": "Yaounde, Ouagadougou, N'Djamena."
         }
       }
     }
@@ -5871,7 +5871,6 @@
     "helpLabel": "Help center",
     "helpSubtitle": "Help center",
     "reportIssueLabel": "Got an issue?",
-    "reportIssueSubtitle": "Tell us",
     "helpAndSupport": "Help & Support",
     "helpAndSupportSubtitle": "A question? We're here",
     "helpModalTitle": "Help & Support",
@@ -6591,7 +6590,7 @@
     "disclaimer": "By submitting, you agree to be contacted by our team.",
     "eyebrow": "Contact",
     "heroTitle": "Let's talk about your restaurant.",
-    "heroSubtitle": "Help in French, on WhatsApp or by email.",
+    "heroSubtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena.",
     "formTitle": "Write to us",
     "formSubtitle": "Tell us where you stand. We get back to you with a concrete answer, not a sales pitch.",
     "formNote": "We reply in French.",
@@ -6604,8 +6603,22 @@
     "chDemoTitle": "Prefer to see ATTABL in action?",
     "chDemoSub": "14-day trial, no credit card.",
     "chDemoCta": "Try it free",
-    "citiesTitle": "Chad and Burkina Faso.",
-    "citiesSubtitle": "Head office in N'Djamena, operations in Ouagadougou.",
+    "citiesTitle": "Three cities, one team.",
+    "citiesSubtitle": "ATTABL is present in Cameroon, Burkina Faso and Chad. We know your market because we work in it.",
+    "cities": {
+      "yaounde": {
+        "name": "Yaounde",
+        "country": "Cameroon"
+      },
+      "ouaga": {
+        "name": "Ouagadougou",
+        "country": "Burkina Faso"
+      },
+      "ndjamena": {
+        "name": "N'Djamena",
+        "country": "Chad"
+      }
+    },
     "faqTitle": "Frequently asked.",
     "faq": {
       "q1": {
@@ -6618,7 +6631,7 @@
       },
       "q3": {
         "q": "Where are you exactly?",
-        "a": "Our head office is in N'Djamena, Chad. Operations are in Ouagadougou, Burkina Faso."
+        "a": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We know your market."
       }
     },
     "supportPhone": "Support: {phone}"

@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ContactForm } from './ContactForm';
 
+const CITY_KEYS = ['yaounde', 'ouaga', 'ndjamena'] as const;
 const FAQ_KEYS = ['q1', 'q2', 'q3'] as const;
 
 const CANAL = 'flex items-start gap-3 py-5 text-encre dark:text-white';
@@ -73,6 +74,18 @@ export default function ContactPage() {
                 {t('citiesTitle')}
               </h2>
               <p className={cn('mt-1 text-[14px] leading-[1.5]', MUTED)}>{t('citiesSubtitle')}</p>
+              <ul className="mt-4 divide-y divide-trait border-t border-trait">
+                {CITY_KEYS.map((c) => (
+                  <li key={c} className="py-3">
+                    <span className="block text-[15px] font-medium text-encre dark:text-white">
+                      {t(`cities.${c}.name`)}{' '}
+                      <span className="font-normal text-encre/60 dark:text-white/60">
+                        - {t(`cities.${c}.country`)}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
               <a
                 href={`tel:+${BURKINA_PHONE_DIGITS}`}
                 className="mt-4 block text-[15px] font-medium text-encre dark:text-white"

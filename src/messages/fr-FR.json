@@ -604,8 +604,8 @@
         "c2b": "Vous partez avec, si vous partez.",
         "c3t": "Mises à jour incluses",
         "c3b": "Les nouveautés arrivent sans surcoût.",
-        "c4t": "Un support en français",
-        "c4b": "Par e-mail et WhatsApp, dans toutes les offres."
+        "c4t": "Une équipe près de vous",
+        "c4b": "Yaoundé, Ouagadougou, N'Djamena."
       },
       "whichPlan": {
         "title": "Quelle offre pour vous ?",
@@ -1466,7 +1466,7 @@
       },
       "cta": {
         "title": "On installe Attabl avec vous.",
-        "subtitle": "Une équipe en français vous accompagne.",
+        "subtitle": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena vous accompagne.",
         "primary": "Démarrer gratuitement",
         "secondary": "Voir les tarifs"
       }
@@ -2000,7 +2000,7 @@
         },
         "cities": {
           "title": "Où nous trouver",
-          "body": "N'Djamena (siège) et Ouagadougou."
+          "body": "Yaoundé, Ouagadougou, N'Djamena."
         }
       }
     }
@@ -5875,7 +5875,6 @@
     "helpLabel": "Centre d'aide",
     "helpSubtitle": "Centre d'assistance",
     "reportIssueLabel": "Un souci ?",
-    "reportIssueSubtitle": "Dites-nous tout",
     "helpAndSupport": "Aide et assistance",
     "helpAndSupportSubtitle": "Une question ? On est là",
     "helpModalTitle": "Aide et assistance",
@@ -6591,7 +6590,7 @@
     "disclaimer": "En envoyant, vous acceptez d'être contacté par notre équipe.",
     "eyebrow": "Contact",
     "heroTitle": "Parlons de votre restaurant.",
-    "heroSubtitle": "Une aide en français, sur WhatsApp ou par e-mail.",
+    "heroSubtitle": "Une équipe en français, à Yaoundé, Ouagadougou et N'Djamena.",
     "formTitle": "Écrivez-nous",
     "formSubtitle": "Dites-nous où vous en êtes. On revient vers vous avec une réponse concrète, pas un discours.",
     "formNote": "On vous répond en français.",
@@ -6604,8 +6603,22 @@
     "chDemoTitle": "Vous préférez voir Attabl en action ?",
     "chDemoSub": "14 jours d'essai, sans carte bancaire.",
     "chDemoCta": "Essayer gratuitement",
-    "citiesTitle": "Tchad et Burkina Faso.",
-    "citiesSubtitle": "Siège à N'Djamena, exploitation à Ouagadougou.",
+    "citiesTitle": "Trois villes, une même équipe.",
+    "citiesSubtitle": "Attabl est présent au Cameroun, au Burkina Faso et au Tchad. On connaît votre marché parce qu'on y travaille.",
+    "cities": {
+      "yaounde": {
+        "name": "Yaoundé",
+        "country": "Cameroun"
+      },
+      "ouaga": {
+        "name": "Ouagadougou",
+        "country": "Burkina Faso"
+      },
+      "ndjamena": {
+        "name": "N'Djamena",
+        "country": "Tchad"
+      }
+    },
     "faqTitle": "Questions fréquentes.",
     "faq": {
       "q1": {
@@ -6618,7 +6631,7 @@
       },
       "q3": {
         "q": "Vous êtes où exactement ?",
-        "a": "Le siège est à N'Djamena, au Tchad. L'exploitation est à Ouagadougou, au Burkina Faso."
+        "a": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena. On connaît votre marché."
       }
     },
     "supportPhone": "Support : {phone}"
