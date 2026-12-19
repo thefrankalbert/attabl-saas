@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/nextjs';
 import { getEffectiveLevels } from '@/lib/permissions';
 import type { Poste } from '@/types/permission.types';
 import { classifyStatus } from '@/lib/offline/outbox-replay';
+import { ServiceError } from '@/services/errors';
 
 // --- Mock external dependencies --------------------------------
 // after() runs its callback inline; NextResponse kept real.
@@ -237,6 +238,9 @@ const mockTableRow: { data: { id: string } | null; error: null } = {
 // Controle C4: simule une lecture admin_users en echec (base indisponible).
 const adminUsersRead = { fails: false };
 
+// Panne ciblee: la Nieme lecture de `tenants` echoue (1 = verrou, 2 = configuration).
+const tenantsReads = { failAt: 0, count: 0 };
+
 const mockAdminRpc = vi.fn<(...args: unknown[]) => Promise<{ data: boolean; error: null }>>(() =>
   Promise.resolve({ data: true, error: null }),
 );
@@ -255,7 +259,13 @@ vi.mock('@/lib/supabase/admin', () => ({
             : mockAdminUserRow,
         );
       }
-      if (table === 'tenants') return makeChain(mockTenantRow);
+      if (table === 'tenants') {
+        tenantsReads.count += 1;
+        if (tenantsReads.failAt && tenantsReads.count === tenantsReads.failAt) {
+          return makeChain({ data: null, error: { code: '08006', message: 'panne' } });
+        }
+        return makeChain(mockTenantRow);
+      }
       if (table === 'orders') return ordersChain;
       // The table sent with a dine-in order must exist (checkDineInTable).
       if (table === 'tables') return makeChain(mockTableRow);
@@ -1159,6 +1169,8 @@ describe('POST /api/orders/pos - rejeu de l encaissement', () => {
 
 // Controle Opus de la PR (C4 et refus non marque): seul un refus METIER porte
 // `definitif`. Une base indisponible ou une session expiree restent en file.
+const AUT = '77777777-7777-4777-a777-777777777777';
+
 describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
   afterEach(() => {
     adminUsersRead.fails = false;
@@ -1220,6 +1232,82 @@ describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
       mockTenantRow.data = saved;
       (mockTenantRow as { error: unknown }).error = null;
     }
+  });
+
+  // Le verrou (1re lecture) passe, la lecture de la configuration (2e) tombe:
+  // meme regle, 503 et non "configuration introuvable" en 404.
+  it('lecture de la configuration du restaurant en panne: 503 sans marque', async () => {
+    tenantsReads.count = 0;
+    tenantsReads.failAt = 2;
+    try {
+      const { POST } = await import('@/app/api/orders/pos/route');
+      const { status, body } = await parseResponse(await POST(createMockRequest(validPosBody())));
+      expect(status).toBe(503);
+      expect(body.definitif).toBeUndefined();
+      expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+    } finally {
+      tenantsReads.failAt = 0;
+    }
+  });
+
+  it('lecture du coupon en panne: 503 sans marque, rien de cree', async () => {
+    mockValidateCoupon.mockResolvedValueOnce({ valid: false, indisponible: true });
+    mockMemberRpc.mockResolvedValue({ data: null, error: null });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(
+      await POST(
+        createMockRequest({
+          ...validPosBody(),
+          coupon_code: 'PROMO10',
+          discount_autorisation: AUT,
+        }),
+      ),
+    );
+    expect(status).toBe(503);
+    expect(body.definitif).toBeUndefined();
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
+  });
+
+  it('temoin: coupon vraiment invalide, 400', async () => {
+    mockValidateCoupon.mockResolvedValueOnce({ valid: false, error: 'Coupon expire' });
+    mockMemberRpc.mockResolvedValue({ data: null, error: null });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status } = await parseResponse(
+      await POST(
+        createMockRequest({
+          ...validPosBody(),
+          coupon_code: 'PROMO10',
+          discount_autorisation: AUT,
+        }),
+      ),
+    );
+    expect(status).toBe(400);
+  });
+
+  it('reservation du coupon en panne: 500 sans marque, rien de cree', async () => {
+    mockValidateCoupon.mockResolvedValueOnce({
+      valid: true,
+      discountAmount: 100,
+      coupon: { id: 'cpn-1' },
+    });
+    mockClaimUsage.mockRejectedValueOnce(
+      new ServiceError('Reservation du coupon indisponible', 'INTERNAL'),
+    );
+    mockMemberRpc.mockResolvedValue({ data: null, error: null });
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const { status, body } = await parseResponse(
+      await POST(
+        createMockRequest({
+          ...validPosBody(),
+          coupon_code: 'PROMO10',
+          discount_autorisation: AUT,
+        }),
+      ),
+    );
+    expect(status).toBe(500);
+    expect(body.definitif).toBeUndefined();
+    expect(classifyStatus(status, '/api/orders/pos')).not.toBe('permanent');
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
   });
 
   it.each([
