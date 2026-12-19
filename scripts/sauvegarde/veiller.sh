@@ -4,8 +4,15 @@
 # GH_TOKEN et GITHUB_REPOSITORY requis. Sortie: ^veille: OK|ALERTE
 set -euo pipefail
 SEUIL_H="${SEUIL_H:-30}"
-DERNIERE="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow sauvegarde.yml --branch main \
-  --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')"
+# shellcheck source=scripts/sauvegarde/lib.sh
+. "$(dirname "$0")/lib.sh"
+# Pas de `--status success`: le filtre cote serveur de l'API GitHub omet des
+# runs reussis (mesure le 19/12: la sauvegarde reussie du 15/12 20:41 en etait
+# absente, d'ou la fausse alerte "35 h sans sauvegarde" du 16/12 dans #656).
+# Le tri se fait ici, sur les 30 derniers runs de main, du plus recent au plus ancien.
+DERNIERE="$(gh_reessai run list --repo "$GITHUB_REPOSITORY" --workflow sauvegarde.yml --branch main \
+  --limit 30 --json createdAt,conclusion \
+  --jq '[.[] | select(.conclusion == "success")][0].createdAt // empty')"
 MAINTENANT="$(date -u +%s)"
 if [ -z "$DERNIERE" ]; then
   AGE=999999

@@ -145,11 +145,16 @@ export function createManagerCodeService(supabase: SupabaseClient) {
         p_montant: null,
       });
       if (error) {
-        throw new ServiceError(
-          'Validation du responsable expirée ou invalide : redemandez le code.',
-          'UNAUTHORIZED',
-          error,
-        );
+        // 42501 = refus metier de la fonction SQL (autorisation utilisee,
+        // expiree, droit retire). Tout le reste est une panne, pas un refus.
+        if (error.code === '42501') {
+          throw new ServiceError(
+            'Validation du responsable expirée ou invalide : redemandez le code.',
+            'UNAUTHORIZED',
+            error,
+          );
+        }
+        throw new ServiceError('Erreur lors de la validation du responsable', 'INTERNAL', error);
       }
     },
   };

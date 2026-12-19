@@ -4,6 +4,8 @@
 
 import * as Sentry from '@sentry/nextjs';
 
+import { scrubServerEvent } from '@/lib/sentry-scrub';
+
 const dsn = (process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
 
 Sentry.init({
@@ -24,17 +26,8 @@ Sentry.init({
   // each send in the runtime logs: the way to check Sentry really runs there.
   debug: process.env.SENTRY_DEBUG === '1',
 
-  // Strip sensitive data from events before sending to Sentry
-  beforeSend(event) {
-    if (event.request?.data) {
-      event.request.data = '[Filtered]';
-    }
-    if (event.request?.cookies) {
-      event.request.cookies = {};
-    }
-    if (event.request?.query_string) {
-      event.request.query_string = '[Filtered]';
-    }
-    return event;
-  },
+  // Strip sensitive data and token URLs (token_hash, code) from events and
+  // transactions before sending to Sentry
+  beforeSend: scrubServerEvent,
+  beforeSendTransaction: scrubServerEvent,
 });

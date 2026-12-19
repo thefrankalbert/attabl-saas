@@ -222,9 +222,15 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('city', data.city || '');
       formData.append('country', data.country || '');
       formData.append('phone', data.phone || '');
-      // Always sent (even empty) so a full save can clear the logo; the service
-      // only skips fields that are entirely absent from the FormData.
-      formData.append('logoUrl', data.logo_url ?? '');
+      // Sent only when it changed since the last save (an empty value clears
+      // the logo); the service skips fields absent from the FormData. Since
+      // the audit of 2026-12-13 (L4-B4) the server only accepts a logo from our
+      // own storage: an older stored address must not block every other
+      // setting, so an untouched logo is not re-validated.
+      const logoInitial = form.formState.defaultValues?.logo_url ?? '';
+      if ((data.logo_url ?? '') !== logoInitial) {
+        formData.append('logoUrl', data.logo_url ?? '');
+      }
       formData.append('notificationSoundId', selectedSoundId);
       formData.append('establishmentType', data.establishmentType || 'restaurant');
       if (data.teamSize) formData.append('teamSize', data.teamSize);

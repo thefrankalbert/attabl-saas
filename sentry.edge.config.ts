@@ -4,6 +4,8 @@
 
 import * as Sentry from '@sentry/nextjs';
 
+import { scrubServerEvent } from '@/lib/sentry-scrub';
+
 const dsn = (process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
 
 Sentry.init({
@@ -23,4 +25,8 @@ Sentry.init({
   // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
   // each send in the runtime logs: the way to check Sentry really runs there.
   debug: process.env.SENTRY_DEBUG === '1',
+
+  // Token URLs (token_hash, code) must not reach Sentry from the edge either
+  beforeSend: scrubServerEvent,
+  beforeSendTransaction: scrubServerEvent,
 });

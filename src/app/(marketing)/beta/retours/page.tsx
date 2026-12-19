@@ -21,7 +21,7 @@ export default function BetaFeedbackPage() {
     <div className="relative isolate min-h-dvh overflow-x-clip bg-nuit">
       <style>{`.marketing-shell>header,.marketing-shell>footer{display:none}`}</style>
       <Image
-        src="/marketing/home/hero-service-169.webp"
+        src="/auth/cnx-bar.webp"
         alt=""
         fill
         priority

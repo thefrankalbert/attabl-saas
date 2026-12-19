@@ -320,7 +320,16 @@ export async function POST(request: Request) {
         );
       }
 
-      const claimed = await couponService.claimUsage(couponResult.couponId);
+      let claimed: boolean;
+      try {
+        claimed = await couponService.claimUsage(couponResult.couponId);
+      } catch (claimError) {
+        // Panne (pas un coupon epuise): message traduit, le convive reessaie.
+        if (claimError instanceof ServiceError) {
+          return NextResponse.json({ error: t('couponUnavailable') }, { status: 500 });
+        }
+        throw claimError;
+      }
       if (!claimed) {
         return NextResponse.json({ error: t('invalidCoupon') }, { status: 400 });
       }

@@ -31,7 +31,14 @@ describe('ServerPerformanceCard - pourboires sur telephone', () => {
         <ServerPerformanceCard
           fmt={(v) => `${v} FCFA`}
           serverStats={[
-            { serverName: 'Awa', orders: 2, revenue: 22500, avgOrder: 11250, tips: 2500 },
+            {
+              serverId: 's1',
+              serverName: 'Awa',
+              orders: 2,
+              revenue: 22500,
+              avgOrder: 11250,
+              tips: 2500,
+            },
           ]}
         />
       </NextIntlClientProvider>,
@@ -47,5 +54,22 @@ describe('ServerPerformanceCard - pourboires sur telephone', () => {
       'lg:hidden',
       'xl:table-cell',
     );
+  });
+
+  it('un membre sans nom s affiche "Membre de l equipe", chaque ligne gardee', () => {
+    render(
+      <NextIntlClientProvider locale="fr-FR" messages={messages}>
+        <ServerPerformanceCard
+          fmt={(v) => `${v} FCFA`}
+          serverStats={[
+            { serverId: 'a', serverName: '', orders: 1, revenue: 1, avgOrder: 1, tips: 0 },
+            { serverId: 'b', serverName: '', orders: 1, revenue: 1, avgOrder: 1, tips: 0 },
+            { serverId: 'c', serverName: 'Awa', orders: 1, revenue: 1, avgOrder: 1, tips: 0 },
+          ]}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByText("Membre de l'équipe")).toHaveLength(2);
+    expect(screen.getByText('Awa')).toBeInTheDocument();
   });
 });

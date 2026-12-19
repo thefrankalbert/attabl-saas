@@ -10,7 +10,8 @@ import { readTenantSlug } from '@/lib/auth/tenant-header';
 import { redirectToLoginAfterAccountDeletion } from '@/lib/auth/redirect-to-main';
 import { adminResetLimiter } from '@/lib/rate-limit';
 import { CACHE_TAG_TENANT_DOMAIN, tenantConfigTag } from '@/lib/cache-tags';
-import { accountDeletionSchema } from '@/lib/validations/account-deletion.schema';
+import { webAccountDeletionSchema } from '@/lib/validations/account-deletion.schema';
+import { verifyAccountPassword } from '@/lib/auth/verify-account-password';
 import {
   accountDeletionErrorCode,
   createAccountDeletionService,
@@ -18,6 +19,7 @@ import {
 } from '@/services/account-deletion.service';
 import { ServiceError } from '@/services/errors';
 import { logger } from '@/lib/logger';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 /**
  * Suppression de compte depuis l'application (Apple 5.1.1(v)).
@@ -34,13 +36,79 @@ import { logger } from '@/lib/logger';
  *
  * Le client ne recoit qu'un code d'erreur, traduit cote interface: aucun detail
  * interne ne sort.
+ *
+ * Audit securite du 2026-12-13 (L2-B6): une tablette de caisse laissee ouverte
+ * sur le compte du proprietaire ne doit pas suffire a fermer le restaurant. La
+ * personne prouve qu'elle est bien titulaire du compte: son mot de passe,
+ * verifie comme au deverrouillage de l'ecran (`verifyAccountPassword`), ou,
+ * pour un compte ouvert par Google (sans mot de passe), une connexion de moins
+ * de 10 minutes.
  */
 
+/** Codes propres au formulaire web, en plus de ceux du service. */
+type WebAccountDeletionErrorCode =
+  AccountDeletionErrorCode | 'wrongPassword' | 'captchaFailed' | 'reauthRequired';
+
 /** En cas de succes, l'action ne rend rien: elle redirige vers /login?deleted=true. */
-type AccountDeletionResult = { success: false; error: AccountDeletionErrorCode };
+type AccountDeletionResult = { success: false; error: WebAccountDeletionErrorCode };
+
+/** Delai maximal depuis la derniere connexion d'un compte sans mot de passe. */
+const CONNEXION_RECENTE_SECONDES = 10 * 60;
+
+/** Le compte a un mot de passe (fournisseur `email`) et une adresse pour le verifier. */
+function aUnMotDePasse(user: User): user is User & { email: string } {
+  if (!user.email) return false;
+  const providers: unknown = user.app_metadata?.providers;
+  if (Array.isArray(providers)) return providers.includes('email');
+  return user.app_metadata?.provider === 'email';
+}
+
+/** Rend `null` si l'identite est prouvee, sinon le code d'erreur a montrer. */
+async function prouverIdentite(
+  supabase: SupabaseClient,
+  user: User,
+  saisie: { password?: string; captchaToken?: string },
+): Promise<WebAccountDeletionErrorCode | null> {
+  if (aUnMotDePasse(user)) {
+    if (!saisie.password) return 'wrongPassword';
+    const check = await verifyAccountPassword({
+      email: user.email,
+      password: saisie.password,
+      captchaToken: saisie.captchaToken,
+    });
+    if (check.ok) {
+      if (check.signOutError) {
+        logger.warn('Suppression de compte: session de test non revoquee', check.signOutError);
+      }
+      return null;
+    }
+    if (check.code === 'invalid_credentials') return 'wrongPassword';
+    if (check.code === 'captcha_failed') return 'captchaFailed';
+    logger.error('Suppression de compte: verification du mot de passe en echec', check.cause, {
+      userId: user.id,
+    });
+    return 'failed';
+  }
+
+  // Compte sans mot de passe (Google): la date de connexion vient du jeton
+  // verifie (`amr`), jamais du client.
+  const { data } = await supabase.auth.getClaims();
+  const amr: unknown = data?.claims?.amr;
+  const maintenant = Math.floor(Date.now() / 1000);
+  const recente =
+    Array.isArray(amr) &&
+    amr.some(
+      (e: unknown) =>
+        typeof e === 'object' &&
+        e !== null &&
+        typeof (e as { timestamp?: unknown }).timestamp === 'number' &&
+        maintenant - (e as { timestamp: number }).timestamp <= CONNEXION_RECENTE_SECONDES,
+    );
+  return recente ? null : 'reauthRequired';
+}
 
 async function run(input: unknown, kind: 'owner' | 'staff'): Promise<AccountDeletionResult> {
-  const parsed = accountDeletionSchema.safeParse(input);
+  const parsed = webAccountDeletionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: 'invalid' };
 
   const supabase = await createClient();
@@ -57,6 +125,10 @@ async function run(input: unknown, kind: 'owner' | 'staff'): Promise<AccountDele
   // Compartiment destructif et fail-closed, cle par COMPTE: 3 essais par heure.
   const { success: allowed } = await adminResetLimiter.check(`account-deletion:${user.id}`);
   if (!allowed) return { success: false, error: 'rateLimited' };
+
+  // Apres le limiteur: 3 essais de mot de passe par heure au plus.
+  const refus = await prouverIdentite(supabase, user, parsed.data);
+  if (refus) return { success: false, error: refus };
 
   const service = createAccountDeletionService({ admin: createAdminClient(), stripe });
 

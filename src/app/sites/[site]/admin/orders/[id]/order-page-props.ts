@@ -29,6 +29,11 @@ interface OrderRow {
   service_charge_amount: number | string | null;
   discount_amount: number | string | null;
   tip_amount: number | string | null;
+  house_account_id: string | null;
+  room_number: string | null;
+  display_currency: string | null;
+  /** Jointure `server:admin_users!orders_server_id_fkey(id, full_name)` de la page. */
+  server: { id: string; full_name: string | null } | null;
   order_items: unknown;
 }
 
@@ -75,6 +80,13 @@ export function toAdminOrder(row: OrderRow): Order {
       : undefined,
     discount_amount: row.discount_amount ? Number(row.discount_amount) : undefined,
     tip_amount: Number(row.tip_amount || 0),
+    house_account_id: row.house_account_id ?? undefined,
+    room_number: row.room_number ?? undefined,
+    display_currency: (row.display_currency ?? undefined) as Order['display_currency'],
+    // ponytail: postes non lus par la fiche (seul le nom l'est), liste vide.
+    server: row.server
+      ? { id: row.server.id, full_name: row.server.full_name ?? '', postes: [] }
+      : undefined,
     items: ((row.order_items as Array<Record<string, unknown>>) || []).map(
       (item: Record<string, unknown>) => ({
         id: (item.id as string) || '',

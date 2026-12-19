@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CircleArrowUp01Icon, RefreshIcon } from '@hugeicons/core-free-icons';
+import { RefreshIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { useUpdateAvailable } from '@/hooks/useUpdateAvailable';
 
 interface UpdateAvailableBannerProps {
@@ -22,7 +23,7 @@ interface UpdateAvailableBannerProps {
  * see PR #201).
  *
  * Rendered as a discreet row at the bottom of the sidebar, just under the
- * account block. Clicking the row reloads to the new deploy.
+ * account block. The button reloads to the new deploy.
  */
 export function UpdateAvailableBanner({
   currentVersion,
@@ -33,51 +34,34 @@ export function UpdateAvailableBanner({
 
   if (!updateAvailable) return null;
 
+  const reload = () => window.location.reload();
+
   if (collapsed) {
     return (
       <Button
         type="button"
-        variant="ghost"
-        onClick={() => window.location.reload()}
+        variant="outline"
+        size="icon"
+        onClick={reload}
         title={t('message')}
         aria-label={t('message')}
-        className="relative mx-auto mt-1 flex size-9 items-center justify-center rounded-lg border border-status-info/25 bg-status-info/10 text-status-info hover:bg-status-info/15 hover:text-status-info"
+        className="mx-auto mt-1 border-status-info text-status-info"
       >
-        <HugeiconsIcon icon={CircleArrowUp01Icon} size={16} strokeWidth={1.5} />
-        <span className="absolute -right-0.5 -top-0.5 flex size-2" aria-hidden="true">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-status-info opacity-60" />
-          <span className="relative inline-flex size-2 rounded-full bg-status-info" />
-        </span>
+        <HugeiconsIcon icon={RefreshIcon} size={16} strokeWidth={1.5} />
       </Button>
     );
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      onClick={() => window.location.reload()}
-      title={t('message')}
-      aria-label={t('message')}
-      className="group mt-1 flex h-auto w-full items-center justify-start gap-2.5 rounded-lg border border-status-info/25 bg-status-info/10 px-2 py-2 text-left hover:bg-status-info/15"
-    >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-status-info/15 text-status-info">
-        <HugeiconsIcon icon={CircleArrowUp01Icon} size={16} strokeWidth={1.5} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold text-[var(--sidebar-foreground)]">
-          {t('sidebarLabel')}
-        </span>
-        <span className="block truncate text-[11px] text-[var(--muted-foreground)]">
-          {t('refreshHint')}
-        </span>
-      </span>
-      <HugeiconsIcon
-        icon={RefreshIcon}
-        size={14}
-        strokeWidth={1.5}
-        className="shrink-0 text-status-info transition-transform duration-300 group-hover:rotate-180"
-      />
-    </Button>
+    <Item variant="outline" size="sm" role="status" className="mt-1 gap-2 px-3">
+      <ItemContent>
+        <ItemTitle className="whitespace-nowrap">{t('sidebarLabel')}</ItemTitle>
+      </ItemContent>
+      <ItemActions>
+        <Button type="button" variant="outline" size="sm" onClick={reload}>
+          {t('refresh')}
+        </Button>
+      </ItemActions>
+    </Item>
   );
 }
