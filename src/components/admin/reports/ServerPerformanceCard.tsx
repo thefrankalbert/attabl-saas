@@ -25,6 +25,8 @@ interface ServerPerformanceCardProps {
 
 export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCardProps) {
   const t = useTranslations('reports');
+  const tc = useTranslations('common');
+  const rows = serverStats.map((s) => ({ ...s, label: s.serverName || tc('teamMember') }));
 
   return (
     <SectionCard icon={UserGroupIcon} title={t('serverPerformance')}>
@@ -34,7 +36,7 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
         <div className="space-y-4">
           <ResponsiveContainer width="100%" height={Math.max(serverStats.length * 40, 100)}>
             <BarChart
-              data={serverStats}
+              data={rows}
               layout="vertical"
               margin={{ top: 0, right: 10, bottom: 0, left: 0 }}
             >
@@ -46,7 +48,7 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
               />
               <YAxis
                 type="category"
-                dataKey="serverName"
+                dataKey="label"
                 tick={{ fontSize: 11, fill: 'var(--app-text-secondary)' }}
                 axisLine={false}
                 tickLine={false}
@@ -99,12 +101,12 @@ export function ServerPerformanceCard({ serverStats, fmt }: ServerPerformanceCar
               </TableRow>
             </TableHeader>
             <TableBody>
-              {serverStats.map((s) => (
-                <TableRow key={s.serverName}>
+              {rows.map((s) => (
+                <TableRow key={s.serverId}>
                   <TableCell
                     className={cn(CELL_CLS, 'whitespace-normal font-medium text-app-text')}
                   >
-                    {s.serverName}
+                    {s.label}
                     <span className="block text-xs font-normal text-app-text-muted sm:hidden lg:block xl:hidden">
                       {t('avgOrderValue')} : {fmt(s.avgOrder)}
                     </span>

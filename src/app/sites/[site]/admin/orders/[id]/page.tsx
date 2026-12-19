@@ -33,7 +33,7 @@ export default async function SingleOrderPage({ params }: PageProps) {
 
   const { data: order } = await supabase
     .from('orders')
-    .select('*, order_items(*)')
+    .select('*, order_items(*), server:admin_users!orders_server_id_fkey(id, full_name)')
     .eq('id', id)
     .eq('tenant_id', tenant.id)
     .single();
