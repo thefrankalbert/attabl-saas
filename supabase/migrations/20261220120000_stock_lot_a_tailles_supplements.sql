@@ -8,23 +8,35 @@
 -- cle etrangere, pour qu'aucune suppression de taille ne reecrive une ligne de
 -- commande (elle est controlee a la creation par create_order_with_items).
 
-ALTER TABLE public.recipes
-  ADD COLUMN variant_id uuid REFERENCES public.item_price_variants(id) ON DELETE CASCADE,
-  ADD COLUMN modifier_id uuid REFERENCES public.item_modifiers(id) ON DELETE CASCADE,
-  ADD CONSTRAINT recipes_une_seule_portee CHECK (variant_id IS NULL OR modifier_id IS NULL);
-ALTER TABLE public.recipes DROP CONSTRAINT recipes_menu_item_id_ingredient_id_key;
-ALTER TABLE public.recipes ADD CONSTRAINT recipes_ligne_unique
-  UNIQUE NULLS NOT DISTINCT (menu_item_id, variant_id, modifier_id, ingredient_id);
-CREATE INDEX idx_recipes_variant ON public.recipes (variant_id) WHERE variant_id IS NOT NULL;
-CREATE INDEX idx_recipes_modifier ON public.recipes (modifier_id) WHERE modifier_id IS NOT NULL;
+-- Rejouable : supabase/schema.sql porte deja ces objets et run-pgtap.sh rejoue
+-- les migrations posterieures a son marqueur. En production la colonne
+-- n'existe pas (verifie en lecture seule le 20/12) : tout le bloc s'applique.
+DO $lot_a$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'recipes' AND column_name = 'variant_id'
+  ) THEN
+    ALTER TABLE public.recipes
+      ADD COLUMN variant_id uuid REFERENCES public.item_price_variants(id) ON DELETE CASCADE,
+      ADD COLUMN modifier_id uuid REFERENCES public.item_modifiers(id) ON DELETE CASCADE,
+      ADD CONSTRAINT recipes_une_seule_portee CHECK (variant_id IS NULL OR modifier_id IS NULL);
+    ALTER TABLE public.recipes DROP CONSTRAINT recipes_menu_item_id_ingredient_id_key;
+    ALTER TABLE public.recipes ADD CONSTRAINT recipes_ligne_unique
+      UNIQUE NULLS NOT DISTINCT (menu_item_id, variant_id, modifier_id, ingredient_id);
+    CREATE INDEX idx_recipes_variant ON public.recipes (variant_id) WHERE variant_id IS NOT NULL;
+    CREATE INDEX idx_recipes_modifier ON public.recipes (modifier_id) WHERE modifier_id IS NOT NULL;
 
-ALTER TABLE public.order_items ADD COLUMN variant_id uuid;
+    ALTER TABLE public.order_items ADD COLUMN variant_id uuid;
+  END IF;
+END
+$lot_a$;
 COMMENT ON COLUMN public.order_items.variant_id IS
   'Taille vendue (item_price_variants.id), controlee a la creation. Sert a la deduction du stock.';
 
 -- Une seule regle de calcul pour la deduction, la part servie et les marges :
 -- quantite totale de chaque ingredient pour chaque ligne de commande.
-CREATE FUNCTION private.besoins_lignes(p_tenant_id uuid, p_lignes uuid[])
+CREATE OR REPLACE FUNCTION private.besoins_lignes(p_tenant_id uuid, p_lignes uuid[])
 RETURNS TABLE (order_item_id uuid, ingredient_id uuid, quantite numeric)
 LANGUAGE sql STABLE
 SET search_path = ''
@@ -52,7 +64,7 @@ $$;
 -- Quand un plat ne peut plus etre servi : une ligne commune en rupture, ou,
 -- pour un plat a tailles, chaque taille en rupture. Un supplement ne masque
 -- jamais le plat (la vente passe avec une alerte, cas 18 du plan).
-CREATE FUNCTION private.plat_en_rupture(p_tenant_id uuid, p_menu_item_id uuid)
+CREATE OR REPLACE FUNCTION private.plat_en_rupture(p_tenant_id uuid, p_menu_item_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE
 SET search_path = ''
@@ -832,7 +844,7 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER trg_recette_meme_restaurant ON public.recipes;
+DROP TRIGGER IF EXISTS trg_recette_meme_restaurant ON public.recipes;
 CREATE TRIGGER trg_recette_meme_restaurant
   BEFORE INSERT OR UPDATE OF tenant_id, ingredient_id, menu_item_id, variant_id, modifier_id
   ON public.recipes FOR EACH ROW EXECUTE FUNCTION public.enforce_recipe_same_tenant();
