@@ -1290,7 +1290,7 @@
       "metaDescription": "Le journal des mises à jour d'Attabl : nouvelles fonctionnalités, améliorations et correctifs.",
       "eyebrow": "Nouveautés",
       "title": "Ce qui vient d'arriver dans Attabl.",
-      "subtitle": "On améliore Attabl régulièrement, à partir de vos retours de service. Voici le journal.",
+      "subtitle": "On améliore Attabl régulièrement. Voici le journal.",
       "filters": {
         "all": "Tout",
         "new": "Nouveau",
@@ -1299,7 +1299,6 @@
       },
       "cta": {
         "title": "Une idée pour améliorer votre service ?",
-        "subtitle": "Beaucoup de ces nouveautés viennent de restaurateurs comme vous.",
         "primary": "Nous écrire",
         "secondary": "Voir les fonctionnalités"
       },
@@ -1309,7 +1308,7 @@
           "body": "Chaque pourboire est rattaché au serveur de la commande. Vous le retrouvez dans vos rapports, compté le jour où la commande est payée. Offre Pro et plus.",
           "i1": "Pourboires rattachés au serveur",
           "i2": "Total des pourboires par serveur dans les rapports",
-          "i3": "Filtre par période, d'aujourd'hui à 90 jours"
+          "i3": "Filtre par période, d'aujourd'hui à cette année"
         },
         "r2": {
           "title": "Le mode hors ligne, plus solide",
@@ -1323,7 +1322,7 @@
           "body": "Comparez les espaces de votre établissement dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen. Offre Business.",
           "i1": "Vue d'ensemble de tous vos espaces",
           "i2": "Comparaison par espace : salle, terrasse, salon",
-          "i3": "Filtre par période, d'aujourd'hui à 90 jours",
+          "i3": "Filtre par période, d'aujourd'hui à cette année",
           "mediaAlt": "Rapport par espace : chiffre d'affaires, part du CA, commandes et ticket moyen de la salle principale, du salon VIP et de la terrasse"
         },
         "r4": {

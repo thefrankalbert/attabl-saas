@@ -131,10 +131,7 @@ export default function NouveautesPage() {
             {t('cta.title')}
           </h2>
           <div>
-            <p className="max-w-[52ch] text-[17px] leading-[1.6] text-white/70">
-              {t('cta.subtitle')}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link
                 href="/contact"
                 className={cn(

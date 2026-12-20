@@ -1290,7 +1290,7 @@
       "metaDescription": "ATTABL's update log: new features, improvements and fixes.",
       "eyebrow": "What's new",
       "title": "What just landed in ATTABL.",
-      "subtitle": "We improve ATTABL regularly, from your service feedback. Here is the log.",
+      "subtitle": "We improve ATTABL regularly. Here is the log.",
       "filters": {
         "all": "All",
         "new": "New",
@@ -1299,7 +1299,6 @@
       },
       "cta": {
         "title": "An idea to improve your service?",
-        "subtitle": "Many of these updates come from restaurateurs like you.",
         "primary": "Write to us",
         "secondary": "See the features"
       },
@@ -1309,7 +1308,7 @@
           "body": "Every tip is tied to the server on the order. You find it in your reports, counted on the day the order is paid. Pro plan and above.",
           "i1": "Tips tied to the server",
           "i2": "Tip total per server in the reports",
-          "i3": "Period filter, from today to 90 days"
+          "i3": "Period filter, from today to this year"
         },
         "r2": {
           "title": "Offline mode, more solid",
@@ -1323,7 +1322,7 @@
           "body": "Compare the areas of your establishment in one view: revenue, share of the total, orders and average ticket. Business plan.",
           "i1": "Overview of all your areas",
           "i2": "Comparison by area: dining room, terrace, lounge",
-          "i3": "Period filter, from today to 90 days",
+          "i3": "Period filter, from today to this year",
           "mediaAlt": "Report by area: revenue, share of revenue, orders and average ticket for the main dining room, the VIP lounge and the terrace"
         },
         "r4": {
