@@ -457,9 +457,7 @@
           "features": {
             "f1": "Everything in BUSINESS",
             "f2": "Unlimited establishments",
-            "f3": "Guaranteed uptime (99.9% SLA)",
-            "f4": "Account manager",
-            "f5": "Priority phone support, 1 h response"
+            "f3": "Account manager"
           }
         }
       },
@@ -528,11 +526,7 @@
             "features": {
               "email": "Email support",
               "whatsapp": "WhatsApp support",
-              "whatsappPro": "24h",
-              "whatsappBusiness": "4h priority",
-              "whatsappEnterprise": "1h phone",
-              "manager": "Account manager",
-              "sla": "SLA guaranteed"
+              "manager": "Account manager"
             }
           },
           "volumes": {
@@ -627,7 +621,7 @@
         "p2cta": "Choose Pro",
         "p3tag": "Growing",
         "p3title": "Hotel, several establishments",
-        "p3body": "Room service, delivery, up to 10 establishments and priority support.",
+        "p3body": "Room service, delivery and up to 10 establishments.",
         "p3cta": "Choose Business",
         "help": "Unsure which one?",
         "helpLink": "We will help you decide"
@@ -1516,7 +1510,7 @@
           "excerpt": "How to track your stock on your phone, avoid shortages and order from your suppliers at the right time.",
           "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants, hotels and fast food outlets in Africa.",
           "ogDescription": "A practical guide to tracking restaurant stock in Africa.",
-          "ctaLead": "Ready to track your kitchen stock?",
+          "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
               "type": "p",
@@ -1528,14 +1522,14 @@
             },
             "b03": {
               "type": "p",
-              "text": "In Africa, restocking lead times are often longer and less predictable than elsewhere. Supply chains are complicated, suppliers are many, and prices change often. Without careful tracking, restaurateurs end up with either too much stock (food waste) or too little (dishes sold out)."
+              "text": "Restocking lead times can be long and unpredictable. You deal with several suppliers and prices move. Without rigorous tracking, restaurateurs end up with either too much stock (food waste) or not enough (unavailable dishes)."
             },
             "b04": {
               "type": "ul",
               "items": {
                 "i1": {
                   "lead": "Frequent stockouts",
-                  "text": "Many restaurants have to pull dishes off the menu mid-week because they ran out"
+                  "text": "You have to pull dishes from the menu mid-week for lack of stock"
                 },
                 "i2": {
                   "lead": "Food waste",
@@ -1543,7 +1537,7 @@
                 },
                 "i3": {
                   "lead": "No visibility",
-                  "text": "Without a digital tool, there is no way to know your exact stock in real time"
+                  "text": "Without up-to-date tracking, you do not know what you have left"
                 }
               }
             },
@@ -1569,7 +1563,7 @@
             },
             "b10": {
               "type": "p",
-              "text": "A good stock tool for restaurants in Africa should support several currencies (XAF, EUR, USD), work on mobile (even in the kitchen) and send automatic restock alerts. ATTABL offers all of these natively."
+              "text": "A good stock tool should count in CFA francs (XOF or XAF), stay readable on a phone, even in the kitchen, and show you what has dropped below its threshold."
             },
             "b11": {
               "type": "h2",
@@ -1577,7 +1571,7 @@
             },
             "b12": {
               "type": "p",
-              "text": "Set an alert threshold for each ingredient. When stock drops below the threshold, the tool warns you automatically. No more checking the fridge by hand every morning."
+              "text": "Set an alert threshold for each ingredient. When stock drops below it, it is time to order. Keep checking the fridge to confirm the real quantities."
             },
             "b13": {
               "type": "h2",
@@ -1585,7 +1579,7 @@
             },
             "b14": {
               "type": "p",
-              "text": "Keep your supplier details in one place: contacts, average delivery times, order history. That lets you place an order at the right time, with the right supplier."
+              "text": "Keep your supplier information in one place: contacts, usual delivery times, latest purchases. It helps you order at the right time from the right supplier."
             },
             "b15": {
               "type": "h2",
@@ -1593,7 +1587,7 @@
             },
             "b16": {
               "type": "p",
-              "text": "Tracking stock with a digital tool is no longer a luxury reserved for large hotel chains. Tools like ATTABL let a restaurant, a hotel or a fast food outlet follow stock in real time, prevent stockouts and buy exactly what it needs."
+              "text": "Tracking stock with a digital tool is no longer reserved for large hotel chains. Start with an inventory, set thresholds and write down your purchases."
             }
           }
         },
@@ -1614,7 +1608,7 @@
             },
             "b03": {
               "type": "p",
-              "text": "A QR code menu is a digital menu you open by scanning a QR code with a smartphone. The guest points the camera at the code and the menu appears instantly in the browser, with no app to download. They can browse dishes, see photos, read descriptions and even order directly."
+              "text": "A QR code menu is a digital menu you open by scanning a QR code with a smartphone. The guest points the camera at the code and the menu opens in the browser - no app to download. They can browse dishes, see photos, read descriptions and even order, to eat in or take away."
             },
             "b04": {
               "type": "h2",
@@ -1624,16 +1618,16 @@
               "type": "ul",
               "items": {
                 "i1": {
-                  "lead": "Zero printing",
-                  "text": "No more reprinting menus every time a price or a dish changes. Update your menu in real time from your phone."
+                  "lead": "Less printing",
+                  "text": "No more reprinting the menu at every price or dish change. Update it from your phone."
                 },
                 "i2": {
                   "lead": "A modern guest experience",
-                  "text": "Your guests get the menu instantly. Good photos of your dishes make people hungry and can lift the average order."
+                  "text": "Your guests open the menu on their phone. Dish photos help them choose."
                 },
                 "i3": {
                   "lead": "Direct orders",
-                  "text": "Guests order from their table. Less waiting, fewer order-taking mistakes, and your servers can focus on service."
+                  "text": "The guest orders from their phone, to eat in or take away. Your waiters focus on service."
                 },
                 "i4": {
                   "lead": "French and English",
@@ -1647,7 +1641,7 @@
             },
             "b07": {
               "type": "p",
-              "text": "Setting it up is simpler than you might think. With a tool like ATTABL, you create your digital menu in under an hour. Add your categories (starters, mains, desserts, drinks), enter your dishes with prices and descriptions, and upload your photos."
+              "text": "Setting it up takes a few steps. With ATTABL, you create your digital menu: add your categories (starters, mains, desserts, drinks), enter your dishes with prices and descriptions, and upload your photos."
             },
             "b08": {
               "type": "p",
@@ -1655,11 +1649,11 @@
             },
             "b09": {
               "type": "h2",
-              "text": "An investment that pays for itself fast"
+              "text": "What it changes for your printing"
             },
             "b10": {
               "type": "p",
-              "text": "The cost of a QR code menu is tiny compared with regularly reprinting paper menus. But the real gain is elsewhere: dish photos whet the appetite and ordering becomes easy, which can raise the average ticket."
+              "text": "With a QR menu, you no longer reprint the menu at every price change. You print the QR codes once, and keep a few paper menus if your guests ask for them."
             },
             "b11": {
               "type": "p",
@@ -1671,7 +1665,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "The QR code menu is no longer a passing trend, it is the new standard. For restaurants, hotels and fast food outlets in Africa, it is a chance to modernize service without a heavy investment. A smartphone, an ATTABL account, and your digital menu is ready in a few minutes."
+              "text": "With a QR menu, you change a price without reprinting. To get started, you need a smartphone and an ATTABL account."
             }
           }
         },
@@ -1684,7 +1678,7 @@
           "body": {
             "b01": {
               "type": "p",
-              "text": "In Africa, payment habits differ from other regions. Cash still dominates, but mobile money is growing fast, with hundreds of millions of accounts across the continent. For restaurants and hotels, offering several payment methods is no longer a bonus, it is a necessity."
+              "text": "Payment habits in Africa differ from other regions. Cash is still very present and mobile money is growing. For restaurants and hotels, it pays to keep track of several payment methods."
             },
             "b02": {
               "type": "h2",
@@ -1692,11 +1686,11 @@
             },
             "b03": {
               "type": "p",
-              "text": "Africa leads the world in mobile money. Services like Orange Money, MTN Mobile Money, Wave and M-Pesa have changed how people send and spend money. Yet most restaurants still accept only cash, which creates a gap between what customers do and what they are offered."
+              "text": "Services such as Orange Money, MTN Mobile Money, Wave or M-Pesa have changed how people send and spend money. If your guests pay this way, your register should at least record it."
             },
             "b04": {
               "type": "p",
-              "text": "A modern cloud-based register (POS) has to handle all of these flows: cash, bank card, mobile money, and even deferred payments for business customers."
+              "text": "An online register (POS) should let you record each of these payments: cash, bank card, mobile money, and even deferred payments for business customers."
             },
             "b05": {
               "type": "h2",
@@ -1706,34 +1700,34 @@
               "type": "ul",
               "items": {
                 "i1": {
-                  "lead": "Multi-channel payments",
-                  "text": "A good POS accepts cash, card and mobile money from a single screen"
+                  "lead": "Every payment method recorded",
+                  "text": "Cash, card or mobile money: a good POS records how the guest paid"
                 },
                 "i2": {
                   "lead": "Every sale on record",
-                  "text": "Each transaction is recorded automatically, so no more cash-up mistakes at the end of the day"
+                  "text": "Every sale entered at the register is recorded, which helps you track down a gap at the end of the day"
                 },
                 "i3": {
                   "lead": "Real-time reports",
                   "text": "Follow your revenue by hour, by day and by payment method"
                 },
                 "i4": {
-                  "lead": "Speed",
-                  "text": "Cut checkout time and queues"
+                  "lead": "Bill added up for you",
+                  "text": "The register works out the total, no more adding by hand"
                 }
               }
             },
             "b07": {
               "type": "h2",
-              "text": "Mobile money integration"
+              "text": "Mobile money: what to know"
             },
             "b08": {
               "type": "p",
-              "text": "Adding mobile money to your POS removes friction for your customers. No more handing back change, no more worrying about fake notes, and transactions are confirmed instantly. For the restaurant, the money is available right away in their account."
+              "text": "With mobile money, the guest pays from their phone, to your number or merchant account. Check that the money has arrived before confirming the sale. When a guest pays cash, you still give change and check the notes."
             },
             "b09": {
               "type": "p",
-              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN MoMo: at the register, you record how the customer paid."
+              "text": "Where does ATTABL stand? Cash, card, Wave, Orange Money, MTN MoMo: at the register, you record how the guest paid. ATTABL does not collect mobile money."
             },
             "b10": {
               "type": "h2",
@@ -1741,7 +1735,7 @@
             },
             "b11": {
               "type": "p",
-              "text": "A good POS for Africa has to work even with an unstable internet connection, support several currencies (XAF, EUR, USD), and offer a simple screen that any employee can pick up in a few minutes. Avoid systems that need expensive hardware: a smartphone or a tablet is enough."
+              "text": "A good POS for Africa should cope with an unstable internet connection, handle your CFA franc (XOF or XAF) and your guests' currencies, and stay simple for the whole team. Avoid systems that need expensive hardware - a smartphone or a tablet is enough."
             },
             "b12": {
               "type": "h2",
@@ -1749,7 +1743,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "The future of food service in Africa is multi-channel. Restaurants and hotels that adopt a digital POS ready for mobile money today get a head start. The technology is within reach, costs are under control, and the payback is quick thanks to fewer cash-up mistakes and a higher average order."
+              "text": "Start simple: record every sale and its payment method. At the end of the day, compare with what is in the till and on your mobile money account."
             }
           }
         }
@@ -1880,7 +1874,7 @@
         },
         "contact": {
           "title": "Contact",
-          "description": "A question? Write to us, we answer fast. Request a demo."
+          "description": "A question? Write to us. Request a demo."
         },
         "support": {
           "title": "Support",
@@ -1910,7 +1904,7 @@
     },
     "support": {
       "metaTitle": "Support",
-      "metaDescription": "Frequently asked questions, getting-started guides and ATTABL support contact. We usually reply within 24 hours, Monday to Friday, in French.",
+      "metaDescription": "Frequently asked questions, getting-started guides and ATTABL support contact, in French.",
       "eyebrow": "Support",
       "title": "You are never on your own.",
       "subtitle": "Help in French, from people who have seen an evening rush. Search for an answer, or write to us.",
@@ -1946,7 +1940,7 @@
       "faq": {
         "title": "Frequently asked questions",
         "subtitle": "None of these answers fit?",
-        "cta": "Write to us, we answer fast.",
+        "cta": "Write to us.",
         "items": {
           "q1": {
             "q": "How long to get up and running?",
@@ -2000,7 +1994,7 @@
           }
         },
         "perks": {
-          "p1": "We usually reply within 24 hours, in French",
+          "p1": "Help in French",
           "p2": "We train your team with you",
           "p3": "Even offline, the register keeps going"
         },
@@ -2008,7 +2002,7 @@
       },
       "contact": {
         "title": "Still stuck?",
-        "hours": "A person answers you, Monday to Friday, usually within 24 hours.",
+        "hours": "A real person answers you, in French.",
         "whatsapp": {
           "title": "WhatsApp",
           "body": "The most direct way: one message, a real person."
@@ -3795,7 +3789,7 @@
     "heading": "How can we help?",
     "intro": "A guide for each everyday task. And if you are stuck, someone from the team answers you.",
     "contactTitle": "Talk to someone on the team",
-    "contactBodyPhone": "Message us on WhatsApp at {phone}. We usually reply within 24 hours, Monday to Friday.",
+    "contactBodyPhone": "Message us on WhatsApp at {phone}. We reply in French.",
     "whatsappCta": "Write on WhatsApp",
     "whatsappMessage": "Hello ATTABL, I need help with {restaurant}.",
     "copyNumber": "Copy the number",
@@ -3909,7 +3903,7 @@
       },
       "f5": {
         "q": "How do I contact support?",
-        "a": "On WhatsApp or by email at support@attabl.com, with the buttons at the top of this page. We usually reply within 24 hours, Monday to Friday."
+        "a": "On WhatsApp or by email at support@attabl.com, with the buttons at the top of this page. We reply in French."
       }
     }
   },
@@ -5895,12 +5889,11 @@
     "helpLabel": "Help center",
     "helpSubtitle": "Help center",
     "reportIssueLabel": "Got an issue?",
-    "reportIssueSubtitle": "Tell us, we reply fast",
     "helpAndSupport": "Help & Support",
     "helpAndSupportSubtitle": "A question? We're here",
     "helpModalTitle": "Help & Support",
     "helpEmailLabel": "Email support",
-    "helpEmailSubtitle": "Reply within 24h",
+    "helpEmailSubtitle": "support@attabl.com",
     "helpCallSupportLabel": "Call support",
     "privacySubtitle": "Your data",
     "aboutSubtitle": "App info",
@@ -6615,16 +6608,16 @@
     "disclaimer": "By submitting, you agree to be contacted by our team.",
     "eyebrow": "Contact",
     "heroTitle": "Let's talk about your restaurant.",
-    "heroSubtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We usually reply within 24 hours, Monday to Friday.",
+    "heroSubtitle": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena.",
     "formTitle": "Write to us",
     "formSubtitle": "Tell us where you stand. We get back to you with a concrete answer, not a sales pitch.",
-    "formNote": "We usually reply within 24 hours, Monday to Friday, in French.",
+    "formNote": "We reply in French.",
     "networkError": "Your message was not sent: the connection seems to be down. Check it and try again. Your text is still here.",
     "chWhatsapp": "WhatsApp",
     "chWhatsappDesc": "The most direct way: one message, a real person.",
     "chWhatsappCta": "Open WhatsApp",
     "chEmail": "Email",
-    "chOffices": "Our offices",
+    "chOffices": "Where we are",
     "chDemoTitle": "Prefer to see ATTABL in action?",
     "chDemoSub": "14-day trial, no credit card.",
     "chDemoCta": "Try it free",
@@ -6647,8 +6640,8 @@
     "faqTitle": "Frequently asked.",
     "faq": {
       "q1": {
-        "q": "How fast do you reply?",
-        "a": "Usually within 24 hours, Monday to Friday, on WhatsApp as well as by email."
+        "q": "How can I reach you?",
+        "a": "On WhatsApp, by email or by phone, using the details on this page."
       },
       "q2": {
         "q": "Can I try before talking to anyone?",

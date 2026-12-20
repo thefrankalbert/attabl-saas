@@ -457,9 +457,7 @@
           "features": {
             "f1": "Tout ce qui est dans BUSINESS",
             "f2": "Établissements illimités",
-            "f3": "Disponibilité garantie à 99,9 %",
-            "f4": "Un interlocuteur dédié",
-            "f5": "Support téléphone prioritaire, réponse en 1 h"
+            "f3": "Un interlocuteur dédié"
           }
         }
       },
@@ -528,11 +526,7 @@
             "features": {
               "email": "Support par e-mail",
               "whatsapp": "Support WhatsApp",
-              "whatsappPro": "24h",
-              "whatsappBusiness": "4h prioritaire",
-              "whatsappEnterprise": "1h téléphone prioritaire",
-              "manager": "Un interlocuteur dédié",
-              "sla": "SLA garanti"
+              "manager": "Un interlocuteur dédié"
             }
           },
           "volumes": {
@@ -627,7 +621,7 @@
         "p2cta": "Prenez Pro",
         "p3tag": "Vous grandissez",
         "p3title": "Hôtel, plusieurs établissements",
-        "p3body": "Service en chambre, livraison, jusqu'à 10 établissements et support prioritaire.",
+        "p3body": "Service en chambre, livraison et jusqu'à 10 établissements.",
         "p3cta": "Passez en Business",
         "help": "Un doute sur le bon choix ?",
         "helpLink": "On vous aide à décider"
@@ -1516,7 +1510,7 @@
           "excerpt": "Comment suivre vos stocks sur le téléphone pour éviter les ruptures et commander au bon moment chez vos fournisseurs.",
           "metaDescription": "Comment suivre vos stocks en cuisine pour éviter les ruptures et commander au bon moment. Guide pratique pour restaurants, hôtels et fast-foods en Afrique.",
           "ogDescription": "Guide pratique pour suivre vos stocks en restauration en Afrique.",
-          "ctaLead": "Prêt à suivre vos stocks en cuisine ?",
+          "ctaLead": "Prêt à essayer ATTABL ?",
           "body": {
             "b01": {
               "type": "p",
@@ -1528,14 +1522,14 @@
             },
             "b03": {
               "type": "p",
-              "text": "En Afrique, les délais de réapprovisionnement sont souvent plus longs et plus imprévisibles qu'ailleurs. Les chaînes logistiques sont complexes, les fournisseurs multiples, et les fluctuations de prix fréquentes. Sans un suivi rigoureux, les restaurateurs se retrouvent avec soit trop de stock (gaspillage alimentaire), soit pas assez (plats indisponibles)."
+              "text": "Les délais de réapprovisionnement peuvent être longs et imprévisibles. Les fournisseurs sont multiples et les prix bougent. Sans un suivi rigoureux, les restaurateurs se retrouvent avec soit trop de stock (gaspillage alimentaire), soit pas assez (plats indisponibles)."
             },
             "b04": {
               "type": "ul",
               "items": {
                 "i1": {
                   "lead": "Ruptures fréquentes",
-                  "text": "Beaucoup de restaurants doivent retirer des plats de la carte en pleine semaine, faute de stock"
+                  "text": "Vous devez retirer des plats de la carte en pleine semaine, faute de stock"
                 },
                 "i2": {
                   "lead": "Gaspillage alimentaire",
@@ -1543,7 +1537,7 @@
                 },
                 "i3": {
                   "lead": "Manque de visibilité",
-                  "text": "Sans outil digital, il est impossible de connaître son stock exact en temps réel"
+                  "text": "Sans suivi à jour, vous ne savez pas ce qu'il vous reste"
                 }
               }
             },
@@ -1569,7 +1563,7 @@
             },
             "b10": {
               "type": "p",
-              "text": "Un bon outil de gestion de stock pour la restauration en Afrique doit gérer plusieurs devises (XAF, EUR, USD), fonctionner sur mobile (même en cuisine), et proposer des alertes de réapprovisionnement automatiques. ATTABL fait tout cela sans rien installer en plus."
+              "text": "Un bon outil de gestion de stock doit compter en francs CFA (XOF ou XAF), rester lisible sur un téléphone, même en cuisine, et vous montrer ce qui est passé sous le seuil."
             },
             "b11": {
               "type": "h2",
@@ -1577,7 +1571,7 @@
             },
             "b12": {
               "type": "p",
-              "text": "Définissez des seuils d'alerte pour chaque ingrédient. Quand le stock descend en dessous du seuil, l'outil vous prévient automatiquement. Plus besoin de vérifier manuellement le frigo chaque matin."
+              "text": "Définissez un seuil d'alerte pour chaque ingrédient. Quand le stock descend en dessous, il est temps de commander. Gardez un contrôle du frigo pour vérifier les quantités réelles."
             },
             "b13": {
               "type": "h2",
@@ -1585,7 +1579,7 @@
             },
             "b14": {
               "type": "p",
-              "text": "Centralisez les informations de vos fournisseurs : contacts, délais de livraison moyens, historique de commandes. Cela vous permet de passer commande au bon moment et au bon fournisseur."
+              "text": "Gardez au même endroit les informations de vos fournisseurs : contacts, délais de livraison habituels, derniers achats. Cela vous aide à passer commande au bon moment et au bon fournisseur."
             },
             "b15": {
               "type": "h2",
@@ -1593,7 +1587,7 @@
             },
             "b16": {
               "type": "p",
-              "text": "Suivre ses stocks sur un outil digital n'est plus un luxe réservé aux grandes chaînes hôtelières. Des outils comme ATTABL permettent à un restaurant, un hôtel ou un fast-food de suivre ses stocks en temps réel, de prévenir les ruptures et d'acheter au plus juste."
+              "text": "Suivre ses stocks sur un outil digital n'est plus réservé aux grandes chaînes hôtelières. Commencez par un inventaire, fixez des seuils et notez vos achats."
             }
           }
         },
@@ -1614,7 +1608,7 @@
             },
             "b03": {
               "type": "p",
-              "text": "Un menu QR code est un menu digital accessible en scannant un code QR avec un smartphone. Le client pointe son appareil photo vers le code, et le menu s'affiche instantanément dans son navigateur - sans application à télécharger. Il peut consulter les plats, voir les photos, lire les descriptions et même passer commande directement."
+              "text": "Un menu QR code est un menu digital accessible en scannant un code QR avec un smartphone. Le client pointe son appareil photo vers le code, et le menu s'affiche dans son navigateur - sans application à télécharger. Il peut consulter les plats, voir les photos, lire les descriptions et même passer commande, sur place ou à emporter."
             },
             "b04": {
               "type": "h2",
@@ -1624,16 +1618,16 @@
               "type": "ul",
               "items": {
                 "i1": {
-                  "lead": "Zéro impression",
-                  "text": "Plus besoin de réimprimer les menus à chaque changement de prix ou de plat. Mettez à jour votre carte en temps réel depuis votre téléphone."
+                  "lead": "Moins d'impressions",
+                  "text": "Plus de carte à réimprimer à chaque changement de prix ou de plat. Mettez à jour votre carte depuis votre téléphone."
                 },
                 "i2": {
                   "lead": "Expérience client moderne",
-                  "text": "Vos clients accèdent au menu instantanément. Les belles photos de plats donnent envie et peuvent faire monter le ticket moyen."
+                  "text": "Vos clients ouvrent le menu sur leur téléphone. Les photos de plats les aident à choisir."
                 },
                 "i3": {
                   "lead": "Commandes directes",
-                  "text": "Le client commande depuis sa table. Moins d'attente, moins d'erreurs de prise de commande, et vos serveurs se concentrent sur le service."
+                  "text": "Le client commande depuis son téléphone, sur place ou à emporter. Vos serveurs se concentrent sur le service."
                 },
                 "i4": {
                   "lead": "Français et anglais",
@@ -1647,7 +1641,7 @@
             },
             "b07": {
               "type": "p",
-              "text": "La mise en place est plus simple qu'on ne le pense. Avec un outil comme ATTABL, vous créez votre menu digital en moins d'une heure. Ajoutez vos catégories (entrées, plats, desserts, boissons), saisissez vos plats avec prix et descriptions, et importez vos photos."
+              "text": "La mise en place tient en quelques étapes. Avec ATTABL, vous créez votre menu digital : ajoutez vos catégories (entrées, plats, desserts, boissons), saisissez vos plats avec prix et descriptions, et importez vos photos."
             },
             "b08": {
               "type": "p",
@@ -1655,11 +1649,11 @@
             },
             "b09": {
               "type": "h2",
-              "text": "Un investissement qui se rentabilise vite"
+              "text": "Ce que ça change pour vos impressions"
             },
             "b10": {
               "type": "p",
-              "text": "Le coût d'un menu QR code est dérisoire comparé aux impressions régulières de menus papier. Mais le vrai gain est ailleurs : les photos de plats donnent envie et la commande devient facile, ce qui peut faire monter le ticket moyen."
+              "text": "Avec un menu QR, vous ne réimprimez plus la carte à chaque changement de prix. Vous imprimez les codes QR une fois, et vous gardez quelques cartes papier si vos clients en demandent."
             },
             "b11": {
               "type": "p",
@@ -1671,7 +1665,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "Le menu QR code n'est plus une tendance passagère - c'est le nouveau standard. Pour les restaurants, hôtels et fast-foods en Afrique, c'est une occasion de moderniser le service sans investissement lourd. Un smartphone, un compte ATTABL, et votre menu digital est prêt en quelques minutes."
+              "text": "Avec un menu QR, vous changez un prix sans réimprimer la carte. Pour commencer, il vous faut un smartphone et un compte ATTABL."
             }
           }
         },
@@ -1684,7 +1678,7 @@
           "body": {
             "b01": {
               "type": "p",
-              "text": "En Afrique, les habitudes de paiement sont différentes de celles d'autres régions. Le cash domine encore largement, mais le mobile money progresse très vite, avec des centaines de millions de comptes sur le continent. Pour les restaurants et les hôtels, proposer plusieurs moyens de paiement n'est plus un bonus, c'est une nécessité."
+              "text": "En Afrique, les habitudes de paiement sont différentes de celles d'autres régions. Le cash reste très présent et le mobile money progresse. Pour les restaurants et les hôtels, il faut savoir suivre plusieurs moyens de paiement."
             },
             "b02": {
               "type": "h2",
@@ -1692,11 +1686,11 @@
             },
             "b03": {
               "type": "p",
-              "text": "Le continent africain est le leader mondial du mobile money. Des services comme Orange Money, MTN Mobile Money, Wave ou M-Pesa ont transformé la manière dont les gens transfèrent et dépensent leur argent. Pourtant, la majorité des restaurants n'acceptent encore que le cash, créant un décalage entre les habitudes des clients et ce qui leur est proposé."
+              "text": "Des services comme Orange Money, MTN Mobile Money, Wave ou M-Pesa ont changé la manière dont les gens transfèrent et dépensent leur argent. Si vos clients paient ainsi, votre caisse doit au moins le noter."
             },
             "b04": {
               "type": "p",
-              "text": "Une caisse enregistreuse en ligne (POS) moderne doit pouvoir gérer tous ces flux : espèces, carte bancaire, mobile money, et même les paiements différés pour les clients professionnels."
+              "text": "Une caisse enregistreuse en ligne (POS) doit permettre de noter chacun de ces paiements : espèces, carte bancaire, mobile money, et même les paiements différés pour les clients professionnels."
             },
             "b05": {
               "type": "h2",
@@ -1706,34 +1700,34 @@
               "type": "ul",
               "items": {
                 "i1": {
-                  "lead": "Encaissement multi-canal",
-                  "text": "Un bon POS accepte cash, carte et mobile money depuis une seule interface"
+                  "lead": "Chaque moyen de paiement noté",
+                  "text": "Espèces, carte ou mobile money : un bon POS note comment le client a payé"
                 },
                 "i2": {
                   "lead": "Traçabilité de chaque vente",
-                  "text": "Chaque transaction est enregistrée automatiquement, fini les erreurs de caisse en fin de journée"
+                  "text": "Chaque vente saisie à la caisse est enregistrée, ce qui aide à retrouver un écart en fin de journée"
                 },
                 "i3": {
                   "lead": "Rapports en temps réel",
                   "text": "Suivez votre chiffre d'affaires par heure, par jour, par moyen de paiement"
                 },
                 "i4": {
-                  "lead": "Rapidité",
-                  "text": "Réduisez le temps d'encaissement et les files d'attente"
+                  "lead": "Addition calculée",
+                  "text": "La caisse fait le total, vous n'additionnez plus à la main"
                 }
               }
             },
             "b07": {
               "type": "h2",
-              "text": "L'intégration mobile money"
+              "text": "Mobile money : ce qu'il faut savoir"
             },
             "b08": {
               "type": "p",
-              "text": "L'intégration du mobile money dans votre POS élimine les frictions pour vos clients. Plus besoin de rendre la monnaie, plus de faux billets à craindre, et les transactions sont confirmées instantanément. Pour le restaurant, l'argent est disponible immédiatement sur son compte."
+              "text": "Avec le mobile money, le client paie depuis son téléphone, sur votre numéro ou votre compte marchand. Vérifiez que l'argent est bien arrivé avant de valider la vente. Si le client paie en espèces, il faut toujours rendre la monnaie et contrôler les billets."
             },
             "b09": {
               "type": "p",
-              "text": "Où en est ATTABL ? Espèces, carte, Wave, Orange Money, MTN MoMo : à la caisse, vous notez comment le client a payé."
+              "text": "Où en est ATTABL ? Espèces, carte, Wave, Orange Money, MTN MoMo : à la caisse, vous notez comment le client a payé. ATTABL n'encaisse pas le mobile money."
             },
             "b10": {
               "type": "h2",
@@ -1741,7 +1735,7 @@
             },
             "b11": {
               "type": "p",
-              "text": "Un bon POS pour l'Afrique doit fonctionner même avec une connexion internet instable, gérer plusieurs devises (XAF, EUR, USD), et proposer une interface simple que n'importe quel employé peut prendre en main en quelques minutes. Évitez les systèmes qui nécessitent du matériel coûteux - un smartphone ou une tablette suffit."
+              "text": "Un bon POS pour l'Afrique doit tenir avec une connexion internet instable, gérer votre franc CFA (XOF ou XAF) et les devises de vos clients, et rester simple pour toute l'équipe. Évitez les systèmes qui nécessitent du matériel coûteux - un smartphone ou une tablette suffit."
             },
             "b12": {
               "type": "h2",
@@ -1749,7 +1743,7 @@
             },
             "b13": {
               "type": "p",
-              "text": "Le futur de la restauration en Afrique est multi-canal. Les restaurateurs et hôteliers qui adoptent aujourd'hui un POS digital prêt pour le mobile money prennent une longueur d'avance. La technologie est accessible, les coûts sont maîtrisés, et le retour sur investissement est rapide grâce à la réduction des erreurs de caisse et à l'augmentation du ticket moyen."
+              "text": "Commencez simple : enregistrez chaque vente et son moyen de paiement. En fin de journée, comparez avec ce que vous avez en caisse et sur votre compte mobile money."
             }
           }
         }
@@ -1880,7 +1874,7 @@
         },
         "contact": {
           "title": "Contact",
-          "description": "Une question ? Écrivez-nous, on répond vite. Demander une démo."
+          "description": "Une question ? Écrivez-nous. Demander une démo."
         },
         "support": {
           "title": "Support",
@@ -1910,7 +1904,7 @@
     },
     "support": {
       "metaTitle": "Support",
-      "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl. Réponse sous 24 heures en général, du lundi au vendredi, en français.",
+      "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl, en français.",
       "eyebrow": "Support",
       "title": "On ne vous laisse pas seul.",
       "subtitle": "Une aide en français, par des gens qui ont vu un service du soir. Cherchez une réponse, ou écrivez-nous.",
@@ -1946,7 +1940,7 @@
       "faq": {
         "title": "Questions fréquentes",
         "subtitle": "Aucune réponse ne correspond ?",
-        "cta": "Écrivez-nous, on répond vite.",
+        "cta": "Écrivez-nous.",
         "items": {
           "q1": {
             "q": "Combien de temps pour être opérationnel ?",
@@ -2000,7 +1994,7 @@
           }
         },
         "perks": {
-          "p1": "Réponse sous 24 heures en général, en français",
+          "p1": "Une aide en français",
           "p2": "On forme votre équipe avec vous",
           "p3": "Même hors ligne, la caisse continue"
         },
@@ -2008,7 +2002,7 @@
       },
       "contact": {
         "title": "Vous n'avez pas trouvé ?",
-        "hours": "Une personne vous répond, du lundi au vendredi, en général sous 24 heures.",
+        "hours": "Une vraie personne vous répond, en français.",
         "whatsapp": {
           "title": "WhatsApp",
           "body": "Le plus direct : un message, une vraie personne."
@@ -3795,7 +3789,7 @@
     "heading": "Comment peut-on vous aider ?",
     "intro": "Un guide pour chaque tâche courante. Et si ça bloque, une personne de l'équipe vous répond.",
     "contactTitle": "Parlez à quelqu'un de l'équipe",
-    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On répond en général sous 24 heures, du lundi au vendredi.",
+    "contactBodyPhone": "Écrivez-nous sur WhatsApp au {phone}. On vous répond en français.",
     "whatsappCta": "Écrire sur WhatsApp",
     "whatsappMessage": "Bonjour ATTABL, j'ai besoin d'aide pour {restaurant}.",
     "copyNumber": "Copier le numéro",
@@ -3909,7 +3903,7 @@
       },
       "f5": {
         "q": "Comment contacter le support ?",
-        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On répond en général sous 24 heures, du lundi au vendredi."
+        "a": "Par WhatsApp ou par e-mail à support@attabl.com, avec les boutons en haut de cette page. On vous répond en français."
       }
     }
   },
@@ -5899,12 +5893,11 @@
     "helpLabel": "Centre d'aide",
     "helpSubtitle": "Centre d'assistance",
     "reportIssueLabel": "Un souci ?",
-    "reportIssueSubtitle": "Dites-nous tout, on répond vite",
     "helpAndSupport": "Aide et assistance",
     "helpAndSupportSubtitle": "Une question ? On est là",
     "helpModalTitle": "Aide et assistance",
     "helpEmailLabel": "Envoyer un e-mail au support",
-    "helpEmailSubtitle": "Réponse sous 24h",
+    "helpEmailSubtitle": "support@attabl.com",
     "helpCallSupportLabel": "Appeler le support",
     "privacySubtitle": "Vos données",
     "aboutSubtitle": "Informations app",
@@ -6615,16 +6608,16 @@
     "disclaimer": "En envoyant, vous acceptez d'être contacté par notre équipe.",
     "eyebrow": "Contact",
     "heroTitle": "Parlons de votre restaurant.",
-    "heroSubtitle": "Une équipe en français, à Yaoundé, Ouagadougou et N'Djamena. On vous répond en général sous 24 heures, du lundi au vendredi.",
+    "heroSubtitle": "Une équipe en français, à Yaoundé, Ouagadougou et N'Djamena.",
     "formTitle": "Écrivez-nous",
     "formSubtitle": "Dites-nous où vous en êtes. On revient vers vous avec une réponse concrète, pas un discours.",
-    "formNote": "On vous répond en général sous 24 heures, du lundi au vendredi, en français.",
+    "formNote": "On vous répond en français.",
     "networkError": "Votre message n'est pas parti : la connexion semble coupée. Vérifiez-la et réessayez. Votre texte est conservé.",
     "chWhatsapp": "WhatsApp",
     "chWhatsappDesc": "Le plus direct : un message, une vraie personne.",
     "chWhatsappCta": "Ouvrir WhatsApp",
     "chEmail": "E-mail",
-    "chOffices": "Nos bureaux",
+    "chOffices": "Où nous sommes",
     "chDemoTitle": "Vous préférez voir Attabl en action ?",
     "chDemoSub": "14 jours d'essai, sans carte bancaire.",
     "chDemoCta": "Essayer gratuitement",
@@ -6647,8 +6640,8 @@
     "faqTitle": "Questions fréquentes.",
     "faq": {
       "q1": {
-        "q": "Vous répondez en combien de temps ?",
-        "a": "En général sous 24 heures, du lundi au vendredi, sur WhatsApp comme par e-mail."
+        "q": "Comment vous joindre ?",
+        "a": "Sur WhatsApp, par e-mail ou par téléphone, avec les coordonnées de cette page."
       },
       "q2": {
         "q": "Je peux tester avant de parler à quelqu'un ?",
