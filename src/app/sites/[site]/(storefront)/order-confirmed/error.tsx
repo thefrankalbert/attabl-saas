@@ -13,6 +13,7 @@ import {
   STOREFRONT_CTA_PRIMARY,
   STOREFRONT_CTA_SECONDARY,
 } from '@/components/shared/ErrorLayout';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 // Erreur juste apres une commande: le client croit souvent qu'elle n'est pas
 // partie et recommande (doublon en cuisine). On l'envoie d'abord vers ses
@@ -28,6 +29,7 @@ export default function OrderConfirmedError({
   const params = useParams();
   const site = params?.site as string | undefined;
   const t = useTranslations('tenant');
+  const href = useStorefrontHref(site ?? '');
 
   useEffect(() => {
     Sentry.captureException(error);
@@ -43,7 +45,7 @@ export default function OrderConfirmedError({
       actions={
         <>
           <Button asChild className={STOREFRONT_CTA_PRIMARY}>
-            <Link href={site ? `/sites/${site}/orders` : '/'}>{t('errorPages.myOrders')}</Link>
+            <Link href={site ? href('/orders') : '/'}>{t('errorPages.myOrders')}</Link>
           </Button>
           <Button onClick={reset} className={STOREFRONT_CTA_SECONDARY}>
             {t('retry')}

@@ -139,7 +139,7 @@ describe('ClientSettings', () => {
   it('sets cookie and reloads when clicking EN', () => {
     const reloadMock = vi.fn();
     Object.defineProperty(window, 'location', {
-      value: { reload: reloadMock },
+      value: { reload: reloadMock, pathname: '/sites/test-restaurant/settings' },
       writable: true,
     });
 

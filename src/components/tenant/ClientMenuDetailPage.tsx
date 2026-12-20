@@ -15,11 +15,13 @@ import MenuItemsList from '@/components/tenant/client-menu-detail/MenuItemsList'
 import MenuSelectionSheet from '@/components/tenant/client-menu-detail/MenuSelectionSheet';
 import { STICKY_TITLE_ID } from '@/components/tenant/category-scroll-spy';
 import { getTranslatedContent } from '@/lib/utils/translate';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 // - Component -
 
 export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
   const { tenant, venues, transversalMenus = [], zones, tables } = props;
+  const href = useStorefrontHref(tenant.slug);
 
   const {
     lang,
@@ -76,7 +78,7 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         canSwitchMenu={canSwitchMenu}
         showSearch={showSearch}
         searchQuery={searchQuery}
-        onBack={() => router.push(`/sites/${tenant.slug}`)}
+        onBack={() => router.push(href())}
         onOpenMenuSheet={() => setIsMenuSheetOpen(true)}
         onToggleSearch={toggleSearch}
         onSearchChange={(value) => setSearchQuery(value)}
