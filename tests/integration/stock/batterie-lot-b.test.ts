@@ -577,14 +577,14 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
   }
 
   /**
-   * A transaction takes a KEY SHARE on `high`, a sale starts, then the same
-   * transaction takes a KEY SHARE on `low`. Returns every SQLSTATE raised.
+   * A transaction takes a KEY SHARE on `high`, the stock job starts, then the
+   * same transaction takes a KEY SHARE on `low`. Returns every SQLSTATE raised.
    */
-  async function saleAgainstKeyShare(
+  async function jobAgainstKeyShare(
     insertFor: (ingredientId: string, client: import('pg').PoolClient) => Promise<unknown>,
     low: string,
     high: string,
-    orderId: string,
+    job: () => Promise<unknown>,
   ): Promise<string[]> {
     const client = await pool.connect();
     const codes: string[] = [];
@@ -592,7 +592,7 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
       await client.query('BEGIN');
       await client.query("SET LOCAL statement_timeout = '15s'");
       await insertFor(high, client);
-      const sale = destockSql(orderId)().catch((e: { code?: string }) => {
+      const sale = job().catch((e: { code?: string }) => {
         codes.push(String(e.code));
       });
       await sleep(400);
@@ -616,7 +616,7 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
     const other = await seedDish([]);
     const order = await seedOrder(dish, 1);
 
-    const codes = await saleAgainstKeyShare(
+    const codes = await jobAgainstKeyShare(
       (ingredientId, client) =>
         client.query(
           `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
@@ -625,7 +625,7 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
         ),
       low,
       high,
-      order,
+      destockSql(order),
     );
 
     expect(codes).toEqual([]);
@@ -642,7 +642,7 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
     const order = await seedOrder(dish, 1);
     let countId = '';
 
-    const codes = await saleAgainstKeyShare(
+    const codes = await jobAgainstKeyShare(
       async (ingredientId, client) => {
         if (!countId) {
           const { rows } = await client.query<{ id: string }>(
@@ -659,7 +659,7 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
       },
       low,
       high,
-      order,
+      destockSql(order),
     );
 
     expect(codes).toEqual([]);
@@ -701,4 +701,168 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
     }
     expect(lost).toEqual([]);
   }, 180_000);
+});
+
+/**
+ * Lot B fix, second panel (20/12): a stock count closing during a recipe save,
+ * a loss crossing zero during a sale on dishes they share, and the quantities
+ * of a mixed order.
+ */
+describe('stock battery, lot B fix: second panel (real Postgres)', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const recipeKeyShare =
+    (dishId: string) => (ingredientId: string, client: import('pg').PoolClient) =>
+      client.query(
+        `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+         VALUES ($1, $2, $3, 1)`,
+        [tenantId, dishId, ingredientId],
+      );
+
+  it('closing a stock count while a recipe is being saved never deadlocks', async () => {
+    const a = await seedIngredient('pièce', 100, 100);
+    const b = await seedIngredient('pièce', 100, 100);
+    const [low, high] = a < b ? [a, b] : [b, a];
+    const other = await seedDish([]);
+    const { data: countId, error: openErr } = await db.rpc('open_stock_count', {
+      p_tenant_id: tenantId,
+      p_reference: `LB-${Date.now()}`,
+      p_created_by: null,
+      p_ingredient_ids: [low, high],
+    });
+    if (openErr) throw new Error(`open_stock_count: ${openErr.message}`);
+    const { error: saveErr } = await db.rpc('save_stock_count_lines', {
+      p_tenant_id: tenantId,
+      p_count_id: countId as string,
+      p_lines: [
+        { ingredient_id: low, counted_qty: 90 },
+        { ingredient_id: high, counted_qty: 80 },
+      ],
+    });
+    if (saveErr) throw new Error(`save_stock_count_lines: ${saveErr.message}`);
+
+    const client = await pool.connect();
+    const codes: string[] = [];
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      await recipeKeyShare(other)(high, client);
+      // Through the API as service_role: commit_stock_count checks the caller.
+      const commit = db
+        .rpc('commit_stock_count', {
+          p_tenant_id: tenantId,
+          p_count_id: countId as string,
+          p_committed_by: null,
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      await recipeKeyShare(other)(low, client).catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await client.query('ROLLBACK');
+      await commit;
+    } finally {
+      client.release();
+    }
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(90);
+    expect(await stockOf(high)).toBe(80);
+  }, 60_000);
+
+  it('M1: a loss crossing zero during a sale, on two shared dishes, never deadlocks', async () => {
+    const b = await seedIngredient('pièce', 1, 100);
+    const c = await seedIngredient('pièce', 1, 100);
+    // Rows stored as LARGE, MID, SMALL: the query-plan order of the loss is
+    // the opposite of the id order of the sale. LARGE and SMALL use B and C,
+    // MID only C, so only the loss wants it.
+    const [small, large] = [randomUUID(), randomUUID()].sort();
+    const mid = randomUUID();
+    for (const [id, ings] of [
+      [large, [b, c]],
+      [mid, [c]],
+      [small, [b, c]],
+    ] as const) {
+      await pool.query(
+        `INSERT INTO public.menu_items (id, tenant_id, category_id, name, price, is_available)
+         VALUES ($1, $2, $3, $4, 2500, true)`,
+        [id, tenantId, categoryId, `Plat-${id.slice(0, 8)}`],
+      );
+      for (const ing of ings) {
+        await pool.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, id, ing],
+        );
+      }
+    }
+    const sold = await seedDish([[b, 1]]);
+    const order = await seedOrder(sold, 1);
+
+    const codes: string[] = [];
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM public.menu_items WHERE id = $1 FOR SHARE', [mid]);
+      // The loss takes C, then its dishes in its own order and stops on MID.
+      const loss = db
+        .rpc('record_loss_tx', {
+          p_tenant_id: tenantId,
+          p_ingredient_id: c,
+          p_quantity: 1,
+          p_reason_code: 'spillage',
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      // The sale takes B, then its dishes by id.
+      const sale = destockSql(order)().catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sleep(400);
+      await holder.query('ROLLBACK');
+      await Promise.all([loss, sale]);
+    } finally {
+      holder.release();
+    }
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(b)).toBe(0);
+    expect(await stockOf(c)).toBe(0);
+  }, 60_000);
+
+  it('a mixed order deducts each ingredient once per line, and a second call changes nothing', async () => {
+    const flour = await seedIngredient('g', 10000, 1);
+    const cheese = await seedIngredient('g', 5000, 2);
+    const pizza = await seedDish([
+      [flour, 250],
+      [cheese, 100],
+    ]);
+    const bread = await seedDish([[flour, 400]]);
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO public.orders (tenant_id, order_number, status, subtotal, total, preparation_zone)
+       VALUES ($1, 'LB-' || gen_random_uuid(), 'pending', 2500, 2500, 'kitchen') RETURNING id`,
+      [tenantId],
+    );
+    const order = rows[0].id;
+    // Pizza twice on two lines, bread on a third: flour 2*250 + 3*250 + 400.
+    await pool.query(
+      `INSERT INTO public.order_items (order_id, menu_item_id, quantity, price_at_order, item_name)
+       VALUES ($1, $2, 2, 2500, 'Pizza'), ($1, $2, 3, 2500, 'Pizza'), ($1, $3, 1, 2500, 'Pain')`,
+      [order, pizza, bread],
+    );
+
+    await destock(order);
+    expect(await stockOf(flour)).toBe(10000 - 1650);
+    expect(await stockOf(cheese)).toBe(5000 - 500);
+    const first = await movements(order);
+    expect(first.filter((m) => m.movement_type === 'order_destock')).toHaveLength(5);
+
+    await destock(order);
+    expect(await stockOf(flour)).toBe(8350);
+    expect(await stockOf(cheese)).toBe(4500);
+    expect(await movements(order)).toHaveLength(first.length);
+  });
 });

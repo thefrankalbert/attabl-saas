@@ -462,6 +462,29 @@ describe('InventoryService', () => {
     });
   });
 
+  describe('restockOrder', () => {
+    it('retries once after a deadlock, then succeeds', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { code: '40P01', message: 'deadlock' } })
+        .mockResolvedValueOnce({ data: 2, error: null });
+
+      await expect(service.restockOrder('order-1', 't1')).resolves.toBe(2);
+      expect(supabase.rpc).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not retry other errors', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: { code: '42501', message: 'denied' } });
+
+      await expect(service.restockOrder('order-1', 't1')).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+      expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('adjustStock', () => {
     it('should call adjust_ingredient_stock_tx atomically with signed delta, audit user and supplier', async () => {
       const rpc = vi.fn().mockResolvedValue({ data: 10, error: null });

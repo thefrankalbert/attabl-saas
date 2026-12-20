@@ -105,6 +105,24 @@ export interface InventoryService {
   cancelStockCount(tenantId: string, countId: string): Promise<void>;
 }
 
+type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };
+
+// Deadlock (40P01) or serialization failure (40001): Postgres rolled the whole
+// call back. Only for idempotent RPCs (destock_order, restock_order): one more
+// try is then safe. Two attempts at most; a second failure goes back to the
+// caller, which logs it, reports it and tells the restaurant.
+async function retryOnLockConflict(
+  call: () => PromiseLike<RpcResult>,
+  label: string,
+  context: { orderId: string; tenantId: string },
+): Promise<RpcResult> {
+  const first = await call();
+  const code = first.error?.code;
+  if (code !== '40P01' && code !== '40001') return first;
+  logger.warn(`${label} retried after a lock conflict`, { ...context, code });
+  return call();
+}
+
 const QUANTITY_TOO_LARGE_MESSAGE =
   'La quantité est trop grande pour le stock (9 999 999 au maximum).';
 
@@ -367,27 +385,18 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
     // --- Stock Operations ---------------------------------
 
     async destockOrder(orderId: string, tenantId: string, createdBy?: string): Promise<number> {
-      const call = () =>
-        supabase.rpc('destock_order', {
-          p_order_id: orderId,
-          p_tenant_id: tenantId,
-          // Acting user for traceability (anti-vol). NULL for the anon storefront
-          // path (no operator); the POS/admin paths pass the authenticated user.
-          p_created_by: createdBy || undefined,
-        });
-      let { data, error } = await call();
-      // Deadlock (40P01) or serialization failure (40001): Postgres rolled the
-      // whole call back, and destock_order is idempotent, so one more try is
-      // safe. Two attempts at most; a second failure goes to the caller, which
-      // logs it, reports it and tells the restaurant.
-      if (error && (error.code === '40P01' || error.code === '40001')) {
-        logger.warn('destockOrder retried after a lock conflict', {
-          orderId,
-          tenantId,
-          code: error.code,
-        });
-        ({ data, error } = await call());
-      }
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('destock_order', {
+            p_order_id: orderId,
+            p_tenant_id: tenantId,
+            // Acting user for traceability (anti-vol). NULL for the anon storefront
+            // path (no operator); the POS/admin paths pass the authenticated user.
+            p_created_by: createdBy || undefined,
+          }),
+        'destockOrder',
+        { orderId, tenantId },
+      );
 
       if (error) {
         throw new ServiceError('Erreur déstockage commande', 'INTERNAL', error);
@@ -402,11 +411,16 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
     async restockOrder(orderId: string, tenantId: string, createdBy?: string): Promise<number> {
       // Reverses a prior destock when an order is cancelled/refunded. Idempotent:
       // the RPC skips ingredients already restocked for this order.
-      const { data, error } = await supabase.rpc('restock_order', {
-        p_order_id: orderId,
-        p_tenant_id: tenantId,
-        p_created_by: createdBy || undefined,
-      });
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('restock_order', {
+            p_order_id: orderId,
+            p_tenant_id: tenantId,
+            p_created_by: createdBy || undefined,
+          }),
+        'restockOrder',
+        { orderId, tenantId },
+      );
 
       if (error) throw new ServiceError('Erreur restockage commande', 'INTERNAL', error);
       return (data as number) ?? 0;
