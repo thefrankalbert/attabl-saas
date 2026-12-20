@@ -70,6 +70,7 @@ function AuthForm({ mode }: AuthFormProps) {
     handleSubmit,
     isLogin,
     handleResendConfirmation,
+    resendRequested,
   } = useAuthForm(mode);
 
   // Show confirmation sent screen after signup
@@ -78,6 +79,7 @@ function AuthForm({ mode }: AuthFormProps) {
       <ConfirmationSentScreen
         email={email}
         emailUndelivered={emailUndelivered}
+        resendRequested={resendRequested}
         resending={resending}
         resendCooldown={resendCooldown}
         onResend={handleResendConfirmation}
