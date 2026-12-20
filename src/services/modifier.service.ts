@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ItemModifier } from '@/types/admin.types';
 import { ServiceError } from './errors';
+import { assertOwnedByTenant } from './tenant-ownership';
 
 interface CreateModifierInput {
   tenant_id: string;
@@ -29,6 +30,13 @@ export function createModifierService(supabase: SupabaseClient): ModifierService
      * Create a new item modifier. Returns the created modifier.
      */
     async createModifier(data: CreateModifierInput): Promise<ItemModifier> {
+      await assertOwnedByTenant(
+        supabase,
+        'menu_items',
+        data.menu_item_id,
+        data.tenant_id,
+        'Plat introuvable pour ce restaurant',
+      );
       const { data: modifier, error } = await supabase
         .from('item_modifiers')
         .insert(data)

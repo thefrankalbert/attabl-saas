@@ -37,15 +37,9 @@ vi.mock('@/lib/supabase/server', () => ({
     b.is = async () => ({
       data: memberships.rows.map((r) => ({ ...r, full_name: 'A', tenants: null })),
     });
-    return {
-      auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }) },
-      from: () => b,
-    };
-  },
-}));
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: () => ({
+    // Veille lot 1 bis: les restaurants du proprietaire sont lus par le client
+    // de session (RLS), plus en service_role.
+    const tenants = {
       select: () => ({
         in: (col: string, ids: string[]) => {
           adminIn(col, ids);
@@ -58,8 +52,17 @@ vi.mock('@/lib/supabase/admin', () => ({
           });
         },
       }),
-    }),
-  }),
+    };
+    return {
+      auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'a@b.c' } } }) },
+      from: (table: string) => (table === 'tenants' ? tenants : b),
+    };
+  },
+}));
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => {
+    throw new Error('service_role interdit en mode proprietaire');
+  },
 }));
 
 import TenantsPage from '../page';

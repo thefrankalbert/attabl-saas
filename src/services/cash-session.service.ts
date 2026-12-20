@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from './errors';
+import { assertOwnedByTenant } from './tenant-ownership';
 
 /**
  * Sessions de caisse et comptage a l'aveugle (lot 3 des roles, F.7 a F.9).
@@ -82,7 +83,17 @@ function mapError(error: { code?: string; hint?: string; message?: string }, fal
   return new ServiceError(fallback, 'INTERNAL', error);
 }
 
+const SESSION_NOT_FOUND = 'Caisse introuvable pour ce restaurant';
+
 export function createCashSessionService(supabase: SupabaseClient) {
+  /**
+   * Veille lot 1 bis, F1 : les RPC de caisse ne recoivent que p_session. La
+   * session doit appartenir au restaurant verifie AVANT l'appel (le gerant lit
+   * `cash_sessions` par la RLS cash_sessions_select, 20261204190000:1405).
+   */
+  const assertSessionOfTenant = (tenantId: string, sessionId: string): Promise<void> =>
+    assertOwnedByTenant(supabase, 'cash_sessions', sessionId, tenantId, SESSION_NOT_FOUND);
+
   return {
     async myCash(tenantId: string): Promise<CashierView> {
       const { data, error } = await supabase.rpc('ma_caisse', { p_tenant: tenantId });
@@ -122,7 +133,13 @@ export function createCashSessionService(supabase: SupabaseClient) {
       return data as string;
     },
 
-    async declareCount(sessionId: string, amount: number): Promise<void> {
+    async declareCount(tenantId: string, sessionId: string, amount: number): Promise<void> {
+      // Le caissier (cash.count seul) ne lit pas la table (F.8) : sa caisse non
+      // cloturee du restaurant verifie, rendue par ma_caisse(p_tenant), fait foi.
+      const mine = await supabase.rpc('ma_caisse', { p_tenant: tenantId });
+      if (mine.error) throw mapError(mine.error, 'Lecture de la caisse impossible');
+      const current = (mine.data as { session?: { id?: string } | null } | null)?.session;
+      if (current?.id !== sessionId) throw new ServiceError(SESSION_NOT_FOUND, 'NOT_FOUND');
       const { error } = await supabase.rpc('declarer_comptage', {
         p_session: sessionId,
         p_montant: amount,
@@ -130,7 +147,8 @@ export function createCashSessionService(supabase: SupabaseClient) {
       if (error) throw mapError(error, "Le comptage n'a pas pu être enregistré");
     },
 
-    async requestRecount(sessionId: string, reason: string): Promise<void> {
+    async requestRecount(tenantId: string, sessionId: string, reason: string): Promise<void> {
+      await assertSessionOfTenant(tenantId, sessionId);
       const { error } = await supabase.rpc('refaire_comptage', {
         p_session: sessionId,
         p_motif: reason,
@@ -138,7 +156,8 @@ export function createCashSessionService(supabase: SupabaseClient) {
       if (error) throw mapError(error, 'La demande de comptage a échoué');
     },
 
-    async preview(sessionId: string): Promise<CashPreview> {
+    async preview(tenantId: string, sessionId: string): Promise<CashPreview> {
+      await assertSessionOfTenant(tenantId, sessionId);
       const { data, error } = await supabase.rpc('apercu_caisse', { p_session: sessionId });
       if (error) throw mapError(error, 'Aperçu de la caisse indisponible');
       const raw = (data ?? {}) as Record<string, unknown>;
@@ -151,10 +170,12 @@ export function createCashSessionService(supabase: SupabaseClient) {
     },
 
     async close(
+      tenantId: string,
       sessionId: string,
       countedAmount: number | undefined,
       note: string | undefined,
     ): Promise<{ expected: number; counted: number; variance: number }> {
+      await assertSessionOfTenant(tenantId, sessionId);
       const { data, error } = await supabase.rpc('cloturer_caisse', {
         p_session: sessionId,
         p_montant: countedAmount ?? null,
