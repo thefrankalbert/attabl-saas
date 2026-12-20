@@ -331,6 +331,40 @@ describe('stock battery, lot B (real Postgres)', () => {
     }
   });
 
+  it('LOW-1: outside restock_order, a "served dish" loss is refused at the end of a trial', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const dish = await seedDish([[chicken, 400]]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    await setStatus(order, 'served', true);
+    const ref = await kitchenRef(order);
+    const { error: tErr } = await db
+      .from('tenants')
+      .update({
+        subscription_status: 'trial',
+        trial_ends_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      .eq('id', tenantId);
+    if (tErr) throw new Error(`end trial: ${tErr.message}`);
+    try {
+      // Same row shape restock_order writes, but from another path.
+      await expect(
+        pool.query(
+          `INSERT INTO public.stock_movements
+             (tenant_id, ingredient_id, movement_type, quantity, reference_id, reason_code)
+           VALUES ($1, $2, 'loss', -1, $3, 'prep_waste')`,
+          [tenantId, chicken, ref],
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      expect(await stockOf(chicken)).toBe(7600);
+    } finally {
+      await db
+        .from('tenants')
+        .update({ trial_ends_at: new Date(Date.now() + 14 * 86_400_000).toISOString() })
+        .eq('id', tenantId);
+    }
+  });
+
   // Cases 17 and 33 (D2) run on REAL parallel connections (20, like the
   // 12/12 study: 95 % of sales lost to 40P01 before the fix), straight to
   // Postgres: PostgREST would queue the calls on its own small pool.
@@ -525,4 +559,402 @@ describe('stock battery, lot B: properties (real Postgres)', () => {
       { numRuns: 25 },
     );
   }, 180_000);
+});
+
+/**
+ * Lot B fix (Opus panel, 20/12). F1: a sale must not deadlock with a foreign
+ * key check on its ingredients (saving a recipe, opening a stock count). The
+ * interleaving is forced, so the old FOR UPDATE lock fails every time.
+ * F2: two sales that hide dishes must not cross on `menu_items`.
+ */
+describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function twoIngredientsLowHigh(): Promise<[string, string]> {
+    const a = await seedIngredient('pièce', 100, 100);
+    const b = await seedIngredient('pièce', 100, 100);
+    return a < b ? [a, b] : [b, a];
+  }
+
+  /**
+   * A transaction takes a KEY SHARE on `high`, the stock job starts, then the
+   * same transaction takes a KEY SHARE on `low`. Returns every SQLSTATE raised.
+   */
+  async function jobAgainstKeyShare(
+    insertFor: (ingredientId: string, client: import('pg').PoolClient) => Promise<unknown>,
+    low: string,
+    high: string,
+    job: () => Promise<unknown>,
+  ): Promise<string[]> {
+    const client = await pool.connect();
+    const codes: string[] = [];
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      await insertFor(high, client);
+      const sale = job().catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sleep(400);
+      await insertFor(low, client).catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sale;
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
+    return codes;
+  }
+
+  it('F1: a sale while a recipe is being saved (FK on recipes) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const other = await seedDish([]);
+    const order = await seedOrder(dish, 1);
+
+    const codes = await jobAgainstKeyShare(
+      (ingredientId, client) =>
+        client.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, other, ingredientId],
+        ),
+      low,
+      high,
+      destockSql(order),
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(99);
+    expect(await stockOf(high)).toBe(99);
+  }, 60_000);
+
+  it('F1: a sale while a stock count is being opened (FK on count lines) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const order = await seedOrder(dish, 1);
+    let countId = '';
+
+    const codes = await jobAgainstKeyShare(
+      async (ingredientId, client) => {
+        if (!countId) {
+          const { rows } = await client.query<{ id: string }>(
+            `INSERT INTO public.stock_counts (tenant_id, status) VALUES ($1, 'open') RETURNING id`,
+            [tenantId],
+          );
+          countId = rows[0].id;
+        }
+        return client.query(
+          `INSERT INTO public.stock_count_lines (tenant_id, count_id, ingredient_id, theoretical_qty)
+           VALUES ($1, $2, $3, 0)`,
+          [tenantId, countId, ingredientId],
+        );
+      },
+      low,
+      high,
+      destockSql(order),
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(99);
+    expect(await stockOf(high)).toBe(99);
+  }, 60_000);
+
+  it('a cancellation while a recipe is being saved (FK on recipes) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const other = await seedDish([]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    await setStatus(order, 'cancelled', false);
+
+    const codes = await jobAgainstKeyShare(
+      (ingredientId, client) =>
+        client.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, other, ingredientId],
+        ),
+      low,
+      high,
+      () => pool.query('SELECT public.restock_order($1, $2)', [order, tenantId]),
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(100);
+    expect(await stockOf(high)).toBe(100);
+  }, 60_000);
+
+  it('F2: two sales hiding crossed dishes never deadlock on menu_items', async () => {
+    const lost: string[] = [];
+    for (let round = 0; round < 25; round++) {
+      const ids = [
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+      ].sort();
+      const [i1, i2, i3, i4] = ids;
+      // Dishes that get hidden: M1 uses i1 and i4, M2 uses i2 and i3.
+      await seedDish([
+        [i1, 1],
+        [i4, 1],
+      ]);
+      await seedDish([
+        [i2, 1],
+        [i3, 1],
+      ]);
+      // Sale 1 empties i1 then i2 (M1 then M2), sale 2 empties i3 then i4 (M2 then M1).
+      const sold1 = await seedDish([
+        [i1, 1],
+        [i2, 1],
+      ]);
+      const sold2 = await seedDish([
+        [i3, 1],
+        [i4, 1],
+      ]);
+      const o1 = await seedOrder(sold1, 1);
+      const o2 = await seedOrder(sold2, 1);
+      lost.push(...(await inParallel([destockSql(o1), destockSql(o2)])));
+    }
+    expect(lost).toEqual([]);
+  }, 180_000);
+});
+
+/**
+ * Lot B fix, second panel (20/12): a stock count closing during a recipe save,
+ * a loss crossing zero during a sale on dishes they share, and the quantities
+ * of a mixed order.
+ */
+describe('stock battery, lot B fix: second panel (real Postgres)', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const recipeKeyShare =
+    (dishId: string) => (ingredientId: string, client: import('pg').PoolClient) =>
+      client.query(
+        `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+         VALUES ($1, $2, $3, 1)`,
+        [tenantId, dishId, ingredientId],
+      );
+
+  it('closing a stock count while a recipe is being saved never deadlocks', async () => {
+    const a = await seedIngredient('pièce', 100, 100);
+    const b = await seedIngredient('pièce', 100, 100);
+    const [low, high] = a < b ? [a, b] : [b, a];
+    const other = await seedDish([]);
+    const { data: countId, error: openErr } = await db.rpc('open_stock_count', {
+      p_tenant_id: tenantId,
+      p_reference: `LB-${Date.now()}`,
+      p_created_by: null,
+      p_ingredient_ids: [low, high],
+    });
+    if (openErr) throw new Error(`open_stock_count: ${openErr.message}`);
+    const { error: saveErr } = await db.rpc('save_stock_count_lines', {
+      p_tenant_id: tenantId,
+      p_count_id: countId as string,
+      p_lines: [
+        { ingredient_id: low, counted_qty: 90 },
+        { ingredient_id: high, counted_qty: 80 },
+      ],
+    });
+    if (saveErr) throw new Error(`save_stock_count_lines: ${saveErr.message}`);
+
+    const client = await pool.connect();
+    const codes: string[] = [];
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      await recipeKeyShare(other)(high, client);
+      // Through the API as service_role: commit_stock_count checks the caller.
+      const commit = db
+        .rpc('commit_stock_count', {
+          p_tenant_id: tenantId,
+          p_count_id: countId as string,
+          p_committed_by: null,
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      await recipeKeyShare(other)(low, client).catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await client.query('ROLLBACK');
+      await commit;
+    } finally {
+      client.release();
+    }
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(90);
+    expect(await stockOf(high)).toBe(80);
+  }, 60_000);
+
+  it('M1: a loss crossing zero during a sale, on two shared dishes, never deadlocks', async () => {
+    const b = await seedIngredient('pièce', 1, 100);
+    const c = await seedIngredient('pièce', 1, 100);
+    // Rows stored as LARGE, MID, SMALL: the query-plan order of the loss is
+    // the opposite of the id order of the sale. LARGE and SMALL use B and C,
+    // MID only C, so only the loss wants it.
+    const [small, large] = [randomUUID(), randomUUID()].sort();
+    const mid = randomUUID();
+    for (const [id, ings] of [
+      [large, [b, c]],
+      [mid, [c]],
+      [small, [b, c]],
+    ] as const) {
+      await pool.query(
+        `INSERT INTO public.menu_items (id, tenant_id, category_id, name, price, is_available)
+         VALUES ($1, $2, $3, $4, 2500, true)`,
+        [id, tenantId, categoryId, `Plat-${id.slice(0, 8)}`],
+      );
+      for (const ing of ings) {
+        await pool.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, id, ing],
+        );
+      }
+    }
+    const sold = await seedDish([[b, 1]]);
+    const order = await seedOrder(sold, 1);
+
+    const codes: string[] = [];
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM public.menu_items WHERE id = $1 FOR SHARE', [mid]);
+      // The loss takes C, then its dishes in its own order and stops on MID.
+      const loss = db
+        .rpc('record_loss_tx', {
+          p_tenant_id: tenantId,
+          p_ingredient_id: c,
+          p_quantity: 1,
+          p_reason_code: 'spillage',
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      // The sale takes B, then its dishes by id.
+      const sale = destockSql(order)().catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sleep(400);
+      await holder.query('ROLLBACK');
+      await Promise.all([loss, sale]);
+    } finally {
+      holder.release();
+    }
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(b)).toBe(0);
+    expect(await stockOf(c)).toBe(0);
+    // All three dishes ran out of an ingredient: hidden by the stock.
+    const { data: shown, error: readErr } = await db
+      .from('menu_items')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .in('id', [small, mid, large])
+      .eq('is_available', true);
+    if (readErr) throw new Error(`read dishes: ${readErr.message}`);
+    expect(shown).toEqual([]);
+  }, 60_000);
+
+  it('L5: a delivery cannot put back on the menu a dish whose other ingredient runs out at the same time', async () => {
+    const x = await seedIngredient('pièce', 1, 100);
+    const y = await seedIngredient('pièce', 1, 100);
+    const dish = await seedDish([
+      [x, 1],
+      [y, 1],
+    ]);
+    // X runs out first: the dish is hidden by the stock.
+    const { error: lossErr } = await db.rpc('record_loss_tx', {
+      p_tenant_id: tenantId,
+      p_ingredient_id: x,
+      p_quantity: 1,
+      p_reason_code: 'spillage',
+    });
+    if (lossErr) throw new Error(`record_loss_tx: ${lossErr.message}`);
+
+    const codes: string[] = [];
+    const t2 = await pool.connect();
+    try {
+      // T2: Y runs out, not committed yet.
+      await t2.query('BEGIN');
+      await t2.query(
+        'SELECT set_config(\'request.jwt.claims\', \'{"role":"service_role"}\', true)',
+      );
+      await t2.query("SELECT set_config('request.jwt.claim.role', 'service_role', true)");
+      await t2.query(`SELECT public.record_loss_tx($1, $2, 1, 'spillage')`, [tenantId, y]);
+      // T1: a delivery of X, which would put the dish back.
+      const delivery = db
+        .rpc('adjust_ingredient_stock_tx', {
+          p_tenant_id: tenantId,
+          p_ingredient_id: x,
+          p_delta: 5,
+          p_movement_type: 'manual_add',
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      await t2.query('COMMIT');
+      await delivery;
+    } finally {
+      t2.release();
+    }
+
+    expect(codes).toEqual([]);
+    const { data, error } = await db
+      .from('menu_items')
+      .select('is_available')
+      .eq('id', dish)
+      .eq('tenant_id', tenantId)
+      .single();
+    if (error || !data) throw new Error(`read dish: ${error?.message}`);
+    expect(data.is_available).toBe(false);
+  }, 60_000);
+
+  it('a mixed order deducts each ingredient once per line, and a second call changes nothing', async () => {
+    const flour = await seedIngredient('g', 10000, 1);
+    const cheese = await seedIngredient('g', 5000, 2);
+    const pizza = await seedDish([
+      [flour, 250],
+      [cheese, 100],
+    ]);
+    const bread = await seedDish([[flour, 400]]);
+    const { rows } = await pool.query<{ id: string }>(
+      `INSERT INTO public.orders (tenant_id, order_number, status, subtotal, total, preparation_zone)
+       VALUES ($1, 'LB-' || gen_random_uuid(), 'pending', 2500, 2500, 'kitchen') RETURNING id`,
+      [tenantId],
+    );
+    const order = rows[0].id;
+    // Pizza twice on two lines, bread on a third: flour 2*250 + 3*250 + 400.
+    await pool.query(
+      `INSERT INTO public.order_items (order_id, menu_item_id, quantity, price_at_order, item_name)
+       VALUES ($1, $2, 2, 2500, 'Pizza'), ($1, $2, 3, 2500, 'Pizza'), ($1, $3, 1, 2500, 'Pain')`,
+      [order, pizza, bread],
+    );
+
+    await destock(order);
+    expect(await stockOf(flour)).toBe(10000 - 1650);
+    expect(await stockOf(cheese)).toBe(5000 - 500);
+    const first = await movements(order);
+    expect(first.filter((m) => m.movement_type === 'order_destock')).toHaveLength(5);
+
+    await destock(order);
+    expect(await stockOf(flour)).toBe(8350);
+    expect(await stockOf(cheese)).toBe(4500);
+    expect(await movements(order)).toHaveLength(first.length);
+  });
 });
