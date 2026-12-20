@@ -5611,6 +5611,7 @@
     "reorderChooseAgain": "Please choose these items again (size or menu changed): {items}",
     "tableOccupiedNotice": "Table {table} looks already taken. You can keep going, or check with the staff for another table.",
     "tableOccupiedDismiss": "Dismiss",
+    "closedNowNotice": "The restaurant is closed right now. You can still order: it will be seen when it reopens.",
     "closedNow": "Closed now",
     "opensAt": "Opens {time}",
     "closedBrowse": "Browse the menu",
