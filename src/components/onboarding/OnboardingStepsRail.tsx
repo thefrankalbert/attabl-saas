@@ -5,6 +5,7 @@ import Link from 'next/link';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 
 import { Ico } from './onboarding-ui';
 import { DONE_ICON, SCREEN_ICONS, type FlatScreen } from './onboarding-screens';
@@ -57,31 +58,26 @@ export function OnboardingStepsRail({
                 current ? 'bg-app-card shadow-xs ring-1 ring-app-border' : 'hover:bg-app-hover',
               )}
             >
-              <span
+              <ItemMedia
+                variant="icon"
                 className={cn(
-                  'flex size-8 shrink-0 items-center justify-center rounded-md border',
                   done
                     ? 'border-transparent bg-status-success-bg text-status-success'
                     : current
-                      ? 'border-app-border bg-app-card text-app-text'
-                      : 'border-app-border text-app-text-secondary',
+                      ? 'bg-app-card text-app-text'
+                      : 'bg-transparent text-app-text-secondary',
                 )}
               >
                 <Ico icon={done ? DONE_ICON : SCREEN_ICONS[s.key]} />
-              </span>
-              <span className="min-w-0">
-                <span
-                  className={cn(
-                    'block text-sm',
-                    current ? 'font-medium' : 'text-app-text-secondary',
-                  )}
-                >
+              </ItemMedia>
+              <ItemContent className="min-w-0 gap-0">
+                <ItemTitle className={cn(!current && 'font-normal text-app-text-secondary')}>
                   {t(`rail.${s.key}.label`)}
-                </span>
-                <span className="block truncate text-xs text-app-text-secondary">
+                </ItemTitle>
+                <ItemDescription className="truncate text-xs">
                   {t(`rail.${s.key}.hint`)}
-                </span>
-              </span>
+                </ItemDescription>
+              </ItemContent>
             </Button>
           );
         })}

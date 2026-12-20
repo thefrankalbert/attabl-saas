@@ -5,6 +5,7 @@ import { useTheme } from 'next-themes';
 
 import './onboarding-brand.css';
 
+import { OnboardingAlert } from '@/components/onboarding/OnboardingAlert';
 import { BrandingStep } from '@/components/onboarding/BrandingStep';
 import { EstablishmentStep } from '@/components/onboarding/EstablishmentStep';
 import { LaunchStep } from '@/components/onboarding/LaunchStep';
@@ -201,28 +202,16 @@ export default function OnboardingPage() {
               >
                 {renderScreen()}
               </StepErrorBoundary>
-
-              {error && (
-                <div className="pb-2 pt-6">
-                  <Alert variant="destructive">
-                    <AlertDescription className="flex items-center justify-between">
-                      <span>{error}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={tc('aria.close')}
-                        onClick={() => setError(null)}
-                        className="text-destructive/60 hover:text-destructive ml-3 shrink-0 h-8 w-8"
-                      >
-                        <span className="sr-only">{tc('close')}</span>
-                        &times;
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
-                </div>
-              )}
             </div>
           </main>
+
+          {error && (
+            <OnboardingAlert
+              message={error}
+              warning={error === t('emptyMenuWarning')}
+              onClose={() => setError(null)}
+            />
+          )}
 
           <OnboardingBottomNav
             canGoBack={canGoBack}

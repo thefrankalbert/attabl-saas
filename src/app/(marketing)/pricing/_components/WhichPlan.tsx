@@ -25,14 +25,7 @@ export function WhichPlan() {
           <SectionHeading title={t('title')} lead={t('subtitle')} />
           <div className="divide-y divide-trait border-y border-trait">
             {PROFILES.map((p) => (
-              <div
-                key={p.tag}
-                className={cn(
-                  'grid gap-2 py-6 sm:grid-cols-[9rem_1fr] sm:gap-8',
-                  p.highlight &&
-                    'border-l-2 border-encre bg-white px-4 dark:border-white dark:bg-white/[0.06] sm:px-6',
-                )}
-              >
+              <div key={p.tag} className="grid gap-2 py-6 sm:grid-cols-[9rem_1fr] sm:gap-8">
                 <p
                   className={cn(
                     'surtitre',

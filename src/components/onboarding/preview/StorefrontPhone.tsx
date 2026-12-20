@@ -2,6 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { MenuRestaurantIcon } from '@hugeicons/core-free-icons';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { Iphone } from '@/components/ui/iphone';
 import { TenantProvider } from '@/contexts/TenantContext';
 import { CartProvider } from '@/contexts/CartContext';
@@ -55,6 +64,7 @@ const localPhoto = (url?: string) =>
 /** The real storefront home screen, fed by onboarding data, inside the iPhone frame. */
 export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
   const t = useTranslations('homePage');
+  const to = useTranslations('onboarding');
   const screenRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
 
@@ -174,7 +184,10 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
               <CartProvider>
                 <CurrencyProvider tenantCurrency={currency} supportedCurrencies={[currency]}>
                   <div
-                    className="tenant-client flex h-full flex-col overflow-hidden bg-white antialiased"
+                    // Memes reglages que la coque iOS de la vitrine: sans eux la barre
+                    // d'onglets n'a ni hauteur ni marges.
+                    data-platform="ios"
+                    className="tenant-client group/app flex h-full flex-col overflow-hidden bg-white antialiased [--app-tabbar-h:49px]"
                     style={{
                       fontFamily: FONT_FAMILY,
                       transform: 'translateZ(0)',
@@ -182,7 +195,7 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                     }}
                   >
                     <div className="relative flex-1 overflow-hidden">
-                      <div className="pb-20">
+                      <div>
                         <HomeHeaderClient
                           site={SLUG}
                           tenantName={tenantName}
@@ -206,6 +219,18 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                               currencyUnit={currencyUnit}
                             />
                           </div>
+                        )}
+
+                        {categories.length === 0 && (
+                          <Empty className="mx-4 mt-6 border">
+                            <EmptyHeader>
+                              <EmptyMedia variant="icon">
+                                <HugeiconsIcon icon={MenuRestaurantIcon} size={16} />
+                              </EmptyMedia>
+                              <EmptyTitle>{to('previewEmptyTitle')}</EmptyTitle>
+                              <EmptyDescription>{to('previewEmptyDesc')}</EmptyDescription>
+                            </EmptyHeader>
+                          </Empty>
                         )}
 
                         {categories.length > 0 && (
@@ -265,6 +290,8 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                           </section>
                         )}
                       </div>
+                      {/* L'apercu ne defile pas: fondu pour ne pas trancher une carte net. */}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-white to-transparent" />
                     </div>
                     <ClientFloatingCart slug={SLUG} />
                     <ClientBottomNav slug={SLUG} />

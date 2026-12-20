@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import { InformationCircleIcon } from '@hugeicons/core-free-icons';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { OnboardingData } from '@/app/onboarding/page';
 import {
   MAX_TABLES_PER_ZONE,
@@ -15,7 +17,7 @@ import { ModeSelector } from './tables/ModeSelector';
 import { SkipState } from './tables/SkipState';
 import { MinimumZones } from './tables/MinimumZones';
 import { CompleteZones } from './tables/CompleteZones';
-import { StepTitle } from './onboarding-ui';
+import { Ico, StepTitle } from './onboarding-ui';
 
 interface TablesStepProps {
   data: OnboardingData;
@@ -142,14 +144,15 @@ export function TablesStep({ data, updateData }: TablesStepProps) {
         />
       )}
 
-      {/* Naming hint */}
-      {mode !== 'skip' && (
-        <div className="mt-6 rounded-lg border border-app-border bg-app-elevated/40 p-4">
-          <p className="text-xs text-app-text-secondary">
-            <span className="font-semibold text-app-text">{t('tipPrefix')}</span>{' '}
+      {/* Naming hint (en mode rapide, l'apercu des tables dit deja la meme chose). */}
+      {(mode === 'complete' || (mode === 'minimum' && !zones.some((z) => z.name))) && (
+        <Alert className="mt-6">
+          <Ico icon={InformationCircleIcon} />
+          <AlertTitle>{t('tipPrefix')}</AlertTitle>
+          <AlertDescription className="tabular-nums">
             {zones[0]?.prefix || 'XXX'}-1, {zones[0]?.prefix || 'XXX'}-2, ...
-          </p>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
     </>
   );

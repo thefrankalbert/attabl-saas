@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Delete02Icon, ImageUpload01Icon } from '@hugeicons/core-free-icons';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -159,16 +160,12 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
         {/* Logo */}
         <Row label={t('logoLabel')} hint={t('logoMaxSize')}>
           <div className="flex w-full items-center gap-3">
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-app-border bg-app-elevated/40 text-app-text-secondary">
-              {data.logoUrl ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- apercu du logo en blob: ou URL de stockage, hors optimiseur next/image (2026-12-05) */}
-                  <img src={data.logoUrl} alt={t('logoLabel')} className="size-full object-cover" />
-                </>
-              ) : (
+            <Avatar className="size-14 rounded-lg border border-dashed">
+              <AvatarImage src={data.logoUrl || undefined} alt={t('logoLabel')} />
+              <AvatarFallback className="rounded-lg">
                 <Ico icon={ImageUpload01Icon} size={20} />
-              )}
-            </div>
+              </AvatarFallback>
+            </Avatar>
             <Button
               type="button"
               variant="outline"

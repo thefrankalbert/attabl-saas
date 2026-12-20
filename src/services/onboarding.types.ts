@@ -119,13 +119,18 @@ export interface OnboardingState {
   data: OnboardingDraft;
 }
 
+export interface SaveStepResult {
+  /** Fields refused by validation: not saved, the rest of the step was. */
+  rejectedFields: 'logoUrl'[];
+}
+
 export interface OnboardingService {
   saveStep(
     tenantId: string,
     step: number,
     data: OnboardingStepData,
     fullDraft?: OnboardingDraft,
-  ): Promise<void>;
+  ): Promise<SaveStepResult>;
   completeOnboarding(tenantId: string, data: OnboardingCompleteData): Promise<{ slug?: string }>;
   getState(tenantId: string): Promise<OnboardingState>;
 }

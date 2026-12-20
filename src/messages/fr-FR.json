@@ -1,5 +1,6 @@
 {
   "common": {
+    "imageNotReadable": "Ce fichier n'est pas une image lisible. Choisissez un PNG, un JPG ou un WebP.",
     "pickDate": "Choisir une date",
     "increase": "Augmenter",
     "decrease": "Diminuer",
@@ -143,9 +144,9 @@
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
-      "publicNotFoundTitle": "Cette page n'existe pas.",
+      "publicNotFoundTitle": "Cette page n'existe pas",
       "publicNotFoundBody": "Le lien est peut-être ancien, ou l'adresse contient une faute de frappe. L'accueil, lui, est toujours là.",
-      "publicErrorTitle": "Ça a coincé de notre côté.",
+      "publicErrorTitle": "Ça a coincé de notre côté",
       "publicErrorBody": "Ce n'est pas vous. On a été prévenus automatiquement. Réessayez dans un instant.",
       "adminNotFoundTitle": "Cette page n'existe pas",
       "adminNotFoundBody": "Elle a peut-être été déplacée. Votre tableau de bord, lui, est toujours là.",
@@ -381,14 +382,14 @@
       "metaTitle": "Tarifs simples pour la restauration",
       "metaDescription": "Des prix clairs hors taxes pour chaque établissement. Starter, Pro, Business ou Enterprise. Essai gratuit 14 jours avec toutes les fonctionnalités.",
       "hero": {
-        "title": "Un prix clair. Pas de surprise.",
+        "title": "Un prix clair. Pas de surprise",
         "subtitle": "14 jours d'essai gratuit, quelle que soit l'offre choisie. Pendant l'essai, vous avez tout : caisse, écran cuisine, stock, tables, rapports, livraison, service en chambre.",
         "eyebrow": "Tarifs"
       },
       "billing": {
         "monthly": "Mensuel",
         "yearly": "Annuel",
-        "yearlyDiscount": "environ 15 % d'économie",
+        "yearlyDiscount": "-15 %",
         "noCommitment": "Essai sans carte bancaire, sans engagement. Pour payer l'abonnement après les 14 jours, contactez-nous."
       },
       "priceSuffix": "FCFA HT / mois",
@@ -577,7 +578,7 @@
       },
       "priceNote": "Prix hors taxes (HT), par mois, en FCFA.",
       "essai": {
-        "title": "Pendant 14 jours, vous testez tout.",
+        "title": "Pendant 14 jours, vous testez tout",
         "body": "Toutes les fonctionnalités sont ouvertes, sans carte bancaire. Vous jugez sur votre propre service.",
         "f1": "Écran cuisine",
         "f2": "Caisse",
@@ -588,9 +589,10 @@
         "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
       "costPerDay": {
-        "title": "Un prix pensé en francs CFA.",
+        "title": "Un prix pensé en francs CFA",
         "body": "Pensé ici, affiché en FCFA. Pas de licence importée, pas de taux de change qui gonfle la note.",
         "attablLabel": "Attabl Pro - annuel",
+        "billedYearly": "paiement annuel",
         "attablP1": "Mises à jour incluses",
         "attablP2": "Support en français inclus",
         "attablP3": "Aucun frais de change",
@@ -603,7 +605,7 @@
         "disclaimer": "Prix Attabl hors taxes, offre Pro annuelle. Le prix d'une caisse importée dépend de l'offre et du taux de change : demandez un devis."
       },
       "included": {
-        "title": "Compris dans toutes les offres.",
+        "title": "Compris dans toutes les offres",
         "c1t": "Sans engagement",
         "c1b": "Le mensuel s'arrête quand vous voulez.",
         "c2t": "Vos données restent à vous",
@@ -631,7 +633,7 @@
         "help": "Un doute sur le bon choix ?",
         "helpLink": "On vous aide à décider"
       },
-      "compareTitle": "Comparez les offres.",
+      "compareTitle": "Comparez les offres",
       "compareSubtitle": "Tout ce qui est inclus, offre par offre."
     },
     "privacy": {
@@ -758,11 +760,11 @@
       "metaTitle": "Fonctionnalités",
       "metaDescription": "Menu, caisse, cuisine, stock, rapports, équipe : tout ce qu'il faut pour faire tourner votre service.",
       "eyebrow": "Fonctionnalités",
-      "heroTitle": "Tout ce qu'il faut pour faire tourner votre service.",
+      "heroTitle": "Tout ce qu'il faut pour faire tourner votre service",
       "heroSubtitle": "Menu, caisse, cuisine, stock, équipe. Une seule application, pensée pour le rythme d'un vrai restaurant.",
       "heroImageAlt": "Le tableau de bord Attabl",
       "cta": {
-        "title": "Voyez tout ça sur vos propres services.",
+        "title": "Voyez tout ça sur vos propres services",
         "primary": "Essayer gratuitement",
         "secondary": "Voir les tarifs"
       },
@@ -924,7 +926,7 @@
     },
     "home": {
       "hero": {
-        "title": "Votre restaurant,\nsous contrôle.",
+        "title": "Votre restaurant,\nsous contrôle",
         "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. La caisse continue même quand internet coupe.",
         "ctaPrimary": "Essai gratuit",
         "ctaWhatsapp": "Nous contacter",
@@ -933,7 +935,7 @@
         "posterAlt": "Un serveur pose deux plats au comptoir, une tablette de caisse devant lui"
       },
       "mosaic": {
-        "title": "Du premier couvert au dernier ticket, Attabl suit le rythme.",
+        "title": "Du premier couvert au dernier ticket, Attabl suit le rythme",
         "images": {
           "patron": "Patron d'un restaurant dans sa salle",
           "poisson": "Filet de capitaine dressé",
@@ -956,12 +958,12 @@
       },
       "range": {
         "eyebrow": "La gamme Attabl",
-        "title": "Une installation à votre mesure.",
-        "intro": "Une tablette au comptoir, une dans la main de chaque serveur, une en cuisine, et le bureau du patron. Avec internet, tout reste synchronisé. Sans internet, la caisse continue.",
+        "title": "Une installation à votre mesure",
+        "intro": "Une tablette au comptoir, une dans la main de chaque serveur, une en cuisine, et une dans le bureau du patron. Avec internet, tout reste synchronisé. Sans internet, la caisse continue.",
         "cards": {
           "comptoir": {
             "name": "Attabl Comptoir",
-            "title": "La caisse qui tient le rush.",
+            "title": "La caisse qui tient le rush",
             "body": "Vous prenez la commande, vous notez le paiement (espèces, carte ou mobile money) et le ticket s'imprime. Sur l'iPad ou la tablette que vous avez déjà.",
             "points": {
               "p1": "Commandes sur place, à emporter, livraison et chambre dans une seule file",
@@ -973,7 +975,7 @@
           },
           "service": {
             "name": "Attabl Service",
-            "title": "La commande part de la table.",
+            "title": "La commande part de la table",
             "body": "Chaque serveur prend la commande sur sa petite tablette. Elle arrive en cuisine et en caisse au même instant. Personne ne recopie rien.",
             "points": {
               "p1": "Plan de salle et tables affectées à chaque serveur",
@@ -985,7 +987,7 @@
           },
           "cuisine": {
             "name": "Attabl Cuisine",
-            "title": "Fini les tickets perdus.",
+            "title": "Fini les tickets perdus",
             "body": "Une tablette au passe. Chaque commande s'affiche avec son heure et sa table. Le chef voit ce qui attend, ce qui cuit, ce qui part.",
             "points": {
               "p1": "Tickets classés par statut : en attente, en préparation, prêt",
@@ -997,7 +999,7 @@
           },
           "bureau": {
             "name": "Attabl Bureau",
-            "title": "Votre activité, d'un coup d'œil.",
+            "title": "Votre activité, d'un coup d'œil",
             "body": "Le chiffre du jour, le ticket moyen, le stock et les fournisseurs. Sur l'ordinateur du bureau, pour un ou plusieurs établissements.",
             "points": {
               "p1": "Rapports de vente et meilleurs articles",
@@ -1010,14 +1012,14 @@
         },
         "menu": {
           "name": "Attabl Menu",
-          "title": "Vos clients commandent depuis leur table.",
+          "title": "Vos clients commandent depuis leur table",
           "body": "Ils scannent le QR code, consultent votre carte en français ou en anglais, et commandent. La commande arrive directement en cuisine.",
           "cta": "Découvrir Attabl Menu"
         }
       },
       "local": {
         "eyebrow": "Fait pour ici",
-        "title": "La caisse qui tient le service, même quand internet lâche.",
+        "title": "La caisse qui tient le service, même quand internet lâche",
         "items": {
           "offline": {
             "title": "Hors ligne",
@@ -1039,7 +1041,7 @@
       },
       "audience": {
         "eyebrow": "Pour qui",
-        "title": "Restaurants, hôtels, fast-foods, bars et cafés.",
+        "title": "Restaurants, hôtels, fast-foods, bars et cafés",
         "items": {
           "restaurants": {
             "title": "Restaurants",
@@ -1065,7 +1067,7 @@
       },
       "pricing": {
         "eyebrow": "Tarifs",
-        "title": "Un prix clair. Sans engagement.",
+        "title": "Un prix clair. Sans engagement",
         "trial": "14 jours d'essai gratuit. Sans carte bancaire. Support e-mail et WhatsApp dans toutes les offres.",
         "cta": "Essayer gratuitement",
         "plans": {
@@ -1100,13 +1102,13 @@
           }
         },
         "enterprise": {
-          "title": "Enterprise.",
+          "title": "Enterprise",
           "body": "Groupes, franchises et chaînes : un tarif fixé avec vous."
         },
         "compare": "Comparer les offres"
       },
       "faq": {
-        "title": "Ce qu'on nous demande avant de signer.",
+        "title": "Ce qu'on nous demande avant de signer",
         "items": {
           "q1": {
             "q": "Et si internet coupe en plein service ?",
@@ -1127,7 +1129,7 @@
         }
       },
       "finalCta": {
-        "title": "Votre {type}\nmérite mieux qu'un\ncarnet et une calculette.",
+        "title": "Votre {type}\nmérite mieux qu'un\ncarnet et une calculette",
         "pause": "Mettre le texte animé en pause",
         "play": "Relancer le texte animé",
         "types": {
@@ -1144,7 +1146,7 @@
       },
       "screens": {
         "eyebrow": "Le vrai produit",
-        "title": "Voilà ce que vous aurez en main.",
+        "title": "Voilà ce que vous aurez en main",
         "note": "Captures de l'application sur un restaurant de démonstration.",
         "tableau": {
           "alt": "Tableau de bord Attabl : chiffre d'affaires du jour, commandes, ticket moyen, tables occupées et ventes de la semaine",
@@ -1288,7 +1290,7 @@
       "metaTitle": "Nouveautés",
       "metaDescription": "Le journal des mises à jour d'Attabl : nouvelles fonctionnalités, améliorations et correctifs.",
       "eyebrow": "Nouveautés",
-      "title": "Ce qui vient d'arriver dans Attabl.",
+      "title": "Ce qui vient d'arriver dans Attabl",
       "subtitle": "On améliore Attabl régulièrement, à partir de vos retours de service. Voici le journal.",
       "filters": {
         "all": "Tout",
@@ -1374,7 +1376,7 @@
       "metaTitle": "Pour chaque type d'établissement",
       "metaDescription": "Restaurant, hôtel, restauration rapide, bar & café : Attabl s'adapte à votre type d'établissement.",
       "eyebrow": "Pour qui",
-      "title": "Une application. Chaque type d'établissement.",
+      "title": "Une application. Chaque type d'établissement",
       "subtitle": "Vos clients commandent depuis leur téléphone. Votre cuisine voit tout en temps réel. Vos chiffres tombent sans effort.",
       "recommended": "Recommandé",
       "viewOffer": "Voir l'offre {offer}",
@@ -1383,7 +1385,7 @@
         "restaurant": {
           "tag": "Restaurant",
           "mediaLabel": "Tableau de bord",
-          "title": "Le restaurant à table.",
+          "title": "Le restaurant à table",
           "lead": "La salle prend, la cuisine reçoit, la caisse suit. Sans papier, sans allers-retours.",
           "points": {
             "p1": "Menu en ligne par QR code (FR/EN)",
@@ -1396,7 +1398,7 @@
         "hotel": {
           "tag": "Hôtel",
           "mediaLabel": "Inventaire",
-          "title": "Le restaurant, le bar et le service en chambre de l'hôtel.",
+          "title": "Le restaurant, le bar et le service en chambre de l'hôtel",
           "lead": "Le restaurant et le bar encaissent, votre équipe saisit les commandes en chambre à la caisse. Un seul écran, avec votre stock sous les yeux.",
           "points": {
             "p1": "Restaurant et bar, chacun son point de vente",
@@ -1409,7 +1411,7 @@
         "qsr": {
           "tag": "Restauration rapide",
           "mediaLabel": "Tableau de bord",
-          "title": "Le service rapide, sans ticket perdu.",
+          "title": "Le service rapide, sans ticket perdu",
           "lead": "Commande et encaissement en quelques secondes. La cuisine enchaîne dans le bon ordre.",
           "points": {
             "p1": "Caisse rapide au comptoir",
@@ -1422,7 +1424,7 @@
         "bar": {
           "tag": "Bar & Café",
           "mediaLabel": "Stock",
-          "title": "Le comptoir qui compte juste.",
+          "title": "Le comptoir qui compte juste",
           "lead": "Chaque tournée enregistrée, chaque stock suivi, chaque pourboire rattaché à son serveur.",
           "points": {
             "p1": "Encaissement rapide au comptoir",
@@ -1434,28 +1436,28 @@
         }
       },
       "useCases": {
-        "title": "Ce que ça change, un soir de service.",
+        "title": "Ce que ça change, un soir de service",
         "subtitle": "Pas des promesses. Des situations que vous vivez, réglées.",
         "cards": {
           "restaurant": {
             "tag": "Restaurant",
-            "title": "La salle est pleine, la cuisine suit.",
+            "title": "La salle est pleine, la cuisine suit",
             "body": "Les commandes partent en cuisine sans que le serveur traverse la salle. Moins d'attente, moins d'oublis, plus de couverts servis."
           },
           "hotel": {
             "tag": "Hôtel",
-            "title": "La réception saisit, la cuisine reçoit.",
+            "title": "La réception saisit, la cuisine reçoit",
             "body": "Restaurant, bar, service en chambre : votre équipe saisit la commande à la caisse, avec le numéro de chambre. La cuisine la reçoit avec sa provenance."
           },
           "bar": {
             "tag": "Bar & Café",
-            "title": "Le stock ne vous surprend plus.",
+            "title": "Le stock ne vous surprend plus",
             "body": "Chaque tournée déstocke ce qu'il faut, une alerte tombe avant la rupture, et les pourboires de chaque serveur apparaissent dans les rapports."
           }
         }
       },
       "steps": {
-        "title": "Quel que soit votre établissement, vous démarrez pareil.",
+        "title": "Quel que soit votre établissement, vous démarrez pareil",
         "subtitle": "Compte créé en 2 minutes. Votre menu en ligne aujourd'hui.",
         "s1": {
           "title": "Créez votre compte",
@@ -1471,7 +1473,7 @@
         }
       },
       "cta": {
-        "title": "On installe Attabl avec vous.",
+        "title": "On installe Attabl avec vous",
         "subtitle": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena vous accompagne.",
         "primary": "Démarrer gratuitement",
         "secondary": "Voir les tarifs"
@@ -1481,12 +1483,12 @@
       "metaTitle": "Blog - Conseils pour la restauration en Afrique",
       "metaDescription": "Guides pratiques pour digitaliser votre restaurant, hôtel ou fast-food en Afrique.",
       "eyebrow": "Le blog",
-      "title": "Mieux faire tourner votre restaurant.",
+      "title": "Mieux faire tourner votre restaurant",
       "subtitle": "Gestion, service, stock, chiffres. Des idées concrètes, écrites pour les restaurateurs d'ici.",
       "all": "Tout",
       "author": "Équipe Attabl",
       "cta": {
-        "title": "Essayez tout ça sur votre propre service.",
+        "title": "Essayez tout ça sur votre propre service",
         "subtitle": "14 jours gratuits. Aucune carte bancaire requise.",
         "button": "Essayer gratuitement"
       },
@@ -1746,7 +1748,7 @@
       "metaTitle": "Matériel compatible",
       "metaDescription": "Attabl tourne sur les appareils que vous avez déjà. Téléphone, tablette, imprimante ticket : ajoutez du matériel à votre rythme.",
       "eyebrow": "Matériel",
-      "title": "Rien à acheter pour commencer.",
+      "title": "Rien à acheter pour commencer",
       "subtitle": "Attabl tourne sur les appareils que vous avez déjà. Ajoutez du matériel plus tard, à votre rythme.",
       "devices": {
         "phone": {
@@ -1771,7 +1773,7 @@
         }
       },
       "kits": {
-        "title": "Trois configurations, selon votre salle.",
+        "title": "Trois configurations, selon votre salle",
         "subtitle": "Commencez avec ce que vous avez. Ajoutez une pièce quand vous en avez besoin.",
         "recommended": "Recommandé",
         "items": {
@@ -1899,7 +1901,7 @@
       "metaTitle": "Support",
       "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl. Réponse sous 24 heures en général, du lundi au vendredi, en français.",
       "eyebrow": "Support",
-      "title": "On ne vous laisse pas seul.",
+      "title": "On ne vous laisse pas seul",
       "subtitle": "Une aide en français, par des gens qui ont vu un service du soir. Cherchez une réponse, ou écrivez-nous.",
       "searchPlaceholder": "Chercher une réponse...",
       "searchLabel": "Chercher dans l'aide",
@@ -1998,11 +2000,14 @@
         "hours": "Une personne vous répond, du lundi au vendredi, en général sous 24 heures.",
         "whatsapp": {
           "title": "WhatsApp",
-          "body": "Le plus direct : un message, une vraie personne."
+          "body": "Le plus direct : un message, une vraie personne.",
+          "cta": "Écrire sur WhatsApp",
+          "call": "Appeler le {phone}"
         },
         "email": {
           "title": "E-mail",
-          "body": "support@attabl.com"
+          "body": "support@attabl.com",
+          "cta": "Envoyer un e-mail"
         },
         "cities": {
           "title": "Où nous trouver",
@@ -2013,10 +2018,10 @@
   },
   "auth": {
     "form": {
-      "loginTitle": "Votre établissement vous attend.",
+      "loginTitle": "Votre établissement vous attend",
       "loginSubtitle": "Commandes, stock, chiffre d'affaires. Tout est là.",
-      "signupTitle": "Créez votre compte en 2 minutes. 14 jours gratuits.",
-      "signupSubtitle": "Sans carte pendant l'essai.",
+      "signupTitle": "Créez votre compte en 2 minutes",
+      "signupSubtitle": "14 jours gratuits, sans carte pendant l'essai.",
       "emailLabel": "E-mail",
       "emailPlaceholder": "vous@exemple.com",
       "passwordLabel": "Mot de passe",
@@ -3041,8 +3046,8 @@
       "subscribeTo": "S'abonner à {plan}",
       "trialCardNotice": "Pour payer votre abonnement, contactez-nous.",
       "cardHint": "Pour payer votre abonnement, contactez-nous. Prix hors taxes.",
-      "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes.",
-      "frozenTitle": "Votre accès est en pause. Vos données sont intactes.",
+      "frozenTrialTitle": "Votre essai est terminé. Vos données sont intactes",
+      "frozenTitle": "Votre accès est en pause. Vos données sont intactes",
       "frozenBody": "Choisissez votre offre et contactez-nous : vos commandes reprennent dès le paiement reçu.",
       "exportLine": "Jusqu'au {date}, vous pouvez aussi télécharger vos commandes et votre carte.",
       "exportOrders": "Télécharger mes commandes",
@@ -4613,7 +4618,7 @@
     }
   },
   "coupons": {
-    "disabledTitle": "Vos clients ne peuvent pas utiliser ces codes.",
+    "disabledTitle": "Vos clients ne peuvent pas utiliser ces codes",
     "disabledBody": "Les codes promo sont coupés dans vos paramètres. Activez-les pour qu'un client puisse en saisir un au panier.",
     "disabledLink": "Activer dans les paramètres",
     "title": "Codes promo",
@@ -5208,6 +5213,10 @@
     "error": "Une erreur est survenue"
   },
   "qrCodes": {
+    "colorsSection": "Couleurs",
+    "textSection": "Texte",
+    "optionOn": "Activé",
+    "optionOff": "Désactivé",
     "title": "Codes QR",
     "designLoaded": "Modèle \"{name}\" chargé dans l'éditeur.",
     "designLoadError": "Impossible de charger ce modèle (format invalide).",
@@ -5625,7 +5634,7 @@
     "goToSlideAriaLabel": "Aller à la diapositive {n}",
     "bannerAlt": "Bannière {index}",
     "goToSlide": "Aller à la diapositive {index}",
-    "notConfiguredTitle": "Ce restaurant n'est pas encore ouvert.",
+    "notConfiguredTitle": "Ce restaurant n'est pas encore ouvert",
     "notConfiguredDesc": "Cette adresse ne correspond à aucun restaurant. Vérifiez le lien ou demandez-le au personnel.",
     "notConfiguredHint": "Vérifiez le lien ou demandez-le au personnel.",
     "paymentInitError": "Le paiement n'a pas pu démarrer. Réessayez.",
@@ -6032,6 +6041,7 @@
     "qrStyleBranded": "QR aux couleurs de votre établissement",
     "detailsSubtitle": "Où vous trouver, et comment vous joindre.",
     "logoNotImage": "Ce fichier n'est pas une image lisible. Choisissez un PNG, un JPG ou un SVG.",
+    "logoRejected": "L'image du logo a été refusée et n'a pas été enregistrée. Le reste est enregistré. Envoyez de nouveau votre logo.",
     "launchFixName": "Le nom de votre établissement n'est pas valide. Revenez au premier écran, corrigez-le, puis relancez.",
     "launchFixDetails": "Une information de l'écran Adresse n'est pas valide. Revenez-y, corrigez-la, puis relancez.",
     "launchFixBranding": "Une couleur ou la description n'est pas valide. Revenez à l'écran Personnalisez, corrigez-la, puis relancez.",
@@ -6160,12 +6170,12 @@
     "completeError": "Erreur lors du lancement",
     "nameTaken": "Ce nom est déjà utilisé par un autre compte. Choisissez un autre nom.",
     "welcomeGreeting": "Bienvenue sur ATTABL",
-    "welcomeTitle": "On lance {name}.",
+    "welcomeTitle": "On lance {name}",
     "welcomeSubtitle": "On prépare votre restaurant en quelques minutes",
     "welcomeCTA": "C'est parti",
     "autoSaving": "Enregistrement...",
     "autoSaved": "Enregistré",
-    "autoSaveFailed": "Non enregistré, nouvel essai...",
+    "autoSaveFailed": "Non enregistré",
     "loadErrorTitle": "Impossible de charger votre installation",
     "launchInProgress": "Votre restaurant est en cours de lancement. Patientez quelques secondes, puis réessayez.",
     "totalCapacity": "Capacité totale",
@@ -6176,9 +6186,6 @@
     "registerCount": "Nombre de caisses",
     "hasDelivery": "Livraison",
     "seatCount": "Nombre de places",
-    "qrStyleTab": "Style",
-    "qrTextTab": "Texte",
-    "qrExportTab": "Export",
     "qrTemplateChevalet": "Chevalet",
     "qrTemplateCarte": "Carte",
     "qrTemplateMinimal": "Minimal",
@@ -6201,7 +6208,7 @@
     "phaseLaunchDesc": "Votre QR code prêt à imprimer",
     "continueButton": "Continuer",
     "optional": "facultatif",
-    "studioSubtitle": "3 étapes. 5 minutes. Votre établissement en ligne aujourd'hui.",
+    "studioSubtitle": "Votre établissement en ligne aujourd'hui.",
     "cropTitle": "Recadrer le logo",
     "cropZoom": "Zoom",
     "cropApply": "Appliquer",
@@ -6362,7 +6369,25 @@
     "seatsPerTable": "{count, plural, one {# place} other {# places}}",
     "categoryUntitled": "Sans nom",
     "menuExamplesLabel": "Exemples à ajouter en un clic",
-    "toFix": "À corriger"
+    "toFix": "À corriger",
+    "welcomeSteps": "3 étapes",
+    "welcomeDuration": "5 minutes",
+    "alertErrorTitle": "À corriger avant de continuer",
+    "alertWarningTitle": "Votre carte est encore vide",
+    "cropDescription": "Déplacez, agrandissez ou tournez votre logo.",
+    "cropRotateLeft": "Tourner à gauche",
+    "cropRotateRight": "Tourner à droite",
+    "countSlider": "{label} (curseur)",
+    "previewEmptyTitle": "Votre carte apparaîtra ici",
+    "previewEmptyDesc": "Ajoutez vos premiers plats pour les voir.",
+    "qrStyleTab": "Style",
+    "qrTextTab": "Texte",
+    "qrExportTab": "Export",
+    "previewInfoTitle": "Votre établissement",
+    "qrTemplateCaption": "Choisissez comment il sera imprimé.",
+    "qrColorCaption": "Un code sombre sur fond clair se lit le mieux.",
+    "qrCtaHelp": "Un texte court, sous le code.",
+    "qrExportDescription": "Téléchargez-le et imprimez-le pour vos tables."
   },
   "auditLog": {
     "title": "Journal d'audit",
@@ -6596,7 +6621,7 @@
     "submitButton": "Envoyer la demande",
     "disclaimer": "En envoyant, vous acceptez d'être contacté par notre équipe.",
     "eyebrow": "Contact",
-    "heroTitle": "Parlons de votre restaurant.",
+    "heroTitle": "Parlons de votre restaurant",
     "heroSubtitle": "Une équipe en français, à Yaoundé, Ouagadougou et N'Djamena. On vous répond en général sous 24 heures, du lundi au vendredi.",
     "formTitle": "Écrivez-nous",
     "formSubtitle": "Dites-nous où vous en êtes. On revient vers vous avec une réponse concrète, pas un discours.",
@@ -6610,7 +6635,7 @@
     "chDemoTitle": "Vous préférez voir Attabl en action ?",
     "chDemoSub": "14 jours d'essai, sans carte bancaire.",
     "chDemoCta": "Essayer gratuitement",
-    "citiesTitle": "Trois villes, une même équipe.",
+    "citiesTitle": "Trois villes, une même équipe",
     "citiesSubtitle": "Attabl est présent au Cameroun, au Burkina Faso et au Tchad. On connaît votre marché parce qu'on y travaille.",
     "cities": {
       "yaounde": {
@@ -6626,7 +6651,7 @@
         "country": "Tchad"
       }
     },
-    "faqTitle": "Questions fréquentes.",
+    "faqTitle": "Questions fréquentes",
     "faq": {
       "q1": {
         "q": "Vous répondez en combien de temps ?",
@@ -6882,15 +6907,15 @@
     "pause": "Mettre en pause le diaporama",
     "play": "Relancer le diaporama",
     "phrases": {
-      "login": "Le service reprend là où vous l'avez laissé.",
-      "signup": "Votre restaurant, sous contrôle.",
-      "confirm": "Plus qu'un clic avant votre premier service.",
-      "forgot": "Ça arrive même aux meilleurs.",
-      "reset": "Un mot de passe neuf, et on reprend.",
-      "invite": "Votre équipe vous attend en salle.",
-      "unauthorized": "Chaque établissement a ses clés.",
-      "emailChange": "Une adresse à jour, et on continue.",
-      "unsubscribe": "Vos e-mails, vos règles."
+      "login": "Le service reprend là où vous l'avez laissé",
+      "signup": "Votre restaurant, sous contrôle",
+      "confirm": "Plus qu'un clic avant votre premier service",
+      "forgot": "Ça arrive même aux meilleurs",
+      "reset": "Un mot de passe neuf, et on reprend",
+      "invite": "Votre équipe vous attend en salle",
+      "unauthorized": "Chaque établissement a ses clés",
+      "emailChange": "Une adresse à jour, et on continue",
+      "unsubscribe": "Vos e-mails, vos règles"
     }
   },
   "accountDeletion": {
@@ -6987,13 +7012,13 @@
     "title": "Moins d'e-mails ?",
     "subtitle": "Un clic, et ATTABL arrête ses conseils et ses rappels d'essai. Les e-mails utiles à votre compte continuent d'arriver : mot de passe, paiement, alertes de stock.",
     "confirm": "Me désabonner",
-    "doneTitle": "C'est fait.",
+    "doneTitle": "C'est fait",
     "doneBody": "Vous ne recevrez plus nos relances à cette adresse. Vous avez changé d'avis ?",
     "resubscribe": "Me réabonner",
     "resubscribedTitle": "Vous êtes réabonné.",
     "resubscribedBody": "Nos conseils reviendront dans votre boîte.",
     "unsubscribeAgain": "Me désabonner à nouveau",
-    "invalidTitle": "Ce lien ne marche pas.",
+    "invalidTitle": "Ce lien ne marche pas",
     "invalidBody": "Il est incomplet ou abîmé. Ouvrez-le depuis l'e-mail reçu, ou écrivez-nous à support@attabl.com.",
     "error": "Ça n'a pas marché. Réessayez dans un instant.",
     "rateLimited": "Trop d'essais. Patientez une minute, puis réessayez.",
@@ -7098,8 +7123,8 @@
   },
   "betaFeedback": {
     "eyebrow": "Bêta Attabl",
-    "title": "Vous avez testé Attabl.",
-    "titleCta": "Racontez-nous.",
+    "title": "Vous avez testé Attabl",
+    "titleCta": "Racontez-nous",
     "subtitle": "Votre essai touche à sa fin ? Dites-nous ce qui a marché, ce qui a coincé, ce qui manque. On lit tout, et ça change vraiment ce qu'on construit.",
     "tabs": {
       "experience": "Mon expérience",
@@ -7252,7 +7277,7 @@
       "network": "Pas de réseau. Vérifiez votre connexion et réessayez."
     },
     "thanks": {
-      "title": "Merci {name}, c'est reçu.",
+      "title": "Merci {name}, c'est reçu",
       "text": "Votre avis compte. Il arrive directement à l'équipe, qui le lit en entier.",
       "recapTitle": "Ce que vous nous avez dit",
       "recapNote": "Votre note : {note} sur 5 ({word})",

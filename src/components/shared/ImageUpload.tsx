@@ -40,6 +40,7 @@ export default function ImageUpload({
     setZoom,
     onCropComplete,
     resetCrop,
+    onCropImageError,
     openRecrop,
     handleCropAndUpload,
     onFileSelect,
@@ -48,38 +49,48 @@ export default function ImageUpload({
     onDrop,
   } = useImageUpload({ onChange, value, bucket, aspect, maxWidth });
 
+  // The dropzone shows its own error; the other two states need it too.
+  const errorLine = error && <p className="col-span-full mt-2 text-sm text-red-500">{error}</p>;
+
   // --- Crop editor -------------------------------------------
   if (cropSrc) {
     return (
-      <ImageCropEditor
-        cropSrc={cropSrc}
-        crop={crop}
-        zoom={zoom}
-        aspect={aspect}
-        isLoading={isLoading}
-        isRecrop={isRecrop}
-        setCrop={setCrop}
-        setZoom={setZoom}
-        onCropComplete={onCropComplete}
-        resetCrop={resetCrop}
-        handleCropAndUpload={handleCropAndUpload}
-      />
+      <>
+        <ImageCropEditor
+          cropSrc={cropSrc}
+          crop={crop}
+          zoom={zoom}
+          aspect={aspect}
+          isLoading={isLoading}
+          isRecrop={isRecrop}
+          setCrop={setCrop}
+          setZoom={setZoom}
+          onCropComplete={onCropComplete}
+          resetCrop={resetCrop}
+          handleCropAndUpload={handleCropAndUpload}
+          onImageError={onCropImageError}
+        />
+        {errorLine}
+      </>
     );
   }
 
   // --- Preview with action toolbar ---------------------------
   if (value) {
     return (
-      <ImageUploadPreview
-        value={value}
-        aspect={aspect}
-        disabled={disabled}
-        isLoading={isLoading}
-        openRecrop={openRecrop}
-        replaceInputRef={replaceInputRef}
-        onFileSelect={onFileSelect}
-        onRemove={onRemove}
-      />
+      <>
+        <ImageUploadPreview
+          value={value}
+          aspect={aspect}
+          disabled={disabled}
+          isLoading={isLoading}
+          openRecrop={openRecrop}
+          replaceInputRef={replaceInputRef}
+          onFileSelect={onFileSelect}
+          onRemove={onRemove}
+        />
+        {errorLine}
+      </>
     );
   }
 

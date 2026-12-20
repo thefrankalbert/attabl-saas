@@ -23,7 +23,7 @@ export function CostPerDay() {
               <div className="sm:pr-8">
                 <p className="surtitre text-encre dark:text-white">{t('attablLabel')}</p>
                 <div className="mt-3">
-                  <PlanPrice monthly={PLAN_AMOUNTS.pro.yearly} />
+                  <PlanPrice monthly={PLAN_AMOUNTS.pro.yearly} note={t('billedYearly')} />
                 </div>
                 <ul className="mt-5 flex flex-col gap-2.5">
                   {ATTABL_POINTS.map((p) => (

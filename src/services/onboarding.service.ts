@@ -3,6 +3,7 @@ import { saveOnboardingStep } from './onboarding.save-step';
 import { completeOnboarding as runCompleteOnboarding } from './onboarding.complete';
 import { getOnboardingState } from './onboarding.state';
 import type {
+  SaveStepResult,
   OnboardingCompleteData,
   OnboardingDraft,
   OnboardingService,
@@ -27,7 +28,7 @@ export function createOnboardingService(supabase: SupabaseClient): OnboardingSer
       step: number,
       data: OnboardingStepData,
       fullDraft?: OnboardingDraft,
-    ): Promise<void> {
+    ): Promise<SaveStepResult> {
       return saveOnboardingStep(supabase, tenantId, step, data, fullDraft);
     },
 

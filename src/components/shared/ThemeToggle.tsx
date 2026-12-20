@@ -30,7 +30,7 @@ function useMounted() {
  * Renders a placeholder on server to avoid hydration mismatch.
  */
 export function ThemeToggle({ className, iconSize = 16, label }: ThemeToggleProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, systemTheme, setTheme } = useTheme();
   const mounted = useMounted();
 
   const defaultClass = label
@@ -55,7 +55,11 @@ export function ThemeToggle({ className, iconSize = 16, label }: ThemeToggleProp
   return (
     <Button
       variant="ghost"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={() => {
+        const next = isDark ? 'light' : 'dark';
+        // Revenir au theme de l'appareil = le suivre de nouveau.
+        setTheme(next === systemTheme ? 'system' : next);
+      }}
       className={className ?? defaultClass}
       title={isDark ? 'Mode clair' : 'Mode sombre'}
       aria-label={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}

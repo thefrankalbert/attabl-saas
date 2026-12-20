@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError, isTenantNameConflictError } from './errors';
 import { logger } from '@/lib/logger';
-import type { OnboardingStepData, OnboardingDraft } from './onboarding.types';
+import type { OnboardingStepData, OnboardingDraft, SaveStepResult } from './onboarding.types';
 import { onboardingStep1Schema, onboardingStep3Schema } from '@/lib/validations/onboarding.schema';
 import type { z } from 'zod';
 import { resolveTenantTimezone } from '@/lib/timezones';
@@ -23,6 +23,9 @@ function validateStep<T>(schema: z.ZodType<T>, data: OnboardingStepData): T {
  * Saves progress for a specific onboarding step.
  * - Writes key fields to tenants table (for immediate use by other parts of the app)
  * - Writes FULL data as JSONB draft to onboarding_progress (for restoration)
+ *
+ * A logo address the schema refuses never reaches the database: it is left out
+ * of both writes and reported, so the other fields of the step are still saved.
  */
 export async function saveOnboardingStep(
   supabase: SupabaseClient,
@@ -30,7 +33,9 @@ export async function saveOnboardingStep(
   step: number,
   data: OnboardingStepData,
   fullDraft?: OnboardingDraft,
-): Promise<void> {
+): Promise<SaveStepResult> {
+  const rejectedFields: SaveStepResult['rejectedFields'] = [];
+  let draft = fullDraft;
   const tenantUpdate: Record<string, unknown> = {};
 
   if (step === 1) {
@@ -54,7 +59,13 @@ export async function saveOnboardingStep(
   }
   // Step 2 (tables) is stored in draft, not tenant fields
   else if (step === 3) {
-    const valid = validateStep(onboardingStep3Schema, data);
+    let input = data;
+    if (!onboardingStep3Schema.shape.logoUrl.safeParse(data.logoUrl).success) {
+      rejectedFields.push('logoUrl');
+      input = { ...data, logoUrl: undefined };
+      draft = fullDraft && { ...fullDraft, logoUrl: undefined };
+    }
+    const valid = validateStep(onboardingStep3Schema, input);
     tenantUpdate.logo_url = valid.logoUrl;
     tenantUpdate.primary_color = valid.primaryColor;
     tenantUpdate.secondary_color = valid.secondaryColor;
@@ -82,8 +93,8 @@ export async function saveOnboardingStep(
   };
 
   // Store full draft if provided
-  if (fullDraft) {
-    progressData.draft = fullDraft;
+  if (draft) {
+    progressData.draft = draft;
   }
 
   const { error: progressError } = await supabase
@@ -98,4 +109,6 @@ export async function saveOnboardingStep(
     logger.error('Failed to save onboarding draft', progressError, { tenantId });
     throw new ServiceError('Failed to save onboarding draft', 'INTERNAL', progressError);
   }
+
+  return { rejectedFields };
 }
