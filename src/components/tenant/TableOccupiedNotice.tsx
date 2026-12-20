@@ -6,12 +6,15 @@ import { Alert02Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { noopSubscribe } from '@/lib/utils/noop-subscribe';
+import { cn } from '@/lib/utils';
 
 interface TableOccupiedNoticeProps {
   /** True when the scanned table already has an open session (computed server-side). */
   occupied: boolean;
   tenantSlug: string;
   tableNumber?: string;
+  /** Outer spacing, to line up with the page it sits in. */
+  className?: string;
 }
 
 /**
@@ -33,6 +36,7 @@ export function TableOccupiedNotice({
   occupied,
   tenantSlug,
   tableNumber,
+  className = 'mx-3 mt-3',
 }: TableOccupiedNoticeProps) {
   const t = useTranslations('tenant');
   const [dismissed, setDismissed] = useState(false);
@@ -59,7 +63,10 @@ export function TableOccupiedNotice({
   return (
     <div
       role="status"
-      className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900"
+      className={cn(
+        'flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900',
+        className,
+      )}
     >
       <HugeiconsIcon
         icon={Alert02Icon}

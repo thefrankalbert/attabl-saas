@@ -309,9 +309,10 @@ export default async function HomePage({
           occupied={tableOccupied}
           tenantSlug={site}
           tableNumber={initialTable}
+          className="mx-4 mt-3 mb-3"
         />
 
-        {/* Aligne sur le hero (px-4) et decolle de sa carte (mb-3). */}
+        {/* Bandeaux alignes sur le hero (px-4) et decolles de sa carte (mb-3). */}
         <ClosedNowNotice isOpen={openingState.isOpen} className="mx-4 mt-3 mb-3" />
 
         <HomeAdsStrip ads={ads} label={t('adsLabel')} openLabel={t('adOpen')} />
