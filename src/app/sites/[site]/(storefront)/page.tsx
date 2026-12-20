@@ -311,7 +311,8 @@ export default async function HomePage({
           tableNumber={initialTable}
         />
 
-        <ClosedNowNotice isOpen={openingState.isOpen} />
+        {/* Aligne sur le hero (px-4) et decolle de sa carte (mb-3). */}
+        <ClosedNowNotice isOpen={openingState.isOpen} className="mx-4 mt-3 mb-3" />
 
         <HomeAdsStrip ads={ads} label={t('adsLabel')} openLabel={t('adOpen')} />
 

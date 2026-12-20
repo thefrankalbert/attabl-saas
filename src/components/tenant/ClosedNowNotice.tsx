@@ -3,10 +3,13 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Clock01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 
 interface ClosedNowNoticeProps {
   /** Opening state computed server-side from the restaurant's hours and time zone. */
   isOpen: boolean;
+  /** Outer spacing, to line up with the page it sits in. */
+  className?: string;
 }
 
 /**
@@ -15,14 +18,17 @@ interface ClosedNowNoticeProps {
  * hours must not lose orders. Same solid amber palette as TableOccupiedNotice
  * (the storefront stays light in dark mode).
  */
-export function ClosedNowNotice({ isOpen }: ClosedNowNoticeProps) {
+export function ClosedNowNotice({ isOpen, className = 'mx-3 mt-3' }: ClosedNowNoticeProps) {
   const t = useTranslations('tenant');
   if (isOpen) return null;
 
   return (
     <div
       role="status"
-      className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900"
+      className={cn(
+        'flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-900',
+        className,
+      )}
     >
       <HugeiconsIcon
         icon={Clock01Icon}
