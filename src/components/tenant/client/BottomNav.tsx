@@ -31,7 +31,8 @@ const TAB_DEFS: TabDef[] = [
     key: 'home',
     href: (s) => `/sites/${s}`,
     icon: Home01Icon,
-    match: (p) => /\/sites\/[^/]+\/?$/.test(p),
+    // `/` sur l'hote du restaurant, `/sites/<slug>` sur le domaine principal.
+    match: (p) => p === '/' || /^\/sites\/[^/]+\/?$/.test(p),
   },
   {
     key: 'menu',
@@ -98,7 +99,8 @@ export function ClientBottomNav({ slug }: { slug: string }) {
               onPointerDown={ripple}
               onClick={(e) => {
                 // Onglet deja a sa racine: remonter en haut au lieu de relancer la navigation.
-                if (path.replace(/\/$/, '') === href) {
+                const current = path.replace(/(.)\/$/, '$1');
+                if (current === href || current === (href.replace(/^\/sites\/[^/]+/, '') || '/')) {
                   e.preventDefault();
                   document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
                 }

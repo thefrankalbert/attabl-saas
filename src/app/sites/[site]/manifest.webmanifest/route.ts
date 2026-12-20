@@ -26,6 +26,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ sit
       // Identite = ancien start_url: sans `id`, Chrome la calcule dessus, donc les
       // installations existantes restent la meme app et recoivent le nouvel affichage.
       id: `/sites/${site}/welcome`,
+      // Sans `scope`, il vaut `/sites/<slug>/`: sur l'hote du restaurant, ou le
+      // proxy sert les adresses courtes, toute l'app sortirait de sa portee.
+      scope: '/',
       // standalone (pas fullscreen): une vraie app garde la barre d'etat. Pas
       // d'`orientation`: ce manifeste sert aussi les tablettes du personnel.
       display: 'standalone',

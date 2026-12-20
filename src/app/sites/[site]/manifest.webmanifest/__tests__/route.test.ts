@@ -55,6 +55,8 @@ describe('manifeste PWA d un restaurant', () => {
     // Sans `id`, Chrome calcule l'identite sur start_url: la changer ferait une autre app.
     expect(manifest.id).toBe(manifest.start_url);
     expect(manifest.start_url).toBe('/sites/lepicurien/welcome');
+    // Portee large: les adresses courtes (`/menu`) restent dans l'app installee.
+    expect(manifest.scope).toBe('/');
     // Le manifeste sert aussi les tablettes du personnel: aucun verrou d'orientation.
     expect(manifest).not.toHaveProperty('orientation');
     expect(manifest).not.toHaveProperty('display_override');
