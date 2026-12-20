@@ -108,13 +108,14 @@ export interface InventoryService {
 type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };
 
 // Deadlock (40P01) or serialization failure (40001): Postgres rolled the whole
-// call back. Only for idempotent RPCs (destock_order, restock_order): one more
+// call back. Only for RPCs that are safe to replay (destock_order and
+// restock_order are idempotent; commit_stock_count refuses a closed count): one more
 // try is then safe. Two attempts at most; a second failure goes back to the
 // caller, which logs it, reports it and tells the restaurant.
 async function retryOnLockConflict(
   call: () => PromiseLike<RpcResult>,
   label: string,
-  context: { orderId: string; tenantId: string },
+  context: Record<string, string>,
 ): Promise<RpcResult> {
   const first = await call();
   const code = first.error?.code;
@@ -790,11 +791,16 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
         data: { user },
       } = await supabase.auth.getUser();
 
-      const { data, error } = await supabase.rpc('commit_stock_count', {
-        p_tenant_id: tenantId,
-        p_count_id: countId,
-        p_committed_by: user?.id ?? null,
-      });
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('commit_stock_count', {
+            p_tenant_id: tenantId,
+            p_count_id: countId,
+            p_committed_by: user?.id ?? null,
+          }),
+        'commitStockCount',
+        { countId, tenantId },
+      );
 
       if (error) {
         if (error.message?.includes('COUNT_NOT_FOUND')) {

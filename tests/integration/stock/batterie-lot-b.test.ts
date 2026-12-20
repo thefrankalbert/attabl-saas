@@ -667,6 +667,34 @@ describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
     expect(await stockOf(high)).toBe(99);
   }, 60_000);
 
+  it('a cancellation while a recipe is being saved (FK on recipes) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const other = await seedDish([]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    await setStatus(order, 'cancelled', false);
+
+    const codes = await jobAgainstKeyShare(
+      (ingredientId, client) =>
+        client.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, other, ingredientId],
+        ),
+      low,
+      high,
+      () => pool.query('SELECT public.restock_order($1, $2)', [order, tenantId]),
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(100);
+    expect(await stockOf(high)).toBe(100);
+  }, 60_000);
+
   it('F2: two sales hiding crossed dishes never deadlock on menu_items', async () => {
     const lost: string[] = [];
     for (let round = 0; round < 25; round++) {
@@ -831,6 +859,15 @@ describe('stock battery, lot B fix: second panel (real Postgres)', () => {
     expect(codes).toEqual([]);
     expect(await stockOf(b)).toBe(0);
     expect(await stockOf(c)).toBe(0);
+    // All three dishes ran out of an ingredient: hidden by the stock.
+    const { data: shown, error: readErr } = await db
+      .from('menu_items')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .in('id', [small, mid, large])
+      .eq('is_available', true);
+    if (readErr) throw new Error(`read dishes: ${readErr.message}`);
+    expect(shown).toEqual([]);
   }, 60_000);
 
   it('L5: a delivery cannot put back on the menu a dish whose other ingredient runs out at the same time', async () => {
