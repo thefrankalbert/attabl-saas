@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2, ShieldCheck, WifiOff } from 'lucide-react';
+import { Loader2, ShieldCheck, WifiOff } from '@/lib/icons';
 import {
   Dialog,
   DialogContent,

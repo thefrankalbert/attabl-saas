@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Card, CardContent } from '@/components/ui/card';
-import { XCircle } from 'lucide-react';
+import { XCircle } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';

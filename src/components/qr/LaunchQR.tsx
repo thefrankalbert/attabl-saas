@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useCallback, useSyncExternalStore } from 'react';
-import { Download, FileImage, Loader2 } from 'lucide-react';
+import { Download, FileImage, Loader2 } from '@/lib/icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';

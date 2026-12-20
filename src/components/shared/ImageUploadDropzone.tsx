@@ -2,7 +2,7 @@
 
 import type { ChangeEvent, DragEvent, RefObject } from 'react';
 import { useTranslations } from 'next-intl';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 
 interface ImageUploadDropzoneProps {

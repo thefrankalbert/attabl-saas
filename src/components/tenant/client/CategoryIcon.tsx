@@ -9,8 +9,8 @@ import {
   ChefHat,
   Croissant,
   Wheat,
-} from 'lucide-react';
-import type { LucideProps } from 'lucide-react';
+} from '@/lib/icons';
+import type { IconProps } from '@/lib/icons';
 import { getLucideIcon } from '@/lib/config/lucide-food-icons';
 
 export type CategoryIconKey =
@@ -27,7 +27,7 @@ export type CategoryIconKey =
   | 'pasta'
   | 'bakery';
 
-const LEGACY_MAP: Record<CategoryIconKey, React.ComponentType<LucideProps>> = {
+const LEGACY_MAP: Record<CategoryIconKey, React.ComponentType<IconProps>> = {
   starter: Salad,
   main: UtensilsCrossed,
   side: Soup,
@@ -52,8 +52,7 @@ export function CategoryIcon({
   className?: string;
 }) {
   const Cmp =
-    LEGACY_MAP[name as CategoryIconKey] ??
-    (getLucideIcon(name) as React.ComponentType<LucideProps>);
+    LEGACY_MAP[name as CategoryIconKey] ?? (getLucideIcon(name) as React.ComponentType<IconProps>);
   return <Cmp width={size} height={size} strokeWidth={1.6} className={className} />;
 }
 

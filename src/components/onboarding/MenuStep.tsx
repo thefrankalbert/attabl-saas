@@ -276,11 +276,15 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
         {categories.length > 0 && (
           <Tabs value={active?.id} onValueChange={setActiveId}>
             <div className="flex items-center gap-2">
-              <TabsList className="max-w-full justify-start overflow-x-auto">
+              <TabsList className="h-auto min-w-0 flex-wrap justify-start gap-2 bg-transparent p-0">
                 {categories.map((category) => (
-                  <TabsTrigger key={category.id} value={category.id} className="gap-1.5">
+                  <TabsTrigger
+                    key={category.id}
+                    value={category.id}
+                    className="min-h-11 gap-2 rounded-full border px-4 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                  >
                     {category.name.trim() || t('categoryUntitled')}
-                    <span className="text-xs tabular-nums text-app-text-secondary">
+                    <span className="text-xs tabular-nums opacity-70">
                       {category.items.filter((item) => item.name.trim()).length}
                     </span>
                   </TabsTrigger>
