@@ -13,6 +13,8 @@ export const StorefrontPreviewContext = createContext(false);
  * `path` vaut '' pour l'accueil, ou commence par '/'.
  */
 export function storefrontHref(slug: string, path: string, pathname: string): string {
+  // Sans slug, aucun prefixe valable: on ne devine pas d'apres l'adresse (jamais de `/sites//`).
+  if (!slug) return path || '/';
   const prefix = `/sites/${slug}`;
   const onSitePrefix = pathname === prefix || pathname.startsWith(`${prefix}/`);
   return onSitePrefix ? `${prefix}${path}` : path || '/';
@@ -27,8 +29,11 @@ export function useStorefrontHref(tenantSlug: string | null): (path?: string) =>
   const preview = useContext(StorefrontPreviewContext);
   const short = useSyncExternalStore(
     noopSubscribe,
-    () => !preview && storefrontHref(slug, '', window.location.pathname) === '/',
+    () => !preview && !!slug && storefrontHref(slug, '', window.location.pathname) === '/',
     () => false,
   );
-  return useCallback((path = '') => (short ? path || '/' : `/sites/${slug}${path}`), [short, slug]);
+  return useCallback(
+    (path = '') => (short || !slug ? path || '/' : `/sites/${slug}${path}`),
+    [short, slug],
+  );
 }

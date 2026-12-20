@@ -17,4 +17,9 @@ describe('storefrontHref', () => {
   it('ne confond pas un slug qui commence pareil', () => {
     expect(storefrontHref('chez', '/menu', '/sites/chez-awa')).toBe('/menu');
   });
+
+  it('sans slug, jamais de /sites// ni de decision tiree de l adresse', () => {
+    expect(storefrontHref('', '/menu', '/sites/radisson/menu')).toBe('/menu');
+    expect(storefrontHref('', '', '/sites/radisson')).toBe('/');
+  });
 });

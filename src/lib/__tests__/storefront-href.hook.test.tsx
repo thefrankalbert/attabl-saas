@@ -38,6 +38,17 @@ describe('useStorefrontHref', () => {
     expect(result.current()).toBe('/sites/chez-awa');
   });
 
+  it.each(['', null])(
+    'slug %j sur le domaine principal: jamais de /sites/ ni de forme devinee',
+    (slug) => {
+      visit('/sites/radisson/menu');
+      const { result } = renderHook(() => useStorefrontHref(slug));
+      expect(result.current('/menu')).toBe('/menu');
+      expect(result.current()).toBe('/');
+      expect(result.current('/menu')).not.toContain('/sites/');
+    },
+  );
+
   it('reste long dans l apercu d onboarding', () => {
     visit('/cart');
     const wrapper = ({ children }: { children: ReactNode }) => (
