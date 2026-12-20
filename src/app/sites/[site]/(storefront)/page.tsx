@@ -14,7 +14,8 @@ import {
   resolveTableVenueId,
 } from '@/components/tenant/client-menu-detail/default-venue';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
-import { computeOpeningState } from '@/lib/opening-hours';
+import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
+import { computeOpeningState, localClock } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
 import Link from 'next/link';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
@@ -252,11 +253,9 @@ export default async function HomePage({
   const featuredClients = featuredFull.map((item) => toClientMenuItem(item, featuredLabel));
   const recentClients = recentFull.map((item) => toClientMenuItem(item, featuredLabel));
 
-  const openingState = computeOpeningState(
-    tenant.opening_hours,
-    new Date(),
-    resolveTenantTimezone(tenant),
-  );
+  const now = new Date();
+  const timeZone = resolveTenantTimezone(tenant);
+  const openingState = computeOpeningState(tenant.opening_hours, now, timeZone);
 
   // Plat du jour: prefer a featured dish, else fall back to the most recent
   // available item so the hero dish card (maquette) always shows.
@@ -265,7 +264,8 @@ export default async function HomePage({
     ? toClientMenuItem(heroSource, featuredLabel)
     : null;
 
-  const hour = new Date().getHours();
+  // Heure DU RESTAURANT: getHours() lisait l'heure UTC du serveur (Vercel).
+  const hour = Math.floor(localClock(now, timeZone).minutes / 60);
   const period = hour < 11 ? 'matin' : hour < 17 ? 'midi' : 'soir';
   const greeting =
     period === 'matin'
@@ -309,7 +309,11 @@ export default async function HomePage({
           occupied={tableOccupied}
           tenantSlug={site}
           tableNumber={initialTable}
+          className="mx-4 mt-3 mb-3"
         />
+
+        {/* Bandeaux alignes sur le hero (px-4) et decolles de sa carte (mb-3). */}
+        <ClosedNowNotice isOpen={openingState.isOpen} className="mx-4 mt-3 mb-3" />
 
         <HomeAdsStrip ads={ads} label={t('adsLabel')} openLabel={t('adOpen')} />
 
