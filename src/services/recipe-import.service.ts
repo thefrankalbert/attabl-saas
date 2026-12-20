@@ -109,7 +109,11 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         supabase
           .from('recipes')
           .select('menu_item_id, ingredient_id, quantity_needed, notes')
-          .eq('tenant_id', tenantId),
+          .eq('tenant_id', tenantId)
+          // Le fichier ne porte que la partie commune de chaque fiche : les
+          // lignes par taille et par supplement se gerent dans la fiche.
+          .is('variant_id', null)
+          .is('modifier_id', null),
       ]);
       if (menuRes.error) {
         throw new ServiceError('Erreur chargement des articles', 'INTERNAL', menuRes.error);
@@ -298,7 +302,9 @@ export function createRecipeImportService(supabase: SupabaseClient): RecipeImpor
         supabase
           .from('recipes')
           .select('menu_item_id, quantity_needed, notes, ingredient:ingredients(name, unit)')
-          .eq('tenant_id', tenantId),
+          .eq('tenant_id', tenantId)
+          .is('variant_id', null)
+          .is('modifier_id', null),
         supabase.from('ingredients').select('name').eq('tenant_id', tenantId).eq('is_active', true),
       ]);
       const failed = catRes.error ?? itemRes.error ?? recipeRes.error ?? ingRes.error;

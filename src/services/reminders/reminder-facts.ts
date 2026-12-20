@@ -38,6 +38,8 @@ export async function loadStockFacts(
       .from('recipes')
       .select('menu_item:menu_items(name, is_available, deleted_at)')
       .eq('tenant_id', tenantId)
+      // Un supplement en rupture ne retire pas le plat de la carte.
+      .is('modifier_id', null)
       .in(
         'ingredient_id',
         out.map((i) => i.id as string),

@@ -763,8 +763,53 @@ describe('OrderService', () => {
         item_name_en: 'Water',
         customer_notes: 'Petite',
         modifiers: [{ id: 'mod-1', name: 'Glacons', price: 0 }],
+        // Stock lot A (N1): la taille part avec son identifiant en base.
+        variant_id: 'var-1',
       });
       expect(JSON.stringify(sent.p_items)).not.toMatch(/BOEUF|DOUBLE PORTION|GRAND FORMAT|15000/);
+    });
+
+    it('envoie l identifiant en base d une taille choisie par son nom (stock lot A)', async () => {
+      const supabase = createMockSupabase();
+      supabase._getChain('menu_items').in.mockResolvedValue({
+        data: [{ id: 'item-1', name: 'Pizza', name_en: null, price: 3000, is_available: true }],
+        error: null,
+      });
+      supabase._getChain('item_modifiers').in.mockResolvedValue({ data: [], error: null });
+      supabase._getChain('item_price_variants').in.mockResolvedValue({
+        data: [{ id: 'var-g', menu_item_id: 'item-1', variant_name_fr: 'Grand', price: 4500 }],
+        error: null,
+      });
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-1', orderNumber: 'CMD-1', total: 4500 },
+        error: null,
+      });
+      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
+
+      const service = createOrderService(asSupabase(supabase));
+      const items = [
+        {
+          id: 'item-1',
+          name: 'Pizza',
+          price: 4500,
+          quantity: 1,
+          selectedVariant: { name_fr: 'grand', price: 4500 },
+        },
+      ] as OrderItemInput[];
+      const { verifiedLabels, verifiedPrices } = await service.validateOrderItems(
+        'tenant-123',
+        items,
+      );
+      await service.createOrderWithItems({
+        tenantId: 'tenant-123',
+        items,
+        total: 4500,
+        display_currency: 'XAF',
+        verifiedPrices,
+        verifiedLabels,
+      });
+      const sent = rpc.mock.calls.at(-1)?.[1] as { p_items: Record<string, unknown>[] };
+      expect(sent.p_items[0].variant_id).toBe('var-g');
     });
 
     it('refuse un supplement retire de la vente', async () => {

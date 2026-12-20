@@ -14,6 +14,8 @@ export interface VerifiedLineLabels {
   nameEn: string | null;
   /** Nom de la variante en base, `null` si la ligne n'en porte pas. */
   variantName: string | null;
+  /** Identifiant de la variante en base (stock par taille), `null` sans variante. */
+  variantId: string | null;
   modifiers: { id: string; name: string; price: number }[];
 }
 
