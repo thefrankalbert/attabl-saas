@@ -82,7 +82,9 @@ async function movementsFor(ingredientId: string) {
     .from('stock_movements')
     .select('movement_type, quantity, created_by, reason_code')
     .eq('tenant_id', tenantId)
-    .eq('ingredient_id', ingredientId);
+    .eq('ingredient_id', ingredientId)
+    // Without an order the database may return them in any order (seen 20/12).
+    .order('created_at', { ascending: true });
   if (error) throw new Error(`movements: ${error.message}`);
   return data ?? [];
 }

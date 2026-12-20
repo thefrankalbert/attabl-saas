@@ -526,3 +526,145 @@ describe('stock battery, lot B: properties (real Postgres)', () => {
     );
   }, 180_000);
 });
+
+/**
+ * Lot B fix (Opus panel, 20/12). F1: a sale must not deadlock with a foreign
+ * key check on its ingredients (saving a recipe, opening a stock count). The
+ * interleaving is forced, so the old FOR UPDATE lock fails every time.
+ * F2: two sales that hide dishes must not cross on `menu_items`.
+ */
+describe('stock battery, lot B fix: lock compatibility (real Postgres)', () => {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function twoIngredientsLowHigh(): Promise<[string, string]> {
+    const a = await seedIngredient('pièce', 100, 100);
+    const b = await seedIngredient('pièce', 100, 100);
+    return a < b ? [a, b] : [b, a];
+  }
+
+  /**
+   * A transaction takes a KEY SHARE on `high`, a sale starts, then the same
+   * transaction takes a KEY SHARE on `low`. Returns every SQLSTATE raised.
+   */
+  async function saleAgainstKeyShare(
+    insertFor: (ingredientId: string, client: import('pg').PoolClient) => Promise<unknown>,
+    low: string,
+    high: string,
+    orderId: string,
+  ): Promise<string[]> {
+    const client = await pool.connect();
+    const codes: string[] = [];
+    try {
+      await client.query('BEGIN');
+      await client.query("SET LOCAL statement_timeout = '15s'");
+      await insertFor(high, client);
+      const sale = destockSql(orderId)().catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sleep(400);
+      await insertFor(low, client).catch((e: { code?: string }) => {
+        codes.push(String(e.code));
+      });
+      await sale;
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
+    return codes;
+  }
+
+  it('F1: a sale while a recipe is being saved (FK on recipes) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const other = await seedDish([]);
+    const order = await seedOrder(dish, 1);
+
+    const codes = await saleAgainstKeyShare(
+      (ingredientId, client) =>
+        client.query(
+          `INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed)
+           VALUES ($1, $2, $3, 1)`,
+          [tenantId, other, ingredientId],
+        ),
+      low,
+      high,
+      order,
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(99);
+    expect(await stockOf(high)).toBe(99);
+  }, 60_000);
+
+  it('F1: a sale while a stock count is being opened (FK on count lines) never deadlocks', async () => {
+    const [low, high] = await twoIngredientsLowHigh();
+    const dish = await seedDish([
+      [low, 1],
+      [high, 1],
+    ]);
+    const order = await seedOrder(dish, 1);
+    let countId = '';
+
+    const codes = await saleAgainstKeyShare(
+      async (ingredientId, client) => {
+        if (!countId) {
+          const { rows } = await client.query<{ id: string }>(
+            `INSERT INTO public.stock_counts (tenant_id, status) VALUES ($1, 'open') RETURNING id`,
+            [tenantId],
+          );
+          countId = rows[0].id;
+        }
+        return client.query(
+          `INSERT INTO public.stock_count_lines (tenant_id, count_id, ingredient_id, theoretical_qty)
+           VALUES ($1, $2, $3, 0)`,
+          [tenantId, countId, ingredientId],
+        );
+      },
+      low,
+      high,
+      order,
+    );
+
+    expect(codes).toEqual([]);
+    expect(await stockOf(low)).toBe(99);
+    expect(await stockOf(high)).toBe(99);
+  }, 60_000);
+
+  it('F2: two sales hiding crossed dishes never deadlock on menu_items', async () => {
+    const lost: string[] = [];
+    for (let round = 0; round < 25; round++) {
+      const ids = [
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+        await seedIngredient('pièce', 1, 100),
+      ].sort();
+      const [i1, i2, i3, i4] = ids;
+      // Dishes that get hidden: M1 uses i1 and i4, M2 uses i2 and i3.
+      await seedDish([
+        [i1, 1],
+        [i4, 1],
+      ]);
+      await seedDish([
+        [i2, 1],
+        [i3, 1],
+      ]);
+      // Sale 1 empties i1 then i2 (M1 then M2), sale 2 empties i3 then i4 (M2 then M1).
+      const sold1 = await seedDish([
+        [i1, 1],
+        [i2, 1],
+      ]);
+      const sold2 = await seedDish([
+        [i3, 1],
+        [i4, 1],
+      ]);
+      const o1 = await seedOrder(sold1, 1);
+      const o2 = await seedOrder(sold2, 1);
+      lost.push(...(await inParallel([destockSql(o1), destockSql(o2)])));
+    }
+    expect(lost).toEqual([]);
+  }, 180_000);
+});
