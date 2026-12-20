@@ -119,7 +119,7 @@ export function TablesStep({ data, updateData }: TablesStepProps) {
       <ModeSelector mode={mode} onModeChange={handleModeChange} />
 
       {/* Mode: Skip */}
-      {mode === 'skip' && <SkipState />}
+      {mode === 'skip' && <SkipState count={data.tableCount || 10} />}
 
       {/* Mode: Minimum */}
       {mode === 'minimum' && (

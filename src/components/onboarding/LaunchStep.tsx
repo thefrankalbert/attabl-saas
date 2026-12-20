@@ -13,7 +13,7 @@ import {
   UserCheck01Icon,
 } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SegmentedControl } from '@/components/shared/segmented-control';
 import { LaunchQR } from '@/components/qr/LaunchQR';
 import { onboardingDataToQRConfig } from '@/lib/qr/onboarding-qr-config';
 import { getSegmentFeatures } from '@/lib/segment-features';
@@ -24,7 +24,7 @@ import { LaunchSummaryCard } from './launch/LaunchSummaryCard';
 import { LaunchMenuUrl } from './launch/LaunchMenuUrl';
 import { LaunchStyleTab } from './launch/LaunchStyleTab';
 import { LaunchTextTab } from './launch/LaunchTextTab';
-import { Ico, StepTitle } from './onboarding-ui';
+import { StepTitle } from './onboarding-ui';
 
 interface LaunchStepProps {
   data: OnboardingData;
@@ -93,55 +93,48 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
         }
       />
 
-      {/* Summary Card -- Full width */}
+      {/* Une seule colonne: les trois cartes partagent les memes bords. */}
       {showSummary && (
-        <LaunchSummaryCard data={data} accentColor={accentColor} completedItems={completedItems} />
-      )}
-
-      {/* Menu URL */}
-      {showSummary && <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />}
-
-      {/* LaunchQR export for summary variant */}
-      {showSummary && (
-        <div className="mb-3">
-          <LaunchQR
-            config={qrConfig}
-            url={menuUrl}
-            tenantName={data.tenantName}
-            logoUrl={data.logoUrl || undefined}
+        <>
+          <LaunchSummaryCard
+            data={data}
+            accentColor={accentColor}
+            completedItems={completedItems}
           />
-        </div>
-      )}
-
-      {/* QR Customization */}
-      {showQr && (
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LaunchTab)}>
-          <TabsList className="mb-6 grid h-auto w-full grid-cols-3">
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="min-h-11 gap-2 sm:min-h-9">
-                <Ico icon={tab.icon} size={14} />
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value="style">
-            <LaunchStyleTab data={data} updateData={updateData} />
-          </TabsContent>
-
-          <TabsContent value="text">
-            <LaunchTextTab data={data} updateData={updateData} />
-          </TabsContent>
-
-          <TabsContent value="export">
+          <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />
+          <div className="mb-3">
             <LaunchQR
               config={qrConfig}
               url={menuUrl}
               tenantName={data.tenantName}
               logoUrl={data.logoUrl || undefined}
             />
-          </TabsContent>
-        </Tabs>
+          </div>
+        </>
+      )}
+
+      {/* QR Customization */}
+      {showQr && (
+        <div>
+          <SegmentedControl
+            label={t('qrStepTitle')}
+            className="mb-6"
+            value={activeTab}
+            onValueChange={setActiveTab}
+            options={tabs.map((tab) => ({ value: tab.id, label: tab.label, icon: tab.icon }))}
+          />
+
+          {activeTab === 'style' && <LaunchStyleTab data={data} updateData={updateData} />}
+          {activeTab === 'text' && <LaunchTextTab data={data} updateData={updateData} />}
+          {activeTab === 'export' && (
+            <LaunchQR
+              config={qrConfig}
+              url={menuUrl}
+              tenantName={data.tenantName}
+              logoUrl={data.logoUrl || undefined}
+            />
+          )}
+        </div>
       )}
     </>
   );

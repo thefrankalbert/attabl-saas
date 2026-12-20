@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search } from 'lucide-react';
+import { Search } from '@/lib/icons';
 import {
   Dialog,
   DialogContent,

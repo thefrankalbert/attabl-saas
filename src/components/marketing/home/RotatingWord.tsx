@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { WordRotate } from '@/components/shared/WordRotate';
 

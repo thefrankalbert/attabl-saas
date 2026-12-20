@@ -6153,7 +6153,7 @@
     "zoneCapacity": "Capacity per table",
     "addZone": "Add a zone",
     "deleteZone": "Delete",
-    "skipInfo": "Your tables will be set up with default settings. You can customize them later.",
+    "skipInfo": "We create {count, plural, one {# table} other {# tables}}, each with its own QR code: guests scan and order. You can change how many there are and rename them later, under Tables.",
     "tipPrefix": "Tables will be named automatically",
     "brandingSubtitle": "Your logo and colors, on your customers' menu.",
     "customColorsActive": "(active)",

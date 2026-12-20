@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { ArrowRight, QrCode, UtensilsCrossed, Eye, type LucideProps } from 'lucide-react';
+import { ArrowRight, QrCode, UtensilsCrossed, Eye, type IconProps } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -20,7 +20,7 @@ interface FirstStepsProps {
   columns?: 1 | 3;
 }
 
-const ICONS: Record<FirstStep['icon'], ComponentType<LucideProps>> = {
+const ICONS: Record<FirstStep['icon'], ComponentType<IconProps>> = {
   menu: Eye,
   qr: QrCode,
   dishes: UtensilsCrossed,

@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Progress, ProgressLabel, ProgressValue } from '@/components/shared/progress';
+import { Progress, ProgressValue } from '@/components/shared/progress';
 
 import { Ico } from './onboarding-ui';
 import type { FlatScreen } from './onboarding-screens';
@@ -73,7 +73,7 @@ export function OnboardingTopNav({
     window.location.assign('/login');
   };
 
-  const progress = total > 0 ? Math.round(((shownIndex + 1) / total) * 100) : 0;
+  const progress = total > 0 ? Math.round((shownIndex / Math.max(total - 1, 1)) * 100) : 0;
 
   return (
     <>
@@ -160,7 +160,7 @@ export function OnboardingTopNav({
               <span className="sr-only sm:not-sr-only">{t('autoSaveFailed')}</span>
             </Badge>
           )}
-          <ThemeToggle />
+          <ThemeToggle variant="segmented" />
           <Button
             type="button"
             variant="ghost"
@@ -179,10 +179,13 @@ export function OnboardingTopNav({
           </Button>
         </div>
       </header>
-      {/* Progression: Progress de shadcn avec libelle et valeur. */}
-      <Progress value={progress} className="shrink-0 gap-1.5 px-4 py-3 md:px-8">
-        <ProgressLabel className="text-xs">{t('progressLabel')}</ProgressLabel>
-        <ProgressValue className="text-xs" />
+      {/* Progression: une barre et son pourcentage sur une ligne. */}
+      <Progress
+        value={progress}
+        aria-label={t('progressLabel')}
+        className="shrink-0 flex-nowrap items-center px-4 py-3 md:px-8"
+      >
+        <ProgressValue className="order-last text-xs" />
       </Progress>
     </>
   );

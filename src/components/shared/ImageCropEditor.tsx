@@ -4,7 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
-import { Loader2, ZoomIn, ZoomOut, RotateCcw, Check, X, Crop } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, RotateCcw, Check, X, Crop } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 

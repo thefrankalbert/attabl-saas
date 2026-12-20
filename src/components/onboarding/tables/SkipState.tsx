@@ -7,7 +7,7 @@ import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/i
 
 import { IconTile } from '@/components/admin/dashboard/IconTile';
 
-export function SkipState() {
+export function SkipState({ count }: { count: number }) {
   const t = useTranslations('onboarding');
 
   return (
@@ -16,7 +16,7 @@ export function SkipState() {
         <IconTile icon={Time04Icon} size="sm" />
       </ItemMedia>
       <ItemContent>
-        <ItemDescription className="line-clamp-none">{t('skipInfo')}</ItemDescription>
+        <ItemDescription className="line-clamp-none">{t('skipInfo', { count })}</ItemDescription>
       </ItemContent>
     </Item>
   );

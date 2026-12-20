@@ -20,6 +20,17 @@ function allowedStorageHost(hostname: string): boolean {
   return hostname.endsWith('.supabase.co');
 }
 
+/** Banc local seulement (meme regle que next.config.mjs), jamais en production. */
+function isLocalBankStorage(url: URL): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname)) return false;
+  try {
+    return url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin;
+  } catch {
+    return false;
+  }
+}
+
 export function isRenderableImageUrl(value: string): boolean {
   // App asset: a plain path only. `//host` and `/\host` are protocol-relative
   // to another site once a browser normalises the backslash.
@@ -27,8 +38,8 @@ export function isRenderableImageUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return (
-      url.protocol === 'https:' &&
-      allowedStorageHost(url.hostname) &&
+      ((url.protocol === 'https:' && allowedStorageHost(url.hostname)) ||
+        isLocalBankStorage(url)) &&
       url.pathname.startsWith('/storage/v1/object/public/')
     );
   } catch {

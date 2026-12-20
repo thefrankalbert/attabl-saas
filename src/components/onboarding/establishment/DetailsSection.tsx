@@ -4,18 +4,12 @@ import type { ReactNode } from 'react';
 import { StarIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { cn } from '@/lib/utils';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Field,
-  FieldContent,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-  FieldTitle,
-} from '@/components/ui/field';
-import { Slider } from '@/components/ui/slider';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Input } from '@/components/ui/input';
@@ -37,7 +31,7 @@ import type { OnboardingData } from '@/app/onboarding/page';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
-import { CountPicker, Ico, Row, type PickerUnit } from '../onboarding-ui';
+import { CountPicker, Row, type PickerUnit } from '../onboarding-ui';
 
 export function DetailsSection({
   data,
@@ -50,8 +44,8 @@ export function DetailsSection({
   const router = useRouter();
 
   return (
-    <FieldGroup>
-      <Row label={t('addressLabel')} htmlFor="address">
+    <FieldGroup className="grid gap-4 @md/field-group:grid-cols-2">
+      <Row stacked label={t('addressLabel')} htmlFor="address">
         <Input
           id="address"
           type="text"
@@ -62,7 +56,7 @@ export function DetailsSection({
         />
       </Row>
 
-      <Row label={t('cityLabel')} htmlFor="city">
+      <Row stacked label={t('cityLabel')} htmlFor="city">
         <Input
           id="city"
           type="text"
@@ -73,7 +67,7 @@ export function DetailsSection({
         />
       </Row>
 
-      <Row label={t('phoneLabel')} hint={t('phoneHint')} htmlFor="phone">
+      <Row stacked label={t('phoneLabel')} hint={t('phoneHint')} htmlFor="phone">
         <Input
           id="phone"
           type="tel"
@@ -85,9 +79,8 @@ export function DetailsSection({
           onChange={(e) => updateData({ phone: e.target.value.replace(/[^0-9+()\-.\s]/g, '') })}
         />
       </Row>
-      <FieldSeparator />
 
-      <Row label={t('countryLabel')} htmlFor="country">
+      <Row stacked label={t('countryLabel')} htmlFor="country">
         <Input
           id="country"
           type="text"
@@ -99,7 +92,7 @@ export function DetailsSection({
       </Row>
 
       {/* Language */}
-      <Row label={t('languageLabel')} htmlFor="details-language">
+      <Row stacked label={t('languageLabel')} htmlFor="details-language">
         <Select
           value={data.language}
           onValueChange={(val) => {
@@ -125,7 +118,7 @@ export function DetailsSection({
       </Row>
 
       {/* Currency */}
-      <Row label={t('currencyLabel')} hint={t('currencyHint')} htmlFor="details-currency">
+      <Row stacked label={t('currencyLabel')} hint={t('currencyHint')} htmlFor="details-currency">
         <Select value={data.currency} onValueChange={(val) => updateData({ currency: val })}>
           <SelectTrigger id="details-currency" className="w-full">
             <SelectValue />
@@ -153,7 +146,9 @@ export function DetailsSection({
         </Select>
       </Row>
 
-      <TypeSpecificFields data={data} updateData={updateData} />
+      <div className="@md/field-group:col-span-2">
+        <TypeSpecificFields data={data} updateData={updateData} />
+      </div>
     </FieldGroup>
   );
 }
@@ -176,7 +171,6 @@ function TypeSpecificFields({
       unitKey={unitKey}
       value={data.tableCount}
       max={500}
-      sliderMax={100}
       onChange={(val) => updateData({ tableCount: val })}
     />
   );
@@ -215,22 +209,34 @@ function TypeSpecificFields({
       <>
         {count(t('roomCountLabel'), 'room')}
         <Row label={t('starRating')} labelId="stars-label">
+          {/* Etoiles: pleines jusqu'a la note choisie. */}
           <ToggleGroup
             type="single"
-            variant="outline"
             value={data.starRating ? String(data.starRating) : ''}
             onValueChange={(v) => {
               if (v) updateData({ starRating: Number(v) });
             }}
             aria-labelledby="stars-label"
-            className="w-full"
           >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <ToggleGroupItem key={n} value={String(n)} className="min-h-11 flex-1 gap-1">
-                {n}
-                <Ico icon={StarIcon} size={14} className="text-status-warning" />
-              </ToggleGroupItem>
-            ))}
+            {[1, 2, 3, 4, 5].map((n) => {
+              const filled = n <= (data.starRating ?? 0);
+              return (
+                <ToggleGroupItem
+                  key={n}
+                  value={String(n)}
+                  aria-label={`${n}`}
+                  className="min-h-11 min-w-11 data-[state=on]:bg-transparent"
+                >
+                  <HugeiconsIcon
+                    icon={StarIcon}
+                    className={cn('size-6', filled ? 'text-status-warning' : 'text-app-text-muted')}
+                    fill={filled ? 'currentColor' : 'none'}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </ToggleGroupItem>
+              );
+            })}
           </ToggleGroup>
         </Row>
         <SwitchCard
@@ -256,7 +262,7 @@ function TypeSpecificFields({
   } else if (type === 'cafe') {
     body = (
       <>
-        {count(t('seatCount'), 'seat')}
+        {count(t('tableCountLabel'), 'table')}
         <SwitchCard
           id="hasWifi"
           label={t('hasWifi')}
@@ -274,7 +280,6 @@ function TypeSpecificFields({
           unitKey="register"
           value={data.registerCount ?? 1}
           max={100}
-          sliderMax={20}
           onChange={(val) => updateData({ registerCount: val })}
         />
         <SwitchCard
@@ -303,14 +308,13 @@ function TypeSpecificFields({
   );
 }
 
-/** Count with -/+ and keyboard entry, plus a slider for quick picking. */
+/** Count with -/+ and keyboard entry. */
 function CountRow({
   id,
   label,
   unitKey,
   value,
   max,
-  sliderMax,
   onChange,
 }: {
   id: string;
@@ -318,31 +322,12 @@ function CountRow({
   unitKey: PickerUnit;
   value: number;
   max: number;
-  sliderMax: number;
   onChange: (v: number) => void;
 }) {
-  const t = useTranslations('onboarding');
   return (
-    <div className="grid gap-3">
-      <Row label={label} htmlFor={id}>
-        <CountPicker
-          id={id}
-          value={value}
-          min={1}
-          max={max}
-          unitKey={unitKey}
-          onChange={onChange}
-        />
-      </Row>
-      <Slider
-        min={1}
-        max={Math.max(sliderMax, value)}
-        value={[value]}
-        onValueChange={([v]) => onChange(v)}
-        aria-label={t('countSlider', { label })}
-        className="min-h-6"
-      />
-    </div>
+    <Row label={label} htmlFor={id}>
+      <CountPicker id={id} value={value} min={1} max={max} unitKey={unitKey} onChange={onChange} />
+    </Row>
   );
 }
 
@@ -359,13 +344,11 @@ function SwitchCard({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <FieldLabel htmlFor={id}>
-      <Field orientation="horizontal">
-        <FieldContent>
-          <FieldTitle>{label}</FieldTitle>
-        </FieldContent>
-        <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      </Field>
-    </FieldLabel>
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      </FieldContent>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </Field>
   );
 }
