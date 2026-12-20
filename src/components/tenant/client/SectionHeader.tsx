@@ -1,4 +1,4 @@
-import Link from './StorefrontLink';
+import { TenantLink } from './StorefrontLink';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import type { ReactNode } from 'react';
@@ -6,12 +6,15 @@ import type { ReactNode } from 'react';
 interface Props {
   title: string;
   subtitle?: string | ReactNode;
-  seeAllHref?: string;
-  /** Translated label for the "see all" link (required when seeAllHref is set). */
+  /** Restaurant dont depend le lien "voir tout" (requis avec seeAllPath). */
+  slug?: string;
+  /** Chemin de la vitrine, ex: '/menu'. */
+  seeAllPath?: string;
+  /** Translated label for the "see all" link (required when seeAllPath is set). */
   seeAllLabel?: string;
 }
 
-export function SectionHeader({ title, subtitle, seeAllHref, seeAllLabel }: Props) {
+export function SectionHeader({ title, subtitle, slug, seeAllPath, seeAllLabel }: Props) {
   return (
     <div className="flex items-end justify-between gap-3 px-4 pb-3.5 pt-5">
       <div className="min-w-0">
@@ -24,9 +27,10 @@ export function SectionHeader({ title, subtitle, seeAllHref, seeAllLabel }: Prop
           </p>
         )}
       </div>
-      {seeAllHref && seeAllLabel && (
-        <Link
-          href={seeAllHref}
+      {slug && seeAllPath && seeAllLabel && (
+        <TenantLink
+          slug={slug}
+          path={seeAllPath}
           className="-my-3.5 flex shrink-0 items-center gap-0.5 py-3.5 text-[13px] font-medium text-[var(--color-accent)]"
         >
           {seeAllLabel}{' '}
@@ -36,7 +40,7 @@ export function SectionHeader({ title, subtitle, seeAllHref, seeAllLabel }: Prop
             strokeWidth={2}
             className="h-3.5 w-3.5"
           />
-        </Link>
+        </TenantLink>
       )}
     </div>
   );

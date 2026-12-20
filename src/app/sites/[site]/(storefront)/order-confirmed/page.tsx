@@ -36,6 +36,7 @@ import Link from 'next/link';
 import { useClientOrderNotification } from '@/hooks/useClientOrderNotification';
 import { fromMinorUnits } from '@/lib/utils/money';
 import { logger } from '@/lib/logger';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import {
   lineDetails,
   lineUnitTotal,
@@ -154,7 +155,8 @@ function OrderConfirmedContent() {
     notifyOrderReadyRef.current = notifyOrderReady;
   });
 
-  const menuPath = `/sites/${tenantSlug}/menu`;
+  const href = useStorefrontHref(tenantSlug);
+  const menuPath = href('/menu');
 
   // Request notification permission a moment after landing (subtle, not intrusive)
   useEffect(() => {
@@ -328,7 +330,7 @@ function OrderConfirmedContent() {
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+            <Link href={href()} data-nav-dir="back">
               {t('backHome')}
             </Link>
           </Button>
@@ -428,7 +430,7 @@ function OrderConfirmedContent() {
             variant="ghost"
             className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
           >
-            <Link href={`/sites/${tenantSlug}`} data-nav-dir="back">
+            <Link href={href()} data-nav-dir="back">
               {t('backHome')}
             </Link>
           </Button>
@@ -472,7 +474,7 @@ function OrderConfirmedContent() {
       <AppNavBar
         title={t('trackingTitle')}
         subtitle={order.order_number}
-        fallbackHref={`/sites/${tenantSlug}/orders`}
+        fallbackHref={href('/orders')}
         onBack={() => setView('confirmation')}
       />
 

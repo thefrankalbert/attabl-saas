@@ -237,15 +237,11 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                           <section>
                             <SectionHeader
                               title={t('categories')}
-                              seeAllHref={`/sites/${SLUG}/menu`}
+                              slug={SLUG}
+                              seeAllPath="/menu"
                               seeAllLabel={t('seeAll')}
                             />
-                            <CategoryRail
-                              categories={categories}
-                              hrefFor={(cat) =>
-                                `/sites/${SLUG}/menu?section=${encodeURIComponent(cat.section)}`
-                              }
-                            />
+                            <CategoryRail categories={categories} slug={SLUG} />
                           </section>
                         )}
 
@@ -254,7 +250,8 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                             <SectionHeader
                               title={t('coupsDeCoeur')}
                               subtitle={t('coupsDeCoeurSubtitle')}
-                              seeAllHref={`/sites/${SLUG}/menu`}
+                              slug={SLUG}
+                              seeAllPath="/menu"
                               seeAllLabel={t('seeAll')}
                             />
                             <HomeItemsSection

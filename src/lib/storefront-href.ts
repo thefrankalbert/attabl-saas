@@ -22,7 +22,8 @@ export function storefrontHref(slug: string, path: string, pathname: string): st
  * Cote serveur et a l'hydratation: forme longue (valable partout). Dans
  * l'apercu de l'inscription aussi: restaurant fictif, liens inertes.
  */
-export function useStorefrontHref(slug: string): (path?: string) => string {
+export function useStorefrontHref(tenantSlug: string | null): (path?: string) => string {
+  const slug = tenantSlug ?? '';
   const preview = useContext(StorefrontPreviewContext);
   const short = useSyncExternalStore(
     noopSubscribe,

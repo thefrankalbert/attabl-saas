@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from './StorefrontLink';
+import { TenantLink } from './StorefrontLink';
 import { Photo } from '@/components/tenant/client/Photo';
 import { cn } from '@/lib/utils';
 import { CategoryIcon } from './CategoryIcon';
@@ -19,18 +19,19 @@ export interface ClientCategory {
 /** Carte: nom en haut a gauche, image en bas a droite. */
 function CategoryTile({
   category,
-  href,
+  slug,
   illustrations,
 }: {
   category: ClientCategory;
-  href: string;
+  slug: string;
   illustrations: boolean;
 }) {
   const illustration = illustrations ? getCategoryIllustration(category) : null;
 
   return (
-    <Link
-      href={href}
+    <TenantLink
+      slug={slug}
+      path={`/menu?section=${encodeURIComponent(category.section)}`}
       aria-label={category.label}
       className="relative h-[92px] snap-start overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface-alt)] transition-transform active:scale-95"
     >
@@ -53,19 +54,20 @@ function CategoryTile({
           </span>
         )}
       </span>
-    </Link>
+    </TenantLink>
   );
 }
 
 interface CategoryRailProps {
   categories: ClientCategory[];
-  hrefFor: (category: ClientCategory) => string;
+  /** Restaurant: chaque carte ouvre /menu?section=<categorie> chez lui. */
+  slug: string;
   /** Reglage du restaurant: faux = seulement ses photos et les icones. */
   illustrations?: boolean;
 }
 
 /** Deux rangees qui defilent de cote; une seule quand tout tient a l'ecran. */
-export function CategoryRail({ categories, hrefFor, illustrations = true }: CategoryRailProps) {
+export function CategoryRail({ categories, slug, illustrations = true }: CategoryRailProps) {
   return (
     <div
       data-defilement-voulu
@@ -78,7 +80,7 @@ export function CategoryRail({ categories, hrefFor, illustrations = true }: Cate
         <CategoryTile
           key={category.id}
           category={category}
-          href={hrefFor(category)}
+          slug={slug}
           illustrations={illustrations}
         />
       ))}

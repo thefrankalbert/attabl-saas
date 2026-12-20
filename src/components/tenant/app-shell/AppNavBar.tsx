@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowLeft02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useRipple } from '@/hooks/useRipple';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { useAppShell } from './app-shell-context';
 
 interface AppNavBarProps {
@@ -13,6 +14,8 @@ interface AppNavBarProps {
   subtitle?: ReactNode;
   /** Page ou aller quand l'app s'est ouverte directement sur cet ecran. */
   fallbackHref: string;
+  /** Depuis un Server Component: avec le slug, fallbackHref est un chemin de la vitrine ('/orders', '' pour l'accueil). */
+  fallbackSlug?: string;
   /** Remplace le retour par defaut (retour dans l'app ou repli). */
   onBack?: () => void;
   trailing?: ReactNode;
@@ -22,11 +25,19 @@ interface AppNavBarProps {
  * Barre d'un ecran pousse. iOS: chevron seul a gauche, titre centre (44 px).
  * Android: fleche dans une cible ronde de 48 px, titre a gauche (64 px).
  */
-export function AppNavBar({ title, subtitle, fallbackHref, onBack, trailing }: AppNavBarProps) {
+export function AppNavBar({
+  title,
+  subtitle,
+  fallbackHref,
+  fallbackSlug,
+  onBack,
+  trailing,
+}: AppNavBarProps) {
   const t = useTranslations('appShell');
   const { platform, goBack } = useAppShell();
   const ripple = useRipple();
-  const back = onBack ?? (() => goBack(fallbackHref));
+  const storefront = useStorefrontHref(fallbackSlug ?? '');
+  const back = onBack ?? (() => goBack(fallbackSlug ? storefront(fallbackHref) : fallbackHref));
   const inline = {
     paddingInline: 'max(16px, env(safe-area-inset-left), env(safe-area-inset-right))',
   };

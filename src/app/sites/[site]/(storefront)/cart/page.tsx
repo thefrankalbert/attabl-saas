@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
 import { roundForCurrency } from '@/lib/utils/money';
 import { useTranslations, useLocale } from 'next-intl';
@@ -99,7 +100,8 @@ export default function CartPage() {
   const router = useRouter();
   const { goBack } = useAppShell();
   const language = locale.startsWith('en') ? 'en' : 'fr';
-  const menuPath = `/sites/${tenantSlug}/menu`;
+  const href = useStorefrontHref(tenantSlug);
+  const menuPath = href('/menu');
 
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -394,14 +396,14 @@ export default function CartPage() {
         const data = (result.data ?? {}) as { orderId?: string; awaitingValidation?: boolean };
         // D5: la page de confirmation dit qu'un serveur va valider la commande.
         router.push(
-          `/sites/${tenantSlug}/order-confirmed?orderId=${data.orderId}${data.awaitingValidation ? '&validation=1' : ''}`,
+          href(
+            `/order-confirmed?orderId=${data.orderId}${data.awaitingValidation ? '&validation=1' : ''}`,
+          ),
         );
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
-        router.push(
-          `/sites/${tenantSlug}/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`,
-        );
+        router.push(href(`/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`));
       }
     } catch (err) {
       logger.error('Order submission error:', err);

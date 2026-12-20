@@ -17,7 +17,7 @@ import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
 import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
 import { computeOpeningState, localClock } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
-import Link from 'next/link';
+import { TenantLink } from '@/components/tenant/client/StorefrontLink';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
 import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
@@ -362,13 +362,14 @@ export default async function HomePage({
           <section>
             <SectionHeader
               title={t('categories')}
-              seeAllHref={`/sites/${site}/menu`}
+              slug={site}
+              seeAllPath="/menu"
               seeAllLabel={t('seeAll')}
             />
             <CategoryRail
               illustrations={tenant.category_illustrations !== false}
               categories={clientCategories}
-              hrefFor={(cat) => `/sites/${site}/menu?section=${encodeURIComponent(cat.section)}`}
+              slug={site}
             />
           </section>
         )}
@@ -379,9 +380,10 @@ export default async function HomePage({
             <SectionHeader title={t('nosCartes')} subtitle={t('nosCartesSubtitle')} />
             <div className="grid grid-cols-2 gap-2.5 px-4">
               {menus.map((menu) => (
-                <Link
+                <TenantLink
                   key={menu.id}
-                  href={`/sites/${site}/menu?menu=${menu.slug}`}
+                  slug={site}
+                  path={`/menu?menu=${menu.slug}`}
                   className="relative h-[116px] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-divider)]"
                 >
                   <div className="absolute inset-0">
@@ -404,7 +406,7 @@ export default async function HomePage({
                       {menu.name}
                     </div>
                   </div>
-                </Link>
+                </TenantLink>
               ))}
             </div>
           </section>
@@ -416,7 +418,8 @@ export default async function HomePage({
             <SectionHeader
               title={t('coupsDeCoeur')}
               subtitle={t('coupsDeCoeurSubtitle')}
-              seeAllHref={`/sites/${site}/menu`}
+              slug={site}
+              seeAllPath="/menu"
               seeAllLabel={t('seeAll')}
             />
             <HomeItemsSection
