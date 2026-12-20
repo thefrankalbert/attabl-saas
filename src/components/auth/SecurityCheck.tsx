@@ -54,6 +54,12 @@ const PENDING_AFTER_MS = 1500;
  * fois (turnstile.reset). Au-dela, c'est le bouton Reessayer du visiteur.
  */
 const AUTO_RETRY_AFTER_MS = 15000;
+/**
+ * Case demandee mais jamais cochee: l'iframe peut etre invisible ou bloquee
+ * (bloqueur, ecran etroit). Mesure en prod le 19/12: "Cochez la case" restait
+ * alors seul, sans recours. Passe ce delai, on propose Reessayer.
+ */
+const INTERACTIVE_STUCK_AFTER_MS = 30000;
 
 /**
  * Une page de connexion porte deux controles: un seul message et un seul bouton
@@ -121,6 +127,7 @@ export function SecurityCheck({
   const [interactive, setInteractive] = useState(false);
   const [slow, setSlow] = useState(false);
   const [pendingShown, setPendingShown] = useState(false);
+  const [interactiveStuck, setInteractiveStuck] = useState(false);
   // Incremente a chaque remise a zero du widget: relance les minuteurs.
   const [attempt, setAttempt] = useState(0);
   const innerRef = useRef<TurnstileInstance | undefined>(undefined);
@@ -171,6 +178,15 @@ export function SecurityCheck({
     };
   }, [token, attempt]);
 
+  useEffect(() => {
+    if (!interactive || token) return;
+    const stuckTimer = setTimeout(() => setInteractiveStuck(true), INTERACTIVE_STUCK_AFTER_MS);
+    return () => {
+      clearTimeout(stuckTimer);
+      setInteractiveStuck(false);
+    };
+  }, [interactive, token, attempt]);
+
   function retry() {
     // Un jeton deja obtenu ne doit pas etre perdu par le reessai d'un autre controle.
     if (token) return;
@@ -207,7 +223,7 @@ export function SecurityCheck({
           : problem === 'error'
             ? t(`securityCheckFailed${suffix}`)
             : interactive
-              ? t('securityCheckInteractive')
+              ? t(interactiveStuck ? 'securityCheckInteractiveStuck' : 'securityCheckInteractive')
               : slow
                 ? t(`securityCheckSlow${suffix}`)
                 : pendingShown && !invisible
@@ -216,7 +232,11 @@ export function SecurityCheck({
   // Le visiteur de l'application native a Reessayer dans la feuille; un navigateur
   // non pris en charge ne se soigne pas par un nouvel essai.
   const showRetry =
-    !token && speaks && !native && problem !== 'unsupported' && (failed || (slow && !interactive));
+    !token &&
+    speaks &&
+    !native &&
+    problem !== 'unsupported' &&
+    (failed || (slow && !interactive) || interactiveStuck);
 
   return (
     <>

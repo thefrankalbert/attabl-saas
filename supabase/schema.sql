@@ -2748,10 +2748,12 @@ BEGIN
     FROM public.stock_count_lines scl
     WHERE scl.count_id = p_count_id AND scl.tenant_id = p_tenant_id
       AND scl.counted_qty IS NOT NULL
+    -- D2 (lot B): meme ordre de verrous que les ventes (par id ingredient).
+    ORDER BY scl.ingredient_id
   LOOP
     SELECT current_stock INTO v_before FROM public.ingredients
       WHERE id = v_line.ingredient_id AND tenant_id = p_tenant_id
-      FOR UPDATE;
+      FOR NO KEY UPDATE;
     IF NOT FOUND THEN CONTINUE; END IF;
 
     -- Constat 6: l'ecart est celui de l'ecran (compte - theorique fige a
@@ -2775,6 +2777,17 @@ BEGIN
 
   -- Meme raison que dans destock_order: les verrous `menu_items` sont pris une
   -- fois toutes les lignes `ingredients` verrouillees, jamais entre deux.
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (SELECT sm.ingredient_id FROM public.stock_movements sm
+                WHERE sm.reference_id = p_count_id AND sm.tenant_id = p_tenant_id
+                  AND sm.movement_type = 'physical_count'))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
   FOR v_line IN
     SELECT sm.ingredient_id, SUM(sm.quantity) AS delta
     FROM public.stock_movements sm
@@ -2782,6 +2795,7 @@ BEGIN
       AND sm.tenant_id = p_tenant_id
       AND sm.movement_type = 'physical_count'
     GROUP BY sm.ingredient_id
+    ORDER BY sm.ingredient_id
   LOOP
     SELECT current_stock INTO v_before
     FROM public.ingredients
@@ -3457,7 +3471,6 @@ CREATE FUNCTION "public"."destock_order"("p_order_id" "uuid", "p_tenant_id" "uui
     AS $$
 DECLARE
   v_count INT := 0;
-  v_item RECORD;
   v_recipe RECORD;
   v_new_stock NUMERIC(10,3);
   v_required NUMERIC(10,3);
@@ -3481,26 +3494,32 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM public.stock_movements
-    WHERE reference_id = v_ref
+    WHERE tenant_id = p_tenant_id
+      AND reference_id = v_ref
       AND movement_type = 'order_destock'
   ) THEN
     RETURN 0;
   END IF;
 
-  FOR v_item IN
-    SELECT oi.menu_item_id, oi.quantity
+  -- D2 (lot B, corrige le 20/12 apres le panel Opus): les fiches de la
+  -- commande sont lues en UNE requete (un seul instantane), triee par
+  -- ingredient. Chaque UPDATE prend son verrou de ligne dans cet ordre fixe:
+  -- deux ventes aux fiches croisees ne s'interbloquent plus (40P01).
+  -- Le verrou pris par UPDATE est FOR NO KEY UPDATE: il ne bloque pas les
+  -- verrous KEY SHARE des cles etrangeres (enregistrement d'une fiche,
+  -- ouverture d'un inventaire). Un FOR UPDATE explicite les bloquait et
+  -- creait un nouvel interblocage avec set_recipe_tx et open_stock_count.
+  FOR v_recipe IN
+    SELECT r.ingredient_id, r.quantity_needed * oi.quantity AS required
     FROM public.order_items oi
     JOIN public.orders o ON o.id = oi.order_id
+    JOIN public.recipes r
+      ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
     WHERE oi.order_id = p_order_id
       AND o.tenant_id = p_tenant_id
+    ORDER BY r.ingredient_id, oi.id
   LOOP
-    FOR v_recipe IN
-      SELECT r.ingredient_id, r.quantity_needed
-      FROM public.recipes r
-      WHERE r.menu_item_id = v_item.menu_item_id
-        AND r.tenant_id = p_tenant_id
-    LOOP
-      v_required := v_recipe.quantity_needed * v_item.quantity;
+      v_required := v_recipe.required;
 
       -- C-048 (decision du proprietaire du 2026-11-12): on deduit ce qui est
       -- consomme, meme si le stock passe sous zero. Le stock reste juste (le
@@ -3525,8 +3544,30 @@ BEGIN
       );
 
       v_count := v_count + 1;
-    END LOOP;
   END LOOP;
+
+  -- Les plats a recalculer sont verrouilles une fois, par id, APRES les
+  -- ingredients: deux ventes ne se croisent plus sur `menu_items`. Seuls les
+  -- ingredients qui passent par zero sont concernes (sync ne touche qu'eux):
+  -- une vente ordinaire ne verrouille aucun plat. Le stock lu ici est celui de
+  -- nos propres lignes, deja verrouillees par les UPDATE ci-dessus.
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (
+            SELECT sm.ingredient_id
+              FROM public.stock_movements sm
+              JOIN public.ingredients i
+                ON i.id = sm.ingredient_id AND i.tenant_id = p_tenant_id
+             WHERE sm.reference_id = v_ref AND sm.tenant_id = p_tenant_id
+               AND sm.movement_type = 'order_destock'
+             GROUP BY sm.ingredient_id, i.current_stock
+            HAVING (i.current_stock - SUM(sm.quantity) > 0) <> (i.current_stock > 0)))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
 
   -- La disponibilite est recalculee APRES la boucle, jamais dedans.
   -- ORDRE DE VERROUS: tous les chemins stock prennent d'abord les lignes
@@ -3535,10 +3576,8 @@ BEGIN
   -- suivant, ce qui fermait un cycle avec une reception de marchandise
   -- (`adjust_ingredient_stock_tx`, qui verrouille l'ingredient puis les plats):
   -- deadlock 40P01, et ce declencheur tourne sur le chemin chaud de la prise de
-  -- commande. En sortant d'ici, l'ordre est le meme partout.
-  -- (Reste inchange et hors sujet ici: deux destockages concurrents peuvent
-  -- encore se croiser sur deux ingredients, la boucle de recette n'ayant pas
-  -- d'ordre garanti.)
+  -- commande. Partout: ingredients par id, puis plats par id (pre-verrou
+  -- ci-dessus, et sync_menu_availability qui verrouille aussi par id).
   FOR v_recipe IN
     SELECT sm.ingredient_id, SUM(sm.quantity) AS delta
     FROM public.stock_movements sm
@@ -3546,6 +3585,7 @@ BEGIN
       AND sm.tenant_id = p_tenant_id
       AND sm.movement_type = 'order_destock'
     GROUP BY sm.ingredient_id
+    ORDER BY sm.ingredient_id
   LOOP
     SELECT current_stock INTO v_new_stock
     FROM public.ingredients
@@ -4052,6 +4092,22 @@ CREATE FUNCTION "public"."enforce_stock_movement_entitlement"() RETURNS "trigger
     AS $$
 BEGIN
   IF NEW.movement_type IN ('order_destock', 'order_restock') THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.movement_type = 'loss'
+     AND NEW.reason_code = 'prep_waste'
+     -- LOW-1 (20/12): la forme de la ligne ne suffit plus, il faut aussi la
+     -- marque posee par restock_order dans la meme transaction.
+     AND current_setting('attabl.perte_plat_servi', true) = 'restock_order'
+     AND NEW.reference_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.orders o
+        WHERE o.tenant_id = NEW.tenant_id
+          AND o.kitchen_id = NEW.reference_id
+          AND (o.served_at IS NOT NULL OR EXISTS (
+            SELECT 1 FROM public.order_items oi
+             WHERE oi.order_id = o.id AND oi.item_status = 'served')))
+  THEN
     RETURN NEW;
   END IF;
   IF public.tenant_effective_plan(NEW.tenant_id) NOT IN ('pro', 'business', 'enterprise') THEN
@@ -9536,6 +9592,8 @@ DECLARE
   v_deltas numeric[] := '{}';
   v_i INT;
   v_ref uuid;
+  v_loss numeric;
+  v_back numeric;
 BEGIN
   -- B123: verrou par commande, comme destock_order. Deux annulations
   -- simultanees lisaient toutes deux "pas encore de order_restock" avant que
@@ -9544,16 +9602,37 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('restock_order:' || p_order_id::text));
 
   -- C.9 : la reference lisible d'une commande est son kitchen_id, plus son id.
-  SELECT o.kitchen_id INTO v_ref FROM public.orders o WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  SELECT o.kitchen_id INTO v_ref
+    FROM public.orders o WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
 
+  -- Part servie lue dans le MEME instantane que le deduit (panel Opus 20/12):
+  -- une ligne passee a "servie" pendant l'annulation ne peut plus etre vue
+  -- pour un ingredient et pas pour l'autre.
   FOR v_mov IN
-    SELECT sm.ingredient_id, SUM(sm.quantity) AS net_destocked
-    FROM public.stock_movements sm
-    WHERE sm.reference_id = v_ref
-      AND sm.tenant_id = p_tenant_id
-      AND sm.movement_type = 'order_destock'
-    GROUP BY sm.ingredient_id
-    HAVING SUM(sm.quantity) < 0
+    WITH d AS (
+      SELECT sm.ingredient_id, SUM(sm.quantity) AS net_destocked
+      FROM public.stock_movements sm
+      WHERE sm.reference_id = v_ref
+        AND sm.tenant_id = p_tenant_id
+        AND sm.movement_type = 'order_destock'
+      GROUP BY sm.ingredient_id
+      HAVING SUM(sm.quantity) < 0
+    ), s AS (
+      SELECT r.ingredient_id, SUM(r.quantity_needed * oi.quantity) AS served_qty
+      FROM public.order_items oi
+      JOIN public.recipes r
+        ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
+      WHERE oi.order_id = p_order_id
+        AND oi.tenant_id = p_tenant_id
+        AND oi.item_status = 'served'
+      GROUP BY r.ingredient_id
+    )
+    SELECT d.ingredient_id, d.net_destocked, COALESCE(s.served_qty, 0) AS served_qty,
+           (SELECT o.served_at IS NOT NULL FROM public.orders o
+             WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id) AS served
+    FROM d LEFT JOIN s ON s.ingredient_id = d.ingredient_id
+    -- D2: meme ordre de verrous que destock_order.
+    ORDER BY d.ingredient_id
   LOOP
     IF EXISTS (
       SELECT 1 FROM public.stock_movements r
@@ -9565,14 +9644,38 @@ BEGIN
       CONTINUE;
     END IF;
 
-    UPDATE public.ingredients
-    SET current_stock = current_stock + ABS(v_mov.net_destocked)
-    WHERE id = v_mov.ingredient_id
-      AND tenant_id = p_tenant_id
-    RETURNING current_stock INTO v_new_stock;
+    -- D3 (lot B, 19/12, regle decidee par recommandation le 19/12, consigne du proprietaire): ce qui a ete
+    -- SERVI puis annule a ete mange, rien n'en revient en stock. Toute la
+    -- commande si elle est servie (served_at), sinon les seules lignes
+    -- marquees servies (order_items.item_status), au plus ce qui a ete deduit.
+    -- Le registre le dit: une remise de tout le deduit (+x), puis une perte
+    -- "prep_waste" (-servi). Le stock ne remonte que du non servi, la somme du
+    -- registre reste juste, et la ligne order_restock garde l'idempotence
+    -- ci-dessus (un second appel ne refait rien).
+    -- Limite assumee: pour des lignes servies une a une, la part servie se
+    -- calcule avec la fiche technique ACTUELLE (la fiche n'est pas figee a la
+    -- vente). Entre la vente et l'annulation: un ingredient retire de la fiche,
+    -- une quantite de fiche baissee ou une ligne servie supprimee font revenir
+    -- en stock une part mangee (stock trop haut); une quantite relevee compte
+    -- du non servi en perte (stock trop bas, plafonne au deduit). Ferme par le
+    -- lot "annulation d'une seule ligne" (consommation enregistree par ligne).
+    -- Aucun cas en production au 20/12.
+    v_loss := CASE
+      WHEN v_mov.served THEN ABS(v_mov.net_destocked)
+      ELSE LEAST(ABS(v_mov.net_destocked), v_mov.served_qty)
+    END;
+    v_back := ABS(v_mov.net_destocked) - v_loss;
 
-    IF NOT FOUND THEN
-      CONTINUE;
+    IF v_back > 0 THEN
+      UPDATE public.ingredients
+      SET current_stock = current_stock + v_back
+      WHERE id = v_mov.ingredient_id
+        AND tenant_id = p_tenant_id
+      RETURNING current_stock INTO v_new_stock;
+
+      IF NOT FOUND THEN
+        CONTINUE;
+      END IF;
     END IF;
 
     INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, notes, created_by)
@@ -9580,16 +9683,40 @@ BEGIN
       p_tenant_id, v_mov.ingredient_id, 'order_restock',
       ABS(v_mov.net_destocked), v_ref, 'Annulation / remboursement commande', p_created_by
     );
-
-    v_ids := v_ids || v_mov.ingredient_id;
-    v_deltas := v_deltas || ABS(v_mov.net_destocked);
+    IF v_loss > 0 THEN
+      -- LOW-1 (panel du 19/12): marque de transaction lue par
+      -- enforce_stock_movement_entitlement. Seule cette fonction peut poser la
+      -- perte "plat servi puis annule" en fin d'essai.
+      PERFORM set_config('attabl.perte_plat_servi', 'restock_order', true);
+      INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, notes, created_by, reason_code)
+      VALUES (
+        p_tenant_id, v_mov.ingredient_id, 'loss',
+        -v_loss, v_ref, 'Plat servi puis annule', p_created_by, 'prep_waste'
+      );
+      PERFORM set_config('attabl.perte_plat_servi', '', true);
+    END IF;
     v_count := v_count + 1;
+
+    IF v_back = 0 THEN
+      CONTINUE;
+    END IF;
+    v_ids := v_ids || v_mov.ingredient_id;
+    v_deltas := v_deltas || v_back;
   END LOOP;
 
   -- Meme raison que dans destock_order: `menu_items` apres `ingredients`,
   -- jamais entre deux. Les deltas sont accumules plutot que relus depuis le
   -- ledger, pour ne traiter QUE les ingredients recredites par cet appel (un
   -- restockage partiel anterieur ne doit pas etre rejoue comme une transition).
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (SELECT unnest(v_ids)))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
   FOR v_i IN 1 .. COALESCE(array_length(v_ids, 1), 0) LOOP
     SELECT current_stock INTO v_new_stock
     FROM public.ingredients
@@ -9867,54 +9994,58 @@ CREATE FUNCTION "public"."sync_menu_availability"("p_tenant_id" "uuid", "p_ingre
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
+DECLARE
+  v_ids uuid[];
 BEGIN
   IF p_stock_before IS NULL OR p_stock_after IS NULL THEN
     RETURN;
   END IF;
-
-  -- L'ingredient vient de tomber en rupture: les plats qui en dependent sortent
-  -- de la carte.
-  IF p_stock_after <= 0 AND p_stock_before > 0 THEN
-    UPDATE public.menu_items
-    SET is_available = false,
-        -- B143: la cause est notee, pour ne rallumer que ce que le stock a eteint.
-        masque_par_stock = true
-    WHERE tenant_id = p_tenant_id
-      AND is_available = true
-      AND id IN (
-        SELECT r.menu_item_id FROM public.recipes r
-        WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id
-      );
+  IF (p_stock_before > 0) = (p_stock_after > 0) THEN
     RETURN;
   END IF;
 
-  -- L'ingredient vient de sortir de rupture: on ne rallume que les plats
-  -- entierement servables.
-  IF p_stock_after > 0 AND p_stock_before <= 0 THEN
-    UPDATE public.menu_items mi
-    SET is_available = true,
-        masque_par_stock = false
-    WHERE mi.tenant_id = p_tenant_id
-      AND mi.is_available = false
-      -- B143: jamais un plat que le restaurateur a retire lui-meme.
-      AND mi.masque_par_stock
-      AND EXISTS (
-        SELECT 1 FROM public.recipes r
-        WHERE r.menu_item_id = mi.id
-          AND r.tenant_id = p_tenant_id
-          AND r.ingredient_id = p_ingredient_id
-      )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM public.recipes r2
-        JOIN public.ingredients i2
-          ON i2.id = r2.ingredient_id AND i2.tenant_id = p_tenant_id
-        WHERE r2.menu_item_id = mi.id
-          AND r2.tenant_id = p_tenant_id
-          AND i2.is_active = true
-          AND i2.current_stock <= 0
-      );
+  SELECT array_agg(l.id) INTO v_ids
+    FROM (
+      SELECT mi.id
+        FROM public.menu_items mi
+       WHERE mi.tenant_id = p_tenant_id
+         AND mi.id IN (
+           SELECT r.menu_item_id FROM public.recipes r
+            WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id)
+       ORDER BY mi.id
+         FOR NO KEY UPDATE OF mi
+    ) l;
+  IF v_ids IS NULL THEN
+    RETURN;
   END IF;
+
+  IF p_stock_after <= 0 THEN
+    UPDATE public.menu_items
+    SET is_available = false,
+        masque_par_stock = true
+    WHERE tenant_id = p_tenant_id
+      AND is_available = true
+      AND id = ANY (v_ids);
+    RETURN;
+  END IF;
+
+  UPDATE public.menu_items mi
+  SET is_available = true,
+      masque_par_stock = false
+  WHERE mi.tenant_id = p_tenant_id
+    AND mi.is_available = false
+    AND mi.masque_par_stock
+    AND mi.id = ANY (v_ids)
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.recipes r2
+      JOIN public.ingredients i2
+        ON i2.id = r2.ingredient_id AND i2.tenant_id = p_tenant_id
+      WHERE r2.menu_item_id = mi.id
+        AND r2.tenant_id = p_tenant_id
+        AND i2.is_active = true
+        AND i2.current_stock <= 0
+    );
 END;
 $$;
 
@@ -14270,7 +14401,7 @@ CREATE INDEX "idx_stock_movements_ingredient" ON "public"."stock_movements" USIN
 -- Name: idx_stock_movements_reference; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX "idx_stock_movements_reference" ON "public"."stock_movements" USING "btree" ("reference_id", "movement_type") WHERE ("reference_id" IS NOT NULL);
+CREATE INDEX "idx_stock_movements_reference" ON "public"."stock_movements" USING "btree" ("tenant_id", "reference_id", "movement_type") WHERE ("reference_id" IS NOT NULL);
 
 
 --

@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { logger } from '@/lib/logger';
 import { createPOSOrderSchema } from '@/lib/validations/order.schema';
 import { orderLimiter } from '@/lib/rate-limit';
@@ -585,11 +585,22 @@ export async function POST(request: Request) {
     const redeemedCouponId = couponResult?.couponId;
     if (redeemedCouponId) {
       const redeemedOrderId = result.orderId;
-      void couponService.recordRedemption({
-        tenantId: tenant_id,
-        couponId: redeemedCouponId,
-        orderId: redeemedOrderId,
-        discountAmount,
+      // after(): la reponse ne depend pas de cette ligne d'audit (rien n'en est
+      // lu), et une promesse non attendue peut mourir avec la fonction gelee.
+      after(async () => {
+        try {
+          await couponService.recordRedemption({
+            tenantId: tenant_id,
+            couponId: redeemedCouponId,
+            orderId: redeemedOrderId,
+            discountAmount,
+          });
+        } catch (error) {
+          logger.error('Coupon redemption audit failed after response', error, {
+            couponId: redeemedCouponId,
+            orderId: redeemedOrderId,
+          });
+        }
       });
     }
 
@@ -626,7 +637,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // 11. Create in-app notification (fire-and-forget, non-blocking)
+    // 11. Create in-app notification (deferred with after(), non-blocking)
     //
     // PAS DE PUSH ICI, ET C'EST UNE DECISION, PAS UN OUBLI. Une commande de
     // caisse est saisie par un membre du personnel qui est devant l'ecran: il
@@ -636,21 +647,29 @@ export async function POST(request: Request) {
     // commencant par celui qui vient de la saisir. Le push est reserve aux
     // evenements que PERSONNE ne regarde au moment ou ils arrivent: une
     // commande passee par un convive, et une rupture de stock.
-    void Promise.resolve(
-      adminSupabase.from('notifications').insert({
-        tenant_id,
-        user_id: null,
-        type: 'info',
-        title: ticketTable
-          ? `Nouvelle commande POS - Table ${ticketTable}`
-          : `Nouvelle commande POS - ${result.orderNumber}`,
-        // Lot 2 des roles (C.6) : aucun montant, la ligne est commune a tout
-        // le restaurant (cuisine comprise).
-        body: `${items.length} article${items.length > 1 ? 's' : ''}`,
-        link: '/orders',
-      }),
-    ).then(({ error: notifError }) => {
-      if (notifError) {
+    // after(): meme garantie que le chemin convive (route.helpers.ts), la
+    // promesse ne meurt plus avec la fonction gelee apres la reponse.
+    after(async () => {
+      try {
+        const { error: notifError } = await adminSupabase.from('notifications').insert({
+          tenant_id,
+          user_id: null,
+          type: 'info',
+          title: ticketTable
+            ? `Nouvelle commande POS - Table ${ticketTable}`
+            : `Nouvelle commande POS - ${result.orderNumber}`,
+          // Lot 2 des roles (C.6) : aucun montant, la ligne est commune a tout
+          // le restaurant (cuisine comprise).
+          body: `${items.length} article${items.length > 1 ? 's' : ''}`,
+          link: '/orders',
+        });
+        if (notifError) {
+          logger.error('POS order: failed to create notification', notifError, {
+            tenantId: tenant_id,
+            orderId: result.orderId,
+          });
+        }
+      } catch (notifError) {
         logger.error('POS order: failed to create notification', notifError, {
           tenantId: tenant_id,
           orderId: result.orderId,

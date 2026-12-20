@@ -110,6 +110,24 @@ export async function claimEvent(
   return data === true;
 }
 
+/**
+ * Libere un creneau reserve quand le prestataire a REFUSE net l'envoi (rien
+ * n'est parti): sans cela l'e-mail serait perdu pour toujours. Meilleur effort:
+ * un echec est journalise et le creneau reste pris.
+ */
+async function releaseEvent(supabase: SupabaseClient, tenantId: string, eventKey: string) {
+  const { error } = await supabase.rpc('release_activation_event', {
+    p_tenant_id: tenantId,
+    p_event_key: eventKey,
+  });
+  if (error) {
+    logger.error('Relance commerciale: liberation du creneau impossible', error, {
+      tenantId,
+      eventKey,
+    });
+  }
+}
+
 interface MarketingTarget {
   tenantId: string;
   adminEmail: string;
@@ -141,7 +159,12 @@ export async function claimAndSendOrderEmail(
     key === 'first_order_email_sent'
       ? await svc.sendFirstOrderTriggerEmail(adminEmail, data)
       : await svc.sendTenthOrderTriggerEmail(adminEmail, data);
-  if (!result.success) logger.warn('Order trigger email failed to send', { tenantId, key });
+  if (!result.success) {
+    logger.warn('Order trigger email failed to send', { tenantId, key });
+    // Refus net: rien n'est parti, le creneau est libere et la prochaine
+    // commande retente. Un delai ou une coupure n'est pas rejoue (doublon).
+    if (result.refused) await releaseEvent(supabase, tenantId, key);
+  }
 }
 
 /** Silence au-dela duquel un essai est dit inactif. */
@@ -298,17 +321,19 @@ export async function sendTrialIdleEmails(
       if (!(await claimEvent(supabase, tenant.id, 'idle_email_sent'))) continue;
       attempts++;
 
-      // Un echec d'envoi apres la reservation n'est pas rejoue: voir le rapport
-      // du lot B2b-3b (pas de liberation atomique de la reservation, et un envoi
-      // peut avoir abouti chez le prestataire malgre l'erreur rendue).
+      // Un delai ou une coupure n'est pas rejoue (l'envoi a pu aboutir chez le
+      // prestataire malgre l'erreur). Un refus NET: rien n'est parti, le creneau
+      // est libere et le passage suivant retente.
       const result = await svc.sendTrialIdleEmail(email, {
         restaurantName: tenant.name,
         dashboardUrl: `${appUrl}/sites/${tenant.slug}/admin`,
         unsubscribe,
       });
       if (result.success) sent++;
-      else
+      else {
         logger.error('Trial idle trigger email failed to send', undefined, { tenantId: tenant.id });
+        if (result.refused) await releaseEvent(supabase, tenant.id, 'idle_email_sent');
+      }
     }
     if (rows.length < TRIAL_IDLE_MAX_PER_RUN) break;
   }

@@ -303,12 +303,12 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
                     <div className="text-xs text-app-text-muted">{line.ingredient?.unit ?? ''}</div>
                   </TableCell>
                   <TableCell className={cn(CELL_CLS, 'text-right tabular-nums')}>
-                    {formatQuantity(line.theoretical_qty)}
+                    {formatQuantity(line.theoretical_qty, locale)}
                   </TableCell>
                   <TableCell className={cn(CELL_CLS, 'text-right')}>
                     {isReadOnly ? (
                       <span className="tabular-nums">
-                        {line.counted_qty === null ? '-' : formatQuantity(line.counted_qty)}
+                        {line.counted_qty === null ? '-' : formatQuantity(line.counted_qty, locale)}
                       </span>
                     ) : (
                       <Input
@@ -344,8 +344,8 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
                     {variance === null
                       ? '-'
                       : variance > 0
-                        ? `+${formatQuantity(variance)}`
-                        : formatQuantity(variance)}
+                        ? `+${formatQuantity(variance, locale)}`
+                        : formatQuantity(variance, locale)}
                   </TableCell>
                 </TableRow>
               );
