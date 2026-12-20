@@ -334,6 +334,37 @@ $$;
 ALTER FUNCTION "private"."autorisation_de_la_transaction"("p_acte" "text", "p_order_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: besoins_lignes("uuid", "uuid"[]); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) RETURNS TABLE("order_item_id" "uuid", "ingredient_id" "uuid", "quantite" numeric)
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT oi.id, r.ingredient_id,
+         r.quantity_needed * oi.quantity
+           * CASE WHEN r.modifier_id IS NULL THEN 1 ELSE m.n END
+    FROM public.order_items oi
+    JOIN public.recipes r
+      ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
+    -- Un supplement pris deux fois sur la ligne compte deux fois. Un
+    -- identifiant illisible ne correspond a rien, sans erreur.
+    LEFT JOIN LATERAL (
+      SELECT count(*) AS n
+        FROM jsonb_array_elements(CASE WHEN jsonb_typeof(oi.modifiers) = 'array'
+                                       THEN oi.modifiers ELSE '[]'::jsonb END) e
+       WHERE e->>'id' = r.modifier_id::text
+    ) m ON r.modifier_id IS NOT NULL
+   WHERE oi.id = ANY (p_lignes)
+     AND oi.tenant_id = p_tenant_id
+     AND (r.variant_id IS NULL OR r.variant_id = oi.variant_id)
+     AND (r.modifier_id IS NULL OR m.n > 0)
+$$;
+
+
+ALTER FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) OWNER TO "postgres";
+
+--
 -- Name: code_valide("text"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -1183,6 +1214,36 @@ $$;
 
 
 ALTER FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") OWNER TO "postgres";
+
+--
+-- Name: plat_en_rupture("uuid", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  WITH manque AS (
+    SELECT r.variant_id
+      FROM public.recipes r
+      JOIN public.ingredients i
+        ON i.id = r.ingredient_id AND i.tenant_id = p_tenant_id
+     WHERE r.menu_item_id = p_menu_item_id
+       AND r.tenant_id = p_tenant_id
+       AND r.modifier_id IS NULL
+       AND i.is_active = true
+       AND i.current_stock <= 0
+  )
+  SELECT EXISTS (SELECT 1 FROM manque WHERE variant_id IS NULL)
+      OR (EXISTS (SELECT 1 FROM public.item_price_variants v
+                   WHERE v.menu_item_id = p_menu_item_id AND v.tenant_id = p_tenant_id)
+          AND NOT EXISTS (SELECT 1 FROM public.item_price_variants v
+                           WHERE v.menu_item_id = p_menu_item_id AND v.tenant_id = p_tenant_id
+                             AND NOT EXISTS (SELECT 1 FROM manque m WHERE m.variant_id = v.id)))
+$$;
+
+
+ALTER FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") OWNER TO "postgres";
 
 --
 -- Name: poser_devise_paiement(); Type: FUNCTION; Schema: private; Owner: postgres
@@ -2833,6 +2894,7 @@ DECLARE
   v_table_id uuid;
   v_lignes bigint;
   v_facteur numeric;
+  v_variant uuid;
 BEGIN
   IF p_client_request_id IS NOT NULL THEN
     SELECT id, order_number, total
@@ -2923,11 +2985,22 @@ BEGIN
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
   LOOP
+    -- Taille vendue (lot A, N1): gardee par son identifiant, et seulement si
+    -- elle appartient a cet article de ce restaurant.
+    v_variant := NULLIF(v_item->>'variant_id', '')::uuid;
+    IF v_variant IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM item_price_variants v
+       WHERE v.id = v_variant
+         AND v.menu_item_id = (v_item->>'menu_item_id')::uuid
+         AND v.tenant_id = p_tenant_id
+    ) THEN
+      RAISE EXCEPTION 'Taille inconnue pour cet article' USING ERRCODE = '23503';
+    END IF;
     INSERT INTO order_items (
       order_id, menu_item_id, item_name, item_name_en,
       quantity, price_at_order, customer_notes,
       modifiers, course, item_status, preparation_zone,
-      selected_option, selected_variant
+      selected_option, selected_variant, variant_id
     ) VALUES (
       v_order_id,
       (v_item->>'menu_item_id')::uuid,
@@ -2941,7 +3014,8 @@ BEGIN
       'pending',
       COALESCE(v_item->>'preparation_zone', 'kitchen'),
       v_item->'selected_option',
-      v_item->'selected_variant'
+      v_item->'selected_variant',
+      v_variant
     );
   END LOOP;
 
@@ -3510,14 +3584,12 @@ BEGIN
   -- ouverture d'un inventaire). Un FOR UPDATE explicite les bloquait et
   -- creait un nouvel interblocage avec set_recipe_tx et open_stock_count.
   FOR v_recipe IN
-    SELECT r.ingredient_id, r.quantity_needed * oi.quantity AS required
-    FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    JOIN public.recipes r
-      ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
-    WHERE oi.order_id = p_order_id
-      AND o.tenant_id = p_tenant_id
-    ORDER BY r.ingredient_id, oi.id
+    -- Lot A: lignes communes + taille de la ligne + supplements choisis.
+    SELECT b.ingredient_id, b.quantite AS required
+    FROM private.besoins_lignes(p_tenant_id, ARRAY(
+           SELECT oi.id FROM public.order_items oi
+            WHERE oi.order_id = p_order_id AND oi.tenant_id = p_tenant_id)) b
+    ORDER BY b.ingredient_id, b.order_item_id
   LOOP
       v_required := v_recipe.required;
 
@@ -4026,6 +4098,21 @@ BEGIN
      WHERE mi.id = NEW.menu_item_id AND mi.tenant_id = NEW.tenant_id
   ) THEN
     RAISE EXCEPTION 'menu item belongs to another restaurant' USING ERRCODE = '23503';
+  END IF;
+  -- Lot A: la taille ou le supplement d'une ligne appartient a CE plat.
+  IF NEW.variant_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.item_price_variants v
+     WHERE v.id = NEW.variant_id AND v.menu_item_id = NEW.menu_item_id
+       AND v.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'size belongs to another dish' USING ERRCODE = '23503';
+  END IF;
+  IF NEW.modifier_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.item_modifiers m
+     WHERE m.id = NEW.modifier_id AND m.menu_item_id = NEW.menu_item_id
+       AND m.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'supplement belongs to another dish' USING ERRCODE = '23503';
   END IF;
   RETURN NEW;
 END
@@ -4951,17 +5038,29 @@ BEGIN
                     ELSE 0 END AS part
       FROM base b
   ),
+  -- Lot A: cout de chaque ligne vendue avec sa taille et ses supplements.
+  couts AS (
+    -- complet: chaque article reellement sorti pour cette ligne a un cout. Un
+    -- supplement sans cout ne masque plus la marge des ventes sans ce supplement.
+    SELECT b.order_item_id AS ligne, SUM(b.quantite * i.cost_per_unit) AS cout,
+           bool_and(i.cost_per_unit > 0) AS complet
+      FROM private.besoins_lignes(p_tenant_id, ARRAY(SELECT l.ligne FROM lignes l)) b
+      JOIN ingredients i ON i.id = b.ingredient_id AND i.tenant_id = p_tenant_id
+     GROUP BY b.order_item_id
+  ),
   ventes AS (
     SELECT p.plat,
            MAX(p.item_name)::text AS nom,
            SUM(p.quantity)::bigint AS qte,
-           SUM(p.brut - p.part)::bigint AS ca
+           SUM(p.brut - p.part)::bigint AS ca,
+           SUM(c.cout) AS cout,
+           bool_and(COALESCE(c.complet, true)) AS complet
       FROM parts p
+      LEFT JOIN couts c ON c.ligne = p.ligne
      GROUP BY p.plat
   ),
   fiches AS (
     SELECT r.menu_item_id AS plat,
-           SUM(r.quantity_needed * i.cost_per_unit) AS cout,
            bool_and(i.cost_per_unit > 0) AS complet
       FROM recipes r
       JOIN ingredients i ON i.id = r.ingredient_id AND i.tenant_id = r.tenant_id
@@ -4971,11 +5070,12 @@ BEGIN
   SELECT v.plat, v.nom, v.qte,
          CASE WHEN v_montants THEN v.ca END,
          (f.plat IS NOT NULL),
-         COALESCE(f.complet, false),
-         CASE WHEN v_montants THEN f.cout END,
+         CASE WHEN f.plat IS NULL THEN false ELSE COALESCE(v.complet, f.complet) END,
+         CASE WHEN v_montants AND f.plat IS NOT NULL AND v.qte > 0
+              THEN COALESCE(v.cout, 0) / v.qte END,
          -- Pourcentages toujours rendus (decision 6) : cout matiere et marge.
-         CASE WHEN f.cout IS NOT NULL AND v.ca > 0 THEN round(f.cout * v.qte * 100 / v.ca, 1) END,
-         CASE WHEN f.cout IS NOT NULL AND v.ca > 0 THEN round(100 - f.cout * v.qte * 100 / v.ca, 1) END
+         CASE WHEN f.plat IS NOT NULL AND v.ca > 0 THEN round(COALESCE(v.cout, 0) * 100 / v.ca, 1) END,
+         CASE WHEN f.plat IS NOT NULL AND v.ca > 0 THEN round(100 - COALESCE(v.cout, 0) * 100 / v.ca, 1) END
     FROM ventes v
     LEFT JOIN fiches f ON f.plat = v.plat
    -- Sans les montants, le classement ne suit pas le chiffre non plus.
@@ -6150,11 +6250,12 @@ BEGIN
 
     SELECT EXISTS (SELECT 1 FROM public.recipes
                    WHERE menu_item_id = v_menu_item_id
-                     AND ingredient_id = v_ingredient_id) INTO v_existed;
+                     AND ingredient_id = v_ingredient_id
+                     AND variant_id IS NULL AND modifier_id IS NULL) INTO v_existed;
 
     INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes)
     VALUES (p_tenant_id, v_menu_item_id, v_ingredient_id, v_qty, v_notes)
-    ON CONFLICT (menu_item_id, ingredient_id)
+    ON CONFLICT (menu_item_id, variant_id, modifier_id, ingredient_id)
     DO UPDATE SET quantity_needed = EXCLUDED.quantity_needed, notes = EXCLUDED.notes;
 
     IF v_existed THEN v_recipes_updated := v_recipes_updated + 1;
@@ -6168,7 +6269,8 @@ BEGIN
          AS x(menu_item_id uuid, ingredient_id uuid)
    WHERE r.tenant_id = p_tenant_id
      AND r.menu_item_id = x.menu_item_id
-     AND r.ingredient_id = x.ingredient_id;
+     AND r.ingredient_id = x.ingredient_id
+     AND r.variant_id IS NULL AND r.modifier_id IS NULL;
   GET DIAGNOSTICS v_recipes_removed = ROW_COUNT;
 
   RETURN jsonb_build_object(
@@ -9618,14 +9720,14 @@ BEGIN
       GROUP BY sm.ingredient_id
       HAVING SUM(sm.quantity) < 0
     ), s AS (
-      SELECT r.ingredient_id, SUM(r.quantity_needed * oi.quantity) AS served_qty
-      FROM public.order_items oi
-      JOIN public.recipes r
-        ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
-      WHERE oi.order_id = p_order_id
-        AND oi.tenant_id = p_tenant_id
-        AND oi.item_status = 'served'
-      GROUP BY r.ingredient_id
+      -- Lot A: meme calcul que la deduction (taille et supplements compris).
+      SELECT b.ingredient_id, SUM(b.quantite) AS served_qty
+      FROM private.besoins_lignes(p_tenant_id, ARRAY(
+             SELECT oi.id FROM public.order_items oi
+              WHERE oi.order_id = p_order_id
+                AND oi.tenant_id = p_tenant_id
+                AND oi.item_status = 'served')) b
+      GROUP BY b.ingredient_id
     )
     SELECT d.ingredient_id, d.net_destocked, COALESCE(s.served_qty, 0) AS served_qty,
            (SELECT o.served_at IS NOT NULL FROM public.orders o
@@ -9917,8 +10019,11 @@ BEGIN
     END IF;
   END LOOP;
   DELETE FROM public.recipes WHERE menu_item_id = p_menu_item_id AND tenant_id = p_tenant_id;
-  INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes)
-  SELECT p_tenant_id, p_menu_item_id, (line->>'ingredient_id')::uuid, (line->>'quantity_needed')::numeric, NULLIF(line->>'notes','')
+  -- Lot A: une ligne peut etre propre a une taille ou a un supplement du plat
+  -- (verifie par trg_recette_meme_restaurant).
+  INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes, variant_id, modifier_id)
+  SELECT p_tenant_id, p_menu_item_id, (line->>'ingredient_id')::uuid, (line->>'quantity_needed')::numeric, NULLIF(line->>'notes',''),
+         NULLIF(line->>'variant_id','')::uuid, NULLIF(line->>'modifier_id','')::uuid
   FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS line;
 
   UPDATE public.menu_items mi
@@ -9930,16 +10035,7 @@ BEGIN
     -- B143: seul un plat masque PAR LE STOCK revient a la carte; un plat
     -- retire a la main par le restaurateur reste retire.
     AND mi.masque_par_stock
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.recipes r
-      JOIN public.ingredients i
-        ON i.id = r.ingredient_id AND i.tenant_id = p_tenant_id
-      WHERE r.menu_item_id = mi.id
-        AND r.tenant_id = p_tenant_id
-        AND i.is_active = true
-        AND i.current_stock <= 0
-    );
+    AND NOT private.plat_en_rupture(p_tenant_id, mi.id);
 END; $$;
 
 
@@ -10011,7 +10107,8 @@ BEGIN
        WHERE mi.tenant_id = p_tenant_id
          AND mi.id IN (
            SELECT r.menu_item_id FROM public.recipes r
-            WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id)
+            WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id
+              AND r.modifier_id IS NULL)
        ORDER BY mi.id
          FOR NO KEY UPDATE OF mi
     ) l;
@@ -10025,7 +10122,8 @@ BEGIN
         masque_par_stock = true
     WHERE tenant_id = p_tenant_id
       AND is_available = true
-      AND id = ANY (v_ids);
+      AND id = ANY (v_ids)
+      AND private.plat_en_rupture(p_tenant_id, id);
     RETURN;
   END IF;
 
@@ -10036,16 +10134,7 @@ BEGIN
     AND mi.is_available = false
     AND mi.masque_par_stock
     AND mi.id = ANY (v_ids)
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.recipes r2
-      JOIN public.ingredients i2
-        ON i2.id = r2.ingredient_id AND i2.tenant_id = p_tenant_id
-      WHERE r2.menu_item_id = mi.id
-        AND r2.tenant_id = p_tenant_id
-        AND i2.is_active = true
-        AND i2.current_stock <= 0
-    );
+    AND NOT private.plat_en_rupture(p_tenant_id, mi.id);
 END;
 $$;
 
@@ -11229,6 +11318,7 @@ CREATE TABLE "public"."order_items" (
     "held" boolean DEFAULT false NOT NULL,
     "fired_at" timestamp with time zone,
     "order_kitchen_id" "uuid" NOT NULL,
+    "variant_id" "uuid",
     CONSTRAINT "order_items_course_check" CHECK ((("course" IS NULL) OR (("course")::"text" = ANY (ARRAY[('appetizer'::character varying)::"text", ('main'::character varying)::"text", ('dessert'::character varying)::"text", ('drink'::character varying)::"text"])))),
     CONSTRAINT "order_items_item_status_check" CHECK ((("item_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('preparing'::character varying)::"text", ('ready'::character varying)::"text", ('served'::character varying)::"text"]))),
     CONSTRAINT "order_items_preparation_zone_check" CHECK (("preparation_zone" = ANY (ARRAY['kitchen'::"text", 'bar'::"text", 'both'::"text"])))
@@ -11242,6 +11332,13 @@ ALTER TABLE "public"."order_items" OWNER TO "postgres";
 --
 
 COMMENT ON COLUMN "public"."order_items"."preparation_zone" IS 'Preparation zone copied from the item category at order time: kitchen, bar, or both';
+
+
+--
+-- Name: COLUMN "order_items"."variant_id"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."order_items"."variant_id" IS 'Taille vendue (item_price_variants.id), controlee a la creation. Sert a la deduction du stock.';
 
 
 --
@@ -11796,7 +11893,10 @@ CREATE TABLE "public"."recipes" (
     "quantity_needed" numeric(10,3) NOT NULL,
     "notes" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "recipes_quantity_needed_check" CHECK (("quantity_needed" > (0)::numeric))
+    "variant_id" "uuid",
+    "modifier_id" "uuid",
+    CONSTRAINT "recipes_quantity_needed_check" CHECK (("quantity_needed" > (0)::numeric)),
+    CONSTRAINT "recipes_une_seule_portee" CHECK ((("variant_id" IS NULL) OR ("modifier_id" IS NULL)))
 );
 
 
@@ -12974,11 +13074,11 @@ ALTER TABLE ONLY "public"."qr_designs"
 
 
 --
--- Name: recipes recipes_menu_item_id_ingredient_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: recipes recipes_ligne_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY "public"."recipes"
-    ADD CONSTRAINT "recipes_menu_item_id_ingredient_id_key" UNIQUE ("menu_item_id", "ingredient_id");
+    ADD CONSTRAINT "recipes_ligne_unique" UNIQUE NULLS NOT DISTINCT ("menu_item_id", "variant_id", "modifier_id", "ingredient_id");
 
 
 --
@@ -14279,10 +14379,24 @@ CREATE INDEX "idx_recipes_menu_item" ON "public"."recipes" USING "btree" ("menu_
 
 
 --
+-- Name: idx_recipes_modifier; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_recipes_modifier" ON "public"."recipes" USING "btree" ("modifier_id") WHERE ("modifier_id" IS NOT NULL);
+
+
+--
 -- Name: idx_recipes_tenant; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX "idx_recipes_tenant" ON "public"."recipes" USING "btree" ("tenant_id");
+
+
+--
+-- Name: idx_recipes_variant; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_recipes_variant" ON "public"."recipes" USING "btree" ("variant_id") WHERE ("variant_id" IS NOT NULL);
 
 
 --
@@ -15276,7 +15390,7 @@ CREATE TRIGGER "trg_qr_designs_updated_at" BEFORE UPDATE ON "public"."qr_designs
 -- Name: recipes trg_recette_meme_restaurant; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER "trg_recette_meme_restaurant" BEFORE INSERT OR UPDATE OF "tenant_id", "ingredient_id", "menu_item_id" ON "public"."recipes" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_recipe_same_tenant"();
+CREATE TRIGGER "trg_recette_meme_restaurant" BEFORE INSERT OR UPDATE OF "tenant_id", "ingredient_id", "menu_item_id", "variant_id", "modifier_id" ON "public"."recipes" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_recipe_same_tenant"();
 
 
 --
@@ -16200,11 +16314,27 @@ ALTER TABLE ONLY "public"."recipes"
 
 
 --
+-- Name: recipes recipes_modifier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."recipes"
+    ADD CONSTRAINT "recipes_modifier_id_fkey" FOREIGN KEY ("modifier_id") REFERENCES "public"."item_modifiers"("id") ON DELETE CASCADE;
+
+
+--
 -- Name: recipes recipes_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY "public"."recipes"
     ADD CONSTRAINT "recipes_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
+
+
+--
+-- Name: recipes recipes_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."recipes"
+    ADD CONSTRAINT "recipes_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "public"."item_price_variants"("id") ON DELETE CASCADE;
 
 
 --
@@ -18476,6 +18606,13 @@ GRANT ALL ON FUNCTION "private"."autorisation_de_la_transaction"("p_acte" "text"
 
 
 --
+-- Name: FUNCTION "besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "code_valide"("p_code" "text"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -18724,6 +18861,13 @@ REVOKE ALL ON FUNCTION "private"."normaliser_postes"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") TO "authenticated";
+
+
+--
+-- Name: FUNCTION "plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") FROM PUBLIC;
 
 
 --
