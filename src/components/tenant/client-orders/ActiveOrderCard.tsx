@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { grandTotal, type OrderRecord } from './types';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface ActiveOrderCardProps {
   order: OrderRecord;
@@ -15,6 +16,7 @@ interface ActiveOrderCardProps {
 }
 
 export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCardProps) {
+  const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
 
@@ -29,7 +31,7 @@ export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCard
 
   return (
     <Link
-      href={`/sites/${tenantSlug}/order-confirmed?orderId=${order.id}&view=tracking`}
+      href={href(`/order-confirmed?orderId=${order.id}&view=tracking`)}
       className="block overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white"
     >
       <div className="px-4 pt-4">

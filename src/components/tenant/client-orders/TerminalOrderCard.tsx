@@ -10,6 +10,7 @@ import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { Button } from '@/components/ui/button';
 import { grandTotal, type OrderRecord } from './types';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface TerminalOrderCardProps {
   order: OrderRecord;
@@ -24,6 +25,7 @@ export function TerminalOrderCard({
   currency,
   onReorder,
 }: TerminalOrderCardProps) {
+  const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
   const dateLocale = locale.startsWith('fr') ? fr : undefined;
@@ -39,7 +41,7 @@ export function TerminalOrderCard({
   return (
     <div className="relative flex items-center gap-3 rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white px-3.5 py-[13px]">
       <Link
-        href={`/sites/${tenantSlug}/orders/${order.id}`}
+        href={href(`/orders/${order.id}`)}
         className="absolute inset-0 rounded-[var(--radius-card)]"
         aria-label={order.order_number}
       />

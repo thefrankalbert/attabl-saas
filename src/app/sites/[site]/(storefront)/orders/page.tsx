@@ -44,7 +44,7 @@ export default async function OrdersPage({
     <div className="h-full bg-white text-[var(--color-ink)]">
       {/* Meme en-tete que le menu, le panier et le suivi; les onglets restent colles dessous. */}
       <div className="sticky top-0 z-40 bg-white">
-        <AppNavBar title={t('ordersTitle')} fallbackHref={`/sites/${tenantSlug}`} />
+        <AppNavBar title={t('ordersTitle')} fallbackSlug={tenantSlug} fallbackHref="" />
         <div className="max-w-lg mx-auto px-4 pt-3 pb-3">
           <OrdersTabs
             tenantSlug={tenantSlug}

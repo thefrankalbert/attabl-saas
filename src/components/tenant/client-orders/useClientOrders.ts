@@ -25,6 +25,7 @@ import {
   fetchConfirmedStatus,
   readStatusBroadcast,
 } from './confirmed-status';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface UseClientOrdersParams {
   tenantSlug: string;
@@ -49,6 +50,7 @@ export function useClientOrders({
     useClientOrderNotification();
 
   const router = useRouter();
+  const href = useStorefrontHref(tenantSlug);
   const { addToCart, items } = useCart();
 
   // --- Load orders ------------------------------------------
@@ -198,9 +200,9 @@ export function useClientOrders({
       if (plan.toChooseAgain.length > 0) {
         toast({ title: t('reorderChooseAgain', { items: plan.toChooseAgain.join(', ') }) });
       }
-      router.push(`/sites/${tenantSlug}/cart`);
+      router.push(href('/cart'));
     },
-    [addToCart, items, router, tenantId, tenantSlug, toast, t],
+    [addToCart, href, items, router, tenantId, toast, t],
   );
 
   // --- Derive displayed orders based on mode -------

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface OrdersTabsProps {
   tenantSlug: string;
@@ -16,10 +17,11 @@ export default function OrdersTabs({
   activeLabel,
   historyLabel,
 }: OrdersTabsProps) {
+  const href = useStorefrontHref(tenantSlug);
   return (
     <div className="inline-flex w-fit items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)] p-[3px]">
       <Link
-        href={`/sites/${tenantSlug}/orders`}
+        href={href('/orders')}
         className={cn(
           // Onglet de 31 px: zone sensible etendue a 45 px en hauteur (regle 44 px)
           // sans changer le dessin (audit convive C19).
@@ -30,7 +32,7 @@ export default function OrdersTabs({
         {activeLabel}
       </Link>
       <Link
-        href={`/sites/${tenantSlug}/orders?history=true`}
+        href={href('/orders?history=true')}
         className={cn(
           // Onglet de 31 px: zone sensible etendue a 45 px en hauteur (regle 44 px)
           // sans changer le dessin (audit convive C19).

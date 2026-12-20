@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import { saveScannedTable } from '@/hooks/useScannedTable';
 import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 const QRScanner = dynamic(() => import('@/components/tenant/QRScanner'), { ssr: false });
 
@@ -32,6 +33,7 @@ export default function WelcomeSplash({
 }: WelcomeSplashProps) {
   const t = useTranslations('homePage');
   const router = useRouter();
+  const href = useStorefrontHref(tenantSlug);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const closeScanner = useCallback(() => setIsScannerOpen(false), []);
   const scannerLayerId = useLayer(isScannerOpen, closeScanner);
@@ -48,13 +50,15 @@ export default function WelcomeSplash({
       if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber, result.tableToken);
       setIsScannerOpen(false);
       const target = result.menuSlug
-        ? `/sites/${tenantSlug}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
+        ? href(
+            `/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`,
+          )
         : result.tableNumber
-          ? `/sites/${tenantSlug}/menu?table=${encodeURIComponent(result.tableNumber)}`
-          : `/sites/${tenantSlug}/menu`;
+          ? href(`/menu?table=${encodeURIComponent(result.tableNumber)}`)
+          : href('/menu');
       if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
     },
-    [router, tenantSlug, closeAndNavigate, scannerLayerId],
+    [router, tenantSlug, href, closeAndNavigate, scannerLayerId],
   );
 
   return (
@@ -134,7 +138,7 @@ export default function WelcomeSplash({
           variant="ghost"
           className="mt-1.5 h-12 w-full text-[14px] font-semibold text-white hover:bg-white/5 hover:text-white"
         >
-          <Link href={`/sites/${tenantSlug}/menu`}>{t('browseMenu')}</Link>
+          <Link href={href('/menu')}>{t('browseMenu')}</Link>
         </Button>
       </div>
 

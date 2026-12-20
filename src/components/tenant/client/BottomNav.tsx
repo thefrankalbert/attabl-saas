@@ -15,12 +15,13 @@ import { useCartData } from '@/contexts/CartContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { formatCartCount } from '@/lib/utils/cart-display';
 import { useRipple } from '@/hooks/useRipple';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 type TabKey = 'home' | 'menu' | 'cart' | 'orders' | 'account';
 
 interface TabDef {
   key: TabKey;
-  href: (slug: string) => string;
+  path: string;
   icon: IconSvgElement;
   match: (path: string) => boolean;
   badge?: boolean;
@@ -29,33 +30,33 @@ interface TabDef {
 const TAB_DEFS: TabDef[] = [
   {
     key: 'home',
-    href: (s) => `/sites/${s}`,
+    path: '',
     icon: Home01Icon,
     // `/` sur l'hote du restaurant, `/sites/<slug>` sur le domaine principal.
     match: (p) => p === '/' || /^\/sites\/[^/]+\/?$/.test(p),
   },
   {
     key: 'menu',
-    href: (s) => `/sites/${s}/menu`,
+    path: '/menu',
     icon: Restaurant01Icon,
     match: (p) => p.includes('/menu') || p.includes('/categories'),
   },
   {
     key: 'cart',
-    href: (s) => `/sites/${s}/cart`,
+    path: '/cart',
     icon: ShoppingBag01Icon,
     match: (p) => p.includes('/cart') || p.includes('/panier'),
     badge: true,
   },
   {
     key: 'orders',
-    href: (s) => `/sites/${s}/orders`,
+    path: '/orders',
     icon: Clock01Icon,
     match: (p) => p.includes('/orders') || p.includes('/commandes'),
   },
   {
     key: 'account',
-    href: (s) => `/sites/${s}/settings`,
+    path: '/settings',
     icon: User02Icon,
     match: (p) => p.includes('/settings') || p.includes('/compte'),
   },
@@ -73,6 +74,7 @@ export function ClientBottomNav({ slug }: { slug: string }) {
   const { orderingPaused } = useTenant();
   const t = useTranslations('bottomNav');
   const ripple = useRipple();
+  const href = useStorefrontHref(slug);
 
   // Splash is a full-screen pre-entry experience - no tab bar.
   if (path.endsWith('/welcome')) return null;
@@ -91,16 +93,16 @@ export function ClientBottomNav({ slug }: { slug: string }) {
       >
         {TAB_DEFS.map((tab) => {
           const active = tab.match(path);
-          const href = tab.href(slug);
+          const target = href(tab.path);
           return (
             <Link
               key={tab.key}
-              href={href}
+              href={target}
               onPointerDown={ripple}
               onClick={(e) => {
                 // Onglet deja a sa racine: remonter en haut au lieu de relancer la navigation.
                 const current = path.replace(/(.)\/$/, '$1');
-                if (current === href || current === (href.replace(/^\/sites\/[^/]+/, '') || '/')) {
+                if (current === target || current === (tab.path || '/')) {
                   e.preventDefault();
                   document.getElementById('main-content')?.scrollTo({ top: 0, behavior: 'smooth' });
                 }

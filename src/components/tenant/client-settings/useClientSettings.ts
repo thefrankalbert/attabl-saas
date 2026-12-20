@@ -8,12 +8,14 @@ import { noopSubscribe } from '@/lib/utils/noop-subscribe';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import { saveScannedTable } from '@/hooks/useScannedTable';
 import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 // Persisted notification preference (per device). '1' = on, '0' = off.
 const NOTIF_PREF_KEY = 'attabl_notif_pref';
 
 export function useClientSettings(tenantSlug: string) {
   const router = useRouter();
+  const href = useStorefrontHref(tenantSlug);
   const { displayCurrency, setDisplayCurrency, supportedCurrencies } = useDisplayCurrency();
 
   // Notifications
@@ -127,21 +129,23 @@ export function useClientSettings(tenantSlug: string) {
   }, [notificationsEnabled, notificationsSupported]);
 
   const goToOrderHistory = useCallback(() => {
-    router.push(`/sites/${tenantSlug}/orders`);
-  }, [router, tenantSlug]);
+    router.push(href('/orders'));
+  }, [router, href]);
 
   const handleQRScan = useCallback(
     (result: QRScanResult) => {
       if (result.tableNumber) saveScannedTable(tenantSlug, result.tableNumber, result.tableToken);
       setIsScannerOpen(false);
       const target = result.menuSlug
-        ? `/sites/${tenantSlug}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
+        ? href(
+            `/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`,
+          )
         : result.tableNumber
-          ? `/sites/${tenantSlug}/menu?table=${encodeURIComponent(result.tableNumber)}`
-          : `/sites/${tenantSlug}/menu`;
+          ? href(`/menu?table=${encodeURIComponent(result.tableNumber)}`)
+          : href('/menu');
       if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
     },
-    [router, tenantSlug, closeAndNavigate, scannerLayerId],
+    [router, tenantSlug, href, closeAndNavigate, scannerLayerId],
   );
 
   return {

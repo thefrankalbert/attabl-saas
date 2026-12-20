@@ -10,11 +10,13 @@ import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { formatCartCount } from '@/lib/utils/cart-display';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 export function ClientFloatingCart({ slug }: { slug: string }) {
   const { totalItems, subtotal, currencyCode, items } = useCartData();
   const t = useTranslations('tenant');
   const pathname = usePathname();
+  const href = useStorefrontHref(slug);
   // Commandes en pause (fin d'essai): un panier garde d'avant ne doit pas
   // inviter a commander. Il reste stocke pour plus tard.
   const { orderingPaused } = useTenant();
@@ -32,7 +34,7 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
 
   return (
     <Link
-      href={`/sites/${slug}/cart`}
+      href={href('/cart')}
       className="fixed left-[max(14px,env(safe-area-inset-left))] right-[max(14px,env(safe-area-inset-right))] bottom-[calc(var(--app-tabbar-h)+env(safe-area-inset-bottom,0px)+28px)] z-20 flex items-center gap-3 rounded-[var(--radius-modal)] bg-[var(--color-ink)] px-3 py-2.5 text-white shadow-[0_10px_15px_-3px_rgba(0,0,0,0.10),0_4px_6px_-4px_rgba(0,0,0,0.06)]"
       aria-label={`${t('viewCart')} (${totalItems})`}
     >
