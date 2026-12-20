@@ -28,6 +28,8 @@ export interface ClientMenuDetailPageProps {
   rememberedTable?: string;
   /** True when the scanned table already has an open session (soft warning). */
   tableOccupied?: boolean;
+  /** Opening state from the restaurant's hours (soft warning, never blocks). */
+  isOpen?: boolean;
   initialVenueSlug?: string;
   initialSection?: string;
   initialItemId?: string;

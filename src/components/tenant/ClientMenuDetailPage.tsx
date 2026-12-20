@@ -3,6 +3,7 @@
 import CategoryNav from '@/components/tenant/CategoryNav';
 import TablePicker from '@/components/tenant/TablePicker';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
+import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
 import ItemDetailSheet from '@/components/tenant/ItemDetailSheet';
 import {
   useClientMenuDetail,
@@ -89,6 +90,8 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         tenantSlug={tenant.slug}
         tableNumber={props.initialTable}
       />
+
+      <ClosedNowNotice isOpen={props.isOpen ?? true} />
 
       {/* - SEARCH RESULTS OVERLAY - */}
       {searchQuery.length >= 2 && (

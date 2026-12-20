@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { buildQRUrl } from '@/lib/qr/build-qr-url';
 
@@ -47,7 +47,7 @@ const TENANT = {
   is_active: true,
   subscription_status: 'active',
   currency: 'XOF',
-  opening_hours: null,
+  opening_hours: null as Record<string, { open: string; close: string }> | null,
   logo_url: null,
 };
 vi.mock('@/lib/cache', () => ({
@@ -75,6 +75,9 @@ vi.mock('@/components/tenant/client/HomeHeaderClient', () => ({
 }));
 vi.mock('@/components/tenant/TableOccupiedNotice', () => ({
   TableOccupiedNotice: stub('TableOccupiedNotice'),
+}));
+vi.mock('@/components/tenant/ClosedNowNotice', () => ({
+  ClosedNowNotice: stub('ClosedNowNotice'),
 }));
 vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryTile: stub('CategoryTile') }));
 vi.mock('@/components/tenant/client/HomeItemsSection', () => ({
@@ -143,5 +146,30 @@ describe('storefront root page - table QR', () => {
     const tree = await renderRoot('https://resto.attabl.com/');
     expect(findProps(tree, 'HomeHeaderClient')?.initialTable).toBeUndefined();
     expect(getTableOccupied).not.toHaveBeenCalled();
+  });
+});
+
+// D1 (decision du proprietaire 20/12): hors horaires, l'accueil PREVIENT le
+// client sans bloquer.
+describe('storefront root page - opening hours', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // Samedi 19/12/2026 16:30 UTC.
+    vi.setSystemTime(new Date('2026-12-19T16:30:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    TENANT.opening_hours = null;
+  });
+
+  it('closed outside opening hours: the home page warns the customer', async () => {
+    TENANT.opening_hours = { mon: { open: '08:00', close: '22:00' } };
+    const tree = await renderRoot('https://resto.attabl.com/');
+    expect(findProps(tree, 'ClosedNowNotice')?.isOpen).toBe(false);
+  });
+
+  it('witness: no hours set, never shown as closed', async () => {
+    const tree = await renderRoot('https://resto.attabl.com/');
+    expect(findProps(tree, 'ClosedNowNotice')?.isOpen).toBe(true);
   });
 });

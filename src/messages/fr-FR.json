@@ -5555,6 +5555,7 @@
     "reorderChooseAgain": "Ces articles sont à choisir à nouveau (taille ou carte changée) : {items}",
     "tableOccupiedNotice": "La table {table} semble déjà occupée. Vous pouvez continuer, ou voir avec le personnel pour une autre table.",
     "tableOccupiedDismiss": "Fermer",
+    "closedNowNotice": "Le restaurant est fermé en ce moment. Vous pouvez quand même commander : votre commande sera vue à la réouverture.",
     "closedNow": "Fermé actuellement",
     "opensAt": "Ouvre {time}",
     "closedBrowse": "Parcourir le menu",
