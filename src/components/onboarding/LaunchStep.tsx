@@ -22,7 +22,6 @@ import type { OnboardingData } from '@/app/onboarding/page';
 import { findZoneIssues } from '@/lib/validations/onboarding.schema';
 import { LaunchSummaryCard } from './launch/LaunchSummaryCard';
 import { LaunchMenuUrl } from './launch/LaunchMenuUrl';
-import { LaunchDashboardNote } from './launch/LaunchDashboardNote';
 import { LaunchStyleTab } from './launch/LaunchStyleTab';
 import { LaunchTextTab } from './launch/LaunchTextTab';
 import { Ico, StepTitle } from './onboarding-ui';
@@ -104,7 +103,7 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
 
       {/* LaunchQR export for summary variant */}
       {showSummary && (
-        <div className="mb-6">
+        <div className="mb-3">
           <LaunchQR
             config={qrConfig}
             url={menuUrl}
@@ -113,9 +112,6 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
           />
         </div>
       )}
-
-      {/* Dashboard handoff - names where the launch lands the user */}
-      {showSummary && <LaunchDashboardNote />}
 
       {/* QR Customization */}
       {showQr && (

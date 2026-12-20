@@ -129,7 +129,7 @@ vi.mock('@/components/tenant/client/HomeHeaderClient', () => ({
 vi.mock('@/components/tenant/TableOccupiedNotice', () => ({
   TableOccupiedNotice: stub('TableOccupiedNotice'),
 }));
-vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryTile: stub('CategoryTile') }));
+vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryRail: stub('CategoryRail') }));
 vi.mock('@/components/tenant/client/HomeItemsSection', () => ({
   HomeItemsSection: stub('HomeItemsSection'),
 }));
@@ -163,8 +163,8 @@ async function renderHome(query: string) {
   });
   return {
     menus: collectProps(tree, 'Photo').map((p) => p.alt),
-    categories: collectProps(tree, 'CategoryTile').map(
-      (p) => (p.category as { label: string }).label,
+    categories: collectProps(tree, 'CategoryRail').flatMap((p) =>
+      (p.categories as { label: string }[]).map((c) => c.label),
     ),
     hero: (collectProps(tree, 'HomeHero')[0]?.item as { id: string } | undefined)?.id,
     featured: (

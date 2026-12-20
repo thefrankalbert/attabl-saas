@@ -3,6 +3,10 @@
 import { Delete02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { FieldError } from '@/components/ui/field';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ZoneIssue } from '@/lib/validations/onboarding.schema';
@@ -34,7 +38,7 @@ export function MinimumZones({
 
   return (
     <div className="grid gap-4">
-      <div className="overflow-hidden rounded-lg border border-app-border">
+      <Card className="overflow-hidden">
         {zones.map((zone, index) => (
           <div key={index} className="border-b border-app-border px-3 py-2 last:border-b-0">
             <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
@@ -77,17 +81,17 @@ export function MinimumZones({
               .filter((i) => i.index === index)
               .slice(0, 1)
               .map((issue) => (
-                <p
+                <FieldError
                   key={issue.code}
                   id={`zone-${index}-issue`}
-                  className="px-3 pb-1 text-xs text-status-error"
+                  className="px-3 pb-1 text-xs"
                 >
                   {t(`zoneFieldIssue.${issue.code}`)}
-                </p>
+                </FieldError>
               ))}
           </div>
         ))}
-        <div className="flex items-center justify-between gap-3 bg-app-elevated/50 px-3 py-2">
+        <CardFooter className="justify-between gap-3 bg-muted/50 px-3 py-2">
           <Button
             type="button"
             variant="ghost"
@@ -101,35 +105,30 @@ export function MinimumZones({
           <span className="text-xs tabular-nums text-app-text-secondary">
             {t('tablesTotal', { count: total })}
           </span>
-        </div>
-      </div>
+        </CardFooter>
+      </Card>
 
       {/* Preview */}
       {zones.some((z) => z.name && z.tableCount > 0) && (
-        <div className="rounded-lg border border-app-border bg-app-elevated/40 p-4">
-          <p className="mb-3 text-xs font-semibold text-app-text-secondary">{t('tipPrefix')}</p>
-          <div className="flex flex-wrap gap-2">
-            {zones
-              .map((zone, index) => ({ zone, prefix: previewPrefixes[index] ?? zone.prefix }))
-              .filter(({ zone }) => zone.name)
-              .map(({ zone, prefix }) => {
-                const count = Math.min(zone.tableCount, 6);
-                return Array.from({ length: count }, (_, i) => (
-                  <span
-                    key={`${prefix}-${i}`}
-                    className="rounded-lg border border-app-border bg-app-card px-2.5 py-1 font-mono text-xs text-app-text-secondary"
-                  >
-                    {prefix}-{i + 1}
-                  </span>
-                ));
-              })}
-            {zones.some((z) => z.tableCount > 6) && (
-              <span className="inline-flex items-center px-2.5 py-1 text-xs text-app-text-secondary">
-                ...
-              </span>
-            )}
-          </div>
-        </div>
+        <Card>
+          <CardContent className="p-4">
+            <p className="mb-3 text-xs font-semibold text-app-text-secondary">{t('tipPrefix')}</p>
+            <div className="flex flex-wrap gap-2">
+              {zones
+                .map((zone, index) => ({ zone, prefix: previewPrefixes[index] ?? zone.prefix }))
+                .filter(({ zone }) => zone.name)
+                .map(({ zone, prefix }) => {
+                  const count = Math.min(zone.tableCount, 6);
+                  return Array.from({ length: count }, (_, i) => (
+                    <Badge key={`${prefix}-${i}`} variant="outline" className="font-mono">
+                      {prefix}-{i + 1}
+                    </Badge>
+                  ));
+                })}
+              {zones.some((z) => z.tableCount > 6) && <Badge variant="outline">...</Badge>}
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

@@ -69,7 +69,7 @@ export function QRGuideDialog({ tenantSlug }: { tenantSlug: string }) {
       </Button>
 
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-        <DialogContent className="max-w-sm sm:max-w-md">
+        <DialogContent className="max-w-sm pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:max-w-md sm:pb-6">
           {isIntro ? (
             <>
               <DialogHeader>

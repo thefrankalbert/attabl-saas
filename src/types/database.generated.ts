@@ -3092,6 +3092,7 @@ export type Database = {
           at_food_enabled: boolean | null;
           banner_url: string | null;
           bar_display_enabled: boolean;
+          category_illustrations: boolean;
           billing_interval: string | null;
           city: string | null;
           country: string | null;
@@ -3159,6 +3160,7 @@ export type Database = {
           at_food_enabled?: boolean | null;
           banner_url?: string | null;
           bar_display_enabled?: boolean;
+          category_illustrations?: boolean;
           billing_interval?: string | null;
           city?: string | null;
           country?: string | null;
@@ -3226,6 +3228,7 @@ export type Database = {
           at_food_enabled?: boolean | null;
           banner_url?: string | null;
           bar_display_enabled?: boolean;
+          category_illustrations?: boolean;
           billing_interval?: string | null;
           city?: string | null;
           country?: string | null;

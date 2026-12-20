@@ -65,7 +65,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   const { data: detailsRow, error: detailsError } = await supabase
     .from('tenants')
     .select(
-      'establishment_details, taille_equipe, service_day_start_hour, qr_orders_require_validation, takeaway_orders_direct_to_kitchen',
+      'establishment_details, taille_equipe, service_day_start_hour, qr_orders_require_validation, takeaway_orders_direct_to_kitchen, category_illustrations',
     )
     .eq('id', tenant.id)
     .maybeSingle();
@@ -132,6 +132,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
           screen_lock_mode: tenant.screen_lock_mode,
           qr_orders_require_validation: detailsRow?.qr_orders_require_validation === true,
           takeaway_orders_direct_to_kitchen: detailsRow?.takeaway_orders_direct_to_kitchen === true,
+          category_illustrations: detailsRow?.category_illustrations !== false,
           has_orders: hasOrders,
           opening_hours: tenant.opening_hours,
         }}

@@ -10,7 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { Progress, ProgressLabel } from '@/components/shared/progress';
 import { Switch } from '@/components/ui/switch';
 import {
   Table,
@@ -254,17 +254,15 @@ export default function CouponsClient({
                             {t('usageUnlimited', { count: coupon.current_uses })}
                           </span>
                         ) : (
-                          <div className="w-36 space-y-1">
-                            <Progress
-                              value={percent}
-                              aria-label={t('usagePercent', { percent })}
-                              className="h-1.5 bg-app-elevated"
-                            />
-                            <span className="text-xs text-app-text-secondary">
+                          <Progress
+                            value={percent}
+                            className="w-36 gap-1 [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-app-elevated"
+                          >
+                            <ProgressLabel className="order-last text-xs font-normal text-app-text-secondary">
                               {coupon.current_uses} / {coupon.max_uses} (
                               {t('usagePercent', { percent })})
-                            </span>
-                          </div>
+                            </ProgressLabel>
+                          </Progress>
                         )}
                       </TableCell>
                       <TableCell

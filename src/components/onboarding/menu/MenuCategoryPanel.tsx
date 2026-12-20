@@ -3,6 +3,8 @@
 import { PlusSignIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
+import { Card, CardFooter } from '@/components/ui/card';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TabsContent } from '@/components/ui/tabs';
@@ -71,7 +73,7 @@ export function MenuCategoryPanel({
         className="font-semibold"
       />
 
-      <div className="overflow-hidden rounded-lg border border-app-border">
+      <Card className="overflow-hidden">
         {category.items.map((item) => (
           <MenuItemRow
             key={item.id}
@@ -84,7 +86,7 @@ export function MenuCategoryPanel({
             handleItemPhotoUpload={handleItemPhotoUpload}
           />
         ))}
-        <div className="flex items-center justify-between gap-3 bg-app-elevated/50 px-2 py-2">
+        <CardFooter className="justify-between gap-3 bg-muted/50 px-2 py-2">
           <Button
             type="button"
             variant="ghost"
@@ -98,8 +100,8 @@ export function MenuCategoryPanel({
           <span className="pr-2 text-xs tabular-nums text-app-text-secondary">
             {category.items.length} / 10
           </span>
-        </div>
-      </div>
+        </CardFooter>
+      </Card>
       {full && <p className="text-center text-xs text-app-text-secondary">{t('maxArticles')}</p>}
 
       {examples.length > 0 && !full && (

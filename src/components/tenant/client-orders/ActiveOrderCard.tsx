@@ -4,16 +4,19 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
-import { type OrderRecord } from './types';
+import { useLocale, useTranslations } from 'next-intl';
+import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
+import { grandTotal, type OrderRecord } from './types';
 
 interface ActiveOrderCardProps {
   order: OrderRecord;
   tenantSlug: string;
+  currency: string;
 }
 
-export function ActiveOrderCard({ order, tenantSlug }: ActiveOrderCardProps) {
+export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCardProps) {
   const t = useTranslations('tenant');
+  const locale = useLocale();
 
   const activeStatusLabel: Record<string, string> = {
     pending: t('statusPending'),
@@ -37,8 +40,17 @@ export function ActiveOrderCard({ order, tenantSlug }: ActiveOrderCardProps) {
               {activeStatusLabel[order.status] ?? order.status}
             </span>
             <div className="mt-2 text-[18px] font-semibold tracking-[-0.5px] text-[var(--color-ink)]">
-              {activeStatusLabel[order.status] ?? order.status}
+              {t('orderedAt')}{' '}
+              {new Date(order.created_at).toLocaleTimeString(locale, {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
             </div>
+            {!order.amountsHidden && (
+              <div className="text-[13px] font-semibold tabular-nums text-[var(--color-ink)]">
+                {formatAmount(grandTotal(order), currency)} {getCurrencySymbol(currency)}
+              </div>
+            )}
             <div className="mt-px font-mono text-[11.5px] text-[var(--color-ink-muted)]">
               {order.order_number}
               {order.table_number ? ` - ${t('table')} ${order.table_number}` : ''}

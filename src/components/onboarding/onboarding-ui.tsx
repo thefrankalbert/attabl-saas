@@ -5,9 +5,7 @@ import { MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Label } from '@/components/ui/label';
 import {
   InputGroup,
   InputGroupAddon,
@@ -15,7 +13,6 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group';
-import { Switch } from '@/components/ui/switch';
 
 /** Hugeicons icon at the project stroke (1.5). */
 export function Ico({
@@ -152,30 +149,6 @@ export function CountPicker({
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
-  );
-}
-
-/** Switch and its label side by side. */
-export function InlineSwitch({
-  id,
-  label,
-  checked,
-  onChange,
-  className,
-}: {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="text-sm font-normal">
-        {label}
-      </Label>
-    </div>
   );
 }
 

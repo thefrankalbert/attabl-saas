@@ -58,7 +58,9 @@ export function StyledQR({
       margin,
       qrOptions: { errorCorrectionLevel: errorCorrection },
       image: logoSrc || undefined,
-      imageOptions: { crossOrigin: 'anonymous', margin: 4, imageSize: logoSize },
+      // saveAsBlob (on by default) re-reads the logo with XHR, which the CSP
+      // connect-src blocks for data: URLs: the whole QR then stayed blank.
+      imageOptions: { crossOrigin: 'anonymous', margin: 4, imageSize: logoSize, saveAsBlob: false },
       dotsOptions: { color: colors.fg, type: dotStyle },
       backgroundOptions: { color: colors.bg },
       cornersSquareOptions: { color: colors.fg, type: cornerType(cornerStyle) },

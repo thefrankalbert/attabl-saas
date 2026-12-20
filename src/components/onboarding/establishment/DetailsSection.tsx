@@ -6,7 +6,18 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
-import { FieldGroup, FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Field,
+  FieldContent,
+  FieldGroup,
+  FieldLabel,
+  FieldSeparator,
+  FieldTitle,
+} from '@/components/ui/field';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Input } from '@/components/ui/input';
 import {
   InputGroup,
@@ -26,7 +37,7 @@ import type { OnboardingData } from '@/app/onboarding/page';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
-import { CountPicker, Ico, InlineSwitch, Row, type PickerUnit } from '../onboarding-ui';
+import { CountPicker, Ico, Row, type PickerUnit } from '../onboarding-ui';
 
 export function DetailsSection({
   data,
@@ -159,16 +170,15 @@ function TypeSpecificFields({
   const type = data.establishmentType;
 
   const count = (label: string, unitKey: PickerUnit) => (
-    <Row label={label} htmlFor="tableCount">
-      <CountPicker
-        id="tableCount"
-        value={data.tableCount}
-        min={1}
-        max={500}
-        unitKey={unitKey}
-        onChange={(val) => updateData({ tableCount: val })}
-      />
-    </Row>
+    <CountRow
+      id="tableCount"
+      label={label}
+      unitKey={unitKey}
+      value={data.tableCount}
+      max={500}
+      sliderMax={100}
+      onChange={(val) => updateData({ tableCount: val })}
+    />
   );
 
   let body: ReactNode = null;
@@ -204,27 +214,26 @@ function TypeSpecificFields({
     body = (
       <>
         {count(t('roomCountLabel'), 'room')}
-        <Row label={t('starRating')} htmlFor="stars">
-          <Select
-            value={data.starRating ? String(data.starRating) : undefined}
-            onValueChange={(v) => updateData({ starRating: Number(v) })}
+        <Row label={t('starRating')} labelId="stars-label">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            value={data.starRating ? String(data.starRating) : ''}
+            onValueChange={(v) => {
+              if (v) updateData({ starRating: Number(v) });
+            }}
+            aria-labelledby="stars-label"
+            className="w-full"
           >
-            <SelectTrigger id="stars" className="w-full">
-              <SelectValue placeholder={t('starPlaceholder')} />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  <span className="flex items-center gap-1.5">
-                    {n}
-                    <Ico icon={StarIcon} size={14} className="text-status-warning" />
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <ToggleGroupItem key={n} value={String(n)} className="min-h-11 flex-1 gap-1">
+                {n}
+                <Ico icon={StarIcon} size={14} className="text-status-warning" />
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
         </Row>
-        <InlineSwitch
+        <SwitchCard
           id="hasRestaurant"
           label={t('hasRestaurant')}
           checked={!!data.hasRestaurant}
@@ -236,7 +245,7 @@ function TypeSpecificFields({
     body = (
       <>
         {count(t('tableCountLabel'), 'table')}
-        <InlineSwitch
+        <SwitchCard
           id="hasTerrace"
           label={t('hasTerrace')}
           checked={!!data.hasTerrace}
@@ -248,7 +257,7 @@ function TypeSpecificFields({
     body = (
       <>
         {count(t('seatCount'), 'seat')}
-        <InlineSwitch
+        <SwitchCard
           id="hasWifi"
           label={t('hasWifi')}
           checked={!!data.hasWifi}
@@ -259,17 +268,16 @@ function TypeSpecificFields({
   } else if (type === 'fastfood') {
     body = (
       <>
-        <Row label={t('registerCount')} htmlFor="registerCount">
-          <CountPicker
-            id="registerCount"
-            value={data.registerCount ?? 1}
-            min={1}
-            max={100}
-            unitKey="register"
-            onChange={(val) => updateData({ registerCount: val })}
-          />
-        </Row>
-        <InlineSwitch
+        <CountRow
+          id="registerCount"
+          label={t('registerCount')}
+          unitKey="register"
+          value={data.registerCount ?? 1}
+          max={100}
+          sliderMax={20}
+          onChange={(val) => updateData({ registerCount: val })}
+        />
+        <SwitchCard
           id="hasDelivery"
           label={t('hasDelivery')}
           checked={!!data.hasDelivery}
@@ -283,15 +291,81 @@ function TypeSpecificFields({
   if (!body) return null;
 
   return (
-    <>
-      <FieldSeparator />
-      <FieldSet className="gap-5">
-        <FieldLegend variant="label" className="flex items-center gap-2">
-          {t('typeSpecificLabel')}
-          <Badge variant="secondary">{t(establishmentTypeLabelKey(type) ?? 'typeOther')}</Badge>
-        </FieldLegend>
-        {body}
-      </FieldSet>
-    </>
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 p-4">
+        <CardTitle className="text-sm">{t('typeSpecificLabel')}</CardTitle>
+        <Badge variant="secondary">{t(establishmentTypeLabelKey(type) ?? 'typeOther')}</Badge>
+      </CardHeader>
+      <CardContent className="p-4 pt-0">
+        <FieldGroup className="gap-5">{body}</FieldGroup>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Count with -/+ and keyboard entry, plus a slider for quick picking. */
+function CountRow({
+  id,
+  label,
+  unitKey,
+  value,
+  max,
+  sliderMax,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  unitKey: PickerUnit;
+  value: number;
+  max: number;
+  sliderMax: number;
+  onChange: (v: number) => void;
+}) {
+  const t = useTranslations('onboarding');
+  return (
+    <div className="grid gap-3">
+      <Row label={label} htmlFor={id}>
+        <CountPicker
+          id={id}
+          value={value}
+          min={1}
+          max={max}
+          unitKey={unitKey}
+          onChange={onChange}
+        />
+      </Row>
+      <Slider
+        min={1}
+        max={Math.max(sliderMax, value)}
+        value={[value]}
+        onValueChange={([v]) => onChange(v)}
+        aria-label={t('countSlider', { label })}
+        className="min-h-6"
+      />
+    </div>
+  );
+}
+
+/** shadcn choice card: the whole card toggles the switch. */
+function SwitchCard({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <FieldLabel htmlFor={id}>
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldTitle>{label}</FieldTitle>
+        </FieldContent>
+        <Switch id={id} checked={checked} onCheckedChange={onChange} />
+      </Field>
+    </FieldLabel>
   );
 }

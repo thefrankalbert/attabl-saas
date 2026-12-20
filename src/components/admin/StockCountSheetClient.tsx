@@ -35,7 +35,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
+import { Progress, ProgressLabel } from '@/components/shared/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { CELL_CLS, HEAD_CLS } from '@/components/admin/dashboard/orders-table.constants';
@@ -254,16 +254,18 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
             </Badge>
           </div>
           {percent !== null && (
-            <div className="mt-2 max-w-sm space-y-1">
-              <p className="text-xs text-app-text-secondary tabular-nums">
+            <Progress
+              value={percent}
+              className="mt-2 max-w-sm gap-1 [&_[data-slot=progress-track]]:h-1.5"
+            >
+              <ProgressLabel className="text-xs font-normal text-app-text-secondary tabular-nums">
                 {t('countProgressLabel', {
                   counted: countedLinesCount,
                   total: lines.length,
                   percent,
                 })}
-              </p>
-              <Progress value={percent} className="h-1.5" aria-label={t('countProgressAria')} />
-            </div>
+              </ProgressLabel>
+            </Progress>
           )}
         </div>
         {!isReadOnly && (

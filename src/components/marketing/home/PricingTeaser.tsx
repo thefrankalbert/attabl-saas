@@ -63,7 +63,7 @@ export async function PricingTeaser() {
         </div>
         <div
           data-monte
-          className="mt-12 flex flex-col gap-4 border-t border-white/20 pt-8 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-12 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="text-[16px] text-white/80">
             <span className="font-medium text-white">{t('enterprise.title')}</span>{' '}

@@ -58,7 +58,10 @@ export default function WelcomeSplash({
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[var(--color-ink)] text-white">
+    <div
+      data-full-bleed
+      className="relative flex h-full flex-col overflow-hidden bg-[var(--color-ink)] text-white"
+    >
       {/* brand glow */}
       <div
         aria-hidden
@@ -115,7 +118,7 @@ export default function WelcomeSplash({
 
         <Button
           onClick={() => setIsScannerOpen(true)}
-          className="mt-6 h-[58px] w-full justify-center gap-2.5 rounded-full bg-[var(--brand-cta)] text-[15.5px] font-semibold text-[var(--brand-cta-fg)] hover:bg-[var(--brand-cta)] hover:opacity-90"
+          className="mt-6 h-[58px] w-full justify-center gap-2.5 rounded-full bg-[var(--brand-cta-on-dark)] text-[15.5px] font-semibold text-[var(--brand-cta-on-dark-fg)] hover:bg-[var(--brand-cta-on-dark)] hover:opacity-90"
         >
           {t('scanMyTable')}
           <HugeiconsIcon

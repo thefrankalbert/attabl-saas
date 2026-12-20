@@ -4,6 +4,8 @@ import { useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { Download, FileImage, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import type { QRDesignConfig } from '@/types/qr-design.types';
@@ -31,9 +33,10 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
   const TemplateComponent = TEMPLATE_REGISTRY[config.templateId];
   const defaults = TEMPLATE_DEFAULTS[config.templateId];
 
-  // Scale to fit within the onboarding panel (~300px wide)
+  // Vignette: l'apercu tient a cote des boutons; l'export garde sa pleine taille.
   const templateWidthPx = config.templateWidth * 3.78;
-  const scale = Math.min(280 / templateWidthPx, 0.7);
+  const templateHeightPx = config.templateHeight * 3.78;
+  const scale = Math.min(150 / templateWidthPx, 200 / templateHeightPx);
 
   const downloadAs = useCallback(
     async (format: 'pdf' | 'png') => {
@@ -79,66 +82,58 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
   );
 
   if (!mounted) {
-    return (
-      <div className="p-4 rounded-xl border border-app-border bg-app-card">
-        <div className="flex items-center justify-center min-h-[200px]">
-          <div className="w-32 h-32 bg-app-elevated rounded-lg animate-pulse" />
-        </div>
-      </div>
-    );
+    return <Skeleton className="h-56 w-full rounded-xl" />;
   }
 
   return (
-    <div className="rounded-xl border border-app-border bg-app-card overflow-hidden">
-      {/* Template Preview - dot pattern background */}
-      <div
-        className="bg-app-elevated p-6 flex items-center justify-center min-h-[260px]"
-        style={{
-          backgroundImage: 'radial-gradient(circle, #d1d5db 1px, transparent 1px)',
-          backgroundSize: '12px 12px',
-        }}
-      >
+    <Card className="flex flex-col overflow-hidden sm:flex-row">
+      <CardContent className="flex items-center justify-center bg-muted/50 p-4">
+        {/* La boite prend la taille REDUITE: transform seul gardait la hauteur d'origine. */}
         <div
-          ref={templateRef}
-          style={{
-            transform: `scale(${scale})`,
-            transformOrigin: 'center',
-          }}
+          className="flex shrink-0 items-center justify-center overflow-hidden"
+          style={{ width: templateWidthPx * scale, height: templateHeightPx * scale }}
         >
-          <TemplateComponent config={config} url={url} tenantName={tenantName} logoUrl={logoUrl} />
+          <div
+            ref={templateRef}
+            className="shrink-0"
+            style={{
+              transform: `scale(${scale})`,
+              transformOrigin: 'center',
+            }}
+          >
+            <TemplateComponent
+              config={config}
+              url={url}
+              tenantName={tenantName}
+              logoUrl={logoUrl}
+            />
+          </div>
         </div>
-      </div>
-
-      {/* Download Buttons */}
-      <div className="flex flex-wrap gap-2 justify-center p-3 border-t border-app-border">
-        <Button
-          onClick={() => downloadAs('pdf')}
-          disabled={downloading !== null}
-          size="sm"
-          className="bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg text-xs"
-        >
-          {downloading === 'pdf' ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-          ) : (
-            <Download className="h-3.5 w-3.5 mr-1.5" />
-          )}
-          {t('downloadPDF')}
-        </Button>
-        <Button
-          onClick={() => downloadAs('png')}
-          disabled={downloading !== null}
-          size="sm"
-          variant="outline"
-          className="rounded-lg text-xs"
-        >
-          {downloading === 'png' ? (
-            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-          ) : (
-            <FileImage className="h-3.5 w-3.5 mr-1.5" />
-          )}
-          {t('downloadPNG')}
-        </Button>
-      </div>
-    </div>
+      </CardContent>
+      <CardFooter className="min-w-0 flex-1 flex-col items-start justify-center gap-3 p-4">
+        <p className="text-sm text-muted-foreground">{t('qrExportDescription')}</p>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Button
+            type="button"
+            onClick={() => downloadAs('pdf')}
+            disabled={downloading !== null}
+            className="min-h-11"
+          >
+            {downloading === 'pdf' ? <Loader2 className="animate-spin" /> : <Download />}
+            {t('downloadPDF')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => downloadAs('png')}
+            disabled={downloading !== null}
+            className="min-h-11"
+          >
+            {downloading === 'png' ? <Loader2 className="animate-spin" /> : <FileImage />}
+            {t('downloadPNG')}
+          </Button>
+        </div>
+      </CardFooter>
+    </Card>
   );
 }

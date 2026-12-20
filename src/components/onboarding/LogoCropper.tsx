@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
 import {
-  Cancel01Icon,
   Loading03Icon,
+  RotateLeft01Icon,
+  RotateRight01Icon,
+  RefreshIcon,
   Tick02Icon,
   ZoomInAreaIcon,
   ZoomOutAreaIcon,
@@ -14,6 +16,15 @@ import {
 
 import { Ico } from './onboarding-ui';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { getCroppedBlob } from '@/components/shared/image-crop';
 import { Slider } from '@/components/ui/slider';
 import { compressImage } from '@/lib/image-compress';
 import { withOnboardingSite } from '@/lib/onboarding/site-param';
@@ -25,50 +36,12 @@ interface LogoCropperProps {
   onError?: (message: string) => void;
 }
 
-/** Turn the pixel crop from react-easy-crop into a Blob */
-async function getCroppedBlob(imageSrc: string, pixelCrop: Area): Promise<Blob> {
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.addEventListener('load', () => resolve(img));
-    img.addEventListener('error', reject);
-    img.src = imageSrc;
-  });
-
-  const canvas = document.createElement('canvas');
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas context unavailable');
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height,
-  );
-
-  return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error('Canvas toBlob failed'));
-      },
-      'image/png',
-      1,
-    );
-  });
-}
-
 export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCropperProps) {
   const tc = useTranslations('common');
   const to = useTranslations('onboarding');
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const [rotation, setRotation] = useState(0);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [applying, setApplying] = useState(false);
 
@@ -80,7 +53,7 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
     if (!croppedAreaPixels) return;
     setApplying(true);
     try {
-      const croppedBlob = await getCroppedBlob(imageSrc, croppedAreaPixels);
+      const croppedBlob = await getCroppedBlob(imageSrc, croppedAreaPixels, rotation);
       const compressed = await compressImage(croppedBlob, {
         maxWidth: 512,
         maxHeight: 512,
@@ -109,106 +82,115 @@ export function LogoCropper({ imageSrc, onComplete, onCancel, onError }: LogoCro
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-app-card overflow-hidden border border-app-border">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-app-border">
-          <h3 className="font-bold text-app-text">{to('cropTitle')}</h3>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={tc('aria.close')}
-            onClick={onCancel}
-            disabled={applying}
-            className="p-1.5 rounded-xl text-app-text-muted hover:text-app-text-secondary hover:bg-app-elevated transition-colors h-11 w-11"
-          >
-            <Ico icon={Cancel01Icon} size={20} />
-          </Button>
-        </div>
+  const rotate = (delta: number) => setRotation((r) => (r + delta + 360) % 360);
+  const reset = () => {
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setRotation(0);
+  };
+  const tools = [
+    { label: to('cropRotateLeft'), icon: RotateLeft01Icon, onClick: () => rotate(-90) },
+    { label: to('cropRotateRight'), icon: RotateRight01Icon, onClick: () => rotate(90) },
+    { label: tc('aria.reset'), icon: RefreshIcon, onClick: reset },
+  ];
 
-        {/* Cropper Area */}
-        <div className="relative w-full h-72 bg-black">
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !applying) onCancel();
+      }}
+    >
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-md gap-4 overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{to('cropTitle')}</DialogTitle>
+          <DialogDescription>{to('cropDescription')}</DialogDescription>
+        </DialogHeader>
+
+        <div className="relative h-72 w-full overflow-hidden rounded-lg bg-black [@media(max-height:600px)]:h-48">
           <Cropper
             image={imageSrc}
             crop={crop}
             zoom={zoom}
+            rotation={rotation}
             aspect={1}
             cropShape="rect"
-            showGrid={false}
+            showGrid
             onCropChange={setCrop}
             onZoomChange={setZoom}
+            onRotationChange={setRotation}
             onCropComplete={onCropComplete}
           />
         </div>
 
-        {/* Zoom Controls */}
-        <div className="px-5 py-4 border-b border-app-border">
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={tc('aria.zoomOut')}
-              onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
-              className="p-2 rounded-xl border border-app-border text-app-text-secondary hover:bg-app-elevated transition-colors h-10 w-10"
-            >
-              <Ico icon={ZoomOutAreaIcon} />
-            </Button>
-            <Slider
-              min={1}
-              max={3}
-              step={0.05}
-              value={[zoom]}
-              onValueChange={(v) => setZoom(v[0])}
-              aria-label={to('cropZoom')}
-              className="flex-1"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={tc('aria.zoomIn')}
-              onClick={() => setZoom((z) => Math.min(3, z + 0.1))}
-              className="p-2 rounded-xl border border-app-border text-app-text-secondary hover:bg-app-elevated transition-colors h-10 w-10"
-            >
-              <Ico icon={ZoomInAreaIcon} />
-            </Button>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3 px-5 py-4">
+        <div className="flex items-center gap-3">
           <Button
             type="button"
             variant="outline"
-            className="flex-1 h-11 rounded-xl border-app-border"
+            size="icon"
+            aria-label={tc('aria.zoomOut')}
+            onClick={() => setZoom((z) => Math.max(1, z - 0.1))}
+            className="size-11 shrink-0"
+          >
+            <Ico icon={ZoomOutAreaIcon} />
+          </Button>
+          <Slider
+            min={1}
+            max={3}
+            step={0.05}
+            value={[zoom]}
+            onValueChange={(v) => setZoom(v[0])}
+            aria-label={to('cropZoom')}
+            className="flex-1"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={tc('aria.zoomIn')}
+            onClick={() => setZoom((z) => Math.min(3, z + 0.1))}
+            className="size-11 shrink-0"
+          >
+            <Ico icon={ZoomInAreaIcon} />
+          </Button>
+        </div>
+
+        <div className="flex justify-center gap-2">
+          {tools.map((tool) => (
+            <Button
+              key={tool.label}
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={tool.label}
+              title={tool.label}
+              onClick={tool.onClick}
+              className="size-11"
+            >
+              <Ico icon={tool.icon} />
+            </Button>
+          ))}
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
             onClick={onCancel}
             disabled={applying}
           >
             {tc('cancel')}
           </Button>
-          <Button
-            type="button"
-            className="flex-1 h-11 rounded-xl bg-accent text-accent-text font-bold hover:bg-accent-hover"
-            onClick={handleApply}
-            disabled={applying}
-          >
-            {applying ? (
-              <>
-                <Ico icon={Loading03Icon} className="mr-2 animate-spin" />
-                {to('cropUploading')}
-              </>
-            ) : (
-              <>
-                <Ico icon={Tick02Icon} className="mr-2" />
-                {to('cropApply')}
-              </>
-            )}
+          <Button type="button" className="min-h-11" onClick={handleApply} disabled={applying}>
+            <Ico
+              icon={applying ? Loading03Icon : Tick02Icon}
+              className={applying ? 'animate-spin' : undefined}
+            />
+            {applying ? to('cropUploading') : to('cropApply')}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

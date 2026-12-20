@@ -57,18 +57,12 @@ export function HomeHero({
             </Badge>
           </div>
           <div>
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.5px] text-white/70">
-              {t('suggestionChef')}
-            </div>
             <div className="mt-[5px] line-clamp-2 break-words text-[25px] font-semibold leading-[1.05] tracking-[-0.9px] text-white">
               {name}
             </div>
             <div className="mt-3.5 flex items-center gap-3.5">
               <span className="text-[18px] font-semibold leading-none tracking-[-0.3px] text-white">
-                {formatAmount(price, currencyCode)}{' '}
-                <span className="font-mono text-[13px] font-medium text-white/60">
-                  {currencyUnit}
-                </span>
+                {formatAmount(price, currencyCode)} {currencyUnit}
               </span>
               {!orderingPaused && (
                 <span className="inline-flex h-[38px] items-center gap-2 rounded-full bg-[var(--brand-cta)] px-4 text-[12.5px] font-semibold leading-none tracking-[-0.2px] text-[var(--brand-cta-fg)]">

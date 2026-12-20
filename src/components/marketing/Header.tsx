@@ -27,7 +27,7 @@ import { useInApp } from '@/lib/in-app';
 import { HIT_AREA_ICON } from '@/lib/ui/hit-area';
 
 const NAV_LINK =
-  'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[15px] lg:max-xl:px-2 font-normal text-encre transition-colors hover:bg-gris dark:text-white';
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-[15px] lg:max-xl:px-2 font-normal text-encre transition-opacity hover:opacity-70 dark:text-white';
 const PANEL_BASE =
   'invisible absolute inset-x-0 top-full z-50 -translate-y-2.5 border-b border-trait bg-white text-encre opacity-0 shadow-[0_26px_44px_-30px_rgba(9,9,11,0.22)] transition-[opacity,transform,visibility] duration-200 motion-reduce:transition-none dark:bg-encre dark:text-white';
 const PANEL_OPEN = 'visible translate-y-0 opacity-100';
@@ -172,11 +172,15 @@ export default function Header() {
       type="button"
       variant="ghost"
       data-menu-btn={key}
+      data-nav-texte
       aria-haspopup="true"
       aria-expanded={open === key}
       aria-controls={id}
       onClick={() => toggle(key)}
-      className={cn(NAV_LINK, 'h-auto bg-transparent dark:hover:bg-gris [&_svg]:size-[11px]')}
+      className={cn(
+        NAV_LINK,
+        'h-auto bg-transparent hover:bg-transparent hover:text-encre dark:hover:bg-transparent dark:hover:text-white dark:focus-visible:ring-white/60 [&_svg]:size-[11px]',
+      )}
     >
       {label}
       <HugeiconsIcon
@@ -252,25 +256,25 @@ export default function Header() {
             </div>
           </div>
 
-          <Link href="/pricing" className={NAV_LINK}>
+          <Link href="/pricing" data-nav-texte className={NAV_LINK}>
             {t('pricing')}
           </Link>
 
-          <Link href="/nouveautes" className={NAV_LINK}>
+          <Link href="/nouveautes" data-nav-texte className={NAV_LINK}>
             {t('news')}
           </Link>
 
-          <Link href="/blog" className={NAV_LINK}>
+          <Link href="/blog" data-nav-texte className={NAV_LINK}>
             {t('blog')}
           </Link>
         </nav>
 
         {/* Right actions */}
         <div className="ml-auto flex items-center gap-1 sm:gap-2 lg:max-xl:gap-0.5">
-          <Link href="/support" className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
+          <Link href="/support" data-nav-texte className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('support')}
           </Link>
-          <Link href={loginHref} className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
+          <Link href={loginHref} data-nav-texte className={cn(NAV_LINK, 'hidden lg:inline-flex')}>
             {t('login')}
           </Link>
 

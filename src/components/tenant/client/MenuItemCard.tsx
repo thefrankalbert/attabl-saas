@@ -112,10 +112,7 @@ export function MenuItemCard({
           </div>
           <div className="mt-[5px] flex items-center gap-2">
             <span className="text-[13.5px] font-bold tabular-nums text-[var(--color-ink)]">
-              {formatAmount(item.price, currencyCode)}{' '}
-              <span className="font-mono text-[10px] font-medium text-[var(--color-ink-muted)]">
-                {unit}
-              </span>
+              {formatAmount(item.price, currencyCode)} {unit}
             </span>
             {item.rating != null && <Rating value={item.rating} size={11} />}
           </div>
@@ -145,10 +142,7 @@ export function MenuItemCard({
         )}
         <div className="mt-auto flex items-center gap-2.5 pt-1">
           <span className="text-[14.5px] font-bold tabular-nums text-[var(--color-ink)]">
-            {formatAmount(item.price, currencyCode)}{' '}
-            <span className="font-mono text-[10px] font-medium text-[var(--color-ink-muted)]">
-              {unit}
-            </span>
+            {formatAmount(item.price, currencyCode)} {unit}
           </span>
           {item.oldPrice && (
             <span className="text-[12.5px] tabular-nums text-[var(--color-ink-muted)] line-through">
