@@ -169,7 +169,7 @@ export default function OnboardingPage() {
           />
 
           <main
-            className="flex flex-1 min-h-0 flex-col overflow-y-auto scroll-smooth px-4 py-6 md:px-8 [@media(min-height:960px)]:py-12"
+            className="@container flex flex-1 min-h-0 flex-col overflow-y-auto scroll-smooth px-4 py-6 md:px-8 [@media(min-height:960px)]:py-12"
             data-onboarding-scroll
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0].clientX;
@@ -187,6 +187,7 @@ export default function OnboardingPage() {
               key={`${phase}-${subScreen}`}
               className={cn(
                 'mx-auto my-auto w-full max-w-xl shrink-0',
+                screenKey === 'summary' && '@3xl:max-w-4xl',
                 direction === 'forward'
                   ? 'animate-in slide-in-from-right-4 fade-in duration-200'
                   : 'animate-in slide-in-from-left-4 fade-in duration-200',

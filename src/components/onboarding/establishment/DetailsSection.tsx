@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { StarIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { cn } from '@/lib/utils';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +39,7 @@ import type { OnboardingData } from '@/app/onboarding/page';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
-import { CountPicker, Ico, Row, type PickerUnit } from '../onboarding-ui';
+import { CountPicker, Row, type PickerUnit } from '../onboarding-ui';
 
 export function DetailsSection({
   data,
@@ -215,22 +217,34 @@ function TypeSpecificFields({
       <>
         {count(t('roomCountLabel'), 'room')}
         <Row label={t('starRating')} labelId="stars-label">
+          {/* Etoiles: pleines jusqu'a la note choisie. */}
           <ToggleGroup
             type="single"
-            variant="outline"
             value={data.starRating ? String(data.starRating) : ''}
             onValueChange={(v) => {
               if (v) updateData({ starRating: Number(v) });
             }}
             aria-labelledby="stars-label"
-            className="w-full"
           >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <ToggleGroupItem key={n} value={String(n)} className="min-h-11 flex-1 gap-1">
-                {n}
-                <Ico icon={StarIcon} size={14} className="text-status-warning" />
-              </ToggleGroupItem>
-            ))}
+            {[1, 2, 3, 4, 5].map((n) => {
+              const filled = n <= (data.starRating ?? 0);
+              return (
+                <ToggleGroupItem
+                  key={n}
+                  value={String(n)}
+                  aria-label={`${n}`}
+                  className="min-h-11 min-w-11 data-[state=on]:bg-transparent"
+                >
+                  <HugeiconsIcon
+                    icon={StarIcon}
+                    className={cn('size-6', filled ? 'text-status-warning' : 'text-app-text-muted')}
+                    fill={filled ? 'currentColor' : 'none'}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </ToggleGroupItem>
+              );
+            })}
           </ToggleGroup>
         </Row>
         <SwitchCard
