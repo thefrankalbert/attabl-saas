@@ -4,7 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
 import type { Area, Point } from 'react-easy-crop';
-import { Loader2, ZoomIn, ZoomOut, RotateCcw, Check, X, Crop } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, RotateCcw, Check, X, Crop } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 
@@ -20,6 +20,7 @@ interface ImageCropEditorProps {
   onCropComplete: (_: Area, croppedPixels: Area) => void;
   resetCrop: () => void;
   handleCropAndUpload: () => void;
+  onImageError: () => void;
 }
 
 export default function ImageCropEditor({
@@ -34,6 +35,7 @@ export default function ImageCropEditor({
   onCropComplete,
   resetCrop,
   handleCropAndUpload,
+  onImageError,
 }: ImageCropEditorProps) {
   const tc = useTranslations('common');
 
@@ -66,6 +68,7 @@ export default function ImageCropEditor({
       <div className="relative w-full h-64 sm:h-72 bg-black/90">
         <Cropper
           image={cropSrc}
+          mediaProps={{ onError: onImageError }}
           crop={crop}
           zoom={zoom}
           aspect={aspect}

@@ -93,8 +93,11 @@ export function createValidationMethods(supabase: SupabaseClient) {
       const variantsByItem = new Map<string, Map<string, number>>();
       const variantsByItemId = new Map<string, Map<string, number>>();
       const variantNames = new Map<string, string>();
+      const variantIds = new Map<string, string>();
       for (const v of dbVariants || []) {
         variantNames.set(`${v.menu_item_id}:id:${v.id}`, v.variant_name_fr);
+        variantIds.set(`${v.menu_item_id}:id:${v.id}`, v.id);
+        variantIds.set(`${v.menu_item_id}:name:${v.variant_name_fr.toLowerCase()}`, v.id);
         variantNames.set(
           `${v.menu_item_id}:name:${v.variant_name_fr.toLowerCase()}`,
           v.variant_name_fr,
@@ -247,6 +250,11 @@ export function createValidationMethods(supabase: SupabaseClient) {
             variantName: variant
               ? ((variant.id ? variantNames.get(`${item.id}:id:${variant.id}`) : undefined) ??
                 variantNames.get(`${item.id}:name:${variant.name_fr.toLowerCase()}`) ??
+                null)
+              : null,
+            variantId: variant
+              ? ((variant.id ? variantIds.get(`${item.id}:id:${variant.id}`) : undefined) ??
+                variantIds.get(`${item.id}:name:${variant.name_fr.toLowerCase()}`) ??
                 null)
               : null,
             modifiers: serverModifiers,

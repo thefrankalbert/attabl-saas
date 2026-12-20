@@ -5,9 +5,7 @@ import { MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
 
-import { cn } from '@/lib/utils';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Label } from '@/components/ui/label';
 import {
   InputGroup,
   InputGroupAddon,
@@ -15,7 +13,6 @@ import {
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group';
-import { Switch } from '@/components/ui/switch';
 
 /** Hugeicons icon at the project stroke (1.5). */
 export function Ico({
@@ -54,6 +51,7 @@ export function Row({
   hint,
   htmlFor,
   labelId,
+  stacked = false,
   children,
 }: {
   label: string;
@@ -61,17 +59,24 @@ export function Row({
   htmlFor?: string;
   /** Id du libelle, pour un groupe de boutons qui s'y rattache par aria-labelledby. */
   labelId?: string;
+  /** Libelle au-dessus du champ, pour une grille a deux colonnes. */
+  stacked?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Field orientation="responsive">
+    <Field
+      orientation={stacked ? 'vertical' : 'responsive'}
+      className={stacked ? 'gap-1.5' : undefined}
+    >
       <FieldContent className="flex-1">
         <FieldLabel id={labelId} htmlFor={htmlFor}>
           {label}
         </FieldLabel>
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
       </FieldContent>
-      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">{children}</div>
+      <div className={stacked ? 'flex' : 'flex @md/field-group:w-64! @md/field-group:shrink-0'}>
+        {children}
+      </div>
     </Field>
   );
 }
@@ -152,30 +157,6 @@ export function CountPicker({
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>
-  );
-}
-
-/** Switch and its label side by side. */
-export function InlineSwitch({
-  id,
-  label,
-  checked,
-  onChange,
-  className,
-}: {
-  id: string;
-  label: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn('flex items-center gap-2.5', className)}>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} />
-      <Label htmlFor={id} className="text-sm font-normal">
-        {label}
-      </Label>
-    </div>
   );
 }
 

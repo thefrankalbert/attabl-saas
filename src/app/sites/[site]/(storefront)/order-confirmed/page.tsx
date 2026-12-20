@@ -19,10 +19,18 @@ import {
   Restaurant01Icon,
   ShoppingBag01Icon,
   Tick02Icon,
+  Clock01Icon,
 } from '@hugeicons/core-free-icons';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import { SuccessCheck } from '@/components/tenant/SuccessCheck';
 import { Button } from '@/components/ui/button';
-import { PriceStacked } from '@/components/tenant/PriceStacked';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useClientOrderNotification } from '@/hooks/useClientOrderNotification';
@@ -286,7 +294,7 @@ function OrderConfirmedContent() {
             <HugeiconsIcon
               icon={CloudUploadIcon}
               size={44}
-              strokeWidth={2}
+              strokeWidth={1.5}
               className="h-11 w-11 text-white"
             />
           </div>
@@ -377,54 +385,28 @@ function OrderConfirmedContent() {
   if (view === 'confirmation') {
     return (
       <div className="flex h-full flex-col bg-white">
-        <div className="relative flex flex-1 flex-col items-center justify-center px-7 text-center">
-          <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center">
-            <div className="h-40 w-40 rounded-full bg-[var(--color-brand-light)] opacity-90 blur-[40px]" />
-          </div>
-          <div className="confirm-pop relative flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[var(--color-brand)] shadow-[0_12px_30px_rgba(6,193,103,0.4)]">
-            <HugeiconsIcon
-              icon={Tick02Icon}
-              size={48}
-              strokeWidth={3}
-              className="h-12 w-12 text-white"
-            />
-          </div>
-          <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
-            {t('orderSent')}
-          </h1>
-          <p className="mt-2 max-w-[270px] text-[14px] leading-[1.5] text-[var(--color-ink-2)]">
-            {awaitingValidation ? t('orderAwaitingValidation') : t('orderConfirmedSub')}
+        {/* Composant shadcn `Empty`, couleurs et icones du reste du menu. */}
+        <Empty className="flex-1 justify-center gap-5 px-7">
+          <EmptyHeader className="gap-3">
+            <EmptyMedia className="mb-2">
+              <SuccessCheck
+                size={88}
+                color="var(--color-ink)"
+                background="color-mix(in oklab, var(--color-ink) 8%, transparent)"
+              />
+            </EmptyMedia>
+            <EmptyTitle className="text-[22px] font-semibold tracking-[-0.4px] text-[var(--color-ink)]">
+              {t('orderSent')}
+            </EmptyTitle>
+            <EmptyDescription className="max-w-[280px] text-[14px] text-[var(--color-ink-2)]">
+              {awaitingValidation ? t('orderAwaitingValidation') : t('orderConfirmedSub')}
+            </EmptyDescription>
+          </EmptyHeader>
+          <p className="text-[13px] tabular-nums text-[var(--color-ink-muted)]">
+            {order.order_number}
+            {order.table_number && ` · ${t('tableLabel', { num: order.table_number })}`}
           </p>
-          <div className="mt-[18px] inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-divider)] bg-[var(--color-surface-alt)] px-3.5 py-2">
-            <span className="font-mono text-[12px] text-[var(--color-ink-muted)]">
-              {order.order_number}
-            </span>
-            {order.table_number && (
-              <>
-                <span className="h-[3px] w-[3px] rounded-full bg-[var(--color-ink-soft)]" />
-                <span className="text-[12px] font-semibold text-[var(--color-ink-2)]">
-                  {t('tableLabel', { num: order.table_number })}
-                </span>
-              </>
-            )}
-          </div>
-          <style jsx>{`
-            @keyframes confirm-pop {
-              0% {
-                transform: scale(0);
-              }
-              60% {
-                transform: scale(1.08);
-              }
-              100% {
-                transform: scale(1);
-              }
-            }
-            .confirm-pop {
-              animation: confirm-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
-            }
-          `}</style>
-        </div>
+        </Empty>
         <div
           className="flex flex-col gap-2.5 px-3.5 pt-3"
           style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
@@ -437,7 +419,7 @@ function OrderConfirmedContent() {
             <HugeiconsIcon
               icon={ArrowRight02Icon}
               size={16}
-              strokeWidth={2.2}
+              strokeWidth={1.5}
               className="h-4 w-4"
             />
           </Button>
@@ -468,7 +450,9 @@ function OrderConfirmedContent() {
   const isCancelled = order.status === 'cancelled';
   const stepIdx = isCancelled ? -1 : (STATUS_TO_STEP[order.status] ?? 0);
   const steps = [
-    { label: t('stepReceived'), Icon: Tick02Icon },
+    order.status === 'pending'
+      ? { label: t('statusPending'), Icon: Clock01Icon }
+      : { label: t('stepReceived'), Icon: Tick02Icon },
     { label: t('stepPreparing'), Icon: ChefHatIcon },
     { label: t('stepReady'), Icon: ShoppingBag01Icon },
     { label: t('stepDelivered'), Icon: CheckmarkCircle02Icon },
@@ -481,13 +465,13 @@ function OrderConfirmedContent() {
 
   return (
     <div
-      className="h-full bg-[var(--color-surface-alt)]"
+      className="min-h-full bg-[var(--color-surface-alt)]"
       style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
     >
       {/* TopBar */}
       <AppNavBar
         title={t('trackingTitle')}
-        subtitle={<span className="font-mono">{order.order_number}</span>}
+        subtitle={order.order_number}
         fallbackHref={`/sites/${tenantSlug}/orders`}
         onBack={() => setView('confirmation')}
       />
@@ -549,7 +533,7 @@ function OrderConfirmedContent() {
           <div className="px-4 pt-4">
             <div className="flex items-start justify-between gap-3">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-tag)] px-2 py-[3px] font-mono text-[10.5px] font-medium uppercase tracking-[0.3px] ${isCancelled ? 'bg-[var(--color-promo)]/10 text-[var(--color-promo)]' : 'bg-[var(--color-brand-light)] text-[var(--color-brand-dark)]'}`}
+                className={`inline-flex items-center gap-1.5 rounded-[var(--radius-tag)] px-2 py-[3px] text-[11px] font-medium uppercase tracking-[0.3px] ${isCancelled ? 'bg-[var(--color-promo)]/10 text-[var(--color-promo)]' : 'bg-[var(--color-brand-light)] text-[var(--color-brand-dark)]'}`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${isCancelled ? 'bg-[var(--color-promo)]' : 'track-pulse bg-[var(--color-brand)]'}`}
@@ -600,14 +584,14 @@ function OrderConfirmedContent() {
                         <HugeiconsIcon
                           icon={Tick02Icon}
                           size={13}
-                          strokeWidth={2.6}
+                          strokeWidth={1.5}
                           className="h-[13px] w-[13px] text-white"
                         />
                       ) : (
                         <HugeiconsIcon
                           icon={Ico}
                           size={13}
-                          strokeWidth={2}
+                          strokeWidth={1.5}
                           className={`h-[13px] w-[13px] ${active ? 'text-white' : 'text-[var(--color-ink-soft)]'}`}
                         />
                       )}
@@ -660,7 +644,7 @@ function OrderConfirmedContent() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium tracking-[-0.2px] text-[var(--color-ink)]">
+                    <div className="line-clamp-2 text-[13px] font-medium leading-snug tracking-[-0.2px] text-[var(--color-ink)]">
                       {item.name}
                     </div>
                     {lineDetails(item.notes, item.modifiers).map((detail) => (
@@ -673,12 +657,11 @@ function OrderConfirmedContent() {
                     ))}
                   </div>
                   {!order.amountsHidden && (
-                    <PriceStacked
-                      value={formatDisplayPrice(
+                    <span className="whitespace-nowrap tabular-nums text-[14px] font-bold text-[var(--color-ink)]">
+                      {formatDisplayPrice(
                         lineUnitTotal(item.price, item.modifiers) * item.quantity,
                       )}
-                      numClass="text-[14px] font-bold text-[var(--color-ink)]"
-                    />
+                    </span>
                   )}
                 </div>
               );
@@ -718,10 +701,9 @@ function OrderConfirmedContent() {
                 <span className="text-[13px] font-semibold text-[var(--color-ink)]">
                   {t('total')}
                 </span>
-                <PriceStacked
-                  value={formatDisplayPrice(order.total + order.tip_amount)}
-                  numClass="text-[16px] font-bold text-[var(--color-ink)]"
-                />
+                <span className="whitespace-nowrap tabular-nums text-[16px] font-bold text-[var(--color-ink)]">
+                  {formatDisplayPrice(order.total + order.tip_amount)}
+                </span>
               </div>
             </>
           )}

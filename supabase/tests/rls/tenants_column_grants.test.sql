@@ -77,7 +77,7 @@ select is(
      order by 1
   ),
   array[
-    'address', 'bar_display_enabled', 'city', 'country', 'currency', 'default_locale',
+    'address', 'bar_display_enabled', 'category_illustrations', 'city', 'country', 'currency', 'default_locale',
     'description', 'enable_coupons', 'enable_service_charge', 'enable_tax',
     'enabled_payment_methods', 'establishment_details', 'establishment_type',
     'idle_timeout_minutes', 'logo_url', 'name', 'notification_sound_id',

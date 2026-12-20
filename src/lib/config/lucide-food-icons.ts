@@ -38,12 +38,12 @@ import {
   Sunrise,
   Moon,
   ShoppingBag,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+} from '@/lib/icons';
+import type { IconComponent } from '@/lib/icons';
 
 export interface FoodIcon {
   name: string;
-  component: LucideIcon;
+  component: IconComponent;
   keywords: string[];
 }
 
@@ -279,7 +279,7 @@ export function suggestIconForName(name: string): string | null {
  * Get the Lucide component for a stored icon name.
  * Falls back to UtensilsCrossed for unknown names.
  */
-export function getLucideIcon(name: string | null | undefined): LucideIcon {
+export function getLucideIcon(name: string | null | undefined): IconComponent {
   if (!name) return UtensilsCrossed;
   return FOOD_ICONS.find((i) => i.name === name)?.component ?? UtensilsCrossed;
 }

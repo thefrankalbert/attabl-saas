@@ -13,7 +13,6 @@ import type { OnboardingData } from '@/app/onboarding/page';
  */
 vi.mock('@/components/qr/LaunchQR', () => ({ LaunchQR: () => null }));
 vi.mock('../launch/LaunchMenuUrl', () => ({ LaunchMenuUrl: () => null }));
-vi.mock('../launch/LaunchDashboardNote', () => ({ LaunchDashboardNote: () => null }));
 
 import { LaunchStep } from '../LaunchStep';
 

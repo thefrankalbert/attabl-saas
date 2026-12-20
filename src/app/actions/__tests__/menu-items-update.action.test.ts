@@ -61,6 +61,11 @@ function chain(table: string) {
           : null,
     error: modifierRow.readError && table === 'item_modifiers' ? { message: 'panne' } : null,
   }));
+  // Controle du plan: la ligne `tenants` se lit par le client de session (veille lot 1 bis).
+  c.single = vi.fn(async () => ({
+    data: table === 'tenants' ? { id: TENANT } : null,
+    error: null,
+  }));
   return c;
 }
 const fakeSupabase = {
@@ -68,15 +73,6 @@ const fakeSupabase = {
   from: vi.fn((table: string) => chain(table)),
 };
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => fakeSupabase) }));
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: () => ({
-      select: () => ({
-        eq: () => ({ single: async () => ({ data: { id: TENANT }, error: null }) }),
-      }),
-    }),
-  }),
-}));
 
 const mockGetPrices = vi.fn();
 const mockUpdateMenuItem = vi.fn();

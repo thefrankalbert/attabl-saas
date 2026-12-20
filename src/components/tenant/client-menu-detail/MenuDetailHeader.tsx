@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -27,6 +28,8 @@ interface MenuDetailHeaderProps {
   onToggleSearch: () => void;
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
+  /** Resultats de recherche, poses juste sous l'en-tete. */
+  children?: ReactNode;
 }
 
 export default function MenuDetailHeader({
@@ -40,14 +43,23 @@ export default function MenuDetailHeader({
   onToggleSearch,
   onSearchChange,
   onClearSearch,
+  children,
 }: MenuDetailHeaderProps) {
   const t = useTranslations('tenant');
   const { platform } = useAppShell();
 
+  // Titre centre comme sur le panier et le suivi (iOS) ; a gauche sur Android.
+  const titleAlign = platform === 'android' ? 'items-start text-left' : 'items-center text-center';
+
   const headerTitleInner = (
     <>
-      <div className="flex w-full min-w-0 items-center gap-1">
-        <h1 className="text-[16px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] truncate">
+      <div
+        className={cn(
+          'flex w-full min-w-0 items-center gap-1',
+          platform !== 'android' && 'justify-center',
+        )}
+      >
+        <h1 className="text-[17px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] line-clamp-2 break-words">
           {t('menuTitle')} {tenantName}
         </h1>
         {canSwitchMenu && (
@@ -94,14 +106,14 @@ export default function MenuDetailHeader({
           size="icon"
           onClick={onBack}
           data-nav-dir="back"
-          className="w-[38px] h-[38px] rounded-full bg-app-elevated flex-shrink-0 relative before:absolute before:-inset-[3px] before:rounded-full before:content-['']"
+          className="w-[38px] h-[38px] rounded-full flex-shrink-0 -ml-1.5 relative before:absolute before:-inset-[3px] before:rounded-full before:content-['']"
           aria-label={t('ariaGoBack')}
         >
           <HugeiconsIcon
             icon={platform === 'android' ? ArrowLeft02Icon : ArrowLeft01Icon}
             size={22}
             strokeWidth={1.5}
-            className="text-[#1A1A1A]"
+            className={platform === 'android' ? 'text-[#1A1A1A]' : 'text-[var(--brand-accent)]'}
           />
         </Button>
         {canSwitchMenu ? (
@@ -111,7 +123,8 @@ export default function MenuDetailHeader({
             aria-haspopup="dialog"
             className={cn(
               HIT_AREA_ROW,
-              'flex h-auto min-w-0 flex-1 flex-col items-start gap-0 p-0 text-left hover:bg-transparent',
+              'flex h-auto min-w-0 flex-1 flex-col gap-0 p-0 hover:bg-transparent',
+              titleAlign,
             )}
           >
             {headerTitleInner}
@@ -180,6 +193,7 @@ export default function MenuDetailHeader({
           </div>
         </div>
       )}
+      {children}
     </div>
   );
 }

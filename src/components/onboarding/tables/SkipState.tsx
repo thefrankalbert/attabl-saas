@@ -3,15 +3,21 @@
 import { Time04Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 
+import { Item, ItemContent, ItemDescription, ItemMedia } from '@/components/ui/item';
+
 import { IconTile } from '@/components/admin/dashboard/IconTile';
 
-export function SkipState() {
+export function SkipState({ count }: { count: number }) {
   const t = useTranslations('onboarding');
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-app-border bg-app-elevated/40 p-4">
-      <IconTile icon={Time04Icon} size="sm" />
-      <p className="text-sm text-app-text-secondary">{t('skipInfo')}</p>
-    </div>
+    <Item variant="outline">
+      <ItemMedia>
+        <IconTile icon={Time04Icon} size="sm" />
+      </ItemMedia>
+      <ItemContent>
+        <ItemDescription className="line-clamp-none">{t('skipInfo', { count })}</ItemDescription>
+      </ItemContent>
+    </Item>
   );
 }

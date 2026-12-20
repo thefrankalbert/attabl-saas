@@ -7,7 +7,16 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 
-export function AboutModal({ onClose }: { onClose: () => void }) {
+interface AboutModalProps {
+  name: string;
+  description?: string | null;
+  address?: string;
+  phone?: string | null;
+  onClose: () => void;
+}
+
+/** Le client demande "A propos" du restaurant; Attabl n'apparait qu'en signature. */
+export function AboutModal({ name, description, address, phone, onClose }: AboutModalProps) {
   const t = useTranslations('tenant');
   const tc = useTranslations('common');
   const panelRef = useRef<HTMLDivElement>(null);
@@ -55,21 +64,18 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
         <div className="max-h-[85vh] overflow-y-auto px-10 py-10 pb-20">
-          <div className="mb-10 text-center">
-            <h3 className="text-[11px] font-medium" style={{ color: 'rgb(26, 26, 26)' }}>
-              ATTABL
-            </h3>
+          <div className="mx-auto max-w-xs space-y-3 text-center text-[var(--color-ink)]">
+            <h3 className="text-xl font-bold">{name}</h3>
+            <p className="text-[15px] leading-relaxed">{description || t('aboutAppSubtext')}</p>
+            {address && <p className="text-[13px] text-[var(--color-ink-muted)]">{address}</p>}
+            {phone && (
+              <a href={`tel:${phone}`} className="inline-block py-3 text-[15px] font-semibold">
+                {phone}
+              </a>
+            )}
           </div>
-          <div className="mx-auto max-w-xs text-center">
-            <p
-              className="text-[15px] font-bold leading-relaxed"
-              style={{ color: 'rgb(26, 26, 26)' }}
-            >
-              {t('aboutAppDesc')}
-            </p>
-          </div>
-          <p className="mt-4 text-center text-[11px]" style={{ color: 'rgb(176, 176, 176)' }}>
-            {t('appVersion')}
+          <p className="mt-8 text-center text-[11px] text-[var(--color-ink-muted)]">
+            {t('poweredBy')}
           </p>
         </div>
       </div>

@@ -46,6 +46,7 @@ export function useAuthForm(mode: AuthMode) {
   const [showPassword, setShowPassword] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [emailUndelivered, setEmailUndelivered] = useState(false);
+  const [resendRequested, setResendRequested] = useState(false);
   const [resending, setResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -241,6 +242,10 @@ export function useAuthForm(mode: AuthMode) {
         const data = await response.json();
         throw erreurDeReponse(data.error || tErr('resendGeneric'), response.status);
       }
+      // The server answers the same way whatever happened (it never says
+      // whether an account exists): the screen can only say a new email was
+      // requested, never that it was delivered.
+      setResendRequested(true);
       // Start 60s cooldown
       setResendCooldown(60);
       cooldownRef.current = setInterval(() => {
@@ -296,5 +301,6 @@ export function useAuthForm(mode: AuthMode) {
     handleSubmit,
     isLogin,
     handleResendConfirmation,
+    resendRequested,
   };
 }

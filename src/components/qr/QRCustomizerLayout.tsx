@@ -47,7 +47,7 @@ export function QRCustomizerLayout({
           node, so exports below xl rasterized a display:none element (blank). */}
       <div className="flex flex-col xl:flex-row gap-6">
         {/* Preview: stacked on top below xl, right column (sticky) on xl */}
-        <div className="order-1 xl:order-2 xl:flex-1 xl:sticky xl:top-24 self-start">
+        <div className="order-1 w-full xl:order-2 xl:w-auto xl:flex-1 xl:sticky xl:top-0 self-start">
           <QRPreview
             ref={previewRef}
             config={config}
@@ -59,7 +59,7 @@ export function QRCustomizerLayout({
         </div>
 
         {/* Customizer controls: below the preview on tablet/mobile, left on xl */}
-        <div className="order-2 xl:order-1 w-full xl:w-96 xl:shrink-0 xl:max-h-[calc(100dvh-200px)] xl:overflow-y-auto">
+        <div className="order-2 xl:order-1 w-full xl:w-96 xl:shrink-0">
           <QRCustomizerPanel config={config} updateField={updateField} setTemplate={setTemplate} />
         </div>
       </div>

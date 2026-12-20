@@ -17,19 +17,25 @@ import RecipeImportExcel from '@/components/features/inventory/RecipeImportExcel
 import { useTranslations } from 'next-intl';
 import { useStockTranslations } from '@/hooks/useStockTranslations';
 import { createInventoryService } from '@/services/inventory.service';
+import { createRecipeScopesService } from '@/services/recipe-scopes.service';
 import { actionSetRecipe } from '@/app/actions/inventory';
 import { ServiceError } from '@/services/errors';
-import type { Recipe, RecipeLineInput } from '@/types/inventory.types';
+import type { RecipeLineInput } from '@/types/inventory.types';
 import RecipesToolbar from '@/components/admin/recipes/RecipesToolbar';
 import RecipeDishList from '@/components/admin/recipes/RecipeDishList';
 import RecipeEditorPanel from '@/components/admin/recipes/RecipeEditorPanel';
 import {
   EMPTY_RECIPE_IDS,
+  buildScopes,
+  ingredientsByScope,
+  linesFromRecipes,
   newLineId,
   parseQuantity,
+  scopeIds,
   type MenuItem,
   type RecipeFilter,
   type RecipeLine,
+  type RecipeScope,
 } from '@/components/admin/recipes/types';
 
 interface RecipesClientProps {
@@ -43,6 +49,8 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [recipeLines, setRecipeLines] = useState<RecipeLine[]>([]);
+  // Sections de la fiche: base du plat, puis une par taille et par supplement.
+  const [scopes, setScopes] = useState<RecipeScope[]>([]);
   const [loadingRecipe, setLoadingRecipe] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -57,6 +65,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const supabase = createClient();
   const inventoryService = useMemo(() => createInventoryService(supabase), [supabase]);
+  const scopesService = useMemo(() => createRecipeScopesService(supabase), [supabase]);
 
   const {
     data: ingredients = [],
@@ -103,26 +112,25 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       const seq = ++loadSeqRef.current;
       setLoadingRecipe(true);
       try {
-        const recipes = await inventoryService.getRecipesForItem(menuItemId, tenantId);
+        const [recipes, itemScopes] = await Promise.all([
+          inventoryService.getRecipesForItem(menuItemId, tenantId),
+          scopesService.getRecipeScopesForItem(menuItemId, tenantId),
+        ]);
         if (seq !== loadSeqRef.current) return;
-        const lines: RecipeLine[] = recipes.map((r: Recipe) => ({
-          lineId: newLineId(),
-          ingredient_id: r.ingredient_id,
-          ingredient_name: r.ingredient?.name || tc('unknown'),
-          unit: r.ingredient?.unit || '',
-          quantity_needed: r.quantity_needed,
-          notes: r.notes || '',
-        }));
-        setRecipeLines(lines);
+        setScopes(buildScopes(itemScopes));
+        setRecipeLines(linesFromRecipes(recipes, tc('unknown')));
       } catch (err) {
         if (seq !== loadSeqRef.current) return;
+        // Jamais la fiche du plat precedent sous le titre de celui-ci.
+        setRecipeLines([]);
+        setScopes([]);
         const message = err instanceof ServiceError ? err.message : t('loadingRecipeError');
         toast({ title: message, variant: 'destructive' });
       } finally {
         if (seq === loadSeqRef.current) setLoadingRecipe(false);
       }
     },
-    [tenantId, inventoryService, toast, t, tc],
+    [tenantId, inventoryService, scopesService, toast, t, tc],
   );
 
   const editorPanelRef = useRef<HTMLDivElement | null>(null);
@@ -132,6 +140,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       loadSeqRef.current += 1;
       setSelectedItemId(null);
       setRecipeLines([]);
+      setScopes([]);
       setLoadingRecipe(false);
       return;
     }
@@ -145,14 +154,13 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     });
   };
 
-  const usedIngredientIds = useMemo(
-    () => new Set(recipeLines.map((line) => line.ingredient_id)),
-    [recipeLines],
-  );
+  // Un article ne figure qu'une fois par section (base, taille ou supplement).
+  const usedByScope = useMemo(() => ingredientsByScope(recipeLines), [recipeLines]);
 
-  const addLine = () => {
+  const addLine = (scope: string) => {
     if (!canEdit) return;
-    const nextIngredient = ingredients.find((ing) => !usedIngredientIds.has(ing.id));
+    const used = usedByScope.get(scope);
+    const nextIngredient = ingredients.find((ing) => !used?.has(ing.id));
     if (!nextIngredient) {
       toast({ title: t('recipeAllIngredientsUsed'), variant: 'destructive' });
       return;
@@ -166,6 +174,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
         unit: nextIngredient.unit,
         quantity_needed: '',
         notes: '',
+        scope,
       },
     ]);
   };
@@ -176,7 +185,12 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
         if (line.lineId !== lineId) return line;
         if (field === 'ingredient_id') {
           const ingredientId = value as string;
-          if (prev.some((l) => l.lineId !== lineId && l.ingredient_id === ingredientId)) {
+          if (
+            prev.some(
+              (l) =>
+                l.lineId !== lineId && l.scope === line.scope && l.ingredient_id === ingredientId,
+            )
+          ) {
             return line;
           }
           const ing = ingredients.find((ig) => ig.id === ingredientId);
@@ -207,8 +221,8 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       return;
     }
 
-    const ingredientIds = linesToSave.map((line) => line.ingredient_id);
-    if (new Set(ingredientIds).size !== ingredientIds.length) {
+    const lineKeys = linesToSave.map((line) => `${line.scope}|${line.ingredient_id}`);
+    if (new Set(lineKeys).size !== lineKeys.length) {
       toast({ title: t('recipeDuplicateIngredient'), variant: 'destructive' });
       return;
     }
@@ -217,6 +231,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       ingredient_id: line.ingredient_id,
       quantity_needed: parseQuantity(line.quantity_needed),
       notes: line.notes.trim() || undefined,
+      ...scopeIds(line.scope),
     }));
 
     setSaving(true);
@@ -346,8 +361,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
                 selectedItem={selectedItem}
                 loadingRecipe={loadingRecipe}
                 recipeLines={recipeLines}
+                scopes={scopes}
                 ingredients={ingredients}
-                usedIngredientIds={usedIngredientIds}
+                usedByScope={usedByScope}
                 canEdit={canEdit}
                 inventoryHref={inventoryHref}
                 saving={saving}

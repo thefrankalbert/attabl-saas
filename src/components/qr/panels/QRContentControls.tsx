@@ -17,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ColorPicker } from '@/components/qr/ColorPicker';
 import {
   CTA_PRESETS,
   CTA_MAX_LENGTH,
@@ -32,8 +31,8 @@ interface QRContentControlsProps {
 
 const CTA_PRESET_KEYS = (Object.keys(CTA_PRESETS) as QRCTAPreset[]).filter((k) => k !== 'custom');
 
-/** Card content: accent + text colors, centered logo, call-to-action, Attabl mention. */
-export function QRContentControls({ config, updateField }: QRContentControlsProps) {
+/** Centered logo: switch and upload. */
+export function QRLogoControls({ config, updateField }: QRContentControlsProps) {
   const t = useTranslations('qrCodes');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -63,63 +62,52 @@ export function QRContentControls({ config, updateField }: QRContentControlsProp
   );
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Minimal has no accented element, so its accent control would be a
-            no-op - only show it for templates that render the accent color. */}
-        {config.templateId !== 'minimal' && (
-          <ColorPicker
-            label={t('accentColor')}
-            value={config.templateAccentColor}
-            onChange={(c) => updateField('templateAccentColor', c)}
-          />
-        )}
-        <ColorPicker
-          label={t('textColor')}
-          value={config.templateTextColor}
-          onChange={(c) => updateField('templateTextColor', c)}
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <div>
+          <Label htmlFor="qr-logo" className="cursor-pointer">
+            {t('logoLabel')}
+          </Label>
+          <p className="text-xs text-app-text-muted">{t('logoHint')}</p>
+        </div>
+        <Switch
+          id="qr-logo"
+          checked={config.logo.enabled}
+          onCheckedChange={(v) => updateField('logo', { ...config.logo, enabled: v })}
         />
       </div>
-
-      {/* Logo */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <Label htmlFor="qr-logo" className="cursor-pointer">
-              {t('logoLabel')}
-            </Label>
-            <p className="text-xs text-app-text-muted">{t('logoHint')}</p>
-          </div>
-          <Switch
-            id="qr-logo"
-            checked={config.logo.enabled}
-            onCheckedChange={(v) => updateField('logo', { ...config.logo, enabled: v })}
+      {config.logo.enabled && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            onClick={() => fileRef.current?.click()}
+          >
+            <HugeiconsIcon size={16} icon={Upload01Icon} strokeWidth={1.5} />
+            {t('uploadLogo')}
+          </Button>
+          {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            onChange={onLogoFile}
+            className="hidden"
           />
-        </div>
-        {config.logo.enabled && (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => fileRef.current?.click()}
-            >
-              <HugeiconsIcon size={16} icon={Upload01Icon} strokeWidth={1.5} />
-              {t('uploadLogo')}
-            </Button>
-            {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={onLogoFile}
-              className="hidden"
-            />
-          </>
-        )}
-      </div>
+        </>
+      )}
+    </div>
+  );
+}
 
+/** Call-to-action printed under the code, and the Attabl mention. */
+export function QRTextControls({ config, updateField }: QRContentControlsProps) {
+  const t = useTranslations('qrCodes');
+
+  return (
+    <div className="space-y-4">
       {/* CTA */}
       <div className="space-y-1.5">
         <Label htmlFor="qr-cta-preset" className="text-xs text-app-text-secondary">

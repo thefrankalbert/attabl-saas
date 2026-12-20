@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect, ChangeEvent, DragEvent } from 'react';
 import type { Area, Point } from 'react-easy-crop';
+import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { compressImage } from '@/lib/image-compress';
 import { getCroppedBlob } from './image-crop';
@@ -22,6 +23,7 @@ export function useImageUpload({
   aspect,
   maxWidth,
 }: UseImageUploadParams) {
+  const tc = useTranslations('common');
   const [isLoading, setIsLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,9 +78,16 @@ export function useImageUpload({
     reader.readAsDataURL(file);
   };
 
+  /** The cropper could not decode the file (e.g. a text file renamed .png). */
+  const onCropImageError = () => {
+    resetCrop();
+    setError(tc('imageNotReadable'));
+  };
+
   /** Open cropper with the current uploaded image for re-editing */
   const openRecrop = () => {
     if (!value) return;
+    setError(null);
     setCropSrc(value);
     setCrop({ x: 0, y: 0 });
     setZoom(1);
@@ -88,6 +97,7 @@ export function useImageUpload({
   /** Crop, compress, and upload */
   const handleCropAndUpload = async () => {
     if (!cropSrc || !croppedAreaPixels) return;
+    setError(null);
     setIsLoading(true);
     let serverMessage = '';
     try {
@@ -165,6 +175,7 @@ export function useImageUpload({
     setZoom,
     onCropComplete,
     resetCrop,
+    onCropImageError,
     openRecrop,
     handleCropAndUpload,
     onFileSelect,

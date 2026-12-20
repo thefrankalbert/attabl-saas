@@ -334,10 +334,21 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
         throw new ServiceError('Article non trouvé dans ce restaurant', 'NOT_FOUND');
       }
 
-      const ingredientIds = lines.map((l) => l.ingredient_id);
-      if (new Set(ingredientIds).size !== ingredientIds.length) {
+      // Un meme article peut figurer dans la partie commune, dans une taille et
+      // dans un supplement : le doublon se juge par (taille, supplement, article).
+      const lineKeys = lines.map(
+        (l) => `${l.variant_id ?? ''}:${l.modifier_id ?? ''}:${l.ingredient_id}`,
+      );
+      if (new Set(lineKeys).size !== lineKeys.length) {
         throw new ServiceError('Article en stock en double dans la fiche', 'VALIDATION');
       }
+      if (lines.some((l) => l.variant_id && l.modifier_id)) {
+        throw new ServiceError(
+          'Une ligne vise une taille ou un supplement, pas les deux',
+          'VALIDATION',
+        );
+      }
+      const ingredientIds = [...new Set(lines.map((l) => l.ingredient_id))];
 
       for (const line of lines) {
         if (!line.ingredient_id) {
@@ -377,6 +388,8 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
           ingredient_id: line.ingredient_id,
           quantity_needed: line.quantity_needed,
           notes: line.notes || null,
+          variant_id: line.variant_id ?? null,
+          modifier_id: line.modifier_id ?? null,
         })),
       });
 

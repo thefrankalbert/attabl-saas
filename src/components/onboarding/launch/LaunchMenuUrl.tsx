@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUpRight01Icon, CheckmarkCircle02Icon, Copy01Icon } from '@hugeicons/core-free-icons';
 
-import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 
 import { Ico } from '../onboarding-ui';
 
@@ -38,44 +45,44 @@ export function LaunchMenuUrl({ menuUrl, accentColor }: LaunchMenuUrlProps) {
   };
 
   return (
-    <div className="mb-6 rounded-lg border border-app-border p-4">
-      <p className="mb-2 text-sm font-medium text-app-text">{t('menuLinkLabel')}</p>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 break-all rounded-md border border-app-border bg-app-elevated/40 px-3 py-2.5 font-mono text-xs text-app-text">
-          {menuUrl}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={t('copyUrl')}
-          onClick={handleCopyUrl}
-          className="min-h-11 min-w-11 shrink-0"
-          title={t('copyUrl')}
-        >
-          {copied ? (
-            <Ico icon={CheckmarkCircle02Icon} className="text-status-success" />
-          ) : (
-            <Ico icon={Copy01Icon} />
+    <Card className="mb-3">
+      <CardContent className="p-3">
+        <Field className="gap-2">
+          <FieldLabel htmlFor="menuUrl">{t('menuLinkLabel')}</FieldLabel>
+          <InputGroup className="h-11">
+            <InputGroupInput id="menuUrl" readOnly value={menuUrl} className="font-mono text-xs" />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-sm"
+                aria-label={t('copyUrl')}
+                title={t('copyUrl')}
+                onClick={handleCopyUrl}
+              >
+                <Ico
+                  icon={copied ? CheckmarkCircle02Icon : Copy01Icon}
+                  className={copied ? 'text-status-success' : undefined}
+                />
+              </InputGroupButton>
+              <InputGroupButton size="icon-sm" asChild>
+                <a
+                  href={menuUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('openMenuUrl')}
+                  title={t('openMenuUrl')}
+                >
+                  <Ico icon={ArrowUpRight01Icon} />
+                </a>
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
+          {copied && (
+            <FieldDescription role="status" style={{ color: accentColor }}>
+              {t('urlCopied')}
+            </FieldDescription>
           )}
-        </Button>
-        <Button variant="outline" size="icon" asChild className="min-h-11 min-w-11 shrink-0">
-          <a
-            href={menuUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('openMenuUrl')}
-            title={t('openMenuUrl')}
-          >
-            <Ico icon={ArrowUpRight01Icon} />
-          </a>
-        </Button>
-      </div>
-      {copied && (
-        <p className="mt-2 text-xs font-medium" style={{ color: accentColor }}>
-          {t('urlCopied')}
-        </p>
-      )}
-    </div>
+        </Field>
+      </CardContent>
+    </Card>
   );
 }

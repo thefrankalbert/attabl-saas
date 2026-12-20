@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { Clock, XCircle } from 'lucide-react';
+import { Clock, XCircle } from '@/lib/icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export interface MobileMoneyPaymentSummary {

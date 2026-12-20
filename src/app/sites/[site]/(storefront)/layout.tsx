@@ -152,6 +152,11 @@ export default async function StorefrontLayout({
                   className="tenant-client flex h-dvh touch-manipulation flex-col overflow-hidden bg-white antialiased [--app-tabbar-h:64px] [@media(pointer:coarse)]:[--app-tabbar-h:49px] data-[platform=android]:[--app-tabbar-h:80px] data-[platform=ios]:[--app-tabbar-h:49px] [@media(display-mode:standalone)]:[-webkit-touch-callout:none]"
                   style={{
                     fontFamily: tenantFontFamily,
+                    // Les chiffres et etiquettes `font-mono` en Geist Mono, pas
+                    // en police du telephone.
+                    ...({
+                      '--font-mono': 'var(--font-geist-mono), ui-monospace, monospace',
+                    } as object),
                     ...storefrontBrandStyle(tenant?.primary_color),
                   }}
                 >

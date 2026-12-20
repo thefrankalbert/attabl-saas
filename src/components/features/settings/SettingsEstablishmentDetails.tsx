@@ -1,5 +1,7 @@
 'use client';
 
+import { HugeiconsIcon } from '@hugeicons/react';
+import { StarIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -83,7 +85,12 @@ export default function SettingsEstablishmentDetails({
                     : 'text-app-text-muted'
                 }`}
               >
-                ★
+                <HugeiconsIcon
+                  icon={StarIcon}
+                  strokeWidth={1.5}
+                  fill={(details.starRating || 0) >= star ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
               </Button>
             ))}
           </div>

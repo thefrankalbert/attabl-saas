@@ -14,7 +14,7 @@ import {
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSessionState } from '@/hooks/useSessionState';
-import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import {
   Table,

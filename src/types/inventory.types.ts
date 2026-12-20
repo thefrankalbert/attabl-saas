@@ -61,6 +61,10 @@ export interface Recipe {
   ingredient_id: string;
   quantity_needed: number;
   notes: string | null;
+  /** Ligne propre a une taille du plat (`null` : commune a toutes les tailles). */
+  variant_id: string | null;
+  /** Ligne d'un supplement, deduite une fois par supplement choisi. */
+  modifier_id: string | null;
   created_at: string;
   // Joined fields
   ingredient?: Ingredient;
@@ -195,10 +199,20 @@ export interface ReceiveStockInput {
   unit_cost?: number;
 }
 
+/** Tailles et supplements d'un plat, pour les sections de sa fiche technique. */
+export interface RecipeScopes {
+  sizes: { id: string; name: string }[];
+  supplements: { id: string; name: string }[];
+}
+
 export interface RecipeLineInput {
   ingredient_id: string;
   quantity_needed: number;
   notes?: string;
+  /** Taille du plat a laquelle la ligne s'applique ; absente : toutes les tailles. */
+  variant_id?: string | null;
+  /** Supplement du plat auquel la ligne s'applique. */
+  modifier_id?: string | null;
 }
 
 export interface AdjustStockInput {
