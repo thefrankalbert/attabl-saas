@@ -3,13 +3,7 @@
 import Link from './StorefrontLink';
 import dynamic from 'next/dynamic';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowDown01Icon,
-  Location01Icon,
-  QrCodeIcon,
-  Search01Icon,
-  UserIcon,
-} from '@hugeicons/core-free-icons';
+import { Location01Icon, QrCodeIcon, Search01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { Table, MenuItem } from '@/types/admin.types';
@@ -105,12 +99,6 @@ export function HomeHeaderClient({
                   &nbsp;-&nbsp;{t('tableLabel', { table: tableNum })}
                 </span>
               )}
-              <HugeiconsIcon
-                icon={ArrowDown01Icon}
-                size={14}
-                strokeWidth={2}
-                className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink-muted)]"
-              />
             </Link>
           </div>
         </div>

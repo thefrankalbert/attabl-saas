@@ -82,7 +82,21 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         onToggleSearch={toggleSearch}
         onSearchChange={(value) => setSearchQuery(value)}
         onClearSearch={() => setSearchQuery('')}
-      />
+      >
+        {/* - SEARCH RESULTS OVERLAY - */}
+        {searchQuery.length >= 2 && (
+          <MenuSearchResults
+            searchQuery={searchQuery}
+            searchResults={searchResults}
+            lang={lang as 'fr' | 'en'}
+            currency={tenant.currency}
+            onSelectItem={(item) => {
+              setSelectedItem(item);
+              setSearchQuery('');
+            }}
+          />
+        )}
+      </MenuDetailHeader>
 
       {/* Soft warning if the scanned table already has an open session. */}
       <TableOccupiedNotice
@@ -92,20 +106,6 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
       />
 
       <ClosedNowNotice isOpen={props.isOpen ?? true} />
-
-      {/* - SEARCH RESULTS OVERLAY - */}
-      {searchQuery.length >= 2 && (
-        <MenuSearchResults
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          lang={lang as 'fr' | 'en'}
-          currency={tenant.currency}
-          onSelectItem={(item) => {
-            setSelectedItem(item);
-            setSearchQuery('');
-          }}
-        />
-      )}
 
       {/* - SUB-MENU TABS - */}
       {activeMenu &&

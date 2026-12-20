@@ -27,7 +27,6 @@ import {
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { PriceStacked } from '@/components/tenant/PriceStacked';
 import Image from 'next/image';
 import {
   CLES_LIBELLE_STATUT,
@@ -324,12 +323,9 @@ export default function OrderDetailPage() {
                   </div>
                 </div>
                 {!order.amountsHidden && (
-                  <PriceStacked
-                    value={formatDisplayPrice(
-                      lineUnitTotal(item.price, item.modifiers) * item.quantity,
-                    )}
-                    numClass="text-[14px] font-bold text-[var(--color-ink)]"
-                  />
+                  <span className="whitespace-nowrap tabular-nums text-[14px] font-bold text-[var(--color-ink)]">
+                    {formatDisplayPrice(lineUnitTotal(item.price, item.modifiers) * item.quantity)}
+                  </span>
                 )}
               </div>
             );

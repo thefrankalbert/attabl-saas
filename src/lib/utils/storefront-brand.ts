@@ -41,5 +41,13 @@ export function storefrontBrandStyle(primaryColor: string | null | undefined): C
   // (active bottom-nav tab). Lime or Ruby as text on white fail 4.5:1, so the
   // shade is darkened until it passes; ink when no shade can.
   const accent = suggestCompliantShade(bg) ?? INK;
-  return { '--brand-cta': bg, '--brand-cta-fg': fg, '--brand-accent': accent } as CSSProperties;
+  // Sur l'ecran sombre (bienvenue), une couleur foncee disparaitrait: blanc.
+  const readableOnInk = contrastRatio(bg, INK) >= 3;
+  return {
+    '--brand-cta': bg,
+    '--brand-cta-fg': fg,
+    '--brand-accent': accent,
+    '--brand-cta-on-dark': readableOnInk ? bg : WHITE,
+    '--brand-cta-on-dark-fg': readableOnInk ? fg : INK,
+  } as CSSProperties;
 }

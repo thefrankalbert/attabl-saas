@@ -21,7 +21,7 @@ import Link from 'next/link';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
 import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
-import { CategoryTile } from '@/components/tenant/client/CategoryTile';
+import { CategoryRail } from '@/components/tenant/client/CategoryTile';
 import type { ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { HomeItemsSection } from '@/components/tenant/client/HomeItemsSection';
 import { HomeHero } from '@/components/tenant/client/HomeHero';
@@ -365,15 +365,11 @@ export default async function HomePage({
               seeAllHref={`/sites/${site}/menu`}
               seeAllLabel={t('seeAll')}
             />
-            <div className="grid grid-cols-3 gap-2.5 px-4 min-[380px]:grid-cols-4">
-              {clientCategories.map((cat) => (
-                <CategoryTile
-                  key={cat.id}
-                  category={cat}
-                  href={`/sites/${site}/menu?section=${encodeURIComponent(cat.section)}`}
-                />
-              ))}
-            </div>
+            <CategoryRail
+              illustrations={tenant.category_illustrations !== false}
+              categories={clientCategories}
+              hrefFor={(cat) => `/sites/${site}/menu?section=${encodeURIComponent(cat.section)}`}
+            />
           </section>
         )}
 
@@ -399,7 +395,7 @@ export default async function HomePage({
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent from-[30%] to-black/78" />
                   </div>
                   <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                    {menu.description && (
+                    {menu.image_url && menu.description && (
                       <div className="font-mono text-[10px] font-medium uppercase tracking-[0.5px] text-white/75">
                         {menu.description}
                       </div>

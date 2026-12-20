@@ -79,7 +79,7 @@ vi.mock('@/components/tenant/TableOccupiedNotice', () => ({
 vi.mock('@/components/tenant/ClosedNowNotice', () => ({
   ClosedNowNotice: stub('ClosedNowNotice'),
 }));
-vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryTile: stub('CategoryTile') }));
+vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryRail: stub('CategoryRail') }));
 vi.mock('@/components/tenant/client/HomeItemsSection', () => ({
   HomeItemsSection: stub('HomeItemsSection'),
 }));

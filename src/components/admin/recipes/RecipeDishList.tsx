@@ -5,7 +5,7 @@ import { CheckmarkCircle02Icon, CircleIcon, Search01Icon } from '@hugeicons/core
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { Progress, ProgressLabel } from '@/components/shared/progress';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { progressPercent } from '@/lib/inventory/progress';
 import { cn } from '@/lib/utils';
@@ -33,11 +33,12 @@ export default function RecipeDishList({
   return (
     <Card className="flex-1 min-w-0 overflow-hidden lg:flex lg:flex-col lg:min-h-0">
       {percent !== null && (
-        <div className="shrink-0 space-y-1.5 border-b border-app-border px-4 py-3">
-          <p className="text-xs text-app-text-secondary tabular-nums">
-            {t('recipesCoverage', { done: coverage.done, total: coverage.total, percent })}
-          </p>
-          <Progress value={percent} aria-label={t('recipesCoverageAria')} className="h-1.5" />
+        <div className="shrink-0 border-b border-app-border px-4 py-3">
+          <Progress value={percent} className="gap-1.5 [&_[data-slot=progress-track]]:h-1.5">
+            <ProgressLabel className="text-xs font-normal text-app-text-secondary tabular-nums">
+              {t('recipesCoverage', { done: coverage.done, total: coverage.total, percent })}
+            </ProgressLabel>
+          </Progress>
         </div>
       )}
       <div className="max-h-[420px] lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto divide-y divide-app-border">

@@ -64,7 +64,14 @@ export default function ClientOrders({
           );
         }
 
-        return <ActiveOrderCard key={order.id} order={order} tenantSlug={tenantSlug} />;
+        return (
+          <ActiveOrderCard
+            key={order.id}
+            order={order}
+            tenantSlug={tenantSlug}
+            currency={currency}
+          />
+        );
       })}
     </div>
   );

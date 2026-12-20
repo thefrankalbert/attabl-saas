@@ -15,6 +15,14 @@ import { IconTile } from '@/components/admin/dashboard/IconTile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item';
 
 import { Ico } from './onboarding-ui';
 
@@ -69,20 +77,28 @@ export function WelcomeStep({
             <h1 className="break-words text-3xl font-semibold tracking-tight text-balance lg:text-4xl">
               {t('welcomeTitle', { name: tenantName || '' })}
             </h1>
-            <p className="text-sm text-pretty text-app-text-secondary">{t('studioSubtitle')}</p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Badge variant="outline">{t('welcomeSteps')}</Badge>
+              <Badge variant="outline">{t('welcomeDuration')}</Badge>
+            </div>
+            <p className="text-base text-balance text-app-text-secondary">{t('studioSubtitle')}</p>
           </div>
 
-          <ol className="grid gap-3 justify-self-center text-left">
+          <ItemGroup className="gap-2 text-left">
             {PHASES.map((phase) => (
-              <li key={phase.label} className="flex items-center gap-3">
-                <IconTile icon={phase.icon} size="sm" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{t(phase.label)}</p>
-                  <p className="text-xs text-pretty text-app-text-secondary">{t(phase.desc)}</p>
-                </div>
-              </li>
+              <Item key={phase.label} role="listitem" variant="outline" size="sm">
+                <ItemMedia>
+                  <IconTile icon={phase.icon} size="sm" />
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                  <ItemTitle>{t(phase.label)}</ItemTitle>
+                  <ItemDescription className="line-clamp-none text-xs">
+                    {t(phase.desc)}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
             ))}
-          </ol>
+          </ItemGroup>
 
           <Button onClick={onStart} className="min-h-12 w-full text-base">
             {t('welcomeCTA')}

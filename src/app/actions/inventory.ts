@@ -162,6 +162,8 @@ const setRecipeSchema = z.object({
         .number({ error: 'Saisissez une quantité valide.' })
         .positive('La quantité doit être supérieure à 0.'),
       notes: z.string().optional(),
+      variant_id: uuidField.nullish(),
+      modifier_id: uuidField.nullish(),
     }),
   ),
 });

@@ -27,9 +27,9 @@ describe('saveOnboardingStep', () => {
   });
 
   it('reussit quand le brouillon s enregistre', async () => {
-    await expect(
-      saveOnboardingStep(client(null), 't1', 4, {}, { menuItems: [] }),
-    ).resolves.toBeUndefined();
+    await expect(saveOnboardingStep(client(null), 't1', 4, {}, { menuItems: [] })).resolves.toEqual(
+      { rejectedFields: [] },
+    );
   });
 });
 
@@ -52,7 +52,6 @@ describe('saveOnboardingStep: validation par etape (B10, B59)', () => {
 
   it.each([
     ['couleur non hexa', 3, { primaryColor: 'red' }],
-    ['logo hors stockage de l application', 3, { logoUrl: 'https://evil.example/x.png' }],
     ['description sans limite', 3, { description: 'x'.repeat(501) }],
     ['type d etablissement inconnu', 1, { establishmentType: 'casino' }],
     ['nom trop long', 1, { tenantName: 'n'.repeat(201) }],
@@ -93,6 +92,36 @@ describe('saveOnboardingStep: validation par etape (B10, B59)', () => {
       secondary_color: '#000000',
       description: 'Grillades',
     });
+  });
+
+  // Un logo refuse ne doit pas faire perdre les autres champs de l'etape.
+  it('logo refuse: jamais ecrit, signale, et le reste est enregistre', async () => {
+    const { supabase, updates } = recordingClient();
+    const data = { logoUrl: 'https://evil.example/x.png', description: 'Grillades' };
+
+    await expect(saveOnboardingStep(supabase, 't1', 3, data, data)).resolves.toEqual({
+      rejectedFields: ['logoUrl'],
+    });
+    // JSON: les cles undefined ne partent pas, comme avec supabase-js.
+    expect(JSON.parse(JSON.stringify(updates[0]))).toEqual({ description: 'Grillades' });
+  });
+
+  it('logo refuse: le brouillon ne le garde pas non plus', async () => {
+    const drafts: unknown[] = [];
+    const supabase = {
+      from: () => ({
+        update: () => ({ eq: async () => ({ error: null }) }),
+        upsert: async (row: { draft?: unknown }) => {
+          drafts.push(row.draft);
+          return { error: null };
+        },
+      }),
+    } as unknown as SupabaseClient;
+    const data = { logoUrl: 'https://evil.example/x.png', description: 'Grillades' };
+
+    await saveOnboardingStep(supabase, 't1', 3, data, data);
+
+    expect(JSON.parse(JSON.stringify(drafts[0]))).toEqual({ description: 'Grillades' });
   });
 
   it('accepte un logo vide (pas de logo)', async () => {

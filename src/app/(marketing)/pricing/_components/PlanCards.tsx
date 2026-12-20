@@ -32,7 +32,7 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
     <section className="text-encre dark:text-white">
       <div className={cn(PAGE_CONTAINER, 'pt-12 lg:pt-16')}>
         <h2 className="sr-only">{t('hero.eyebrow')}</h2>
-        <div className="overflow-x-clip border-t border-trait">
+        <div className="overflow-x-clip">
           <div className="-mr-px grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             {PLANS.map((plan) => {
               const paid = plan.key !== 'enterprise';
@@ -45,7 +45,7 @@ export function PlanCards({ effectivePeriod }: { effectivePeriod: BillingPeriod 
                   key={plan.key}
                   className={cn(
                     // subgrid: nom, texte, prix, bouton et liste sur les memes lignes d'une colonne a l'autre
-                    'row-span-6 grid min-w-0 grid-rows-subgrid border-b border-r border-trait px-6 py-8 lg:px-7',
+                    'row-span-6 grid min-w-0 grid-rows-subgrid border-r border-trait px-6 py-8 lg:px-7',
                     plan.dark &&
                       'bg-nuit text-white dark:bg-white/[0.06] dark:ring-1 dark:ring-inset dark:ring-white/15',
                   )}

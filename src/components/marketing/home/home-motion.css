@@ -109,7 +109,8 @@
     color: #fff;
     border-color: rgb(255 255 255 / 0.4);
   }
-  header[data-sur-hero] :is(a, button):not([data-menu-panel] *, [data-nav-cta]):hover {
+  header[data-sur-hero]
+    :is(a, button):not([data-menu-panel] *, [data-nav-cta], [data-nav-texte]):hover {
     background-color: rgb(255 255 255 / 0.14);
   }
   header[data-sur-hero] :is(a, button):not([data-menu-panel] *):focus-visible {

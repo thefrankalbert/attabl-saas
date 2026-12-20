@@ -40,6 +40,7 @@ import { UpsellSection } from '@/components/tenant/cart/UpsellSection';
 import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
 import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
+import { TakeawayLine } from '@/components/tenant/cart/TakeawayLine';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
 
@@ -445,7 +446,7 @@ export default function CartPage() {
           </p>
           <Button
             asChild
-            className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
+            className="h-[52px] px-8 rounded-full bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
@@ -496,7 +497,7 @@ export default function CartPage() {
           </p>
           <Button
             asChild
-            className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
+            className="h-[52px] px-8 rounded-full bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
@@ -540,13 +541,8 @@ export default function CartPage() {
 
       <div className="max-w-lg mx-auto px-4 pt-5 space-y-5">
         {/* C-009: sans table, la commande part a emporter. */}
-        {!tableNum && (
-          <p
-            role="status"
-            className="rounded-xl border border-[var(--color-divider)] px-4 py-3 text-[13px] leading-snug text-[var(--color-ink-muted)]"
-          >
-            {t('takeawayNoTableNotice')}
-          </p>
+        {!tableNum && tenantSlug && (
+          <TakeawayLine tenantSlug={tenantSlug} tenantName={tenant?.name ?? ''} />
         )}
 
         {/* Errors */}

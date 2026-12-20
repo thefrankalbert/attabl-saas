@@ -161,7 +161,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
   // --- Render -----------------------------------------
 
   return (
-    <div className="sticky bottom-0 bg-app-card border-t border-app-border p-4">
+    <div className="bg-app-card sm:sticky sm:bottom-0 border-t border-app-border p-4">
       <div className="flex items-center gap-3 flex-wrap">
         {/* PDF - always available */}
         <Button onClick={downloadPDF} disabled={loading !== null} className="gap-2">

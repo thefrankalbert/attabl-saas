@@ -19,7 +19,7 @@ interface AppNavBarProps {
 }
 
 /**
- * Barre d'un ecran pousse. iOS: chevron + "Retour" a gauche, titre centre (44 px).
+ * Barre d'un ecran pousse. iOS: chevron seul a gauche, titre centre (44 px).
  * Android: fleche dans une cible ronde de 48 px, titre a gauche (64 px).
  */
 export function AppNavBar({ title, subtitle, fallbackHref, onBack, trailing }: AppNavBarProps) {
@@ -69,11 +69,12 @@ export function AppNavBar({ title, subtitle, fallbackHref, onBack, trailing }: A
         <Button
           type="button"
           variant="ghost"
+          size="icon"
           onClick={back}
-          className="-ml-2 h-11 w-fit justify-self-start gap-0 px-2 text-[17px] font-normal text-[var(--brand-accent)] [-webkit-tap-highlight-color:transparent] hover:bg-transparent active:opacity-60"
+          aria-label={t('back')}
+          className="-ml-3 h-11 w-11 justify-self-start text-[var(--brand-accent)] [-webkit-tap-highlight-color:transparent] hover:bg-transparent active:opacity-60"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={24} strokeWidth={1.5} />
-          {t('back')}
         </Button>
         <div className="min-w-0 max-w-[55vw] text-center">
           <h1 className="truncate text-[17px] font-semibold leading-[1.15] text-[var(--color-ink)]">

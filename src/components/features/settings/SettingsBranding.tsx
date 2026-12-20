@@ -3,9 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { LinkSquare02Icon, PaintBoardIcon, QrCode01Icon } from '@hugeicons/core-free-icons';
+import {
+  Image01Icon,
+  LinkSquare02Icon,
+  PaintBoardIcon,
+  QrCode01Icon,
+} from '@hugeicons/core-free-icons';
 import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import type { UseFormReturn } from 'react-hook-form';
@@ -89,6 +95,19 @@ export default function SettingsBranding({ form, t }: SettingsBrandingProps) {
             >
               {t('orderButtonPreview')}
             </Button>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup icon={Image01Icon} title={t('categoryImagesTitle')}>
+          <SettingRow
+            label={t('categoryIllustrationsToggle')}
+            description={t('categoryIllustrationsToggleDesc')}
+          >
+            <Switch
+              aria-label={t('categoryIllustrationsToggle')}
+              checked={watch('categoryIllustrations') !== false}
+              onCheckedChange={(on) => setValue('categoryIllustrations', on, { shouldDirty: true })}
+            />
           </SettingRow>
         </SettingsGroup>
 

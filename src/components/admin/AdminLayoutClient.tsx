@@ -163,7 +163,10 @@ function AdminLayoutInner({
   const handleToggleTheme = useCallback(() => {
     setIsDark((prev) => {
       const next = !prev;
-      writeShellPref(THEME_COOKIE, next ? 'dark' : 'light');
+      // Revenir au theme de l'appareil = le suivre de nouveau (pas de choix fige).
+      const matchesSystem = window.matchMedia('(prefers-color-scheme: dark)').matches === next;
+      const value = next ? 'dark' : 'light';
+      writeShellPref(THEME_COOKIE, matchesSystem ? `system-${value}` : value);
       return next;
     });
   }, []);
@@ -304,6 +307,8 @@ function ShellBody({
         id="main-content"
         className={cn(
           'flex-1 min-h-0 overflow-y-auto flex flex-col',
+          // Windows always draws the bar: keep it thin, without a track.
+          '[scrollbar-width:thin] [scrollbar-color:var(--app-border)_transparent]',
           isDevMode && 'pt-6',
           // No bottom padding here for the mobile bottom nav: a page taller than
           // the screen overflows its height-bounded wrapper, and the scroll

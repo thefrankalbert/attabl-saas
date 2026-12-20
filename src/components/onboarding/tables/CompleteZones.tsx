@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card, CardFooter } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -40,7 +41,7 @@ export function CompleteZones({
   const total = zones.reduce((sum, z) => sum + z.tableCount, 0);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-app-border">
+    <Card className="overflow-hidden">
       {zones.map((zone, index) => (
         <div key={index} className="border-b border-app-border p-3 last:border-b-0">
           {/* Zone header */}
@@ -64,8 +65,8 @@ export function CompleteZones({
 
           {/* Zone fields. Une colonne sur telephone: l'exemple du nom n'est plus coupe a 375 px. */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor={`zone-name-${index}`}>{t('zoneName')}</Label>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={`zone-name-${index}`}>{t('zoneName')}</FieldLabel>
               <Input
                 id={`zone-name-${index}`}
                 type="text"
@@ -76,13 +77,13 @@ export function CompleteZones({
                 aria-describedby={issueOf(index, 'name') ? `zone-${index}-name-issue` : undefined}
               />
               {issueOf(index, 'name') && (
-                <p id={`zone-${index}-name-issue`} className="text-xs text-status-error">
+                <FieldError id={`zone-${index}-name-issue`} className="text-xs">
                   {t(`zoneFieldIssue.${issueOf(index, 'name')?.code}`)}
-                </p>
+                </FieldError>
               )}
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`zone-prefix-${index}`}>{t('zonePrefix')}</Label>
+            </Field>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={`zone-prefix-${index}`}>{t('zonePrefix')}</FieldLabel>
               <Input
                 id={`zone-prefix-${index}`}
                 type="text"
@@ -97,13 +98,13 @@ export function CompleteZones({
                 className="font-mono uppercase"
               />
               {issueOf(index, 'prefix') && (
-                <p id={`zone-${index}-prefix-issue`} className="text-xs text-status-error">
+                <FieldError id={`zone-${index}-prefix-issue`} className="text-xs">
                   {t(`zoneFieldIssue.${issueOf(index, 'prefix')?.code}`)}
-                </p>
+                </FieldError>
               )}
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`zone-table-count-${index}`}>{t('zoneTableCount')}</Label>
+            </Field>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={`zone-table-count-${index}`}>{t('zoneTableCount')}</FieldLabel>
               <CountPicker
                 id={`zone-table-count-${index}`}
                 value={zone.tableCount}
@@ -112,9 +113,9 @@ export function CompleteZones({
                 unitKey="table"
                 onChange={(v) => updateZone(index, 'tableCount', v)}
               />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={`zone-capacity-${index}`}>{t('zoneCapacity')}</Label>
+            </Field>
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={`zone-capacity-${index}`}>{t('zoneCapacity')}</FieldLabel>
               <Select
                 value={String(zone.defaultCapacity ?? 2)}
                 onValueChange={(val) => updateZone(index, 'defaultCapacity', val)}
@@ -130,7 +131,7 @@ export function CompleteZones({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
           </div>
 
           {/* Inline preview for this zone */}
@@ -141,7 +142,7 @@ export function CompleteZones({
           )}
         </div>
       ))}
-      <div className="flex items-center justify-between gap-3 bg-app-elevated/50 px-3 py-2">
+      <CardFooter className="justify-between gap-3 bg-muted/50 px-3 py-2">
         <Button
           type="button"
           variant="ghost"
@@ -155,7 +156,7 @@ export function CompleteZones({
         <span className="text-xs tabular-nums text-app-text-secondary">
           {t('tablesTotal', { count: total })}
         </span>
-      </div>
-    </div>
+      </CardFooter>
+    </Card>
   );
 }

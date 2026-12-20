@@ -19,6 +19,12 @@ import {
 import AdminModal from '@/components/admin/AdminModal';
 import { CategoryIconPicker } from '@/components/admin/CategoryIconPicker';
 import { cn } from '@/lib/utils';
+import { IllustrationPicker } from './IllustrationPicker';
+import {
+  illustrationIconValue,
+  matchIllustration,
+  pickedIllustration,
+} from '@/components/tenant/client/category-illustration';
 import { suggestIconForName, getLucideIcon } from '@/lib/config/lucide-food-icons';
 import { useSegmentTerms } from '@/hooks/useSegmentTerms';
 import type { Menu, PreparationZone } from '@/types/admin.types';
@@ -87,6 +93,7 @@ export function CategoryFormModal({
   const seg = useSegmentTerms();
   const photoPending = usePendingPhotoGuard();
 
+  const usesIllustration = pickedIllustration(iconName) !== null;
   const featuredCount = categories.filter((c) => c.is_featured_on_home === true).length;
 
   return (
@@ -211,42 +218,67 @@ export function CategoryFormModal({
           </div>
         </div>
 
-        {/* Icon picker */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <div className="flex items-center gap-2 mb-2">
-            {iconName &&
-              (() => {
-                const Icon = getLucideIcon(iconName);
-                return <Icon className="w-4 h-4 text-accent shrink-0" />;
-              })()}
-            <Label className="text-app-text">{t('icon')}</Label>
-          </div>
-          <CategoryIconPicker
-            value={iconName}
-            usedIcons={categories
-              .filter((c) => !editingCategory || c.id !== editingCategory.id)
-              .map((c) => c.icon)
-              .filter((i): i is string => !!i)}
-            onChange={setIconName}
-          />
-        </div>
-
-        {/* Cover image (shown behind the icon on the storefront home tile) */}
-        <div className="space-y-1.5 rounded-lg border border-app-border p-3">
-          <Label className="text-app-text">{t('coverImage')}</Label>
-          <p className="text-xs text-app-text-muted">{t('coverImageDesc')}</p>
-          <div className="max-w-sm pt-1">
-            <ImageUpload
-              value={imageUrl || ''}
-              onChange={(url) => setImageUrl(url)}
-              onRemove={() => setImageUrl(null)}
-              disabled={saving}
-              bucket="menu-items"
-              aspect={1}
-              maxWidth={800}
+        {/* Image de la categorie: bibliotheque ATTABL ou photo du restaurant */}
+        <div className="space-y-3 rounded-lg border border-app-border p-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="cat-art" className="text-app-text">
+                {t('illustrationLibrary')}
+              </Label>
+              <p className="mt-1 text-xs text-app-text-muted">{t('illustrationLibraryDesc')}</p>
+            </div>
+            <Switch
+              id="cat-art"
+              checked={usesIllustration}
+              onCheckedChange={(on) => {
+                setIconName(on ? illustrationIconValue(matchIllustration(name) ?? 'rice') : null);
+                if (on) setImageUrl(null);
+              }}
             />
           </div>
+          {usesIllustration && <IllustrationPicker value={iconName} onChange={setIconName} />}
         </div>
+
+        {!usesIllustration && (
+          <>
+            {/* Icon picker */}
+            <div className="space-y-1.5 rounded-lg border border-app-border p-3">
+              <div className="flex items-center gap-2 mb-2">
+                {iconName &&
+                  (() => {
+                    const Icon = getLucideIcon(iconName);
+                    return <Icon className="w-4 h-4 text-accent shrink-0" />;
+                  })()}
+                <Label className="text-app-text">{t('icon')}</Label>
+              </div>
+              <CategoryIconPicker
+                value={iconName}
+                usedIcons={categories
+                  .filter((c) => !editingCategory || c.id !== editingCategory.id)
+                  .map((c) => c.icon)
+                  .filter((i): i is string => !!i)}
+                onChange={setIconName}
+              />
+            </div>
+
+            {/* Cover image (shown behind the icon on the storefront home tile) */}
+            <div className="space-y-1.5 rounded-lg border border-app-border p-3">
+              <Label className="text-app-text">{t('coverImage')}</Label>
+              <p className="text-xs text-app-text-muted">{t('coverImageDesc')}</p>
+              <div className="max-w-sm pt-1">
+                <ImageUpload
+                  value={imageUrl || ''}
+                  onChange={(url) => setImageUrl(url)}
+                  onRemove={() => setImageUrl(null)}
+                  disabled={saving}
+                  bucket="menu-items"
+                  aspect={1}
+                  maxWidth={800}
+                />
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Preparation zone selector */}
         <div className="space-y-1.5">
