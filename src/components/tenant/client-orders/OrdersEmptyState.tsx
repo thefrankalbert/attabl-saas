@@ -25,22 +25,20 @@ export function OrdersEmptyState({ tenantSlug, showHistory }: OrdersEmptyStatePr
         />
       </div>
       <h2 className="mb-2 text-xl leading-[28px] font-bold text-app-text">
-        {showHistory ? t('noOrdersDesc') : t('noOrders')}
+        {showHistory ? t('noPastOrders') : t('noOrders')}
       </h2>
       <p className="text-center mb-8 max-w-xs text-[13px] leading-[18px] text-app-text-secondary">
-        {showHistory ? t('noOrdersBrowse') : t('noOrdersBrowse')}
+        {showHistory ? t('noPastOrdersHint') : t('noOrdersBrowse')}
       </p>
-      {!showHistory && (
-        <Button
-          asChild
-          className="h-12 px-8 rounded-xl bg-app-text text-white text-[15px] font-semibold hover:bg-black"
-        >
-          <Link href={`/sites/${tenantSlug}/menu`} data-nav-dir="back">
-            <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="w-4 h-4" />
-            {t('viewMenu')}
-          </Link>
-        </Button>
-      )}
+      <Button
+        asChild
+        className="h-12 px-8 rounded-full bg-app-text text-white text-[15px] font-semibold hover:bg-black"
+      >
+        <Link href={`/sites/${tenantSlug}/menu`} data-nav-dir="back">
+          <HugeiconsIcon icon={ArrowLeft02Icon} size={16} strokeWidth={1.5} className="w-4 h-4" />
+          {t('viewMenu')}
+        </Link>
+      </Button>
     </div>
   );
 }

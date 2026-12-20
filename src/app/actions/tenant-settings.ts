@@ -110,6 +110,9 @@ export async function actionUpdateTenantSettings(formData: FormData) {
       qrOrdersRequireValidation: formData.has('qrOrdersRequireValidation')
         ? str('qrOrdersRequireValidation') === 'true'
         : undefined,
+      categoryIllustrations: formData.has('categoryIllustrations')
+        ? str('categoryIllustrations') === 'true'
+        : undefined,
       takeawayOrdersDirectToKitchen: formData.has('takeawayOrdersDirectToKitchen')
         ? str('takeawayOrdersDirectToKitchen') === 'true'
         : undefined,

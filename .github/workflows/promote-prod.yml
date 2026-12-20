@@ -15,8 +15,9 @@ name: Promote production
 # Secret requis (Settings -> Secrets and variables -> Actions) :
 #   VERCEL_TOKEN   token cree sur https://vercel.com/account/tokens
 #                  (scope : l'equipe qui possede le projet)
-# Sans ce secret, le job ne fait rien et l'explique dans son resume - il n'echoue
-# pas, pour ne pas transformer chaque merge en alerte rouge.
+# Sans ce secret, le job l'explique dans son resume et ECHOUE (depuis le 2026-12-20).
+# Le jeton est configure : son absence signifie qu'il a ete supprime, et du code
+# merge ne serait alors plus servi. Un job rouge est voulu, pas un vert silencieux.
 
 on:
   push:
@@ -66,7 +67,7 @@ jobs:
               echo '```'
               echo "En attendant, lancer \`./scripts/promote-prod.sh\` en local apres chaque merge."
             } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            exit 1
           fi
           # pipefail : sans lui, l'echec du script serait masque par le tee et le
           # job passerait "success" avec une promotion ratee (constate, run 30678857094)

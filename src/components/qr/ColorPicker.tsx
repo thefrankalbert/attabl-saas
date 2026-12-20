@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
 
@@ -108,18 +108,32 @@ export function ColorPicker({
   };
 
   return (
-    <div className={disabled ? 'opacity-50 pointer-events-none' : undefined}>
-      {/* Label */}
-      {label && <Label className="mb-2 block text-sm font-medium text-app-text">{label}</Label>}
-
-      {/* Preset Swatches */}
-      <div className="flex flex-wrap gap-2 mb-3">
-        {presets.map((preset) => (
-          <Button
-            key={preset}
-            variant="ghost"
-            onClick={() => handlePresetClick(preset)}
-            className={`
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled}
+          className="h-11 w-full justify-start gap-3 px-3"
+        >
+          <span
+            aria-hidden="true"
+            className="h-6 w-6 shrink-0 rounded-full border border-app-border"
+            style={{ backgroundColor: value }}
+          />
+          <span className="min-w-0 truncate text-sm font-medium text-app-text">{label}</span>
+          <span className="ml-auto font-mono text-xs uppercase text-app-text-muted">{value}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64">
+        {/* Preset Swatches */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          {presets.map((preset) => (
+            <Button
+              key={preset}
+              variant="ghost"
+              onClick={() => handlePresetClick(preset)}
+              className={`
               h-6 w-6 rounded-full border border-app-border px-0 py-0
               transition-all duration-150
               ${
@@ -128,44 +142,45 @@ export function ColorPicker({
                   : 'hover:scale-110'
               }
             `}
-            style={{ backgroundColor: preset }}
-            aria-label={t('colorPreset', { color: preset })}
-            aria-pressed={value.toLowerCase() === preset.toLowerCase()}
-            title={preset}
-          />
-        ))}
-      </div>
+              style={{ backgroundColor: preset }}
+              aria-label={t('colorPreset', { color: preset })}
+              aria-pressed={value.toLowerCase() === preset.toLowerCase()}
+              title={preset}
+            />
+          ))}
+        </div>
 
-      {/* Native Color Input + Hex Text Input */}
-      <div className="flex items-center gap-2">
-        {/* eslint-disable-next-line react/forbid-elements -- <input type="color"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => handleNativeChange(e.target.value)}
-          className="h-8 w-8 rounded-lg border border-app-border cursor-pointer p-0.5"
-          aria-label={t('colorPickerLabel')}
-        />
-        <Input
-          type="text"
-          value={hexInput}
-          onChange={(e) => handleHexChange(e.target.value)}
-          onBlur={handleHexBlur}
-          onKeyDown={(e) => {
-            if (isEnterToSubmit(e)) {
-              handleHexBlur();
-            }
-          }}
-          placeholder="#000000"
-          className={cn(
-            'flex-1 font-mono text-base md:text-sm',
-            isInvalid && 'border-status-error focus-visible:border-status-error',
-          )}
-          maxLength={7}
-          aria-invalid={isInvalid}
-          aria-label={t('hexValueLabel')}
-        />
-      </div>
-    </div>
+        {/* Native Color Input + Hex Text Input */}
+        <div className="flex items-center gap-2">
+          {/* eslint-disable-next-line react/forbid-elements -- <input type="color"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
+          <input
+            type="color"
+            value={value}
+            onChange={(e) => handleNativeChange(e.target.value)}
+            className="h-8 w-8 rounded-lg border border-app-border cursor-pointer p-0.5"
+            aria-label={t('colorPickerLabel')}
+          />
+          <Input
+            type="text"
+            value={hexInput}
+            onChange={(e) => handleHexChange(e.target.value)}
+            onBlur={handleHexBlur}
+            onKeyDown={(e) => {
+              if (isEnterToSubmit(e)) {
+                handleHexBlur();
+              }
+            }}
+            placeholder="#000000"
+            className={cn(
+              'flex-1 font-mono text-base md:text-sm',
+              isInvalid && 'border-status-error focus-visible:border-status-error',
+            )}
+            maxLength={7}
+            aria-invalid={isInvalid}
+            aria-label={t('hexValueLabel')}
+          />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

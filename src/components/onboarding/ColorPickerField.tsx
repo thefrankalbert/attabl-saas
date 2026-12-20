@@ -3,8 +3,14 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 
 /** Meme format que le schema serveur (onboarding.schema.ts): #RGB ou #RRGGBB. */
@@ -59,59 +65,61 @@ export function ColorPickerField({
   };
 
   return (
-    <div>
-      <Label htmlFor={id} className="mb-2 block text-sm font-medium">
-        {label}
-      </Label>
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label={t('colorPickerToggle')}
-          aria-expanded={isOpen}
-          onClick={onToggle}
-          className="size-11 shrink-0 rounded-lg border-app-border"
-          style={{ backgroundColor: value }}
-        />
-        <Input
-          id={id}
-          type="text"
-          value={shown}
-          maxLength={7}
-          aria-invalid={invalid}
-          aria-describedby={invalid ? errorId : undefined}
-          onChange={(e) => handleText(e.target.value)}
-          onBlur={() => setDraft(null)}
-          className="font-mono uppercase"
-        />
-      </div>
-      {invalid && (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs text-status-error">
-          {t('colorInvalid')}
-        </p>
-      )}
-      {isOpen && (
-        <div className="mt-2 grid grid-cols-5 gap-2 rounded-lg border border-app-border bg-app-elevated/40 p-3">
+    <Field className="gap-2">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Popover
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (open !== isOpen) onToggle();
+        }}
+      >
+        <InputGroup className="h-11">
+          <InputGroupAddon>
+            <PopoverTrigger asChild>
+              <InputGroupButton
+                size="icon-sm"
+                aria-label={t('colorPickerToggle')}
+                className="border"
+                style={{ backgroundColor: value }}
+              />
+            </PopoverTrigger>
+          </InputGroupAddon>
+          <InputGroupInput
+            id={id}
+            type="text"
+            value={shown}
+            maxLength={7}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? errorId : undefined}
+            onChange={(e) => handleText(e.target.value)}
+            onBlur={() => setDraft(null)}
+            className="font-mono uppercase"
+          />
+        </InputGroup>
+        <PopoverContent align="start" className="grid w-auto grid-cols-5 gap-2 p-3">
           {colors.map((color) => (
             <Button
               key={color}
               type="button"
-              variant="ghost"
+              variant="outline"
+              size="icon"
+              aria-label={color}
+              aria-pressed={value === color}
               onClick={() => {
                 setDraft(null);
                 onPick(color);
               }}
-              className={`h-9 w-9 min-w-0 rounded-lg border p-0 transition-all duration-150 ${
-                value === color
-                  ? 'ring-1 ring-accent border-app-border'
-                  : 'border-transparent hover:border-app-border-hover'
-              }`}
+              className={value === color ? 'ring-2 ring-ring ring-offset-2' : undefined}
               style={{ backgroundColor: color }}
             />
           ))}
-        </div>
+        </PopoverContent>
+      </Popover>
+      {invalid && (
+        <FieldError id={errorId} className="text-xs">
+          {t('colorInvalid')}
+        </FieldError>
       )}
-    </div>
+    </Field>
   );
 }

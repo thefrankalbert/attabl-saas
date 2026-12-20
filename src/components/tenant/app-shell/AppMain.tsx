@@ -24,7 +24,7 @@ export function AppMain({ children }: { children: ReactNode }) {
     <ViewTransition name={PAGE_TRANSITION_NAME} update={PAGE_TRANSITION_NAME} onUpdate={onUpdate}>
       <main
         id="main-content"
-        className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white"
+        className="relative mx-auto w-full max-w-3xl flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white has-[[data-full-bleed]]:max-w-none"
       >
         {children}
       </main>

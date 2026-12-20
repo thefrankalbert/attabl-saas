@@ -18,7 +18,11 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
+import {
+  BURKINA_PHONE_DIGITS,
+  BURKINA_PHONE_DISPLAY,
+  WHATSAPP_LINK,
+} from '@/components/marketing/home/whatsapp';
 import {
   Accordion,
   AccordionContent,
@@ -61,6 +65,15 @@ const CATEGORIES: ReadonlyArray<{ key: string; Icon: IconSvgElement; href: strin
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] as const;
 const GUIDES = ['g1', 'g2', 'g3', 'g4'] as const;
 const PERKS = ['p1', 'p2', 'p3'] as const;
+
+// `whitespace-normal`: un libelle trop long passe a la ligne au lieu de deborder.
+const CONTACT_BUTTON =
+  'h-auto min-h-11 whitespace-normal rounded-full px-5 text-center text-[15px]';
+const CONTACT_PRIMARY = cn(CTA_PRIMARY, CONTACT_BUTTON, 'hover:bg-black dark:hover:bg-white/90');
+const CONTACT_OUTLINE = cn(
+  CONTACT_BUTTON,
+  'border-encre/30 text-encre hover:bg-encre/5 hover:text-encre dark:border-white/40 dark:text-white dark:hover:bg-white/10 dark:hover:text-white',
+);
 
 export default async function SupportPage() {
   const t = await getTranslations('marketing.support');
@@ -232,13 +245,8 @@ export default async function SupportPage() {
               </span>
             }
           />
-          <div className="mt-10 grid divide-y divide-trait border-y border-trait md:grid-cols-[1.4fr_1fr_1fr] md:divide-x md:divide-y-0">
-            <a
-              href={WHATSAPP_LINK}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block py-7 text-encre md:px-8 md:first:pl-0 dark:text-white"
-            >
+          <div className="mt-10 grid divide-y divide-trait border-y border-trait lg:grid-cols-[1.4fr_1fr_1fr] lg:divide-x lg:divide-y-0">
+            <div className="py-7 text-encre lg:pr-8 dark:text-white">
               <HugeiconsIcon icon={WhatsappIcon} size={22} strokeWidth={1.5} aria-hidden="true" />
               <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.whatsapp.title')}
@@ -246,18 +254,30 @@ export default async function SupportPage() {
               <p className={cn('mt-1.5 text-[15px] leading-[1.5]', MUTED)}>
                 {t('contact.whatsapp.body')}
               </p>
-            </a>
-            <a
-              href="mailto:support@attabl.com"
-              className="block py-7 text-encre md:px-8 dark:text-white"
-            >
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button asChild className={CONTACT_PRIMARY}>
+                  <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
+                    {t('contact.whatsapp.cta')}
+                  </a>
+                </Button>
+                <Button asChild variant="outline" className={CONTACT_OUTLINE}>
+                  <a href={`tel:+${BURKINA_PHONE_DIGITS}`}>
+                    {t('contact.whatsapp.call', { phone: BURKINA_PHONE_DISPLAY })}
+                  </a>
+                </Button>
+              </div>
+            </div>
+            <div className="py-7 text-encre lg:px-8 dark:text-white">
               <HugeiconsIcon icon={Mail01Icon} size={22} strokeWidth={1.5} aria-hidden="true" />
               <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.email.title')}
               </p>
               <p className={cn('mt-1.5 text-[15px] leading-[1.5]', MUTED)}>support@attabl.com</p>
-            </a>
-            <div className="py-7 text-encre md:px-8 dark:text-white">
+              <Button asChild variant="outline" className={cn(CONTACT_OUTLINE, 'mt-4')}>
+                <a href="mailto:support@attabl.com">{t('contact.email.cta')}</a>
+              </Button>
+            </div>
+            <div className="py-7 text-encre lg:px-8 dark:text-white">
               <HugeiconsIcon icon={Location01Icon} size={22} strokeWidth={1.5} aria-hidden="true" />
               <p className="mt-3 font-titre text-[22px] leading-[1.15]">
                 {t('contact.cities.title')}

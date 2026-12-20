@@ -1647,6 +1647,7 @@ export type Database = {
           quantity: number;
           selected_option: Json | null;
           selected_variant: Json | null;
+          variant_id: string | null;
           tenant_id: string;
         };
         Insert: {
@@ -1668,6 +1669,7 @@ export type Database = {
           quantity?: number;
           selected_option?: Json | null;
           selected_variant?: Json | null;
+          variant_id?: string | null;
           tenant_id: string;
         };
         Update: {
@@ -1689,6 +1691,7 @@ export type Database = {
           quantity?: number;
           selected_option?: Json | null;
           selected_variant?: Json | null;
+          variant_id?: string | null;
           tenant_id?: string;
         };
         Relationships: [
@@ -2338,6 +2341,8 @@ export type Database = {
           notes: string | null;
           quantity_needed: number;
           tenant_id: string;
+          variant_id: string | null;
+          modifier_id: string | null;
         };
         Insert: {
           created_at?: string;
@@ -2347,6 +2352,8 @@ export type Database = {
           notes?: string | null;
           quantity_needed: number;
           tenant_id: string;
+          variant_id?: string | null;
+          modifier_id?: string | null;
         };
         Update: {
           created_at?: string;
@@ -2356,6 +2363,8 @@ export type Database = {
           notes?: string | null;
           quantity_needed?: number;
           tenant_id?: string;
+          variant_id?: string | null;
+          modifier_id?: string | null;
         };
         Relationships: [
           {
@@ -2370,6 +2379,20 @@ export type Database = {
             columns: ['menu_item_id'];
             isOneToOne: false;
             referencedRelation: 'menu_items';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipes_variant_id_fkey';
+            columns: ['variant_id'];
+            isOneToOne: false;
+            referencedRelation: 'item_price_variants';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recipes_modifier_id_fkey';
+            columns: ['modifier_id'];
+            isOneToOne: false;
+            referencedRelation: 'item_modifiers';
             referencedColumns: ['id'];
           },
           {
@@ -3069,6 +3092,7 @@ export type Database = {
           at_food_enabled: boolean | null;
           banner_url: string | null;
           bar_display_enabled: boolean;
+          category_illustrations: boolean;
           billing_interval: string | null;
           city: string | null;
           country: string | null;
@@ -3136,6 +3160,7 @@ export type Database = {
           at_food_enabled?: boolean | null;
           banner_url?: string | null;
           bar_display_enabled?: boolean;
+          category_illustrations?: boolean;
           billing_interval?: string | null;
           city?: string | null;
           country?: string | null;
@@ -3203,6 +3228,7 @@ export type Database = {
           at_food_enabled?: boolean | null;
           banner_url?: string | null;
           bar_display_enabled?: boolean;
+          category_illustrations?: boolean;
           billing_interval?: string | null;
           city?: string | null;
           country?: string | null;

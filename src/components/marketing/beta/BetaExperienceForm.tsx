@@ -20,7 +20,7 @@ import {
 } from '@/lib/validations/beta-feedback.schema';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
-import { Progress } from '@/components/ui/progress';
+import { Progress, ProgressLabel } from '@/components/shared/progress';
 import { BetaHoneypot } from './BetaHoneypot';
 import { ExperienceStepBody, stepTitleId } from './BetaExperienceSteps';
 import {
@@ -136,16 +136,14 @@ export function BetaExperienceForm({ onSent }: { onSent: (recap: BetaRecap) => v
                 aria-hidden={!active}
                 inert={!active}
               >
-                <div className="flex items-center gap-3">
-                  <p className="shrink-0 text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
+                <Progress
+                  value={((i + 1) / EXPERIENCE_STEPS.length) * 100}
+                  className="flex-nowrap items-center [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-zinc-200 dark:[&_[data-slot=progress-track]]:bg-zinc-800 [&_[data-slot=progress-indicator]]:bg-zinc-900 dark:[&_[data-slot=progress-indicator]]:bg-zinc-50"
+                >
+                  <ProgressLabel className="shrink-0 text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
                     {label}
-                  </p>
-                  <Progress
-                    value={((i + 1) / EXPERIENCE_STEPS.length) * 100}
-                    aria-label={label}
-                    className="h-1.5 min-w-0 flex-1 bg-zinc-200 dark:bg-zinc-800 [&>div]:bg-zinc-900 dark:[&>div]:bg-zinc-50"
-                  />
-                </div>
+                  </ProgressLabel>
+                </Progress>
 
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">

@@ -161,7 +161,7 @@ export function CartItemsList({
                       : updateQuantity(itemKey, item.quantity - 1)
                   }
                   aria-label={item.quantity <= 1 ? labels.remove : labels.decrease}
-                  className={`h-[26px] w-[26px] rounded-full bg-white p-0 shadow-[0_1px_2px_0_rgba(26,26,26,0.04)] hover:bg-white relative ${TOUCH_EXTEND_9}`}
+                  className={`h-[26px] w-[26px] rounded-full border border-[var(--color-divider)] bg-white p-0 shadow-[0_1px_2px_0_rgba(26,26,26,0.04)] hover:bg-white relative ${TOUCH_EXTEND_9}`}
                 >
                   <HugeiconsIcon
                     icon={MinusSignIcon}

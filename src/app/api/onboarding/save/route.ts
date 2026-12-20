@@ -79,10 +79,10 @@ export async function POST(request: Request) {
     // Etape 3 = logo: l'ancien fichier est libere apres l'ecriture (R-05).
     const cleanup = getStorageCleanup();
     const previousLogo = step === 3 ? await cleanup.logoUrlOf(tenantId) : [];
-    await onboardingService.saveStep(tenantId, step, data, data);
+    const saved = await onboardingService.saveStep(tenantId, step, data, data);
     if (step === 3) await cleanup.release(tenantId, previousLogo);
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, rejectedFields: saved?.rejectedFields ?? [] });
   } catch (error) {
     if (error instanceof ServiceError) {
       return NextResponse.json(

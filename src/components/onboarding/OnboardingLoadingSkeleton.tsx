@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import { useTheme } from 'next-themes';
 
 import { cn } from '@/lib/utils';
@@ -8,14 +9,26 @@ import { Skeleton } from '@/components/ui/skeleton';
 // --- Loading skeleton -----------------------------------------------------
 // Same grid as the studio (rail from xl, preview from lg) to avoid a layout jump.
 
+const subscribeNothing = () => () => {};
+
 export function OnboardingLoadingSkeleton() {
   const { resolvedTheme } = useTheme();
+  // The server does not know the theme (next-themes reads it from the browser):
+  // reading it in the first client render broke hydration in dark mode. Until
+  // mounted, stay invisible on the body background, which already follows the
+  // theme, rather than paint the light tokens.
+  const mounted = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   return (
     /* Standalone page - h-dvh is intentional */
     <div
       className={cn(
-        'admin-shell onboarding-brand h-dvh overflow-x-clip overflow-y-hidden bg-sidebar text-app-text',
-        resolvedTheme === 'dark' && 'dark',
+        'h-dvh overflow-x-clip overflow-y-hidden',
+        mounted ? 'admin-shell onboarding-brand bg-sidebar text-app-text' : 'invisible',
+        mounted && resolvedTheme === 'dark' && 'dark',
       )}
     >
       <div className="grid h-full lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[240px_minmax(0,1fr)_400px]">
