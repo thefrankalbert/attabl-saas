@@ -1,7 +1,7 @@
 'use client';
 
 import { usePermissions } from '@/hooks/usePermissions';
-import { ShieldX } from 'lucide-react';
+import { ShieldX } from '@/lib/icons';
 import { useTranslations } from 'next-intl';
 import type { PermissionRequirement } from '@/lib/permissions';
 

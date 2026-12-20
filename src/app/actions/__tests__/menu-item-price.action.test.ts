@@ -15,7 +15,6 @@ vi.mock('@/lib/billing/assert-tenant-serving', () => ({
 }));
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (k: string) => k }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/lib/auth/get-session', () => ({
   AuthError: class extends Error {
     status = 403;

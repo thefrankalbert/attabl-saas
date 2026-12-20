@@ -92,6 +92,9 @@ export function createCreationMethods(supabase: SupabaseClient) {
           ),
           customer_notes: combinedNotes,
           modifiers: labels?.modifiers ?? item.modifiers ?? [],
+          // Taille vendue, pour deduire le stock de cette taille (lot A). La base
+          // refuse une taille qui n'appartient pas a l'article.
+          variant_id: labels ? labels.variantId : (item.selectedVariant?.id ?? null),
           course: item.course || null,
           preparation_zone: input.itemPreparationZones?.get(item.id) || 'kitchen',
         };

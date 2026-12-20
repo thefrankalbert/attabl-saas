@@ -1,6 +1,6 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check } from '@/lib/icons';
 import { useTranslations, useLocale } from 'next-intl';
 import { useCheckout } from '@stripe/react-stripe-js/checkout';
 import { PLAN_NAMES } from '@/lib/plans/features';

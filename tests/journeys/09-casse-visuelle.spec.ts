@@ -586,9 +586,7 @@ test.describe('09 - Aucun ecran casse', () => {
           });
         }
         const barres = await dlg.evaluate((d) =>
-          [
-            ...d.querySelectorAll('button:has(svg.lucide-trash), button:has(svg.lucide-trash-2)'),
-          ].map((b) => {
+          [...d.querySelectorAll('button[title="Supprimer"]')].map((b) => {
             const carte = b.closest('.rounded-xl') as HTMLElement;
             const rb = b.getBoundingClientRect();
             const rc = carte.getBoundingClientRect();

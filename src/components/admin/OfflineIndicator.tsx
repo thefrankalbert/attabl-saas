@@ -1,6 +1,6 @@
 'use client';
 
-import { WifiOff, RefreshCw, UploadCloud, AlertTriangle } from 'lucide-react';
+import { WifiOff, RefreshCw, UploadCloud, AlertTriangle } from '@/lib/icons';
 import { useTranslations } from 'next-intl';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useOrderOutbox } from '@/hooks/useOrderOutbox';

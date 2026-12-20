@@ -8,6 +8,8 @@ import { getCachedTenant, getCachedMenuData, getTableOccupied, toPublicTenant } 
 import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { computeOpeningState } from '@/lib/opening-hours';
+import { resolveTenantTimezone } from '@/lib/timezones';
 
 export const revalidate = 30;
 
@@ -105,6 +107,13 @@ export default async function MenuDetailPage({
   // other party)? Server-side + briefly cached so the page stays ISR.
   const tableOccupied = initialTable ? await getTableOccupied(tenant.id, initialTable) : false;
 
+  // D1 (20/12): hors horaires, la carte previent le client sans bloquer.
+  const { isOpen } = computeOpeningState(
+    tenant.opening_hours,
+    new Date(),
+    resolveTenantTimezone(tenant),
+  );
+
   return (
     <NextIntlClientProvider messages={messages}>
       <ClientMenuDetailPage
@@ -116,6 +125,7 @@ export default async function MenuDetailPage({
         initialTable={initialTable}
         rememberedTable={rememberedTable}
         tableOccupied={tableOccupied}
+        isOpen={isOpen}
         initialVenueSlug={initialVenueSlug}
         initialSection={initialSection}
         initialItemId={initialItemId}

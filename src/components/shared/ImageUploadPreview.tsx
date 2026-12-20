@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChangeEvent, RefObject } from 'react';
-import { Trash2, Crop, RefreshCw } from 'lucide-react';
+import { Trash2, Crop, RefreshCw } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 

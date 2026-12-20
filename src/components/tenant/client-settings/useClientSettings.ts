@@ -129,7 +129,7 @@ export function useClientSettings(tenantSlug: string) {
   }, [notificationsEnabled, notificationsSupported]);
 
   const goToOrderHistory = useCallback(() => {
-    router.push(href('/orders?history=true'));
+    router.push(href('/orders'));
   }, [router, href]);
 
   const handleQRScan = useCallback(

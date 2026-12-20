@@ -4,7 +4,7 @@ import { Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { Progress, ProgressValue } from '@/components/shared/progress';
 import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import { cn } from '@/lib/utils';
 import { buildRoleConfig } from '@/lib/role-config';
@@ -51,20 +51,19 @@ export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstSteps
 
   return (
     <Card role="region" aria-labelledby="first-steps-title" className="p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="first-steps-title" className="text-sm font-semibold text-[var(--foreground)]">
-          {t('title')}
-        </h2>
-        <p className="text-xs font-medium tabular-nums text-[var(--muted-foreground)]">
-          {t('progress', { done: doneCount, total: steps.length, percent })}
-        </p>
-      </div>
       <Progress
         value={percent}
         aria-valuenow={percent}
         aria-label={t('progressLabel', { done: doneCount, total: steps.length })}
-        className="mt-3 h-1.5"
-      />
+        className="items-center justify-between gap-x-4 gap-y-3 [&_[data-slot=progress-track]]:h-1.5"
+      >
+        <h2 id="first-steps-title" className="text-sm font-semibold text-[var(--foreground)]">
+          {t('title')}
+        </h2>
+        <ProgressValue className="text-xs font-medium text-[var(--muted-foreground)]">
+          {() => t('progress', { done: doneCount, total: steps.length, percent })}
+        </ProgressValue>
+      </Progress>
       {/* auto-fit natif: la largeur utile depend de la barre laterale (depliee a 768 px,
           trois colonnes tombaient a 130 px). */}
       <ul className="mt-3 grid gap-2 grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">

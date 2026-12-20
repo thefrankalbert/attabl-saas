@@ -70,6 +70,7 @@ function AuthForm({ mode }: AuthFormProps) {
     handleSubmit,
     isLogin,
     handleResendConfirmation,
+    resendRequested,
   } = useAuthForm(mode);
 
   // Show confirmation sent screen after signup
@@ -78,6 +79,7 @@ function AuthForm({ mode }: AuthFormProps) {
       <ConfirmationSentScreen
         email={email}
         emailUndelivered={emailUndelivered}
+        resendRequested={resendRequested}
         resending={resending}
         resendCooldown={resendCooldown}
         onResend={handleResendConfirmation}
@@ -90,7 +92,7 @@ function AuthForm({ mode }: AuthFormProps) {
       {/* Header - marges resserrees sous 820 px de haut: l'inscription
           defilait de 26 px (1024x768) a 134 px (660 de haut), regle 12. */}
       <div className="mb-6 [@media(min-height:720px)_and_(max-height:819px)]:mb-5 [@media(min-height:680px)_and_(max-height:719px)]:mb-3 [@media(max-height:679px)]:mb-2">
-        <h1 className="auth-serif auth-title mb-2">
+        <h1 className="auth-serif auth-title mb-2 text-balance">
           {isLogin ? tForm('loginTitle') : tForm('signupTitle')}
         </h1>
         <p className="text-[15px] text-[var(--secondary)]">

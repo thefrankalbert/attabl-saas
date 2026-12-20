@@ -261,10 +261,20 @@ export function useOnboarding() {
           body: payloadJson,
         });
         if (res.ok) {
+          const okBody = (await res.json().catch(() => ({}))) as { rejectedFields?: string[] };
           lastSavedPayload.current = payloadJson;
-          persistedDataRef.current = JSON.stringify(data);
           autoSaveErrorShown.current = false;
           setAutoSaveStatus('saved');
+          if (okBody.rejectedFields?.includes('logoUrl')) {
+            // Refused image: say so and put the previous logo back, so the
+            // launch is not blocked by an address the server will never keep.
+            const kept = (JSON.parse(persistedDataRef.current || '{}') as Partial<OnboardingData>)
+              .logoUrl;
+            const logoUrl = kept && kept !== data.logoUrl ? kept : '';
+            setData((prev) => (prev.logoUrl === data.logoUrl ? { ...prev, logoUrl } : prev));
+            setError(t('logoRejected'));
+          }
+          persistedDataRef.current = JSON.stringify(data);
           return;
         }
 
@@ -411,6 +421,8 @@ export function useOnboarding() {
 
   const updateData = useCallback((newData: Partial<OnboardingData>) => {
     setData((prev) => ({ ...prev, ...newData }));
+    // L'alerte disparait des qu'on corrige: elle se reaffiche au prochain Continuer.
+    setError(null);
   }, []);
 
   const scrollToTop = () => {

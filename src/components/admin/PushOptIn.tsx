@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Bell, BellOff, Info } from 'lucide-react';
+import { Bell, BellOff, Info } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { usePushSubscription } from '@/hooks/usePushSubscription';
 import { actionSendTestAlert } from '@/app/actions/push-test';

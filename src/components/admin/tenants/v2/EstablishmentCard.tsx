@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ExternalLink, QrCode } from 'lucide-react';
+import { ArrowRight, ExternalLink, QrCode } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';

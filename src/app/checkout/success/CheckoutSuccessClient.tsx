@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { logger } from '@/lib/logger';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { CheckCircle, Clock } from 'lucide-react';
+import { CheckCircle, Clock } from '@/lib/icons';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';

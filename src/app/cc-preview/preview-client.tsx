@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { CommandCenterShell } from '@/components/admin/tenants/v2/CommandCenterShell';

@@ -14,6 +14,7 @@ export const AUTH_SCENES = {
   login: SLIDESHOW,
   signup: SLIDESHOW,
   confirm: [photo('salle')],
+  confirmUndelivered: [photo('salle')],
   forgot: [photo('patisserie')],
   reset: [photo('cuisine')],
   emailChange: [photo('accueil')],

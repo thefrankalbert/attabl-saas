@@ -143,14 +143,16 @@ export default async function TenantsPage() {
 
   // Owner: fetch ONLY the tenants this user OWNS. Une ligne admin_users d'un
   // autre poste (serveur, gerant d'un restaurant voisin) ne donne pas acces au
-  // plan, a l'abonnement ni aux chiffres de ce restaurant, lus ici en
-  // service_role (audit d'equipe du 2026-11-27, onboarding C1).
+  // plan, a l'abonnement ni aux chiffres de ce restaurant (audit d'equipe du
+  // 2026-11-27, onboarding C1). Lecture par le client de session (veille lot 1
+  // bis) : la politique "Membres: leurs restaurants avant double
+  // authentification" (20261124210700) rend les restaurants dont il est membre
+  // vivant, et ces colonnes sont lisibles par `authenticated` (20261109100356).
   const tenantIds = (adminUsers || [])
     .filter((au) => toPostes(au.postes).includes('owner'))
     .map((au) => au.tenant_id)
     .filter(Boolean);
-  const adminSupabase = createAdminClient();
-  const { data: ownerTenants } = await adminSupabase
+  const { data: ownerTenants } = await supabase
     .from('tenants')
     .select('id, name, slug, subscription_plan, subscription_status, logo_url, is_active, currency')
     .in('id', tenantIds.length > 0 ? tenantIds : ['__none__'])

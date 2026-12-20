@@ -11,14 +11,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 const tenantResult: { data: unknown; error: unknown } = { data: null, error: null };
 const progressResult: { data: unknown; error: unknown } = { data: null, error: null };
 
+// Veille lot 1 bis: la ligne `tenants` est lue par le client recu (session),
+// plus en service_role. Le mock leve si le service_role est encore instancie.
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({
-    from: () => ({
-      select: () => ({
-        eq: () => ({ maybeSingle: async () => tenantResult }),
-      }),
-    }),
-  }),
+  createAdminClient: () => {
+    throw new Error('service_role interdit dans getOnboardingState');
+  },
 }));
 
 import { getOnboardingState } from '../onboarding.state';
@@ -26,9 +24,11 @@ import { ServiceError } from '../errors';
 
 function userClient(): SupabaseClient {
   return {
-    from: () => ({
+    from: (table: string) => ({
       select: () => ({
-        eq: () => ({ maybeSingle: async () => progressResult }),
+        eq: () => ({
+          maybeSingle: async () => (table === 'tenants' ? tenantResult : progressResult),
+        }),
       }),
     }),
   } as unknown as SupabaseClient;

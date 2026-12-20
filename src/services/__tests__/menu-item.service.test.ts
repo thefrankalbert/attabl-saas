@@ -9,6 +9,8 @@ vi.mock('@/lib/logger', () => ({
 
 // Le controle de doublon est teste a part (duplicate-name.test.ts).
 vi.mock('../duplicate-name', () => ({ assertNameAvailable: vi.fn() }));
+// La garde d'appartenance de la categorie est testee a part (references-bola.test.ts).
+vi.mock('../tenant-ownership', () => ({ assertOwnedByTenant: vi.fn() }));
 
 function makeInsertMock(result: { data: unknown; error: unknown }) {
   const singleMock = vi.fn().mockResolvedValue(result);

@@ -3,6 +3,7 @@
 import CategoryNav from '@/components/tenant/CategoryNav';
 import TablePicker from '@/components/tenant/TablePicker';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
+import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
 import ItemDetailSheet from '@/components/tenant/ItemDetailSheet';
 import {
   useClientMenuDetail,
@@ -83,7 +84,21 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         onToggleSearch={toggleSearch}
         onSearchChange={(value) => setSearchQuery(value)}
         onClearSearch={() => setSearchQuery('')}
-      />
+      >
+        {/* - SEARCH RESULTS OVERLAY - */}
+        {searchQuery.length >= 2 && (
+          <MenuSearchResults
+            searchQuery={searchQuery}
+            searchResults={searchResults}
+            lang={lang as 'fr' | 'en'}
+            currency={tenant.currency}
+            onSelectItem={(item) => {
+              setSelectedItem(item);
+              setSearchQuery('');
+            }}
+          />
+        )}
+      </MenuDetailHeader>
 
       {/* Soft warning if the scanned table already has an open session. */}
       <TableOccupiedNotice
@@ -92,19 +107,7 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         tableNumber={props.initialTable}
       />
 
-      {/* - SEARCH RESULTS OVERLAY - */}
-      {searchQuery.length >= 2 && (
-        <MenuSearchResults
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          lang={lang as 'fr' | 'en'}
-          currency={tenant.currency}
-          onSelectItem={(item) => {
-            setSelectedItem(item);
-            setSearchQuery('');
-          }}
-        />
-      )}
+      <ClosedNowNotice isOpen={props.isOpen ?? true} />
 
       {/* - SUB-MENU TABS - */}
       {activeMenu &&

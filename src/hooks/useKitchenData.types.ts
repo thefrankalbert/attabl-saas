@@ -1,4 +1,4 @@
-import { Bell, Utensils, CheckCircle2 } from 'lucide-react';
+import { Bell, Utensils, CheckCircle2 } from '@/lib/icons';
 import type { KitchenOrder, OrderStatus, ItemStatus, KDSZoneFilter } from '@/types/admin.types';
 
 // --- Types ----------------------------------------------

@@ -119,8 +119,10 @@ export default async function QRCodesPage({
     if (token) tableTokens[table.id as string] = token;
   }
 
+  // No min-h-0: the page must grow with its content, or the bottom-nav spacer
+  // lands in the middle of it.
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="flex-1 flex flex-col">
       {venues.length > 1 && selected && (
         <div className="shrink-0 flex justify-end mb-3">
           <TablesVenueSelect venues={venues} venueId={selected.id} />

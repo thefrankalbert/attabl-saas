@@ -13,7 +13,7 @@ function fakeDb(byTable: Record<string, Result>, byRpc: Record<string, Result> =
     from(table: string) {
       const chain: Record<string, unknown> = {};
       for (const m of ['select', 'order', 'limit']) chain[m] = () => chain;
-      for (const m of ['eq', 'in']) {
+      for (const m of ['eq', 'in', 'is']) {
         chain[m] = (c: string, v: unknown) => (filters.push([table, m, c, v]), chain);
       }
       const result = () => byTable[table] ?? { data: [], error: null };
@@ -59,6 +59,8 @@ describe('loadStockFacts (B87)', () => {
     expect(filters).toContainEqual(['ingredients', 'eq', 'tenant_id', 't1']);
     expect(filters).toContainEqual(['recipes', 'eq', 'tenant_id', 't1']);
     expect(filters).toContainEqual(['recipes', 'in', 'ingredient_id', ['i1']]);
+    // Un supplement en rupture ne compte pas parmi les plats retires.
+    expect(filters).toContainEqual(['recipes', 'is', 'modifier_id', null]);
   });
 
   it('sans rupture, les recettes ne sont pas lues', async () => {

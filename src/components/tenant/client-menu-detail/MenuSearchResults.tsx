@@ -26,7 +26,7 @@ export default function MenuSearchResults({
   const { resolveAndFormatPrice } = useDisplayCurrency();
 
   return (
-    <div className="fixed inset-x-0 top-[63px] bottom-0 z-[35] bg-white overflow-y-auto">
+    <div className="absolute inset-x-0 top-full h-[calc(100dvh-10rem)] overflow-y-auto overscroll-contain bg-white">
       <div className="px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
         {searchResults.length === 0 && (
           <p className="text-center text-sm py-8 text-[#B0B0B0]">

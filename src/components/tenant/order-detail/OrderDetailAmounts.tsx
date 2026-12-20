@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Invoice01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
-import { PriceStacked } from '@/components/tenant/PriceStacked';
 
 interface OrderDetailAmountsProps {
   /** Montants non rendus par la base (commande de plus de 24 heures). */
@@ -41,20 +40,18 @@ export function OrderDetailAmounts({
           <section className="rounded-[var(--radius-card)] border border-[var(--color-divider)] bg-white px-4 py-3.5">
             <div className="flex items-center justify-between py-[5px]">
               <span className="text-[13px] text-[var(--color-ink-muted)]">{t('subtotal')}</span>
-              <PriceStacked
-                value={subtotal}
-                numClass="text-[13px] font-medium text-[var(--color-ink-2)]"
-              />
+              <span className="whitespace-nowrap tabular-nums text-[13px] font-medium text-[var(--color-ink-2)]">
+                {subtotal}
+              </span>
             </div>
             <div className="mt-1 border-t border-[var(--color-divider)] pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-[14px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
                   {t('total')}
                 </span>
-                <PriceStacked
-                  value={total}
-                  numClass="text-[18px] font-bold text-[var(--color-ink)]"
-                />
+                <span className="whitespace-nowrap tabular-nums text-[18px] font-bold text-[var(--color-ink)]">
+                  {total}
+                </span>
               </div>
             </div>
           </section>
