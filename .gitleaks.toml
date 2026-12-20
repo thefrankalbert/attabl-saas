@@ -14,6 +14,24 @@ description = "Hardcoded password or secret literal assignment"
 regex = '''(?i)(password|passwd|pwd|mot de passe|client_secret|merchant_key|webhook_secret|api[_-]?key|service_role|secret)['"]?\s*[:=]\s*['"][^'"\n]{6,}['"]'''
 keywords = ["password", "passwd", "pwd", "passe", "secret", "merchant", "webhook", "apikey", "api_key", "api-key", "service_role"]
 
+# Generic line motifs apply to THIS rule only. In the global allowlist they hid
+# real provider keys (Stripe, AWS...) on any line containing <Button>,
+# Array<string> or "// sample" (veille lot 1, 2026-12-20).
+[[rules.allowlists]]
+description = "UI autocomplete, env reads, placeholders and show/hide labels (not secrets)"
+regexTarget = "line"
+regexes = [
+  # React autocomplete attribute values (not secrets)
+  '''current-password''',
+  '''new-password''',
+  # placeholders / env reads (not secrets)
+  '''<[^>]{1,40}>''',
+  '''process\.env''',
+  '''(?i)(example|placeholder|change[-_ ]?me|replace[-_ ]?me|your[-_]|xxx+|dummy|sample|fixture|redacted|todo)''',
+  # show/hide-password UI labels (not secrets)
+  '''(?i)(afficher|masquer|show|hide)[^'"]{0,8}(mot de passe|password)''',
+]
+
 [allowlist]
 description = "Test fixtures, placeholders, autocomplete and documentation examples (no real secrets)"
 # Match allowlist regexes against the whole line (so autocomplete attributes and
@@ -42,13 +60,4 @@ regexes = [
   # fake passwords used in tests/docs
   '''SecurePass123!''',
   '''(?i)(securepass123|secure_password|secure-password)''',
-  # React autocomplete attribute values (not secrets)
-  '''current-password''',
-  '''new-password''',
-  # placeholders / env reads (not secrets)
-  '''<[^>]{1,40}>''',
-  '''process\.env''',
-  '''(?i)(example|placeholder|change[-_ ]?me|replace[-_ ]?me|your[-_]|xxx+|dummy|sample|fixture|redacted|todo)''',
-  # show/hide-password UI labels (not secrets)
-  '''(?i)(afficher|masquer|show|hide)[^'"]{0,8}(mot de passe|password)''',
 ]

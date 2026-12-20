@@ -144,6 +144,11 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Deux migrations de meme version: `supabase db push` peut en ignorer une
+      # (audit B137). Sortie: ^versions-migrations: OK|DOUBLON <version>
+      - name: Versions de migrations uniques
+        run: bash scripts/verifier-versions-migrations.sh
+
       # Gate 5: Next.js build
       - name: Build
         run: pnpm build
