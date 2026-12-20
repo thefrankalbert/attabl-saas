@@ -15,39 +15,8 @@ import {
   PAGE_CONTAINER,
   PageIntro,
 } from '@/components/marketing/page/MarketingPage';
+import { RELEASES } from '@/lib/marketing/releases';
 import { cn } from '@/lib/utils';
-
-type ReleaseType = 'new' | 'improvement' | 'fix';
-
-const RELEASES: {
-  id: string;
-  v: string;
-  date: string;
-  type: ReleaseType;
-  media?: { src: string; w: number; h: number };
-}[] = [
-  { id: 'r1', v: 'v2.8', date: '2026-07-14', type: 'new' },
-  { id: 'r2', v: 'v2.7', date: '2026-06-30', type: 'improvement' },
-  {
-    id: 'r3',
-    v: 'v2.6',
-    date: '2026-06-16',
-    type: 'new',
-    media: { src: '/marketing/sc-reports-venues.png', w: 2400, h: 1616 },
-  },
-  { id: 'r4', v: 'v2.5', date: '2026-06-02', type: 'improvement' },
-  {
-    id: 'r5',
-    v: 'v2.4',
-    date: '2026-05-19',
-    type: 'fix',
-    media: { src: '/marketing/sc-kds.png', w: 2360, h: 1640 },
-  },
-  { id: 'r6', v: 'v2.3', date: '2026-05-05', type: 'new' },
-  { id: 'r7', v: 'v2.2', date: '2026-04-21', type: 'new' },
-  { id: 'r8', v: 'v2.1', date: '2026-04-07', type: 'improvement' },
-  { id: 'r9', v: 'v2.0', date: '2026-03-24', type: 'new' },
-];
 
 const FILTERS = ['all', 'new', 'improvement', 'fix'] as const;
 const ITEMS = ['i1', 'i2', 'i3'] as const;
@@ -104,9 +73,6 @@ export default function NouveautesPage() {
               <div className="self-start lg:sticky lg:top-24">
                 <p className="surtitre text-encre/60 dark:text-white/60">
                   {dateFmt.format(new Date(r.date))}
-                </p>
-                <p className="mt-2 font-titre text-[40px] leading-none text-encre dark:text-white">
-                  {r.v}
                 </p>
                 <p className="surtitre mt-3 text-encre/60 dark:text-white/60">
                   {t(`filters.${r.type}`)}
@@ -165,10 +131,7 @@ export default function NouveautesPage() {
             {t('cta.title')}
           </h2>
           <div>
-            <p className="max-w-[52ch] text-[17px] leading-[1.6] text-white/70">
-              {t('cta.subtitle')}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link
                 href="/contact"
                 className={cn(

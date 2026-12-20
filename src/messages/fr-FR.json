@@ -1284,7 +1284,7 @@
       "metaDescription": "Le journal des mises à jour d'Attabl : nouvelles fonctionnalités, améliorations et correctifs.",
       "eyebrow": "Nouveautés",
       "title": "Ce qui vient d'arriver dans Attabl.",
-      "subtitle": "On améliore Attabl régulièrement, à partir de vos retours de service. Voici le journal.",
+      "subtitle": "On améliore Attabl régulièrement. Voici le journal.",
       "filters": {
         "all": "Tout",
         "new": "Nouveau",
@@ -1293,68 +1293,59 @@
       },
       "cta": {
         "title": "Une idée pour améliorer votre service ?",
-        "subtitle": "Beaucoup de ces nouveautés viennent de restaurateurs comme vous.",
         "primary": "Nous écrire",
         "secondary": "Voir les fonctionnalités"
       },
       "releases": {
         "r1": {
           "title": "Pourboires suivis par serveur",
-          "body": "Chaque pourboire est rattaché au serveur de la commande et apparaît dans les rapports.",
+          "body": "Chaque pourboire est rattaché au serveur de la commande. Vous le retrouvez dans vos rapports, compté le jour où la commande est payée. Offre Pro et plus.",
           "i1": "Pourboires rattachés au serveur",
-          "i2": "Rapport pourboires dans le tableau de bord",
-          "i3": "Filtre par période"
+          "i2": "Total des pourboires par serveur dans les rapports",
+          "i3": "Filtre par période, d'aujourd'hui à cette année"
         },
         "r2": {
           "title": "Le mode hors ligne, plus solide",
-          "body": "La caisse continue en local quand le réseau tombe et se resynchronise sans doublon dès le retour de la connexion.",
-          "i1": "Resynchronisation sans doublon",
-          "i2": "Indicateur d'état réseau en direct",
-          "i3": "Tickets conservés à leur heure réelle"
+          "body": "Quand le réseau tombe, la caisse garde les commandes sur la tablette et les envoie dès le retour de la connexion, sans doublon.",
+          "i1": "Envoi sans doublon au retour du réseau",
+          "i2": "État du réseau affiché en direct",
+          "i3": "Une commande restée plus de 6 heures sans réseau vous est signalée au lieu de partir seule"
         },
         "r3": {
           "title": "Rapports par espace",
-          "body": "Comparez les espaces de votre établissement dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen.",
+          "body": "Comparez les espaces de votre établissement dans une seule vue : chiffre d'affaires, part du total, commandes et ticket moyen. Offre Business.",
           "i1": "Vue d'ensemble de tous vos espaces",
           "i2": "Comparaison par espace : salle, terrasse, salon",
-          "i3": "Filtre par période, d'aujourd'hui à 90 jours",
+          "i3": "Filtre par période, d'aujourd'hui à cette année",
           "mediaAlt": "Rapport par espace : chiffre d'affaires, part du CA, commandes et ticket moyen de la salle principale, du salon VIP et de la terrasse"
         },
         "r4": {
           "title": "Déstockage automatique par recette",
-          "body": "À chaque article vendu, les ingrédients de la fiche technique sont retirés du stock. Vos niveaux restent justes sans saisie.",
-          "i1": "Lien fiche technique et stock",
-          "i2": "Alertes de seuil recalculées",
-          "i3": "Coût matière à jour en temps réel"
-        },
-        "r5": {
-          "title": "Correctifs sur l'écran cuisine",
-          "body": "Plusieurs corrections sur l'écran cuisine pour les gros services.",
-          "i1": "Ordre des tickets stabilisé",
-          "i2": "Minuteur plus précis",
-          "i3": "Affichage des notes de cuisine corrigé",
-          "mediaAlt": "Écran cuisine : tickets numériques par table"
+          "body": "À chaque plat commandé, les ingrédients de sa fiche technique sortent du stock. Offre Pro et plus.",
+          "i1": "Fiche technique reliée au stock",
+          "i2": "Alerte quand un ingrédient passe sous son seuil",
+          "i3": "Coût matière et marge par plat dans les rapports avancés (Business)"
         },
         "r6": {
           "title": "QR code personnalisé à votre enseigne",
-          "body": "Le code posé sur vos tables porte désormais vos couleurs et votre logo. Plusieurs modèles prêts à imprimer.",
+          "body": "Le code posé sur vos tables porte vos couleurs et votre logo, avec plusieurs modèles prêts à imprimer. Offre Pro et plus. En Starter, vous imprimez le QR standard.",
           "i1": "Couleurs et logo de votre enseigne",
           "i2": "Modèles prêts à imprimer",
           "i3": "Un code par table, généré en un clic"
         },
         "r7": {
           "title": "Affichage multi-devises",
-          "body": "Votre menu en ligne peut afficher les prix en FCFA, en euros ou en dollars, selon le client.",
+          "body": "Votre menu en ligne affiche les prix en FCFA, en euros ou en dollars, au choix du client. Offre Pro et plus.",
           "i1": "FCFA, EUR, USD",
-          "i2": "Choix de la devise côté client",
-          "i3": "Prix de référence toujours en FCFA"
+          "i2": "Le client choisit sa devise",
+          "i3": "Vous pouvez fixer vos propres prix par devise, sinon ils sont convertis"
         },
         "r8": {
           "title": "Plan de tables et affectations",
-          "body": "La salle se dessine dans Attabl : chaque table a son état, chaque employé ses tables.",
-          "i1": "Plan de salle en direct",
-          "i2": "Affectation des employés par table",
-          "i3": "État des tables depuis la caisse"
+          "body": "Vos tables apparaissent par salle, avec leur état en direct, et chaque serveur a ses tables. Offre Pro et plus.",
+          "i1": "État de chaque table en direct",
+          "i2": "Affectation des serveurs par table",
+          "i3": "Disposition des tables à glisser (mémorisée sur l'appareil)"
         },
         "r9": {
           "title": "Service en chambre et livraison",
@@ -1362,6 +1353,27 @@
           "i1": "Commandes en chambre à la caisse (hôtels)",
           "i2": "Commandes en livraison avec adresse",
           "i3": "Réservé à l'offre Business"
+        },
+        "r10": {
+          "title": "Plusieurs postes par personne",
+          "body": "Cochez un ou plusieurs postes pour chaque membre de l'équipe : il obtient les droits de chacun.",
+          "i1": "Postes cumulables, par exemple serveur et caissier",
+          "i2": "Invitation par lien à envoyer sur WhatsApp",
+          "i3": "Droits ajustables personne par personne"
+        },
+        "r11": {
+          "title": "Votre menu s'installe comme une application",
+          "body": "Sur iPhone et Android, vos clients peuvent ajouter votre menu à leur écran d'accueil et l'ouvrir en plein écran.",
+          "i1": "Invitation à installer depuis le menu",
+          "i2": "Navigation pensée pour le téléphone",
+          "i3": "Rien à télécharger sur une boutique d'applications"
+        },
+        "r12": {
+          "title": "Service et QR codes, un espace à la fois",
+          "body": "La vue Service et les QR codes ne mélangent plus les salles de vos espaces. Une table n'est occupée que si une visite est ouverte. Offre Pro et plus.",
+          "i1": "Choix de l'espace affiché",
+          "i2": "Une table affectée sans visite reste libre",
+          "i3": "Libérer une table retire aussi son serveur"
         }
       }
     },
