@@ -33,12 +33,12 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
   const t = useTranslations('onboarding');
 
   return (
-    <Card className="mb-6 overflow-hidden">
-      <CardHeader className="flex-row items-center gap-4 space-y-0 border-b p-4">
-        <Avatar className="size-14 rounded-xl border" style={{ backgroundColor: accentColor }}>
+    <Card className="mb-3 overflow-hidden">
+      <CardHeader className="flex-row items-center gap-3 space-y-0 border-b border-border p-3">
+        <Avatar className="size-11 rounded-lg border" style={{ backgroundColor: accentColor }}>
           <AvatarImage src={data.logoUrl || undefined} alt={t('logoLabel')} />
-          <AvatarFallback className="rounded-xl bg-transparent">
-            <Ico icon={Store01Icon} size={28} className="text-white" />
+          <AvatarFallback className="rounded-lg bg-transparent">
+            <Ico icon={Store01Icon} size={22} className="text-white" />
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
@@ -50,9 +50,9 @@ export function LaunchSummaryCard({ data, accentColor, completedItems }: LaunchS
         </div>
       </CardHeader>
 
-      <ItemGroup>
-        {completedItems.map((item, i) => (
-          <Item key={item.label} size="sm" className={i > 0 ? 'rounded-none border-t-border' : ''}>
+      <ItemGroup className="grid sm:grid-cols-2">
+        {completedItems.map((item) => (
+          <Item key={item.label} size="sm" className="flex-nowrap gap-2 px-3 py-1.5">
             <ItemMedia>
               <IconTile icon={item.icon} size="sm" />
             </ItemMedia>

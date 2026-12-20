@@ -18,6 +18,14 @@ import type { OnboardingData } from '@/app/onboarding/page';
 import { ColorPickerField } from '@/components/onboarding/ColorPickerField';
 import { LogoCropper } from '@/components/onboarding/LogoCropper';
 import { useToast } from '@/components/ui/use-toast';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
+import { cn } from '@/lib/utils';
 import { Ico, Row, StepTitle, placeTypeOf } from './onboarding-ui';
 
 interface BrandingStepProps {
@@ -77,9 +85,13 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showPickerFor, setShowPickerFor] = useState<'primary' | 'secondary' | null>(null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    openLogo(e.target.files?.[0]);
+  };
+
+  const openLogo = (file: File | undefined) => {
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) {
       toast({
@@ -157,38 +169,68 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
           className="hidden"
         />
 
-        {/* Logo */}
-        <Row label={t('logoLabel')} hint={t('logoMaxSize')}>
-          <div className="flex w-full items-center gap-3">
-            <Avatar className="size-14 rounded-lg border border-dashed">
-              <AvatarImage src={data.logoUrl || undefined} alt={t('logoLabel')} />
-              <AvatarFallback className="rounded-lg">
-                <Ico icon={ImageUpload01Icon} size={20} />
-              </AvatarFallback>
-            </Avatar>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-11 sm:min-h-0"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {data.logoUrl ? t('logoChange') : t('logoUpload')}
-            </Button>
-            {data.logoUrl && (
+        {/* Logo: une seule zone, on y glisse l'image ou on clique */}
+        <Field>
+          <FieldLabel>{t('logoLabel')}</FieldLabel>
+          <Empty
+            className={cn(
+              'cursor-pointer gap-3 border p-6 md:p-6',
+              isDragging && 'border-app-text bg-app-hover',
+            )}
+            onClick={(e) => {
+              if (!(e.target as HTMLElement).closest('button')) fileInputRef.current?.click();
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              openLogo(e.dataTransfer.files[0]);
+            }}
+          >
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                {data.logoUrl ? (
+                  <Avatar className="size-10 rounded-lg">
+                    <AvatarImage src={data.logoUrl} alt={t('logoLabel')} />
+                    <AvatarFallback className="rounded-lg">
+                      <Ico icon={ImageUpload01Icon} size={20} />
+                    </AvatarFallback>
+                  </Avatar>
+                ) : (
+                  <Ico icon={ImageUpload01Icon} size={20} />
+                )}
+              </EmptyMedia>
+              <EmptyDescription>{t('logoMaxSize')}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent className="flex-row justify-center gap-2">
               <Button
                 type="button"
-                variant="ghost"
-                size="icon"
-                onClick={removeLogo}
-                aria-label={t('logoDelete')}
-                className="min-h-11 min-w-11"
+                variant="outline"
+                size="sm"
+                className="min-h-11 sm:min-h-0"
+                onClick={() => fileInputRef.current?.click()}
               >
-                <Ico icon={Delete02Icon} />
+                {data.logoUrl ? t('logoChange') : t('logoUpload')}
               </Button>
-            )}
-          </div>
-        </Row>
+              {data.logoUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={removeLogo}
+                  aria-label={t('logoDelete')}
+                  className="min-h-11 min-w-11"
+                >
+                  <Ico icon={Delete02Icon} />
+                </Button>
+              )}
+            </EmptyContent>
+          </Empty>
+        </Field>
         <FieldSeparator />
 
         {/* Palettes (primary + secondary) */}

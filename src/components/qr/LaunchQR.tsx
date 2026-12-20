@@ -33,9 +33,10 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
   const TemplateComponent = TEMPLATE_REGISTRY[config.templateId];
   const defaults = TEMPLATE_DEFAULTS[config.templateId];
 
-  // Scale to fit within the onboarding panel (~300px wide)
+  // Vignette: l'apercu tient a cote des boutons; l'export garde sa pleine taille.
   const templateWidthPx = config.templateWidth * 3.78;
-  const scale = Math.min(280 / templateWidthPx, 0.7);
+  const templateHeightPx = config.templateHeight * 3.78;
+  const scale = Math.min(150 / templateWidthPx, 200 / templateHeightPx);
 
   const downloadAs = useCallback(
     async (format: 'pdf' | 'png') => {
@@ -81,25 +82,37 @@ export function LaunchQR({ config, url, tenantName, logoUrl }: LaunchQRProps) {
   );
 
   if (!mounted) {
-    return <Skeleton className="h-80 w-full rounded-xl" />;
+    return <Skeleton className="h-56 w-full rounded-xl" />;
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="flex min-h-64 items-center justify-center bg-muted/50 p-6">
+    <Card className="flex flex-col overflow-hidden sm:flex-row">
+      <CardContent className="flex items-center justify-center bg-muted/50 p-4">
+        {/* La boite prend la taille REDUITE: transform seul gardait la hauteur d'origine. */}
         <div
-          ref={templateRef}
-          style={{
-            transform: `scale(${scale})`,
-            transformOrigin: 'center',
-          }}
+          className="flex shrink-0 items-center justify-center overflow-hidden"
+          style={{ width: templateWidthPx * scale, height: templateHeightPx * scale }}
         >
-          <TemplateComponent config={config} url={url} tenantName={tenantName} logoUrl={logoUrl} />
+          <div
+            ref={templateRef}
+            className="shrink-0"
+            style={{
+              transform: `scale(${scale})`,
+              transformOrigin: 'center',
+            }}
+          >
+            <TemplateComponent
+              config={config}
+              url={url}
+              tenantName={tenantName}
+              logoUrl={logoUrl}
+            />
+          </div>
         </div>
       </CardContent>
-      <CardFooter className="flex-col gap-3 border-t p-4">
-        <p className="text-center text-sm text-muted-foreground">{t('qrExportDescription')}</p>
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+      <CardFooter className="min-w-0 flex-1 flex-col items-start justify-center gap-3 p-4">
+        <p className="text-sm text-muted-foreground">{t('qrExportDescription')}</p>
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Button
             type="button"
             onClick={() => downloadAs('pdf')}

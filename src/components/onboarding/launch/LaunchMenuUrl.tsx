@@ -45,8 +45,8 @@ export function LaunchMenuUrl({ menuUrl, accentColor }: LaunchMenuUrlProps) {
   };
 
   return (
-    <Card className="mb-6">
-      <CardContent className="p-4">
+    <Card className="mb-3">
+      <CardContent className="p-3">
         <Field className="gap-2">
           <FieldLabel htmlFor="menuUrl">{t('menuLinkLabel')}</FieldLabel>
           <InputGroup className="h-11">

@@ -169,7 +169,7 @@ export default function OnboardingPage() {
           />
 
           <main
-            className="flex-1 min-h-0 overflow-y-auto scroll-smooth px-4 py-8 md:px-8 md:py-12"
+            className="flex-1 min-h-0 overflow-y-auto scroll-smooth px-4 py-6 md:px-8 [@media(min-height:960px)]:py-12"
             data-onboarding-scroll
             onTouchStart={(e) => {
               touchStartXRef.current = e.touches[0].clientX;
