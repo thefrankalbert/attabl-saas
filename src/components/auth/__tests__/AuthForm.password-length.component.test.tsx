@@ -30,6 +30,7 @@ vi.mock('../useAuthForm', () => ({
     setShowPassword: vi.fn(),
     confirmationSent: false,
     emailUndelivered: false,
+    resendRequested: false,
     resending: false,
     resendCooldown: 0,
     honeypotRef: { current: null },
