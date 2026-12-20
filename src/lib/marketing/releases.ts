@@ -15,6 +15,7 @@ export const RELEASES: {
   feature?: FeatureKey;
   media?: { src: string; w: number; h: number };
 }[] = [
+  { id: 'r13', pr: 706, date: '2026-12-20', type: 'new' },
   { id: 'r12', pr: 647, date: '2026-12-14', type: 'fix', feature: 'canAccessService' },
   { id: 'r11', pr: 552, date: '2026-12-05', type: 'new' },
   { id: 'r10', pr: 514, date: '2026-11-28', type: 'new' },

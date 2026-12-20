@@ -1299,6 +1299,13 @@
         "secondary": "See the features"
       },
       "releases": {
+        "r13": {
+          "title": "A nicer menu for your guests",
+          "body": "Your categories can show an illustration you pick. The guest menu is also easier to read on phones and large screens.",
+          "i1": "25 category illustrations to choose from, switched on in your settings",
+          "i2": "Your announcements scroll in a banner at the top of the menu",
+          "i3": "Clearer search, order tracking and history"
+        },
         "r1": {
           "title": "Tips tracked per server",
           "body": "Every tip is tied to the server on the order. You find it in your reports, counted on the day the order is paid. Pro plan and above.",

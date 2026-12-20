@@ -1299,6 +1299,13 @@
         "secondary": "Voir les fonctionnalités"
       },
       "releases": {
+        "r13": {
+          "title": "Une carte plus agréable pour vos clients",
+          "body": "Vos catégories peuvent s'afficher avec une illustration que vous choisissez. La carte de vos clients est aussi plus lisible sur téléphone et sur grand écran.",
+          "i1": "25 illustrations de catégories au choix, activables dans vos réglages",
+          "i2": "Vos annonces défilent dans un bandeau en haut de la carte",
+          "i3": "Recherche, suivi de commande et historique clarifiés"
+        },
         "r1": {
           "title": "Pourboires suivis par serveur",
           "body": "Chaque pourboire est rattaché au serveur de la commande. Vous le retrouvez dans vos rapports, compté le jour où la commande est payée. Offre Pro et plus.",
