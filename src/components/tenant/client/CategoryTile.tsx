@@ -1,6 +1,9 @@
+import Image from 'next/image';
 import Link from './StorefrontLink';
 import { Photo } from '@/components/tenant/client/Photo';
+import { cn } from '@/lib/utils';
 import { CategoryIcon } from './CategoryIcon';
+import { getCategoryIllustration } from './category-illustration';
 
 export interface ClientCategory {
   id: string;
@@ -13,49 +16,72 @@ export interface ClientCategory {
   coverUrl?: string | null;
 }
 
-export interface CategoryTileProps {
+/** Carte: nom en haut a gauche, image en bas a droite. */
+function CategoryTile({
+  category,
+  href,
+  illustrations,
+}: {
   category: ClientCategory;
   href: string;
-}
-
-export function CategoryTile({ category, href }: CategoryTileProps) {
-  const base = category.fgColor ?? 'oklch(0.5 0.08 80)';
-  const hasCover = Boolean(category.coverUrl);
+  illustrations: boolean;
+}) {
+  const illustration = illustrations ? getCategoryIllustration(category) : null;
 
   return (
     <Link
       href={href}
-      className="group flex flex-col items-center gap-2"
       aria-label={category.label}
+      className="relative h-[92px] snap-start overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface-alt)] transition-transform active:scale-95"
     >
-      <div
-        className="relative flex w-full items-center justify-center overflow-hidden rounded-[var(--radius-card)] transition-transform group-active:scale-95"
-        style={{
-          aspectRatio: '1 / 1',
-          // Gradient background is only the fallback canvas for the icon; when a
-          // cover photo exists it fills the tile and no gradient/icon shows.
-          background: hasCover
-            ? undefined
-            : `linear-gradient(155deg, color-mix(in oklab, ${base}, white 22%) 0%, ${base} 52%, color-mix(in oklab, ${base}, black 16%) 100%)`,
-        }}
-      >
-        {hasCover ? (
-          <Photo
-            src={category.coverUrl ?? null}
-            alt={category.label}
-            kind="food"
-            fill
-            sizes="25vw"
-          />
-        ) : (
-          <CategoryIcon name={category.icon} size={30} className="text-white" />
-        )}
-      </div>
-      {/* line-clamp-2: "Poissons et fruits de mer" etait coupe en "Poissons et f..."
-          sur telephone; deux lignes suffisent aux noms de categorie. */}
-      <div className="line-clamp-2 w-full break-words text-center text-[11.5px] leading-tight font-medium text-[var(--color-ink-2)]">
+      <span className="absolute top-2.5 left-3 line-clamp-3 max-w-[92px] text-[13px] leading-tight font-semibold break-words text-[var(--color-ink)]">
         {category.label}
-      </div>
+      </span>
+      <span className="absolute right-0 bottom-0 size-[72px]">
+        {illustration ? (
+          <Image src={illustration} alt="" fill unoptimized className="object-contain" />
+        ) : category.coverUrl ? (
+          <span className="absolute inset-1 overflow-hidden rounded-full">
+            <Photo src={category.coverUrl} alt="" kind="food" fill sizes="72px" />
+          </span>
+        ) : (
+          <span
+            className="flex size-full items-center justify-center"
+            style={{ color: category.fgColor }}
+          >
+            <CategoryIcon name={category.icon} size={34} />
+          </span>
+        )}
+      </span>
     </Link>
+  );
+}
+
+interface CategoryRailProps {
+  categories: ClientCategory[];
+  hrefFor: (category: ClientCategory) => string;
+  /** Reglage du restaurant: faux = seulement ses photos et les icones. */
+  illustrations?: boolean;
+}
+
+/** Deux rangees qui defilent de cote; une seule quand tout tient a l'ecran. */
+export function CategoryRail({ categories, hrefFor, illustrations = true }: CategoryRailProps) {
+  return (
+    <div
+      data-defilement-voulu
+      className={cn(
+        'grid snap-x scroll-px-4 auto-cols-[164px] grid-flow-col gap-2.5 overflow-x-auto px-4 [scrollbar-width:none]',
+        categories.length > 2 && 'grid-rows-2',
+      )}
+    >
+      {categories.map((category) => (
+        <CategoryTile
+          key={category.id}
+          category={category}
+          href={hrefFor(category)}
+          illustrations={illustrations}
+        />
+      ))}
+    </div>
   );
 }

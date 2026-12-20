@@ -24,7 +24,15 @@ describe('storefrontBrandStyle', () => {
       '--brand-cta',
       '--brand-cta-fg',
       '--brand-accent',
+      '--brand-cta-on-dark',
+      '--brand-cta-on-dark-fg',
     ]);
+  });
+
+  it('keeps the CTA visible on the dark welcome screen', () => {
+    // Near-black on ink would vanish: white button instead.
+    expect(tokens('#1A1A1A')['--brand-cta-on-dark']).toBe('#FFFFFF');
+    expect(tokens('#CCFF00')['--brand-cta-on-dark']).toBe('#CCFF00');
   });
 
   it('gives an accent (text/icon on white) that keeps the tenant hue and reads at 4.5:1', () => {

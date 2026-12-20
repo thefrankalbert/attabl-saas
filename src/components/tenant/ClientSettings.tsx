@@ -112,7 +112,7 @@ export default function ClientSettings({
 
   return (
     <div
-      className="h-full bg-[var(--color-surface-alt)]"
+      className="min-h-full bg-[var(--color-surface-alt)]"
       // Le panier flottant (~60 px de haut) est pose a 28 px au-dessus de la barre
       // d'onglets (--app-tabbar-h): avec 6rem, la carte "A propos" finissait cachee
       // sous lui. La barre elle-meme n'est pas dans cette marge (main s'arrete avant).
@@ -185,7 +185,7 @@ export default function ClientSettings({
               </span>
               <span className="text-left">
                 <span className="block text-[13.5px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">
-                  {t('historyShort')}
+                  {t('ordersTitle')}
                 </span>
                 <span className="mt-px block text-[11px] text-[var(--color-ink-muted)]">
                   {t('ordersCountValue', { count: orderCount })}
@@ -425,7 +425,15 @@ export default function ClientSettings({
       {showPrivacyModal && <PrivacyModal onClose={() => setShowPrivacyModal(false)} />}
 
       {/* About Modal */}
-      {showAboutModal && <AboutModal onClose={() => setShowAboutModal(false)} />}
+      {showAboutModal && (
+        <AboutModal
+          name={tenantName}
+          description={tenantDescription}
+          address={fullAddress}
+          phone={tenantPhone}
+          onClose={() => setShowAboutModal(false)}
+        />
+      )}
 
       {/* Help Modal */}
       {showHelpModal && (

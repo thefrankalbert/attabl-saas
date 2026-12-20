@@ -225,7 +225,7 @@ export default function QRScanner({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black overflow-hidden">
+    <div className="fixed inset-0 z-[100] bg-black overflow-hidden">
       {/* Camera feed - fills entire screen; library renders video in JSX, CSS works normally */}
       {scanStatus !== 'error' && (
         <Scanner

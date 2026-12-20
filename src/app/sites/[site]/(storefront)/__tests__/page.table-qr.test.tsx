@@ -76,7 +76,7 @@ vi.mock('@/components/tenant/client/HomeHeaderClient', () => ({
 vi.mock('@/components/tenant/TableOccupiedNotice', () => ({
   TableOccupiedNotice: stub('TableOccupiedNotice'),
 }));
-vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryTile: stub('CategoryTile') }));
+vi.mock('@/components/tenant/client/CategoryTile', () => ({ CategoryRail: stub('CategoryRail') }));
 vi.mock('@/components/tenant/client/HomeItemsSection', () => ({
   HomeItemsSection: stub('HomeItemsSection'),
 }));

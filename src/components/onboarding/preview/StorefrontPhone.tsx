@@ -25,7 +25,7 @@ import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
 import { HomeHero } from '@/components/tenant/client/HomeHero';
 import { HomeItemsSection } from '@/components/tenant/client/HomeItemsSection';
 import { SectionHeader } from '@/components/tenant/client/SectionHeader';
-import { CategoryTile, type ClientCategory } from '@/components/tenant/client/CategoryTile';
+import { CategoryRail, type ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { deriveCategoryIconKey, getCategoryColors } from '@/components/tenant/client/CategoryIcon';
 import type { ClientMenuItem } from '@/components/tenant/client/MenuItemCard';
 import type { OnboardingData } from '../types';
@@ -240,15 +240,12 @@ export function StorefrontPhone({ data, className }: StorefrontPhoneProps) {
                               seeAllHref={`/sites/${SLUG}/menu`}
                               seeAllLabel={t('seeAll')}
                             />
-                            <div className="grid grid-cols-3 gap-2.5 px-4 min-[380px]:grid-cols-4">
-                              {categories.map((cat) => (
-                                <CategoryTile
-                                  key={cat.id}
-                                  category={cat}
-                                  href={`/sites/${SLUG}/menu?section=${encodeURIComponent(cat.section)}`}
-                                />
-                              ))}
-                            </div>
+                            <CategoryRail
+                              categories={categories}
+                              hrefFor={(cat) =>
+                                `/sites/${SLUG}/menu?section=${encodeURIComponent(cat.section)}`
+                              }
+                            />
                           </section>
                         )}
 
