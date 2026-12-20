@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +15,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Delete02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import type { OnboardingData } from '@/app/onboarding/page';
 import { compressImage } from '@/lib/image-compress';
 import { logger } from '@/lib/logger';
@@ -277,34 +279,44 @@ export function MenuStep({ data, updateData }: MenuStepProps) {
           <Tabs value={active?.id} onValueChange={setActiveId}>
             <div className="flex items-center gap-2">
               <TabsList className="h-auto min-w-0 flex-wrap justify-start gap-2 bg-transparent p-0">
-                {categories.map((category) => (
-                  <TabsTrigger
-                    key={category.id}
-                    value={category.id}
-                    className="min-h-11 gap-2 rounded-full border px-4 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                  >
-                    {category.name.trim() || t('categoryUntitled')}
-                    <span className="text-xs tabular-nums opacity-70">
-                      {category.items.filter((item) => item.name.trim()).length}
-                    </span>
-                  </TabsTrigger>
-                ))}
+                {categories.map((category) => {
+                  const selected = category.id === active?.id;
+                  return (
+                    <div
+                      key={category.id}
+                      className={cn(
+                        'flex min-h-11 items-center rounded-full border',
+                        selected && 'border-primary bg-primary text-primary-foreground',
+                      )}
+                    >
+                      <TabsTrigger
+                        value={category.id}
+                        className="min-h-11 gap-2 rounded-full px-4 data-[state=active]:bg-transparent data-[state=active]:text-primary-foreground"
+                      >
+                        {category.name.trim() || t('categoryUntitled')}
+                        <span className="text-xs tabular-nums opacity-70">
+                          {category.items.filter((item) => item.name.trim()).length}
+                        </span>
+                      </TabsTrigger>
+                      {selected && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => requestDeleteCategory(category.id)}
+                          className="min-h-11 min-w-11 rounded-full text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+                          aria-label={t('deleteCategory')}
+                        >
+                          <Ico icon={Cancel01Icon} size={14} />
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
               </TabsList>
               <span className="ml-auto shrink-0 text-xs tabular-nums text-app-text-secondary">
                 {categories.length} / 5
               </span>
-              {active && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => requestDeleteCategory(active.id)}
-                  className="min-h-11 min-w-11 shrink-0 text-app-text-secondary hover:bg-status-error-bg hover:text-status-error"
-                  aria-label={t('deleteCategory')}
-                >
-                  <Ico icon={Delete02Icon} />
-                </Button>
-              )}
             </div>
 
             {/* forceMount: every panel stays in the tree (hidden when inactive) so a field is never lost. */}

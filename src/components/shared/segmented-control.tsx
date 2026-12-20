@@ -16,6 +16,8 @@ export interface SegmentedOption<T extends string = string> {
   value: T;
   label: string;
   icon?: IconSvgElement;
+  /** Icone seule: le libelle reste lu par les lecteurs d'ecran. */
+  iconOnly?: boolean;
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -69,6 +71,7 @@ export function SegmentedControl<T extends string>({
             onKeyDown={(event) => move(event, index)}
             className={cn(
               'h-auto min-h-11 flex-1 gap-1.5 rounded-full px-3.5 text-[13px] sm:min-h-9',
+              option.iconOnly && 'min-h-8 min-w-8 flex-none px-0 sm:min-h-7 sm:min-w-7',
               selected
                 ? 'bg-background font-semibold text-foreground shadow-sm hover:bg-background'
                 : 'font-medium text-muted-foreground',
@@ -77,7 +80,7 @@ export function SegmentedControl<T extends string>({
             {option.icon && (
               <HugeiconsIcon icon={option.icon} size={15} strokeWidth={1.5} aria-hidden="true" />
             )}
-            {option.label}
+            {option.iconOnly ? <span className="sr-only">{option.label}</span> : option.label}
           </Button>
         );
       })}

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { HexColorPicker } from 'react-colorful';
+import { cn } from '@/lib/utils';
 
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
@@ -96,7 +98,20 @@ export function ColorPickerField({
             className="font-mono uppercase"
           />
         </InputGroup>
-        <PopoverContent align="start" className="grid w-auto grid-cols-5 gap-2 p-3">
+        <PopoverContent
+          align="start"
+          className="grid w-56 grid-cols-7 justify-items-center gap-1.5 p-2.5"
+        >
+          {/* Palette libre (react-colorful), au-dessus des couleurs proposees. */}
+          <HexColorPicker
+            color={HEX_COLOR.test(value) ? value : '#000000'}
+            onChange={(color) => {
+              setDraft(null);
+              onChange(color);
+            }}
+            className="col-span-7"
+            style={{ width: '100%', height: 112 }}
+          />
           {colors.map((color) => (
             <Button
               key={color}
@@ -109,7 +124,10 @@ export function ColorPickerField({
                 setDraft(null);
                 onPick(color);
               }}
-              className={value === color ? 'ring-2 ring-ring ring-offset-2' : undefined}
+              className={cn(
+                'size-6 rounded-md',
+                value === color && 'ring-2 ring-ring ring-offset-2',
+              )}
               style={{ backgroundColor: color }}
             />
           ))}

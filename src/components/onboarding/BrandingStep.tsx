@@ -159,7 +159,7 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
         subtitle={t('brandingSubtitle')}
       />
 
-      <FieldGroup>
+      <FieldGroup className="gap-4">
         {/* eslint-disable-next-line react/forbid-elements -- <input type="file"> is the CLAUDE.md-documented exception (no shadcn equivalent) */}
         <input
           ref={fileInputRef}
@@ -174,7 +174,7 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
           <FieldLabel>{t('logoLabel')}</FieldLabel>
           <Empty
             className={cn(
-              'cursor-pointer gap-3 border p-6 md:p-6',
+              'cursor-pointer flex-row flex-wrap justify-between gap-3 border p-3 md:p-3',
               isDragging && 'border-app-text bg-app-hover',
             )}
             onClick={(e) => {
@@ -191,8 +191,8 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
               openLogo(e.dataTransfer.files[0]);
             }}
           >
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
+            <EmptyHeader className="w-auto flex-row items-center gap-3">
+              <EmptyMedia variant="icon" className="mb-0">
                 {data.logoUrl ? (
                   <Avatar className="size-10 rounded-lg">
                     <AvatarImage src={data.logoUrl} alt={t('logoLabel')} />
@@ -206,7 +206,7 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
               </EmptyMedia>
               <EmptyDescription>{t('logoMaxSize')}</EmptyDescription>
             </EmptyHeader>
-            <EmptyContent className="flex-row justify-center gap-2">
+            <EmptyContent className="w-auto flex-row gap-2">
               <Button
                 type="button"
                 variant="outline"
@@ -316,7 +316,7 @@ export function BrandingStep({ data, updateData }: BrandingStepProps) {
                 updateData({ description: e.target.value });
               }
             }}
-            rows={3}
+            rows={2}
             maxLength={500}
             className="resize-none"
           />

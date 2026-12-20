@@ -93,26 +93,24 @@ export function LaunchStep({ data, updateData, variant = 'qr' }: LaunchStepProps
         }
       />
 
-      {/* Recapitulatif a gauche, lien et QR a droite des qu'il y a la place. */}
+      {/* Une seule colonne: les trois cartes partagent les memes bords. */}
       {showSummary && (
-        <div className="grid items-start gap-x-4 @3xl:grid-cols-2">
+        <>
           <LaunchSummaryCard
             data={data}
             accentColor={accentColor}
             completedItems={completedItems}
           />
-          <div className="min-w-0">
-            <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />
-            <div className="mb-3">
-              <LaunchQR
-                config={qrConfig}
-                url={menuUrl}
-                tenantName={data.tenantName}
-                logoUrl={data.logoUrl || undefined}
-              />
-            </div>
+          <LaunchMenuUrl menuUrl={menuUrl} accentColor={accentColor} />
+          <div className="mb-3">
+            <LaunchQR
+              config={qrConfig}
+              url={menuUrl}
+              tenantName={data.tenantName}
+              logoUrl={data.logoUrl || undefined}
+            />
           </div>
-        </div>
+        </>
       )}
 
       {/* QR Customization */}

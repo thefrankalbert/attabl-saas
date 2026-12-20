@@ -4,8 +4,14 @@ import { useTheme } from 'next-themes';
 import { Sun, Moon } from '@/lib/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { SegmentedControl } from '@/components/shared/segmented-control';
+import { ComputerIcon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+
+const THEMES = [
+  { value: 'system', label: "Theme de l'appareil", icon: ComputerIcon, iconOnly: true },
+  { value: 'light', label: 'Mode clair', icon: Sun03Icon, iconOnly: true },
+  { value: 'dark', label: 'Mode sombre', icon: Moon02Icon, iconOnly: true },
+];
 
 interface ThemeToggleProps {
   /** Additional CSS classes for the button */
@@ -14,8 +20,8 @@ interface ThemeToggleProps {
   iconSize?: number;
   /** Optional label rendered next to the icon (for inline menu usage) */
   label?: string;
-  /** Interrupteur, comme dans le menu lateral du tableau de bord. */
-  variant?: 'button' | 'switch';
+  /** Trois positions: appareil, clair, sombre. */
+  variant?: 'button' | 'segmented';
 }
 
 /** SSR-safe mount detection without useEffect + setState */
@@ -39,7 +45,7 @@ export function ThemeToggle({
   label,
   variant = 'button',
 }: ThemeToggleProps) {
-  const { resolvedTheme, systemTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, systemTheme, setTheme } = useTheme();
   const mounted = useMounted();
 
   const defaultClass = label
@@ -67,12 +73,15 @@ export function ThemeToggle({
     setTheme(next === systemTheme ? 'system' : next);
   };
 
-  if (variant === 'switch') {
+  if (variant === 'segmented') {
     return (
-      <Label className="flex min-h-11 cursor-pointer items-center gap-2">
-        <Moon className="shrink-0" style={{ width: iconSize, height: iconSize }} />
-        <Switch checked={isDark} onCheckedChange={toggle} aria-label="Mode sombre" />
-      </Label>
+      <SegmentedControl
+        label="Theme"
+        className="w-auto"
+        value={theme === 'light' || theme === 'dark' ? theme : 'system'}
+        onValueChange={setTheme}
+        options={THEMES}
+      />
     );
   }
 

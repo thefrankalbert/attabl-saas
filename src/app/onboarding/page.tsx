@@ -186,8 +186,11 @@ export default function OnboardingPage() {
             <div
               key={`${phase}-${subScreen}`}
               className={cn(
-                'mx-auto my-auto w-full max-w-xl shrink-0',
-                screenKey === 'summary' && '@3xl:max-w-4xl',
+                'mx-auto w-full max-w-xl shrink-0',
+                // Centre en hauteur, sauf les ecrans dont le contenu change de
+                // taille: onglets et champs sauteraient a chaque clic.
+                screenKey !== 'qr' && screenKey !== 'menu' && 'my-auto',
+                (screenKey === 'summary' || screenKey === 'details') && '@3xl:max-w-2xl',
                 direction === 'forward'
                   ? 'animate-in slide-in-from-right-4 fade-in duration-200'
                   : 'animate-in slide-in-from-left-4 fade-in duration-200',

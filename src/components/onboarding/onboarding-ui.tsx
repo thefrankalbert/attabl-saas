@@ -51,6 +51,7 @@ export function Row({
   hint,
   htmlFor,
   labelId,
+  stacked = false,
   children,
 }: {
   label: string;
@@ -58,17 +59,24 @@ export function Row({
   htmlFor?: string;
   /** Id du libelle, pour un groupe de boutons qui s'y rattache par aria-labelledby. */
   labelId?: string;
+  /** Libelle au-dessus du champ, pour une grille a deux colonnes. */
+  stacked?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Field orientation="responsive">
+    <Field
+      orientation={stacked ? 'vertical' : 'responsive'}
+      className={stacked ? 'gap-1.5' : undefined}
+    >
       <FieldContent className="flex-1">
         <FieldLabel id={labelId} htmlFor={htmlFor}>
           {label}
         </FieldLabel>
         {hint ? <FieldDescription>{hint}</FieldDescription> : null}
       </FieldContent>
-      <div className="flex @md/field-group:w-64! @md/field-group:shrink-0">{children}</div>
+      <div className={stacked ? 'flex' : 'flex @md/field-group:w-64! @md/field-group:shrink-0'}>
+        {children}
+      </div>
     </Field>
   );
 }

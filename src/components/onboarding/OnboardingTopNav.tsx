@@ -160,7 +160,7 @@ export function OnboardingTopNav({
               <span className="sr-only sm:not-sr-only">{t('autoSaveFailed')}</span>
             </Badge>
           )}
-          <ThemeToggle variant="switch" />
+          <ThemeToggle variant="segmented" />
           <Button
             type="button"
             variant="ghost"
