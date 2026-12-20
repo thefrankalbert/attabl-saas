@@ -331,6 +331,40 @@ describe('stock battery, lot B (real Postgres)', () => {
     }
   });
 
+  it('LOW-1: outside restock_order, a "served dish" loss is refused at the end of a trial', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const dish = await seedDish([[chicken, 400]]);
+    const order = await seedOrder(dish, 1);
+    await destock(order);
+    await setStatus(order, 'served', true);
+    const ref = await kitchenRef(order);
+    const { error: tErr } = await db
+      .from('tenants')
+      .update({
+        subscription_status: 'trial',
+        trial_ends_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      .eq('id', tenantId);
+    if (tErr) throw new Error(`end trial: ${tErr.message}`);
+    try {
+      // Same row shape restock_order writes, but from another path.
+      await expect(
+        pool.query(
+          `INSERT INTO public.stock_movements
+             (tenant_id, ingredient_id, movement_type, quantity, reference_id, reason_code)
+           VALUES ($1, $2, 'loss', -1, $3, 'prep_waste')`,
+          [tenantId, chicken, ref],
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      expect(await stockOf(chicken)).toBe(7600);
+    } finally {
+      await db
+        .from('tenants')
+        .update({ trial_ends_at: new Date(Date.now() + 14 * 86_400_000).toISOString() })
+        .eq('id', tenantId);
+    }
+  });
+
   // Cases 17 and 33 (D2) run on REAL parallel connections (20, like the
   // 12/12 study: 95 % of sales lost to 40P01 before the fix), straight to
   // Postgres: PostgREST would queue the calls on its own small pool.

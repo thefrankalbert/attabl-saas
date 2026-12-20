@@ -8,6 +8,8 @@
 --       apres les ingredients, dans les trois fonctions.
 --  F3 : destock_order lit les fiches en une seule requete (un instantane).
 --  F4 : restock_order lit la part servie dans le meme instantane que le deduit.
+--  LOW-1 : l'exemption M1 du declencheur exige une marque de transaction posee
+--       par restock_order, plus seulement la forme de la ligne.
 -- Aucune donnee n'est reecrite. Retour arriere : rejouer les corps de
 -- 20261219030000 (fichier ~/attabl-retour-arriere-... pour revenir avant le lot B).
 
@@ -240,6 +242,10 @@ BEGIN
       ABS(v_mov.net_destocked), v_ref, 'Annulation / remboursement commande', p_created_by
     );
     IF v_loss > 0 THEN
+      -- LOW-1 (panel du 19/12): marque de transaction lue par
+      -- enforce_stock_movement_entitlement. Seule cette fonction peut poser la
+      -- perte "plat servi puis annule" en fin d'essai.
+      PERFORM set_config('attabl.perte_plat_servi', 'restock_order', true);
       INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, notes, created_by, reason_code)
       VALUES (
         p_tenant_id, v_mov.ingredient_id, 'loss',
@@ -375,3 +381,38 @@ BEGIN
 END;
 $$;
 
+-- M1 (revue Opus): en fin d'essai (plan effectif starter), la perte d'un plat
+-- servi puis annule etait refusee par ce declencheur et faisait echouer toute
+-- la remise en stock. Elle est exemptee comme les ventes et remises, mais
+-- seulement si elle porte sur une commande SERVIE du meme restaurant.
+CREATE OR REPLACE FUNCTION "public"."enforce_stock_movement_entitlement"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+  IF NEW.movement_type IN ('order_destock', 'order_restock') THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.movement_type = 'loss'
+     AND NEW.reason_code = 'prep_waste'
+     -- LOW-1 (20/12): la forme de la ligne ne suffit plus, il faut aussi la
+     -- marque posee par restock_order dans la meme transaction.
+     AND current_setting('attabl.perte_plat_servi', true) = 'restock_order'
+     AND NEW.reference_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.orders o
+        WHERE o.tenant_id = NEW.tenant_id
+          AND o.kitchen_id = NEW.reference_id
+          AND (o.served_at IS NOT NULL OR EXISTS (
+            SELECT 1 FROM public.order_items oi
+             WHERE oi.order_id = o.id AND oi.item_status = 'served')))
+  THEN
+    RETURN NEW;
+  END IF;
+  IF public.tenant_effective_plan(NEW.tenant_id) NOT IN ('pro', 'business', 'enterprise') THEN
+    RAISE EXCEPTION 'Inventory module requires the Pro plan or higher'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
