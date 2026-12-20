@@ -10,7 +10,9 @@
 #
 # Exige le secret ANTHROPIC_API_KEY (cree par le proprietaire sur
 # console.anthropic.com, puis `gh secret set ANTHROPIC_API_KEY`). Sans lui, les
-# deux jobs passent en vert avec un message dans le resume: ils ne cassent rien.
+# deux jobs apparaissent "skipped" (et non "success": un vert sans analyse
+# mentait). Le job `cle` lit le secret, car `secrets.*` n'est pas utilisable
+# dans `jobs.<id>.if`; les deux revues le lisent via `needs.cle.outputs.has_key`.
 # Les PR de forks n'ont pas acces aux secrets: elles sont ignorees.
 
 name: Revue IA
@@ -29,26 +31,38 @@ permissions:
   contents: read
 
 jobs:
+  cle:
+    name: Cle API presente
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      has_key: ${{ steps.verif.outputs.has_key }}
+    steps:
+      - id: verif
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "ANTHROPIC_API_KEY absent - revues IA ignorees (skipped). Voir l'en-tete de ai-review.yml." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   code:
     name: Revue IA (code)
-    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    needs: cle
+    if: needs.cle.outputs.has_key == 'true' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write
-    env:
-      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
-      - name: Secret absent
-        if: env.HAS_KEY != 'true'
-        run: echo "ANTHROPIC_API_KEY absent - revue IA ignoree. Voir l'en-tete de ai-review.yml." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.HAS_KEY == 'true'
         with:
           fetch-depth: 0
       - uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
-        if: env.HAS_KEY == 'true'
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
@@ -79,20 +93,15 @@ jobs:
 
   securite:
     name: Revue IA (securite)
-    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    needs: cle
+    if: needs.cle.outputs.has_key == 'true' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: write
-    env:
-      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
-      - name: Secret absent
-        if: env.HAS_KEY != 'true'
-        run: echo "ANTHROPIC_API_KEY absent - revue de securite IA ignoree. Voir l'en-tete de ai-review.yml." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.HAS_KEY == 'true'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 2
@@ -103,7 +112,6 @@ jobs:
       # Aucune version plus recente n'existe (main inchangee depuis le
       # 2026-02-11). Monter l'epinglage des que l'issue est fermee.
       - uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main 2026-02-11
-        if: env.HAS_KEY == 'true'
         with:
           claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude-model: claude-sonnet-5-5
