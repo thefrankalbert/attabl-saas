@@ -16,7 +16,7 @@ import { Card } from '@/components/ui/card';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import type { Ingredient } from '@/types/inventory.types';
 import RecipeLineRow from './RecipeLineRow';
-import type { MenuItem, RecipeLine } from './types';
+import type { MenuItem, RecipeLine, RecipeScope } from './types';
 
 interface RecipeEditorPanelProps {
   panelRef: RefObject<HTMLDivElement | null>;
@@ -24,14 +24,16 @@ interface RecipeEditorPanelProps {
   selectedItem: MenuItem | undefined;
   loadingRecipe: boolean;
   recipeLines: RecipeLine[];
+  /** Base du plat, puis une section par taille et par supplement. */
+  scopes: RecipeScope[];
   ingredients: Ingredient[];
-  usedIngredientIds: Set<string>;
+  usedByScope: Map<string, Set<string>>;
   canEdit: boolean;
   inventoryHref: string;
   saving: boolean;
   onUpdateLine: (lineId: string, field: string, value: string | number | '') => void;
   onRemoveLine: (lineId: string) => void;
-  onAddLine: () => void;
+  onAddLine: (scope: string) => void;
   onSave: () => void;
 }
 
@@ -41,8 +43,9 @@ export default function RecipeEditorPanel({
   selectedItem,
   loadingRecipe,
   recipeLines,
+  scopes,
   ingredients,
-  usedIngredientIds,
+  usedByScope,
   canEdit,
   inventoryHref,
   saving,
@@ -72,43 +75,73 @@ export default function RecipeEditorPanel({
             <div className="p-8 text-center text-app-text-secondary">{tc('loading')}</div>
           ) : (
             <div className="flex-1 min-h-0 p-4 space-y-4 overflow-y-auto max-h-[320px] lg:max-h-none">
-              {recipeLines.map((line) => (
-                <RecipeLineRow
-                  key={line.lineId}
-                  line={line}
-                  ingredients={ingredients}
-                  recipeLines={recipeLines}
-                  usedIngredientIds={usedIngredientIds}
-                  canEdit={canEdit}
-                  onUpdateLine={onUpdateLine}
-                  onRemoveLine={onRemoveLine}
-                />
-              ))}
-
-              {recipeLines.length === 0 && (
-                <p className="text-sm text-app-text-secondary text-center py-4">
-                  {t('noIngredientDefined')}
-                </p>
-              )}
-
-              {canEdit &&
-                (ingredients.length === 0 ? (
-                  <AdminEmptyState
-                    compact
-                    icon={Package01Icon}
-                    title={t('addProductsFirst')}
-                    action={
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={inventoryHref}>{t('goToInventory')}</Link>
+              {scopes.map((scope) => {
+                const lines = recipeLines.filter((line) => line.scope === scope.key);
+                // Un plat sans taille ni supplement garde l'ecran d'avant.
+                const titled = scopes.length > 1;
+                return (
+                  <section key={scope.key} className="space-y-4">
+                    {titled && (
+                      <div>
+                        <h4 className="text-sm font-semibold text-app-text">
+                          {scope.kind === 'base'
+                            ? t('recipeBaseSection')
+                            : scope.kind === 'size'
+                              ? t('recipeSizeSection', { name: scope.name })
+                              : t('recipeSupplementSection', { name: scope.name })}
+                        </h4>
+                        <p className="text-xs text-app-text-secondary">
+                          {scope.kind === 'base'
+                            ? t('recipeBaseHint')
+                            : scope.kind === 'size'
+                              ? t('recipeSizeHint')
+                              : t('recipeSupplementHint')}
+                        </p>
+                      </div>
+                    )}
+                    {lines.map((line) => (
+                      <RecipeLineRow
+                        key={line.lineId}
+                        line={line}
+                        ingredients={ingredients}
+                        recipeLines={lines}
+                        usedIngredientIds={usedByScope.get(scope.key) ?? new Set<string>()}
+                        canEdit={canEdit}
+                        onUpdateLine={onUpdateLine}
+                        onRemoveLine={onRemoveLine}
+                      />
+                    ))}
+                    {lines.length === 0 && (
+                      <p className="text-sm text-app-text-secondary text-center py-4">
+                        {t('noIngredientDefined')}
+                      </p>
+                    )}
+                    {canEdit && ingredients.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onAddLine(scope.key)}
+                        className="w-full"
+                      >
+                        <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
+                        {t('addIngredient2')}
                       </Button>
-                    }
-                  />
-                ) : (
-                  <Button variant="outline" size="sm" onClick={onAddLine} className="w-full">
-                    <HugeiconsIcon icon={PlusSignIcon} size={16} strokeWidth={1.5} />
-                    {t('addIngredient2')}
-                  </Button>
-                ))}
+                    )}
+                  </section>
+                );
+              })}
+              {canEdit && ingredients.length === 0 && (
+                <AdminEmptyState
+                  compact
+                  icon={Package01Icon}
+                  title={t('addProductsFirst')}
+                  action={
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href={inventoryHref}>{t('goToInventory')}</Link>
+                    </Button>
+                  }
+                />
+              )}
             </div>
           )}
 
