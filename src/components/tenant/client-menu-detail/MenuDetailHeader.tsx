@@ -59,7 +59,7 @@ export default function MenuDetailHeader({
           platform !== 'android' && 'justify-center',
         )}
       >
-        <h1 className="text-[17px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] truncate">
+        <h1 className="text-[17px] font-semibold leading-[1.15] tracking-[-0.4px] text-[#1A1A1A] line-clamp-2 break-words">
           {t('menuTitle')} {tenantName}
         </h1>
         {canSwitchMenu && (
