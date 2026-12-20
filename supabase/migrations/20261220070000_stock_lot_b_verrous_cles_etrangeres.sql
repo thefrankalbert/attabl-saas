@@ -442,12 +442,11 @@ $$;
 -- verrous dans l'ordre du plan de requete: une perte ou une reception
 -- (adjust_ingredient_stock_tx, record_loss_tx) pouvait s'interbloquer avec une
 -- vente qui, elle, verrouille ses plats par id.
--- Limite assumee (L5, deja presente): le controle "un autre ingredient du plat
--- est a zero" lit l'etat valide; un passage a zero non encore valide dans une
--- autre transaction n'est pas vu. Le verrouiller voudrait prendre des
--- ingredients APRES des plats, ce qui rouvrirait les interblocages. Le prochain
--- passage a zero de cet ingredient remasque le plat, et l'alerte de stock bas
--- part quand meme.
+-- L5 (present en production avant cette migration): les plats sont
+-- verrouilles meme quand rien n'est a changer. Un passage a zero en cours dans
+-- une autre transaction garde donc le plat jusqu'a sa validation, et une
+-- reception concurrente relit ensuite l'etat valide: elle ne remet plus a la
+-- carte un plat dont un autre ingredient vient de tomber a zero (test force).
 CREATE OR REPLACE FUNCTION "public"."sync_menu_availability"("p_tenant_id" "uuid", "p_ingredient_id" "uuid", "p_stock_before" numeric, "p_stock_after" numeric) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'

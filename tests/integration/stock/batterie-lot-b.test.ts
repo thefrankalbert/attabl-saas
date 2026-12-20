@@ -833,6 +833,61 @@ describe('stock battery, lot B fix: second panel (real Postgres)', () => {
     expect(await stockOf(c)).toBe(0);
   }, 60_000);
 
+  it('L5: a delivery cannot put back on the menu a dish whose other ingredient runs out at the same time', async () => {
+    const x = await seedIngredient('pièce', 1, 100);
+    const y = await seedIngredient('pièce', 1, 100);
+    const dish = await seedDish([
+      [x, 1],
+      [y, 1],
+    ]);
+    // X runs out first: the dish is hidden by the stock.
+    const { error: lossErr } = await db.rpc('record_loss_tx', {
+      p_tenant_id: tenantId,
+      p_ingredient_id: x,
+      p_quantity: 1,
+      p_reason_code: 'spillage',
+    });
+    if (lossErr) throw new Error(`record_loss_tx: ${lossErr.message}`);
+
+    const codes: string[] = [];
+    const t2 = await pool.connect();
+    try {
+      // T2: Y runs out, not committed yet.
+      await t2.query('BEGIN');
+      await t2.query(
+        'SELECT set_config(\'request.jwt.claims\', \'{"role":"service_role"}\', true)',
+      );
+      await t2.query("SELECT set_config('request.jwt.claim.role', 'service_role', true)");
+      await t2.query(`SELECT public.record_loss_tx($1, $2, 1, 'spillage')`, [tenantId, y]);
+      // T1: a delivery of X, which would put the dish back.
+      const delivery = db
+        .rpc('adjust_ingredient_stock_tx', {
+          p_tenant_id: tenantId,
+          p_ingredient_id: x,
+          p_delta: 5,
+          p_movement_type: 'manual_add',
+        })
+        .then(({ error }) => {
+          if (error) codes.push(String(error.code));
+        });
+      await sleep(400);
+      await t2.query('COMMIT');
+      await delivery;
+    } finally {
+      t2.release();
+    }
+
+    expect(codes).toEqual([]);
+    const { data, error } = await db
+      .from('menu_items')
+      .select('is_available')
+      .eq('id', dish)
+      .eq('tenant_id', tenantId)
+      .single();
+    if (error || !data) throw new Error(`read dish: ${error?.message}`);
+    expect(data.is_available).toBe(false);
+  }, 60_000);
+
   it('a mixed order deducts each ingredient once per line, and a second call changes nothing', async () => {
     const flour = await seedIngredient('g', 10000, 1);
     const cheese = await seedIngredient('g', 5000, 2);
