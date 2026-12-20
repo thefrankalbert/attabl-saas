@@ -2,6 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Category, PreparationZone } from '@/types/admin.types';
 import { ServiceError } from './errors';
 import { assertNameAvailable } from './duplicate-name';
+import { assertOwnedByTenant } from './tenant-ownership';
+
+const MENU_NOT_FOUND = 'Carte introuvable pour ce restaurant';
 
 // Mass-assignment allowlist: only these columns are ever written, so a forged
 // server-action payload cannot set arbitrary category columns (mirrors the
@@ -84,6 +87,9 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
       options?: { returning?: boolean },
     ): Promise<Category | null> {
       const row = pickCategoryColumns(data as unknown as Record<string, unknown>);
+      if (data.menu_id) {
+        await assertOwnedByTenant(supabase, 'menus', data.menu_id, data.tenant_id, MENU_NOT_FOUND);
+      }
       await assertNameAvailable(supabase, {
         table: 'categories',
         tenantId: data.tenant_id,
@@ -120,6 +126,9 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
       // Belt-and-suspenders alongside RLS.
       // Audit B33: un renommage refuse le doublon comme la creation (meme
       // carte), sans compter la categorie elle-meme.
+      if (data.menu_id) {
+        await assertOwnedByTenant(supabase, 'menus', data.menu_id, data.tenant_id, MENU_NOT_FOUND);
+      }
       await assertNameAvailable(supabase, {
         table: 'categories',
         tenantId: data.tenant_id,
@@ -176,6 +185,7 @@ export function createCategoryService(supabase: SupabaseClient): CategoryService
       menuId: string,
       tenantId: string,
     ): Promise<void> {
+      await assertOwnedByTenant(supabase, 'menus', menuId, tenantId, MENU_NOT_FOUND);
       const { error } = await supabase
         .from('categories')
         .update({ menu_id: menuId })

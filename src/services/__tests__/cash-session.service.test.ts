@@ -4,9 +4,13 @@ import { createCashSessionService } from '../cash-session.service';
 
 const TENANT = '11111111-1111-4111-a111-111111111111';
 
-function client(answer: { data?: unknown; error?: unknown }) {
+function client(answer: { data?: unknown; error?: unknown }, ownedSession: unknown = null) {
   const rpc = vi.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null }));
-  return { rpc, supabase: { rpc } as unknown as SupabaseClient };
+  const chain: Record<string, unknown> = {};
+  for (const m of ['select', 'eq']) chain[m] = vi.fn(() => chain);
+  chain.maybeSingle = vi.fn(async () => ({ data: ownedSession, error: null }));
+  const from = vi.fn(() => chain);
+  return { rpc, from, chain, supabase: { rpc, from } as unknown as SupabaseClient };
 }
 
 describe('createCashSessionService.myCash (aveugle, F.8)', () => {
@@ -76,14 +80,18 @@ describe('createCashSessionService : messages des refus de la base', () => {
 
   it('42501 sans indice -> UNAUTHORIZED', async () => {
     const { supabase } = client({ error: { code: '42501' } });
-    await expect(createCashSessionService(supabase).declareCount('s-1', 100)).rejects.toMatchObject(
-      { code: 'UNAUTHORIZED' },
-    );
+    await expect(
+      createCashSessionService(supabase).declareCount(TENANT, 's-1', 100),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
   it('temoin : la cloture rend attendu, compte et ecart (gerant)', async () => {
-    const { rpc, supabase } = client({ data: { attendu: 6500, compte: 6400, ecart: -100 } });
-    const res = await createCashSessionService(supabase).close('s-1', undefined, 'RAS');
+    const { rpc, chain, supabase } = client(
+      { data: { attendu: 6500, compte: 6400, ecart: -100 } },
+      { id: 's-1' },
+    );
+    const res = await createCashSessionService(supabase).close(TENANT, 's-1', undefined, 'RAS');
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', TENANT);
     expect(res).toEqual({ expected: 6500, counted: 6400, variance: -100 });
     expect(rpc).toHaveBeenCalledWith('cloturer_caisse', {
       p_session: 's-1',

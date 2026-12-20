@@ -55,7 +55,7 @@ src/
 5. **3 clients Supabase** :
    - `client.ts` : navigateur (anon key) - composants client
    - `server.ts` : serveur (anon key + cookies) - Server Components, Server Actions, API routes
-   - `admin.ts` : admin (service_role key) - uniquement pour signup, webhooks, operations admin
+   - `admin.ts` : admin (service_role key) - usages autorises seulement (voir Securite, "Client service_role")
 
 ### Conventions de code
 
@@ -489,7 +489,11 @@ html (height: 100%, overflow: hidden)  -- globals.css
 - INTERDIT : Accepter `tenant_id` comme parametre dans une Server Action protegee (le deriver de la session)
 - INTERDIT : Exposer `SUPABASE_SERVICE_ROLE_KEY` cote client
 - INTERDIT : Retirer le rate limiting d'un endpoint public
-- INTERDIT : Utiliser `supabaseAdmin` en dehors de signup, webhooks, ou operations admin
+- INTERDIT : Utiliser le client service_role (`@/lib/supabase/admin`) hors des usages autorises. Client service_role, usages autorises :
+  - routes sans utilisateur connecte, protegees par une signature, un secret ou un jeton (webhooks, cron, signup et confirmation, invitations, mots de passe, desinscription) ;
+  - tables fermees a `authenticated`, ecrites ou lues APRES une garde applicative (droits, appartenance au restaurant, limite de debit) : journal d'audit, facturation, stockage, notifications ;
+  - super administrateur (console plateforme, annuaire des restaurants).
+  - partout ailleurs : client de session et RLS. La liste figee des fichiers autorises est `SERVICE_ROLE_ALLOWLIST` dans `eslint.config.mjs` (regle `no-restricted-imports`, bloquante en CI) ; y ajouter un fichier se justifie dans la PR.
 - Exception validee par le proprietaire le 2026-12-06 (PR #571) : `actionSubmitBetaFeedback` (formulaire public /beta/retours) insere en service_role, pour l'INSERT seul, APRES limite de debit, pot de miel et zod. La table `beta_feedback` est fermee a l'ecriture pour anon et authenticated : une politique anon permettrait d'ecrire directement avec la cle publique en contournant la limite. Lecture et mise a jour passent par le client de session et la RLS (super administrateur aal2).
 - INTERDIT : Desactiver ou supprimer des policies RLS
 

@@ -1,7 +1,6 @@
 'use server';
 
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { createPlanEnforcementService } from '@/services/plan-enforcement.service';
 import { createMenuItemService } from '@/services/menu-item.service';
@@ -67,12 +66,15 @@ export async function actionCreateMenuItem(
     return { error: parsedPayload.error.issues[0]?.message ?? t('validationError') };
   }
 
-  const adminClient = createAdminClient();
+  // Client de session : le membre lit sa ligne `tenants` (politique "Authenticated
+  // users can read tenants they belong to", 20261124110100) et compte ses plats
+  // non supprimes ("Public can view menu items", 20260716000000). Plus de service_role.
+  const supabase = await createClient();
 
   try {
-    const planService = createPlanEnforcementService(adminClient);
+    const planService = createPlanEnforcementService(supabase);
 
-    const { data: tenant, error: tenantError } = await adminClient
+    const { data: tenant, error: tenantError } = await supabase
       .from('tenants')
       .select(
         'id, name, slug, subscription_plan, subscription_status, trial_ends_at, is_active, created_at',
@@ -93,7 +95,6 @@ export async function actionCreateMenuItem(
   }
 
   try {
-    const supabase = await createClient();
     const menuItemService = createMenuItemService(supabase);
     const itemId = await menuItemService.createMenuItem(tenantId, parsedPayload.data);
     revalidateTag(CACHE_TAG_MENUS, 'max');

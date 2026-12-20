@@ -44,6 +44,85 @@ const noContainerQueryInAdminLayoutRule = {
     };
   },
 };
+// Client service_role (contourne la RLS) : liste FIGEE des fichiers autorises
+// (veille lot 1 bis). Categories : routes sans utilisateur protegees par
+// signature, secret ou jeton (webhooks, cron, invitations, mots de passe),
+// tables fermees ecrites apres une garde applicative, super administrateur.
+// Ajouter un fichier ici = decision de securite a justifier dans la PR.
+// Les imports dynamiques (`await import(...)`) ne sont pas vus par la regle :
+// les deux existants (cron-monitor, email.service) sont dans la liste.
+// Les crochets des routes dynamiques sont echappes (sinon classe de caracteres).
+const SERVICE_ROLE_ALLOWLIST = [
+  'src/app/actions/account-deletion.ts',
+  'src/app/actions/admin.ts',
+  'src/app/actions/beta-feedback.ts',
+  'src/app/actions/categories.ts',
+  'src/app/actions/menus.ts',
+  'src/app/actions/mobile-money-admin.ts',
+  'src/app/actions/orders.ts',
+  'src/app/actions/platform-admin.ts',
+  'src/app/actions/qr-design.ts',
+  'src/app/actions/qr-orders.ts',
+  'src/app/actions/table-release.ts',
+  'src/app/actions/tenant-settings.ts',
+  'src/app/admin/platform/page.tsx',
+  'src/app/admin/tenants/page.tsx',
+  'src/app/api/activation/route.ts',
+  'src/app/api/admin/command-center/route.ts',
+  'src/app/api/admin/reset/route.ts',
+  'src/app/api/beta-feedback/export/route.ts',
+  'src/app/api/billing/orange-money/declare/route.ts',
+  'src/app/api/coupons/validate/route.ts',
+  'src/app/api/cron/freeze-expired-trials/route.ts',
+  'src/app/api/cron/mobile-money/route.ts',
+  'src/app/api/cron/reconcile-payments/route.ts',
+  'src/app/api/cron/reminders/route.ts',
+  'src/app/api/cron/trial-idle-emails/route.ts',
+  'src/app/api/dev/simulate-subscription/route.ts',
+  'src/app/api/email/unsubscribe/route.ts',
+  'src/app/api/forgot-password/route.ts',
+  'src/app/api/invitations/\\[id\\]/resend/route.ts',
+  'src/app/api/invitations/\\[id\\]/route.ts',
+  'src/app/api/invitations/accept-link/route.ts',
+  'src/app/api/invitations/accept/route.ts',
+  'src/app/api/invitations/intent/route.ts',
+  'src/app/api/invitations/link/email/route.ts',
+  'src/app/api/invitations/route.ts',
+  'src/app/api/invitations/validate/route.ts',
+  'src/app/api/menu-search/route.ts',
+  'src/app/api/mobile/account-deletion/route.ts',
+  'src/app/api/orders/mutations/route.ts',
+  'src/app/api/orders/pos/route.ts',
+  'src/app/api/orders/preview/route.ts',
+  'src/app/api/orders/route.ts',
+  'src/app/api/resend-confirmation/route.ts',
+  'src/app/api/reset-password/route.ts',
+  'src/app/api/restaurants/create/route.ts',
+  'src/app/api/signup/route.ts',
+  'src/app/api/upload/route.ts',
+  'src/app/api/webhooks/resend/route.ts',
+  'src/app/api/webhooks/sms-gateway/route.ts',
+  'src/app/api/webhooks/stripe/route.ts',
+  'src/app/auth/callback/route.ts',
+  'src/app/auth/confirm/route.ts',
+  'src/app/sitemap.ts',
+  'src/app/sites/\\[site\\]/admin/layout.tsx',
+  'src/lib/activation-events.ts',
+  'src/lib/auth/invitation-creation-guard.ts',
+  'src/lib/auth/session-admin-user.ts',
+  'src/lib/auth/trace-proprietaire-virtuel.ts',
+  'src/lib/billing/assert-tenant-serving.ts',
+  'src/lib/billing/checkout-tenant.ts',
+  'src/lib/billing/orange-money/close-card-checkouts.ts',
+  'src/lib/billing/orange-money/guard.ts',
+  'src/lib/billing/stale-subscription.ts',
+  'src/lib/billing/tenant-billing-ids.ts',
+  'src/lib/cron-monitor.ts',
+  'src/lib/veille-base.ts',
+  'src/services/email.service.ts',
+  'src/services/notification.service.ts',
+  'src/services/storage-cleanup.service.ts',
+];
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import prettier from 'eslint-config-prettier';
@@ -259,6 +338,38 @@ const eslintConfig = defineConfig([
             'JSXOpeningElement[name.name=/^(Input|Textarea|input|textarea)$/] JSXAttribute[name.name="className"] TemplateElement[value.raw=/(^|[^:\\w-])text-(xs|sm|\\[(?:[1-9]|1[0-5])(?:\\.\\d+)?px\\])/]',
           message:
             'Font < 16px sur un champ de saisie sans prefixe de breakpoint = auto-zoom iOS au focus. Utiliser text-base md:text-sm (ou text-[16px] md:text-[14px]) pour garder la petite taille en desktop seulement.',
+        },
+      ],
+    },
+  },
+  // Anti-regression securite (veille lot 1 bis) : le client service_role ne
+  // s'importe que depuis SERVICE_ROLE_ALLOWLIST. Les imports de type restent
+  // libres (aucun client cree). Les tests mockent le module, ils sont exclus.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [...SERVICE_ROLE_ALLOWLIST, '**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@/lib/supabase/admin',
+              allowTypeImports: true,
+              message:
+                'Client service_role interdit ici (contourne la RLS). Utiliser le client de session (@/lib/supabase/server). Usages autorises : voir CLAUDE.md, section Securite, et SERVICE_ROLE_ALLOWLIST dans eslint.config.mjs.',
+            },
+          ],
+          // Meme interdiction par chemin relatif (../lib/supabase/admin) : paths
+          // ne reconnait que la chaine exacte de l'alias.
+          patterns: [
+            {
+              group: ['**/supabase/admin', '**/supabase/admin.ts'],
+              allowTypeImports: true,
+              message:
+                'Client service_role interdit ici (contourne la RLS), y compris par chemin relatif. Voir CLAUDE.md, section Securite, et SERVICE_ROLE_ALLOWLIST.',
+            },
+          ],
         },
       ],
     },

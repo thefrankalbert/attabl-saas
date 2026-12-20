@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SuggestionType } from '@/types/inventory.types';
 import { ServiceError } from './errors';
+import { assertOwnedByTenant } from './tenant-ownership';
 import { logger } from '@/lib/logger';
 
 interface MenuItem {
@@ -57,6 +58,15 @@ export function createSuggestionService(supabase: SupabaseClient): SuggestionSer
      * Create a manual suggestion.
      */
     async createSuggestion(data: CreateSuggestionInput): Promise<void> {
+      for (const itemId of [data.menu_item_id, data.suggested_item_id]) {
+        await assertOwnedByTenant(
+          supabase,
+          'menu_items',
+          itemId,
+          data.tenant_id,
+          'Plat introuvable pour ce restaurant',
+        );
+      }
       // Doublon: meme plat source et meme plat suggere, deja actif pour ce tenant.
       // Cette lecture donne un message clair; l'index unique partiel
       // `item_suggestions_active_pair_key` tranche les envois simultanes

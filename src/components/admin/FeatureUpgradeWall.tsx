@@ -4,8 +4,7 @@ import { LockIcon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { logger } from '@/lib/logger';
+import { recordActivationEvent } from '@/lib/activation-events';
 import { getAdminPermission } from '@/lib/auth/require-admin-permission';
 import { BILLING_READ } from '@/lib/admin-roles';
 
@@ -61,21 +60,7 @@ export async function FeatureUpgradeWall({
   const canUpgrade = await getAdminPermission(site, BILLING_READ);
   const isBusiness = BUSINESS_FEATURES.has(feature);
 
-  if (tenantId) {
-    const eventKey = FEATURE_EVENT_KEY[feature];
-    try {
-      const supabase = createAdminClient();
-      // Atomic claim: merges into the live activation_events JSONB (|| server-side)
-      // so other keys are preserved, and only sets the slot once. A raw .update()
-      // here would overwrite the whole column and drop every other event key.
-      await supabase.rpc('claim_activation_event', {
-        p_tenant_id: tenantId,
-        p_event_key: eventKey,
-      });
-    } catch (err) {
-      logger.warn('FeatureUpgradeWall: failed to record access event', { feature, tenantId, err });
-    }
-  }
+  if (tenantId) await recordActivationEvent(tenantId, FEATURE_EVENT_KEY[feature]);
 
   return (
     <div className="flex h-full min-h-[400px] items-center justify-center p-4">

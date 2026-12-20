@@ -80,6 +80,7 @@ export async function actionDeclareCount(
   try {
     const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, CASH_ACCESS);
     await createCashSessionService(supabase).declareCount(
+      parsed.data.tenantId,
       parsed.data.sessionId,
       parsed.data.amount,
     );
@@ -100,6 +101,7 @@ export async function actionRequestRecount(
   try {
     const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, CASH_CLOSE);
     await createCashSessionService(supabase).requestRecount(
+      parsed.data.tenantId,
       parsed.data.sessionId,
       parsed.data.reason,
     );
@@ -120,7 +122,10 @@ export async function actionPreviewCash(
     const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, CASH_CLOSE);
     return {
       success: true,
-      preview: await createCashSessionService(supabase).preview(parsed.data.sessionId),
+      preview: await createCashSessionService(supabase).preview(
+        parsed.data.tenantId,
+        parsed.data.sessionId,
+      ),
     };
   } catch (err) {
     return failure(err, 'actionPreviewCash');
@@ -141,6 +146,7 @@ export async function actionCloseCash(input: {
   try {
     const { supabase } = await getAuthenticatedUserForTenant(parsed.data.tenantId, CASH_CLOSE);
     const result = await createCashSessionService(supabase).close(
+      parsed.data.tenantId,
       parsed.data.sessionId,
       parsed.data.countedAmount,
       parsed.data.note || undefined,

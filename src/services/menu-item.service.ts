@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { deleteMenuItemScoped, updateMenuItemScoped } from '@/lib/menu-items-query';
 import { ServiceError } from './errors';
 import { assertNameAvailable } from './duplicate-name';
+import { assertOwnedByTenant } from './tenant-ownership';
 
 /**
  * Columns a client is allowed to write on menu_items. Anything else in the
@@ -45,6 +46,22 @@ const ITEM_NOT_FOUND = 'Article introuvable (supprime entre-temps ?)';
  * ce controle, modifier un plat supprime entre-temps affichait "Plat
  * enregistre" alors que rien n'avait ete ecrit.
  */
+/** Veille lot 1 bis, F2 : la categorie recue doit etre celle du restaurant verifie. */
+async function assertCategoryOfTenant(
+  supabase: SupabaseClient,
+  payload: Record<string, unknown>,
+  tenantId: string,
+): Promise<void> {
+  if (typeof payload.category_id !== 'string') return;
+  await assertOwnedByTenant(
+    supabase,
+    'categories',
+    payload.category_id,
+    tenantId,
+    'Categorie introuvable pour ce restaurant',
+  );
+}
+
 function assertTouched(result: { error: unknown | null; count: number | null }, message: string) {
   if (result.error) throw new ServiceError(message, 'INTERNAL', result.error);
   if (result.count === 0) throw new ServiceError(ITEM_NOT_FOUND, 'NOT_FOUND');
@@ -73,6 +90,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
      */
     async createMenuItem(tenantId: string, payload: Record<string, unknown>): Promise<string> {
       if (!tenantId) throw new ServiceError('tenant_id manquant', 'VALIDATION');
+      await assertCategoryOfTenant(supabase, payload, tenantId);
       await assertNameAvailable(supabase, {
         table: 'menu_items',
         tenantId,
@@ -107,6 +125,7 @@ export function createMenuItemService(supabase: SupabaseClient): MenuItemService
       tenantId: string,
       payload: Record<string, unknown>,
     ): Promise<void> {
+      await assertCategoryOfTenant(supabase, payload, tenantId);
       if (typeof payload.name === 'string') {
         // Audit B33: un renommage refuse le doublon comme la creation. La
         // categorie de comparaison est celle envoyee, sinon celle du plat.
