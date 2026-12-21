@@ -168,7 +168,7 @@ Les routes attrapent `ServiceError` et le convertissent en reponse HTTP via `ser
 - Toujours utiliser `auth.getUser()` (pas `getSession()`) pour verifier l'authentification
 - Valider les entrees avec Zod AVANT toute operation en base
 - Le RLS est active sur toutes les tables multi-tenant
-- Les Server Actions protegees doivent deriver le tenant_id de la session, pas l'accepter en parametre
+- Une Server Action protegee derive le tenant_id de la session. Exception : elle peut recevoir un tenantId en parametre UNIQUEMENT si sa premiere operation est getAuthenticatedUserForTenant(tenantId) (directement ou par une garde locale qui l'appelle), qui verifie cote serveur que l'utilisateur appartient activement a ce restaurant, et si toutes ses requetes filtrent par ce tenantId verifie. Regle imposee par un controle Semgrep bloquant en CI (`.semgrep/regles-maison.yml`). Decision du proprietaire du 2026-12-21.
 - Rate limiting sur TOUS les endpoints publics (anti brute-force, anti spam)
 
 ## Typographie dans le code
@@ -486,7 +486,7 @@ html (height: 100%, overflow: hidden)  -- globals.css
 
 - INTERDIT : Retirer ou affaiblir les headers CSP dans `next.config.mjs`
 - INTERDIT : Utiliser `getSession()` au lieu de `getUser()` pour l'authentification
-- INTERDIT : Accepter `tenant_id` comme parametre dans une Server Action protegee (le deriver de la session)
+- INTERDIT : Accepter `tenant_id` comme parametre dans une Server Action protegee sans le verifier par getAuthenticatedUserForTenant (voir Securite ; controle Semgrep bloquant)
 - INTERDIT : Exposer `SUPABASE_SERVICE_ROLE_KEY` cote client
 - INTERDIT : Retirer le rate limiting d'un endpoint public
 - INTERDIT : Utiliser le client service_role (`@/lib/supabase/admin`) hors des usages autorises. Client service_role, usages autorises :
