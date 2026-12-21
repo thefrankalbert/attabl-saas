@@ -106,7 +106,13 @@ export async function POST(request: Request) {
     });
     const tenant = Array.isArray(tenantRows) ? tenantRows[0] : null;
 
-    if (tenantError || !tenant) {
+    // Lecture en echec : pas de verdict (503), le panier garde le coupon. Seul un
+    // restaurant introuvable est un vrai refus (404).
+    if (tenantError) {
+      logger.error('Coupon validate tenant lookup failed', { code: tenantError.code });
+      return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
+    }
+    if (!tenant) {
       // Same masking
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 404 });
     }
@@ -132,6 +138,11 @@ export async function POST(request: Request) {
     // Reponse reduite a ce que le panier et la caisse utilisent. La fiche
     // complete (plafond, nombre d'utilisations, dates) renseignait un anonyme
     // sur le budget restant de la campagne de n'importe quel restaurant.
+    // Lecture en echec (#664) : pas de verdict. 503 comme une panne, pour que
+    // le panier garde le coupon au lieu d'afficher un faux "code invalide".
+    if (result.indisponible) {
+      return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
+    }
     const { coupon, ...verdict } = result;
     return NextResponse.json({
       ...verdict,
@@ -150,6 +161,8 @@ export async function POST(request: Request) {
     // Mask internal error details from the client - log the real message
     // server-side only. Raw error.message can leak DB errors, timeouts, etc.
     logger.error('Coupon validate unexpected error', error);
-    return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 400 });
+    // 503 : pas de verdict (panne). Le panier garde alors le coupon (PC-02) ;
+    // la caisse ne lit que `valid` et affiche le meme message qu'avant.
+    return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
   }
 }
