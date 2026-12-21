@@ -501,10 +501,16 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   // amount that the order would not honour.
   const couponCode = appliedCoupon?.code;
   const couponValidatedSubtotal = appliedCoupon?.validatedSubtotal;
+  // Bumped to try again after a "no verdict" (429, 5xx, network, timeout).
+  const [couponRetry, setCouponRetry] = useState(0);
   useEffect(() => {
     // An empty cart is left to the existing flow (clearCart drops the coupon).
     if (!isHydrated || !couponCode || subtotal <= 0 || couponValidatedSubtotal === subtotal) return;
     let stale = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const retryLater = () => {
+      if (!stale) retryTimer = setTimeout(() => setCouponRetry((n) => n + 1), 15000);
+    };
     const timer = setTimeout(async () => {
       // A verdict on the coupon as it was: ignored if the customer applied,
       // removed or cleared a coupon meanwhile (the effect cleanup runs too late).
@@ -517,7 +523,10 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           signal: AbortSignal.timeout(10000),
         });
         // 429 and 5xx are "no verdict" (rate limit, outage), not a rejection.
-        if (response.status === 429 || response.status >= 500) return;
+        if (response.status === 429 || response.status >= 500) {
+          retryLater();
+          return;
+        }
         const data = await response.json();
         if (stale || generation !== couponGeneration.current) return;
         if (!response.ok || !data.valid) {
@@ -531,20 +540,27 @@ export const CartProvider = ({ children }: CartProviderProps) => {
             : prev,
         );
       } catch {
-        // Network error or timeout = no verdict: keep the coupon and its last
-        // known discount (the server stays the source of truth at order time).
+        // Network error or timeout = no verdict: keep the coupon, but its
+        // discount is not shown until the server confirms it for this cart.
+        retryLater();
       }
     }, 400);
     return () => {
       stale = true;
       clearTimeout(timer);
+      clearTimeout(retryTimer);
     };
-  }, [isHydrated, couponCode, couponValidatedSubtotal, subtotal]);
+  }, [isHydrated, couponCode, couponValidatedSubtotal, subtotal, couponRetry]);
 
   // Full pricing breakdown using calculateOrderTotal
 
   const pricing: PricingBreakdown = useMemo(() => {
-    const discount = appliedCoupon?.discountAmount ?? 0;
+    // Only a discount the server validated for THIS subtotal counts: never the
+    // amount of an older cart while a revalidation is pending or has failed.
+    const discount =
+      appliedCoupon && appliedCoupon.validatedSubtotal === subtotal
+        ? appliedCoupon.discountAmount
+        : 0;
     return calculateOrderTotal(
       subtotal,
       {

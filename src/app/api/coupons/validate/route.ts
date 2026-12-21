@@ -106,7 +106,13 @@ export async function POST(request: Request) {
     });
     const tenant = Array.isArray(tenantRows) ? tenantRows[0] : null;
 
-    if (tenantError || !tenant) {
+    // Lecture en echec : pas de verdict (503), le panier garde le coupon. Seul un
+    // restaurant introuvable est un vrai refus (404).
+    if (tenantError) {
+      logger.error('Coupon validate tenant lookup failed', { code: tenantError.code });
+      return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
+    }
+    if (!tenant) {
       // Same masking
       return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 404 });
     }

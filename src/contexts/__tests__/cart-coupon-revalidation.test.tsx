@@ -108,8 +108,9 @@ describe('PC-02: remise du panier revalidee', () => {
       });
       await vi.advanceTimersByTimeAsync(0);
     });
-    // The stale answer (for 20000) must not be applied while the new check waits.
-    expect(result.current.discountAmount).toBe(1000);
+    // The stale answer (for 20000) must not be applied while the new check
+    // waits, and no unconfirmed discount is shown meanwhile (M-1).
+    expect(result.current.discountAmount).toBe(0);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400);
     });
@@ -155,11 +156,21 @@ describe('PC-02: remise du panier revalidee', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.current.appliedCoupon?.code).toBe('PROMO');
-    expect(result.current.discountAmount).toBe(1000);
+    // M-1: the old cart's discount is never shown for the new cart.
+    expect(result.current.discountAmount).toBe(0);
     expect(result.current.couponRevalidationError).toBeNull();
+    // No verdict: a new try 15 s later, which confirms the discount.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.discountAmount).toBe(3000);
   });
 
-  it('garde le coupon sans message sur une erreur reseau', async () => {
+  it('garde le coupon sans message sur une erreur reseau, sans remise non confirmee', async () => {
     const { result } = await withCoupon();
     fetchMock.mockRejectedValueOnce(new TypeError('network'));
     act(() => result.current.updateQuantity('plat', 3));
@@ -167,7 +178,7 @@ describe('PC-02: remise du panier revalidee', () => {
       await vi.advanceTimersByTimeAsync(400);
     });
     expect(result.current.appliedCoupon?.code).toBe('PROMO');
-    expect(result.current.discountAmount).toBe(1000);
+    expect(result.current.discountAmount).toBe(0);
     expect(result.current.couponRevalidationError).toBeNull();
   });
 
@@ -240,7 +251,7 @@ describe('PC-02: remise du panier revalidee', () => {
     });
     expect(aborted).toBe(true);
     expect(result.current.appliedCoupon?.code).toBe('PROMO');
-    expect(result.current.discountAmount).toBe(1000);
+    expect(result.current.discountAmount).toBe(0);
     expect(result.current.couponRevalidationError).toBeNull();
   });
 

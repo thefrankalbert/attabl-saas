@@ -91,7 +91,7 @@ function createMockSupabase(overrides?: {
   tenant?: { id: string } | null;
   tenantError?: { message: string } | null;
 }) {
-  const tenant = overrides?.tenant ?? { id: 'tenant-1' };
+  const tenant = overrides && 'tenant' in overrides ? overrides.tenant : { id: 'tenant-1' };
   const tenantError = overrides?.tenantError ?? null;
 
   // Tenant lookup now goes through the security-definer RPC get_tenant_by_slug,
@@ -211,7 +211,8 @@ describe('POST /api/coupons/validate', () => {
 
   it('returns 404 with masked error when tenant is not found', async () => {
     mockRateLimit(true);
-    const mock = createMockSupabase({ tenant: null, tenantError: { message: 'Not found' } });
+    // get_tenant_by_slug returns no row (not an error) for an unknown slug.
+    const mock = createMockSupabase({ tenant: null });
     vi.mocked(createClient).mockResolvedValue(mock as never);
 
     const res = await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
@@ -219,6 +220,18 @@ describe('POST /api/coupons/validate', () => {
 
     expect(res.status).toBe(404);
     // "Tenant non trouve" is masked as a generic invalid-code message.
+    expect(json.error).toBe('Code promo invalide');
+  });
+
+  it('returns 503 (no verdict) when the tenant lookup itself fails', async () => {
+    mockRateLimit(true);
+    const mock = createMockSupabase({ tenant: null, tenantError: { message: 'timeout' } });
+    vi.mocked(createClient).mockResolvedValue(mock as never);
+
+    const res = await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
+    const json = (await res.json()) as { error: string };
+
+    expect(res.status).toBe(503);
     expect(json.error).toBe('Code promo invalide');
   });
 
