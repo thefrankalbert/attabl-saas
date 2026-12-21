@@ -1,6 +1,6 @@
 'use client';
 
-import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
+import type { DragEvent, MouseEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
@@ -93,34 +93,32 @@ export function ServiceTableCard({
     if (serverId && canAssign) onDrop(table.id, serverId);
   };
 
-  const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onSelect(table.id);
-    }
-  };
-
   return (
     <div
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      onClick={() => onSelect(table.id)}
-      onKeyDown={handleKey}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
         'group relative flex flex-col justify-between min-h-[88px] px-4 py-3 pl-4',
-        'bg-app-card border rounded transition-colors cursor-pointer overflow-hidden',
+        'bg-app-card border rounded transition-colors overflow-hidden',
         'hover:bg-app-hover hover:border-app-border/80',
-        'focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent',
+        'has-[button:focus-visible]:outline has-[button:focus-visible]:outline-1 has-[button:focus-visible]:outline-accent',
         selected
           ? 'border-accent bg-app-elevated ring-1 ring-accent ring-inset'
           : 'border-app-border',
         dragOver && 'border-accent bg-accent-muted/30',
       )}
     >
+      {/* Selection: a real button stretched over the card, so the release button is a sibling and not nested in an interactive parent */}
+      <Button
+        type="button"
+        variant="ghost"
+        aria-pressed={selected}
+        aria-label={`${displayId}, ${sinceLabel}`}
+        onClick={() => onSelect(table.id)}
+        className="absolute inset-0 h-full w-full cursor-pointer rounded p-0 hover:bg-transparent focus-visible:ring-0"
+      />
+
       {/* Left status stripe */}
       <span
         aria-hidden
@@ -128,7 +126,7 @@ export function ServiceTableCard({
       />
 
       {/* Head: id + seats + quick release */}
-      <div className="flex items-start justify-between gap-2">
+      <div className="pointer-events-none relative flex items-start justify-between gap-2">
         <span className="font-mono text-[13px] font-semibold tracking-tight text-app-text">
           {displayId}
         </span>
@@ -145,7 +143,7 @@ export function ServiceTableCard({
                 e.stopPropagation();
                 onRelease(assignment.id);
               }}
-              className="h-5 w-5 shrink-0 p-0 grid place-items-center rounded text-app-text-muted opacity-0 transition-opacity hover:bg-status-error/10 hover:text-status-error group-hover:opacity-100 focus-visible:opacity-100"
+              className="pointer-events-auto relative z-10 h-5 w-5 shrink-0 p-0 grid place-items-center rounded text-app-text-muted opacity-0 transition-opacity hover:bg-status-error/10 hover:text-status-error group-hover:opacity-100 focus-visible:opacity-100"
             >
               <HugeiconsIcon size={12} icon={Cancel01Icon} strokeWidth={1.5} />
             </Button>
@@ -154,12 +152,17 @@ export function ServiceTableCard({
       </div>
 
       {/* Status line */}
-      <div className={cn('mt-0.5 text-[11px] font-medium', STATUS_TEXT_CLASS[status])}>
+      <div
+        className={cn(
+          'pointer-events-none relative mt-0.5 text-[11px] font-medium',
+          STATUS_TEXT_CLASS[status],
+        )}
+      >
         {sinceLabel}
       </div>
 
       {/* Meta: server or placeholder + time */}
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary">
+      <div className="pointer-events-none relative mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary">
         {status === 'free' && assignment ? (
           // Free table with a server still assigned: the assignment is its own
           // information (a separate badge), not the table state.

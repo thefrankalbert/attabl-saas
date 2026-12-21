@@ -70,6 +70,12 @@ describe('ServiceTableCard - liberer une table', () => {
     expect(screen.getByLabelText('release')).toBeInTheDocument();
   });
 
+  it('le bouton liberer n est pas imbrique dans un autre element interactif', () => {
+    renderCard();
+    const release = screen.getByLabelText('release');
+    expect(release.parentElement?.closest('button, a, [role="button"]')).toBeNull();
+  });
+
   it('un serveur ne le voit pas', () => {
     actor.poste = 'waiter';
     renderCard();

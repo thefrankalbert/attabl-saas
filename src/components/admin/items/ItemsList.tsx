@@ -5,14 +5,12 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Delete02Icon,
-  Image01Icon,
   MoreVerticalIcon,
   Package01Icon,
   PencilEdit02Icon,
   PlusSignIcon,
   StarIcon,
 } from '@hugeicons/core-free-icons';
-import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -24,6 +22,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
+import { AdminThumb } from '@/components/admin/shared/AdminThumb';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils/currency';
@@ -194,24 +193,12 @@ export function ItemsList({
                       className="shrink-0"
                     />
                   )}
-                  {item.image_url ? (
-                    <Image
-                      src={item.image_url}
-                      alt={item.name}
-                      width={48}
-                      height={48}
-                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg object-cover border border-app-border shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-app-bg flex items-center justify-center shrink-0">
-                      <HugeiconsIcon
-                        size={16}
-                        icon={Image01Icon}
-                        strokeWidth={1.5}
-                        className="text-app-text-muted"
-                      />
-                    </div>
-                  )}
+                  <AdminThumb
+                    src={item.image_url}
+                    alt={item.name}
+                    size={48}
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg border border-app-border shrink-0"
+                  />
                   {/* min-w-[9rem] below lg (audit C-058): with min-w-0 the name column
                       shrank to 21 px at 375 px instead of letting the row wrap. */}
                   <div className="flex-1 min-w-[9rem] lg:min-w-0">
