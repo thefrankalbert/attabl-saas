@@ -12,7 +12,10 @@ export type ConfigMode = 'complete' | 'minimum' | 'skip';
 /** Limite du serveur par zone (onboarding.schema.ts, tableZoneSchema). */
 export const MAX_TABLES_PER_ZONE = 200;
 
-export const capacityOptions = [2, 4, 6, 8, 10, 12];
+/** Places par table : 4 par defaut, comme une table de restaurant standard (defaut 6). */
+export const DEFAULT_CAPACITY = 4;
+/** Limite du serveur (onboarding.schema.ts, defaultCapacity). */
+export const MAX_CAPACITY = 50;
 
 /**
  * Derive a prefix from a zone name: first 3 uppercase letters or digits.

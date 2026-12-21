@@ -876,6 +876,11 @@ async function createSalesOrders(): Promise<SeededOrder[]> {
         order_id: orderId,
         amount: subtotal,
         method: paymentMethod,
+        // payments_reference_required: le mobile money porte une reference de
+        // transaction (especes et carte n'en ont pas). Sans elle, l'etape 7 plantait.
+        reference: ['cash', 'card'].includes(paymentMethod)
+          ? null
+          : `DEMO-${orderId.slice(0, 8).toUpperCase()}`,
         status: 'completed',
         created_by: cashier?.adminUserId ?? null,
         created_at: paidAt.toISOString(),
