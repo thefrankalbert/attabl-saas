@@ -1830,7 +1830,7 @@
             },
             "b14": {
               "type": "p",
-              "text": "Cost of the line = quantity on the plate x usable price per kilo (or per litre, or per piece). Add up the lines: you have the ingredient cost of the dish."
+              "text": "Cost of the line = quantity on the plate x usable price per kilo (or per liter, or per piece). Add up the lines: you have the ingredient cost of the dish."
             },
             "b15": {
               "type": "h2",
@@ -1894,7 +1894,7 @@
                 },
                 "i3": {
                   "lead": "Usable weight after preparation",
-                  "text": "in kilos, litres or pieces"
+                  "text": "in kilos, liters or pieces"
                 },
                 "i4": {
                   "lead": "Usable price",
@@ -2112,7 +2112,7 @@
             },
             "b05": {
               "type": "p",
-              "text": "Who are your customers at lunchtime? Offices, travellers, families from the neighbourhood? Some do not fast and will keep coming. Choose your hours based on them: lunch service kept, reduced or closed, later opening in the evening, a meal before dawn or not."
+              "text": "Who are your customers at lunchtime? Offices, travelers, families from the neighborhood? Some do not fast and will keep coming. Choose your hours based on them: lunch service kept, reduced or closed, later opening in the evening, a meal before dawn or not."
             },
             "b06": {
               "type": "p",
