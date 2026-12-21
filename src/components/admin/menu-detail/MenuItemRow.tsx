@@ -42,7 +42,7 @@ export function MenuItemRow({ vm, item }: Props) {
         size={32}
         icon={Restaurant01Icon}
         iconSize={14}
-        className="size-8 shrink-0 rounded-md border border-app-border"
+        className="size-8 shrink-0 rounded-md border border-app-border bg-app-elevated"
       />
       <span className="min-w-32 flex-1 break-words text-sm font-medium text-app-text">
         {item.name}

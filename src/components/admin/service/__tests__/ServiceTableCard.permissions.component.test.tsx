@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ServiceTableCard } from '../ServiceTableCard';
 import type { ServiceServerVM, ServiceTableVM } from '../service.types';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -36,7 +36,10 @@ const labels = {
   releaseAria: 'release',
 };
 
-function renderCard(card: ServiceTableVM = vm) {
+function renderCard(
+  card: ServiceTableVM = vm,
+  handlers: { onSelect?: (id: string) => void; onRelease?: (id: string) => void } = {},
+) {
   const noop = () => {};
   return render(
     <PermissionsProvider
@@ -49,8 +52,8 @@ function renderCard(card: ServiceTableVM = vm) {
         selected={false}
         dragOver={false}
         labels={labels}
-        onSelect={noop}
-        onRelease={noop}
+        onSelect={handlers.onSelect ?? noop}
+        onRelease={handlers.onRelease ?? noop}
         onDragOver={noop}
         onDragLeave={noop}
         onDrop={noop}
@@ -74,6 +77,17 @@ describe('ServiceTableCard - liberer une table', () => {
     renderCard();
     const release = screen.getByLabelText('release');
     expect(release.parentElement?.closest('button, a, [role="button"]')).toBeNull();
+  });
+
+  it('cliquer la carte la selectionne; cliquer Liberer ne la selectionne pas', () => {
+    const onSelect = vi.fn();
+    const onRelease = vi.fn();
+    renderCard(vm, { onSelect, onRelease });
+    fireEvent.click(screen.getByRole('button', { name: /^5, / }));
+    expect(onSelect).toHaveBeenCalledWith('t1');
+    fireEvent.click(screen.getByLabelText('release'));
+    expect(onRelease).toHaveBeenCalledWith('a1');
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('un serveur ne le voit pas', () => {

@@ -15,13 +15,22 @@ describe('AdminThumb', () => {
   });
 
   it('sans adresse, montre le carre neutre et aucune image', () => {
-    render(<AdminThumb {...props} src={null} />);
+    const { container } = render(<AdminThumb {...props} src={null} />);
     expect(screen.queryByAltText('Burger')).not.toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeInTheDocument();
   });
 
   it('quand la photo echoue, remplace l image par le carre neutre', () => {
-    render(<AdminThumb {...props} src="https://exemple.test/absent.jpg" />);
+    const { container } = render(<AdminThumb {...props} src="https://exemple.test/absent.jpg" />);
     fireEvent.error(screen.getByAltText('Burger'));
     expect(screen.queryByAltText('Burger')).not.toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('une nouvelle adresse apres un echec reaffiche la photo', () => {
+    const { rerender } = render(<AdminThumb {...props} src="https://exemple.test/absent.jpg" />);
+    fireEvent.error(screen.getByAltText('Burger'));
+    rerender(<AdminThumb {...props} src="https://exemple.test/autre.jpg" />);
+    expect(screen.getByAltText('Burger')).toBeInTheDocument();
   });
 });
