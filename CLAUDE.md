@@ -535,6 +535,12 @@ Ces regles s'appliquent a tout texte visible par l'utilisateur : landing page, o
 emails, notifications, copies UI, descriptions de fonctionnalites, titres de plans, CTAs.
 Elles s'appliquent en francais ET en anglais.
 
+### Le PRD fait foi (decision du proprietaire, 2026-12-21)
+
+`docs/PRD.md` fait foi pour tout texte public (site, blog, brochures, e-mails, pages de prix).
+Un texte public ne promet rien que le PRD ne decrive pas. En cas d'ecart, on corrige le texte,
+ou le proprietaire decide d'abord de changer le PRD, puis le texte suit.
+
 ### Marche cible
 
 ATTABL sert les restaurateurs et hoteliers d'Afrique subsaharienne francophone (Burkina
