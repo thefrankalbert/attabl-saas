@@ -18,6 +18,9 @@ describe('illustrations de categorie', () => {
     ['Poissons et fruits de mer', 'fish'],
     ['Plats signature', 'rice'],
     ['Boissons fraîches', 'juice'],
+    ['Bissap et gingembre', 'juice'],
+    ['Jus naturels', 'juice'],
+    ['Boissons chaudes', 'coffee'],
     ['Grillades', 'skewers'],
     ['Cafés et thés', 'coffee'],
     ['Vins et cocktails', 'wine'],
@@ -32,6 +35,13 @@ describe('illustrations de categorie', () => {
   it('ne force pas une image sur une categorie inconnue', () => {
     expect(matchIllustration('Divers')).toBeNull();
   });
+
+  it.each(['Boissons', 'Drinks', 'Beverages'])(
+    'temoin negatif : %s (generique) ne prend pas le verre a paille du bissap',
+    (name) => {
+      expect(matchIllustration(name)).toBeNull();
+    },
+  );
 
   it('garde la photo du restaurant, sauf si une illustration est choisie', () => {
     const photo = { section: 'Desserts', coverUrl: '/photo.jpg' };

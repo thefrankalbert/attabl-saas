@@ -23,12 +23,12 @@ const RULES = [
   [/poulet|volaille|chicken/, 'chicken'],
   [/alloco|aloko|plantain|accompagnement|\bsides?\b/, 'plantain'],
   [/sauce/, 'sauce'],
-  [/cafe|coffee/, 'coffee'],
+  [/boissons? chaudes?|hot drinks?|\bcafe|coffee/, 'coffee'],
   [/\bthes?\b|infusion|\btea\b/, 'tea'],
   [/\bvins?\b|champagne|\bwine\b/, 'wine'],
   [/biere|beer/, 'beer'],
   [/cocktail/, 'cocktail'],
-  [/boisson|\bjus\b|drink|juice/, 'juice'],
+  [/\bjus\b|juice|bissap|gingembre|bouye|tamarin|boissons? fraiches?|fresh drinks?/, 'juice'],
   [/\bplats?\b|\briz\b|thieb|africain|\bmains?\b/, 'rice'],
 ] as const;
 
