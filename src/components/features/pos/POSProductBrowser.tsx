@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import Image from 'next/image';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { AdminThumb } from '@/components/admin/shared/AdminThumb';
 import { Restaurant01Icon, SearchRemoveIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
@@ -312,24 +311,14 @@ export default function POSProductBrowser({
                       onClick={() => handleItemClick(item)}
                       className="text-left group bg-app-elevated hover:bg-app-hover hover:border-accent/30 rounded-xl p-2 active:scale-95 flex items-center gap-2.5 relative z-0 h-auto whitespace-normal overflow-visible"
                     >
-                      <span className="h-14 w-14 shrink-0 bg-app-card rounded-lg flex items-center justify-center relative overflow-hidden">
-                        {item.image_url ? (
-                          <Image
-                            src={item.image_url}
-                            alt=""
-                            fill
-                            sizes="56px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <HugeiconsIcon
-                            size={20}
-                            icon={Restaurant01Icon}
-                            strokeWidth={1.5}
-                            className="text-app-text-muted/40"
-                          />
-                        )}
-                      </span>
+                      <AdminThumb
+                        src={item.image_url}
+                        alt=""
+                        size={56}
+                        icon={Restaurant01Icon}
+                        iconSize={20}
+                        className="h-14 w-14 shrink-0 bg-app-card rounded-lg"
+                      />
                       <span className="block flex-1 min-w-0 pr-5">
                         <span className="block font-semibold text-xs text-app-text leading-tight">
                           {item.name}
