@@ -1082,6 +1082,18 @@ describe('proxy - l hote d un restaurant ne sert que lui', () => {
     expect(injectedTenantSlug(res)).toBe('radisson');
   });
 
+  it('administration d un autre restaurant (selecteur de restaurant): toujours servie', async () => {
+    mockUser = {
+      id: 'u-1',
+      email_confirmed_at: '2026-01-01T00:00:00Z',
+      app_metadata: { provider: 'email' },
+    };
+    const res = await proxy(makeRequest('radisson.attabl.com', '/sites/autre/admin'));
+    expect(rewriteTarget(res)).not.toBe('/restaurant-introuvable');
+    expect(isPassThrough(res)).toBe(true);
+    expect(injectedTenantSlug(res)).toBe('autre');
+  });
+
   it('domaine principal: /sites/<slug> reste servi pour tout restaurant', async () => {
     const res = await proxy(makeRequest('attabl.com', '/sites/autre/menu'));
     expect(isPassThrough(res)).toBe(true);
