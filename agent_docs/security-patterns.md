@@ -108,7 +108,7 @@ export function createSafeAction<TInput, TOutput>(config: {
 
 - [ ] Input valide avec Zod
 - [ ] Authentification verifiee (si necessaire)
-- [ ] Tenant_id derive de la session (pas du client)
+- [ ] Tenant_id derive de la session, ou recu puis verifie par getAuthenticatedUserForTenant
 - [ ] Rate limiting applique
 - [ ] Erreurs catchees et loguees
 - [ ] Pas de donnees sensibles dans la reponse d'erreur

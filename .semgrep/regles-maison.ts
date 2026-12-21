@@ -61,4 +61,10 @@ export async function actionResultatIgnore(tenantId: string): Promise<number> {
   return deleteRows(tenantId);
 }
 
+export async function actionResultatSansAwait(tenantId: string): Promise<number> {
+  // ruleid: garde-resultat-ignore
+  void checkMenuPermissions(tenantId);
+  return deleteRows(tenantId);
+}
+
 export const gardesLocales = [checkSupplierPermissions];

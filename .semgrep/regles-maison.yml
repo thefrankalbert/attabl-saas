@@ -113,8 +113,17 @@ rules:
         - '**/__tests__/**'
         - '**/*.test.ts'
     patterns:
-      - pattern: |
-          await $G(...);
+      - pattern-either:
+          - pattern: |
+              $G(...);
+          - pattern: |
+              await $G(...);
+          - pattern: |
+              void $G(...);
+          - pattern: |
+              $G(...).$M(...);
+          - pattern: |
+              await $G(...).$M(...);
       - pattern-not-inside: |
           const $X = await $G(...);
       - pattern-not-inside: |
