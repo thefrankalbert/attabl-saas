@@ -180,6 +180,15 @@ describe('PC-02: remise du panier revalidee', () => {
     expect(result.current.appliedCoupon?.code).toBe('PROMO');
     expect(result.current.discountAmount).toBe(0);
     expect(result.current.couponRevalidationError).toBeNull();
+    // L-4: a new try after a network error too, which confirms the discount.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15000);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.discountAmount).toBe(3000);
   });
 
   it('ignore un refus perime (garde stale du verdict invalide)', async () => {
@@ -288,4 +297,32 @@ describe('PC-02: remise du panier revalidee', () => {
       expect(result.current.couponRevalidationError).toBeNull();
     });
   }
+
+  it('espace les nouveaux essais pendant une panne longue (15 s puis 30 s)', async () => {
+    const { result } = await withCoupon();
+    fetchMock.mockImplementation(async () => ({
+      ok: false,
+      status: 503,
+      json: async () => ({ valid: false }),
+    }));
+    act(() => result.current.updateQuantity('plat', 3));
+    const tick = async (ms: number) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    };
+    await tick(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await tick(15000);
+    await tick(400);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // The next try waits 30 s, not 15 s.
+    await tick(15000);
+    await tick(400);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await tick(15000);
+    await tick(400);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.current.discountAmount).toBe(0);
+  });
 });

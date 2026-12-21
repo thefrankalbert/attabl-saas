@@ -706,6 +706,10 @@ export default function CartPage() {
         {(tenant?.enable_coupons || appliedCoupon) && (
           <PromoSection
             appliedCoupon={appliedCoupon}
+            confirmedDiscount={{
+              amount: discountAmount,
+              pending: !!appliedCoupon && appliedCoupon.validatedSubtotal !== subtotal,
+            }}
             promoOpen={promoOpen}
             setPromoOpen={setPromoOpen}
             promoInput={promoInput}
@@ -725,6 +729,7 @@ export default function CartPage() {
               promoApplied: t('promoApplied'),
               ariaRemovePromo: t('ariaRemovePromo'),
               close: t('close'),
+              promoPending: t('promoPending'),
             }}
           />
         )}

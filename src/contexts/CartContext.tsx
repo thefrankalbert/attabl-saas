@@ -509,7 +509,10 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     let stale = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const retryLater = () => {
-      if (!stale) retryTimer = setTimeout(() => setCouponRetry((n) => n + 1), 15000);
+      // 15 s, 30 s, 60 s, then every 120 s: a shared wifi behind one IP must
+      // not keep the rate limit saturated (L-5).
+      const delay = Math.min(15000 * 2 ** couponRetry, 120000);
+      if (!stale) retryTimer = setTimeout(() => setCouponRetry((n) => n + 1), delay);
     };
     const timer = setTimeout(async () => {
       // A verdict on the coupon as it was: ignored if the customer applied,
@@ -539,6 +542,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
             ? { ...prev, discountAmount: data.discountAmount, validatedSubtotal: subtotal }
             : prev,
         );
+        setCouponRetry(0);
       } catch {
         // Network error or timeout = no verdict: keep the coupon, but its
         // discount is not shown until the server confirms it for this cart.
