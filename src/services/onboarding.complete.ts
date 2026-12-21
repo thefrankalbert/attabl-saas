@@ -4,6 +4,7 @@ import { createTableConfigService } from './table-config.service';
 import { logger } from '@/lib/logger';
 import { onboardingDataToQRConfig } from '@/lib/qr/onboarding-qr-config';
 import { qrDesignConfigSchema } from '@/lib/validations/qr-design.schema';
+import { DEFAULT_ZONE_CAPACITY } from '@/lib/validations/onboarding.schema';
 import {
   detailsForType,
   establishmentDetailsSchema,
@@ -329,7 +330,7 @@ async function createTablesIfMissing(
   if (data.tableZones && data.tableZones.length > 0 && data.tableConfigMode !== 'skip') {
     const zonesWithDefaults = data.tableZones.map((z) => ({
       ...z,
-      defaultCapacity: z.defaultCapacity ?? 2,
+      defaultCapacity: z.defaultCapacity ?? DEFAULT_ZONE_CAPACITY,
     }));
     await tableService.createZonesAndTables(tenantId, venueId, zonesWithDefaults);
   } else {

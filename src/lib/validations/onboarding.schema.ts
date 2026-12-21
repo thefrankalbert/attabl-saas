@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { expandShortHex } from '@/lib/utils/hex-color';
 import { isRenderableImageUrl, renderableImageUrlSchema } from './image-url.schema';
-import { zoneSchema } from './table-config.schema';
+import { tableCapacitySchema, zoneSchema } from './table-config.schema';
 import { QR_MESSAGE_MAX_LENGTH } from '@/types/qr-design.types';
 import { coerceTemplateId } from '@/lib/qr/onboarding-qr-config';
 import { establishmentDetailsSchema } from './establishment-details.schema';
@@ -142,13 +142,20 @@ const menuItemSchema = z.object({
     .transform((v) => (v && isRenderableImageUrl(v) ? v : undefined)),
 });
 
+/**
+ * Places par table proposees a l'onboarding : 4, comme une table de restaurant
+ * standard (defaut 6 du Restaurant, 18/12). Ecran et serveur partagent la valeur.
+ */
+export const DEFAULT_ZONE_CAPACITY = 4;
+
 const tableZoneSchema = z.object({
   name: z.string().max(100),
   // B28: la regle du prefixe n'est appliquee qu'aux zones que le serveur
   // utilise (voir le superRefine de onboardingCompleteSchema).
   prefix: z.string().max(10),
   tableCount: z.number().int().min(1).max(200),
-  defaultCapacity: z.number().int().min(1).max(50).optional(),
+  // Meme plafond que Reglages > Tables (20), sinon la grille ne sait pas l'afficher.
+  defaultCapacity: tableCapacitySchema.optional(),
 });
 
 export const onboardingCompleteSchema = z.object({

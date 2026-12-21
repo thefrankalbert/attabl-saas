@@ -37,6 +37,10 @@ import {
 import { cn } from '@/lib/utils';
 import type { Table, Zone } from './tables.types';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
+import { MAX_TABLE_CAPACITY } from '@/lib/validations/table-config.schema';
+
+/** Toute capacite de 1 au plafond serveur s'affiche (une table a 9 places restait vide). */
+const TABLE_CAPACITY_OPTIONS = Array.from({ length: MAX_TABLE_CAPACITY }, (_, i) => i + 1);
 
 interface TableGridProps {
   selectedZone: Zone | undefined;
@@ -188,7 +192,7 @@ export function TableGrid({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20].map((n) => (
+                          {TABLE_CAPACITY_OPTIONS.map((n) => (
                             <SelectItem key={n} value={String(n)}>
                               {n}
                             </SelectItem>

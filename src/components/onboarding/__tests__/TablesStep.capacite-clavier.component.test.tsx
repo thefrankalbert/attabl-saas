@@ -33,22 +33,29 @@ describe('TablesStep: places par table au clavier (defaut 6)', () => {
     expect(screen.getByLabelText('Capacité par table')).toHaveValue(4);
   });
 
-  it('se tape au clavier, jusqu a 50', () => {
+  it('se tape au clavier, jusqu a 20', () => {
     const updateData = renderStep([{ ...zone, defaultCapacity: 4 }]);
     fireEvent.change(screen.getByLabelText('Capacité par table'), { target: { value: '12' } });
     const zones = updateData.mock.calls.at(-1)?.[0]?.tableZones;
     expect(zones?.[0]?.defaultCapacity).toBe(12);
   });
 
-  it('temoin: 0 ou plus de 50 ne sont pas enregistres pendant la saisie', () => {
+  it('temoin: 0 ou plus de 20 ne sont pas enregistres pendant la saisie', () => {
     const updateData = renderStep([{ ...zone, defaultCapacity: 4 }]);
     const input = screen.getByLabelText('Capacité par table');
     fireEvent.change(input, { target: { value: '0' } });
-    fireEvent.change(input, { target: { value: '51' } });
+    fireEvent.change(input, { target: { value: '21' } });
     const saved = updateData.mock.calls
       .map((c) => c[0]?.tableZones?.[0]?.defaultCapacity)
       .filter((v) => v !== undefined);
     expect(saved).not.toContain(0);
-    expect(saved).not.toContain(51);
+    expect(saved).not.toContain(21);
+  });
+
+  it('la premiere zone et une zone ajoutee partent avec 4 places', () => {
+    const updateData = renderStep([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une zone' }));
+    const zones = updateData.mock.calls.at(-1)?.[0]?.tableZones;
+    expect(zones?.map((z: { defaultCapacity?: number }) => z.defaultCapacity)).toEqual([4, 4]);
   });
 });
