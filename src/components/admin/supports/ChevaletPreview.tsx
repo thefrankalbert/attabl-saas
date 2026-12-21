@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChevaletConfig } from '@/types/supports.types';
+import { chevaletTaglineMaxWidthCm } from '@/lib/utils/chevalet-layout';
 
 // Echelle pleine: 1cm = 28px. Reduite quand la place manque.
 const SCALE = 28;
@@ -107,7 +108,7 @@ function Panel({
                   fontSize: config.tagline.fontSize * (scale / SCALE),
                   color: config.accentColor,
                   opacity: 0.75,
-                  maxWidth: (W_CM - config.tagline.x - 0.5) * scale,
+                  maxWidth: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * scale,
                   lineHeight: 1.3,
                 }}
               >

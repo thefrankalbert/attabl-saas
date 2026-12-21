@@ -8,6 +8,7 @@ import { verifyOrigin } from '@/lib/csrf';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { Document, Page, Text, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import QRCode from 'qrcode';
+import { chevaletTaglineMaxWidthCm } from '@/lib/utils/chevalet-layout';
 import React from 'react';
 
 const W_CM = 21.7;
@@ -196,6 +197,7 @@ export async function POST(request: Request) {
                   fontSize: config.tagline.fontSize,
                   color: config.accentColor,
                   opacity: 0.75,
+                  maxWidth: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * CM2PT,
                 },
               },
               config.tagline.text,
