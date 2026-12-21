@@ -21,6 +21,7 @@ vi.mock('@/services/email-suppression.service', () => ({
 }));
 
 vi.mock('@/services/inbound-forward.service', () => ({
+  TAG_TRANSFERT: 'transfert-recu',
   createInboundForwardService: () => ({ transferer }),
 }));
 
@@ -74,6 +75,24 @@ describe('POST /api/webhooks/resend', () => {
     expect(transferer).toHaveBeenCalledTimes(1);
     expect((await POST(requete(recu, { cle: Buffer.from('autre-cle') }))).status).toBe(401);
     expect(transferer).toHaveBeenCalledTimes(1);
+  });
+
+  it('email.received: appliquerEvenement non appele; exception: 500', async () => {
+    const recu = JSON.stringify({ type: 'email.received', data: { email_id: 'r1' } });
+    transferer.mockResolvedValue('ignore');
+    expect((await POST(requete(recu))).status).toBe(200);
+    expect(appliquerEvenement).not.toHaveBeenCalled();
+    transferer.mockRejectedValue(new Error('boom'));
+    expect((await POST(requete(recu))).status).toBe(500);
+  });
+
+  it('rebond d un renvoi etiquete transfert-recu: 200 sans blocage', async () => {
+    const corps = JSON.stringify({
+      type: 'email.bounced',
+      data: { to: ['boite@exemple.org'], tags: { type: 'transfert-recu' } },
+    });
+    expect((await POST(requete(corps))).status).toBe(200);
+    expect(appliquerEvenement).not.toHaveBeenCalled();
   });
 
   it('signature invalide: 401, rien applique', async () => {

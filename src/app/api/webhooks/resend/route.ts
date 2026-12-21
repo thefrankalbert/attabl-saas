@@ -5,7 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { verifierSignatureSvix } from '@/lib/webhooks/signature-svix';
 import { resendWebhookEventSchema } from '@/lib/validations/webhooks.schema';
 import { createEmailSuppressionService } from '@/services/email-suppression.service';
-import { createInboundForwardService } from '@/services/inbound-forward.service';
+import { createInboundForwardService, TAG_TRANSFERT } from '@/services/inbound-forward.service';
 
 /**
  * Webhook Resend (audit R8): rebonds definitifs et plaintes, et mails recus
@@ -72,6 +72,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Rebond ou plainte sur NOTRE renvoi (spam signale par le proprietaire):
+    // la boite du proprietaire ne doit jamais etre bloquee.
+    const tags = parsed.data.data?.tags;
+    if (tags && Object.values(tags).includes(TAG_TRANSFERT)) {
+      return NextResponse.json({ received: true });
+    }
     if (parsed.data.type === 'email.received') {
       const issue = await createInboundForwardService().transferer(parsed.data);
       logger.info('Resend webhook: mail recu', { issue });

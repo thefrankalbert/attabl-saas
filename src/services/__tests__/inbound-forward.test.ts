@@ -48,7 +48,81 @@ describe('transfert des mails recus', () => {
     expect(payload.subject).toBe('[support@attabl.com] Bonjour');
     expect(payload.replyTo).toBe('awa@exemple.com');
     expect(payload.html).toContain('&lt;b&gt;');
+    expect(payload.text).toContain('Message externe transféré, expéditeur non vérifié');
     expect(opts).toEqual({ idempotencyKey: 'transfert-recu-rec_1' });
+  });
+
+  it('HTML malveillant: rien ne sort en HTML, URL en clair, echec d authentification dit', async () => {
+    const mechant =
+      '<p>Salut</p><script>alert(1)</script><a href="https://piege.example/x">Cliquez</a>' +
+      '<form action="https://piege.example"><input name="p"></form><img src="https://piege.example/i.png">';
+    get.mockResolvedValue({
+      data: {
+        ...MAIL,
+        text: null,
+        html: mechant,
+        headers: { 'Authentication-Results': 'mx; spf=fail; dkim=pass; dmarc=fail' },
+      },
+      error: null,
+    });
+    await service.transferer(EVENT);
+    const { html, text } = send.mock.calls[0][0];
+    expect(html).toMatch(/^<pre[^>]*>[\s\S]*<\/pre>$/);
+    expect(html.match(/<[a-z]+/gi)).toEqual(['<pre']);
+    for (const interdit of ['<script', '<a ', '<form', '<img', 'href=']) {
+      expect(html).not.toContain(interdit);
+    }
+    expect(text).not.toContain('alert(1)');
+    for (const interdit of ['<script', '<a ', '<form', '<img', 'href=']) {
+      expect(text).not.toContain(interdit);
+    }
+    expect(text).toContain('SPF echec');
+    expect(text).toContain('DMARC echec');
+    expect(text).toContain('DKIM reussi');
+  });
+
+  it('temoin negatif: sans en-tete d authentification, rien n est invente; retours a la ligne neutralises', async () => {
+    get.mockResolvedValue({
+      data: { ...MAIL, subject: 'Hop\r\nBcc: x@y.z', from: 'a@b.c\r\nBcc: x@y.z' },
+      error: null,
+    });
+    await service.transferer(EVENT);
+    const p = send.mock.calls[0][0];
+    expect(p.text).not.toContain('Authentification');
+    expect(p.subject).not.toMatch(/[\r\n]/);
+    expect(p.text.split('\n')[1]).toMatch(/^De : /);
+    expect(p.text).not.toMatch(/\nBcc:/);
+  });
+
+  it('prefixe par received_for, replyTo invalide omis, tag, pieces jointes signalees', async () => {
+    get.mockResolvedValue({
+      data: {
+        ...MAIL,
+        received_for: ['x@autre.org', 'Contact@attabl.com'],
+        reply_to: ['pas une adresse'],
+        attachments: [{ id: 'a' }, { id: 'b' }],
+      },
+      error: null,
+    });
+    await service.transferer({ ...EVENT, data: { ...EVENT.data, to: ['liste@autre.org'] } });
+    const p = send.mock.calls[0][0];
+    expect(p.subject).toBe('[contact@attabl.com] Bonjour');
+    expect('replyTo' in p).toBe(false);
+    expect(p.tags).toEqual([{ name: 'type', value: 'transfert-recu' }]);
+    expect(p.text).toContain('2 piece(s) jointe(s) non transferee(s)');
+  });
+
+  it('reply_to valide utilise; plafond refuse: rien envoye', async () => {
+    get.mockResolvedValue({ data: { ...MAIL, reply_to: ['Bob <bob@exemple.net>'] }, error: null });
+    await service.transferer(EVENT);
+    expect(send.mock.calls[0][0].replyTo).toBe('bob@exemple.net');
+    send.mockClear();
+    const bloque = createInboundForwardService({
+      resend: { emails: { receiving: { get }, send } } as never,
+      transfertAutorise: async () => false,
+    });
+    expect(await bloque.transferer(EVENT)).toBe('ignore');
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('variable absente: rien envoye, avertissement', async () => {

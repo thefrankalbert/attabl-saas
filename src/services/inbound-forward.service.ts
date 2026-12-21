@@ -20,7 +20,45 @@ import { escapeHtml } from './email.render';
 
 const DOMAINE = 'attabl.com';
 const ENTETE_TRANSFERT = 'x-attabl-transfert';
+/** Etiquette Resend du renvoi: la route ignore ses rebonds et plaintes. */
+export const TAG_TRANSFERT = 'transfert-recu';
 const EXPEDITEUR_TRANSFERT = `Attabl <notifications@${DOMAINE}>`;
+
+const BANDEAU = 'Message externe transféré, expéditeur non vérifié';
+
+/** Neutralise retours a la ligne et caracteres de controle (injection d'en-tetes). */
+function uneLigne(valeur: string): string {
+  return valeur.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim();
+}
+
+/** Texte tire d'un HTML: scripts et styles retires avec leur contenu, puis toutes les balises. */
+function texteDuHtml(html: string): string {
+  return html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(br|\/p|\/div|\/tr|\/li)\b[^>]*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"');
+}
+
+/** Verdicts SPF, DKIM, DMARC lus dans Authentication-Results; rien si l'en-tete manque. */
+function resumeAuthentification(entetes: Record<string, string> | null): string {
+  const cle = Object.keys(entetes ?? {}).find((k) => k.toLowerCase() === 'authentication-results');
+  const valeur = cle && entetes ? entetes[cle] : '';
+  const verdicts: string[] = [];
+  for (const methode of ['spf', 'dkim', 'dmarc']) {
+    const m = new RegExp(`\\b${methode}=(\\w+)`, 'i').exec(valeur);
+    if (!m) continue;
+    const v = m[1].toLowerCase();
+    verdicts.push(
+      `${methode.toUpperCase()} ${v === 'pass' ? 'reussi' : v === 'fail' ? 'echec' : v}`,
+    );
+  }
+  return verdicts.length ? `Authentification : ${verdicts.join(', ')}` : '';
+}
 
 export type IssueTransfert = 'transfere' | 'ignore';
 
@@ -44,6 +82,11 @@ function estDmarc(destinataires: string[], expediteur: string, sujet: string): b
 export interface InboundForwardDeps {
   /** Client Resend (injecte par les tests). */
   resend?: Pick<Resend, 'emails'>;
+  /**
+   * Point d'appel d'un plafond journalier (decision du proprietaire en attente).
+   * Rend "autorise ou non"; par defaut toujours autorise.
+   */
+  transfertAutorise?: () => Promise<boolean>;
 }
 
 export function createInboundForwardService(deps: InboundForwardDeps = {}) {
@@ -80,6 +123,11 @@ export function createInboundForwardService(deps: InboundForwardDeps = {}) {
       if (enDomaine(expediteur)) return 'ignore';
       if (estDmarc(destinataires, expediteur, data?.subject ?? '')) return 'ignore';
 
+      if (!(await (deps.transfertAutorise ?? (async () => true))())) {
+        logger.warn('Transfert mail recu: plafond atteint, mail non transfere');
+        return 'ignore';
+      }
+
       const { data: mail, error: erreurLecture } = await resend.emails.receiving.get(idRecu);
       if (erreurLecture || !mail) {
         throw new Error(`Lecture du mail recu impossible: ${erreurLecture?.message ?? 'vide'}`);
@@ -87,27 +135,35 @@ export function createInboundForwardService(deps: InboundForwardDeps = {}) {
       const entetes = Object.keys(mail.headers ?? {}).map((k) => k.toLowerCase());
       if (entetes.includes(ENTETE_TRANSFERT)) return 'ignore';
 
-      const prefixe = destinataires[0] ?? DOMAINE;
-      const sujet = `[${prefixe}] ${mail.subject || '(sans objet)'}`.replace(/[\r\n]+/g, ' ');
+      const prefixe =
+        (mail.received_for ?? []).map(adresseNue).find(enDomaine) ??
+        destinataires.find(enDomaine) ??
+        DOMAINE;
+      const sujet = uneLigne(`[${prefixe}] ${mail.subject || '(sans objet)'}`);
       const nbJointes = mail.attachments.length;
-      const note =
-        nbJointes > 0
-          ? `${nbJointes} piece(s) jointe(s) non transferee(s), a lire dans Resend.`
-          : '';
-      const entete = `De : ${mail.from}`;
-      const replyTo = adresseNue(mail.reply_to?.[0] ?? mail.from);
+      const lignes = [BANDEAU];
+      const auth = resumeAuthentification(mail.headers);
+      if (auth) lignes.push(auth);
+      lignes.push(`De : ${uneLigne(mail.from)}`);
+      if (nbJointes > 0) {
+        lignes.push(`${nbJointes} piece(s) jointe(s) non transferee(s), a lire dans Resend.`);
+      }
+      const corps = mail.text?.trim() ? mail.text : texteDuHtml(mail.html ?? '');
+      const candidat = adresseNue(uneLigne(mail.reply_to?.[0] ?? mail.from));
+      const replyTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(candidat) ? candidat : undefined;
 
+      // Jamais de HTML recu: texte seul, echappe dans un <pre>, aucun lien cliquable.
+      const texte = `${lignes.join('\n')}\n\n${corps}`;
       const { error } = await resend.emails.send(
         {
           from: EXPEDITEUR_TRANSFERT,
           to: [destination],
-          replyTo,
+          ...(replyTo ? { replyTo } : {}),
+          tags: [{ name: 'type', value: TAG_TRANSFERT }],
           subject: sujet,
           headers: { [ENTETE_TRANSFERT]: '1' },
-          text: [entete, note, '', mail.text ?? ''].filter((l, i) => i === 2 || l).join('\n'),
-          html: `<p>${escapeHtml(entete)}</p>${note ? `<p>${escapeHtml(note)}</p>` : ''}${
-            mail.html ?? `<pre>${escapeHtml(mail.text ?? '')}</pre>`
-          }`,
+          text: texte,
+          html: `<pre style="white-space:pre-wrap;font-family:inherit">${escapeHtml(texte)}</pre>`,
         },
         { idempotencyKey: `transfert-recu-${idRecu}` },
       );
