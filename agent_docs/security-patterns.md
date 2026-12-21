@@ -36,8 +36,8 @@ const { data: adminUser } = await supabase
 
 ### Regles d'or
 
-1. **JAMAIS** accepter un `tenant_id` venant du client
-2. Toujours deriver le `tenant_id` de la session utilisateur
+1. **JAMAIS** faire confiance a un `tenant_id` venant du client sans verification serveur
+2. Deriver le `tenant_id` de la session utilisateur, ou le verifier par getAuthenticatedUserForTenant (CLAUDE.md, Securite ; controle Semgrep bloquant)
 3. Le RLS est un filet de securite, pas la seule protection
 4. Verifier AUSSI cote application (defense en profondeur)
 
