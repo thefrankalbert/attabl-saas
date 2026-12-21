@@ -157,19 +157,23 @@ describe('CouponService', () => {
       expect(result.valid).toBe(false);
       expect(result.discountAmount).toBe(0);
       expect(result.error).toBe('Code promo invalide');
+      // Temoin du cas suivant: un code inconnu est un vrai refus.
+      expect(result.indisponible).toBe(false);
     });
 
-    it('panne de base (autre que "introuvable") : erreur levee, pas un faux "code invalide"', async () => {
-      // PC-02 (19/12) : le panier retirait un coupon valide pendant une panne.
+    // Controle de la PR M2: une lecture en panne n'est pas un code invalide.
+    it('flags a coupon read failure as unavailable, not as an invalid code', async () => {
       const supabase = createMockSupabase();
       supabase._getChain('coupons').single.mockResolvedValue({
         data: null,
-        error: { code: '57014', message: 'canceling statement due to statement timeout' },
+        error: { code: '08006', message: 'connection failure' },
       });
+
       const service = createCouponService(asSupabase(supabase));
-      await expect(service.validateCoupon('PROMO', 'tenant-123', 1000)).rejects.toMatchObject({
-        code: 'INTERNAL',
-      });
+      const result = await service.validateCoupon('PROMO', 'tenant-123', 1000);
+
+      expect(result.valid).toBe(false);
+      expect(result.indisponible).toBe(true);
     });
 
     it('should return invalid when coupon expired', async () => {
@@ -311,11 +315,8 @@ describe('CouponService', () => {
       supabase._getChain('coupons').single.mockResolvedValue({ data: makeCoupon(), error: null });
 
       const service = createCouponService(asSupabase(supabase));
-      // Toujours ferme (aucune remise), mais signale comme une panne et non comme
-      // un refus : le panier garde alors le coupon (PC-02, 19/12).
-      await expect(service.validateCoupon('SUMMER10', 'tenant-123', 1000)).rejects.toMatchObject({
-        code: 'INTERNAL',
-      });
+      const result = await service.validateCoupon('SUMMER10', 'tenant-123', 1000);
+      expect(result.valid).toBe(false);
     });
 
     it('should normalize coupon code to uppercase and trim', async () => {
@@ -409,14 +410,14 @@ describe('CouponService', () => {
       expect(result).toBe(false);
     });
 
-    it('should return false on RPC error', async () => {
+    // Panne != coupon epuise: lever (5xx chez l'appelant, la caisse garde la
+    // vente en file) au lieu de false (400 definitif). Controle de la PR M2.
+    it('throws on RPC error instead of reporting the coupon as exhausted', async () => {
       const supabase = createMockSupabase();
       supabase.rpc.mockResolvedValue({ data: null, error: { message: 'RPC error' } });
 
       const service = createCouponService(asSupabase(supabase));
-      const result = await service.claimUsage('coupon-1');
-
-      expect(result).toBe(false);
+      await expect(service.claimUsage('coupon-1')).rejects.toThrow('Reservation du coupon');
     });
   });
 

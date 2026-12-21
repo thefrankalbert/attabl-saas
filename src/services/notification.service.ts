@@ -246,14 +246,29 @@ export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
  *
  * Never throws: it is itself the error path.
  */
-/** Title prefix used BOTH to write and to de-duplicate the warning. */
-const DESTOCK_FAILED_TITLE_PREFIX = 'Stock non déduit - commande';
+/**
+ * Title prefix used BOTH to write and to de-duplicate the warning, per kind:
+ * a failed deduction (sale) and a failed restock (cancellation, case 26 of the
+ * stock battery) are two different gaps, each told once.
+ */
+const STOCK_FAILED_WORDING = {
+  destock: {
+    prefix: 'Stock non déduit - commande',
+    body: "Le stock de cette commande n'a pas pu être déduit. Vérifiez le stock à la main.",
+  },
+  restock: {
+    prefix: 'Stock non remis - commande',
+    body: "Commande annulée : ses ingrédients n'ont pas été remis en stock. Vérifiez le stock à la main.",
+  },
+} as const;
 
 export async function notifyDestockFailed(params: {
   tenantId: string;
   orderId: string;
+  kind?: keyof typeof STOCK_FAILED_WORDING;
 }): Promise<void> {
   const { tenantId, orderId } = params;
+  const wording = STOCK_FAILED_WORDING[params.kind ?? 'destock'];
   try {
     const supabase = createAdminClient();
     const { data: order } = await supabase
@@ -281,7 +296,7 @@ export async function notifyDestockFailed(params: {
       .select('id, read, notification_reads(user_id)')
       .eq('tenant_id', tenantId)
       .eq('type', 'stock_alert')
-      .like('title', `${DESTOCK_FAILED_TITLE_PREFIX}%`)
+      .like('title', `${wording.prefix}%`)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(1);
@@ -299,8 +314,8 @@ export async function notifyDestockFailed(params: {
       tenant_id: tenantId,
       user_id: null,
       type: 'stock_alert',
-      title: `${DESTOCK_FAILED_TITLE_PREFIX} ${label}`,
-      body: "Le stock de cette commande n'a pas pu être déduit. Vérifiez le stock à la main.",
+      title: `${wording.prefix} ${label}`,
+      body: wording.body,
       // /inventory, NOT /stock-history: a deduction that FAILED has, by
       // definition, no line in the history - sending the owner there would show
       // them nothing. The actionable screen is the stock itself.

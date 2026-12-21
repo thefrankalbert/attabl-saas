@@ -9,8 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ColorPicker } from '@/components/qr/ColorPicker';
-import { isQrScannable } from '@/lib/qr/qr-contrast';
 import type {
   QRDesignConfig,
   QRDotStyle,
@@ -27,7 +25,7 @@ const DOT_STYLES: QRDotStyle[] = ['square', 'rounded', 'dots', 'classy', 'extra-
 const CORNER_STYLES: QRCornerStyle[] = ['square', 'rounded', 'dot'];
 const EC_LEVELS: QRErrorCorrectionLevel[] = ['L', 'M', 'Q', 'H'];
 
-/** QR rendering style: dot shape, corner shape, foreground/background, error correction. */
+/** QR rendering style: dot shape, corner shape, error correction. */
 export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
   const t = useTranslations('qrCodes');
 
@@ -76,27 +74,6 @@ export function QRStyleControls({ config, updateField }: QRStyleControlsProps) {
           </Select>
         </div>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <ColorPicker
-          label={t('qrColor')}
-          value={config.qrFgColor}
-          onChange={(c) => updateField('qrFgColor', c)}
-        />
-        <ColorPicker
-          label={t('qrBgColorLabel')}
-          value={config.qrBgColor}
-          onChange={(c) => updateField('qrBgColor', c)}
-        />
-      </div>
-      {!isQrScannable(config.qrFgColor, config.qrBgColor) && (
-        <p
-          role="status"
-          className="rounded-lg bg-status-warning-bg px-3 py-2 text-xs leading-relaxed text-status-warning"
-        >
-          {t('qrColorsUnreadable')}
-        </p>
-      )}
 
       <div className="space-y-1.5">
         <Label htmlFor="qr-error-correction" className="text-xs text-app-text-secondary">

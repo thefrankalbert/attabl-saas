@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 // /menu reads the remembered-table cookie on the server so the first render is
@@ -24,7 +24,7 @@ const TENANT = {
   is_active: true,
   subscription_status: 'active',
   currency: 'XOF',
-  opening_hours: null,
+  opening_hours: null as Record<string, { open: string; close: string }> | null,
   logo_url: null,
 };
 vi.mock('@/lib/cache', () => ({
@@ -92,5 +92,33 @@ describe('storefront /menu - remembered table cookie', () => {
   it('ignores a cookie table that is not one of this restaurant', async () => {
     cookieJar.attabl_hotel_table = 'OTHER-1';
     expect((await render(''))?.rememberedTable).toBeUndefined();
+  });
+});
+
+// D1 (decision du proprietaire 20/12): hors horaires, la carte PREVIENT le
+// client (bandeau) et ne bloque rien.
+describe('storefront /menu - opening hours warning', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // Samedi 19/12/2026 12:00 UTC.
+    vi.setSystemTime(new Date('2026-12-19T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    TENANT.opening_hours = null;
+  });
+
+  it('closed outside opening hours: the client is told the restaurant is closed', async () => {
+    TENANT.opening_hours = { mon: { open: '08:00', close: '22:00' } };
+    expect((await render(''))?.isOpen).toBe(false);
+  });
+
+  it('witness: inside opening hours, open', async () => {
+    TENANT.opening_hours = { sat: { open: '00:00', close: '23:59' } };
+    expect((await render(''))?.isOpen).toBe(true);
+  });
+
+  it('witness: no hours set, never shown as closed', async () => {
+    expect((await render(''))?.isOpen).toBe(true);
   });
 });

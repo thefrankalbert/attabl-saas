@@ -3,13 +3,7 @@
 import Link from './StorefrontLink';
 import dynamic from 'next/dynamic';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ArrowDown01Icon,
-  Location01Icon,
-  QrCodeIcon,
-  Search01Icon,
-  UserIcon,
-} from '@hugeicons/core-free-icons';
+import { Location01Icon, QrCodeIcon, Search01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { Table, MenuItem } from '@/types/admin.types';
@@ -19,6 +13,7 @@ import { useHomeHeader } from '@/components/tenant/client/useHomeHeader';
 import { HomeSearchOverlay } from '@/components/tenant/client/HomeSearchOverlay';
 import { HIT_AREA_ROW } from '@/lib/ui/hit-area';
 import { cn } from '@/lib/utils';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 const QRScanner = dynamic(() => import('@/components/tenant/QRScanner'), {
   ssr: false,
@@ -55,6 +50,7 @@ export function HomeHeaderClient({
   currency,
   initialTable,
 }: Props) {
+  const href = useStorefrontHref(site);
   const t = useTranslations('homeHeader');
   const {
     detailItem,
@@ -96,7 +92,7 @@ export function HomeHeaderClient({
               {t('youAreAt')}
             </div>
             <Link
-              href={`/sites/${site}/settings`}
+              href={href('/settings')}
               className="-my-3.5 flex min-w-0 items-center gap-1 py-3.5 text-[14px] font-semibold leading-tight tracking-[-0.02em] text-[var(--color-ink)]"
             >
               <span className="truncate">{tenantName}</span>
@@ -105,17 +101,11 @@ export function HomeHeaderClient({
                   &nbsp;-&nbsp;{t('tableLabel', { table: tableNum })}
                 </span>
               )}
-              <HugeiconsIcon
-                icon={ArrowDown01Icon}
-                size={14}
-                strokeWidth={2}
-                className="h-3.5 w-3.5 shrink-0 text-[var(--color-ink-muted)]"
-              />
             </Link>
           </div>
         </div>
         <Link
-          href={`/sites/${site}/settings`}
+          href={href('/settings')}
           className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--color-divider)] bg-[var(--color-surface-alt)] text-[var(--color-ink)]"
           aria-label={t('accountSettings')}
         >

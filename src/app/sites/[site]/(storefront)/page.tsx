@@ -14,13 +14,14 @@ import {
   resolveTableVenueId,
 } from '@/components/tenant/client-menu-detail/default-venue';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
-import { computeOpeningState } from '@/lib/opening-hours';
+import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
+import { computeOpeningState, localClock } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
-import Link from 'next/link';
+import { TenantLink } from '@/components/tenant/client/StorefrontLink';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
 import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
-import { CategoryTile } from '@/components/tenant/client/CategoryTile';
+import { CategoryRail } from '@/components/tenant/client/CategoryTile';
 import type { ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { HomeItemsSection } from '@/components/tenant/client/HomeItemsSection';
 import { HomeHero } from '@/components/tenant/client/HomeHero';
@@ -252,11 +253,9 @@ export default async function HomePage({
   const featuredClients = featuredFull.map((item) => toClientMenuItem(item, featuredLabel));
   const recentClients = recentFull.map((item) => toClientMenuItem(item, featuredLabel));
 
-  const openingState = computeOpeningState(
-    tenant.opening_hours,
-    new Date(),
-    resolveTenantTimezone(tenant),
-  );
+  const now = new Date();
+  const timeZone = resolveTenantTimezone(tenant);
+  const openingState = computeOpeningState(tenant.opening_hours, now, timeZone);
 
   // Plat du jour: prefer a featured dish, else fall back to the most recent
   // available item so the hero dish card (maquette) always shows.
@@ -265,7 +264,8 @@ export default async function HomePage({
     ? toClientMenuItem(heroSource, featuredLabel)
     : null;
 
-  const hour = new Date().getHours();
+  // Heure DU RESTAURANT: getHours() lisait l'heure UTC du serveur (Vercel).
+  const hour = Math.floor(localClock(now, timeZone).minutes / 60);
   const period = hour < 11 ? 'matin' : hour < 17 ? 'midi' : 'soir';
   const greeting =
     period === 'matin'
@@ -309,7 +309,11 @@ export default async function HomePage({
           occupied={tableOccupied}
           tenantSlug={site}
           tableNumber={initialTable}
+          className="mx-4 mt-3 mb-3"
         />
+
+        {/* Bandeaux alignes sur le hero (px-4) et decolles de sa carte (mb-3). */}
+        <ClosedNowNotice isOpen={openingState.isOpen} className="mx-4 mt-3 mb-3" />
 
         <HomeAdsStrip ads={ads} label={t('adsLabel')} openLabel={t('adOpen')} />
 
@@ -358,18 +362,15 @@ export default async function HomePage({
           <section>
             <SectionHeader
               title={t('categories')}
-              seeAllHref={`/sites/${site}/menu`}
+              slug={site}
+              seeAllPath="/menu"
               seeAllLabel={t('seeAll')}
             />
-            <div className="grid grid-cols-3 gap-2.5 px-4 min-[380px]:grid-cols-4">
-              {clientCategories.map((cat) => (
-                <CategoryTile
-                  key={cat.id}
-                  category={cat}
-                  href={`/sites/${site}/menu?section=${encodeURIComponent(cat.section)}`}
-                />
-              ))}
-            </div>
+            <CategoryRail
+              illustrations={tenant.category_illustrations !== false}
+              categories={clientCategories}
+              slug={site}
+            />
           </section>
         )}
 
@@ -379,9 +380,10 @@ export default async function HomePage({
             <SectionHeader title={t('nosCartes')} subtitle={t('nosCartesSubtitle')} />
             <div className="grid grid-cols-2 gap-2.5 px-4">
               {menus.map((menu) => (
-                <Link
+                <TenantLink
                   key={menu.id}
-                  href={`/sites/${site}/menu?menu=${menu.slug}`}
+                  slug={site}
+                  path={`/menu?menu=${menu.slug}`}
                   className="relative h-[116px] overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-divider)]"
                 >
                   <div className="absolute inset-0">
@@ -395,7 +397,7 @@ export default async function HomePage({
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent from-[30%] to-black/78" />
                   </div>
                   <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                    {menu.description && (
+                    {menu.image_url && menu.description && (
                       <div className="font-mono text-[10px] font-medium uppercase tracking-[0.5px] text-white/75">
                         {menu.description}
                       </div>
@@ -404,7 +406,7 @@ export default async function HomePage({
                       {menu.name}
                     </div>
                   </div>
-                </Link>
+                </TenantLink>
               ))}
             </div>
           </section>
@@ -416,7 +418,8 @@ export default async function HomePage({
             <SectionHeader
               title={t('coupsDeCoeur')}
               subtitle={t('coupsDeCoeurSubtitle')}
-              seeAllHref={`/sites/${site}/menu`}
+              slug={site}
+              seeAllPath="/menu"
               seeAllLabel={t('seeAll')}
             />
             <HomeItemsSection

@@ -20,7 +20,7 @@ export function OnboardingPreviewPane({ data, t }: OnboardingPreviewPaneProps) {
       <p className="text-xs font-medium uppercase tracking-wider text-app-text-secondary">
         {t('previewLabel')}
       </p>
-      <div className="w-[min(320px,calc((100dvh-7rem)*433/882))]">
+      <div className="w-[min(320px,calc((100dvh-15rem)*433/882))] min-w-44">
         <StorefrontPhone data={{ ...data, menuItems: named }} />
       </div>
     </aside>

@@ -358,6 +358,62 @@ describe('OrderService', () => {
       expect(result.validatedTotal).toBe(10);
     });
 
+    // Une panne de lecture des supplements ou des variantes n'est pas un
+    // panier invalide: un 400 est definitif pour la file hors ligne et ferait
+    // perdre la vente. Erreur de service non definitive (INTERNAL, 500).
+    it.each(['item_modifiers', 'item_price_variants'])(
+      'panne de lecture de %s: erreur INTERNAL, jamais un panier invalide',
+      async (table) => {
+        const supabase = createMockSupabase();
+        supabase._getChain('menu_items').in.mockResolvedValue({
+          data: [{ id: 'item-1', name: 'Pizza', price: 10, is_available: true }],
+          error: null,
+        });
+        mockNoModifiers(supabase);
+        supabase._getChain(table).in.mockResolvedValue({
+          data: null,
+          error: { code: '08006', message: 'panne' },
+        });
+
+        const service = createOrderService(asSupabase(supabase));
+        const items = [
+          {
+            id: 'item-1',
+            name: 'Pizza',
+            price: 10,
+            quantity: 1,
+            modifiers: [{ name: 'Fromage', price: 2 }],
+            selectedVariant: { name_fr: 'Grande', price: 10 },
+          },
+        ] as OrderItemInput[];
+
+        await expect(service.validateOrderItems('tenant-123', items)).rejects.toMatchObject({
+          code: 'INTERNAL',
+        });
+      },
+    );
+
+    // La lecture des supplements ne sert qu'aux lignes qui en portent: un panier
+    // sans supplement passe malgre sa panne.
+    it('panne de lecture des supplements, panier sans supplement: la commande passe', async () => {
+      const supabase = createMockSupabase();
+      supabase._getChain('menu_items').in.mockResolvedValue({
+        data: [{ id: 'item-1', name: 'Pizza', price: 10, is_available: true }],
+        error: null,
+      });
+      mockNoModifiers(supabase);
+      supabase._getChain('item_modifiers').in.mockResolvedValue({
+        data: null,
+        error: { code: '08006', message: 'panne' },
+      });
+
+      const service = createOrderService(asSupabase(supabase));
+      const items = [{ id: 'item-1', name: 'Pizza', price: 10, quantity: 1 }] as OrderItemInput[];
+
+      const result = await service.validateOrderItems('tenant-123', items);
+      expect(result.validatedTotal).toBe(10);
+    });
+
     it('should reject unknown variant', async () => {
       const supabase = createMockSupabase();
       supabase._getChain('menu_items').in.mockResolvedValue({
@@ -707,8 +763,53 @@ describe('OrderService', () => {
         item_name_en: 'Water',
         customer_notes: 'Petite',
         modifiers: [{ id: 'mod-1', name: 'Glacons', price: 0 }],
+        // Stock lot A (N1): la taille part avec son identifiant en base.
+        variant_id: 'var-1',
       });
       expect(JSON.stringify(sent.p_items)).not.toMatch(/BOEUF|DOUBLE PORTION|GRAND FORMAT|15000/);
+    });
+
+    it('envoie l identifiant en base d une taille choisie par son nom (stock lot A)', async () => {
+      const supabase = createMockSupabase();
+      supabase._getChain('menu_items').in.mockResolvedValue({
+        data: [{ id: 'item-1', name: 'Pizza', name_en: null, price: 3000, is_available: true }],
+        error: null,
+      });
+      supabase._getChain('item_modifiers').in.mockResolvedValue({ data: [], error: null });
+      supabase._getChain('item_price_variants').in.mockResolvedValue({
+        data: [{ id: 'var-g', menu_item_id: 'item-1', variant_name_fr: 'Grand', price: 4500 }],
+        error: null,
+      });
+      const rpc = vi.fn().mockResolvedValueOnce({
+        data: { orderId: 'order-1', orderNumber: 'CMD-1', total: 4500 },
+        error: null,
+      });
+      (supabase as unknown as { rpc: ReturnType<typeof vi.fn> }).rpc = rpc;
+
+      const service = createOrderService(asSupabase(supabase));
+      const items = [
+        {
+          id: 'item-1',
+          name: 'Pizza',
+          price: 4500,
+          quantity: 1,
+          selectedVariant: { name_fr: 'grand', price: 4500 },
+        },
+      ] as OrderItemInput[];
+      const { verifiedLabels, verifiedPrices } = await service.validateOrderItems(
+        'tenant-123',
+        items,
+      );
+      await service.createOrderWithItems({
+        tenantId: 'tenant-123',
+        items,
+        total: 4500,
+        display_currency: 'XAF',
+        verifiedPrices,
+        verifiedLabels,
+      });
+      const sent = rpc.mock.calls.at(-1)?.[1] as { p_items: Record<string, unknown>[] };
+      expect(sent.p_items[0].variant_id).toBe('var-g');
     });
 
     it('refuse un supplement retire de la vente', async () => {

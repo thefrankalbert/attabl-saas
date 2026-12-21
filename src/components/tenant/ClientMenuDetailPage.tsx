@@ -3,6 +3,7 @@
 import CategoryNav from '@/components/tenant/CategoryNav';
 import TablePicker from '@/components/tenant/TablePicker';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
+import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
 import ItemDetailSheet from '@/components/tenant/ItemDetailSheet';
 import {
   useClientMenuDetail,
@@ -15,11 +16,13 @@ import MenuItemsList from '@/components/tenant/client-menu-detail/MenuItemsList'
 import MenuSelectionSheet from '@/components/tenant/client-menu-detail/MenuSelectionSheet';
 import { STICKY_TITLE_ID } from '@/components/tenant/category-scroll-spy';
 import { getTranslatedContent } from '@/lib/utils/translate';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 // - Component -
 
 export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
   const { tenant, venues, transversalMenus = [], zones, tables } = props;
+  const href = useStorefrontHref(tenant.slug);
 
   const {
     lang,
@@ -76,12 +79,26 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         canSwitchMenu={canSwitchMenu}
         showSearch={showSearch}
         searchQuery={searchQuery}
-        onBack={() => router.push(`/sites/${tenant.slug}`)}
+        onBack={() => router.push(href())}
         onOpenMenuSheet={() => setIsMenuSheetOpen(true)}
         onToggleSearch={toggleSearch}
         onSearchChange={(value) => setSearchQuery(value)}
         onClearSearch={() => setSearchQuery('')}
-      />
+      >
+        {/* - SEARCH RESULTS OVERLAY - */}
+        {searchQuery.length >= 2 && (
+          <MenuSearchResults
+            searchQuery={searchQuery}
+            searchResults={searchResults}
+            lang={lang as 'fr' | 'en'}
+            currency={tenant.currency}
+            onSelectItem={(item) => {
+              setSelectedItem(item);
+              setSearchQuery('');
+            }}
+          />
+        )}
+      </MenuDetailHeader>
 
       {/* Soft warning if the scanned table already has an open session. */}
       <TableOccupiedNotice
@@ -90,19 +107,7 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
         tableNumber={props.initialTable}
       />
 
-      {/* - SEARCH RESULTS OVERLAY - */}
-      {searchQuery.length >= 2 && (
-        <MenuSearchResults
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          lang={lang as 'fr' | 'en'}
-          currency={tenant.currency}
-          onSelectItem={(item) => {
-            setSelectedItem(item);
-            setSearchQuery('');
-          }}
-        />
-      )}
+      <ClosedNowNotice isOpen={props.isOpen ?? true} />
 
       {/* - SUB-MENU TABS - */}
       {activeMenu &&

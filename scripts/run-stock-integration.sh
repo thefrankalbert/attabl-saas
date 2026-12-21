@@ -78,7 +78,8 @@ SERVICE="${SB_SERVICE_ROLE_KEY:?cle service_role introuvable}"
 ANON="${SB_ANON_KEY:-}"
 
 log "vitest integration (real RPC assertions)"
-JOURNEY_SUPABASE_URL="$API_URL" \
+JOURNEY_DB_URL="$LOCAL_DB" \
+  JOURNEY_SUPABASE_URL="$API_URL" \
   JOURNEY_SUPABASE_SERVICE_ROLE_KEY="$SERVICE" \
   JOURNEY_SUPABASE_ANON_KEY="$ANON" \
   npx vitest run --config vitest.integration.config.ts

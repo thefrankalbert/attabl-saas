@@ -48,7 +48,19 @@ export function createValidationMethods(supabase: SupabaseClient) {
       // Index modifiers/variants BOTH by stable id and by name (audit H4). The
       // server prefers the id when the cart carries one (collision/rename-proof)
       // and falls back to name for legacy carts saved before ids were sent.
-      const { data: dbModifiers } = modifiersRes;
+      // Une panne de lecture n'est pas un panier invalide: sans ce garde, les
+      // index vides feraient refuser (400, definitif) toute ligne avec supplement.
+      // Un panier sans supplement n'a pas besoin de cette lecture: il passe.
+      const { data: dbModifiers, error: modifiersError } = modifiersRes;
+      const cartHasModifiers = items.some((item) => (item.modifiers?.length ?? 0) > 0);
+      if (modifiersError && cartHasModifiers) {
+        logger.error('Error fetching item modifiers', modifiersError);
+        throw new ServiceError(
+          'Erreur lors de la vérification du menu',
+          'INTERNAL',
+          modifiersError,
+        );
+      }
       const modifiersByItem = new Map<string, Map<string, number>>();
       const modifiersByItemId = new Map<string, Map<string, number>>();
       // Libelles lus en base, par article puis par id ou par nom normalise. Ils
@@ -73,12 +85,19 @@ export function createValidationMethods(supabase: SupabaseClient) {
         }
       }
 
-      const { data: dbVariants } = variantsRes;
+      const { data: dbVariants, error: variantsError } = variantsRes;
+      if (variantsError) {
+        logger.error('Error fetching item price variants', variantsError);
+        throw new ServiceError('Erreur lors de la vérification du menu', 'INTERNAL', variantsError);
+      }
       const variantsByItem = new Map<string, Map<string, number>>();
       const variantsByItemId = new Map<string, Map<string, number>>();
       const variantNames = new Map<string, string>();
+      const variantIds = new Map<string, string>();
       for (const v of dbVariants || []) {
         variantNames.set(`${v.menu_item_id}:id:${v.id}`, v.variant_name_fr);
+        variantIds.set(`${v.menu_item_id}:id:${v.id}`, v.id);
+        variantIds.set(`${v.menu_item_id}:name:${v.variant_name_fr.toLowerCase()}`, v.id);
         variantNames.set(
           `${v.menu_item_id}:name:${v.variant_name_fr.toLowerCase()}`,
           v.variant_name_fr,
@@ -231,6 +250,11 @@ export function createValidationMethods(supabase: SupabaseClient) {
             variantName: variant
               ? ((variant.id ? variantNames.get(`${item.id}:id:${variant.id}`) : undefined) ??
                 variantNames.get(`${item.id}:name:${variant.name_fr.toLowerCase()}`) ??
+                null)
+              : null,
+            variantId: variant
+              ? ((variant.id ? variantIds.get(`${item.id}:id:${variant.id}`) : undefined) ??
+                variantIds.get(`${item.id}:name:${variant.name_fr.toLowerCase()}`) ??
                 null)
               : null,
             modifiers: serverModifiers,

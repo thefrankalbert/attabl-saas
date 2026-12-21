@@ -15,6 +15,7 @@ import {
 } from '@/lib/validations/qr-design.schema';
 import { getTranslations } from 'next-intl/server';
 import { isFeatureEntitled } from '@/lib/plans/assert-feature';
+import type { QRDesignConfig } from '@/types/qr-design.types';
 import {
   uploadLimiter,
   assignmentLimiter,
@@ -169,6 +170,14 @@ export async function actionResolveDesignsForTables(tableIds: unknown) {
     const parsed = resolveDesignsForTablesSchema.safeParse(tableIds);
     if (!parsed.success) {
       return { success: false as const, error: 'Invalid input' };
+    }
+
+    // M1 (audit 2026-12-18, controle C1): sans la personnalisation dans
+    // l'offre, aucune carte n'emprunte un design enregistre (celui cree a
+    // l'onboarding pendant l'essai compris). Map vide = l'export retombe sur le
+    // design standard de l'ecran pour chaque table.
+    if (!(await assertQrCustomizationEntitled(supabase, tenantId))) {
+      return { success: true as const, data: {} as Record<string, QRDesignConfig> };
     }
 
     const data = await createQrDesignService(supabase).resolveDesignsForTables(

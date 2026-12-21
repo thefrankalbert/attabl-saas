@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight } from '@/lib/icons';
 
 interface TrendDeltaProps {
   current: number;

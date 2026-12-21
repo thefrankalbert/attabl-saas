@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import ClientOrders from '@/components/tenant/ClientOrders';
 import OrdersTabs from '@/components/tenant/OrdersTabs';
 import { getTranslations } from 'next-intl/server';
-import { LargeTitle } from '@/components/tenant/app-shell/LargeTitle';
+import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 
 export async function generateMetadata({
@@ -42,11 +42,9 @@ export default async function OrdersPage({
 
   return (
     <div className="h-full bg-white text-[var(--color-ink)]">
-      {/* Grand titre: defile avec le contenu. Seuls les onglets pilules restent colles. */}
-      <div className="max-w-lg mx-auto px-4 pt-4">
-        <LargeTitle>{t('ordersTitle')}</LargeTitle>
-      </div>
+      {/* Meme en-tete que le menu, le panier et le suivi; les onglets restent colles dessous. */}
       <div className="sticky top-0 z-40 bg-white">
+        <AppNavBar title={t('ordersTitle')} fallbackSlug={tenantSlug} fallbackHref="" />
         <div className="max-w-lg mx-auto px-4 pt-3 pb-3">
           <OrdersTabs
             tenantSlug={tenantSlug}

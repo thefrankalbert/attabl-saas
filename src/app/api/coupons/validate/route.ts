@@ -132,6 +132,11 @@ export async function POST(request: Request) {
     // Reponse reduite a ce que le panier et la caisse utilisent. La fiche
     // complete (plafond, nombre d'utilisations, dates) renseignait un anonyme
     // sur le budget restant de la campagne de n'importe quel restaurant.
+    // Lecture en echec (#664) : pas de verdict. 503 comme une panne, pour que
+    // le panier garde le coupon au lieu d'afficher un faux "code invalide".
+    if (result.indisponible) {
+      return NextResponse.json({ valid: false, error: 'Code promo invalide' }, { status: 503 });
+    }
     const { coupon, ...verdict } = result;
     return NextResponse.json({
       ...verdict,

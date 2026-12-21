@@ -1,9 +1,17 @@
 'use client';
 
 import { useTheme } from 'next-themes';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from '@/lib/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
+import { SegmentedControl } from '@/components/shared/segmented-control';
+import { ComputerIcon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
+
+const THEMES = [
+  { value: 'system', label: "Theme de l'appareil", icon: ComputerIcon, iconOnly: true },
+  { value: 'light', label: 'Mode clair', icon: Sun03Icon, iconOnly: true },
+  { value: 'dark', label: 'Mode sombre', icon: Moon02Icon, iconOnly: true },
+];
 
 interface ThemeToggleProps {
   /** Additional CSS classes for the button */
@@ -12,6 +20,8 @@ interface ThemeToggleProps {
   iconSize?: number;
   /** Optional label rendered next to the icon (for inline menu usage) */
   label?: string;
+  /** Trois positions: appareil, clair, sombre. */
+  variant?: 'button' | 'segmented';
 }
 
 /** SSR-safe mount detection without useEffect + setState */
@@ -29,8 +39,13 @@ function useMounted() {
  * Uses next-themes (root-level ThemeProvider) so it works on any page.
  * Renders a placeholder on server to avoid hydration mismatch.
  */
-export function ThemeToggle({ className, iconSize = 16, label }: ThemeToggleProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+export function ThemeToggle({
+  className,
+  iconSize = 16,
+  label,
+  variant = 'button',
+}: ThemeToggleProps) {
+  const { theme, resolvedTheme, systemTheme, setTheme } = useTheme();
   const mounted = useMounted();
 
   const defaultClass = label
@@ -52,10 +67,28 @@ export function ThemeToggle({ className, iconSize = 16, label }: ThemeToggleProp
 
   const isDark = resolvedTheme === 'dark';
 
+  const toggle = () => {
+    const next = isDark ? 'light' : 'dark';
+    // Revenir au theme de l'appareil = le suivre de nouveau.
+    setTheme(next === systemTheme ? 'system' : next);
+  };
+
+  if (variant === 'segmented') {
+    return (
+      <SegmentedControl
+        label="Theme"
+        className="w-auto"
+        value={theme === 'light' || theme === 'dark' ? theme : 'system'}
+        onValueChange={setTheme}
+        options={THEMES}
+      />
+    );
+  }
+
   return (
     <Button
       variant="ghost"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      onClick={toggle}
       className={className ?? defaultClass}
       title={isDark ? 'Mode clair' : 'Mode sombre'}
       aria-label={isDark ? 'Passer en mode clair' : 'Passer en mode sombre'}

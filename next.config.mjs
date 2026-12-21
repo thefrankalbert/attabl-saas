@@ -33,6 +33,19 @@ const supabaseImageHostname = (() => {
   }
 })();
 
+// Banc local seulement: le Supabase de cette machine sert les images en http sur
+// 127.0.0.1, que next/image refuse par defaut. Jamais en production.
+const localSupabaseUrl = (() => {
+  if (process.env.NODE_ENV === 'production') return null;
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+    const local = url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname);
+    return local ? url : null;
+  } catch {
+    return null;
+  }
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // No "X-Powered-By: Next.js" header: it told an attacker which framework and
@@ -51,7 +64,18 @@ const nextConfig = {
         hostname: supabaseImageHostname,
         pathname: '/storage/v1/object/public/**',
       },
+      ...(localSupabaseUrl
+        ? [
+            {
+              protocol: 'http',
+              hostname: localSupabaseUrl.hostname,
+              port: localSupabaseUrl.port,
+              pathname: '/storage/v1/object/public/**',
+            },
+          ]
+        : []),
     ],
+    ...(localSupabaseUrl ? { dangerouslyAllowLocalIP: true } : {}),
   },
   async headers() {
     const isProd = process.env.NODE_ENV === 'production';

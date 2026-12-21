@@ -75,7 +75,7 @@ Pendant l'essai, tout ce que contient l'offre Business est ouvert. Détail des l
 
 ### S'abonner
 
-- **US-19** En tant que gérant d'un gros établissement, je veux payer par virement, en plusieurs fois, afin de suivre mon circuit comptable. _Critère_ : après chaque paiement, le super administrateur active à la main une période (1, 3, 6 ou 12 mois) visible dans l'historique. **Livré** pour Starter, Pro et Business. **Prévu** : activation en Enterprise et suivi d'un reste à payer.
+- **US-19** En tant que gérant en formule Business ou sur devis, je veux payer par virement, en plusieurs fois, afin de suivre mon circuit comptable. _Critère_ : après chaque paiement, le super administrateur active à la main une période (1, 3, 6 ou 12 mois) visible dans l'historique. **Livré** : virement proposé en Business ou sur devis ; le super administrateur peut aussi activer Starter et Pro à la main. **Prévu** : activation en Enterprise et suivi d'un reste à payer.
 - **US-20** En tant que gérant d'un petit restaurant, je veux payer par Orange Money avec la saisie du code afin de me passer de carte. _Critère_ : mon paiement reconnu active l'abonnement. **Prévu** : une déclaration par numéro de transaction, rapprochée du SMS, est codée mais pas en service.
 - **US-21** En tant que gérant, je veux payer mon abonnement par carte afin de m'abonner seul. _Critère_ : en production, le paiement active l'abonnement. **Prévu** : fermé en production.
 

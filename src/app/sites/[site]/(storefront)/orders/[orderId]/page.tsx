@@ -15,6 +15,7 @@ import { formatCurrency } from '@/lib/utils/currency';
 import { lineDetails, lineUnitTotal, parseLineModifiers } from '@/lib/utils/order-line-display';
 import { planReorder } from '@/lib/utils/reorder-lines';
 import { logger } from '@/lib/logger';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -27,7 +28,6 @@ import {
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { PriceStacked } from '@/components/tenant/PriceStacked';
 import Image from 'next/image';
 import {
   CLES_LIBELLE_STATUT,
@@ -42,6 +42,7 @@ export default function OrderDetailPage() {
   const params = useParams();
   const orderId = typeof params.orderId === 'string' ? params.orderId : null;
   const { slug: tenantSlug, tenantId, tenant, orderingPaused } = useTenant();
+  const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
   const dateLocale = locale.startsWith('fr') ? fr : undefined;
@@ -130,8 +131,8 @@ export default function OrderDetailPage() {
     if (plan.toChooseAgain.length > 0) {
       toast({ title: t('reorderChooseAgain', { items: plan.toChooseAgain.join(', ') }) });
     }
-    router.push(`/sites/${tenantSlug}/cart`);
-  }, [order, addToCart, items, tenantId, tenantSlug, router, toast, t]);
+    router.push(href('/cart'));
+  }, [order, addToCart, items, tenantId, href, router, toast, t]);
 
   const handleDownloadReceipt = useCallback(async () => {
     if (!order) return;
@@ -206,7 +207,7 @@ export default function OrderDetailPage() {
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-white px-4 text-center">
         <p className="text-[var(--color-ink-muted)]">{t('orderNotFound')}</p>
         <Button asChild variant="outline" className="rounded-full">
-          <Link href={`/sites/${tenantSlug}/orders`} data-nav-dir="back">
+          <Link href={href('/orders')} data-nav-dir="back">
             {t('backToMenu')}
           </Link>
         </Button>
@@ -225,7 +226,7 @@ export default function OrderDetailPage() {
       <AppNavBar
         title={<span className="font-mono">{order.order_number}</span>}
         subtitle={dateStr}
-        fallbackHref={`/sites/${tenantSlug}/orders?history=true`}
+        fallbackHref={href('/orders?history=true')}
       />
 
       <div className="mx-auto max-w-lg space-y-3 px-3 pt-3.5">
@@ -324,12 +325,9 @@ export default function OrderDetailPage() {
                   </div>
                 </div>
                 {!order.amountsHidden && (
-                  <PriceStacked
-                    value={formatDisplayPrice(
-                      lineUnitTotal(item.price, item.modifiers) * item.quantity,
-                    )}
-                    numClass="text-[14px] font-bold text-[var(--color-ink)]"
-                  />
+                  <span className="whitespace-nowrap tabular-nums text-[14px] font-bold text-[var(--color-ink)]">
+                    {formatDisplayPrice(lineUnitTotal(item.price, item.modifiers) * item.quantity)}
+                  </span>
                 )}
               </div>
             );

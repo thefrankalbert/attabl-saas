@@ -305,14 +305,12 @@ describe('proxy - subdomain extraction', () => {
     expect(injectedTenantSlug(res)).toBe('monresto');
   });
 
-  it('B19: sur un domaine personnalise, le manifest et start_url ne sont pas prefixes deux fois', async () => {
+  it('B19: sur un domaine personnalise, le manifest n est pas prefixe deux fois', async () => {
     getCachedTenantByDomainMock.mockResolvedValue('theblutable');
     const manifest = await proxy(
       makeRequest('theblutable.com', '/sites/theblutable/manifest.webmanifest'),
     );
     expect(rewriteTarget(manifest)).toBe('/sites/theblutable/manifest.webmanifest');
-    const start = await proxy(makeRequest('theblutable.com', '/sites/theblutable/welcome'));
-    expect(rewriteTarget(start)).toBe('/sites/theblutable/welcome');
     // Le chemin d'un AUTRE restaurant reste confine sous celui du domaine.
     const other = await proxy(makeRequest('theblutable.com', '/sites/autre/welcome'));
     expect(rewriteTarget(other)).toBe('/sites/theblutable/sites/autre/welcome');
@@ -963,5 +961,76 @@ describe('proxy - /api/version never refreshes the session', () => {
     // Short-circuits before tenant resolution too.
     expect(getCachedTenantByDomainMock).not.toHaveBeenCalled();
     expect(isPassThrough(res)).toBe(true);
+  });
+});
+
+// ===========================================================================
+// Adresses courtes: pas de `/sites/<slug>` visible sur l'hote du restaurant
+// ===========================================================================
+describe('proxy - adresses courtes sur l hote du restaurant', () => {
+  const location = (res: NextResponse) => res.headers.get('location');
+
+  it.each([
+    ['/sites/radisson', '/'],
+    ['/sites/radisson/settings', '/settings'],
+    ['/sites/radisson/orders?history=true', '/orders?history=true'],
+    ['/sites/radisson/menu?menu=carte&table=4', '/menu?menu=carte&table=4'],
+    ['/sites/radisson/welcome', '/welcome'],
+  ])('sous-domaine: %s redirige vers %s', async (from, to) => {
+    const res = await proxy(makeRequest('radisson.attabl.com', from));
+    expect(res.status).toBe(307);
+    expect(location(res)).toBe(`https://radisson.attabl.com${to}`);
+    expect(res.headers.get('Content-Security-Policy')).toContain("'nonce-");
+    expect(getUserMock).not.toHaveBeenCalled();
+  });
+
+  it('domaine personnalise: meme redirection pour son propre slug', async () => {
+    getCachedTenantByDomainMock.mockResolvedValue('theblutable');
+    const res = await proxy(makeRequest('theblutable.com', '/sites/theblutable/orders?a=1'));
+    expect(location(res)).toBe('https://theblutable.com/orders?a=1');
+  });
+
+  it.each([
+    'radisson.attabl.com//evil.com',
+    'radisson.attabl.com///evil.com/x',
+    'radisson.attabl.com/\\evil.com',
+  ])('jamais de redirection hors du site (%s)', async (hostAndRest) => {
+    const rest = hostAndRest.slice('radisson.attabl.com'.length);
+    const res = await proxy(makeRequest('radisson.attabl.com', `/sites/radisson${rest}`));
+    const target = location(res);
+    if (target) expect(new URL(target).host).toBe('radisson.attabl.com');
+    expect(target ?? '').not.toMatch(/^https:\/\/radisson\.attabl\.com\/\//);
+  });
+
+  it.each([
+    ['le domaine principal', 'attabl.com', '/sites/radisson/menu'],
+    ['localhost sans sous-domaine', 'localhost:3000', '/sites/radisson/menu'],
+    ['un autre slug', 'radisson.attabl.com', '/sites/autre/menu'],
+    ['un slug qui commence pareil', 'radisson.attabl.com', '/sites/radisson-bis/menu'],
+    ['l administration', 'radisson.attabl.com', '/sites/radisson/admin/orders'],
+    ['le manifest', 'radisson.attabl.com', '/sites/radisson/manifest.webmanifest'],
+    ['un chemin qui designerait une autre page', 'radisson.attabl.com', '/sites/radisson/offline'],
+  ])('pas de redirection pour %s', async (_cas, host, path) => {
+    const res = await proxy(makeRequest(host, path));
+    // L'administration anonyme est renvoyee vers la connexion: seule cette
+    // redirection-la est permise.
+    const target = location(res);
+    if (target) expect(new URL(target).pathname).toBe('/login');
+  });
+
+  it('un autre slug n est jamais reecrit ni redirige vers ses donnees', async () => {
+    const res = await proxy(makeRequest('radisson.attabl.com', '/sites/autre/orders'));
+    expect(location(res)).toBeNull();
+    expect(rewriteTarget(res)).toBeNull();
+  });
+
+  it('une ecriture (POST) n est pas redirigee', async () => {
+    const res = await proxy(
+      new NextRequest('https://radisson.attabl.com/sites/radisson/cart', {
+        method: 'POST',
+        headers: { host: 'radisson.attabl.com' },
+      }),
+    );
+    expect(location(res)).toBeNull();
   });
 });

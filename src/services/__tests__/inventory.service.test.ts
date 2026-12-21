@@ -385,8 +385,20 @@ describe('InventoryService', () => {
         p_tenant_id: 't1',
         p_menu_item_id: 'mi-1',
         p_lines: [
-          { ingredient_id: 'ing-1', quantity_needed: 0.5, notes: 'sifted' },
-          { ingredient_id: 'ing-2', quantity_needed: 0.1, notes: null },
+          {
+            ingredient_id: 'ing-1',
+            quantity_needed: 0.5,
+            notes: 'sifted',
+            variant_id: null,
+            modifier_id: null,
+          },
+          {
+            ingredient_id: 'ing-2',
+            quantity_needed: 0.1,
+            notes: null,
+            variant_id: null,
+            modifier_id: null,
+          },
         ],
       });
     });
@@ -412,6 +424,62 @@ describe('InventoryService', () => {
         code: 'VALIDATION',
       });
     });
+
+    function mockRecipeTables(ingredientIds: string[]) {
+      supabase.from = vi.fn().mockImplementation((table: string) => {
+        if (table === 'menu_items') {
+          const maybeSingleFn = vi.fn().mockResolvedValue({ data: { id: 'mi-1' }, error: null });
+          const isFn = vi.fn().mockReturnValue({ maybeSingle: maybeSingleFn });
+          const eqTenant = vi.fn().mockReturnValue({ is: isFn });
+          const eqId = vi.fn().mockReturnValue({ eq: eqTenant });
+          return { select: vi.fn().mockReturnValue({ eq: eqId }) };
+        }
+        if (table === 'ingredients') {
+          const inFn = vi.fn().mockResolvedValue({
+            data: ingredientIds.map((id) => ({ id })),
+            error: null,
+          });
+          const eqActive = vi.fn().mockReturnValue({ in: inFn });
+          const eqTenant = vi.fn().mockReturnValue({ eq: eqActive });
+          return { select: vi.fn().mockReturnValue({ eq: eqTenant }) };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      });
+    }
+
+    it('accepts one ingredient in the common part, in a size and in a supplement (lot A)', async () => {
+      const rpc = vi.fn().mockResolvedValue({ error: null });
+      supabase.rpc = rpc;
+      mockRecipeTables(['ing-1']);
+      await service.setRecipe('t1', 'mi-1', [
+        { ingredient_id: 'ing-1', quantity_needed: 60 },
+        { ingredient_id: 'ing-1', quantity_needed: 200, variant_id: 'var-1' },
+        { ingredient_id: 'ing-1', quantity_needed: 50, modifier_id: 'mod-1' },
+      ]);
+      const sent = rpc.mock.calls[0][1] as { p_lines: Record<string, unknown>[] };
+      expect(sent.p_lines.map((l) => [l.variant_id, l.modifier_id])).toEqual([
+        [null, null],
+        ['var-1', null],
+        [null, 'mod-1'],
+      ]);
+    });
+
+    it('rejects the same ingredient twice in one size, and a line aimed at a size AND a supplement', async () => {
+      supabase.rpc = vi.fn();
+      mockRecipeTables(['ing-1']);
+      await expect(
+        service.setRecipe('t1', 'mi-1', [
+          { ingredient_id: 'ing-1', quantity_needed: 1, variant_id: 'var-1' },
+          { ingredient_id: 'ing-1', quantity_needed: 2, variant_id: 'var-1' },
+        ]),
+      ).rejects.toMatchObject({ code: 'VALIDATION' });
+      await expect(
+        service.setRecipe('t1', 'mi-1', [
+          { ingredient_id: 'ing-1', quantity_needed: 1, variant_id: 'var-1', modifier_id: 'mod-1' },
+        ]),
+      ).rejects.toMatchObject({ code: 'VALIDATION' });
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
   });
 
   // --- Stock Operations ---------------------------------
@@ -427,6 +495,61 @@ describe('InventoryService', () => {
         p_tenant_id: 't1',
       });
       expect(result).toBe(5);
+    });
+
+    it('retries once after a deadlock, then succeeds', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { code: '40P01', message: 'deadlock' } })
+        .mockResolvedValueOnce({ data: 3, error: null });
+
+      await expect(service.destockOrder('order-1', 't1')).resolves.toBe(3);
+      expect(supabase.rpc).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives up after two attempts and throws, so the restaurant is told', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: { code: '40P01', message: 'deadlock' } });
+
+      await expect(service.destockOrder('order-1', 't1')).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+      expect(supabase.rpc).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not retry other errors', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: { code: '42501', message: 'denied' } });
+
+      await expect(service.destockOrder('order-1', 't1')).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+      expect(supabase.rpc).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('restockOrder', () => {
+    it('retries once after a deadlock, then succeeds', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { code: '40P01', message: 'deadlock' } })
+        .mockResolvedValueOnce({ data: 2, error: null });
+
+      await expect(service.restockOrder('order-1', 't1')).resolves.toBe(2);
+      expect(supabase.rpc).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not retry other errors', async () => {
+      supabase.rpc = vi
+        .fn()
+        .mockResolvedValue({ data: null, error: { code: '42501', message: 'denied' } });
+
+      await expect(service.restockOrder('order-1', 't1')).rejects.toMatchObject({
+        code: 'INTERNAL',
+      });
+      expect(supabase.rpc).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -280,4 +280,39 @@ describe('POST /api/coupons/validate', () => {
     expect(json.valid).toBe(false);
     expect(JSON.stringify(json)).not.toContain('canceling');
   });
+
+  it('lecture en echec (indisponible) : 503, le panier garde le coupon', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(createMockSupabase() as never);
+    vi.mocked(createCouponService).mockReturnValue({
+      validateCoupon: vi.fn().mockResolvedValue({
+        valid: false,
+        discountAmount: 0,
+        error: 'Code promo invalide',
+        indisponible: true,
+      }),
+    } as never);
+
+    const res = await POST(buildRequest({ code: 'SAVE10', subtotal: 5000 }));
+    const json = (await res.json()) as { valid: boolean };
+
+    expect(res.status).toBe(503);
+    expect(json.valid).toBe(false);
+  });
+
+  it('refus reel du code (lecture reussie) : 200 avec valid false, pas 503', async () => {
+    mockRateLimit(true);
+    vi.mocked(createClient).mockResolvedValue(createMockSupabase() as never);
+    vi.mocked(createCouponService).mockReturnValue({
+      validateCoupon: vi.fn().mockResolvedValue({
+        valid: false,
+        discountAmount: 0,
+        error: 'Code promo invalide',
+        indisponible: false,
+      }),
+    } as never);
+
+    const res = await POST(buildRequest({ code: 'NOPE', subtotal: 5000 }));
+    expect(res.status).toBe(200);
+  });
 });

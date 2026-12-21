@@ -13,6 +13,7 @@ import {
   STOREFRONT_CTA_PRIMARY,
   STOREFRONT_CTA_SECONDARY,
 } from '@/components/shared/ErrorLayout';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 export default function TenantError({
   error,
@@ -23,6 +24,7 @@ export default function TenantError({
 }) {
   const params = useParams();
   const site = params?.site as string | undefined;
+  const href = useStorefrontHref(site ?? '');
   const t = useTranslations('tenant');
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function TenantError({
             {t('retry')}
           </Button>
           <Button asChild className={STOREFRONT_CTA_SECONDARY}>
-            <Link href={site ? `/sites/${site}/menu` : '/'}>{t('backToMenu')}</Link>
+            <Link href={site ? href('/menu') : '/'}>{t('backToMenu')}</Link>
           </Button>
         </>
       }

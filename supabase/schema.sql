@@ -334,6 +334,37 @@ $$;
 ALTER FUNCTION "private"."autorisation_de_la_transaction"("p_acte" "text", "p_order_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: besoins_lignes("uuid", "uuid"[]); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) RETURNS TABLE("order_item_id" "uuid", "ingredient_id" "uuid", "quantite" numeric)
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT oi.id, r.ingredient_id,
+         r.quantity_needed * oi.quantity
+           * CASE WHEN r.modifier_id IS NULL THEN 1 ELSE m.n END
+    FROM public.order_items oi
+    JOIN public.recipes r
+      ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = p_tenant_id
+    -- Un supplement pris deux fois sur la ligne compte deux fois. Un
+    -- identifiant illisible ne correspond a rien, sans erreur.
+    LEFT JOIN LATERAL (
+      SELECT count(*) AS n
+        FROM jsonb_array_elements(CASE WHEN jsonb_typeof(oi.modifiers) = 'array'
+                                       THEN oi.modifiers ELSE '[]'::jsonb END) e
+       WHERE e->>'id' = r.modifier_id::text
+    ) m ON r.modifier_id IS NOT NULL
+   WHERE oi.id = ANY (p_lignes)
+     AND oi.tenant_id = p_tenant_id
+     AND (r.variant_id IS NULL OR r.variant_id = oi.variant_id)
+     AND (r.modifier_id IS NULL OR m.n > 0)
+$$;
+
+
+ALTER FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) OWNER TO "postgres";
+
+--
 -- Name: code_valide("text"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -1183,6 +1214,36 @@ $$;
 
 
 ALTER FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") OWNER TO "postgres";
+
+--
+-- Name: plat_en_rupture("uuid", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  WITH manque AS (
+    SELECT r.variant_id
+      FROM public.recipes r
+      JOIN public.ingredients i
+        ON i.id = r.ingredient_id AND i.tenant_id = p_tenant_id
+     WHERE r.menu_item_id = p_menu_item_id
+       AND r.tenant_id = p_tenant_id
+       AND r.modifier_id IS NULL
+       AND i.is_active = true
+       AND i.current_stock <= 0
+  )
+  SELECT EXISTS (SELECT 1 FROM manque WHERE variant_id IS NULL)
+      OR (EXISTS (SELECT 1 FROM public.item_price_variants v
+                   WHERE v.menu_item_id = p_menu_item_id AND v.tenant_id = p_tenant_id)
+          AND NOT EXISTS (SELECT 1 FROM public.item_price_variants v
+                           WHERE v.menu_item_id = p_menu_item_id AND v.tenant_id = p_tenant_id
+                             AND NOT EXISTS (SELECT 1 FROM manque m WHERE m.variant_id = v.id)))
+$$;
+
+
+ALTER FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") OWNER TO "postgres";
 
 --
 -- Name: poser_devise_paiement(); Type: FUNCTION; Schema: private; Owner: postgres
@@ -2748,10 +2809,12 @@ BEGIN
     FROM public.stock_count_lines scl
     WHERE scl.count_id = p_count_id AND scl.tenant_id = p_tenant_id
       AND scl.counted_qty IS NOT NULL
+    -- D2 (lot B): meme ordre de verrous que les ventes (par id ingredient).
+    ORDER BY scl.ingredient_id
   LOOP
     SELECT current_stock INTO v_before FROM public.ingredients
       WHERE id = v_line.ingredient_id AND tenant_id = p_tenant_id
-      FOR UPDATE;
+      FOR NO KEY UPDATE;
     IF NOT FOUND THEN CONTINUE; END IF;
 
     -- Constat 6: l'ecart est celui de l'ecran (compte - theorique fige a
@@ -2775,6 +2838,17 @@ BEGIN
 
   -- Meme raison que dans destock_order: les verrous `menu_items` sont pris une
   -- fois toutes les lignes `ingredients` verrouillees, jamais entre deux.
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (SELECT sm.ingredient_id FROM public.stock_movements sm
+                WHERE sm.reference_id = p_count_id AND sm.tenant_id = p_tenant_id
+                  AND sm.movement_type = 'physical_count'))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
   FOR v_line IN
     SELECT sm.ingredient_id, SUM(sm.quantity) AS delta
     FROM public.stock_movements sm
@@ -2782,6 +2856,7 @@ BEGIN
       AND sm.tenant_id = p_tenant_id
       AND sm.movement_type = 'physical_count'
     GROUP BY sm.ingredient_id
+    ORDER BY sm.ingredient_id
   LOOP
     SELECT current_stock INTO v_before
     FROM public.ingredients
@@ -2819,6 +2894,7 @@ DECLARE
   v_table_id uuid;
   v_lignes bigint;
   v_facteur numeric;
+  v_variant uuid;
 BEGIN
   IF p_client_request_id IS NOT NULL THEN
     SELECT id, order_number, total
@@ -2909,11 +2985,22 @@ BEGIN
 
   FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
   LOOP
+    -- Taille vendue (lot A, N1): gardee par son identifiant, et seulement si
+    -- elle appartient a cet article de ce restaurant.
+    v_variant := NULLIF(v_item->>'variant_id', '')::uuid;
+    IF v_variant IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM item_price_variants v
+       WHERE v.id = v_variant
+         AND v.menu_item_id = (v_item->>'menu_item_id')::uuid
+         AND v.tenant_id = p_tenant_id
+    ) THEN
+      RAISE EXCEPTION 'Taille inconnue pour cet article' USING ERRCODE = '23503';
+    END IF;
     INSERT INTO order_items (
       order_id, menu_item_id, item_name, item_name_en,
       quantity, price_at_order, customer_notes,
       modifiers, course, item_status, preparation_zone,
-      selected_option, selected_variant
+      selected_option, selected_variant, variant_id
     ) VALUES (
       v_order_id,
       (v_item->>'menu_item_id')::uuid,
@@ -2927,7 +3014,8 @@ BEGIN
       'pending',
       COALESCE(v_item->>'preparation_zone', 'kitchen'),
       v_item->'selected_option',
-      v_item->'selected_variant'
+      v_item->'selected_variant',
+      v_variant
     );
   END LOOP;
 
@@ -3457,7 +3545,6 @@ CREATE FUNCTION "public"."destock_order"("p_order_id" "uuid", "p_tenant_id" "uui
     AS $$
 DECLARE
   v_count INT := 0;
-  v_item RECORD;
   v_recipe RECORD;
   v_new_stock NUMERIC(10,3);
   v_required NUMERIC(10,3);
@@ -3481,26 +3568,30 @@ BEGIN
 
   IF EXISTS (
     SELECT 1 FROM public.stock_movements
-    WHERE reference_id = v_ref
+    WHERE tenant_id = p_tenant_id
+      AND reference_id = v_ref
       AND movement_type = 'order_destock'
   ) THEN
     RETURN 0;
   END IF;
 
-  FOR v_item IN
-    SELECT oi.menu_item_id, oi.quantity
-    FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    WHERE oi.order_id = p_order_id
-      AND o.tenant_id = p_tenant_id
+  -- D2 (lot B, corrige le 20/12 apres le panel Opus): les fiches de la
+  -- commande sont lues en UNE requete (un seul instantane), triee par
+  -- ingredient. Chaque UPDATE prend son verrou de ligne dans cet ordre fixe:
+  -- deux ventes aux fiches croisees ne s'interbloquent plus (40P01).
+  -- Le verrou pris par UPDATE est FOR NO KEY UPDATE: il ne bloque pas les
+  -- verrous KEY SHARE des cles etrangeres (enregistrement d'une fiche,
+  -- ouverture d'un inventaire). Un FOR UPDATE explicite les bloquait et
+  -- creait un nouvel interblocage avec set_recipe_tx et open_stock_count.
+  FOR v_recipe IN
+    -- Lot A: lignes communes + taille de la ligne + supplements choisis.
+    SELECT b.ingredient_id, b.quantite AS required
+    FROM private.besoins_lignes(p_tenant_id, ARRAY(
+           SELECT oi.id FROM public.order_items oi
+            WHERE oi.order_id = p_order_id AND oi.tenant_id = p_tenant_id)) b
+    ORDER BY b.ingredient_id, b.order_item_id
   LOOP
-    FOR v_recipe IN
-      SELECT r.ingredient_id, r.quantity_needed
-      FROM public.recipes r
-      WHERE r.menu_item_id = v_item.menu_item_id
-        AND r.tenant_id = p_tenant_id
-    LOOP
-      v_required := v_recipe.quantity_needed * v_item.quantity;
+      v_required := v_recipe.required;
 
       -- C-048 (decision du proprietaire du 2026-11-12): on deduit ce qui est
       -- consomme, meme si le stock passe sous zero. Le stock reste juste (le
@@ -3525,8 +3616,30 @@ BEGIN
       );
 
       v_count := v_count + 1;
-    END LOOP;
   END LOOP;
+
+  -- Les plats a recalculer sont verrouilles une fois, par id, APRES les
+  -- ingredients: deux ventes ne se croisent plus sur `menu_items`. Seuls les
+  -- ingredients qui passent par zero sont concernes (sync ne touche qu'eux):
+  -- une vente ordinaire ne verrouille aucun plat. Le stock lu ici est celui de
+  -- nos propres lignes, deja verrouillees par les UPDATE ci-dessus.
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (
+            SELECT sm.ingredient_id
+              FROM public.stock_movements sm
+              JOIN public.ingredients i
+                ON i.id = sm.ingredient_id AND i.tenant_id = p_tenant_id
+             WHERE sm.reference_id = v_ref AND sm.tenant_id = p_tenant_id
+               AND sm.movement_type = 'order_destock'
+             GROUP BY sm.ingredient_id, i.current_stock
+            HAVING (i.current_stock - SUM(sm.quantity) > 0) <> (i.current_stock > 0)))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
 
   -- La disponibilite est recalculee APRES la boucle, jamais dedans.
   -- ORDRE DE VERROUS: tous les chemins stock prennent d'abord les lignes
@@ -3535,10 +3648,8 @@ BEGIN
   -- suivant, ce qui fermait un cycle avec une reception de marchandise
   -- (`adjust_ingredient_stock_tx`, qui verrouille l'ingredient puis les plats):
   -- deadlock 40P01, et ce declencheur tourne sur le chemin chaud de la prise de
-  -- commande. En sortant d'ici, l'ordre est le meme partout.
-  -- (Reste inchange et hors sujet ici: deux destockages concurrents peuvent
-  -- encore se croiser sur deux ingredients, la boucle de recette n'ayant pas
-  -- d'ordre garanti.)
+  -- commande. Partout: ingredients par id, puis plats par id (pre-verrou
+  -- ci-dessus, et sync_menu_availability qui verrouille aussi par id).
   FOR v_recipe IN
     SELECT sm.ingredient_id, SUM(sm.quantity) AS delta
     FROM public.stock_movements sm
@@ -3546,6 +3657,7 @@ BEGIN
       AND sm.tenant_id = p_tenant_id
       AND sm.movement_type = 'order_destock'
     GROUP BY sm.ingredient_id
+    ORDER BY sm.ingredient_id
   LOOP
     SELECT current_stock INTO v_new_stock
     FROM public.ingredients
@@ -3987,6 +4099,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'menu item belongs to another restaurant' USING ERRCODE = '23503';
   END IF;
+  -- Lot A: la taille ou le supplement d'une ligne appartient a CE plat.
+  IF NEW.variant_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.item_price_variants v
+     WHERE v.id = NEW.variant_id AND v.menu_item_id = NEW.menu_item_id
+       AND v.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'size belongs to another dish' USING ERRCODE = '23503';
+  END IF;
+  IF NEW.modifier_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.item_modifiers m
+     WHERE m.id = NEW.modifier_id AND m.menu_item_id = NEW.menu_item_id
+       AND m.tenant_id = NEW.tenant_id
+  ) THEN
+    RAISE EXCEPTION 'supplement belongs to another dish' USING ERRCODE = '23503';
+  END IF;
   RETURN NEW;
 END
 $$;
@@ -4052,6 +4179,22 @@ CREATE FUNCTION "public"."enforce_stock_movement_entitlement"() RETURNS "trigger
     AS $$
 BEGIN
   IF NEW.movement_type IN ('order_destock', 'order_restock') THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.movement_type = 'loss'
+     AND NEW.reason_code = 'prep_waste'
+     -- LOW-1 (20/12): la forme de la ligne ne suffit plus, il faut aussi la
+     -- marque posee par restock_order dans la meme transaction.
+     AND current_setting('attabl.perte_plat_servi', true) = 'restock_order'
+     AND NEW.reference_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.orders o
+        WHERE o.tenant_id = NEW.tenant_id
+          AND o.kitchen_id = NEW.reference_id
+          AND (o.served_at IS NOT NULL OR EXISTS (
+            SELECT 1 FROM public.order_items oi
+             WHERE oi.order_id = o.id AND oi.item_status = 'served')))
+  THEN
     RETURN NEW;
   END IF;
   IF public.tenant_effective_plan(NEW.tenant_id) NOT IN ('pro', 'business', 'enterprise') THEN
@@ -4895,17 +5038,29 @@ BEGIN
                     ELSE 0 END AS part
       FROM base b
   ),
+  -- Lot A: cout de chaque ligne vendue avec sa taille et ses supplements.
+  couts AS (
+    -- complet: chaque article reellement sorti pour cette ligne a un cout. Un
+    -- supplement sans cout ne masque plus la marge des ventes sans ce supplement.
+    SELECT b.order_item_id AS ligne, SUM(b.quantite * i.cost_per_unit) AS cout,
+           bool_and(i.cost_per_unit > 0) AS complet
+      FROM private.besoins_lignes(p_tenant_id, ARRAY(SELECT l.ligne FROM lignes l)) b
+      JOIN ingredients i ON i.id = b.ingredient_id AND i.tenant_id = p_tenant_id
+     GROUP BY b.order_item_id
+  ),
   ventes AS (
     SELECT p.plat,
            MAX(p.item_name)::text AS nom,
            SUM(p.quantity)::bigint AS qte,
-           SUM(p.brut - p.part)::bigint AS ca
+           SUM(p.brut - p.part)::bigint AS ca,
+           SUM(c.cout) AS cout,
+           bool_and(COALESCE(c.complet, true)) AS complet
       FROM parts p
+      LEFT JOIN couts c ON c.ligne = p.ligne
      GROUP BY p.plat
   ),
   fiches AS (
     SELECT r.menu_item_id AS plat,
-           SUM(r.quantity_needed * i.cost_per_unit) AS cout,
            bool_and(i.cost_per_unit > 0) AS complet
       FROM recipes r
       JOIN ingredients i ON i.id = r.ingredient_id AND i.tenant_id = r.tenant_id
@@ -4915,11 +5070,12 @@ BEGIN
   SELECT v.plat, v.nom, v.qte,
          CASE WHEN v_montants THEN v.ca END,
          (f.plat IS NOT NULL),
-         COALESCE(f.complet, false),
-         CASE WHEN v_montants THEN f.cout END,
+         CASE WHEN f.plat IS NULL THEN false ELSE COALESCE(v.complet, f.complet) END,
+         CASE WHEN v_montants AND f.plat IS NOT NULL AND v.qte > 0
+              THEN COALESCE(v.cout, 0) / v.qte END,
          -- Pourcentages toujours rendus (decision 6) : cout matiere et marge.
-         CASE WHEN f.cout IS NOT NULL AND v.ca > 0 THEN round(f.cout * v.qte * 100 / v.ca, 1) END,
-         CASE WHEN f.cout IS NOT NULL AND v.ca > 0 THEN round(100 - f.cout * v.qte * 100 / v.ca, 1) END
+         CASE WHEN f.plat IS NOT NULL AND v.ca > 0 THEN round(COALESCE(v.cout, 0) * 100 / v.ca, 1) END,
+         CASE WHEN f.plat IS NOT NULL AND v.ca > 0 THEN round(100 - COALESCE(v.cout, 0) * 100 / v.ca, 1) END
     FROM ventes v
     LEFT JOIN fiches f ON f.plat = v.plat
    -- Sans les montants, le classement ne suit pas le chiffre non plus.
@@ -6094,11 +6250,12 @@ BEGIN
 
     SELECT EXISTS (SELECT 1 FROM public.recipes
                    WHERE menu_item_id = v_menu_item_id
-                     AND ingredient_id = v_ingredient_id) INTO v_existed;
+                     AND ingredient_id = v_ingredient_id
+                     AND variant_id IS NULL AND modifier_id IS NULL) INTO v_existed;
 
     INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes)
     VALUES (p_tenant_id, v_menu_item_id, v_ingredient_id, v_qty, v_notes)
-    ON CONFLICT (menu_item_id, ingredient_id)
+    ON CONFLICT (menu_item_id, variant_id, modifier_id, ingredient_id)
     DO UPDATE SET quantity_needed = EXCLUDED.quantity_needed, notes = EXCLUDED.notes;
 
     IF v_existed THEN v_recipes_updated := v_recipes_updated + 1;
@@ -6112,7 +6269,8 @@ BEGIN
          AS x(menu_item_id uuid, ingredient_id uuid)
    WHERE r.tenant_id = p_tenant_id
      AND r.menu_item_id = x.menu_item_id
-     AND r.ingredient_id = x.ingredient_id;
+     AND r.ingredient_id = x.ingredient_id
+     AND r.variant_id IS NULL AND r.modifier_id IS NULL;
   GET DIAGNOSTICS v_recipes_removed = ROW_COUNT;
 
   RETURN jsonb_build_object(
@@ -9536,6 +9694,8 @@ DECLARE
   v_deltas numeric[] := '{}';
   v_i INT;
   v_ref uuid;
+  v_loss numeric;
+  v_back numeric;
 BEGIN
   -- B123: verrou par commande, comme destock_order. Deux annulations
   -- simultanees lisaient toutes deux "pas encore de order_restock" avant que
@@ -9544,16 +9704,37 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('restock_order:' || p_order_id::text));
 
   -- C.9 : la reference lisible d'une commande est son kitchen_id, plus son id.
-  SELECT o.kitchen_id INTO v_ref FROM public.orders o WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
+  SELECT o.kitchen_id INTO v_ref
+    FROM public.orders o WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id;
 
+  -- Part servie lue dans le MEME instantane que le deduit (panel Opus 20/12):
+  -- une ligne passee a "servie" pendant l'annulation ne peut plus etre vue
+  -- pour un ingredient et pas pour l'autre.
   FOR v_mov IN
-    SELECT sm.ingredient_id, SUM(sm.quantity) AS net_destocked
-    FROM public.stock_movements sm
-    WHERE sm.reference_id = v_ref
-      AND sm.tenant_id = p_tenant_id
-      AND sm.movement_type = 'order_destock'
-    GROUP BY sm.ingredient_id
-    HAVING SUM(sm.quantity) < 0
+    WITH d AS (
+      SELECT sm.ingredient_id, SUM(sm.quantity) AS net_destocked
+      FROM public.stock_movements sm
+      WHERE sm.reference_id = v_ref
+        AND sm.tenant_id = p_tenant_id
+        AND sm.movement_type = 'order_destock'
+      GROUP BY sm.ingredient_id
+      HAVING SUM(sm.quantity) < 0
+    ), s AS (
+      -- Lot A: meme calcul que la deduction (taille et supplements compris).
+      SELECT b.ingredient_id, SUM(b.quantite) AS served_qty
+      FROM private.besoins_lignes(p_tenant_id, ARRAY(
+             SELECT oi.id FROM public.order_items oi
+              WHERE oi.order_id = p_order_id
+                AND oi.tenant_id = p_tenant_id
+                AND oi.item_status = 'served')) b
+      GROUP BY b.ingredient_id
+    )
+    SELECT d.ingredient_id, d.net_destocked, COALESCE(s.served_qty, 0) AS served_qty,
+           (SELECT o.served_at IS NOT NULL FROM public.orders o
+             WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id) AS served
+    FROM d LEFT JOIN s ON s.ingredient_id = d.ingredient_id
+    -- D2: meme ordre de verrous que destock_order.
+    ORDER BY d.ingredient_id
   LOOP
     IF EXISTS (
       SELECT 1 FROM public.stock_movements r
@@ -9565,14 +9746,38 @@ BEGIN
       CONTINUE;
     END IF;
 
-    UPDATE public.ingredients
-    SET current_stock = current_stock + ABS(v_mov.net_destocked)
-    WHERE id = v_mov.ingredient_id
-      AND tenant_id = p_tenant_id
-    RETURNING current_stock INTO v_new_stock;
+    -- D3 (lot B, 19/12, regle decidee par recommandation le 19/12, consigne du proprietaire): ce qui a ete
+    -- SERVI puis annule a ete mange, rien n'en revient en stock. Toute la
+    -- commande si elle est servie (served_at), sinon les seules lignes
+    -- marquees servies (order_items.item_status), au plus ce qui a ete deduit.
+    -- Le registre le dit: une remise de tout le deduit (+x), puis une perte
+    -- "prep_waste" (-servi). Le stock ne remonte que du non servi, la somme du
+    -- registre reste juste, et la ligne order_restock garde l'idempotence
+    -- ci-dessus (un second appel ne refait rien).
+    -- Limite assumee: pour des lignes servies une a une, la part servie se
+    -- calcule avec la fiche technique ACTUELLE (la fiche n'est pas figee a la
+    -- vente). Entre la vente et l'annulation: un ingredient retire de la fiche,
+    -- une quantite de fiche baissee ou une ligne servie supprimee font revenir
+    -- en stock une part mangee (stock trop haut); une quantite relevee compte
+    -- du non servi en perte (stock trop bas, plafonne au deduit). Ferme par le
+    -- lot "annulation d'une seule ligne" (consommation enregistree par ligne).
+    -- Aucun cas en production au 20/12.
+    v_loss := CASE
+      WHEN v_mov.served THEN ABS(v_mov.net_destocked)
+      ELSE LEAST(ABS(v_mov.net_destocked), v_mov.served_qty)
+    END;
+    v_back := ABS(v_mov.net_destocked) - v_loss;
 
-    IF NOT FOUND THEN
-      CONTINUE;
+    IF v_back > 0 THEN
+      UPDATE public.ingredients
+      SET current_stock = current_stock + v_back
+      WHERE id = v_mov.ingredient_id
+        AND tenant_id = p_tenant_id
+      RETURNING current_stock INTO v_new_stock;
+
+      IF NOT FOUND THEN
+        CONTINUE;
+      END IF;
     END IF;
 
     INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, notes, created_by)
@@ -9580,16 +9785,40 @@ BEGIN
       p_tenant_id, v_mov.ingredient_id, 'order_restock',
       ABS(v_mov.net_destocked), v_ref, 'Annulation / remboursement commande', p_created_by
     );
-
-    v_ids := v_ids || v_mov.ingredient_id;
-    v_deltas := v_deltas || ABS(v_mov.net_destocked);
+    IF v_loss > 0 THEN
+      -- LOW-1 (panel du 19/12): marque de transaction lue par
+      -- enforce_stock_movement_entitlement. Seule cette fonction peut poser la
+      -- perte "plat servi puis annule" en fin d'essai.
+      PERFORM set_config('attabl.perte_plat_servi', 'restock_order', true);
+      INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, notes, created_by, reason_code)
+      VALUES (
+        p_tenant_id, v_mov.ingredient_id, 'loss',
+        -v_loss, v_ref, 'Plat servi puis annule', p_created_by, 'prep_waste'
+      );
+      PERFORM set_config('attabl.perte_plat_servi', '', true);
+    END IF;
     v_count := v_count + 1;
+
+    IF v_back = 0 THEN
+      CONTINUE;
+    END IF;
+    v_ids := v_ids || v_mov.ingredient_id;
+    v_deltas := v_deltas || v_back;
   END LOOP;
 
   -- Meme raison que dans destock_order: `menu_items` apres `ingredients`,
   -- jamais entre deux. Les deltas sont accumules plutot que relus depuis le
   -- ledger, pour ne traiter QUE les ingredients recredites par cet appel (un
   -- restockage partiel anterieur ne doit pas etre rejoue comme une transition).
+  PERFORM 1
+    FROM public.menu_items mi
+   WHERE mi.tenant_id = p_tenant_id
+     AND mi.id IN (
+       SELECT r.menu_item_id FROM public.recipes r
+        WHERE r.tenant_id = p_tenant_id
+          AND r.ingredient_id IN (SELECT unnest(v_ids)))
+   ORDER BY mi.id
+     FOR NO KEY UPDATE OF mi;
   FOR v_i IN 1 .. COALESCE(array_length(v_ids, 1), 0) LOOP
     SELECT current_stock INTO v_new_stock
     FROM public.ingredients
@@ -9790,8 +10019,11 @@ BEGIN
     END IF;
   END LOOP;
   DELETE FROM public.recipes WHERE menu_item_id = p_menu_item_id AND tenant_id = p_tenant_id;
-  INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes)
-  SELECT p_tenant_id, p_menu_item_id, (line->>'ingredient_id')::uuid, (line->>'quantity_needed')::numeric, NULLIF(line->>'notes','')
+  -- Lot A: une ligne peut etre propre a une taille ou a un supplement du plat
+  -- (verifie par trg_recette_meme_restaurant).
+  INSERT INTO public.recipes (tenant_id, menu_item_id, ingredient_id, quantity_needed, notes, variant_id, modifier_id)
+  SELECT p_tenant_id, p_menu_item_id, (line->>'ingredient_id')::uuid, (line->>'quantity_needed')::numeric, NULLIF(line->>'notes',''),
+         NULLIF(line->>'variant_id','')::uuid, NULLIF(line->>'modifier_id','')::uuid
   FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS line;
 
   UPDATE public.menu_items mi
@@ -9803,16 +10035,7 @@ BEGIN
     -- B143: seul un plat masque PAR LE STOCK revient a la carte; un plat
     -- retire a la main par le restaurateur reste retire.
     AND mi.masque_par_stock
-    AND NOT EXISTS (
-      SELECT 1
-      FROM public.recipes r
-      JOIN public.ingredients i
-        ON i.id = r.ingredient_id AND i.tenant_id = p_tenant_id
-      WHERE r.menu_item_id = mi.id
-        AND r.tenant_id = p_tenant_id
-        AND i.is_active = true
-        AND i.current_stock <= 0
-    );
+    AND NOT private.plat_en_rupture(p_tenant_id, mi.id);
 END; $$;
 
 
@@ -9867,54 +10090,51 @@ CREATE FUNCTION "public"."sync_menu_availability"("p_tenant_id" "uuid", "p_ingre
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
+DECLARE
+  v_ids uuid[];
 BEGIN
   IF p_stock_before IS NULL OR p_stock_after IS NULL THEN
     RETURN;
   END IF;
-
-  -- L'ingredient vient de tomber en rupture: les plats qui en dependent sortent
-  -- de la carte.
-  IF p_stock_after <= 0 AND p_stock_before > 0 THEN
-    UPDATE public.menu_items
-    SET is_available = false,
-        -- B143: la cause est notee, pour ne rallumer que ce que le stock a eteint.
-        masque_par_stock = true
-    WHERE tenant_id = p_tenant_id
-      AND is_available = true
-      AND id IN (
-        SELECT r.menu_item_id FROM public.recipes r
-        WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id
-      );
+  IF (p_stock_before > 0) = (p_stock_after > 0) THEN
     RETURN;
   END IF;
 
-  -- L'ingredient vient de sortir de rupture: on ne rallume que les plats
-  -- entierement servables.
-  IF p_stock_after > 0 AND p_stock_before <= 0 THEN
-    UPDATE public.menu_items mi
-    SET is_available = true,
-        masque_par_stock = false
-    WHERE mi.tenant_id = p_tenant_id
-      AND mi.is_available = false
-      -- B143: jamais un plat que le restaurateur a retire lui-meme.
-      AND mi.masque_par_stock
-      AND EXISTS (
-        SELECT 1 FROM public.recipes r
-        WHERE r.menu_item_id = mi.id
-          AND r.tenant_id = p_tenant_id
-          AND r.ingredient_id = p_ingredient_id
-      )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM public.recipes r2
-        JOIN public.ingredients i2
-          ON i2.id = r2.ingredient_id AND i2.tenant_id = p_tenant_id
-        WHERE r2.menu_item_id = mi.id
-          AND r2.tenant_id = p_tenant_id
-          AND i2.is_active = true
-          AND i2.current_stock <= 0
-      );
+  SELECT array_agg(l.id) INTO v_ids
+    FROM (
+      SELECT mi.id
+        FROM public.menu_items mi
+       WHERE mi.tenant_id = p_tenant_id
+         AND mi.id IN (
+           SELECT r.menu_item_id FROM public.recipes r
+            WHERE r.ingredient_id = p_ingredient_id AND r.tenant_id = p_tenant_id
+              AND r.modifier_id IS NULL)
+       ORDER BY mi.id
+         FOR NO KEY UPDATE OF mi
+    ) l;
+  IF v_ids IS NULL THEN
+    RETURN;
   END IF;
+
+  IF p_stock_after <= 0 THEN
+    UPDATE public.menu_items
+    SET is_available = false,
+        masque_par_stock = true
+    WHERE tenant_id = p_tenant_id
+      AND is_available = true
+      AND id = ANY (v_ids)
+      AND private.plat_en_rupture(p_tenant_id, id);
+    RETURN;
+  END IF;
+
+  UPDATE public.menu_items mi
+  SET is_available = true,
+      masque_par_stock = false
+  WHERE mi.tenant_id = p_tenant_id
+    AND mi.is_available = false
+    AND mi.masque_par_stock
+    AND mi.id = ANY (v_ids)
+    AND NOT private.plat_en_rupture(p_tenant_id, mi.id);
 END;
 $$;
 
@@ -11098,6 +11318,7 @@ CREATE TABLE "public"."order_items" (
     "held" boolean DEFAULT false NOT NULL,
     "fired_at" timestamp with time zone,
     "order_kitchen_id" "uuid" NOT NULL,
+    "variant_id" "uuid",
     CONSTRAINT "order_items_course_check" CHECK ((("course" IS NULL) OR (("course")::"text" = ANY (ARRAY[('appetizer'::character varying)::"text", ('main'::character varying)::"text", ('dessert'::character varying)::"text", ('drink'::character varying)::"text"])))),
     CONSTRAINT "order_items_item_status_check" CHECK ((("item_status")::"text" = ANY (ARRAY[('pending'::character varying)::"text", ('preparing'::character varying)::"text", ('ready'::character varying)::"text", ('served'::character varying)::"text"]))),
     CONSTRAINT "order_items_preparation_zone_check" CHECK (("preparation_zone" = ANY (ARRAY['kitchen'::"text", 'bar'::"text", 'both'::"text"])))
@@ -11111,6 +11332,13 @@ ALTER TABLE "public"."order_items" OWNER TO "postgres";
 --
 
 COMMENT ON COLUMN "public"."order_items"."preparation_zone" IS 'Preparation zone copied from the item category at order time: kitchen, bar, or both';
+
+
+--
+-- Name: COLUMN "order_items"."variant_id"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."order_items"."variant_id" IS 'Taille vendue (item_price_variants.id), controlee a la creation. Sert a la deduction du stock.';
 
 
 --
@@ -11665,7 +11893,10 @@ CREATE TABLE "public"."recipes" (
     "quantity_needed" numeric(10,3) NOT NULL,
     "notes" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "recipes_quantity_needed_check" CHECK (("quantity_needed" > (0)::numeric))
+    "variant_id" "uuid",
+    "modifier_id" "uuid",
+    CONSTRAINT "recipes_quantity_needed_check" CHECK (("quantity_needed" > (0)::numeric)),
+    CONSTRAINT "recipes_une_seule_portee" CHECK ((("variant_id" IS NULL) OR ("modifier_id" IS NULL)))
 );
 
 
@@ -12843,11 +13074,11 @@ ALTER TABLE ONLY "public"."qr_designs"
 
 
 --
--- Name: recipes recipes_menu_item_id_ingredient_id_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: recipes recipes_ligne_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY "public"."recipes"
-    ADD CONSTRAINT "recipes_menu_item_id_ingredient_id_key" UNIQUE ("menu_item_id", "ingredient_id");
+    ADD CONSTRAINT "recipes_ligne_unique" UNIQUE NULLS NOT DISTINCT ("menu_item_id", "variant_id", "modifier_id", "ingredient_id");
 
 
 --
@@ -14148,10 +14379,24 @@ CREATE INDEX "idx_recipes_menu_item" ON "public"."recipes" USING "btree" ("menu_
 
 
 --
+-- Name: idx_recipes_modifier; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_recipes_modifier" ON "public"."recipes" USING "btree" ("modifier_id") WHERE ("modifier_id" IS NOT NULL);
+
+
+--
 -- Name: idx_recipes_tenant; Type: INDEX; Schema: public; Owner: postgres
 --
 
 CREATE INDEX "idx_recipes_tenant" ON "public"."recipes" USING "btree" ("tenant_id");
+
+
+--
+-- Name: idx_recipes_variant; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "idx_recipes_variant" ON "public"."recipes" USING "btree" ("variant_id") WHERE ("variant_id" IS NOT NULL);
 
 
 --
@@ -14270,7 +14515,7 @@ CREATE INDEX "idx_stock_movements_ingredient" ON "public"."stock_movements" USIN
 -- Name: idx_stock_movements_reference; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX "idx_stock_movements_reference" ON "public"."stock_movements" USING "btree" ("reference_id", "movement_type") WHERE ("reference_id" IS NOT NULL);
+CREATE INDEX "idx_stock_movements_reference" ON "public"."stock_movements" USING "btree" ("tenant_id", "reference_id", "movement_type") WHERE ("reference_id" IS NOT NULL);
 
 
 --
@@ -15145,7 +15390,7 @@ CREATE TRIGGER "trg_qr_designs_updated_at" BEFORE UPDATE ON "public"."qr_designs
 -- Name: recipes trg_recette_meme_restaurant; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER "trg_recette_meme_restaurant" BEFORE INSERT OR UPDATE OF "tenant_id", "ingredient_id", "menu_item_id" ON "public"."recipes" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_recipe_same_tenant"();
+CREATE TRIGGER "trg_recette_meme_restaurant" BEFORE INSERT OR UPDATE OF "tenant_id", "ingredient_id", "menu_item_id", "variant_id", "modifier_id" ON "public"."recipes" FOR EACH ROW EXECUTE FUNCTION "public"."enforce_recipe_same_tenant"();
 
 
 --
@@ -16069,11 +16314,27 @@ ALTER TABLE ONLY "public"."recipes"
 
 
 --
+-- Name: recipes recipes_modifier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."recipes"
+    ADD CONSTRAINT "recipes_modifier_id_fkey" FOREIGN KEY ("modifier_id") REFERENCES "public"."item_modifiers"("id") ON DELETE CASCADE;
+
+
+--
 -- Name: recipes recipes_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY "public"."recipes"
     ADD CONSTRAINT "recipes_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
+
+
+--
+-- Name: recipes recipes_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."recipes"
+    ADD CONSTRAINT "recipes_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "public"."item_price_variants"("id") ON DELETE CASCADE;
 
 
 --
@@ -18345,6 +18606,13 @@ GRANT ALL ON FUNCTION "private"."autorisation_de_la_transaction"("p_acte" "text"
 
 
 --
+-- Name: FUNCTION "besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."besoins_lignes"("p_tenant_id" "uuid", "p_lignes" "uuid"[]) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "code_valide"("p_code" "text"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -18593,6 +18861,13 @@ REVOKE ALL ON FUNCTION "private"."normaliser_postes"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "private"."peut_encaisser"("p_tenant" "uuid", "p_method" "text") TO "authenticated";
+
+
+--
+-- Name: FUNCTION "plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."plat_en_rupture"("p_tenant_id" "uuid", "p_menu_item_id" "uuid") FROM PUBLIC;
 
 
 --

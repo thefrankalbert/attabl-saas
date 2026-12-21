@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { logger } from '@/lib/logger';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import type { MenuItem } from '@/types/admin.types';
@@ -35,6 +36,7 @@ export function useHomeHeader({
   initialTable,
 }: UseHomeHeaderArgs) {
   const router = useRouter();
+  const href = useStorefrontHref(site);
   const [detailItem, setDetailItem] = useState<MenuItem | null>(null);
   // Resultats du serveur pour le dernier terme tape (B4: la recherche se fait
   // cote serveur sur toute la carte, plus sur un corpus des 150 premiers plats).
@@ -198,10 +200,12 @@ export function useHomeHeader({
     }
     setIsQROpen(false);
     const target = result.menuSlug
-      ? `/sites/${site}/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`
+      ? href(
+          `/menu?menu=${encodeURIComponent(result.menuSlug)}${result.tableNumber ? `&table=${encodeURIComponent(result.tableNumber)}` : ''}`,
+        )
       : result.tableNumber
-        ? `/sites/${site}/menu?table=${encodeURIComponent(result.tableNumber)}`
-        : `/sites/${site}/menu`;
+        ? href(`/menu?table=${encodeURIComponent(result.tableNumber)}`)
+        : href('/menu');
     // Le scanner remplace son entree d'historique par la carte: retour = accueil, une fois.
     if (!closeAndNavigate(scannerLayerId, target)) router.push(target);
   }

@@ -105,6 +105,25 @@ export interface InventoryService {
   cancelStockCount(tenantId: string, countId: string): Promise<void>;
 }
 
+type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };
+
+// Deadlock (40P01) or serialization failure (40001): Postgres rolled the whole
+// call back. Only for RPCs that are safe to replay (destock_order and
+// restock_order are idempotent; commit_stock_count refuses a closed count): one more
+// try is then safe. Two attempts at most; a second failure goes back to the
+// caller, which logs it, reports it and tells the restaurant.
+async function retryOnLockConflict(
+  call: () => PromiseLike<RpcResult>,
+  label: string,
+  context: Record<string, string>,
+): Promise<RpcResult> {
+  const first = await call();
+  const code = first.error?.code;
+  if (code !== '40P01' && code !== '40001') return first;
+  logger.warn(`${label} retried after a lock conflict`, { ...context, code });
+  return call();
+}
+
 const QUANTITY_TOO_LARGE_MESSAGE =
   'La quantité est trop grande pour le stock (9 999 999 au maximum).';
 
@@ -315,10 +334,21 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
         throw new ServiceError('Article non trouvé dans ce restaurant', 'NOT_FOUND');
       }
 
-      const ingredientIds = lines.map((l) => l.ingredient_id);
-      if (new Set(ingredientIds).size !== ingredientIds.length) {
+      // Un meme article peut figurer dans la partie commune, dans une taille et
+      // dans un supplement : le doublon se juge par (taille, supplement, article).
+      const lineKeys = lines.map(
+        (l) => `${l.variant_id ?? ''}:${l.modifier_id ?? ''}:${l.ingredient_id}`,
+      );
+      if (new Set(lineKeys).size !== lineKeys.length) {
         throw new ServiceError('Article en stock en double dans la fiche', 'VALIDATION');
       }
+      if (lines.some((l) => l.variant_id && l.modifier_id)) {
+        throw new ServiceError(
+          'Une ligne vise une taille ou un supplement, pas les deux',
+          'VALIDATION',
+        );
+      }
+      const ingredientIds = [...new Set(lines.map((l) => l.ingredient_id))];
 
       for (const line of lines) {
         if (!line.ingredient_id) {
@@ -358,6 +388,8 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
           ingredient_id: line.ingredient_id,
           quantity_needed: line.quantity_needed,
           notes: line.notes || null,
+          variant_id: line.variant_id ?? null,
+          modifier_id: line.modifier_id ?? null,
         })),
       });
 
@@ -367,13 +399,18 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
     // --- Stock Operations ---------------------------------
 
     async destockOrder(orderId: string, tenantId: string, createdBy?: string): Promise<number> {
-      const { data, error } = await supabase.rpc('destock_order', {
-        p_order_id: orderId,
-        p_tenant_id: tenantId,
-        // Acting user for traceability (anti-vol). NULL for the anon storefront
-        // path (no operator); the POS/admin paths pass the authenticated user.
-        p_created_by: createdBy || undefined,
-      });
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('destock_order', {
+            p_order_id: orderId,
+            p_tenant_id: tenantId,
+            // Acting user for traceability (anti-vol). NULL for the anon storefront
+            // path (no operator); the POS/admin paths pass the authenticated user.
+            p_created_by: createdBy || undefined,
+          }),
+        'destockOrder',
+        { orderId, tenantId },
+      );
 
       if (error) {
         throw new ServiceError('Erreur déstockage commande', 'INTERNAL', error);
@@ -388,11 +425,16 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
     async restockOrder(orderId: string, tenantId: string, createdBy?: string): Promise<number> {
       // Reverses a prior destock when an order is cancelled/refunded. Idempotent:
       // the RPC skips ingredients already restocked for this order.
-      const { data, error } = await supabase.rpc('restock_order', {
-        p_order_id: orderId,
-        p_tenant_id: tenantId,
-        p_created_by: createdBy || undefined,
-      });
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('restock_order', {
+            p_order_id: orderId,
+            p_tenant_id: tenantId,
+            p_created_by: createdBy || undefined,
+          }),
+        'restockOrder',
+        { orderId, tenantId },
+      );
 
       if (error) throw new ServiceError('Erreur restockage commande', 'INTERNAL', error);
       return (data as number) ?? 0;
@@ -762,11 +804,16 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
         data: { user },
       } = await supabase.auth.getUser();
 
-      const { data, error } = await supabase.rpc('commit_stock_count', {
-        p_tenant_id: tenantId,
-        p_count_id: countId,
-        p_committed_by: user?.id ?? null,
-      });
+      const { data, error } = await retryOnLockConflict(
+        () =>
+          supabase.rpc('commit_stock_count', {
+            p_tenant_id: tenantId,
+            p_count_id: countId,
+            p_committed_by: user?.id ?? null,
+          }),
+        'commitStockCount',
+        { countId, tenantId },
+      );
 
       if (error) {
         if (error.message?.includes('COUNT_NOT_FOUND')) {

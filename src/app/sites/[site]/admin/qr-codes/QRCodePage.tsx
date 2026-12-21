@@ -1,43 +1,33 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQRDesignConfig } from '@/hooks/useQRDesignConfig';
 import { useMarkQrReprinted } from '@/hooks/useMarkQrReprinted';
 import { QRCustomizerLayout } from '@/components/qr/QRCustomizerLayout';
 import { QRPreview } from '@/components/qr/QRPreview';
 import { QRExportBar } from '@/components/qr/QRExportBar';
-import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  BookOpen01Icon,
-  Download01Icon,
-  InformationCircleIcon,
-  Layers01Icon,
-  Location01Icon,
-  QrCode01Icon,
-  Table02Icon,
-} from '@hugeicons/core-free-icons';
+import { Download01Icon, QrCode01Icon } from '@hugeicons/core-free-icons';
 import { buildQRUrl } from '@/lib/qr/build-qr-url';
 import { groupTablesByZone } from '@/lib/qr/group-tables';
 import { BatchQRPreview, type QRMenu } from '@/components/qr/BatchQRPreview';
 import { QRAssignmentPanel, type QRDesignSummary } from '@/components/admin/qr/QRAssignmentPanel';
 import { QRExportPanel } from '@/components/qr/QRExportPanel';
 import { QRGuideDialog } from '@/components/qr/QRGuideDialog';
-import { TableQrSecurity } from '@/components/qr/TableQrSecurity';
+import { QRChooseStep } from './QRChooseStep';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { Table, Zone } from '@/types/admin.types';
+
+/** The four steps, in order, with the one-line help shown under the tabs. */
+const STEPS = [
+  { value: 'choose', label: 'tabChoose', hint: 'guideStep1Body' },
+  { value: 'customize', label: 'tabCustomize', hint: 'guideStep2Body' },
+  { value: 'assign', label: 'tabAssign', hint: 'assignIntro' },
+  { value: 'download', label: 'tabDownload', hint: 'guideStep4Body' },
+] as const;
 
 interface QRCodePageProps {
   tenant: {
@@ -58,6 +48,11 @@ interface QRCodePageProps {
   signingReady: boolean;
   /** S3: the viewer cannot manage QR codes, so no table QR (nor token) is sent. */
   tableQrRestricted?: boolean;
+  /**
+   * M1: set when the plan does not include QR customization. Shown in place of
+   * the Customize and Assign tabs; downloads then use the default design.
+   */
+  customizationWall?: ReactNode;
 }
 
 export function QRCodePage({
@@ -71,10 +66,12 @@ export function QRCodePage({
   tableTokens,
   signingReady,
   tableQrRestricted = false,
+  customizationWall,
 }: QRCodePageProps) {
   const t = useTranslations('qrCodes');
   const [selectedTableId, setSelectedTableId] = useState<string>('');
   const [selectedMenuId, setSelectedMenuId] = useState<string>('');
+  const [step, setStep] = useState(0);
   const downloadPreviewRef = useRef<HTMLDivElement>(null);
 
   // QR Design Config (centralized state for customizer)
@@ -104,181 +101,67 @@ export function QRCodePage({
     : undefined;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col">
       {/* Title kept for screen readers only - the nav + tabs already say where
           you are, so we don't repeat a heading + subtitle on screen. */}
       <h1 className="sr-only">{t('title')}</h1>
 
       {/* --- Tabs Navigation --- */}
-      <Tabs defaultValue="choose" className="flex flex-col flex-1 min-h-0">
+      <Tabs
+        value={STEPS[step].value}
+        onValueChange={(v) => setStep(STEPS.findIndex((s) => s.value === v))}
+      >
         {/* Phone: the four tabs share a full-width line (smaller text) and the
             Guide button wraps below; next to it they were cut mid-word. */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2">
-          <TabsList className="w-full sm:w-auto sm:flex-1 min-w-0 justify-start overflow-x-auto scrollbar-hide">
-            <TabsTrigger
-              value="choose"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
-              {t('tabChoose')}
-            </TabsTrigger>
-            <TabsTrigger
-              value="customize"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
-              {t('tabCustomize')}
-            </TabsTrigger>
-            <TabsTrigger
-              value="assign"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
-              {t('tabAssign')}
-            </TabsTrigger>
-            <TabsTrigger
-              value="download"
-              className="flex-1 sm:flex-none px-1.5 sm:px-3 text-xs sm:text-sm"
-            >
-              {t('tabDownload')}
-            </TabsTrigger>
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-2">
+          <TabsList className="h-12 w-full lg:w-auto lg:flex-1 min-w-0 justify-start overflow-x-auto scrollbar-hide">
+            {STEPS.map(({ value, label }, i) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-10 flex-1 gap-2 px-1.5 text-xs sm:px-3 sm:text-sm"
+              >
+                <Badge
+                  aria-hidden="true"
+                  variant={i === step ? 'default' : 'outline'}
+                  className="hidden h-5 w-5 justify-center p-0 sm:inline-flex"
+                >
+                  {i + 1}
+                </Badge>
+                {t(label)}
+              </TabsTrigger>
+            ))}
           </TabsList>
           <QRGuideDialog tenantSlug={tenant.slug} />
         </div>
+        <p className="my-3 text-sm text-app-text-secondary">{t(STEPS[step].hint)}</p>
 
         {/* --- Tab: Choose --- */}
-        <TabsContent value="choose" className="flex-1 overflow-auto">
-          <div>
-            {/* Info Banner */}
-            <div className="mb-6 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-              <HugeiconsIcon
-                size={20}
-                icon={InformationCircleIcon}
-                strokeWidth={1.5}
-                className="text-app-text-muted flex-shrink-0 mt-0.5"
-              />
-              <div>
-                <p className="text-sm text-app-text-secondary">
-                  <strong>{t('menuUrl')} :</strong>{' '}
-                  <a
-                    href={menuUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline hover:no-underline"
-                  >
-                    {menuUrl}
-                  </a>
-                </p>
-                <p className="text-xs text-app-text-muted mt-1">{t('qrRedirectInfo')}</p>
-              </div>
-            </div>
-
-            {/* Table & Menu Selectors */}
-            {(tables.length > 0 || menus.length > 0) && (
-              <SectionCard icon={Layers01Icon} title={t('selectTableMenu')}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Table Selector */}
-                  {tables.length > 0 && (
-                    <div>
-                      <Label
-                        htmlFor="qr-table-select"
-                        className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
-                      >
-                        <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
-                        {t('table')}
-                      </Label>
-                      <Select
-                        value={selectedTableId || '__none__'}
-                        onValueChange={(val) => setSelectedTableId(val === '__none__' ? '' : val)}
-                      >
-                        <SelectTrigger id="qr-table-select" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__none__">{t('noTable')}</SelectItem>
-                          {tablesByZone.map(({ zone, tables: zoneTables }) => (
-                            <SelectGroup key={zone.id}>
-                              <SelectLabel>{zone.name}</SelectLabel>
-                              {zoneTables.map((table) => (
-                                <SelectItem key={table.id} value={table.id}>
-                                  {table.display_name}
-                                  {table.capacity > 0
-                                    ? ` (${t('seats', { count: table.capacity })})`
-                                    : ''}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  {/* Menu Selector */}
-                  {menus.length > 0 && (
-                    <div>
-                      <Label
-                        htmlFor="qr-menu-select"
-                        className="flex items-center gap-1.5 text-xs font-medium text-app-text-secondary mb-1.5"
-                      >
-                        <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
-                        {t('menuLabel')}
-                      </Label>
-                      <Select
-                        value={selectedMenuId || '__all__'}
-                        onValueChange={(val) => setSelectedMenuId(val === '__all__' ? '' : val)}
-                      >
-                        <SelectTrigger id="qr-menu-select" className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__all__">{t('allMenus')}</SelectItem>
-                          {menus.map((menu) => (
-                            <SelectItem key={menu.id} value={menu.id}>
-                              {menu.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                </div>
-
-                <TableQrSecurity
-                  tenantId={tenantId}
-                  tableId={selectedTable?.id}
-                  signingReady={signingReady}
-                />
-                {tableQrRestricted && (
-                  <p className="mt-3 text-xs text-app-text-secondary">{t('tableQrManagersOnly')}</p>
-                )}
-
-                {/* Dynamic URL Preview */}
-                {(selectedTable || selectedMenu) && (
-                  <div className="mt-3 p-2.5 bg-app-bg rounded-xl">
-                    <p className="text-xs text-app-text-secondary font-mono break-all">{qrUrl}</p>
-                  </div>
-                )}
-              </SectionCard>
-            )}
-
-            {/* Selection Summary */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-app-text-secondary">
-                {t('selectionSummary')}
-              </h3>
-              <Badge variant="outline" className="gap-1">
-                <HugeiconsIcon size={14} icon={Table02Icon} strokeWidth={1.5} />
-                {selectedTable ? selectedTable.display_name : t('noTableSelected')}
-              </Badge>
-              <Badge variant="outline" className="gap-1">
-                <HugeiconsIcon size={14} icon={BookOpen01Icon} strokeWidth={1.5} />
-                {selectedMenu ? selectedMenu.name : t('allMenus')}
-              </Badge>
-            </div>
-          </div>
+        <TabsContent value="choose">
+          <QRChooseStep
+            tenant={tenant}
+            menuUrl={menuUrl}
+            tables={tables}
+            menus={menus}
+            tablesByZone={tablesByZone}
+            selectedTable={selectedTable}
+            selectedMenu={selectedMenu}
+            selectedTableId={selectedTableId}
+            selectedMenuId={selectedMenuId}
+            onTableChange={setSelectedTableId}
+            onMenuChange={setSelectedMenuId}
+            qrUrl={qrUrl}
+            qrSubtitle={qrSubtitle}
+            config={config}
+            tenantId={tenantId}
+            signingReady={signingReady}
+            tableQrRestricted={tableQrRestricted}
+          />
         </TabsContent>
 
         {/* --- Tab: Customize --- */}
-        <TabsContent value="customize" className="flex-1 overflow-auto">
-          <div className="bg-app-card rounded-xl border border-app-border p-6">
+        <TabsContent value="customize">
+          {customizationWall ?? (
             <QRCustomizerLayout
               config={config}
               updateField={updateField}
@@ -289,37 +172,30 @@ export function QRCodePage({
               tableName={qrSubtitle}
               logoUrl={tenant.logoUrl}
             />
-          </div>
+          )}
         </TabsContent>
 
         {/* --- Tab: Assign (persisted per zone/table) --- */}
-        <TabsContent value="assign" className="flex-1 overflow-auto">
-          <div className="mb-4 p-4 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-            <HugeiconsIcon
-              size={20}
-              icon={Location01Icon}
-              strokeWidth={1.5}
-              className="text-app-text-muted flex-shrink-0 mt-0.5"
+        <TabsContent value="assign">
+          {customizationWall ?? (
+            <QRAssignmentPanel
+              zones={zones}
+              tables={tables}
+              designs={designs}
+              currentConfig={config}
+              currentDesignId={currentDesignId}
+              onDesignIdChange={setCurrentDesignId}
+              onLoadDesign={hydrate}
+              tenantSlug={tenant.slug}
+              menuUrl={menuUrl}
+              tableTokens={tableTokens}
+              tableQrRestricted={tableQrRestricted}
             />
-            <p className="text-sm text-app-text-secondary">{t('assignIntro')}</p>
-          </div>
-          <QRAssignmentPanel
-            zones={zones}
-            tables={tables}
-            designs={designs}
-            currentConfig={config}
-            currentDesignId={currentDesignId}
-            onDesignIdChange={setCurrentDesignId}
-            onLoadDesign={hydrate}
-            tenantSlug={tenant.slug}
-            menuUrl={menuUrl}
-            tableTokens={tableTokens}
-            tableQrRestricted={tableQrRestricted}
-          />
+          )}
         </TabsContent>
 
         {/* --- Tab: Download --- */}
-        <TabsContent value="download" className="flex-1 overflow-auto">
+        <TabsContent value="download">
           <div className="space-y-6">
             {/* Format, dimensions & print layout (choose BEFORE printing) */}
             <SectionCard icon={Download01Icon} title={t('formatAndLayout')}>
@@ -394,6 +270,22 @@ export function QRCodePage({
             </div>
           </div>
         </TabsContent>
+
+        {/* Same order as the tabs: always one obvious next action. */}
+        <div className="mt-6 flex justify-between gap-2">
+          {step > 0 ? (
+            <Button variant="outline" className="min-h-11" onClick={() => setStep(step - 1)}>
+              {t('previous')}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {step < STEPS.length - 1 && (
+            <Button className="min-h-11" onClick={() => setStep(step + 1)}>
+              {t('next')}
+            </Button>
+          )}
+        </div>
       </Tabs>
     </div>
   );

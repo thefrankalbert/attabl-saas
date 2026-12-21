@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations, useLocale } from 'next-intl';
-import { ArrowRight, ExternalLink, Plus } from 'lucide-react';
+import { ArrowRight, ExternalLink, Plus } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Sparkline } from '@/components/admin/tenants/v2/Sparkline';

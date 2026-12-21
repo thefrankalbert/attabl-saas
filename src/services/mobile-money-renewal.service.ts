@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { PLAN_NAMES } from '@/lib/plans/features';
 import { PLAN_TOTALS } from '@/lib/billing/pricing';
 import type { BillingInterval, SubscriptionPlan } from '@/types/billing';
@@ -164,7 +165,9 @@ export function createMobileMoneyRenewalService(
 
   async function sendAlerts(now: Date): Promise<number> {
     if (!deps.alertEmail) {
-      logger.warn('Orange Money: MOBILE_MONEY_ALERT_EMAIL absent, alertes non envoyees');
+      journaliserConfigManquante(
+        'Orange Money: MOBILE_MONEY_ALERT_EMAIL absent, alertes non envoyees',
+      );
       return 0;
     }
     const lateCutoff = new Date(now.getTime() - SMS_LATE_MS).toISOString();

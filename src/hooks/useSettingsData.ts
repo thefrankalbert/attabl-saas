@@ -58,6 +58,7 @@ function createSettingsSchema(messages: { nameMinLength: string; invalidColor: s
     qrOrdersRequireValidation: z.boolean().optional(),
     // S2: commandes sans table envoyees directement en cuisine
     takeawayOrdersDirectToKitchen: z.boolean().optional(),
+    categoryIllustrations: z.boolean().optional(),
     // Opening hours
     openingHours: openingHoursSchema.optional(),
   });
@@ -97,6 +98,7 @@ export interface SettingsTenant {
   screen_lock_mode?: 'overlay' | 'password';
   qr_orders_require_validation?: boolean;
   takeaway_orders_direct_to_kitchen?: boolean;
+  category_illustrations?: boolean;
   /** D7: la devise est figee des la premiere commande (garde en base). */
   has_orders?: boolean;
   opening_hours?: OpeningHoursMap | null;
@@ -168,6 +170,7 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       screenLockMode: tenant.screen_lock_mode ?? 'overlay',
       qrOrdersRequireValidation: tenant.qr_orders_require_validation ?? false,
       takeawayOrdersDirectToKitchen: tenant.takeaway_orders_direct_to_kitchen ?? false,
+      categoryIllustrations: tenant.category_illustrations ?? true,
       openingHours: tenant.opening_hours ?? {},
     },
   });
@@ -222,9 +225,15 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('city', data.city || '');
       formData.append('country', data.country || '');
       formData.append('phone', data.phone || '');
-      // Always sent (even empty) so a full save can clear the logo; the service
-      // only skips fields that are entirely absent from the FormData.
-      formData.append('logoUrl', data.logo_url ?? '');
+      // Sent only when it changed since the last save (an empty value clears
+      // the logo); the service skips fields absent from the FormData. Since
+      // the audit of 2026-12-13 (L4-B4) the server only accepts a logo from our
+      // own storage: an older stored address must not block every other
+      // setting, so an untouched logo is not re-validated.
+      const logoInitial = form.formState.defaultValues?.logo_url ?? '';
+      if ((data.logo_url ?? '') !== logoInitial) {
+        formData.append('logoUrl', data.logo_url ?? '');
+      }
       formData.append('notificationSoundId', selectedSoundId);
       formData.append('establishmentType', data.establishmentType || 'restaurant');
       if (data.teamSize) formData.append('teamSize', data.teamSize);
@@ -265,6 +274,10 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append(
         'takeawayOrdersDirectToKitchen',
         data.takeawayOrdersDirectToKitchen ? 'true' : 'false',
+      );
+      formData.append(
+        'categoryIllustrations',
+        data.categoryIllustrations === false ? 'false' : 'true',
       );
       // Opening hours (always sent on a full settings save)
       formData.append('openingHours', JSON.stringify(data.openingHours ?? {}));

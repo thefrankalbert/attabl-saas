@@ -75,6 +75,40 @@ function isAppRootOnlyPath(pathname: string): boolean {
 }
 
 /**
+ * Sur l'hote d'un restaurant (sous-domaine ou domaine personnalise), l'adresse
+ * visible ne porte pas `/sites/<slug>`: les liens de la vitrine l'ecrivent pour
+ * le domaine principal, on redirige ici vers la forme courte, query comprise.
+ * Seul le slug de l'hote est concerne. Restent tels quels: les ecritures (POST),
+ * l'administration (ses menus comparent l'adresse a `/sites/<slug>/admin`), le
+ * manifest (B19) et les chemins qui designeraient une autre page sans prefixe.
+ */
+function shortTenantUrlRedirect(
+  request: NextRequest,
+  slug: string,
+  nonce: string,
+): NextResponse | null {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const { pathname } = request.nextUrl;
+  const sitePrefix = `/sites/${slug}`;
+  if (!matchesPrefixBySegment(pathname, sitePrefix)) return null;
+  // Une seule barre en tete: `//autre.com` sortirait du site (redirection ouverte).
+  const shortPath = pathname.slice(sitePrefix.length).replace(/^\/*/, '/');
+  if (
+    shortPath === '/manifest.webmanifest' ||
+    isAppRootOnlyPath(shortPath) ||
+    matchesPrefixBySegment(shortPath, '/admin') ||
+    matchesPrefixBySegment(shortPath, '/api')
+  ) {
+    return null;
+  }
+  const url = request.nextUrl.clone();
+  url.pathname = shortPath;
+  const response = NextResponse.redirect(url);
+  response.headers.set('Content-Security-Policy', buildCspHeader(nonce));
+  return response;
+}
+
+/**
  * Vérifie si un chemin sur le domaine principal peut être servi sans aucun appel auth.
  * Cela couvre les pages marketing, les pages auth (login/signup), les webhooks et le monitoring.
  */
@@ -220,6 +254,9 @@ export async function proxy(request: NextRequest) {
     // in getCachedTenantByDomain, preventing repeated DB lookups for unknown domains.
     const tenantSlug = await getCachedTenantByDomain(hostWithoutPort);
     if (tenantSlug) {
+      const shortRedirect = shortTenantUrlRedirect(request, tenantSlug, nonce);
+      if (shortRedirect) return shortRedirect;
+
       // Custom domain matched - treat like a subdomain rewrite
       const { response: sessionResponse } = await createMiddlewareClient(request);
       const url = request.nextUrl.clone();
@@ -277,6 +314,12 @@ export async function proxy(request: NextRequest) {
       response.headers.set('Content-Security-Policy', buildCspHeader(nonce));
       return response;
     }
+  }
+
+  // Avant la session: une redirection n'a pas a faire tourner le jeton.
+  if (subdomain && subdomain !== 'www') {
+    const shortRedirect = shortTenantUrlRedirect(request, subdomain, nonce);
+    if (shortRedirect) return shortRedirect;
   }
 
   // 3. OPTIMISATION : Sur le domaine principal (sans subdomain), les routes publiques

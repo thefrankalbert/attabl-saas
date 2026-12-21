@@ -139,7 +139,7 @@ describe('ClientSettings', () => {
   it('sets cookie and reloads when clicking EN', () => {
     const reloadMock = vi.fn();
     Object.defineProperty(window, 'location', {
-      value: { reload: reloadMock },
+      value: { reload: reloadMock, pathname: '/sites/test-restaurant/settings' },
       writable: true,
     });
 
@@ -280,20 +280,19 @@ describe('ClientSettings', () => {
     expect(screen.queryByAltText('Le Gourmet')).not.toBeInTheDocument();
   });
 
-  it('shows ATTABL brand and appVersion in about modal', () => {
+  it('presents the restaurant, not the app, in the about modal', () => {
     renderSettings();
     fireEvent.click(screen.getByText('aboutLabel').closest('button')!);
-    expect(screen.getByText('ATTABL')).toBeInTheDocument();
-    // appVersion appears in footer + modal - verify at least 2 occurrences
-    expect(screen.getAllByText('appVersion').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Le Gourmet');
+    expect(screen.queryByText('aboutAppDesc')).not.toBeInTheDocument();
   });
 
   // --- Navigation -------------------------------------
 
   it('navigates to order history from the History tile', () => {
     renderSettings();
-    fireEvent.click(screen.getByText('historyShort').closest('button')!);
-    expect(mockPush).toHaveBeenCalledWith('/sites/test-restaurant/orders?history=true');
+    fireEvent.click(screen.getByText('ordersTitle').closest('button')!);
+    expect(mockPush).toHaveBeenCalledWith('/sites/test-restaurant/orders');
   });
 
   // --- Layout -----------------------------------------

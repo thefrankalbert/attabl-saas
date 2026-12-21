@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Rocket } from 'lucide-react';
+import { Rocket } from '@/lib/icons';
 import { getMainAppPath } from '@/lib/app-url';
 
 const DISMISS_KEY = 'attabl_onboarding_dismissed';

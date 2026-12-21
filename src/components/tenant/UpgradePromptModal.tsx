@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
+import { Lock } from '@/lib/icons';
 import {
   Dialog,
   DialogContent,

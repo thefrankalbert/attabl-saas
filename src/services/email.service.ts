@@ -7,6 +7,7 @@
 
 import { Resend } from 'resend';
 import { logger } from '@/lib/logger';
+import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { escapeHtml } from './email.render';
 import {
   buildWelcomeEmail,
@@ -156,7 +157,7 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       // Do NOT report success here: a missing API key means no email was sent.
       // Callers (e.g. signup confirmation) must be able to surface this to the
       // user instead of silently claiming "check your inbox".
-      logger.warn('RESEND_API_KEY not configured - email NOT sent', { subject });
+      journaliserConfigManquante('RESEND_API_KEY not configured - email NOT sent', { subject });
       return { success: false, error: 'EMAIL_NOT_CONFIGURED' };
     }
 
@@ -194,7 +195,12 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
 
       if (error) {
         logger.error('Resend API error', error, { subject });
-        return { success: false, error: error.message, refused: true };
+        // Liberer le creneau seulement si rien n'est parti et qu'un nouvel
+        // essai a du sens. Coupure (statusCode null) et 5xx: l'envoi a pu
+        // aboutir. 4xx definitif (422...): un nouvel essai echouerait sans fin.
+        const code = error.statusCode;
+        const refused = code === 429 || code === 401 || code === 403;
+        return { success: false, error: error.message, refused };
       }
 
       return { success: true };
@@ -416,6 +422,42 @@ export const sendContactFormEmail = async (data: {
     return true;
   } catch (err) {
     logger.error('Failed to send contact email', err);
+    return false;
+  }
+};
+
+/**
+ * Alerte d'exploitation (base injoignable, puis retablie). Envoi direct par
+ * Resend, sans aucune lecture en base: elle doit partir pendant une panne de
+ * la base, quand la liste des adresses bloquees est illisible.
+ */
+export const sendAlerteExploitationEmail = async (
+  to: string,
+  subject: string,
+  text: string,
+): Promise<boolean> => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    logger.error('RESEND_API_KEY not configured - operations alert NOT sent', { subject });
+    return false;
+  }
+  try {
+    const { error } = await avecDelai(
+      new Resend(apiKey).emails.send({
+        from: process.env.RESEND_FROM_EMAIL || 'noreply@attabl.com',
+        to: [to],
+        subject,
+        html: `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>`,
+        text,
+      }),
+    );
+    if (error) {
+      logger.error('Resend operations alert error', error, { subject });
+      return false;
+    }
+    return true;
+  } catch (err) {
+    logger.error('Failed to send operations alert', err, { subject });
     return false;
   }
 };

@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createAdminClient } from '@/lib/supabase/admin';
 import { ServiceError } from './errors';
 import { ONBOARDING_LAUNCH_DEFAULTS } from '@/lib/onboarding/launch-defaults';
 import { establishmentTypeSchema, teamSizeSchema } from '@/lib/validations/establishment.schema';
@@ -21,10 +20,11 @@ export async function getOnboardingState(
   supabase: SupabaseClient,
   tenantId: string,
 ): Promise<OnboardingState> {
-  // Service role for the tenant row: RLS can block the read during onboarding.
-  // Safe because tenantId comes from the session membership, never the client.
-  const lookupClient = createAdminClient();
-  const { data: tenant, error: tenantError } = await lookupClient
+  // Client recu (session) : le proprietaire lit sa ligne meme avant la double
+  // authentification (politique "Membres: leurs restaurants avant double
+  // authentification", 20261124210700) et ces colonnes sont lisibles par
+  // `authenticated` (20261109100356, 20261205170000 pour taille_equipe).
+  const { data: tenant, error: tenantError } = await supabase
     .from('tenants')
     .select(
       'id, slug, name, establishment_type, taille_equipe, address, city, country, phone, table_count, logo_url, primary_color, secondary_color, description, currency, default_locale, establishment_details, onboarding_completed, subscription_status, freeze_reason',

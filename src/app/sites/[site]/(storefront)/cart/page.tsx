@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
 import { roundForCurrency } from '@/lib/utils/money';
 import { useTranslations, useLocale } from 'next-intl';
@@ -40,6 +41,7 @@ import { UpsellSection } from '@/components/tenant/cart/UpsellSection';
 import { PromoSection } from '@/components/tenant/cart/PromoSection';
 import { TipSection, type TipPreset } from '@/components/tenant/cart/TipSection';
 import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
+import { TakeawayLine } from '@/components/tenant/cart/TakeawayLine';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
 
@@ -99,7 +101,8 @@ export default function CartPage() {
   const router = useRouter();
   const { goBack } = useAppShell();
   const language = locale.startsWith('en') ? 'en' : 'fr';
-  const menuPath = `/sites/${tenantSlug}/menu`;
+  const href = useStorefrontHref(tenantSlug);
+  const menuPath = href('/menu');
 
   // States
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -401,14 +404,14 @@ export default function CartPage() {
         const data = (result.data ?? {}) as { orderId?: string; awaitingValidation?: boolean };
         // D5: la page de confirmation dit qu'un serveur va valider la commande.
         router.push(
-          `/sites/${tenantSlug}/order-confirmed?orderId=${data.orderId}${data.awaitingValidation ? '&validation=1' : ''}`,
+          href(
+            `/order-confirmed?orderId=${data.orderId}${data.awaitingValidation ? '&validation=1' : ''}`,
+          ),
         );
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
-        router.push(
-          `/sites/${tenantSlug}/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`,
-        );
+        router.push(href(`/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`));
       }
     } catch (err) {
       logger.error('Order submission error:', err);
@@ -453,7 +456,7 @@ export default function CartPage() {
           </p>
           <Button
             asChild
-            className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
+            className="h-[52px] px-8 rounded-full bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
@@ -504,7 +507,7 @@ export default function CartPage() {
           </p>
           <Button
             asChild
-            className="h-[52px] px-8 rounded-xl bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
+            className="h-[52px] px-8 rounded-full bg-[var(--color-ink)] text-white text-[15px] font-semibold hover:bg-black"
           >
             <Link href={menuPath} data-nav-dir="back">
               <HugeiconsIcon
@@ -548,13 +551,8 @@ export default function CartPage() {
 
       <div className="max-w-lg mx-auto px-4 pt-5 space-y-5">
         {/* C-009: sans table, la commande part a emporter. */}
-        {!tableNum && (
-          <p
-            role="status"
-            className="rounded-xl border border-[var(--color-divider)] px-4 py-3 text-[13px] leading-snug text-[var(--color-ink-muted)]"
-          >
-            {t('takeawayNoTableNotice')}
-          </p>
+        {!tableNum && tenantSlug && (
+          <TakeawayLine tenantSlug={tenantSlug} tenantName={tenant?.name ?? ''} />
         )}
 
         {/* Errors */}

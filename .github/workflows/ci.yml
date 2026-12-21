@@ -144,6 +144,11 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Deux migrations de meme version: `supabase db push` peut en ignorer une
+      # (audit B137). Sortie: ^versions-migrations: OK|DOUBLON <version>
+      - name: Versions de migrations uniques
+        run: bash scripts/verifier-versions-migrations.sh
+
       # Gate 5: Next.js build
       - name: Build
         run: pnpm build
@@ -384,3 +389,32 @@ jobs:
 
       - name: Tests d'integration du stock (Supabase local ephemere)
         run: bash scripts/run-stock-integration.sh
+
+  # /nouveautes stays up to date: a "feat" PR touching the interface adds an
+  # entry, or carries the "sans-nouveaute" label. Read live from the API, so
+  # adding the label then re-running this job is enough.
+  nouveautes:
+    name: Nouveautes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: A visible feature comes with its entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          title=$(gh api "$PR" --jq .title)
+          [[ "$title" =~ ^feat(\(|:|!) ]] || exit 0
+          labels=$(gh api "$PR" --jq '.labels[].name')
+          grep -qx 'sans-nouveaute' <<<"$labels" && exit 0
+          files=$(gh api --paginate "$PR/files" --jq '.[].filename')
+          grep -qE '^src/(app|components)/' <<<"$files" || exit 0
+          for f in src/lib/marketing/releases.ts src/messages/fr-FR.json src/messages/en-US.json; do
+            if ! grep -qx "$f" <<<"$files"; then
+              echo "::error::PR feat visible sans nouveaute: ajouter une entree dans src/lib/marketing/releases.ts et ses textes dans fr-FR.json et en-US.json, ou poser l'etiquette sans-nouveaute puis relancer ce job."
+              exit 1
+            fi
+          done

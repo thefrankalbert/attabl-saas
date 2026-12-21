@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowLeft02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { useRipple } from '@/hooks/useRipple';
+import { useStorefrontHref } from '@/lib/storefront-href';
 import { useAppShell } from './app-shell-context';
 
 interface AppNavBarProps {
@@ -13,20 +14,30 @@ interface AppNavBarProps {
   subtitle?: ReactNode;
   /** Page ou aller quand l'app s'est ouverte directement sur cet ecran. */
   fallbackHref: string;
+  /** Depuis un Server Component: avec le slug, fallbackHref est un chemin de la vitrine ('/orders', '' pour l'accueil). */
+  fallbackSlug?: string;
   /** Remplace le retour par defaut (retour dans l'app ou repli). */
   onBack?: () => void;
   trailing?: ReactNode;
 }
 
 /**
- * Barre d'un ecran pousse. iOS: chevron + "Retour" a gauche, titre centre (44 px).
+ * Barre d'un ecran pousse. iOS: chevron seul a gauche, titre centre (44 px).
  * Android: fleche dans une cible ronde de 48 px, titre a gauche (64 px).
  */
-export function AppNavBar({ title, subtitle, fallbackHref, onBack, trailing }: AppNavBarProps) {
+export function AppNavBar({
+  title,
+  subtitle,
+  fallbackHref,
+  fallbackSlug,
+  onBack,
+  trailing,
+}: AppNavBarProps) {
   const t = useTranslations('appShell');
   const { platform, goBack } = useAppShell();
   const ripple = useRipple();
-  const back = onBack ?? (() => goBack(fallbackHref));
+  const storefront = useStorefrontHref(fallbackSlug ?? '');
+  const back = onBack ?? (() => goBack(fallbackSlug ? storefront(fallbackHref) : fallbackHref));
   const inline = {
     paddingInline: 'max(16px, env(safe-area-inset-left), env(safe-area-inset-right))',
   };
@@ -69,11 +80,12 @@ export function AppNavBar({ title, subtitle, fallbackHref, onBack, trailing }: A
         <Button
           type="button"
           variant="ghost"
+          size="icon"
           onClick={back}
-          className="-ml-2 h-11 w-fit justify-self-start gap-0 px-2 text-[17px] font-normal text-[var(--brand-accent)] [-webkit-tap-highlight-color:transparent] hover:bg-transparent active:opacity-60"
+          aria-label={t('back')}
+          className="-ml-3 h-11 w-11 justify-self-start text-[var(--brand-accent)] [-webkit-tap-highlight-color:transparent] hover:bg-transparent active:opacity-60"
         >
           <HugeiconsIcon icon={ArrowLeft01Icon} size={24} strokeWidth={1.5} />
-          {t('back')}
         </Button>
         <div className="min-w-0 max-w-[55vw] text-center">
           <h1 className="truncate text-[17px] font-semibold leading-[1.15] text-[var(--color-ink)]">

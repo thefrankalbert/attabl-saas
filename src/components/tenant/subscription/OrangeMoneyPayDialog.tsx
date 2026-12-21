@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Copy } from 'lucide-react';
+import { Copy } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

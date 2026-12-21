@@ -64,6 +64,7 @@ export interface Tenant {
   custom_domain?: string | null;
   // --- Payment methods -----------------------------------
   enabled_payment_methods?: string[];
+  category_illustrations?: boolean;
   // --- Behavioral tracking -------------------------------
   activation_events?: Record<string, string>;
   last_active_at?: string | null;

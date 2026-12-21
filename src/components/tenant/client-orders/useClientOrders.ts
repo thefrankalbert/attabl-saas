@@ -20,6 +20,12 @@ import {
   type OrderRecord,
   type TrackedClientRow,
 } from './types';
+import {
+  createStatusConfirmer,
+  fetchConfirmedStatus,
+  readStatusBroadcast,
+} from './confirmed-status';
+import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface UseClientOrdersParams {
   tenantSlug: string;
@@ -44,6 +50,7 @@ export function useClientOrders({
     useClientOrderNotification();
 
   const router = useRouter();
+  const href = useStorefrontHref(tenantSlug);
   const { addToCart, items } = useCart();
 
   // --- Load orders ------------------------------------------
@@ -126,29 +133,36 @@ export function useClientOrders({
     // Subscribing per order (instead of a tenant-wide topic) means an anonymous
     // client only ever receives broadcasts for orders whose id it already holds -
     // no tenant-wide order-status stream is observable.
+    // The topic is public, so anyone holding the id can also SEND on it (audit
+    // 2026-12-13, L1-B7): an event is only a signal, the status shown (and the
+    // "ready" alert) comes from get_orders_for_tracking, re-read just after.
+    const confirmer = createStatusConfirmer(
+      (orderId) => fetchConfirmedStatus(supabase, tenantId, orderId),
+      (id, status) => {
+        setOrders((prev) => {
+          const existing = prev.find((o) => o.id === id);
+          if (!existing) return prev;
+          const prevStatus = previousStatusesRef.current.get(id) || existing.status;
+          if (status === 'ready' && prevStatus !== 'ready') {
+            notifyOrderReady(existing.order_number || existing.id.slice(0, 5));
+          }
+          previousStatusesRef.current.set(id, status);
+          return prev.map((o) => (o.id === id ? { ...o, status } : o));
+        });
+      },
+    );
     const channels = activeOrderIds.map((orderId) =>
       supabase
         .channel(`order:${orderId}`)
         .on('broadcast', { event: 'status' }, (message) => {
-          const payload = (message.payload ?? {}) as { id?: string; status?: string };
-          const id = payload.id;
-          const status = payload.status;
-          if (!id || !status) return;
-          setOrders((prev) => {
-            const existing = prev.find((o) => o.id === id);
-            if (!existing) return prev;
-            const prevStatus = previousStatusesRef.current.get(id) || existing.status;
-            if (status === 'ready' && prevStatus !== 'ready') {
-              notifyOrderReady(existing.order_number || existing.id.slice(0, 5));
-            }
-            previousStatusesRef.current.set(id, status);
-            return prev.map((o) => (o.id === id ? { ...o, status } : o));
-          });
+          const id = readStatusBroadcast(message.payload, orderId);
+          if (id) confirmer.request(id);
         })
         .subscribe(),
     );
 
     return () => {
+      confirmer.cancel();
       channels.forEach((c) => supabase.removeChannel(c));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: re-subscribe only when the set of active order ids (activeKey) changes, not on every order object mutation
@@ -186,9 +200,9 @@ export function useClientOrders({
       if (plan.toChooseAgain.length > 0) {
         toast({ title: t('reorderChooseAgain', { items: plan.toChooseAgain.join(', ') }) });
       }
-      router.push(`/sites/${tenantSlug}/cart`);
+      router.push(href('/cart'));
     },
-    [addToCart, items, router, tenantId, tenantSlug, toast, t],
+    [addToCart, href, items, router, tenantId, toast, t],
   );
 
   // --- Derive displayed orders based on mode -------

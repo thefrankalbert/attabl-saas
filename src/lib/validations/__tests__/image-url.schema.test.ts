@@ -70,3 +70,21 @@ describe('onboarding imageUrl', () => {
     expect(parsed?.[1]?.imageUrl).toBe(STORAGE);
   });
 });
+
+describe('banc local', () => {
+  const local = 'http://127.0.0.1:58321/storage/v1/object/public/logos/a.jpg';
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('accepte le stockage local hors production, et lui seul', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:58321');
+    expect(isRenderableImageUrl(local)).toBe(true);
+    expect(isRenderableImageUrl(local.replace('58321', '9999'))).toBe(false);
+  });
+
+  it('le refuse en production', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://127.0.0.1:58321');
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(isRenderableImageUrl(local)).toBe(false);
+  });
+});

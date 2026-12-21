@@ -120,6 +120,22 @@ describe('InventoryService.commitStockCount', () => {
     });
   });
 
+  it('retries once after a deadlock, then succeeds', async () => {
+    const mockRpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: null, error: { code: '40P01', message: 'deadlock' } })
+      .mockResolvedValueOnce({ data: 4, error: null });
+    const supabase = {
+      rpc: mockRpc,
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: USER_ID } } }) },
+      from: vi.fn(),
+    } as unknown as SupabaseClient;
+
+    const service = createInventoryService(supabase);
+    await expect(service.commitStockCount(TENANT_ID, COUNT_ID)).resolves.toBe(4);
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+  });
+
   it('maps COUNT_ALREADY_CLOSED to CONFLICT ServiceError', async () => {
     const mockRpc = vi
       .fn()
