@@ -4,6 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { CategoryFormModal } from '@/components/admin/categories/CategoryFormModal';
+import { illustrationIconValue } from '@/components/tenant/client/category-illustration';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
 vi.mock('@/hooks/useSegmentTerms', () => ({ useSegmentTerms: () => ({}) }));
@@ -22,9 +23,11 @@ vi.mock('@/components/admin/AdminModal', () => ({
 function Harness({
   initialIcon,
   initialImage,
+  open = true,
 }: {
   initialIcon: string | null;
   initialImage: string | null;
+  open?: boolean;
 }) {
   const [iconName, setIconName] = useState<string | null>(initialIcon);
   const [imageUrl, setImageUrl] = useState<string | null>(initialImage);
@@ -32,7 +35,7 @@ function Harness({
     <>
       <output data-testid="state">{JSON.stringify({ iconName, imageUrl })}</output>
       <CategoryFormModal
-        isOpen
+        isOpen={open}
         onClose={vi.fn()}
         editingCategory={null}
         categories={[]}
@@ -86,5 +89,21 @@ describe('CategoryFormModal: bascule de l illustration', () => {
     fireEvent.click(toggle);
     expect(state().imageUrl).toBeNull();
     expect(state().iconName).toBeNull();
+  });
+
+  it('remet la reserve a zero a la fermeture : rien ne fuit vers la categorie suivante', () => {
+    const { rerender } = render(<Harness initialIcon="salad" initialImage="https://x/a.jpg" />);
+    const toggle = screen.getByRole('switch', { name: 'illustrationLibrary' });
+    fireEvent.click(toggle);
+    rerender(<Harness initialIcon="salad" initialImage="https://x/a.jpg" open={false} />);
+    rerender(<Harness initialIcon="salad" initialImage="https://x/a.jpg" open />);
+    fireEvent.click(screen.getByRole('switch', { name: 'illustrationLibrary' }));
+    expect(state()).toEqual({ iconName: null, imageUrl: null });
+  });
+
+  it('categorie deja en illustration a l ouverture : la couper ne fabrique ni photo ni icone', () => {
+    render(<Harness initialIcon={illustrationIconValue('rice')} initialImage={null} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'illustrationLibrary' }));
+    expect(state()).toEqual({ iconName: null, imageUrl: null });
   });
 });
