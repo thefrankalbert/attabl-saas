@@ -56,6 +56,14 @@ describe('zoneSchema', () => {
 });
 
 describe('addTablesSchema', () => {
+  it('without a capacity, tables get the default 4 seats', () => {
+    const result = addTablesSchema.safeParse({
+      zone_id: '123e4567-e89b-12d3-a456-426614174000',
+      count: 2,
+    });
+    expect(result.success && result.data.capacity).toBe(4);
+  });
+
   it('accepts valid add tables input', () => {
     const result = addTablesSchema.safeParse({
       zone_id: '123e4567-e89b-12d3-a456-426614174000',
