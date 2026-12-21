@@ -28,7 +28,11 @@ jobs:
       # The rule packs (p/...) are fetched from the Semgrep registry on each run,
       # on purpose: a new rule that finds a real flaw turns this check red with no
       # code change, and the flaw is then fixed. That is the point of the gate.
-      - run: semgrep scan --config p/default --config p/nextjs --config p/typescript --config p/owasp-top-ten --error --sarif --output semgrep.sarif .
+      # Regles maison (decision du proprietaire du 2026-12-21): d'abord leurs
+      # temoins (un cas "ruleid" que la regle ne voit plus fait echouer), puis
+      # le scan qui les applique au code avec les packs du registre.
+      - run: semgrep --test --metrics off --config .semgrep/regles-maison.yml .semgrep/regles-maison.ts
+      - run: semgrep scan --config p/default --config p/nextjs --config p/typescript --config p/owasp-top-ten --config .semgrep/regles-maison.yml --error --sarif --output semgrep.sarif .
       - name: Upload SARIF artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

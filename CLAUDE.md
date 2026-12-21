@@ -168,7 +168,7 @@ Les routes attrapent `ServiceError` et le convertissent en reponse HTTP via `ser
 - Toujours utiliser `auth.getUser()` (pas `getSession()`) pour verifier l'authentification
 - Valider les entrees avec Zod AVANT toute operation en base
 - Le RLS est active sur toutes les tables multi-tenant
-- Les Server Actions protegees doivent deriver le tenant_id de la session, pas l'accepter en parametre
+- Une Server Action protegee derive le tenant_id de la session. Exception : elle peut recevoir un tenantId en parametre UNIQUEMENT si elle appelle getAuthenticatedUserForTenant(tenantId) (directement ou par une garde locale qui l'appelle) avant toute requete (en testant le resultat d'une garde locale, qui renvoie `{ error }`), et si toutes ses requetes filtrent par ce tenantId verifie. Un controle Semgrep bloquant en CI (`.semgrep/regles-maison.yml`) refuse une action sans garde, une garde locale sans garde de base et un resultat de garde ignore ; l'ordre et les filtres restent verifies en revue. Decision du proprietaire du 2026-12-21.
 - Rate limiting sur TOUS les endpoints publics (anti brute-force, anti spam)
 
 ## Typographie dans le code
@@ -486,7 +486,7 @@ html (height: 100%, overflow: hidden)  -- globals.css
 
 - INTERDIT : Retirer ou affaiblir les headers CSP dans `next.config.mjs`
 - INTERDIT : Utiliser `getSession()` au lieu de `getUser()` pour l'authentification
-- INTERDIT : Accepter `tenant_id` comme parametre dans une Server Action protegee (le deriver de la session)
+- INTERDIT : Accepter `tenant_id` comme parametre dans une Server Action protegee sans le verifier par getAuthenticatedUserForTenant (voir Securite ; controle Semgrep bloquant)
 - INTERDIT : Exposer `SUPABASE_SERVICE_ROLE_KEY` cote client
 - INTERDIT : Retirer le rate limiting d'un endpoint public
 - INTERDIT : Utiliser le client service_role (`@/lib/supabase/admin`) hors des usages autorises. Client service_role, usages autorises :
@@ -501,7 +501,7 @@ html (height: 100%, overflow: hidden)  -- globals.css
 
 - INTERDIT : Requete DB sans filtre `tenant_id` (sauf tables globales comme `plans`)
 - INTERDIT : Faire confiance au header `x-tenant-slug` sans que le middleware l'ait injecte
-- INTERDIT : Passer `tenant_id` depuis le client dans une requete authentifiee
+- INTERDIT : Passer `tenant_id` depuis le client dans une requete authentifiee sans le verifier cote serveur (getAuthenticatedUserForTenant, voir Securite)
 
 #### 5. Tailwind v4
 
