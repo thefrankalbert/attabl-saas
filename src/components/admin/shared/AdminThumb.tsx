@@ -20,7 +20,7 @@ interface AdminThumbProps {
 /**
  * Vignette d'article de l'admin. Sans photo, ou quand l'adresse de la photo
  * echoue (fichier supprime, stockage injoignable), on montre le meme carre
- * neutre avec une icone, jamais le texte alternatif coupe dans 40 px.
+ * neutre avec une icone (un span: la vignette peut etre dans un bouton), jamais le texte alternatif coupe dans 40 px.
  */
 export function AdminThumb({
   src,
@@ -34,14 +34,14 @@ export function AdminThumb({
 
   if (!src || failedSrc === src) {
     return (
-      <div className={cn('flex items-center justify-center bg-app-bg', className)}>
+      <span className={cn('flex items-center justify-center bg-app-bg', className)}>
         <HugeiconsIcon
           size={iconSize}
           icon={icon}
           strokeWidth={1.5}
           className="text-app-text-muted"
         />
-      </div>
+      </span>
     );
   }
 
