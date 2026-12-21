@@ -78,6 +78,8 @@ type CartContextType = {
   appliedCoupon: AppliedCoupon;
   /** i18n key set when a coupon was dropped because the changed cart no longer qualifies. */
   couponRevalidationError: string | null;
+  /** A coupon is applied but the server has not confirmed it for the current cart. */
+  couponPending: boolean;
   serviceType: ServiceType;
   roomNumber: string;
   deliveryAddress: string;
@@ -113,6 +115,7 @@ type CartDataContextType = Pick<
   | 'notes'
   | 'appliedCoupon'
   | 'couponRevalidationError'
+  | 'couponPending'
   | 'serviceType'
   | 'roomNumber'
   | 'deliveryAddress'
@@ -191,6 +194,9 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   // --- Phase 3: new state ---------------------------------
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon>(null);
   const [couponRevalidationError, setCouponRevalidationError] = useState<string | null>(null);
+  // Bumped to try again after a "no verdict" (429, 5xx, network, timeout); its
+  // value drives the backoff, so it goes back to 0 with every new verdict or code.
+  const [couponRetry, setCouponRetry] = useState(0);
   const [serviceType, setServiceTypeState] = useState<ServiceType>('dine_in');
   const [roomNumber, setRoomNumberState] = useState<string>('');
   const [deliveryAddress, setDeliveryAddressState] = useState<string>('');
@@ -400,6 +406,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     couponGeneration.current += 1;
     setAppliedCoupon(null);
     setCouponRevalidationError(null);
+    setCouponRetry(0);
     setServiceTypeState('dine_in');
     setRoomNumberState('');
     setDeliveryAddressState('');
@@ -469,6 +476,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           validatedSubtotal: couponSubtotal,
         });
         setCouponRevalidationError(null);
+        setCouponRetry(0);
 
         return { success: true };
       } catch {
@@ -482,6 +490,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     couponGeneration.current += 1;
     setAppliedCoupon(null);
     setCouponRevalidationError(null);
+    setCouponRetry(0);
   }, []);
 
   // --- Derived pricing calculations ------------------------
@@ -501,8 +510,6 @@ export const CartProvider = ({ children }: CartProviderProps) => {
   // amount that the order would not honour.
   const couponCode = appliedCoupon?.code;
   const couponValidatedSubtotal = appliedCoupon?.validatedSubtotal;
-  // Bumped to try again after a "no verdict" (429, 5xx, network, timeout).
-  const [couponRetry, setCouponRetry] = useState(0);
   useEffect(() => {
     // An empty cart is left to the existing flow (clearCart drops the coupon).
     if (!isHydrated || !couponCode || subtotal <= 0 || couponValidatedSubtotal === subtotal) return;
@@ -535,6 +542,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
         if (!response.ok || !data.valid) {
           setAppliedCoupon(null);
           setCouponRevalidationError('promoInvalid');
+          setCouponRetry(0);
           return;
         }
         setAppliedCoupon((prev) =>
@@ -558,13 +566,11 @@ export const CartProvider = ({ children }: CartProviderProps) => {
 
   // Full pricing breakdown using calculateOrderTotal
 
+  // Only a discount the server validated for THIS subtotal counts: never the
+  // amount of an older cart while a revalidation is pending or has failed.
+  const couponPending = !!appliedCoupon && appliedCoupon.validatedSubtotal !== subtotal;
   const pricing: PricingBreakdown = useMemo(() => {
-    // Only a discount the server validated for THIS subtotal counts: never the
-    // amount of an older cart while a revalidation is pending or has failed.
-    const discount =
-      appliedCoupon && appliedCoupon.validatedSubtotal === subtotal
-        ? appliedCoupon.discountAmount
-        : 0;
+    const discount = appliedCoupon && !couponPending ? appliedCoupon.discountAmount : 0;
     return calculateOrderTotal(
       subtotal,
       {
@@ -585,6 +591,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
     enableServiceCharge,
     serviceChargeRate,
     appliedCoupon,
+    couponPending,
     currencyCode,
   ]);
 
@@ -604,6 +611,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       notes,
       appliedCoupon,
       couponRevalidationError,
+      couponPending,
       serviceType,
       roomNumber,
       deliveryAddress,
@@ -628,6 +636,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
       notes,
       appliedCoupon,
       couponRevalidationError,
+      couponPending,
       serviceType,
       roomNumber,
       deliveryAddress,

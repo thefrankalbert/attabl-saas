@@ -325,4 +325,98 @@ describe('PC-02: remise du panier revalidee', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(result.current.discountAmount).toBe(0);
   });
+
+  describe('rythme des nouveaux essais (L-5, L-6, L-7)', () => {
+    const outage = () =>
+      fetchMock.mockImplementation(async () => ({
+        ok: false,
+        status: 503,
+        json: async () => ({ valid: false }),
+      }));
+    const tick = async (ms: number) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    };
+    // A retry timer, then the 400 ms debounce of the effect it re-runs: React
+    // re-renders only when each act() ends, so the two run in separate acts.
+    const retryAfter = async (ms: number) => {
+      await tick(ms);
+      await tick(400);
+    };
+
+    it('couponPending suit la confirmation du serveur pour le panier actuel', async () => {
+      const { result } = await withCoupon();
+      expect(result.current.couponPending).toBe(false);
+      act(() => result.current.updateQuantity('plat', 3));
+      expect(result.current.couponPending).toBe(true);
+      await tick(400);
+      expect(result.current.couponPending).toBe(false);
+    });
+
+    it('plafonne l attente a 120 s pendant une panne longue', async () => {
+      const { result } = await withCoupon();
+      outage();
+      act(() => result.current.updateQuantity('plat', 3));
+      // 400 ms, then 15 s, 30 s, 60 s, 120 s, 120 s (each followed by 400 ms).
+      await tick(400);
+      for (const wait of [15000, 30000, 60000, 120000]) await retryAfter(wait);
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      await retryAfter(120000);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    });
+
+    it('repart a 15 s apres une confirmation', async () => {
+      const { result } = await withCoupon();
+      outage();
+      act(() => result.current.updateQuantity('plat', 3));
+      await tick(400);
+      for (const wait of [15000, 30000]) await retryAfter(wait);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      fetchMock.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ valid: true, couponId: 'c1', discountAmount: 3000 }),
+      }));
+      await retryAfter(60000);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      expect(result.current.couponPending).toBe(false);
+      // New cart change during the outage: the first new try waits 15 s again.
+      act(() => result.current.updateQuantity('plat', 2));
+      await tick(400);
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+      await retryAfter(15000);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    });
+
+    it('repart a 15 s apres un refus puis un nouveau code', async () => {
+      const { result } = await withCoupon();
+      outage();
+      act(() => result.current.updateQuantity('plat', 3));
+      await tick(400);
+      await retryAfter(15000);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      fetchMock.mockImplementationOnce(async () => ({
+        ok: false,
+        status: 400,
+        json: async () => ({ valid: false }),
+      }));
+      await retryAfter(30000);
+      expect(result.current.appliedCoupon).toBeNull();
+      // Code applied again, then the cart changes during a new outage.
+      fetchMock.mockImplementationOnce(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ valid: true, couponId: 'c1', discountAmount: 3000 }),
+      }));
+      await act(async () => {
+        await result.current.applyCoupon('promo');
+      });
+      const before = fetchMock.mock.calls.length;
+      act(() => result.current.updateQuantity('plat', 2));
+      await tick(400);
+      await retryAfter(15000);
+      expect(fetchMock.mock.calls.length - before).toBe(2);
+    });
+  });
 });

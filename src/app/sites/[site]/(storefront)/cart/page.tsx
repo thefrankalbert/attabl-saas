@@ -84,6 +84,7 @@ export default function CartPage() {
     currencyCode,
     appliedCoupon,
     couponRevalidationError,
+    couponPending,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -708,7 +709,7 @@ export default function CartPage() {
             appliedCoupon={appliedCoupon}
             confirmedDiscount={{
               amount: discountAmount,
-              pending: !!appliedCoupon && appliedCoupon.validatedSubtotal !== subtotal,
+              pending: couponPending,
             }}
             promoOpen={promoOpen}
             setPromoOpen={setPromoOpen}
