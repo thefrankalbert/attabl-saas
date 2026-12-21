@@ -2,6 +2,14 @@ import { z } from 'zod';
 
 /** Plafond de places par table, le meme partout (formulaire et actions serveur). */
 export const MAX_TABLE_CAPACITY = 20;
+/**
+ * Places par table quand rien n'est precise : 4, comme une table de restaurant
+ * standard (defaut 6 du Restaurant, 18/12). Une seule valeur pour l'onboarding,
+ * les reglages, le serveur et les estimations de capacite.
+ */
+export const DEFAULT_TABLE_CAPACITY = 4;
+/** Choix de la grille Reglages > Tables : chaque valeur permise (une table a 9 places restait vide). */
+export const TABLE_CAPACITY_OPTIONS = Array.from({ length: MAX_TABLE_CAPACITY }, (_, i) => i + 1);
 /** Plafond de tables ajoutees en une fois, le meme partout. */
 export const MAX_TABLES_PER_BATCH = 50;
 

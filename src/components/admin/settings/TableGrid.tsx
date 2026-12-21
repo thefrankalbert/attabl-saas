@@ -37,10 +37,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { Table, Zone } from './tables.types';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
-import { MAX_TABLE_CAPACITY } from '@/lib/validations/table-config.schema';
-
-/** Toute capacite de 1 au plafond serveur s'affiche (une table a 9 places restait vide). */
-const TABLE_CAPACITY_OPTIONS = Array.from({ length: MAX_TABLE_CAPACITY }, (_, i) => i + 1);
+import { TABLE_CAPACITY_OPTIONS } from '@/lib/validations/table-config.schema';
 
 interface TableGridProps {
   selectedZone: Zone | undefined;

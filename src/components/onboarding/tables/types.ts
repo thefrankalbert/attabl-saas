@@ -13,8 +13,10 @@ export type ConfigMode = 'complete' | 'minimum' | 'skip';
 export const MAX_TABLES_PER_ZONE = 200;
 
 /** Places par table : 4 par defaut, plafond 20 comme Reglages > Tables (defaut 6). */
-export { DEFAULT_ZONE_CAPACITY as DEFAULT_CAPACITY } from '@/lib/validations/onboarding.schema';
-export { MAX_TABLE_CAPACITY as MAX_CAPACITY } from '@/lib/validations/table-config.schema';
+export {
+  DEFAULT_TABLE_CAPACITY as DEFAULT_CAPACITY,
+  MAX_TABLE_CAPACITY as MAX_CAPACITY,
+} from '@/lib/validations/table-config.schema';
 
 /**
  * Derive a prefix from a zone name: first 3 uppercase letters or digits.

@@ -142,12 +142,6 @@ const menuItemSchema = z.object({
     .transform((v) => (v && isRenderableImageUrl(v) ? v : undefined)),
 });
 
-/**
- * Places par table proposees a l'onboarding : 4, comme une table de restaurant
- * standard (defaut 6 du Restaurant, 18/12). Ecran et serveur partagent la valeur.
- */
-export const DEFAULT_ZONE_CAPACITY = 4;
-
 const tableZoneSchema = z.object({
   name: z.string().max(100),
   // B28: la regle du prefixe n'est appliquee qu'aux zones que le serveur
