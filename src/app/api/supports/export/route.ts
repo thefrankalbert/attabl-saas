@@ -197,7 +197,8 @@ export async function POST(request: Request) {
                   fontSize: config.tagline.fontSize,
                   color: config.accentColor,
                   opacity: 0.75,
-                  maxWidth: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * CM2PT,
+                  // @react-pdf ignore maxWidth sur un Text absolu: seule width borne le texte.
+                  width: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * CM2PT,
                 },
               },
               config.tagline.text,
