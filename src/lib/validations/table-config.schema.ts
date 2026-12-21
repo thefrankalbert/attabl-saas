@@ -56,7 +56,7 @@ export const addTablesSchema = z.object({
     .int()
     .min(1, 'Minimum 1 table')
     .max(MAX_TABLES_PER_BATCH, 'Maximum 50 tables à la fois'),
-  capacity: tableCapacitySchema.optional().default(2),
+  capacity: tableCapacitySchema.optional().default(DEFAULT_TABLE_CAPACITY),
 });
 
 export type ZoneInput = z.infer<typeof zoneSchema>;
