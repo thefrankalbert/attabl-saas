@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { expandShortHex } from '@/lib/utils/hex-color';
+import { CHEVALET_W_CM } from '@/lib/utils/chevalet-layout';
 
 // B11: les reglages du restaurant acceptent #RGB; l'export le convertit en
 // #RRGGBB (format du PDF) au lieu de le refuser.
@@ -10,14 +11,14 @@ const hexColorSchema = z
 
 const logoConfigSchema = z.object({
   visible: z.boolean(),
-  x: z.number().min(0).max(21.7),
+  x: z.number().min(0).max(CHEVALET_W_CM),
   y: z.number().min(0).max(11),
-  width: z.number().min(0.5).max(21.7),
+  width: z.number().min(0.5).max(CHEVALET_W_CM),
 });
 
 const textConfigSchema = z.object({
   visible: z.boolean(),
-  x: z.number().min(0).max(21.7),
+  x: z.number().min(0).max(CHEVALET_W_CM),
   y: z.number().min(0).max(11),
   fontSize: z.number().min(6).max(72),
   text: z.string().max(200),
@@ -28,7 +29,7 @@ const nameConfigSchema = textConfigSchema.extend({
 });
 
 const qrConfigSchema = z.object({
-  x: z.number().min(0).max(21.7),
+  x: z.number().min(0).max(CHEVALET_W_CM),
   y: z.number().min(0).max(11),
   width: z.number().min(2).max(10),
   // Light-on-dark QR styles were removed on 2026-11-23 (many phone cameras

@@ -8,11 +8,15 @@ import { verifyOrigin } from '@/lib/csrf';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { Document, Page, Text, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import QRCode from 'qrcode';
-import { chevaletTaglineMaxWidthCm } from '@/lib/utils/chevalet-layout';
+import {
+  CHEVALET_H_CM,
+  CHEVALET_W_CM,
+  chevaletTaglineMaxWidthCm,
+} from '@/lib/utils/chevalet-layout';
 import React from 'react';
 
-const W_CM = 21.7;
-const H_CM = 11;
+const W_CM = CHEVALET_W_CM;
+const H_CM = CHEVALET_H_CM;
 // 1 cm = 28.3465 pt (PDF points at 72 DPI base)
 const CM2PT = 28.3465;
 

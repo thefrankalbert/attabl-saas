@@ -1,7 +1,8 @@
 import type { ChevaletConfig } from '@/types/supports.types';
 
-/** Largeur du chevalet imprime, en cm. */
+/** Dimensions du chevalet imprime, en cm (apercu et PDF). */
 export const CHEVALET_W_CM = 21.7;
+export const CHEVALET_H_CM = 11;
 const MARGIN_CM = 0.5;
 const MIN_WIDTH_CM = 1;
 
