@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Verifie que les 5 taches planifiees ont tourne avec succes recemment: moins de
-# SEUIL_H heures (26 par defaut) pour les 3 quotidiennes, 1 h pour reminders
+# Verifie que les 6 taches planifiees ont tourne avec succes recemment: moins de
+# SEUIL_H heures (26 par defaut) pour les 4 quotidiennes, 1 h pour reminders
 # (chaque minute), 3 h pour mobile-money (chaque heure), d'apres la table cron_heartbeats que
 # chaque passage autorise met a jour (src/lib/cron-monitor.ts). Sinon ouvre
 # l'issue d'alerte, dont GitHub previent le proprietaire par e-mail.

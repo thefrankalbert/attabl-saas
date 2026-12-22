@@ -1,5 +1,5 @@
-# Veille des 5 taches planifiees (gel des essais expires, rapprochement des
-# paiements, e-mails de relance, rappels, mobile money).
+# Veille des 6 taches planifiees (gel des essais expires, rapprochement des
+# paiements, e-mails de relance, rappels, mobile money, verificateur du stock).
 #
 # Une tache qui s'arrete ne produit aucune erreur, donc aucune alerte: des
 # essais expires continueraient de servir. Cette veille lit chaque jour la
