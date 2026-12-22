@@ -19,6 +19,7 @@ import type { MenuItem, Category, CurrencyCode } from '@/types/admin.types';
 import { ItemDetailPanel } from './items/ItemDetailPanel';
 import { ItemFormModal } from './items/ItemFormModal';
 import { ItemsHeader } from './items/ItemsHeader';
+import { BatchPhotoDialog } from './items/BatchPhotoDialog';
 import { ItemsList } from './items/ItemsList';
 import { ItemDeleteDialog } from './items/ItemDeleteDialog';
 import { useItemForm } from './items/useItemForm';
@@ -55,6 +56,7 @@ export default function ItemsClient({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [listPage, setListPage] = useState(0);
+  const [batchPhotosOpen, setBatchPhotosOpen] = useState(false);
 
   const { toast } = useToast();
   const t = useTranslations('items');
@@ -283,6 +285,7 @@ export default function ItemsClient({
               setFilterAvailable(value);
             }}
             onAddItem={openNewModal}
+            onBatchPhotos={() => setBatchPhotosOpen(true)}
           />
         </div>
 
@@ -373,6 +376,12 @@ export default function ItemsClient({
           onConfirm={() => void confirmDelete()}
         />
       </div>
+      <BatchPhotoDialog
+        isOpen={batchPhotosOpen}
+        onClose={() => setBatchPhotosOpen(false)}
+        tenantId={tenantId}
+        onDone={loadItems}
+      />
     </RoleGuard>
   );
 }

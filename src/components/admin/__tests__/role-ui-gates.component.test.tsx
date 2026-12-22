@@ -52,6 +52,7 @@ describe('Ajouter un plat (menu.edit)', () => {
       onCategoryChange={noop}
       onAvailableChange={noop}
       onAddItem={noop}
+      onBatchPhotos={noop}
     />
   );
   it.each(['cashier', 'waiter'] as Poste[])('%s ne voit pas le bouton', (poste) => {
@@ -61,6 +62,14 @@ describe('Ajouter un plat (menu.edit)', () => {
   it.each(['manager', 'chef'] as Poste[])('%s le voit (menu.edit)', (poste) => {
     withRole(poste, header);
     expect(screen.getByText('addItem')).toBeInTheDocument();
+  });
+  it.each(['cashier', 'waiter'] as Poste[])('%s ne voit pas Photos en lot', (poste) => {
+    withRole(poste, header);
+    expect(screen.queryByText('batchPhotos.button')).toBeNull();
+  });
+  it.each(['manager', 'chef'] as Poste[])('%s voit Photos en lot (menu.edit)', (poste) => {
+    withRole(poste, header);
+    expect(screen.getByText('batchPhotos.button')).toBeInTheDocument();
   });
 });
 

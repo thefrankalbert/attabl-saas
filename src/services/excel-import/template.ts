@@ -15,6 +15,7 @@ const COLUMNS: StyledColumn[] = [
   { header: 'Prix', width: 10, numeric: true },
   { header: 'Disponible', width: 12 },
   { header: 'En vedette', width: 12 },
+  { header: 'Carte', width: 18 },
 ];
 
 const EXAMPLE_ROWS = [
@@ -28,6 +29,7 @@ const EXAMPLE_ROWS = [
     3500,
     'Oui',
     'Non',
+    '',
   ],
   [
     'Entrées',
@@ -39,6 +41,7 @@ const EXAMPLE_ROWS = [
     2000,
     'Oui',
     'Non',
+    '',
   ],
   [
     'Plats',
@@ -50,6 +53,7 @@ const EXAMPLE_ROWS = [
     6500,
     'Oui',
     'Oui',
+    '',
   ],
   [
     'Plats',
@@ -61,6 +65,7 @@ const EXAMPLE_ROWS = [
     7000,
     'Oui',
     'Oui',
+    '',
   ],
   [
     'Boissons',
@@ -72,6 +77,7 @@ const EXAMPLE_ROWS = [
     1000,
     'Oui',
     'Non',
+    '',
   ],
 ];
 
@@ -90,6 +96,7 @@ const GUIDE_LINES = [
   '  Description : facultative, 1000 caractères au maximum.',
   '  Disponible : Oui ou Non. Laissée vide, un nouvel article est disponible.',
   '  En vedette : Oui ou Non. Un article en vedette est mis en avant sur votre carte. Laissée vide : Non.',
+  "  Carte : facultative. Pour remplir plusieurs cartes avec un seul fichier, écrivez le nom de la carte (par exemple Petit-déjeuner, Bar). Vide : la carte choisie au moment de l'import. La carte doit déjà exister dans ATTABL.",
   '  Colonnes EN : la traduction anglaise, facultative. Laissez-les vides si votre carte est seulement en français.',
   '',
   'Mettre à jour vos articles :',

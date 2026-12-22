@@ -64,6 +64,7 @@ describe('modeles Excel: telecharger puis recharger', () => {
       'Prix',
       'Disponible',
       'En vedette',
+      'Carte',
     ]);
   });
 

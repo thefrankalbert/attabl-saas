@@ -5613,7 +5613,25 @@
     "previous": "Previous",
     "validationNameRequired": "Name is required",
     "validationCategoryRequired": "Category is required",
-    "validationPriceRequired": "Price must be greater than 0"
+    "validationPriceRequired": "Price must be greater than 0",
+    "batchPhotos": {
+      "button": "Bulk photos",
+      "title": "Add photos in bulk",
+      "description": "Pick your photos at once. Each one is matched to an item by its file name: check, then send.",
+      "choose": "Choose photos",
+      "ignored": "Some files were skipped: images of 15 MB or less only.",
+      "tooMany": "At most {max} photos at a time: the rest were skipped.",
+      "matched": "{count} of {total, plural, one {# photo} other {# photos}} matched to an item. Change or skip the wrong ones.",
+      "photo": "Photo",
+      "item": "Item",
+      "itemFor": "Item for {file}",
+      "skip": "Do not use",
+      "progress": "Sending {done} of {total}",
+      "cancel": "Cancel",
+      "send": "{count, plural, =0 {Send} one {Send # photo} other {Send # photos}}",
+      "done": "{count, plural, one {# photo added} other {# photos added}}",
+      "partial": "{ok, plural, one {# photo added} other {# photos added}}, {ko} failed. Try the remaining ones again."
+    }
   },
   "menus": {
     "title": "Menus",

@@ -5613,7 +5613,25 @@
     "previous": "Précédent",
     "validationNameRequired": "Le nom est obligatoire",
     "validationCategoryRequired": "La catégorie est obligatoire",
-    "validationPriceRequired": "Le prix doit être supérieur à 0"
+    "validationPriceRequired": "Le prix doit être supérieur à 0",
+    "batchPhotos": {
+      "button": "Photos en lot",
+      "title": "Ajouter des photos en lot",
+      "description": "Choisissez vos photos d'un coup. Chacune est rapprochée d'un article par son nom de fichier : vérifiez, puis envoyez.",
+      "choose": "Choisir les photos",
+      "ignored": "Certains fichiers ont été ignorés : seulement des images de 15 Mo au plus.",
+      "tooMany": "Au plus {max} photos à la fois : les suivantes ont été ignorées.",
+      "matched": "{count} sur {total, plural, one {# photo} other {# photos}} {count, plural, one {rattachée} other {rattachées}} à un article. Changez ou ignorez celles qui ne vont pas.",
+      "photo": "Photo",
+      "item": "Article",
+      "itemFor": "Article pour {file}",
+      "skip": "Ne pas utiliser",
+      "progress": "Envoi {done} sur {total}",
+      "cancel": "Annuler",
+      "send": "{count, plural, =0 {Envoyer} one {Envoyer # photo} other {Envoyer # photos}}",
+      "done": "{count, plural, one {# photo ajoutée} other {# photos ajoutées}}",
+      "partial": "{ok, plural, one {# photo ajoutée} other {# photos ajoutées}}, {ko} en échec. Réessayez celles qui restent."
+    }
   },
   "menus": {
     "title": "Cartes",
