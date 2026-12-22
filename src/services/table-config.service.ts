@@ -253,7 +253,7 @@ export function createTableConfigService(supabase: SupabaseClient): TableConfigS
      * Create a default configuration for "skip" mode during onboarding.
      *
      * Creates one zone named "Salle principale" with prefix "TAB"
-     * and N tables (TAB-1, TAB-2, ..., TAB-N) with capacity 2.
+     * and N tables (TAB-1, TAB-2, ..., TAB-N) with DEFAULT_CAPACITY seats (4).
      */
     async createDefaultConfig(
       tenantId: string,

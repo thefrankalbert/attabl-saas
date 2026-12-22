@@ -35,6 +35,7 @@ overrides:
   zod: '>=4.6.7'
   browserslist: '>=4.28.7'
   source-map-js: '>=1.2.2'
+  semver@>=7.0.0 <7.8.6: '>=7.8.6 <8'
 
 importers:
 
@@ -6402,11 +6403,6 @@ packages:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
-  semver@7.8.5:
-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -9701,7 +9697,7 @@ snapshots:
       kolorist: 1.8.0
       next: 16.5.0(@babel/core@7.29.13)(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
-      semver: 7.8.5
+      semver: 7.8.6
       serwist: 9.6.0(browserslist@4.29.6)(typescript@6.0.3)
       zod: 4.6.7
     optionalDependencies:
@@ -13134,8 +13130,6 @@ snapshots:
   sdp@3.2.3: {}
 
   semver@6.3.2: {}
-
-  semver@7.8.5: {}
 
   semver@7.8.6: {}
 

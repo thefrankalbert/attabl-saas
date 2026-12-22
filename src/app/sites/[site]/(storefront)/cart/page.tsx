@@ -83,6 +83,8 @@ export default function CartPage() {
     serviceChargeRate,
     currencyCode,
     appliedCoupon,
+    couponRevalidationError,
+    couponPending,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -254,6 +256,13 @@ export default function CartPage() {
       setPromoApplying(false);
     }
   }, [promoInput, applyCoupon, t]);
+
+  // PC-02: the cart changed and the coupon no longer qualifies, tell the customer.
+  useEffect(() => {
+    if (!couponRevalidationError) return;
+    setPromoError(t(couponRevalidationError));
+    setPromoOpen(true);
+  }, [couponRevalidationError, t]);
 
   const handleRemovePromo = useCallback(() => {
     removeCoupon();
@@ -698,6 +707,10 @@ export default function CartPage() {
         {(tenant?.enable_coupons || appliedCoupon) && (
           <PromoSection
             appliedCoupon={appliedCoupon}
+            confirmedDiscount={{
+              amount: discountAmount,
+              pending: couponPending,
+            }}
             promoOpen={promoOpen}
             setPromoOpen={setPromoOpen}
             promoInput={promoInput}
@@ -717,6 +730,7 @@ export default function CartPage() {
               promoApplied: t('promoApplied'),
               ariaRemovePromo: t('ariaRemovePromo'),
               close: t('close'),
+              promoPending: t('promoPending'),
             }}
           />
         )}

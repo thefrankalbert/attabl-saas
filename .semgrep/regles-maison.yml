@@ -1,0 +1,137 @@
+# Regles maison, lancees par .github/workflows/security.yml (job Semgrep, --error).
+# Decision du proprietaire du 2026-12-21 : une Server Action qui recoit tenantId
+# doit verifier cote serveur que l'utilisateur appartient a ce restaurant
+# (getAuthenticatedUserForTenant, directement ou par une garde locale de la liste).
+# Ajouter une garde a la liste = la justifier dans la PR ; la regle 2 verifie
+# que chaque garde locale appelle bien une garde de base.
+rules:
+  - id: action-tenantid-sans-garde
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Server Action qui recoit tenantId sans garde d'appartenance. Appeler
+      getAuthenticatedUserForTenant(tenantId) (ou une garde locale de la liste de
+      .semgrep/regles-maison.yml) avant toute requete. Voir CLAUDE.md, Securite.
+    paths:
+      include:
+        - 'src/app/actions/**/*.ts'
+      exclude:
+        - '**/__tests__/**'
+        - '**/*.test.ts'
+    patterns:
+      - pattern-either:
+          - pattern: |
+              export async function $F(..., tenantId: $T, ...) { ... }
+          - pattern: |
+              export async function $F(..., tenantId?: $T, ...) { ... }
+          - pattern: |
+              export async function $F(..., tenant_id: $T, ...) { ... }
+          - pattern: |
+              export async function $F(..., {..., tenantId, ...}: $T, ...) { ... }
+          - pattern: |
+              export const $F = async (..., tenantId: $T, ...) => $B;
+      - pattern-not: |
+          export async function $F(...) { ... getAuthenticatedUserForTenant(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... getAuthenticatedUserForTenant(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkInventoryPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkInventoryPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkInventoryViewPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkInventoryViewPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkStockCountPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkStockCountPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkSupplierPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkSupplierPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkMenuPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkMenuPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkCategoryPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkCategoryPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... checkTenantAdminPermissions(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... checkTenantAdminPermissions(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... requireSuperAdmin(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... requireSuperAdmin(...); ... };
+      - pattern-not: |
+          export async function $F(...) { ... markReadForMe(...); ... }
+      - pattern-not: |
+          export const $F = async (...) => { ... markReadForMe(...); ... };
+
+  - id: garde-locale-sans-garde-de-base
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Garde locale d'une Server Action qui n'appelle aucune garde de base
+      (getAuthenticatedUserForTenant, checkTenantAdminPermissions, requireSuperAdmin).
+    paths:
+      include:
+        - 'src/app/actions/**/*.ts'
+      exclude:
+        - '**/__tests__/**'
+        - '**/*.test.ts'
+    patterns:
+      - pattern: |
+          async function $F(...) { ... }
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(check\w*Permissions|markReadForMe)$
+      - pattern-not: |
+          async function $F(...) { ... getAuthenticatedUserForTenant(...); ... }
+      - pattern-not: |
+          async function $F(...) { ... checkTenantAdminPermissions(...); ... }
+      - pattern-not: |
+          async function $F(...) { ... requireSuperAdmin(...); ... }
+
+  - id: garde-resultat-ignore
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Le resultat de la garde est ignore. Les gardes check*Permissions renvoient
+      { error } au lieu de lever : il faut tester le resultat et sortir en cas d'erreur.
+    paths:
+      include:
+        - 'src/app/actions/**/*.ts'
+      exclude:
+        - '**/__tests__/**'
+        - '**/*.test.ts'
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $G(...);
+          - pattern: |
+              await $G(...);
+          - pattern: |
+              void $G(...);
+          - pattern: |
+              $G(...).$M(...);
+          - pattern: |
+              await $G(...).$M(...);
+      - pattern-not-inside: |
+          const $X = await $G(...);
+      - pattern-not-inside: |
+          let $X = await $G(...);
+      - pattern-not-inside: |
+          $X = await $G(...);
+      - pattern-not-inside: |
+          return await $G(...);
+      - metavariable-regex:
+          metavariable: $G
+          regex: ^check\w*Permissions$

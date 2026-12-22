@@ -90,6 +90,13 @@ describe('ServiceTableCard - liberer une table', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
+  it('le nom de la carte porte les places; le serveur est dans sa description', () => {
+    renderCard();
+    const card = screen.getByRole('button', { name: /^5, / });
+    expect(card).toHaveAccessibleName('5, 4 pl, occupied');
+    expect(card).toHaveAccessibleDescription(/Awa/);
+  });
+
   it('un serveur ne le voit pas', () => {
     actor.poste = 'waiter';
     renderCard();

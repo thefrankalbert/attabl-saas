@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
@@ -75,6 +76,7 @@ export function ServiceTableCard({
 }: Props) {
   const { table, status, assignment, since } = vm;
   const canAssign = useCanManageFloor();
+  const metaId = useId();
   const displayId = table.display_name || table.table_number;
   const sinceLabel =
     since && status === 'occupied'
@@ -114,7 +116,8 @@ export function ServiceTableCard({
         type="button"
         variant="ghost"
         aria-pressed={selected}
-        aria-label={`${displayId}, ${sinceLabel}`}
+        aria-label={`${displayId}, ${table.capacity} ${labels.seatsShort}, ${sinceLabel}`}
+        aria-describedby={metaId}
         onClick={() => onSelect(table.id)}
         className="absolute inset-0 h-full w-full cursor-pointer rounded p-0 hover:bg-transparent focus-visible:ring-0"
       />
@@ -162,7 +165,10 @@ export function ServiceTableCard({
       </div>
 
       {/* Meta: server or placeholder + time */}
-      <div className="pointer-events-none relative mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary">
+      <div
+        id={metaId}
+        className="pointer-events-none relative mt-2 flex items-center justify-between gap-2 text-[11px] text-app-text-secondary"
+      >
         {status === 'free' && assignment ? (
           // Free table with a server still assigned: the assignment is its own
           // information (a separate badge), not the table state.

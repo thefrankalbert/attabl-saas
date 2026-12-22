@@ -50,6 +50,10 @@ export const PAGES = [
   { key: 'blogStock', href: '/blog/gestion-stock-commerce-afrique' },
   { key: 'blogQrCode', href: '/blog/menu-qr-code-restaurant' },
   { key: 'blogMobileMoney', href: '/blog/pos-mobile-money-afrique' },
+  { key: 'blogCost', href: '/blog/cout-d-un-plat-restaurant' },
+  { key: 'blogOpen', href: '/blog/checklist-ouverture-fermeture-restaurant' },
+  { key: 'blogRamadan', href: '/blog/preparer-ramadan-restaurant' },
+  { key: 'blogCaisse', href: '/blog/ecart-de-caisse-restaurant' },
 ] as const;
 
 export default async function RecherchePage({

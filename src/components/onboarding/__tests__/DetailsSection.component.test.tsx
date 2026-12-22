@@ -43,6 +43,12 @@ describe('DetailsSection : types sans details (lot 4 B)', () => {
     expect(screen.getByLabelText(fr.onboarding.tableCountLabel)).toBeInTheDocument();
   });
 
+  it('restaurant sans capacite saisie : estimation a 4 places par table (defaut 6)', () => {
+    setup('restaurant');
+    // 10 tables x 4 places.
+    expect(screen.getByDisplayValue('40')).toBeInTheDocument();
+  });
+
   it.each(['street', 'bakery', 'dark_kitchen'])(
     '%s : pas d en-tete vide, pas de compteur de tables',
     (type) => {
