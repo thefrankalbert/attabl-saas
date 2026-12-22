@@ -31,18 +31,8 @@ function uneLigne(valeur: string): string {
   return valeur.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').trim();
 }
 
-/** Texte tire d'un HTML: scripts et styles retires avec leur contenu, puis toutes les balises. */
-function texteDuHtml(html: string): string {
-  return html
-    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<(br|\/p|\/div|\/tr|\/li)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"');
-}
+const HTML_NON_TRANSFERE =
+  "Contenu HTML non transféré par sécurité, ouvrez le message d'origine chez l'expéditeur.";
 
 /** Verdicts SPF, DKIM, DMARC lus dans Authentication-Results; rien si l'en-tete manque. */
 function resumeAuthentification(entetes: Record<string, string> | null): string {
@@ -148,7 +138,8 @@ export function createInboundForwardService(deps: InboundForwardDeps = {}) {
       if (nbJointes > 0) {
         lignes.push(`${nbJointes} piece(s) jointe(s) non transferee(s), a lire dans Resend.`);
       }
-      const corps = mail.text?.trim() ? mail.text : texteDuHtml(mail.html ?? '');
+      // Le HTML recu n'est jamais lu ni converti: texte seul, sinon une phrase fixe.
+      const corps = mail.text?.trim() ? mail.text : HTML_NON_TRANSFERE;
       const candidat = adresseNue(uneLigne(mail.reply_to?.[0] ?? mail.from));
       const replyTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(candidat) ? candidat : undefined;
 

@@ -52,7 +52,7 @@ describe('transfert des mails recus', () => {
     expect(opts).toEqual({ idempotencyKey: 'transfert-recu-rec_1' });
   });
 
-  it('HTML malveillant: rien ne sort en HTML, URL en clair, echec d authentification dit', async () => {
+  it('HTML malveillant sans texte: aucun fragment repris, echec d authentification dit', async () => {
     const mechant =
       '<p>Salut</p><script>alert(1)</script><a href="https://piege.example/x">Cliquez</a>' +
       '<form action="https://piege.example"><input name="p"></form><img src="https://piege.example/i.png">';
@@ -72,7 +72,11 @@ describe('transfert des mails recus', () => {
     for (const interdit of ['<script', '<a ', '<form', '<img', 'href=']) {
       expect(html).not.toContain(interdit);
     }
-    expect(text).not.toContain('alert(1)');
+    for (const fragment of ['alert', 'piege', 'Cliquez', 'Salut', 'input']) {
+      expect(text).not.toContain(fragment);
+      expect(html).not.toContain(fragment);
+    }
+    expect(text).toContain('Contenu HTML non transféré par sécurité');
     for (const interdit of ['<script', '<a ', '<form', '<img', 'href=']) {
       expect(text).not.toContain(interdit);
     }
