@@ -2,14 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Alert02Icon,
-  Cancel01Icon,
-  Image01Icon,
-  StarIcon,
-  Tick02Icon,
-} from '@hugeicons/core-free-icons';
-import Image from 'next/image';
+import { AdminThumb } from '@/components/admin/shared/AdminThumb';
+import { Alert02Icon, Cancel01Icon, StarIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -44,26 +38,13 @@ export function ItemDetailPanel({ item, currency, onClose, onEdit }: ItemDetailP
         {/* Panel Content */}
         <div className="p-5 space-y-5">
           {/* Image */}
-          {item.image_url ? (
-            <div className="relative w-full h-48">
-              <Image
-                src={item.image_url}
-                alt={item.name}
-                fill
-                sizes="(max-width: 640px) 100vw, 400px"
-                className="rounded-xl object-cover border border-app-border"
-              />
-            </div>
-          ) : (
-            <div className="w-full h-48 rounded-xl bg-app-bg border border-app-border flex items-center justify-center">
-              <HugeiconsIcon
-                size={48}
-                icon={Image01Icon}
-                strokeWidth={1.5}
-                className="text-app-text-muted"
-              />
-            </div>
-          )}
+          <AdminThumb
+            src={item.image_url}
+            alt={item.name}
+            size={400}
+            iconSize={48}
+            className="w-full h-48 rounded-xl border border-app-border"
+          />
 
           {/* Name */}
           <div className="space-y-1">

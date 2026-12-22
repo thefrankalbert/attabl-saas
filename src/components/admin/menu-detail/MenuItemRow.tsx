@@ -1,8 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PencilEdit02Icon, Restaurant01Icon, Settings02Icon } from '@hugeicons/core-free-icons';
+import { AdminThumb } from '@/components/admin/shared/AdminThumb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,24 +36,14 @@ export function MenuItemRow({ vm, item }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-app-elevated">
-      {item.image_url ? (
-        <Image
-          src={item.image_url}
-          alt={item.name}
-          width={32}
-          height={32}
-          className="size-8 shrink-0 rounded-md border border-app-border object-cover"
-        />
-      ) : (
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-app-border bg-app-elevated">
-          <HugeiconsIcon
-            icon={Restaurant01Icon}
-            size={14}
-            strokeWidth={1.5}
-            className="text-app-text-muted"
-          />
-        </div>
-      )}
+      <AdminThumb
+        src={item.image_url}
+        alt={item.name}
+        size={32}
+        icon={Restaurant01Icon}
+        iconSize={14}
+        className="size-8 shrink-0 rounded-md border border-app-border bg-app-elevated"
+      />
       <span className="min-w-32 flex-1 break-words text-sm font-medium text-app-text">
         {item.name}
       </span>
