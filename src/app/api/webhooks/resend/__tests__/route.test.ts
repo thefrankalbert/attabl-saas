@@ -95,6 +95,15 @@ describe('POST /api/webhooks/resend', () => {
     expect(appliquerEvenement).not.toHaveBeenCalled();
   });
 
+  it('rebond avec un autre tag: traite normalement (appliquerEvenement appele)', async () => {
+    const corps = JSON.stringify({
+      type: 'email.bounced',
+      data: { to: ['morte@exemple.com'], tags: { category: 'autre' } },
+    });
+    expect((await POST(requete(corps))).status).toBe(200);
+    expect(appliquerEvenement).toHaveBeenCalledTimes(1);
+  });
+
   it('signature invalide: 401, rien applique', async () => {
     const res = await POST(requete(CORPS, { cle: Buffer.from('autre-cle') }));
     expect(res.status).toBe(401);

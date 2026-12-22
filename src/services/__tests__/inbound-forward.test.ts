@@ -47,12 +47,14 @@ describe('transfert des mails recus', () => {
     expect(payload.to).toEqual(['boite@exemple.org']);
     expect(payload.subject).toBe('[support@attabl.com] Bonjour');
     expect(payload.replyTo).toBe('awa@exemple.com');
+    expect(payload.text).toContain('Repondre ecrira a : awa@exemple.com');
+    expect(payload.from).toBe('Transfert attabl.com <notifications@attabl.com>');
     expect(payload.html).toContain('&lt;b&gt;');
-    expect(payload.text).toContain('Message externe transféré, expéditeur non vérifié');
+    expect(payload.text).toContain('Message externe transfere, expediteur non verifie');
     expect(opts).toEqual({ idempotencyKey: 'transfert-recu-rec_1' });
   });
 
-  it('HTML malveillant sans texte: aucun fragment repris, echec d authentification dit', async () => {
+  it('HTML malveillant sans texte: aucun fragment repris', async () => {
     const mechant =
       '<p>Salut</p><script>alert(1)</script><a href="https://piege.example/x">Cliquez</a>' +
       '<form action="https://piege.example"><input name="p"></form><img src="https://piege.example/i.png">';
@@ -61,7 +63,7 @@ describe('transfert des mails recus', () => {
         ...MAIL,
         text: null,
         html: mechant,
-        headers: { 'Authentication-Results': 'mx; spf=fail; dkim=pass; dmarc=fail' },
+        headers: { 'Authentication-Results': 'mx; spf=pass; dkim=pass; dmarc=pass' },
       },
       error: null,
     });
@@ -76,13 +78,12 @@ describe('transfert des mails recus', () => {
       expect(text).not.toContain(fragment);
       expect(html).not.toContain(fragment);
     }
-    expect(text).toContain('Contenu HTML non transféré par sécurité');
+    expect(text).toContain('Contenu HTML non transfere par securite');
     for (const interdit of ['<script', '<a ', '<form', '<img', 'href=']) {
       expect(text).not.toContain(interdit);
     }
-    expect(text).toContain('SPF echec');
-    expect(text).toContain('DMARC echec');
-    expect(text).toContain('DKIM reussi');
+    expect(text).not.toContain('Authentification');
+    expect(text).not.toMatch(/SPF|DKIM|DMARC/);
   });
 
   it('temoin negatif: sans en-tete d authentification, rien n est invente; retours a la ligne neutralises', async () => {

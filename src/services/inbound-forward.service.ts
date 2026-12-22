@@ -22,9 +22,9 @@ const DOMAINE = 'attabl.com';
 const ENTETE_TRANSFERT = 'x-attabl-transfert';
 /** Etiquette Resend du renvoi: la route ignore ses rebonds et plaintes. */
 export const TAG_TRANSFERT = 'transfert-recu';
-const EXPEDITEUR_TRANSFERT = `Attabl <notifications@${DOMAINE}>`;
+const EXPEDITEUR_TRANSFERT = `Transfert attabl.com <notifications@${DOMAINE}>`;
 
-const BANDEAU = 'Message externe transféré, expéditeur non vérifié';
+const BANDEAU = 'Message externe transfere, expediteur non verifie';
 
 /** Neutralise retours a la ligne et caracteres de controle (injection d'en-tetes). */
 function uneLigne(valeur: string): string {
@@ -32,23 +32,7 @@ function uneLigne(valeur: string): string {
 }
 
 const HTML_NON_TRANSFERE =
-  "Contenu HTML non transféré par sécurité, ouvrez le message d'origine chez l'expéditeur.";
-
-/** Verdicts SPF, DKIM, DMARC lus dans Authentication-Results; rien si l'en-tete manque. */
-function resumeAuthentification(entetes: Record<string, string> | null): string {
-  const cle = Object.keys(entetes ?? {}).find((k) => k.toLowerCase() === 'authentication-results');
-  const valeur = cle && entetes ? entetes[cle] : '';
-  const verdicts: string[] = [];
-  for (const methode of ['spf', 'dkim', 'dmarc']) {
-    const m = new RegExp(`\\b${methode}=(\\w+)`, 'i').exec(valeur);
-    if (!m) continue;
-    const v = m[1].toLowerCase();
-    verdicts.push(
-      `${methode.toUpperCase()} ${v === 'pass' ? 'reussi' : v === 'fail' ? 'echec' : v}`,
-    );
-  }
-  return verdicts.length ? `Authentification : ${verdicts.join(', ')}` : '';
-}
+  'Contenu HTML non transfere par securite, a lire dans Resend (Emails recus).';
 
 export type IssueTransfert = 'transfere' | 'ignore';
 
@@ -131,19 +115,20 @@ export function createInboundForwardService(deps: InboundForwardDeps = {}) {
         DOMAINE;
       const sujet = uneLigne(`[${prefixe}] ${mail.subject || '(sans objet)'}`);
       const nbJointes = mail.attachments.length;
+      const candidat = adresseNue(uneLigne(mail.reply_to?.[0] ?? mail.from));
+      const replyTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(candidat) ? candidat : undefined;
       const lignes = [BANDEAU];
-      const auth = resumeAuthentification(mail.headers);
-      if (auth) lignes.push(auth);
       lignes.push(`De : ${uneLigne(mail.from)}`);
+      if (replyTo) lignes.push(`Repondre ecrira a : ${replyTo}`);
       if (nbJointes > 0) {
-        lignes.push(`${nbJointes} piece(s) jointe(s) non transferee(s), a lire dans Resend.`);
+        lignes.push(
+          `${nbJointes} piece(s) jointe(s) non transferee(s), a lire dans Resend (Emails recus).`,
+        );
       }
       // Le HTML recu n'est jamais lu ni converti: texte seul, sinon une phrase fixe.
       const corps = mail.text?.trim() ? mail.text : HTML_NON_TRANSFERE;
-      const candidat = adresseNue(uneLigne(mail.reply_to?.[0] ?? mail.from));
-      const replyTo = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(candidat) ? candidat : undefined;
 
-      // Jamais de HTML recu: texte seul, echappe dans un <pre>, aucun lien cliquable.
+      // Jamais de HTML recu: texte seul, echappe dans un <pre>, aucun lien masque (URL ecrites telles quelles).
       const texte = `${lignes.join('\n')}\n\n${corps}`;
       const { error } = await resend.emails.send(
         {
