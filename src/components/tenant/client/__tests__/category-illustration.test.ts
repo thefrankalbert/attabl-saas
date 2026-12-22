@@ -6,11 +6,15 @@ import {
   illustrationSrc,
   matchIllustration,
 } from '../category-illustration';
+import fr from '@/messages/fr-FR.json';
+import en from '@/messages/en-US.json';
 
 describe('illustrations de categorie', () => {
-  it('a un fichier pour chaque cle de la bibliotheque', () => {
+  it('a un fichier et un libelle fr et en pour chaque cle de la bibliotheque', () => {
     for (const key of ILLUSTRATION_KEYS) {
       expect(existsSync(`public${illustrationSrc(key)}`)).toBe(true);
+      expect(fr.categories[`art_${key}` as keyof typeof fr.categories]).toBeTruthy();
+      expect(en.categories[`art_${key}` as keyof typeof en.categories]).toBeTruthy();
     }
   });
 
@@ -20,24 +24,138 @@ describe('illustrations de categorie', () => {
     ['Boissons fraîches', 'juice'],
     ['Bissap et gingembre', 'juice'],
     ['Jus naturels', 'juice'],
+    ['Gnamakoudji', 'gingembre'],
+    ['Ginger beer', 'gingembre'],
+    ['Bissap glacé', 'juice'],
     ['Boissons chaudes', 'coffee'],
     ['Grillades', 'skewers'],
     ['Cafés et thés', 'coffee'],
     ['Vins et cocktails', 'wine'],
     ['Attiéké poisson', 'attieke'],
+    ['Garba', 'attieke'],
     ['Pâtes', 'pasta'],
     ['Pâtisseries', 'cake'],
     ['Petit-déjeuner', 'breakfast'],
+    ['Foutou et sauces', 'foutou'],
+    ['Fufu', 'foutou'],
+    ['Riz gras', 'rizgras'],
+    ['Jollof rice', 'rizgras'],
+    ['Poulet yassa', 'yassa'],
+    ['Mafé', 'mafe'],
+    ['Sauce arachide', 'mafe'],
+    ['Ndolé', 'ndole'],
+    ['Kédjénou', 'kedjenou'],
+    ['Déguè', 'degue'],
+    ['Boissons', 'boissons'],
+    ['Drinks', 'boissons'],
+    ['Beverages', 'boissons'],
+    ['Boissons alcoolisées', 'boissons'],
+    ['Eaux', 'eau'],
+    ['Water', 'eau'],
+    ['Sodas', 'soda'],
+    ['Boissons gazeuses', 'soda'],
+    ['Smoothies', 'smoothie'],
+    ['Milkshakes', 'smoothie'],
+    ['Tacos', 'tacos'],
+    ['Chawarma', 'chawarma'],
+    ['Kebabs', 'chawarma'],
+    ['Hot-dogs', 'hotdog'],
+    ['Pommes frites', 'frites'],
+    ['Burger frites', 'burger'],
+    ['Sushis', 'sushi'],
+    ['Wok', 'wok'],
+    ['Cuisine asiatique', 'wok'],
+    ['Plats végétariens', 'vegetarien'],
+    ['Vegan', 'vegetarien'],
+    ['Menu enfant', 'enfant'],
+    ['Kids', 'enfant'],
+    ['Formules midi', 'formule'],
+    ['Plat du jour', 'formule'],
+    ['Crêpes et gaufres', 'crepes'],
+    ['Waffles', 'crepes'],
+    ['Viennoiseries', 'viennoiserie'],
+    ['Croissants', 'viennoiserie'],
+    ['Fromages', 'fromage'],
+    ['Pizza 4 fromages', 'pizza'],
+    ['Charcuterie', 'charcuterie'],
+    ['Chicha', 'chicha'],
+    ['Shisha', 'chicha'],
+    ['Entrées', 'starter'],
+    ['Salades', 'salad'],
+    ['Soupes', 'soup'],
+    ['Glaces', 'icecream'],
+    ['Bières', 'beer'],
+    ['Sandwichs', 'sandwich'],
+    ['Steaks', 'steak'],
+    ['Poulet braisé', 'chicken'],
+    ['Alloco', 'plantain'],
+    ['Fruits de mer', 'seafood'],
+    ['Sauces', 'sauce'],
   ])('devine %s -> %s', (name, key) => {
     expect(matchIllustration(name)).toBe(key);
   });
 
-  it('ne force pas une image sur une categorie inconnue', () => {
-    expect(matchIllustration('Divers')).toBeNull();
+  it('donne au moins un nom a chaque illustration de la bibliotheque', () => {
+    const reached = new Set(
+      [
+        'Poissons',
+        'Plats',
+        'Jus',
+        'Gingembre',
+        'Boissons chaudes',
+        'Grillades',
+        'Vins',
+        'Attiéké',
+        'Pâtes',
+        'Desserts',
+        'Petit-déjeuner',
+        'Foutou',
+        'Riz gras',
+        'Yassa',
+        'Mafé',
+        'Ndolé',
+        'Kédjénou',
+        'Déguè',
+        'Boissons',
+        'Eaux',
+        'Sodas',
+        'Smoothies',
+        'Tacos',
+        'Chawarma',
+        'Hot-dog',
+        'Frites',
+        'Sushi',
+        'Wok',
+        'Végétarien',
+        'Menu enfant',
+        'Formules',
+        'Crêpes',
+        'Viennoiseries',
+        'Fromages',
+        'Charcuterie',
+        'Chicha',
+        'Entrées',
+        'Salades',
+        'Soupes',
+        'Pizza',
+        'Burgers',
+        'Glaces',
+        'Sandwichs',
+        'Steaks',
+        'Poulet',
+        'Alloco',
+        'Sauces',
+        'Thés',
+        'Bières',
+        'Cocktails',
+        'Fruits de mer',
+      ].map(matchIllustration),
+    );
+    for (const key of ILLUSTRATION_KEYS) expect(reached.has(key)).toBe(true);
   });
 
-  it.each(['Boissons', 'Drinks', 'Beverages'])(
-    'temoin negatif : %s (generique) ne prend pas le verre a paille du bissap',
+  it.each(['Divers', 'Menu', 'Nos spécialités', 'Promotions', 'Cadeaux', 'Watermelon', 'Justin'])(
+    'temoin negatif : %s ne recoit aucune image fausse',
     (name) => {
       expect(matchIllustration(name)).toBeNull();
     },

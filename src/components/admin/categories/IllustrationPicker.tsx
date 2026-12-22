@@ -23,7 +23,7 @@ export function IllustrationPicker({ value, onChange }: IllustrationPickerProps)
       // Recliquer l'image choisie ne la deselectionne pas.
       onValueChange={(next) => next && onChange(next)}
       aria-label={t('illustrationLibrary')}
-      className="grid w-full grid-cols-4 gap-2 sm:grid-cols-6"
+      className="grid w-full grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6"
     >
       {ILLUSTRATION_KEYS.map((key) => (
         <ToggleGroupItem
@@ -31,7 +31,7 @@ export function IllustrationPicker({ value, onChange }: IllustrationPickerProps)
           value={illustrationIconValue(key)}
           aria-label={t(`art_${key}`)}
           title={t(`art_${key}`)}
-          className="h-auto rounded-lg border border-app-border bg-white p-1 data-[state=on]:border-app-text data-[state=on]:bg-white data-[state=on]:ring-2 data-[state=on]:ring-app-text"
+          className="h-auto min-h-[44px] flex-col gap-1 whitespace-normal rounded-lg border border-app-border bg-white p-1.5 text-center data-[state=on]:border-app-text data-[state=on]:bg-white data-[state=on]:ring-2 data-[state=on]:ring-app-text"
         >
           <Image
             src={illustrationSrc(key)}
@@ -41,6 +41,9 @@ export function IllustrationPicker({ value, onChange }: IllustrationPickerProps)
             unoptimized
             className="h-auto w-full"
           />
+          <span className="line-clamp-2 text-xs font-medium leading-tight text-neutral-700">
+            {t(`art_${key}`)}
+          </span>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

@@ -5,10 +5,26 @@
  * L'ordre compte: le plus precis d'abord ("Attieke poisson" avant "poisson").
  */
 const RULES = [
+  [/foutou|foufou|fufu/, 'foutou'],
+  [/riz gras|riz au gras|riz rouge|jollof/, 'rizgras'],
+  [/yassa/, 'yassa'],
+  [/\bmafe\b|maffe|arachide|peanut/, 'mafe'],
+  [/ndole/, 'ndole'],
+  [/kedjenou/, 'kedjenou'],
+  [/degue|thiakry/, 'degue'],
   [/attieke|garba/, 'attieke'],
   [/poisson|\bfish\b/, 'fish'],
   [/fruits? de mer|crustace|crevette|seafood/, 'seafood'],
+  [/sushi|\bmakis?\b|japonais|japanese|\bpoke\b/, 'sushi'],
+  [/\bwok\b|asiatique|\basian\b|chinois|chinese|nouilles?|noodles?|thai/, 'wok'],
+  [/vegetarien|vegetarian|vegan|veggie|vegetal/, 'vegetarien'],
+  [/enfants?|\bkids?\b|junior|children/, 'enfant'],
+  [/formules?|menu du jour|plat du jour|combos?|set menus?|lunch/, 'formule'],
+  [/bissap|bouye|tamarin/, 'juice'],
+  [/gingembre|gnamakoudji|ginger/, 'gingembre'],
   [/glace|sorbet|ice.?cream/, 'icecream'],
+  [/crepes?|gaufres?|waffles?|pancakes?/, 'crepes'],
+  [/viennoiseries?|croissant|boulangerie|pain au chocolat|bakery/, 'viennoiserie'],
   [/dessert|sucre|patisserie|gateau|cake/, 'cake'],
   [/petit.?dej|breakfast|brunch/, 'breakfast'],
   [/entree|starter|samoussa|nem/, 'starter'],
@@ -17,10 +33,16 @@ const RULES = [
   [/\bpates\b|pasta|spaghetti/, 'pasta'],
   [/pizza/, 'pizza'],
   [/burger/, 'burger'],
+  [/hot.?dogs?/, 'hotdog'],
+  [/tacos?|burrito|fajita|mexicain|mexican/, 'tacos'],
+  [/chawarma|shawarma|kebab|doner|durum|\bwraps?\b/, 'chawarma'],
   [/sandwich|panini/, 'sandwich'],
+  [/charcuterie|jambon|saucisson|cold cuts/, 'charcuterie'],
+  [/fromages?|cheese/, 'fromage'],
   [/steak|boeuf|\bbeef\b/, 'steak'],
   [/brochette|grill|viande|meat/, 'skewers'],
   [/poulet|volaille|chicken/, 'chicken'],
+  [/frites?|\bfries\b/, 'frites'],
   [/alloco|aloko|plantain|accompagnement|\bsides?\b/, 'plantain'],
   [/sauce/, 'sauce'],
   [/boissons? chaudes?|hot drinks?|\bcafe|coffee/, 'coffee'],
@@ -28,13 +50,20 @@ const RULES = [
   [/\bvins?\b|champagne|\bwine\b/, 'wine'],
   [/biere|beer/, 'beer'],
   [/cocktail/, 'cocktail'],
-  [/\bjus\b|juice|bissap|gingembre|bouye|tamarin|boissons? fraiches?|fresh drinks?/, 'juice'],
+  [/chicha|shisha|narguile|hookah/, 'chicha'],
+  [/smoothie|milk.?shake/, 'smoothie'],
+  [/\bjus\b|juice|boissons? fraiches?|fresh drinks?/, 'juice'],
+  [/\beaux?\b|\bwater\b|minerale/, 'eau'],
+  [/soda|\bcola\b|limonade|gazeuses?|soft drinks?|\bsofts?\b/, 'soda'],
+  [/boissons?|drinks?|beverages?/, 'boissons'],
   [/\bplats?\b|\briz\b|thieb|africain|\bmains?\b/, 'rice'],
 ] as const;
 
 export type IllustrationKey = (typeof RULES)[number][1];
 
-export const ILLUSTRATION_KEYS: readonly IllustrationKey[] = RULES.map(([, key]) => key);
+export const ILLUSTRATION_KEYS: readonly IllustrationKey[] = [
+  ...new Set(RULES.map(([, key]) => key)),
+];
 
 const PREFIX = 'art:';
 
@@ -50,11 +79,15 @@ export function pickedIllustration(icon: string | null | undefined): Illustratio
   return ILLUSTRATION_KEYS.find((key) => illustrationIconValue(key) === icon) ?? null;
 }
 
-export function matchIllustration(name: string): IllustrationKey | null {
-  const normalized = name
+function normalizeName(name: string): string {
+  return name
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+}
+
+export function matchIllustration(name: string): IllustrationKey | null {
+  const normalized = normalizeName(name);
   return RULES.find(([pattern]) => pattern.test(normalized))?.[1] ?? null;
 }
 
