@@ -413,6 +413,30 @@ describe('POST /api/orders', () => {
     expect(body.error).toBe('rateLimited');
   });
 
+  it('la remise vient du serveur: un montant envoye par le client est ignore', async () => {
+    // Le panier peut afficher une remise (PC-02), mais le prix final est toujours
+    // recalcule ici avec le verdict du serveur sur le code.
+    mockValidateCoupon.mockResolvedValue({
+      valid: true,
+      discountAmount: 500,
+      coupon: { id: 'coupon-1' },
+    } as unknown as CouponValidationResult);
+
+    const { POST } = await import('@/app/api/orders/route');
+    await POST(
+      createMockRequest({
+        ...validOrderBody(),
+        coupon_code: 'PROMO10',
+        discount_amount: 999999,
+        discountAmount: 999999,
+        total: 1,
+      }),
+    );
+
+    expect(mockCalculateOrderTotal).toHaveBeenCalled();
+    expect(mockCalculateOrderTotal.mock.calls.at(-1)?.[2]).toBe(500);
+  });
+
   it('refuse la reclamation d un code promo en rafale, AVANT claimUsage', async () => {
     // ORDER-SPAM. `claimUsage` incremente le budget du coupon et rien ne le rend
     // au restaurateur: c'est le seul dommage IRREVERSIBLE de cette route. Une

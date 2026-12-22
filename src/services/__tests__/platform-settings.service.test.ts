@@ -38,6 +38,7 @@ describe('loadCronHeartbeats', () => {
       'reconcile-payments',
       'trial-idle-emails',
       'mobile-money',
+      'stock-verification',
     ]);
     expect(res.every((h) => h.needsAttention && h.lastRunAt === null)).toBe(true);
   });
@@ -65,6 +66,12 @@ describe('loadCronHeartbeats', () => {
           last_duration_ms: 30,
         },
         { job: 'mobile-money', last_run_at: ago(70), last_status: 'ok', last_duration_ms: 40 },
+        {
+          job: 'stock-verification',
+          last_run_at: ago(480),
+          last_status: 'ok',
+          last_duration_ms: 25,
+        },
       ]),
       NOW,
     );
@@ -95,10 +102,17 @@ describe('loadCronHeartbeats', () => {
         },
         // Tache horaire muette depuis 3 h (marge de 2 h depassee).
         { job: 'mobile-money', last_run_at: ago(180), last_status: 'ok', last_duration_ms: 40 },
+        // Verificateur du stock passe en erreur (base illisible).
+        {
+          job: 'stock-verification',
+          last_run_at: ago(480),
+          last_status: 'error',
+          last_duration_ms: 25,
+        },
       ]),
       NOW,
     );
-    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true]);
+    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true, true]);
   });
 });
 

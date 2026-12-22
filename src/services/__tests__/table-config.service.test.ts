@@ -278,7 +278,7 @@ describe('TableConfigService', () => {
       expect(supabase._getChain('zones').deleteIn).not.toHaveBeenCalled();
     });
 
-    it('should use default capacity of 2 when not specified', async () => {
+    it('uses the default capacity of 4 when a zone gives none', async () => {
       const supabase = createMockSupabase();
       const service = createTableConfigService(asSupabase(supabase));
 
@@ -292,15 +292,17 @@ describe('TableConfigService', () => {
         error: null,
       });
 
-      const zones = [{ name: 'Bar', prefix: 'BAR', tableCount: 1, defaultCapacity: 2 }];
+      // The type requires a capacity, but the service still falls back when a
+      // stored draft lacks one: exercise that fallback.
+      const zones = [{ name: 'Bar', prefix: 'BAR', tableCount: 1 }] as unknown as Parameters<
+        typeof service.createZonesAndTables
+      >[2];
 
       await service.createZonesAndTables(TENANT_ID, VENUE_ID, zones);
 
-      // Verify the tables insert was called with capacity 2 (default)
-      const tablesFromCall = supabase.from.mock.calls.find(
-        (call: string[]) => call[0] === 'tables',
-      );
-      expect(tablesFromCall).toBeDefined();
+      expect(supabase._getChain('tables').inserted).toEqual([
+        expect.objectContaining({ table_number: 'BAR-1', capacity: 4 }),
+      ]);
     });
   });
 
@@ -332,6 +334,9 @@ describe('TableConfigService', () => {
 
       expect(result.zone.id).toBe('zone-default');
       expect(result.zone.name).toBe('Salle principale');
+      // Modes rapide et "plus tard" de l'onboarding : 4 places par table (defaut 6).
+      const inserted = supabase._getChain('tables').inserted as Array<{ capacity: number }>;
+      expect(inserted.map((r) => r.capacity)).toEqual([4, 4, 4]);
     });
 
     it('should create the correct number of tables', async () => {
@@ -494,7 +499,7 @@ describe('TableConfigService', () => {
       });
     });
 
-    it('should use default capacity of 2 when not specified', async () => {
+    it('uses the default capacity of 4 when none is given', async () => {
       const supabase = createMockSupabase();
       const service = createTableConfigService(asSupabase(supabase));
 
@@ -508,6 +513,9 @@ describe('TableConfigService', () => {
       const result = await service.addTablesToZone(TENANT_ID, ZONE_ID, 'BAR', 1);
 
       expect(result).toHaveLength(1);
+      expect(supabase._getChain('tables').inserted).toEqual([
+        expect.objectContaining({ capacity: 4 }),
+      ]);
     });
   });
 

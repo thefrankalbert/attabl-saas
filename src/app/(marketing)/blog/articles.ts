@@ -3,7 +3,7 @@
  * dans `marketing.blog.articles.<key>` des fichiers de messages, en francais et
  * en anglais ; ici ne restent que les donnees qui ne se traduisent pas.
  */
-export type ArticleKey = 'stock' | 'qr' | 'pos';
+export type ArticleKey = 'stock' | 'qr' | 'pos' | 'cost' | 'open' | 'ramadan' | 'caisse';
 type ArticleCategory = 'management' | 'restauration' | 'payments';
 
 export type ArticleMeta = {
@@ -36,6 +36,34 @@ export const ARTICLES: readonly ArticleMeta[] = [
     category: 'payments',
     date: '2026-03-03',
     minutes: 5,
+  },
+  {
+    slug: 'cout-d-un-plat-restaurant',
+    key: 'cost',
+    category: 'management',
+    date: '2026-12-21',
+    minutes: 4,
+  },
+  {
+    slug: 'checklist-ouverture-fermeture-restaurant',
+    key: 'open',
+    category: 'restauration',
+    date: '2026-12-21',
+    minutes: 4,
+  },
+  {
+    slug: 'preparer-ramadan-restaurant',
+    key: 'ramadan',
+    category: 'restauration',
+    date: '2026-12-21',
+    minutes: 4,
+  },
+  {
+    slug: 'ecart-de-caisse-restaurant',
+    key: 'caisse',
+    category: 'payments',
+    date: '2026-12-21',
+    minutes: 4,
   },
 ];
 

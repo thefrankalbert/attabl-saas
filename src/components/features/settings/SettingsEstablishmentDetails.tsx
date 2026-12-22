@@ -45,7 +45,7 @@ export default function SettingsEstablishmentDetails({
       <NumberStepper
         label={t('totalCapacity')}
         // C-079: sans saisie, "1" s'affichait pour 10 tables. On affiche
-        // l'estimation des tables (2 places chacune).
+        // l'estimation des tables (DEFAULT_CAPACITY places chacune).
         value={
           details.totalCapacity ?? Math.max(1, (form.watch('tableCount') ?? 0) * DEFAULT_CAPACITY)
         }

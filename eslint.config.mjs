@@ -77,6 +77,7 @@ const SERVICE_ROLE_ALLOWLIST = [
   'src/app/api/cron/mobile-money/route.ts',
   'src/app/api/cron/reconcile-payments/route.ts',
   'src/app/api/cron/reminders/route.ts',
+  'src/app/api/cron/stock-verification/route.ts',
   'src/app/api/cron/trial-idle-emails/route.ts',
   'src/app/api/dev/simulate-subscription/route.ts',
   'src/app/api/email/unsubscribe/route.ts',
