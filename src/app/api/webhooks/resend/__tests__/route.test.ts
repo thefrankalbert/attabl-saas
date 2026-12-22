@@ -14,6 +14,7 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@/lib/rate-limit', () => ({
   kitchenItemLimiter: { check },
   getClientIp: () => '1.2.3.4',
+  transfertRecuAutorise: async () => true,
 }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/services/email-suppression.service', () => ({

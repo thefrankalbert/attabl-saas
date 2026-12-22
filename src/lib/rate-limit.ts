@@ -1011,6 +1011,49 @@ export const exchangeRateLimiter = createLimiter(
   Ratelimit.slidingWindow(60, '1 m'),
 );
 
+/**
+ * Transfert des mails recus (webhook Resend `email.received`): 25 par 24 h, UNE
+ * cle globale, fail-closed. Le quota gratuit de Resend (100 mails par jour) est
+ * partage avec les mots de passe oublies et les recus: ce plafond protege ces
+ * envois. Panne Redis: on ne transfere pas, le mail reste lisible dans Resend.
+ * Ajoute avec l'accord direct du proprietaire du 2026-12-22 (fichier protege).
+ */
+export const transfertRecuLimiter = createLimiter(
+  'transfert-recu',
+  Ratelimit.slidingWindow(25, '24 h'),
+  true,
+);
+
+/**
+ * Autorise (ou non) le transfert d'un mail recu, en ne le comptant QU'UNE FOIS.
+ *
+ * Resend relance un webhook jusqu'a 8 fois: la premiere vue de `emailId` pose un
+ * marqueur de 24 h (`SET NX`) puis consomme le plafond; une relance d'un mail deja
+ * compte passe sans decompter. Si le plafond refuse, le marqueur est retire: la
+ * relance est alors jugee de nouveau (et refusee), jamais transferee par accident.
+ * Aucun contenu ni adresse n'est jamais ecrit dans une cle ou un journal.
+ */
+export async function transfertRecuAutorise(emailId: string): Promise<boolean> {
+  if (!redis) return process.env.NODE_ENV !== 'production';
+  const cle = `attabl:transfert-recu-vu:${emailId}`;
+  try {
+    const pose = await redis.set(cle, '1', { nx: true, ex: 86_400 });
+    if (pose !== 'OK') return true;
+  } catch (err) {
+    logger.error('Marqueur de transfert indisponible, transfert refuse (fail-closed)', err);
+    return false;
+  }
+  const { success } = await transfertRecuLimiter.check('global');
+  if (!success) {
+    try {
+      await redis.del(cle);
+    } catch (err) {
+      logger.error('Retrait du marqueur de transfert impossible', err);
+    }
+  }
+  return success;
+}
+
 // --- IP extraction helpers ---
 
 /**

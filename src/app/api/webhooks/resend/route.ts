@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
-import { kitchenItemLimiter, getClientIp } from '@/lib/rate-limit';
+import { kitchenItemLimiter, getClientIp, transfertRecuAutorise } from '@/lib/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { verifierSignatureSvix } from '@/lib/webhooks/signature-svix';
 import { resendWebhookEventSchema } from '@/lib/validations/webhooks.schema';
@@ -79,7 +79,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
     if (parsed.data.type === 'email.received') {
-      const issue = await createInboundForwardService().transferer(parsed.data);
+      const idRecu = parsed.data.data?.email_id ?? '';
+      const issue = await createInboundForwardService({
+        transfertAutorise: () => transfertRecuAutorise(idRecu),
+      }).transferer(parsed.data);
       logger.info('Resend webhook: mail recu', { issue });
       return NextResponse.json({ received: true });
     }
