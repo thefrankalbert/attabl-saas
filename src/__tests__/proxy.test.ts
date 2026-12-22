@@ -1018,10 +1018,11 @@ describe('proxy - adresses courtes sur l hote du restaurant', () => {
     if (target) expect(new URL(target).pathname).toBe('/login');
   });
 
-  it('un autre slug n est jamais reecrit ni redirige vers ses donnees', async () => {
+  it('un autre slug n est jamais redirige ni servi: page introuvable', async () => {
     const res = await proxy(makeRequest('radisson.attabl.com', '/sites/autre/orders'));
     expect(location(res)).toBeNull();
-    expect(rewriteTarget(res)).toBeNull();
+    expect(rewriteTarget(res)).toBe('/restaurant-introuvable');
+    expect(injectedTenantSlug(res)).toBeNull();
   });
 
   it('une ecriture (POST) n est pas redirigee', async () => {
@@ -1032,5 +1033,70 @@ describe('proxy - adresses courtes sur l hote du restaurant', () => {
       }),
     );
     expect(location(res)).toBeNull();
+  });
+});
+
+// ===========================================================================
+// Hote d'un restaurant: seul ce restaurant est servi (constat du 2026-12-20,
+// `a.attabl.com/sites/b/...` affichait la vitrine de b sous l'adresse de a)
+// ===========================================================================
+describe('proxy - l hote d un restaurant ne sert que lui', () => {
+  it('meme slug, adresse courte: vitrine servie avec son en-tete de confiance', async () => {
+    const res = await proxy(makeRequest('radisson.attabl.com', '/menu'));
+    expect(rewriteTarget(res)).toBe('/sites/radisson/menu');
+    expect(injectedTenantSlug(res)).toBe('radisson');
+  });
+
+  it('autre slug existant: 404, jamais la vitrine de l autre restaurant', async () => {
+    const res = await proxy(makeRequest('radisson.attabl.com', '/sites/autre/menu'));
+    expect(rewriteTarget(res)).toBe('/restaurant-introuvable');
+    expect(isPassThrough(res)).toBe(false);
+    expect(injectedTenantSlug(res)).toBeNull();
+    expect(res.headers.get('Content-Security-Policy')).toContain("'nonce-");
+  });
+
+  it('slug inconnu: 404', async () => {
+    getCachedTenantMock.mockResolvedValue(null);
+    const res = await proxy(makeRequest('radisson.attabl.com', '/sites/inconnu/menu'));
+    expect(rewriteTarget(res)).toBe('/restaurant-introuvable');
+    expect(injectedTenantSlug(res)).toBeNull();
+  });
+
+  it('ancienne adresse longue du bon restaurant: 307 puis vitrine servie', async () => {
+    const first = await proxy(makeRequest('radisson.attabl.com', '/sites/radisson/menu?table=4'));
+    expect(first.status).toBe(307);
+    const next = new URL(first.headers.get('location') ?? '');
+    expect(next.host).toBe('radisson.attabl.com');
+    const second = await proxy(
+      makeRequest('radisson.attabl.com', `${next.pathname}${next.search}`),
+    );
+    expect(rewriteTarget(second)).toBe('/sites/radisson/menu');
+    expect(injectedTenantSlug(second)).toBe('radisson');
+  });
+
+  it('meme slug sur un chemin non redirige (manifest): toujours servi', async () => {
+    const res = await proxy(
+      makeRequest('radisson.attabl.com', '/sites/radisson/manifest.webmanifest'),
+    );
+    expect(rewriteTarget(res)).not.toBe('/restaurant-introuvable');
+    expect(injectedTenantSlug(res)).toBe('radisson');
+  });
+
+  it('administration d un autre restaurant (selecteur de restaurant): toujours servie', async () => {
+    mockUser = {
+      id: 'u-1',
+      email_confirmed_at: '2026-01-01T00:00:00Z',
+      app_metadata: { provider: 'email' },
+    };
+    const res = await proxy(makeRequest('radisson.attabl.com', '/sites/autre/admin'));
+    expect(rewriteTarget(res)).not.toBe('/restaurant-introuvable');
+    expect(isPassThrough(res)).toBe(true);
+    expect(injectedTenantSlug(res)).toBe('autre');
+  });
+
+  it('domaine principal: /sites/<slug> reste servi pour tout restaurant', async () => {
+    const res = await proxy(makeRequest('attabl.com', '/sites/autre/menu'));
+    expect(isPassThrough(res)).toBe(true);
+    expect(injectedTenantSlug(res)).toBe('autre');
   });
 });

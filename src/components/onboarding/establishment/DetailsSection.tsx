@@ -189,7 +189,7 @@ function TypeSpecificFields({
               min={1}
               max={9999}
               // C-079: sans saisie, "1" s'affichait pour 10 tables. On
-              // affiche l'estimation des tables (2 places chacune).
+              // affiche l'estimation des tables (DEFAULT_CAPACITY places chacune).
               value={data.totalCapacity ?? Math.max(1, data.tableCount * DEFAULT_CAPACITY)}
               onChange={(e) =>
                 updateData({

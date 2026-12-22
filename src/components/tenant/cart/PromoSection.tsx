@@ -21,8 +21,16 @@ interface AppliedCoupon {
   discountAmount: number;
 }
 
+/** Remise confirmee par le serveur pour le panier actuel (PC-02, M-2). */
+interface ConfirmedDiscount {
+  amount: number;
+  /** Le panier a change et le serveur n'a pas encore confirme la remise. */
+  pending: boolean;
+}
+
 interface PromoSectionProps {
   appliedCoupon: AppliedCoupon | null;
+  confirmedDiscount: ConfirmedDiscount;
   promoOpen: boolean;
   setPromoOpen: (v: boolean) => void;
   promoInput: string;
@@ -42,11 +50,13 @@ interface PromoSectionProps {
     promoApplied: string;
     ariaRemovePromo: string;
     close: string;
+    promoPending: string;
   };
 }
 
 export function PromoSection({
   appliedCoupon,
+  confirmedDiscount,
   promoOpen,
   setPromoOpen,
   promoInput,
@@ -83,7 +93,9 @@ export function PromoSection({
                 {appliedCoupon.code}
               </p>
               <p className="text-[11px] text-[#737373]">
-                -{formatDisplayPrice(appliedCoupon.discountAmount, currencyCode)}
+                {confirmedDiscount.pending
+                  ? labels.promoPending
+                  : `-${formatDisplayPrice(confirmedDiscount.amount, currencyCode)}`}
               </p>
             </div>
           </div>

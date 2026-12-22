@@ -417,8 +417,9 @@ describe('salle et tables', () => {
       } as Partial<OnboardingCompleteData>),
     );
 
+    // Defaut 6 : sans valeur, 4 places, comme l'ecran l'affiche.
     expect(createZonesAndTables).toHaveBeenCalledWith('t1', 'v1', [
-      { name: 'Terrasse', tableCount: 4, defaultCapacity: 2 },
+      { name: 'Terrasse', tableCount: 4, defaultCapacity: 4 },
     ]);
     expect(createDefaultConfig).not.toHaveBeenCalled();
   });

@@ -19,7 +19,7 @@ export interface ZoneWithTables {
   tables: TableRow[];
 }
 
-export const DEFAULT_CAPACITY = 2;
+export { DEFAULT_TABLE_CAPACITY as DEFAULT_CAPACITY } from '@/lib/validations/table-config.schema';
 
 /**
  * Shape returned by the zone-ownership lookup (zone joined to its venue's tenant).

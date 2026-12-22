@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ChefHatIcon, DrinkIcon, Loading03Icon, ShuffleIcon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
@@ -32,6 +33,10 @@ import type { CategoryWithCount } from './types';
 import { CATEGORY_NAME_MAX } from '@/lib/validations/category.schema';
 
 const FEATURED_LIMIT = 8;
+const EMPTY_STASH: { imageUrl: string | null; iconName: string | null } = {
+  imageUrl: null,
+  iconName: null,
+};
 
 interface CategoryFormModalProps {
   isOpen: boolean;
@@ -92,6 +97,11 @@ export function CategoryFormModal({
   const tc = useTranslations('common');
   const seg = useSegmentTerms();
   const photoPending = usePendingPhotoGuard();
+  // Photo et icone mises de cote quand on active l'illustration, rendues si on la desactive.
+  const stash = useRef(EMPTY_STASH);
+  useEffect(() => {
+    if (!isOpen) stash.current = EMPTY_STASH;
+  }, [isOpen]);
 
   const usesIllustration = pickedIllustration(iconName) !== null;
   const featuredCount = categories.filter((c) => c.is_featured_on_home === true).length;
@@ -231,8 +241,15 @@ export function CategoryFormModal({
               id="cat-art"
               checked={usesIllustration}
               onCheckedChange={(on) => {
-                setIconName(on ? illustrationIconValue(matchIllustration(name) ?? 'rice') : null);
-                if (on) setImageUrl(null);
+                if (on) {
+                  stash.current = { imageUrl, iconName };
+                  setIconName(illustrationIconValue(matchIllustration(name) ?? 'rice'));
+                  setImageUrl(null);
+                } else {
+                  setIconName(stash.current.iconName);
+                  setImageUrl(stash.current.imageUrl);
+                  stash.current = EMPTY_STASH;
+                }
               }}
             />
           </div>

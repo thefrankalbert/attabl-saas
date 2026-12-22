@@ -20,7 +20,11 @@ import {
 } from '@/app/actions/tables';
 import type { Zone, Table } from './tables.types';
 import { nextTableStartNumber } from './tables.utils';
-import { addTablesSchema, zoneSchema } from '@/lib/validations/table-config.schema';
+import {
+  addTablesSchema,
+  DEFAULT_TABLE_CAPACITY,
+  zoneSchema,
+} from '@/lib/validations/table-config.schema';
 import { TableZonesPanel } from './TableZonesPanel';
 import { TableGrid } from './TableGrid';
 import { AddZoneDialog } from './AddZoneDialog';
@@ -64,7 +68,7 @@ export function TablesClient({
 
   // Add tables form state
   const [tableCount, setTableCount] = useState<number | string>(1);
-  const [tableCapacity, setTableCapacity] = useState<number | string>(4);
+  const [tableCapacity, setTableCapacity] = useState<number | string>(DEFAULT_TABLE_CAPACITY);
   const [savingTables, setSavingTables] = useState(false);
 
   // Inline editing state
@@ -275,7 +279,7 @@ export function TablesClient({
     toast({ title: t('successCreateTables', { count }) });
     setShowAddTables(false);
     setTableCount(1);
-    setTableCapacity(4);
+    setTableCapacity(DEFAULT_TABLE_CAPACITY);
     await loadTables(selectedZoneId);
     setSavingTables(false);
   };

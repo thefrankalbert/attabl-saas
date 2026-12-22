@@ -139,6 +139,43 @@ describe('checkAndNotifyLowStock', () => {
     );
   });
 
+  it('cas 18 : vente avec stock insuffisant, le stock passe sous zero et l alerte part', async () => {
+    // destock_order deduit meme sous zero (C-048, prouve en base par
+    // destock-edge-cases.test.ts) ; c est ce controle qui previent le restaurant.
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'ingredients') {
+        return ingredientsChain([
+          { id: 'ing-neg', name: 'Farine', unit: 'g', current_stock: -0.9, min_stock_alert: 0 },
+          { id: 'ing-ok', name: 'Sel', unit: 'g', current_stock: 5, min_stock_alert: 2 },
+        ]);
+      }
+      if (table === 'stock_alert_notifications') {
+        const chain = setupChain(null);
+        chain.gte.mockResolvedValue({ data: [], error: null });
+        return chain;
+      }
+      if (table === 'admin_users') return adminUsersChain(['admin@test.com']);
+      if (table === 'tenants') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          single: vi.fn().mockResolvedValue({
+            data: { name: 'Test Restaurant', slug: 'test-restaurant' },
+            error: null,
+          }),
+        };
+      }
+      return setupChain(null);
+    });
+    mockSendStockAlertEmail.mockResolvedValue(true);
+
+    await checkAndNotifyLowStock('tenant-1');
+
+    expect(mockSendStockAlertEmail).toHaveBeenCalledTimes(1);
+    const items = (mockSendStockAlertEmail.mock.calls[0][1] as { items: { name: string }[] }).items;
+    expect(items.map((i) => i.name)).toEqual(['Farine']);
+  });
+
   it('B58: n ecrit qu aux membres actifs et non supprimes, chaque adresse une fois', async () => {
     const admins = adminUsersChain(['a@test.com', 'a@test.com', 'b@test.com']);
     mockFrom.mockImplementation((table: string) => {
