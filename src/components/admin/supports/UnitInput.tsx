@@ -1,4 +1,5 @@
 'use client';
+import { CHEVALET_W_CM } from '@/lib/utils/chevalet-layout';
 
 import { useId } from 'react';
 import { Input } from '@/components/ui/input';
@@ -34,7 +35,7 @@ export function UnitInput({
   onChange,
   unit,
   minCm = 0,
-  maxCm = 21.7,
+  maxCm = CHEVALET_W_CM,
   step,
   className,
 }: UnitInputProps) {

@@ -8,10 +8,15 @@ import { verifyOrigin } from '@/lib/csrf';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { Document, Page, Text, Image, StyleSheet, renderToBuffer } from '@react-pdf/renderer';
 import QRCode from 'qrcode';
+import {
+  CHEVALET_H_CM,
+  CHEVALET_W_CM,
+  chevaletTaglineMaxWidthCm,
+} from '@/lib/utils/chevalet-layout';
 import React from 'react';
 
-const W_CM = 21.7;
-const H_CM = 11;
+const W_CM = CHEVALET_W_CM;
+const H_CM = CHEVALET_H_CM;
 // 1 cm = 28.3465 pt (PDF points at 72 DPI base)
 const CM2PT = 28.3465;
 
@@ -196,6 +201,8 @@ export async function POST(request: Request) {
                   fontSize: config.tagline.fontSize,
                   color: config.accentColor,
                   opacity: 0.75,
+                  // @react-pdf ignore maxWidth sur un Text absolu: seule width borne le texte.
+                  width: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * CM2PT,
                 },
               },
               config.tagline.text,
