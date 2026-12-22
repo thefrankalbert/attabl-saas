@@ -9,7 +9,13 @@ export const resendWebhookEventSchema = z.object({
   type: z.string().min(1).max(100),
   data: z
     .object({
-      to: z.array(z.string().max(320)).max(50).optional(),
+      // Champs de email.received: tolerants (.catch), un mail reel ne doit jamais
+      // valoir un 400 a Resend (il relancerait en boucle).
+      email_id: z.string().max(200).optional().catch(undefined),
+      from: z.string().max(998).optional().catch(undefined),
+      subject: z.string().max(5000).optional().catch(undefined),
+      tags: z.record(z.string(), z.unknown()).optional().catch(undefined),
+      to: z.array(z.string().max(998)).max(500).optional().catch(undefined),
       bounce: z
         .object({
           type: z.string().max(50).optional(),

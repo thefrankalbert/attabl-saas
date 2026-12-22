@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const { appliquerEvenement, check } = vi.hoisted(() => ({
+const { appliquerEvenement, check, transferer } = vi.hoisted(() => ({
+  transferer: vi.fn(),
   appliquerEvenement: vi.fn(),
   check: vi.fn(),
 }));
@@ -17,6 +18,11 @@ vi.mock('@/lib/rate-limit', () => ({
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
 vi.mock('@/services/email-suppression.service', () => ({
   createEmailSuppressionService: () => ({ appliquerEvenement }),
+}));
+
+vi.mock('@/services/inbound-forward.service', () => ({
+  TAG_TRANSFERT: 'transfert-recu',
+  createInboundForwardService: () => ({ transferer }),
 }));
 
 import { logger } from '@/lib/logger';
@@ -57,6 +63,45 @@ describe('POST /api/webhooks/resend', () => {
       expect.objectContaining({ type: 'email.bounced' }),
       'msg_1',
     );
+  });
+
+  it('email.received signe: transfert appele; signature invalide: 401 sans transfert', async () => {
+    transferer.mockResolvedValue('transfere');
+    const recu = JSON.stringify({
+      type: 'email.received',
+      data: { email_id: 'r1', to: ['support@attabl.com'] },
+    });
+    expect((await POST(requete(recu))).status).toBe(200);
+    expect(transferer).toHaveBeenCalledTimes(1);
+    expect((await POST(requete(recu, { cle: Buffer.from('autre-cle') }))).status).toBe(401);
+    expect(transferer).toHaveBeenCalledTimes(1);
+  });
+
+  it('email.received: appliquerEvenement non appele; exception: 500', async () => {
+    const recu = JSON.stringify({ type: 'email.received', data: { email_id: 'r1' } });
+    transferer.mockResolvedValue('ignore');
+    expect((await POST(requete(recu))).status).toBe(200);
+    expect(appliquerEvenement).not.toHaveBeenCalled();
+    transferer.mockRejectedValue(new Error('boom'));
+    expect((await POST(requete(recu))).status).toBe(500);
+  });
+
+  it('rebond d un renvoi etiquete transfert-recu: 200 sans blocage', async () => {
+    const corps = JSON.stringify({
+      type: 'email.bounced',
+      data: { to: ['boite@exemple.org'], tags: { type: 'transfert-recu' } },
+    });
+    expect((await POST(requete(corps))).status).toBe(200);
+    expect(appliquerEvenement).not.toHaveBeenCalled();
+  });
+
+  it('rebond avec un autre tag: traite normalement (appliquerEvenement appele)', async () => {
+    const corps = JSON.stringify({
+      type: 'email.bounced',
+      data: { to: ['morte@exemple.com'], tags: { category: 'autre' } },
+    });
+    expect((await POST(requete(corps))).status).toBe(200);
+    expect(appliquerEvenement).toHaveBeenCalledTimes(1);
   });
 
   it('signature invalide: 401, rien applique', async () => {
