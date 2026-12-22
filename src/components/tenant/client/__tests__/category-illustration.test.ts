@@ -91,6 +91,19 @@ describe('illustrations de categorie', () => {
     ['Alloco', 'plantain'],
     ['Fruits de mer', 'seafood'],
     ['Sauces', 'sauce'],
+    ['Accompagnements', 'plantain'],
+    ['Thé glacé', 'tea'],
+    ['Café glacé', 'coffee'],
+    ['Boissons glacées', 'boissons'],
+    ['Boissons sucrées', 'boissons'],
+    ['Jus sans sucre', 'juice'],
+    ['Sucré', 'cake'],
+    ['Thés et infusions', 'tea'],
+    ['Thé vert', 'tea'],
+    ['Poulet grillé', 'chicken'],
+    ['Brochettes de poulet', 'skewers'],
+    ['Mixed grill', 'skewers'],
+    ['Nems', 'starter'],
   ])('devine %s -> %s', (name, key) => {
     expect(matchIllustration(name)).toBe(key);
   });
@@ -156,12 +169,26 @@ describe('illustrations de categorie', () => {
     expect(new Set(ILLUSTRATION_KEYS).size).toBe(ILLUSTRATION_KEYS.length);
   });
 
-  it.each(['Divers', 'Menu', 'Nos spécialités', 'Promotions', 'Cadeaux', 'Watermelon', 'Justin'])(
-    'temoin negatif : %s ne recoit aucune image fausse',
-    (name) => {
-      expect(matchIllustration(name)).toBeNull();
-    },
-  );
+  it.each([
+    'Divers',
+    'Menu',
+    'Nos spécialités',
+    'Promotions',
+    'Cadeaux',
+    'Watermelon',
+    'Justin',
+    'Assaisonnements',
+    'Menu cinéma',
+    'Menu événement',
+    'Sodabi',
+    'Noix de cola',
+    'Chocolat chaud',
+    'Eau-de-vie',
+    'Arachides grillées',
+    'The Classics',
+  ])('temoin negatif : %s ne recoit aucune image fausse', (name) => {
+    expect(matchIllustration(name)).toBeNull();
+  });
 
   it('garde la photo du restaurant, sauf si une illustration est choisie', () => {
     const photo = { section: 'Desserts', coverUrl: '/photo.jpg' };
