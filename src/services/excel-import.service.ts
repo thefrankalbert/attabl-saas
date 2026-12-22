@@ -154,7 +154,8 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
       const add = (id: string, row: ParsedRow) => groups.set(id, [...(groups.get(id) ?? []), row]);
 
       const cle = (nom: string) => nom.trim().toLocaleLowerCase('fr');
-      let menuIdByName = new Map<string, string>();
+      // Plusieurs cartes peuvent porter le meme nom (aucune contrainte) : on garde toutes les correspondances.
+      const menuIdsByName = new Map<string, string[]>();
       if (rows.some((r) => r.menu)) {
         const { data, error } = await supabase
           .from('menus')
@@ -164,9 +165,9 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
           logger.error('Excel import: menus lookup failed', error, { tenantId });
           throw new ServiceError('Impossible de lire vos cartes', 'INTERNAL');
         }
-        menuIdByName = new Map(
-          ((data ?? []) as { id: string; name: string }[]).map((m) => [cle(m.name), m.id]),
-        );
+        for (const m of (data ?? []) as { id: string; name: string }[]) {
+          menuIdsByName.set(cle(m.name), [...(menuIdsByName.get(cle(m.name)) ?? []), m.id]);
+        }
       }
 
       for (const row of rows) {
@@ -174,12 +175,15 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
           add(defaultMenuId, row);
           continue;
         }
-        const id = menuIdByName.get(cle(row.menu));
-        if (id) add(id, row);
+        const ids = menuIdsByName.get(cle(row.menu)) ?? [];
+        if (ids.length === 1) add(ids[0], row);
         else
           errors.push({
             row: row.rowNumber,
-            message: `Article non importé : la carte "${row.menu}" n'existe pas. Créez-la dans ATTABL ou corrigez son nom.`,
+            message:
+              ids.length === 0
+                ? `Article non importé : la carte "${row.menu}" n'existe pas. Créez-la dans ATTABL ou corrigez son nom.`
+                : `Article non importé : plusieurs cartes s'appellent "${row.menu}". Renommez-en une dans ATTABL.`,
           });
       }
       return { groups, errors };

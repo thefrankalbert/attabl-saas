@@ -15,13 +15,14 @@ vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/app/actions/menu-items', () => ({ actionUpdateMenuItem: update }));
 vi.mock('@/lib/image-compress', () => ({ compressImage: vi.fn(async (f: Blob) => f) }));
+const articles = vi.hoisted(() => ({
+  data: [
+    { id: 'a', name: 'Poulet yassa' },
+    { id: 'b', name: 'Riz gras' },
+  ] as { id: string; name: string; category?: { name: string } }[] | undefined,
+}));
 vi.mock('@/hooks/queries/useMenuItems', () => ({
-  useMenuItems: () => ({
-    data: [
-      { id: 'a', name: 'Poulet yassa' },
-      { id: 'b', name: 'Riz gras' },
-    ],
-  }),
+  useMenuItems: () => ({ data: articles.data }),
 }));
 
 import { BatchPhotoDialog } from '../BatchPhotoDialog';
@@ -79,5 +80,29 @@ describe('photos en lot', () => {
     expect(update).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({ title: 'partial', variant: 'destructive' });
+  });
+
+  it('echec partiel puis nouvel envoi : seule la photo en echec repart', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    ouvrir();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenLastCalledWith('t1', 'b', { image_url: 'https://x/photo.jpg' });
+    update.mockClear();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith('t1', 'a', { image_url: 'https://x/photo.jpg' });
+  });
+
+  it('articles pas encore charges : choix des photos desactive', () => {
+    const avant = articles.data;
+    articles.data = undefined;
+    render(<BatchPhotoDialog isOpen onClose={vi.fn()} tenantId="t1" onDone={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'choose' })).toBeDisabled();
+    articles.data = avant;
   });
 });

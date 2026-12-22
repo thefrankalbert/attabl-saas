@@ -26,7 +26,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { actionUpdateMenuItem } from '@/app/actions/menu-items';
 import { useMenuItems } from '@/hooks/queries/useMenuItems';
 import { compressImage } from '@/lib/image-compress';
-import { associerPhotos } from '@/lib/utils/associer-photos';
+import { associerPhotos, libellesArticles } from '@/lib/utils/associer-photos';
 import { logger } from '@/lib/logger';
 
 /** Sans article choisi : la photo est ignoree. */
@@ -73,13 +73,12 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
   // Tous les articles, quels que soient les filtres ou la page de la liste.
   const { data: tousLesArticles } = useMenuItems(tenantId, {
     withVariants: false,
+    withCategory: true,
     enabled: isOpen,
   });
-  const items = useMemo(
-    () => (tousLesArticles ?? []).map((i) => ({ id: i.id, name: i.name })),
-    [tousLesArticles],
-  );
-  const nomParId = useMemo(() => new Map(items.map((i) => [i.id, i.name])), [items]);
+  // Deux articles du meme nom (deux cartes) : la categorie les distingue dans la liste.
+  const items = useMemo(() => libellesArticles(tousLesArticles ?? []), [tousLesArticles]);
+  const nomParId = useMemo(() => new Map(items.map((i) => [i.id, i.label])), [items]);
   const aEnvoyer = lignes.filter((l) => l.itemId !== AUCUN);
 
   const choisir = (files: FileList | null) => {
@@ -117,6 +116,7 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
     const lot = aEnvoyer;
     if (lot.length === 0) return;
     let reussies = 0;
+    const envoyees = new Set<Ligne>();
     setEnvoi({ fait: 0, total: lot.length });
     for (const [i, ligne] of lot.entries()) {
       try {
@@ -136,6 +136,7 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
         const result = await actionUpdateMenuItem(tenantId, ligne.itemId, { image_url: url });
         if ('error' in result && result.error) throw new Error(result.error);
         reussies += 1;
+        envoyees.add(ligne);
       } catch (err) {
         logger.error('Photos en lot: envoi en echec', err, { tenantId, itemId: ligne.itemId });
       }
@@ -151,6 +152,10 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
       onClose();
       return;
     }
+    // Seules les photos en echec restent : un nouveau clic ne renvoie pas les autres.
+    envoyees.forEach((l) => URL.revokeObjectURL(l.apercu));
+    apercus.current = apercus.current.filter((u) => ![...envoyees].some((l) => l.apercu === u));
+    setLignes((prev) => prev.filter((l) => !envoyees.has(l)));
     toast({ title: t('partial', { ok: reussies, ko: echecs }), variant: 'destructive' });
   };
 
@@ -180,6 +185,8 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
             type="button"
             variant="outline"
             className="h-24 w-full flex-col gap-2"
+            // Sans la liste des articles, aucune photo ne serait rapprochee.
+            disabled={!tousLesArticles}
             onClick={() => inputRef.current?.click()}
           >
             <HugeiconsIcon size={20} icon={Image01Icon} strokeWidth={1.5} />
@@ -236,7 +243,7 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
                           <SelectItem value={AUCUN}>{t('skip')}</SelectItem>
                           {items.map((item) => (
                             <SelectItem key={item.id} value={item.id}>
-                              {item.name}
+                              {item.label}
                             </SelectItem>
                           ))}
                         </SelectContent>

@@ -5,12 +5,18 @@
  */
 export function normaliserNom(nom: string): string {
   return nom
-    .replace(/\.[a-z0-9]{2,5}$/i, '')
+    .replace(/œ/gi, 'oe')
+    .replace(/æ/gi, 'ae')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+}
+
+/** Nom de fichier sans son extension (".jpg"), puis normalise. Pas pour un nom d'article : "Castel 0.65" garde son ".65". */
+export function normaliserFichier(fichier: string): string {
+  return normaliserNom(fichier.replace(/\.[a-z0-9]{2,5}$/i, ''));
 }
 
 export interface PhotoAssociee {
@@ -32,7 +38,7 @@ export function associerPhotos(
     .filter((i) => i.nom.length > 0);
   const pris = new Set<string>();
   return fichiers.map((fichier) => {
-    const f = normaliserNom(fichier);
+    const f = normaliserFichier(fichier);
     const exact = noms.filter((i) => i.nom === f);
     const contenus = noms.filter((i) => ` ${f} `.includes(` ${i.nom} `));
     const candidats = exact.length > 0 ? exact : contenus;
@@ -41,4 +47,18 @@ export function associerPhotos(
     pris.add(choisi);
     return { fichier, itemId: choisi };
   });
+}
+
+/** Libelle de la liste : deux articles du meme nom (deux cartes) sont distingues par leur categorie. */
+export function libellesArticles(
+  items: readonly { id: string; name: string; category?: { name: string } | null }[],
+): { id: string; name: string; label: string }[] {
+  const vus = new Map<string, number>();
+  items.forEach((i) => vus.set(i.name, (vus.get(i.name) ?? 0) + 1));
+  return items.map((i) => ({
+    id: i.id,
+    name: i.name,
+    label:
+      (vus.get(i.name) ?? 0) > 1 && i.category?.name ? `${i.name} (${i.category.name})` : i.name,
+  }));
 }

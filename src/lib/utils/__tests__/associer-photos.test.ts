@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { associerPhotos, normaliserNom } from '../associer-photos';
+import {
+  associerPhotos,
+  libellesArticles,
+  normaliserFichier,
+  normaliserNom,
+} from '../associer-photos';
 
 const items = [
   { id: 'a', name: 'Poulet yassa' },
@@ -11,8 +16,12 @@ const items = [
 
 describe('normaliserNom', () => {
   it('sans extension, accents, casse ni separateurs', () => {
-    expect(normaliserNom('Tô_sauce-GOMBO.JPG')).toBe('to sauce gombo');
-    expect(normaliserNom('  jus   de bissap (2).webp')).toBe('jus de bissap 2');
+    expect(normaliserFichier('Tô_sauce-GOMBO.JPG')).toBe('to sauce gombo');
+    expect(normaliserFichier('  jus   de bissap (2).webp')).toBe('jus de bissap 2');
+  });
+
+  it("nom d'article : le point reste", () => {
+    expect(normaliserNom('Castel 0.65')).toBe('castel 0 65');
   });
 });
 
@@ -49,5 +58,33 @@ describe('associerPhotos (defaut 18 du 18/12)', () => {
     expect(associerPhotos(['brochettes.jpg'], avecCourt)).toEqual([
       { fichier: 'brochettes.jpg', itemId: 'f' },
     ]);
+  });
+
+  it('oe et ae : "Boeuf" retrouve "Bœuf bourguignon"', () => {
+    expect(
+      associerPhotos(['boeuf-bourguignon.jpg'], [{ id: 'b', name: 'Bœuf bourguignon' }])[0].itemId,
+    ).toBe('b');
+  });
+
+  it("le point d'un nom d'article n'est pas une extension", () => {
+    const items = [
+      { id: 'g', name: 'Castel 0.65' },
+      { id: 'p', name: 'Castel 0.33' },
+    ];
+    expect(
+      associerPhotos(['castel-0-65.jpg', 'Castel 0.33.png'], items).map((a) => a.itemId),
+    ).toEqual(['g', 'p']);
+  });
+});
+
+describe('libellesArticles', () => {
+  it('meme nom : categorie ajoutee ; nom unique : inchange', () => {
+    expect(
+      libellesArticles([
+        { id: 'x', name: 'Riz gras', category: { name: 'Midi' } },
+        { id: 'y', name: 'Riz gras', category: { name: 'Soir' } },
+        { id: 'z', name: 'Bissap', category: { name: 'Boissons' } },
+      ]).map((i) => i.label),
+    ).toEqual(['Riz gras (Midi)', 'Riz gras (Soir)', 'Bissap']);
   });
 });
