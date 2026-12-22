@@ -92,7 +92,7 @@ async function seedPlat(ingredient: string): Promise<string> {
 
 async function seedCommande(
   plat: string,
-  opts: { variant?: string; aValider?: boolean } = {},
+  opts: { variant?: string; aValider?: boolean; supplement?: string } = {},
 ): Promise<string> {
   const { data, error } = await db
     .from('orders')
@@ -115,6 +115,9 @@ async function seedCommande(
     price_at_order: 2500,
     item_name: 'Plat',
     ...(opts.variant ? { variant_id: opts.variant } : {}),
+    ...(opts.supplement
+      ? { modifiers: [{ id: opts.supplement, name: '+ fromage', price: 500 }] }
+      : {}),
   });
   if (iErr) throw new Error(`seed ligne: ${iErr.message}`);
   return data.id;
@@ -297,5 +300,36 @@ describe('verificateur de nuit (cas 29, vraie base)', () => {
     const rows = await verifier();
     expect(pour(rows, cmdPetit)).toEqual([]);
     expect(pour(rows, cmdGrand)).toHaveLength(1);
+  });
+
+  it('fiche propre a un supplement : seule la ligne qui le prend est attendue', async () => {
+    const ing = await seedIngredient(tenantId, 100);
+    const { data: plat, error } = await db
+      .from('menu_items')
+      .insert({ tenant_id: tenantId, category_id: categoryId, name: 'Burger', price: 3000 })
+      .select('id')
+      .single();
+    if (error || !plat) throw new Error(`seed plat: ${error?.message}`);
+    const { data: sup, error: mErr } = await db
+      .from('item_modifiers')
+      .insert({ tenant_id: tenantId, menu_item_id: plat.id, name: '+ fromage', price: 500 })
+      .select('id')
+      .single();
+    if (mErr || !sup) throw new Error(`seed supplement: ${mErr?.message}`);
+    const { error: rErr } = await db.from('recipes').insert({
+      tenant_id: tenantId,
+      menu_item_id: plat.id,
+      ingredient_id: ing,
+      quantity_needed: 30,
+      modifier_id: sup.id,
+    });
+    if (rErr) throw new Error(`seed fiche: ${rErr.message}`);
+
+    const sans = await seedCommande(plat.id);
+    const avec = await seedCommande(plat.id, { supplement: sup.id });
+
+    const rows = await verifier();
+    expect(pour(rows, sans)).toEqual([]);
+    expect(pour(rows, avec)).toHaveLength(1);
   });
 });

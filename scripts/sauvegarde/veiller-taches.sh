@@ -36,7 +36,8 @@ SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;
 -- last_run_at bouge aussi en cas d'erreur: les autres taches gardent le statut.
 WITH attendues(job, seuil_h, age_seul) AS (
   VALUES ('freeze-expired-trials', :seuil, false), ('reconcile-payments', :seuil, false),
-         ('trial-idle-emails', :seuil, false), ('reminders', 1, true), ('mobile-money', 3, false)
+         ('trial-idle-emails', :seuil, false), ('reminders', 1, true), ('mobile-money', 3, false),
+         ('stock-verification', :seuil, false)
 )
 SELECT a.job || ' : ' || COALESCE(
          'dernier passage ' || to_char(h.last_run_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC, statut ' || h.last_status,

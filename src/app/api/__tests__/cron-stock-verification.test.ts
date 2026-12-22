@@ -3,16 +3,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockRpc = vi.fn();
 const mockLogger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }));
 
+const mockTenantsIn = vi.fn();
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: vi.fn(() => ({ rpc: mockRpc })),
+  createAdminClient: vi.fn(() => ({
+    rpc: mockRpc,
+    from: (table: string) => {
+      if (table !== 'tenants') throw new Error(`table inattendue: ${table}`);
+      return { select: () => ({ in: mockTenantsIn }) };
+    },
+  })),
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 
-const mockEntitled = vi.fn();
-vi.mock('@/lib/plans/assert-feature', () => ({
-  isFeatureEntitled: (...args: unknown[]) => mockEntitled(...args),
-}));
+const formule = (id: string, plan: string) => ({
+  id,
+  subscription_plan: plan,
+  subscription_status: 'active',
+  trial_ends_at: null,
+});
 
 const URL_ROUTE = 'http://localhost/api/cron/stock-verification';
 const request = (auth?: string) =>
@@ -28,7 +37,10 @@ describe('GET /api/cron/stock-verification', () => {
     vi.unstubAllEnvs();
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
     mockRpc.mockResolvedValue({ data: [], error: null });
-    mockEntitled.mockResolvedValue(true);
+    mockTenantsIn.mockResolvedValue({
+      data: [formule('A', 'pro'), formule('B', 'pro'), formule('P', 'pro')],
+      error: null,
+    });
   });
 
   it('refuse sans le secret de la tache', async () => {
@@ -89,7 +101,10 @@ describe('GET /api/cron/stock-verification', () => {
   });
 
   it('formule sans stock : ses ventes ne sont pas deduites par conception, son ecart reste signale', async () => {
-    mockEntitled.mockImplementation(async (_db: unknown, tenantId: string) => tenantId !== 'S');
+    mockTenantsIn.mockResolvedValue({
+      data: [formule('S', 'starter'), formule('P', 'pro')],
+      error: null,
+    });
     mockRpc.mockResolvedValue({
       data: [
         { tenant_id: 'S', anomalie: 'vente_non_deduite', objet: 'cmd-s', valeur: 1 },
@@ -108,7 +123,19 @@ describe('GET /api/cron/stock-verification', () => {
       annulation_sans_retour: 0,
       restaurants: 2,
     });
-    expect(mockEntitled).toHaveBeenCalledWith(expect.anything(), 'S', 'canAccessInventory');
+    // Une seule lecture, pour les seuls restaurants qui ont une vente signalee.
+    expect(mockTenantsIn).toHaveBeenCalledTimes(1);
+    expect(mockTenantsIn).toHaveBeenCalledWith('id', ['S', 'P']);
+  });
+
+  it('formules illisibles : la tache echoue (500) au lieu d ecarter des alertes sans bruit', async () => {
+    mockRpc.mockResolvedValue({
+      data: [{ tenant_id: 'A', anomalie: 'vente_non_deduite', objet: 'cmd-1', valeur: 1 }],
+      error: null,
+    });
+    mockTenantsIn.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const { GET } = await import('@/app/api/cron/stock-verification/route');
+    expect((await GET(request('Bearer test-cron-secret'))).status).toBe(500);
   });
 
   it('erreur de la base : 500, donc passage en erreur dans le moniteur', async () => {
