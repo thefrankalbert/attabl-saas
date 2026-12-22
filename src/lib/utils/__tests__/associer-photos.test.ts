@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   associerPhotos,
+  carteParCategorie,
   libellesArticles,
   normaliserFichier,
   normaliserNom,
@@ -95,5 +96,29 @@ describe('libellesArticles', () => {
         { id: 'y', name: 'Riz gras', category: { name: 'Plats' }, menu: 'Soir' },
       ]).map((i) => i.label),
     ).toEqual(['Riz gras (Plats, Midi)', 'Riz gras (Plats, Soir)']);
+  });
+});
+
+describe('carteParCategorie', () => {
+  it('carte et sous-cartes de toute profondeur ; categorie sans carte absente', () => {
+    const carte = carteParCategorie(
+      [
+        {
+          id: 'm1',
+          name: 'Midi',
+          children: [{ id: 'm2', name: 'Vins', children: [{ id: 'm3', name: 'Rouges' }] }],
+        },
+      ],
+      [
+        { id: 'c1', menu_id: 'm1' },
+        { id: 'c2', menu_id: 'm3' },
+        { id: 'c3', menu_id: null },
+        { id: 'c4', menu_id: 'autre' },
+      ],
+    );
+    expect([...carte.entries()]).toEqual([
+      ['c1', 'Midi'],
+      ['c2', 'Rouges'],
+    ]);
   });
 });

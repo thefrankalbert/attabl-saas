@@ -376,12 +376,15 @@ export default function ItemsClient({
           onConfirm={() => void confirmDelete()}
         />
       </div>
-      <BatchPhotoDialog
-        isOpen={batchPhotosOpen}
-        onClose={() => setBatchPhotosOpen(false)}
-        tenantId={tenantId}
-        onDone={loadItems}
-      />
+      {/* Monte seulement a l'ouverture : aucune requete (articles, categories, cartes) tant qu'il est ferme. */}
+      {batchPhotosOpen && (
+        <BatchPhotoDialog
+          isOpen
+          onClose={() => setBatchPhotosOpen(false)}
+          tenantId={tenantId}
+          onDone={loadItems}
+        />
+      )}
     </RoleGuard>
   );
 }

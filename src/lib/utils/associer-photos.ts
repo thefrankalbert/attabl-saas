@@ -74,3 +74,29 @@ function avecPrecision(nom: string, precisions: readonly (string | null | undefi
   const p = precisions.filter(Boolean).join(', ');
   return p ? `${nom} (${p})` : nom;
 }
+
+interface CarteArbre {
+  id: string;
+  name: string;
+  children?: readonly CarteArbre[] | null;
+}
+
+/** Nom de la carte de chaque categorie, sous-cartes comprises (toute profondeur chargee). */
+export function carteParCategorie(
+  menus: readonly CarteArbre[],
+  categories: readonly { id: string; menu_id?: string | null }[],
+): Map<string, string> {
+  const nomCarte = new Map<string, string>();
+  const parcourir = (liste: readonly CarteArbre[]) =>
+    liste.forEach((m) => {
+      nomCarte.set(m.id, m.name);
+      parcourir(m.children ?? []);
+    });
+  parcourir(menus);
+  const resultat = new Map<string, string>();
+  categories.forEach((c) => {
+    const nom = c.menu_id ? nomCarte.get(c.menu_id) : undefined;
+    if (nom) resultat.set(c.id, nom);
+  });
+  return resultat;
+}
