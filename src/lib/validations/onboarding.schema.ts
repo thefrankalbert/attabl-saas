@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { expandShortHex } from '@/lib/utils/hex-color';
 import { isRenderableImageUrl, renderableImageUrlSchema } from './image-url.schema';
-import { zoneSchema } from './table-config.schema';
+import { tableCapacitySchema, zoneSchema } from './table-config.schema';
 import { QR_MESSAGE_MAX_LENGTH } from '@/types/qr-design.types';
 import { coerceTemplateId } from '@/lib/qr/onboarding-qr-config';
 import { establishmentDetailsSchema } from './establishment-details.schema';
@@ -148,7 +148,8 @@ const tableZoneSchema = z.object({
   // utilise (voir le superRefine de onboardingCompleteSchema).
   prefix: z.string().max(10),
   tableCount: z.number().int().min(1).max(200),
-  defaultCapacity: z.number().int().min(1).max(50).optional(),
+  // Meme plafond que Reglages > Tables (20), sinon la grille ne sait pas l'afficher.
+  defaultCapacity: tableCapacitySchema.optional(),
 });
 
 export const onboardingCompleteSchema = z.object({

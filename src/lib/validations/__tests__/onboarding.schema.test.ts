@@ -101,6 +101,18 @@ describe('onboardingCompleteSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('defaut 6 : places par table plafonnees a 20, comme Reglages > Tables', () => {
+    const zone = (defaultCapacity: number) => ({
+      data: {
+        tableConfigMode: 'complete',
+        tableZones: [{ name: 'Salle', prefix: 'SAL', tableCount: 4, defaultCapacity }],
+      },
+    });
+    expect(onboardingCompleteSchema.safeParse(zone(20)).success).toBe(true);
+    expect(onboardingCompleteSchema.safeParse(zone(21)).success).toBe(false);
+    expect(onboardingCompleteSchema.safeParse(zone(0)).success).toBe(false);
+  });
+
   it('should accept minimal data (all fields optional)', () => {
     const result = onboardingCompleteSchema.safeParse({
       data: {},

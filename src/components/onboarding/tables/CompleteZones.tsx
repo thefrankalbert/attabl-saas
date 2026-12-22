@@ -7,17 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardFooter } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import type { ZoneIssue } from '@/lib/validations/onboarding.schema';
 
 import { CountPicker, Ico } from '../onboarding-ui';
-import { capacityOptions, MAX_TABLES_PER_ZONE, type ZoneData } from './types';
+import { DEFAULT_CAPACITY, MAX_CAPACITY, MAX_TABLES_PER_ZONE, type ZoneData } from './types';
 
 interface CompleteZonesProps {
   zones: ZoneData[];
@@ -116,21 +109,15 @@ export function CompleteZones({
             </Field>
             <Field className="gap-1.5">
               <FieldLabel htmlFor={`zone-capacity-${index}`}>{t('zoneCapacity')}</FieldLabel>
-              <Select
-                value={String(zone.defaultCapacity ?? 2)}
-                onValueChange={(val) => updateZone(index, 'defaultCapacity', val)}
-              >
-                <SelectTrigger id={`zone-capacity-${index}`} className="min-h-11 w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {capacityOptions.map((cap) => (
-                    <SelectItem key={cap} value={String(cap)}>
-                      {t('seatsPerTable', { count: cap })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* Defaut 6 (Le Restaurant, 18/12) : au clavier comme le nombre de tables. */}
+              <CountPicker
+                id={`zone-capacity-${index}`}
+                value={zone.defaultCapacity ?? DEFAULT_CAPACITY}
+                min={1}
+                max={MAX_CAPACITY}
+                unitKey="seat"
+                onChange={(v) => updateZone(index, 'defaultCapacity', v)}
+              />
             </Field>
           </div>
 

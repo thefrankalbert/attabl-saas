@@ -41,6 +41,12 @@ describe('SettingsEstablishmentDetails : types sans details (lot 4 B)', () => {
     expect(screen.getByText(fr.onboarding.totalCapacity)).toBeInTheDocument();
   });
 
+  it('restaurant sans capacite saisie : estimation a 4 places par table (defaut 6)', () => {
+    setup('restaurant');
+    // 24 tables x 4 places.
+    expect(screen.getByDisplayValue('96')).toBeInTheDocument();
+  });
+
   it.each(['street', 'bakery', 'dark_kitchen'])('%s : rendu vide', (type) => {
     const { container } = setup(type);
     expect(container).toBeEmptyDOMElement();

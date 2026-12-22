@@ -7008,7 +7008,6 @@
     "modeSkipShort": "Later",
     "tablesTotal": "{count, plural, one {# table in total} other {# tables in total}}",
     "tableRange": "{count, plural, one {Table {prefix}-1} other {Tables {prefix}-1 to {prefix}-#}}",
-    "seatsPerTable": "{count, plural, one {# seat} other {# seats}}",
     "categoryUntitled": "Untitled",
     "menuExamplesLabel": "Add an example in one tap",
     "toFix": "To fix",

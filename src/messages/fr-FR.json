@@ -7008,7 +7008,6 @@
     "modeSkipShort": "Plus tard",
     "tablesTotal": "{count, plural, one {# table au total} other {# tables au total}}",
     "tableRange": "{count, plural, one {Table {prefix}-1} other {Tables {prefix}-1 à {prefix}-#}}",
-    "seatsPerTable": "{count, plural, one {# place} other {# places}}",
     "categoryUntitled": "Sans nom",
     "menuExamplesLabel": "Exemples à ajouter en un clic",
     "toFix": "À corriger",
