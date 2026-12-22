@@ -3,6 +3,7 @@
  * relance du meme mail (comptee une seule fois), Redis en panne (refus).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { logger } from '@/lib/logger';
 
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
@@ -13,6 +14,7 @@ const etat = {
   limitOk: true,
   limitCalls: 0,
   redisPanne: false,
+  delPanne: false,
   limitPanne: false,
   reglage: null as { jetons: number; fenetre: string } | null,
   supprimes: [] as string[],
@@ -28,6 +30,7 @@ vi.mock('@upstash/redis', () => ({
       return 'OK';
     }
     async del(cle: string) {
+      if (etat.delPanne) throw new Error('del impossible');
       etat.supprimes.push(cle);
       etat.marqueurs.delete(cle);
     }
@@ -69,9 +72,16 @@ async function charger(avecRedis = true) {
 
 describe('transfertRecuAutorise', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     etat.marqueurs.clear();
     etat.supprimes = [];
-    Object.assign(etat, { limitOk: true, limitCalls: 0, redisPanne: false, limitPanne: false });
+    Object.assign(etat, {
+      limitOk: true,
+      limitCalls: 0,
+      redisPanne: false,
+      limitPanne: false,
+      delPanne: false,
+    });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -113,6 +123,14 @@ describe('transfertRecuAutorise', () => {
     expect(await transfertRecuAutorise('m6')).toBe(false);
     etat.redisPanne = false;
     expect(await transfertRecuAutorise('m6')).toBe(true);
+  });
+
+  it('plafond refuse et retrait du marqueur impossible: refuse quand meme, erreur journalisee', async () => {
+    const { transfertRecuAutorise } = await charger();
+    etat.limitOk = false;
+    etat.delPanne = true;
+    expect(await transfertRecuAutorise('m9')).toBe(false);
+    expect(logger.error).toHaveBeenCalled();
   });
 
   it('Redis en panne (limiteur): refuse (fail-closed)', async () => {

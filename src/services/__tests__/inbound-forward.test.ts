@@ -130,6 +130,19 @@ describe('transfert des mails recus', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('le plafond n est consulte ni pour un mail DMARC ni pour un mail de notre domaine; temoin: mail externe', async () => {
+    const autorise = vi.fn(async () => true);
+    const svc = createInboundForwardService({
+      resend: { emails: { receiving: { get }, send } } as never,
+      transfertAutorise: autorise,
+    });
+    await svc.transferer({ ...EVENT, data: { ...EVENT.data, to: ['dmarc@attabl.com'] } });
+    await svc.transferer({ ...EVENT, data: { ...EVENT.data, from: 'x@attabl.com' } });
+    expect(autorise).not.toHaveBeenCalled();
+    expect(await svc.transferer(EVENT)).toBe('transfere');
+    expect(autorise).toHaveBeenCalledTimes(1);
+  });
+
   it('variable absente: rien envoye, avertissement', async () => {
     vi.stubEnv('INBOUND_FORWARD_TO', '');
     expect(await service.transferer(EVENT)).toBe('ignore');

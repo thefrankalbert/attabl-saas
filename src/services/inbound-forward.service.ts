@@ -57,8 +57,9 @@ export interface InboundForwardDeps {
   /** Client Resend (injecte par les tests). */
   resend?: Pick<Resend, 'emails'>;
   /**
-   * Point d'appel d'un plafond journalier (decision du proprietaire en attente).
-   * Rend "autorise ou non"; par defaut toujours autorise.
+   * Plafond journalier, branche par la route sur `transfertRecuAutorise`
+   * (25 par 24 h, une seule fois par mail). Rend "autorise ou non"; par defaut
+   * toujours autorise.
    */
   transfertAutorise?: () => Promise<boolean>;
 }
