@@ -1755,6 +1755,574 @@
               "text": "Start simple: record every sale and its payment method. At the end of the day, compare with what is in the till and on your mobile money account."
             }
           }
+        },
+        "cost": {
+          "title": "What does this dish really cost you?",
+          "excerpt": "Add up what goes on the plate, count what you throw away, compare with the selling price. A scale and a sheet of paper are enough.",
+          "metaDescription": "Work out what a dish costs, in FCFA: ingredients, preparation waste, selling price. A simple method for restaurants, hotels and fast-food places.",
+          "ogDescription": "How to calculate the cost of a dish in FCFA, preparation waste included.",
+          "ctaLead": "Ready to try ATTABL?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "The short answer: add up the price of everything that goes on a plate, counting what you throw away during preparation. Take that total off the selling price. What is left still has to pay for rent, wages, gas and electricity."
+            },
+            "b02": {
+              "type": "p",
+              "text": "Your chicken rice sells well. But does it make you money? The price of chicken may have changed since you wrote the menu, and a ladle of sauce is not the same from one cook to another. A scale and a sheet of paper give you the answer."
+            },
+            "b03": {
+              "type": "h2",
+              "text": "What you need"
+            },
+            "b04": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "A kitchen scale",
+                  "text": "to weigh each ingredient"
+                },
+                "i2": {
+                  "lead": "Your latest purchase prices",
+                  "text": "from receipts or from the notebook"
+                },
+                "i3": {
+                  "lead": "The cook",
+                  "text": "the one who usually prepares the dish"
+                }
+              }
+            },
+            "b05": {
+              "type": "h2",
+              "text": "1. Note everything that goes on the plate"
+            },
+            "b06": {
+              "type": "p",
+              "text": "Have one portion prepared as in the middle of service. Weigh each ingredient as it goes into the pot or onto the plate."
+            },
+            "b07": {
+              "type": "p",
+              "text": "Do not forget the oil, the seasonings, the takeaway box and the bag."
+            },
+            "b08": {
+              "type": "p",
+              "text": "For a whole pot (sauce, rice), weigh what you put in, then count how many portions you actually serve. Divide."
+            },
+            "b09": {
+              "type": "h2",
+              "text": "2. Count what you throw away"
+            },
+            "b10": {
+              "type": "p",
+              "text": "A kilo bought does not give a kilo on the plate. You peel, you scale, you trim the fat and the bones that are not served."
+            },
+            "b11": {
+              "type": "p",
+              "text": "Weigh once before and after preparation. Then work out the real price per kilo: usable price per kilo = price paid / usable weight in kilos."
+            },
+            "b12": {
+              "type": "p",
+              "text": "Keep that result. It holds as long as you buy the same product in the same place."
+            },
+            "b13": {
+              "type": "h2",
+              "text": "3. Work out the cost of each line"
+            },
+            "b14": {
+              "type": "p",
+              "text": "Cost of the line = quantity on the plate x usable price per kilo (or per liter, or per piece). Add up the lines: you have the ingredient cost of the dish."
+            },
+            "b15": {
+              "type": "h2",
+              "text": "4. Compare with the selling price"
+            },
+            "b16": {
+              "type": "p",
+              "text": "Margin = selling price - cost of the dish. The margin is not your profit. It pays for everything else."
+            },
+            "b17": {
+              "type": "h2",
+              "text": "What if the margin is too small?"
+            },
+            "b18": {
+              "type": "p",
+              "text": "You have four levers, to try one at a time:"
+            },
+            "b19": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Weigh the portions",
+                  "text": "with a ladle or a bowl that is always the same"
+                },
+                "i2": {
+                  "lead": "Cut the waste",
+                  "text": "better cutting, or buying a product that is better prepared"
+                },
+                "i3": {
+                  "lead": "Change what you buy",
+                  "text": "another supplier, or another quantity"
+                },
+                "i4": {
+                  "lead": "Raise the selling price",
+                  "text": "last, once the rest is settled"
+                }
+              }
+            },
+            "b20": {
+              "type": "p",
+              "text": "After the change, do the calculation again."
+            },
+            "b21": {
+              "type": "h2",
+              "text": "Your worksheet"
+            },
+            "b22": {
+              "type": "p",
+              "text": "Copy these columns onto a page, one line per ingredient:"
+            },
+            "b23": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Ingredient and quantity used",
+                  "text": "what goes on the plate"
+                },
+                "i2": {
+                  "lead": "Price paid",
+                  "text": "in FCFA, from the receipt"
+                },
+                "i3": {
+                  "lead": "Usable weight after preparation",
+                  "text": "in kilos, liters or pieces"
+                },
+                "i4": {
+                  "lead": "Usable price",
+                  "text": "the price paid divided by the usable weight"
+                },
+                "i5": {
+                  "lead": "Cost",
+                  "text": "the quantity used multiplied by the usable price"
+                }
+              }
+            },
+            "b24": {
+              "type": "p",
+              "text": "Add a line for the takeaway packaging. At the bottom, four totals: the total of the costs, the cost of one portion (the total divided by the number of portions), the selling price of one portion and the margin. Finish with your decision (keep it, change the portion, the purchase or the price) and the date you will do the calculation again."
+            },
+            "b25": {
+              "type": "h2",
+              "text": "When to redo it"
+            },
+            "b26": {
+              "type": "p",
+              "text": "Redo it as soon as a purchase price moves noticeably. Otherwise, once a month for your best sellers."
+            },
+            "b27": {
+              "type": "h2",
+              "text": "And if you change a price"
+            },
+            "b28": {
+              "type": "p",
+              "text": "With the ATTABL menu, you change the price once and the QR menu shows the new one, with no menu to reprint. It is included from the Starter plan."
+            }
+          }
+        },
+        "open": {
+          "title": "Opening and closing: the checklist",
+          "excerpt": "Write down what has to be done, put the list on the wall, and have the person who opens and the person who closes sign it.",
+          "metaDescription": "The morning and evening checklist for a restaurant or hotel: dining room, kitchen, till, fridges, gas, keys. One page to put up and sign.",
+          "ogDescription": "The opening and closing checklist for a restaurant: dining room, kitchen, till, fridges, gas, keys.",
+          "ctaLead": "Ready to try ATTABL?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "The short answer: write down what has to be done, put the list up, and have the person who opens and the person who closes sign it. When you are not there, the sheet tells you what was checked and by whom."
+            },
+            "b02": {
+              "type": "p",
+              "text": "The gas left on, the freezer not closed properly, the small change missing for the first customer. Everyone thought someone else had taken care of it."
+            },
+            "b03": {
+              "type": "h2",
+              "text": "One list, one name"
+            },
+            "b04": {
+              "type": "p",
+              "text": "A list with no name stays on the wall and nobody reads it. Each day, name one person for opening and one for closing. They tick as they go, then sign."
+            },
+            "b05": {
+              "type": "p",
+              "text": "If a box cannot be ticked, the person writes why and tells you."
+            },
+            "b06": {
+              "type": "h2",
+              "text": "Keep the list short"
+            },
+            "b07": {
+              "type": "p",
+              "text": "The list fits on one page. Remove what does not concern you and add what is specific to your place: the terrace, the generator, the water point, the gate."
+            },
+            "b08": {
+              "type": "p",
+              "text": "Make it with your team. The person who closes every evening knows what gets forgotten."
+            },
+            "b09": {
+              "type": "h2",
+              "text": "In the morning"
+            },
+            "b10": {
+              "type": "p",
+              "text": "Once the doors are open, start with the cold storage. Check that the appliances are running, that the doors close and that nothing thawed overnight. A doubtful product is set aside and the manager decides."
+            },
+            "b11": {
+              "type": "p",
+              "text": "Check the gas before lighting anything. Then get the kitchen and the dining room ready. Finish with the till: count the float in front of a second person when possible."
+            },
+            "b12": {
+              "type": "h2",
+              "text": "In the evening"
+            },
+            "b13": {
+              "type": "p",
+              "text": "Do the round in the same order every time: dining room, kitchen, cold storage, gas, till, lights, doors. The person who closes signs and says where the keys are."
+            },
+            "b14": {
+              "type": "h2",
+              "text": "The next day"
+            },
+            "b15": {
+              "type": "p",
+              "text": "Read the previous day's sheet. An empty box that comes back three days in a row calls for a change: another person in charge, another time, or equipment to repair."
+            },
+            "b16": {
+              "type": "p",
+              "text": "File the sheets by month. They help when you are looking for how long an appliance has been giving trouble."
+            },
+            "b17": {
+              "type": "h2",
+              "text": "In a hotel"
+            },
+            "b18": {
+              "type": "p",
+              "text": "Add your breakfast points (buffet, hot drinks, bread), the handover with the front desk (service hours, requests for rooms) and, in the evening, the trays to collect from the floors."
+            },
+            "b19": {
+              "type": "h2",
+              "text": "What goes on the sheet"
+            },
+            "b20": {
+              "type": "p",
+              "text": "Copy it onto one page, with the date, the name of the person in charge, the time, a box to tick on each line and a signature. For opening:"
+            },
+            "b21": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Keys",
+                  "text": "doors and gates open, nothing forced"
+                },
+                "i2": {
+                  "lead": "Cold storage",
+                  "text": "fridges and freezers running, doors closed, nothing thawed"
+                },
+                "i3": {
+                  "lead": "Gas",
+                  "text": "no smell of gas before lighting, cylinders in good condition, enough in reserve"
+                },
+                "i4": {
+                  "lead": "Kitchen",
+                  "text": "worktops and utensils clean, water, soap, prep done, unavailable dishes reported to the dining room"
+                },
+                "i5": {
+                  "lead": "Dining room",
+                  "text": "tables, chairs and floor clean, toilets checked"
+                },
+                "i6": {
+                  "lead": "Till",
+                  "text": "float counted, enough small change, mobile money phones charged"
+                }
+              }
+            },
+            "b22": {
+              "type": "p",
+              "text": "For closing:"
+            },
+            "b23": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Dining room",
+                  "text": "tables cleared, floor swept, no customers left"
+                },
+                "i2": {
+                  "lead": "Kitchen",
+                  "text": "leftovers sorted (to keep, covered and dated, or to throw away), dishes and worktops clean, bins taken out"
+                },
+                "i3": {
+                  "lead": "Cold storage",
+                  "text": "doors closed, appliances plugged in and running"
+                },
+                "i4": {
+                  "lead": "Gas",
+                  "text": "burners off, taps and cylinders closed"
+                },
+                "i5": {
+                  "lead": "Till",
+                  "text": "till counted and money put in a safe place"
+                },
+                "i6": {
+                  "lead": "Lights and appliances",
+                  "text": "off, except the cold storage and security"
+                },
+                "i7": {
+                  "lead": "Keys",
+                  "text": "doors and gates locked, keys handed to a named person"
+                }
+              }
+            },
+            "b24": {
+              "type": "p",
+              "text": "Leave a space at the bottom of the sheet for problems to report. Add an \"Other\" line for what is specific to your place."
+            }
+          }
+        },
+        "ramadan": {
+          "title": "Getting ready for Ramadan three weeks ahead",
+          "excerpt": "Opening hours, team, iftar menu, purchases: what to decide, and in which order.",
+          "metaDescription": "Getting your restaurant ready for Ramadan: opening hours, team, iftar menu and purchases, with a three-week calendar.",
+          "ogDescription": "A three-week calendar to get your restaurant ready for Ramadan: opening hours, team, menu, purchases.",
+          "ctaLead": "Ready to try ATTABL?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "The short answer: three weeks ahead, decide your opening hours and talk to your team. Two weeks ahead, set the iftar menu and see your suppliers. In the last week, try the dishes and announce your hours."
+            },
+            "b02": {
+              "type": "p",
+              "text": "In 2027, Ramadan should start around 8 February and end around 9 March. The exact date depends on the sighting of the moon: follow the announcement of the religious authorities."
+            },
+            "b03": {
+              "type": "p",
+              "text": "During that month, customers who fast do not eat or drink from dawn to sunset. Your peak hours may move. Look at what you sold during the last Ramadan, if you wrote it down. If not, start writing it down this year."
+            },
+            "b04": {
+              "type": "h2",
+              "text": "Three weeks ahead: decide"
+            },
+            "b05": {
+              "type": "p",
+              "text": "Who are your customers at lunchtime? Offices, travelers, families from the neighborhood? Some do not fast and will keep coming. Choose your hours based on them: lunch service kept, reduced or closed, later opening in the evening, a meal before dawn or not."
+            },
+            "b06": {
+              "type": "p",
+              "text": "Talk to your team the same day. Who is fasting? Who can run the service at the moment of iftar? For those who fast, plan a time to break the fast, before or after the busiest part of the service."
+            },
+            "b07": {
+              "type": "h2",
+              "text": "Two weeks ahead: the menu and the purchases"
+            },
+            "b08": {
+              "type": "p",
+              "text": "Make a short iftar menu, with dishes you can prepare in advance and serve quickly. Dates, water, cold drinks, porridge, soup, fritters: start from what your customers ask for at your place."
+            },
+            "b09": {
+              "type": "p",
+              "text": "Work out the cost of each new dish before setting its price, using the method in the article \"What does this dish really cost you?\"."
+            },
+            "b10": {
+              "type": "p",
+              "text": "Ask your suppliers for their prices, their delivery days and what may run short. Order ahead what keeps. For fresh products, order small and often."
+            },
+            "b11": {
+              "type": "h2",
+              "text": "The last week: try and announce"
+            },
+            "b12": {
+              "type": "p",
+              "text": "Have the team taste the new dishes and time the service. At sunset, everyone wants to be served at the same time: get the tables, the water and the dates ready beforehand."
+            },
+            "b13": {
+              "type": "p",
+              "text": "Put your hours up at the entrance and send them to the customers who asked for them. The time of iftar changes a little every day: display the one for the day, taken from a local calendar."
+            },
+            "b14": {
+              "type": "h2",
+              "text": "During the month"
+            },
+            "b15": {
+              "type": "p",
+              "text": "Each evening, note the number of meals served at iftar, what ran short and what was left over. Adjust the next day's purchases with these notes, and keep them for next year."
+            },
+            "b16": {
+              "type": "h2",
+              "text": "Your calendar on one page"
+            },
+            "b17": {
+              "type": "p",
+              "text": "Copy this table with a \"Who\" column and a \"Done\" box:"
+            },
+            "b18": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Three weeks ahead",
+                  "text": "hours (lunch kept, reduced or closed, evening, meal before dawn); team (who fasts, who serves at iftar, when each person breaks the fast)"
+                },
+                "i2": {
+                  "lead": "Two weeks ahead",
+                  "text": "iftar menu and the cost of each dish; prices, delivery days and products that may run short; order what keeps"
+                },
+                "i3": {
+                  "lead": "One week ahead",
+                  "text": "try the dishes and time the service; hours put up, customers told"
+                },
+                "i4": {
+                  "lead": "The day before",
+                  "text": "jugs, glasses and plates of dates ready"
+                }
+              }
+            },
+            "b19": {
+              "type": "p",
+              "text": "Add two small tables. For the iftar menu: the dish or drink, the preparation time, the cost, the price and the planned portions. For the follow-up, one line per evening: the date, the time of iftar, the meals served, what ran short and what was left over."
+            }
+          }
+        },
+        "caisse": {
+          "title": "The till does not balance: where to look",
+          "excerpt": "Money missing in the evening? Count first, compare afterwards, then look in order.",
+          "metaDescription": "Money missing from the till in the evening? How to work out the gap and the seven places to look, for a restaurant, hotel or fast-food place.",
+          "ogDescription": "Till gaps in food service: the calculation, and the seven places to look.",
+          "ctaLead": "Ready to try the ATTABL till?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "The short answer: count the cash without looking at the expected total, then compare. If there is a gap, look in this order: the opening float, the count, the unrecorded payouts, the payment method, the change given, the sales entered wrongly, the team changes."
+            },
+            "b02": {
+              "type": "h2",
+              "text": "The calculation"
+            },
+            "b03": {
+              "type": "p",
+              "text": "Expected cash = opening float + sales paid in cash - cash refunds - recorded payouts."
+            },
+            "b04": {
+              "type": "p",
+              "text": "Gap = money counted - expected."
+            },
+            "b05": {
+              "type": "p",
+              "text": "A negative gap means money is missing. A positive gap needs looking into too: a customer may have overpaid, or a sale was not entered."
+            },
+            "b06": {
+              "type": "h2",
+              "text": "Count first, compare afterwards"
+            },
+            "b07": {
+              "type": "p",
+              "text": "The person on the till counts the notes and coins without knowing the expected amount. Otherwise, it is tempting to reach the right figure. A second person checks, and both sign."
+            },
+            "b08": {
+              "type": "h2",
+              "text": "Where to look"
+            },
+            "b09": {
+              "type": "p",
+              "text": "In this order:"
+            },
+            "b10": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "The opening float",
+                  "text": "Was it counted in the morning? By whom?"
+                },
+                "i2": {
+                  "lead": "The count",
+                  "text": "Count again, bundle by bundle. Look under the drawer."
+                },
+                "i3": {
+                  "lead": "The payouts",
+                  "text": "Gas, ice, bread, a delivery rider's trip, an advance to an employee. Every payout has its slip of paper, otherwise it turns into a shortfall."
+                },
+                "i4": {
+                  "lead": "The payment method",
+                  "text": "A sale paid by mobile money and recorded as cash makes a hole in the drawer and a surplus on the phone."
+                },
+                "i5": {
+                  "lead": "The change",
+                  "text": "One note mistaken for another, change given twice."
+                },
+                "i6": {
+                  "lead": "The sales",
+                  "text": "An order served and never entered, an item given away or cancelled without a trace, a forgotten tab."
+                },
+                "i7": {
+                  "lead": "The team changes",
+                  "text": "If two people take money in the same drawer without counting in between, you will not know where the hole appeared."
+                }
+              }
+            },
+            "b11": {
+              "type": "h2",
+              "text": "Mobile money is checked on the statement"
+            },
+            "b12": {
+              "type": "p",
+              "text": "Every day, compare the recorded payments with the statement of your merchant account. A message shown by a customer does not prove the money arrived. Note the reference of each transaction."
+            },
+            "b13": {
+              "type": "h2",
+              "text": "When the gap comes back"
+            },
+            "b14": {
+              "type": "p",
+              "text": "Note every gap, even a small one. After two or three weeks, look at the days, the hours and the shifts involved. Talk about it calmly, with the figures. A change error and a theft leave the same hole: do not accuse anyone on the strength of a single evening."
+            },
+            "b15": {
+              "type": "h2",
+              "text": "Your counting sheet"
+            },
+            "b16": {
+              "type": "p",
+              "text": "One page per shift, with the date, the name of the cashier and that of the manager, who both sign:"
+            },
+            "b17": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "The cash",
+                  "text": "the number of notes and coins of each value, then the total counted, filled in without looking at the expected amount"
+                },
+                "i2": {
+                  "lead": "The expected amount",
+                  "text": "opening float, plus the sales paid in cash, minus the cash refunds, minus the recorded payouts (slips attached), then the gap"
+                },
+                "i3": {
+                  "lead": "Mobile money and card",
+                  "text": "for each account (Orange Money, Moov Money, other) and for the card: the total recorded at the till, the total on the statement and the difference"
+                },
+                "i4": {
+                  "lead": "The explanation",
+                  "text": "one line to write where the gap comes from"
+                }
+              }
+            },
+            "b18": {
+              "type": "h2",
+              "text": "With the ATTABL till"
+            },
+            "b19": {
+              "type": "p",
+              "text": "In the cash drawer, you open with the day's float and the person on the till sends their count without seeing the expected amount. The manager sees the expected amount and the gap, then closes. That expected amount does not subtract the payouts made from the drawer (gas, ice, bread): keep their slips and deduct them yourself."
+            },
+            "b20": {
+              "type": "p",
+              "text": "For a mobile money payment, the transaction reference is requested (not for a card). ATTABL records the method declared, it does not collect mobile money and does not check that the money arrived. The till is included from the Starter plan."
+            }
+          }
         }
       }
     },
@@ -1908,6 +2476,22 @@
         "blogMobileMoney": {
           "title": "POS and Mobile Money: take payments without friction in Africa",
           "description": "Cash, card, mobile money: accept every payment method from your guests with a single tool."
+        },
+        "blogCost": {
+          "title": "What does this dish really cost you?",
+          "description": "Work out what a dish costs in FCFA: ingredients, preparation waste, selling price, margin."
+        },
+        "blogOpen": {
+          "title": "Opening and closing: the checklist",
+          "description": "Opening and closing checklist: dining room, kitchen, till, cold storage, gas, keys."
+        },
+        "blogRamadan": {
+          "title": "Getting ready for Ramadan three weeks ahead",
+          "description": "Getting your restaurant ready for Ramadan: opening hours, team, iftar menu, purchases."
+        },
+        "blogCaisse": {
+          "title": "The till does not balance: where to look",
+          "description": "Money missing from the till? Calculating the gap, counting, mobile money: where to look."
         }
       }
     },
@@ -5894,6 +6478,7 @@
     "sheetMenuTitle": "Choose",
     "sheetMenuSection": "Menu",
     "sheetVenueSection": "Area",
+    "promoPending": "Discount being checked",
     "ariaRemovePromo": "Remove promo",
     "upsellDrinks": "Something to drink?",
     "upsellDesserts": "Craving something sweet?",
@@ -6449,7 +7034,6 @@
     "modeSkipShort": "Later",
     "tablesTotal": "{count, plural, one {# table in total} other {# tables in total}}",
     "tableRange": "{count, plural, one {Table {prefix}-1} other {Tables {prefix}-1 to {prefix}-#}}",
-    "seatsPerTable": "{count, plural, one {# seat} other {# seats}}",
     "categoryUntitled": "Untitled",
     "menuExamplesLabel": "Add an example in one tap",
     "toFix": "To fix",

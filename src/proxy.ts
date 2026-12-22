@@ -551,11 +551,25 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // 6b. Direct /sites/{slug}/... access on main domain - set x-tenant-slug header
+  // 6b. Direct /sites/{slug}/... access - set x-tenant-slug header
   //     Must be set on REQUEST headers (not response) so headers() in server components can read it
   const sitesMatch = pathname.match(/^\/sites\/([^/]+)(\/.*)?$/);
   if (sitesMatch) {
     const tenantSlug = sitesMatch[1];
+    // Sur l'hote d'un restaurant, seul ce restaurant est servi: sinon
+    // `a.attabl.com/sites/b/...` affichait la vitrine de b sous l'adresse de a
+    // (hameconnage, constat du 2026-12-20). L'administration reste servie: le
+    // selecteur de restaurant (ShellBrandSwitcher) ouvre `/sites/<autre>/admin`
+    // sur l'hote courant, et les gardes de connexion et d'appartenance a b
+    // ci-dessus s'appliquent deja.
+    if (
+      subdomain &&
+      subdomain !== 'www' &&
+      tenantSlug !== subdomain &&
+      !/^\/admin(\/|$)/.test(sitesMatch[2] ?? '')
+    ) {
+      return reponseRestaurantIntrouvable(request);
+    }
     if ((await poserEnteteTenant(request, tenantSlug)) === 'inconnu') {
       return reponseRestaurantIntrouvable(request);
     }

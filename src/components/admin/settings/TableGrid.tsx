@@ -37,6 +37,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { Table, Zone } from './tables.types';
 import { isEnterToSubmit } from '@/lib/utils/enter-key';
+import { TABLE_CAPACITY_OPTIONS } from '@/lib/validations/table-config.schema';
 
 interface TableGridProps {
   selectedZone: Zone | undefined;
@@ -188,7 +189,7 @@ export function TableGrid({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20].map((n) => (
+                          {TABLE_CAPACITY_OPTIONS.map((n) => (
                             <SelectItem key={n} value={String(n)}>
                               {n}
                             </SelectItem>

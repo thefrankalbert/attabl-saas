@@ -11,7 +11,7 @@ paths:
 
 - TOUJOURS utiliser `auth.getUser()` pour verifier l'authentification (verifie le token cote serveur)
 - JAMAIS `auth.getSession()` ou `getSession()` (lit le JWT sans verification serveur, falsifiable)
-- Deriver `tenant_id` de la session authentifiee, JAMAIS l'accepter en parametre client
+- Deriver `tenant_id` de la session authentifiee, JAMAIS l'accepter en parametre client sans le verifier (Server Action : sauf s'il est verifie par getAuthenticatedUserForTenant, voir CLAUDE.md Securite)
 - Verifier l'appartenance user-tenant via join `admin_users` avant toute operation
 
 ## Multi-Tenant Isolation (CRITIQUE)
@@ -20,7 +20,7 @@ paths:
 - Le `tenant_id` vient du header `x-tenant-slug` (injecte par le middleware, pas le client)
 - Pattern obligatoire : Auth check -> Tenant derivation -> Service call
 - RLS est un filet de securite supplementaire, PAS la protection principale
-- JAMAIS faire confiance a un `tenant_id` venant du body, query params, ou headers custom client
+- JAMAIS faire confiance a un `tenant_id` venant du body, query params, ou headers custom client sans verification serveur d'appartenance (Server Action : sauf s'il est verifie par getAuthenticatedUserForTenant, voir CLAUDE.md Securite)
 
 ## Input Validation
 

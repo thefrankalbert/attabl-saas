@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { ARTICLES } from '@/app/(marketing)/blog/articles';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
@@ -29,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
+  const blogPages: MetadataRoute.Sitemap = ARTICLES.map((a) => ({
+    url: `${BASE_URL}/blog/${a.slug}`,
+    lastModified: new Date(a.date),
+    changeFrequency: 'monthly' as const,
+    priority: 0.5,
+  }));
 
   // Dynamic tenant menu pages
   let tenantPages: MetadataRoute.Sitemap = [];
@@ -52,5 +59,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Sitemap generation should never fail - return static pages only
   }
 
-  return [...staticPages, ...tenantPages];
+  return [...staticPages, ...blogPages, ...tenantPages];
 }

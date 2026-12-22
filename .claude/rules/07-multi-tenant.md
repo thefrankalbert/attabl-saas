@@ -24,7 +24,7 @@ paths:
 - Le `tenant_id` DOIT etre derive cote serveur via :
   - Header `x-tenant-slug` (injecte par proxy.ts) → lookup tenant en DB
   - Ou join `admin_users` avec `user_id` authentifie → extraction `tenant_id`
-- JAMAIS accepter `tenant_id` du body, query params, ou headers custom envoyes par le client
+- JAMAIS accepter `tenant_id` du body, query params, ou headers custom envoyes par le client sans verification serveur d'appartenance (Server Action : sauf s'il est verifie par getAuthenticatedUserForTenant, voir CLAUDE.md Securite)
 - Le middleware supprime tout header `x-tenant-slug` envoye par le client avant d'injecter le vrai
 
 ### Requetes Base de Donnees
@@ -70,7 +70,7 @@ paths:
 ## Anti-Patterns Multi-Tenant (A BLOQUER)
 
 - Requete sans `.eq('tenant_id', ...)` sur une table multi-tenant
-- Accepter `tenant_id` en parametre d'un endpoint authentifie
+- Accepter `tenant_id` en parametre d'un endpoint authentifie sans le verifier par getAuthenticatedUserForTenant
 - Utiliser `admin.ts` (service_role) pour des operations utilisateur normales
 - Afficher des donnees d'un tenant dans le contexte d'un autre
 - Requete qui fait un `SELECT * FROM table` sans filtre tenant

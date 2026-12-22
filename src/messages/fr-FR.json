@@ -1755,6 +1755,574 @@
               "text": "Commencez simple : enregistrez chaque vente et son moyen de paiement. En fin de journée, comparez avec ce que vous avez en caisse et sur votre compte mobile money."
             }
           }
+        },
+        "cost": {
+          "title": "Combien vous coûte vraiment ce plat ?",
+          "excerpt": "Additionnez ce qui entre dans l'assiette, comptez ce que vous jetez, comparez au prix de vente. Une balance et une feuille suffisent.",
+          "metaDescription": "Calculez ce que coûte un plat, en FCFA : ingrédients, pertes à la préparation, prix de vente. Une méthode simple pour restaurants, hôtels et fast-foods.",
+          "ogDescription": "Comment calculer le coût d'un plat en FCFA, pertes à la préparation comprises.",
+          "ctaLead": "Prêt à essayer ATTABL ?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "La réponse courte : additionnez le prix de tout ce qui entre dans une assiette, en comptant ce que vous jetez à la préparation. Retirez ce total du prix de vente. Ce qui reste doit encore payer le loyer, les salaires, le gaz et l'électricité."
+            },
+            "b02": {
+              "type": "p",
+              "text": "Votre riz au poulet part bien. Mais est-ce qu'il vous rapporte ? Le prix du poulet a pu changer depuis que vous avez écrit la carte, et la louche de sauce n'est pas la même d'un cuisinier à l'autre. Une balance et une feuille vous donnent la réponse."
+            },
+            "b03": {
+              "type": "h2",
+              "text": "Ce qu'il vous faut"
+            },
+            "b04": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Une balance de cuisine",
+                  "text": "pour peser chaque ingrédient"
+                },
+                "i2": {
+                  "lead": "Vos derniers prix d'achat",
+                  "text": "sur les reçus ou dans le cahier"
+                },
+                "i3": {
+                  "lead": "Le cuisinier",
+                  "text": "celui qui prépare le plat d'habitude"
+                }
+              }
+            },
+            "b05": {
+              "type": "h2",
+              "text": "1. Notez tout ce qui va dans l'assiette"
+            },
+            "b06": {
+              "type": "p",
+              "text": "Faites préparer une portion comme en plein service. Pesez chaque ingrédient au moment où il part dans la marmite ou dans l'assiette."
+            },
+            "b07": {
+              "type": "p",
+              "text": "N'oubliez pas l'huile, les condiments, la barquette et le sachet pour l'emporter."
+            },
+            "b08": {
+              "type": "p",
+              "text": "Pour une marmite entière (sauce, riz), pesez ce que vous mettez dedans, puis comptez combien de portions vous servez vraiment. Divisez."
+            },
+            "b09": {
+              "type": "h2",
+              "text": "2. Comptez ce que vous jetez"
+            },
+            "b10": {
+              "type": "p",
+              "text": "Un kilo acheté ne donne pas un kilo dans l'assiette. On épluche, on écaille, on enlève la graisse et les os qui ne se servent pas."
+            },
+            "b11": {
+              "type": "p",
+              "text": "Pesez une fois avant et après la préparation. Puis calculez le vrai prix du kilo : prix du kilo utilisable = prix payé / poids utilisable en kilos."
+            },
+            "b12": {
+              "type": "p",
+              "text": "Gardez ce résultat. Il vaut tant que vous achetez le même produit, au même endroit."
+            },
+            "b13": {
+              "type": "h2",
+              "text": "3. Calculez le coût de chaque ligne"
+            },
+            "b14": {
+              "type": "p",
+              "text": "Coût de la ligne = quantité dans l'assiette x prix du kilo (ou du litre, ou de la pièce) utilisable. Additionnez les lignes : vous avez le coût matière du plat."
+            },
+            "b15": {
+              "type": "h2",
+              "text": "4. Comparez au prix de vente"
+            },
+            "b16": {
+              "type": "p",
+              "text": "Écart = prix de vente - coût du plat. L'écart n'est pas votre bénéfice. Il sert à payer tout le reste."
+            },
+            "b17": {
+              "type": "h2",
+              "text": "Que faire si l'écart est trop petit ?"
+            },
+            "b18": {
+              "type": "p",
+              "text": "Vous avez quatre leviers, à essayer un par un :"
+            },
+            "b19": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Peser les portions",
+                  "text": "avec une louche ou un bol qui sert toujours"
+                },
+                "i2": {
+                  "lead": "Réduire la perte",
+                  "text": "meilleure découpe, ou achat d'un produit mieux préparé"
+                },
+                "i3": {
+                  "lead": "Changer d'achat",
+                  "text": "un autre fournisseur, ou une autre quantité achetée"
+                },
+                "i4": {
+                  "lead": "Monter le prix de vente",
+                  "text": "en dernier, quand le reste est réglé"
+                }
+              }
+            },
+            "b20": {
+              "type": "p",
+              "text": "Après le changement, refaites le calcul."
+            },
+            "b21": {
+              "type": "h2",
+              "text": "Votre feuille de calcul"
+            },
+            "b22": {
+              "type": "p",
+              "text": "Recopiez ces colonnes sur une page, une ligne par ingrédient :"
+            },
+            "b23": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Ingrédient et quantité utilisée",
+                  "text": "ce qui part dans l'assiette"
+                },
+                "i2": {
+                  "lead": "Prix payé",
+                  "text": "en FCFA, pris sur le reçu"
+                },
+                "i3": {
+                  "lead": "Poids utilisable après préparation",
+                  "text": "en kilos, en litres ou en pièces"
+                },
+                "i4": {
+                  "lead": "Prix utilisable",
+                  "text": "le prix payé divisé par le poids utilisable"
+                },
+                "i5": {
+                  "lead": "Coût",
+                  "text": "la quantité utilisée multipliée par le prix utilisable"
+                }
+              }
+            },
+            "b24": {
+              "type": "p",
+              "text": "Ajoutez une ligne pour l'emballage à emporter. En bas, quatre totaux : le total des coûts, le coût d'une portion (le total divisé par le nombre de portions), le prix de vente d'une portion et l'écart. Terminez par votre décision (on garde, on change la portion, l'achat ou le prix) et la date à laquelle vous refaites le calcul."
+            },
+            "b25": {
+              "type": "h2",
+              "text": "Quand le refaire"
+            },
+            "b26": {
+              "type": "p",
+              "text": "Refaites-le dès qu'un prix d'achat bouge nettement. Sinon, une fois par mois pour vos plats les plus vendus."
+            },
+            "b27": {
+              "type": "h2",
+              "text": "Et si vous changez un prix"
+            },
+            "b28": {
+              "type": "p",
+              "text": "Avec le menu ATTABL, vous modifiez le prix une fois et le menu QR affiche le nouveau, sans carte à réimprimer. C'est inclus dès l'offre Starter."
+            }
+          }
+        },
+        "open": {
+          "title": "Ouverture et fermeture : la liste à cocher",
+          "excerpt": "Écrivez ce qui doit être fait, affichez la liste, et faites signer celui qui ouvre et celui qui ferme.",
+          "metaDescription": "La liste à cocher du matin et du soir pour un restaurant ou un hôtel : salle, cuisine, caisse, froid, gaz, clés. Une page à afficher et à signer.",
+          "ogDescription": "La liste à cocher d'ouverture et de fermeture d'un restaurant : salle, cuisine, caisse, froid, gaz, clés.",
+          "ctaLead": "Prêt à essayer ATTABL ?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "La réponse courte : écrivez ce qui doit être fait, affichez la liste, et faites signer la personne qui ouvre et celle qui ferme. Quand vous n'êtes pas là, la feuille vous dit ce qui a été vérifié et par qui."
+            },
+            "b02": {
+              "type": "p",
+              "text": "Le gaz resté ouvert, le congélateur mal fermé, la petite monnaie qui manque au premier client. Chacun pensait que l'autre s'en était chargé."
+            },
+            "b03": {
+              "type": "h2",
+              "text": "Une liste, un nom"
+            },
+            "b04": {
+              "type": "p",
+              "text": "Une liste sans nom reste au mur et personne ne la lit. Désignez chaque jour une personne pour l'ouverture et une pour la fermeture. Elles cochent au fur et à mesure, puis signent."
+            },
+            "b05": {
+              "type": "p",
+              "text": "Si une case ne peut pas être cochée, la personne écrit pourquoi et vous prévient."
+            },
+            "b06": {
+              "type": "h2",
+              "text": "Gardez la liste courte"
+            },
+            "b07": {
+              "type": "p",
+              "text": "La liste tient sur une page. Retirez ce qui ne vous concerne pas et ajoutez ce qui est propre à votre maison : la terrasse, le groupe électrogène, le point d'eau, le portail."
+            },
+            "b08": {
+              "type": "p",
+              "text": "Faites-la avec votre équipe. Celui qui ferme tous les soirs sait ce qui s'oublie."
+            },
+            "b09": {
+              "type": "h2",
+              "text": "Le matin"
+            },
+            "b10": {
+              "type": "p",
+              "text": "Une fois les portes ouvertes, commencez par le froid. Regardez si les appareils marchent, si les portes ferment et si quelque chose a décongelé pendant la nuit. Un produit douteux se met de côté et le responsable décide."
+            },
+            "b11": {
+              "type": "p",
+              "text": "Vérifiez le gaz avant d'allumer. Préparez ensuite la cuisine et la salle. Terminez par la caisse : comptez le fond devant une deuxième personne quand c'est possible."
+            },
+            "b12": {
+              "type": "h2",
+              "text": "Le soir"
+            },
+            "b13": {
+              "type": "p",
+              "text": "Faites le tour dans le même ordre chaque fois : salle, cuisine, froid, gaz, caisse, lumières, portes. La personne qui ferme signe et dit où sont les clés."
+            },
+            "b14": {
+              "type": "h2",
+              "text": "Le lendemain"
+            },
+            "b15": {
+              "type": "p",
+              "text": "Lisez la feuille de la veille. Une case vide qui revient trois jours de suite demande un changement : un autre responsable, un autre moment, ou du matériel à réparer."
+            },
+            "b16": {
+              "type": "p",
+              "text": "Classez les feuilles par mois. Elles servent quand on cherche depuis quand un appareil pose problème."
+            },
+            "b17": {
+              "type": "h2",
+              "text": "À l'hôtel"
+            },
+            "b18": {
+              "type": "p",
+              "text": "Ajoutez vos points du petit déjeuner (buffet, boissons chaudes, pain), le relais avec la réception (heures de service, demandes pour les chambres) et, le soir, les plateaux à récupérer dans les étages."
+            },
+            "b19": {
+              "type": "h2",
+              "text": "Le contenu de la feuille"
+            },
+            "b20": {
+              "type": "p",
+              "text": "Recopiez-la sur une page, avec la date, le nom du responsable, l'heure, une case à cocher par ligne et une signature. Pour l'ouverture :"
+            },
+            "b21": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Clés",
+                  "text": "portes et grilles ouvertes, rien de forcé"
+                },
+                "i2": {
+                  "lead": "Froid",
+                  "text": "réfrigérateurs et congélateurs en marche, portes fermées, rien de décongelé"
+                },
+                "i3": {
+                  "lead": "Gaz",
+                  "text": "pas d'odeur de gaz avant d'allumer, bouteilles en état, réserve suffisante"
+                },
+                "i4": {
+                  "lead": "Cuisine",
+                  "text": "plans de travail et ustensiles propres, eau, savon, mise en place faite, plats indisponibles signalés à la salle"
+                },
+                "i5": {
+                  "lead": "Salle",
+                  "text": "tables, chaises et sol propres, toilettes vérifiées"
+                },
+                "i6": {
+                  "lead": "Caisse",
+                  "text": "fond compté, petite monnaie suffisante, téléphones du mobile money chargés"
+                }
+              }
+            },
+            "b22": {
+              "type": "p",
+              "text": "Pour la fermeture :"
+            },
+            "b23": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Salle",
+                  "text": "tables débarrassées, sol balayé, plus aucun client"
+                },
+                "i2": {
+                  "lead": "Cuisine",
+                  "text": "restes triés (à garder, couverts et datés, ou à jeter), vaisselle et plans de travail propres, poubelles sorties"
+                },
+                "i3": {
+                  "lead": "Froid",
+                  "text": "portes fermées, appareils branchés et en marche"
+                },
+                "i4": {
+                  "lead": "Gaz",
+                  "text": "feux éteints, robinets et bouteilles fermés"
+                },
+                "i5": {
+                  "lead": "Caisse",
+                  "text": "caisse comptée et argent mis en sûreté"
+                },
+                "i6": {
+                  "lead": "Lumières et appareils",
+                  "text": "éteints, sauf le froid et la sécurité"
+                },
+                "i7": {
+                  "lead": "Clés",
+                  "text": "portes et grilles fermées, clés remises à une personne nommée"
+                }
+              }
+            },
+            "b24": {
+              "type": "p",
+              "text": "Gardez en bas de la feuille un espace pour les problèmes à signaler. Ajoutez une ligne \"Autre\" pour ce qui est propre à votre maison."
+            }
+          }
+        },
+        "ramadan": {
+          "title": "Préparer votre Ramadan trois semaines avant",
+          "excerpt": "Horaires, équipe, carte de rupture du jeûne, achats : ce qu'il faut décider, et dans quel ordre.",
+          "metaDescription": "Préparer son restaurant au Ramadan : horaires, équipe, carte de rupture du jeûne et achats, avec un calendrier sur trois semaines.",
+          "ogDescription": "Un calendrier sur trois semaines pour préparer son restaurant au Ramadan : horaires, équipe, carte, achats.",
+          "ctaLead": "Prêt à essayer ATTABL ?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "La réponse courte : trois semaines avant, décidez vos horaires et parlez à votre équipe. Deux semaines avant, fixez la carte de rupture du jeûne et voyez vos fournisseurs. La dernière semaine, essayez les plats et annoncez vos horaires."
+            },
+            "b02": {
+              "type": "p",
+              "text": "En 2027, le Ramadan devrait commencer autour du 8 février et finir autour du 9 mars. La date exacte dépend de l'observation de la lune : suivez l'annonce des autorités religieuses."
+            },
+            "b03": {
+              "type": "p",
+              "text": "Pendant ce mois, les clients qui jeûnent ne mangent ni ne boivent du lever de l'aube au coucher du soleil. Vos heures de pointe peuvent se déplacer. Regardez ce que vous avez vendu au dernier Ramadan, si vous l'avez noté. Sinon, notez cette année."
+            },
+            "b04": {
+              "type": "h2",
+              "text": "Trois semaines avant : décider"
+            },
+            "b05": {
+              "type": "p",
+              "text": "Qui sont vos clients à midi ? Des bureaux, des voyageurs, des familles du quartier ? Certains ne jeûnent pas et continueront de venir. Choisissez vos horaires d'après eux : service de midi maintenu, réduit ou fermé, ouverture plus tardive le soir, repas avant l'aube ou non."
+            },
+            "b06": {
+              "type": "p",
+              "text": "Parlez à votre équipe le même jour. Qui jeûne ? Qui peut tenir le service au moment de la rupture ? Prévoyez pour ceux qui jeûnent un moment pour rompre le jeûne, avant ou après le gros du service."
+            },
+            "b07": {
+              "type": "h2",
+              "text": "Deux semaines avant : la carte et les achats"
+            },
+            "b08": {
+              "type": "p",
+              "text": "Faites une carte de rupture courte, avec des plats que vous pouvez préparer à l'avance et servir vite. Dattes, eau, boissons fraîches, bouillie, soupe, beignets : partez de ce que vos clients demandent chez vous."
+            },
+            "b09": {
+              "type": "p",
+              "text": "Calculez le coût de chaque nouveau plat avant de fixer son prix, avec la méthode de l'article \"Combien vous coûte vraiment ce plat ?\"."
+            },
+            "b10": {
+              "type": "p",
+              "text": "Demandez à vos fournisseurs leurs prix, leurs jours de livraison et ce qui risque de manquer. Commandez d'avance ce qui se garde. Pour les produits frais, commandez petit et souvent."
+            },
+            "b11": {
+              "type": "h2",
+              "text": "La dernière semaine : essayer et annoncer"
+            },
+            "b12": {
+              "type": "p",
+              "text": "Faites goûter les nouveaux plats à l'équipe et chronométrez le service. Au coucher du soleil, tout le monde veut être servi en même temps : préparez les tables, l'eau et les dattes avant."
+            },
+            "b13": {
+              "type": "p",
+              "text": "Affichez vos horaires à l'entrée et envoyez-les aux clients qui vous l'ont demandé. L'heure de la rupture change un peu chaque jour : affichez celle du jour, prise sur un calendrier local."
+            },
+            "b14": {
+              "type": "h2",
+              "text": "Pendant le mois"
+            },
+            "b15": {
+              "type": "p",
+              "text": "Chaque soir, notez le nombre de repas servis à la rupture, ce qui a manqué et ce qui est resté. Ajustez les achats du lendemain avec ces notes, et gardez-les pour l'an prochain."
+            },
+            "b16": {
+              "type": "h2",
+              "text": "Votre calendrier sur une page"
+            },
+            "b17": {
+              "type": "p",
+              "text": "Recopiez ce tableau avec une colonne \"Qui\" et une case \"Fait\" :"
+            },
+            "b18": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Trois semaines avant",
+                  "text": "horaires (midi maintenu, réduit ou fermé, soir, repas avant l'aube) ; équipe (qui jeûne, qui sert à la rupture, quand chacun rompt le jeûne)"
+                },
+                "i2": {
+                  "lead": "Deux semaines avant",
+                  "text": "carte de rupture et coût de chaque plat ; prix, jours de livraison et produits qui risquent de manquer ; commande de ce qui se garde"
+                },
+                "i3": {
+                  "lead": "Une semaine avant",
+                  "text": "essai des plats et service chronométré ; horaires affichés, clients prévenus"
+                },
+                "i4": {
+                  "lead": "La veille",
+                  "text": "carafes, verres et assiettes de dattes prêts"
+                }
+              }
+            },
+            "b19": {
+              "type": "p",
+              "text": "Ajoutez deux petits tableaux. Pour la carte de rupture : le plat ou la boisson, l'heure de préparation, le coût, le prix et les portions prévues. Pour le suivi, une ligne par soir : la date, l'heure de la rupture, les repas servis, ce qui a manqué et ce qui est resté."
+            }
+          }
+        },
+        "caisse": {
+          "title": "La caisse ne tombe pas juste : où chercher",
+          "excerpt": "Il manque de l'argent le soir ? Comptez d'abord, comparez ensuite, puis cherchez dans l'ordre.",
+          "metaDescription": "Il manque de l'argent dans la caisse le soir ? Le calcul de l'écart et les sept endroits où chercher, pour un restaurant, un hôtel ou un fast-food.",
+          "ogDescription": "Écart de caisse en restauration : le calcul, et les sept endroits où chercher.",
+          "ctaLead": "Prêt à essayer la caisse ATTABL ?",
+          "body": {
+            "b01": {
+              "type": "p",
+              "text": "La réponse courte : comptez les espèces sans regarder le total attendu, puis comparez. S'il y a un écart, cherchez dans l'ordre : le fond de départ, le comptage, les sorties non notées, le moyen de paiement, la monnaie rendue, les ventes mal enregistrées, les changements d'équipe."
+            },
+            "b02": {
+              "type": "h2",
+              "text": "Le calcul"
+            },
+            "b03": {
+              "type": "p",
+              "text": "Attendu en espèces = fond de départ + ventes payées en espèces - remboursements en espèces - sorties notées."
+            },
+            "b04": {
+              "type": "p",
+              "text": "Écart = argent compté - attendu."
+            },
+            "b05": {
+              "type": "p",
+              "text": "Un écart négatif veut dire qu'il manque de l'argent. Un écart positif se cherche aussi : un client a peut-être trop payé, ou une vente n'a pas été saisie."
+            },
+            "b06": {
+              "type": "h2",
+              "text": "Comptez d'abord, comparez ensuite"
+            },
+            "b07": {
+              "type": "p",
+              "text": "La personne de caisse compte les billets et les pièces sans connaître l'attendu. Sinon, on est tenté d'arriver au bon chiffre. Une deuxième personne vérifie, et les deux signent."
+            },
+            "b08": {
+              "type": "h2",
+              "text": "Où chercher"
+            },
+            "b09": {
+              "type": "p",
+              "text": "Dans cet ordre :"
+            },
+            "b10": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Le fond de départ",
+                  "text": "A-t-il été compté le matin ? Par qui ?"
+                },
+                "i2": {
+                  "lead": "Le comptage",
+                  "text": "Recomptez, liasse par liasse. Regardez sous le tiroir."
+                },
+                "i3": {
+                  "lead": "Les sorties",
+                  "text": "Gaz, glace, pain, course d'un livreur, avance à un employé. Chaque sortie a son bout de papier, sinon elle devient un manque."
+                },
+                "i4": {
+                  "lead": "Le moyen de paiement",
+                  "text": "Une vente payée par mobile money et notée en espèces fait un trou dans le tiroir, et un surplus sur le téléphone."
+                },
+                "i5": {
+                  "lead": "La monnaie",
+                  "text": "Un billet pris pour un autre, une monnaie rendue deux fois."
+                },
+                "i6": {
+                  "lead": "Les ventes",
+                  "text": "Une commande servie et jamais saisie, un article offert ou annulé sans trace, une ardoise oubliée."
+                },
+                "i7": {
+                  "lead": "Les changements d'équipe",
+                  "text": "Si deux personnes encaissent dans le même tiroir sans compter entre les deux, vous ne saurez pas où le trou s'est fait."
+                }
+              }
+            },
+            "b11": {
+              "type": "h2",
+              "text": "Le mobile money se vérifie sur le relevé"
+            },
+            "b12": {
+              "type": "p",
+              "text": "Comparez chaque jour les paiements notés avec le relevé de votre compte marchand. Un message montré par un client ne prouve pas que l'argent est arrivé. Notez la référence de chaque transaction."
+            },
+            "b13": {
+              "type": "h2",
+              "text": "Quand l'écart revient"
+            },
+            "b14": {
+              "type": "p",
+              "text": "Notez chaque écart, même petit. Au bout de deux ou trois semaines, regardez les jours, les heures et les services concernés. Parlez-en calmement, avec les chiffres. Une erreur de monnaie et un détournement laissent le même trou : n'accusez personne sur un seul soir."
+            },
+            "b15": {
+              "type": "h2",
+              "text": "Votre fiche de comptage"
+            },
+            "b16": {
+              "type": "p",
+              "text": "Une page par service, avec la date, le nom du caissier et celui du responsable, qui signent tous les deux :"
+            },
+            "b17": {
+              "type": "ul",
+              "items": {
+                "i1": {
+                  "lead": "Les espèces",
+                  "text": "le nombre de billets et de pièces de chaque valeur, puis le total compté, à remplir sans regarder l'attendu"
+                },
+                "i2": {
+                  "lead": "L'attendu",
+                  "text": "fond de départ, plus les ventes payées en espèces, moins les remboursements en espèces, moins les sorties notées (papiers joints), puis l'écart"
+                },
+                "i3": {
+                  "lead": "Le mobile money et la carte",
+                  "text": "pour chaque compte (Orange Money, Moov Money, autre) et pour la carte : le total noté en caisse, le total sur le relevé et la différence"
+                },
+                "i4": {
+                  "lead": "L'explication",
+                  "text": "une ligne pour écrire d'où vient l'écart"
+                }
+              }
+            },
+            "b18": {
+              "type": "h2",
+              "text": "Avec la caisse ATTABL"
+            },
+            "b19": {
+              "type": "p",
+              "text": "Dans le tiroir-caisse, vous ouvrez avec le fond du jour et la personne de caisse envoie son comptage sans voir le montant attendu. Le gérant voit l'attendu et l'écart, puis clôture. Cet attendu ne retire pas les sorties payées avec le tiroir (gaz, glace, pain) : gardez leurs papiers et déduisez-les."
+            },
+            "b20": {
+              "type": "p",
+              "text": "Pour un paiement par mobile money, la référence de la transaction est demandée (pas pour la carte). ATTABL note le moyen déclaré, il n'encaisse pas le mobile money et ne vérifie pas que l'argent est arrivé. La caisse est incluse dès l'offre Starter."
+            }
+          }
         }
       }
     },
@@ -1908,6 +2476,22 @@
         "blogMobileMoney": {
           "title": "Caisse et mobile money : encaisser simplement en Afrique",
           "description": "Cash, carte, mobile money : proposer tous les moyens de paiement à vos clients avec un seul outil."
+        },
+        "blogCost": {
+          "title": "Combien vous coûte vraiment ce plat ?",
+          "description": "Calculez ce que coûte un plat en FCFA : ingrédients, pertes à la préparation, prix de vente, écart."
+        },
+        "blogOpen": {
+          "title": "Ouverture et fermeture : la liste à cocher",
+          "description": "Liste à cocher d'ouverture et de fermeture : salle, cuisine, caisse, froid, gaz, clés."
+        },
+        "blogRamadan": {
+          "title": "Préparer votre Ramadan trois semaines avant",
+          "description": "Préparer son restaurant au Ramadan : horaires, équipe, carte de rupture du jeûne, achats."
+        },
+        "blogCaisse": {
+          "title": "La caisse ne tombe pas juste : où chercher",
+          "description": "Il manque de l'argent en caisse ? Calcul de l'écart, comptage, mobile money : où chercher."
         }
       }
     },
@@ -5894,6 +6478,7 @@
     "sheetMenuTitle": "Choisir",
     "sheetMenuSection": "Carte",
     "sheetVenueSection": "Espace",
+    "promoPending": "Remise en cours de vérification",
     "ariaRemovePromo": "Retirer le code promo",
     "upsellDrinks": "Et pour accompagner ?",
     "upsellDesserts": "Envie d'une touche sucrée ?",
@@ -6449,7 +7034,6 @@
     "modeSkipShort": "Plus tard",
     "tablesTotal": "{count, plural, one {# table au total} other {# tables au total}}",
     "tableRange": "{count, plural, one {Table {prefix}-1} other {Tables {prefix}-1 à {prefix}-#}}",
-    "seatsPerTable": "{count, plural, one {# place} other {# places}}",
     "categoryUntitled": "Sans nom",
     "menuExamplesLabel": "Exemples à ajouter en un clic",
     "toFix": "À corriger",

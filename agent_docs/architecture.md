@@ -114,5 +114,5 @@ export class OrderService {
 1. **Requete DB dans un composant React** : Toujours passer par un service ou un Server Component
 2. **Logique metier dans une API route** : L'API route est un "controleur" - elle delegue au service
 3. **Import de `next/headers` dans un service** : Les services sont du TypeScript pur
-4. **Accepter un tenant_id en parametre client** : Toujours deriver du contexte serveur
+4. **Accepter un tenant_id en parametre client sans le verifier** : deriver du contexte serveur, ou verifier par getAuthenticatedUserForTenant (CLAUDE.md, Securite)
 5. **Utiliser `as` pour forcer un type** : Preferer la validation Zod
