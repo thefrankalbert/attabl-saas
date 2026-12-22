@@ -41,7 +41,7 @@ export function IllustrationPicker({ value, onChange }: IllustrationPickerProps)
             unoptimized
             className="h-auto w-full"
           />
-          <span className="line-clamp-2 text-xs font-medium leading-tight text-neutral-700">
+          <span className="line-clamp-2 h-8 text-xs font-medium leading-tight text-neutral-900">
             {t(`art_${key}`)}
           </span>
         </ToggleGroupItem>

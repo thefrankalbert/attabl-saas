@@ -152,6 +152,8 @@ describe('illustrations de categorie', () => {
       ].map(matchIllustration),
     );
     for (const key of ILLUSTRATION_KEYS) expect(reached.has(key)).toBe(true);
+    for (const key of reached) expect(ILLUSTRATION_KEYS).toContain(key);
+    expect(new Set(ILLUSTRATION_KEYS).size).toBe(ILLUSTRATION_KEYS.length);
   });
 
   it.each(['Divers', 'Menu', 'Nos spécialités', 'Promotions', 'Cadeaux', 'Watermelon', 'Justin'])(
