@@ -90,7 +90,10 @@ async function seedPlat(ingredient: string): Promise<string> {
   return data.id;
 }
 
-async function seedCommande(plat: string): Promise<string> {
+async function seedCommande(
+  plat: string,
+  opts: { variant?: string; aValider?: boolean } = {},
+): Promise<string> {
   const { data, error } = await db
     .from('orders')
     .insert({
@@ -100,6 +103,7 @@ async function seedCommande(plat: string): Promise<string> {
       subtotal: 2500,
       total: 2500,
       preparation_zone: 'kitchen',
+      awaiting_validation: opts.aValider ?? false,
     })
     .select('id')
     .single();
@@ -110,6 +114,7 @@ async function seedCommande(plat: string): Promise<string> {
     quantity: 2,
     price_at_order: 2500,
     item_name: 'Plat',
+    ...(opts.variant ? { variant_id: opts.variant } : {}),
   });
   if (iErr) throw new Error(`seed ligne: ${iErr.message}`);
   return data.id;
@@ -235,5 +240,62 @@ describe('verificateur de nuit (cas 29, vraie base)', () => {
       { tenant_id: tenantId, anomalie: 'ecart', objet: ing, valeur: -2.5 },
     ]);
     expect(pour(rows, autre)).toEqual([]);
+  });
+
+  it('commande QR en attente de validation : pas encore a deduire, signalee une fois validee', async () => {
+    const ing = await seedIngredient(tenantId, 100);
+    const order = await seedCommande(await seedPlat(ing), { aValider: true });
+    const { data: lue } = await db
+      .from('orders')
+      .select('awaiting_validation')
+      .eq('id', order)
+      .single();
+    expect(lue?.awaiting_validation).toBe(true);
+
+    expect(pour(await verifier(), order)).toEqual([]);
+
+    const { error } = await db
+      .from('orders')
+      .update({ awaiting_validation: false })
+      .eq('id', order)
+      .eq('tenant_id', tenantId);
+    if (error) throw new Error(`valider: ${error.message}`);
+    expect(pour(await verifier(), order)).toHaveLength(1);
+  });
+
+  it('fiche propre a une taille : seule la taille concernee est attendue', async () => {
+    const ing = await seedIngredient(tenantId, 100);
+    const { data: plat, error } = await db
+      .from('menu_items')
+      .insert({ tenant_id: tenantId, category_id: categoryId, name: 'Pizza', price: 3000 })
+      .select('id')
+      .single();
+    if (error || !plat) throw new Error(`seed plat: ${error?.message}`);
+    const taille = async (nom: string) => {
+      const { data, error: vErr } = await db
+        .from('item_price_variants')
+        .insert({ tenant_id: tenantId, menu_item_id: plat.id, variant_name_fr: nom, price: 3000 })
+        .select('id')
+        .single();
+      if (vErr || !data) throw new Error(`seed taille: ${vErr?.message}`);
+      return data.id as string;
+    };
+    const petit = await taille('Petit');
+    const grand = await taille('Grand');
+    const { error: rErr } = await db.from('recipes').insert({
+      tenant_id: tenantId,
+      menu_item_id: plat.id,
+      ingredient_id: ing,
+      quantity_needed: 350,
+      variant_id: grand,
+    });
+    if (rErr) throw new Error(`seed fiche: ${rErr.message}`);
+
+    const cmdPetit = await seedCommande(plat.id, { variant: petit });
+    const cmdGrand = await seedCommande(plat.id, { variant: grand });
+
+    const rows = await verifier();
+    expect(pour(rows, cmdPetit)).toEqual([]);
+    expect(pour(rows, cmdGrand)).toHaveLength(1);
   });
 });

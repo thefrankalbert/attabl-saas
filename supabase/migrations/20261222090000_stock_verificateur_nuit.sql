@@ -5,10 +5,20 @@
 --   1. 'ecart'                 : stock d'un ingredient actif different de la
 --                                somme de ses mouvements (meme calcul que
 --                                verify_stock_ledger). objet = ingredient.
---   2. 'vente_non_deduite'     : commande non annulee, passee depuis
---                                p_depuis, dont une ligne avait deja une fiche
---                                technique applicable, sans aucun mouvement
---                                'order_destock'. objet = commande.
+--   2. 'vente_non_deduite'     : commande non annulee et deja validee
+--                                (une commande QR en attente de validation
+--                                n'est deduite qu'a sa validation), passee
+--                                depuis p_depuis, dont une ligne avait deja une
+--                                fiche technique applicable, sans aucun
+--                                mouvement 'order_destock'. objet = commande.
+--                                Limite : set_recipe_tx reecrit la fiche a
+--                                chaque modification, donc recipes.created_at
+--                                est la date de la DERNIERE modification. Une
+--                                vente faite avant une retouche de la fiche
+--                                sort du controle (jamais de fausse alerte, au
+--                                prix de cet angle mort). Le droit au stock de
+--                                la formule est filtre cote serveur
+--                                (stock-verification.service.ts).
 --   3. 'annulation_sans_retour': commande annulee dont un ingredient deduit
 --                                n'a pas de mouvement 'order_restock'
 --                                (restock_order en ecrit un pour chaque
@@ -49,6 +59,7 @@ AS $$
   SELECT o.tenant_id, 'vente_non_deduite'::text, o.id, 1::numeric
     FROM public.orders o
    WHERE o.status <> 'cancelled'
+     AND o.awaiting_validation = false
      AND o.created_at >= p_depuis
      AND o.created_at < now() - p_marge
      AND EXISTS (

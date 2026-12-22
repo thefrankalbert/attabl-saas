@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
+import { isFeatureEntitled } from '@/lib/plans/assert-feature';
 
 /** Deux nuits : une nuit manquee reste couverte par la suivante. */
 const FENETRE_MS = 48 * 3600 * 1000;
@@ -32,7 +33,7 @@ export function createStockVerificationService(supabase: SupabaseClient) {
       });
       if (error) throw new Error(`verifier_registre_stock: ${error.message}`);
 
-      const rows = (data ?? []) as AnomalyRow[];
+      const rows = await sansRestaurantsHorsStock(supabase, (data ?? []) as AnomalyRow[]);
       const result: StockVerificationResult = {
         ecart: rows.filter((r) => r.anomalie === 'ecart').length,
         vente_non_deduite: rows.filter((r) => r.anomalie === 'vente_non_deduite').length,
@@ -52,4 +53,27 @@ export function createStockVerificationService(supabase: SupabaseClient) {
       return result;
     },
   };
+}
+
+/**
+ * La deduction n'est lancee que pour les formules qui ont le stock
+ * (scheduleDestock apres isFeatureEntitled 'canAccessInventory'). Un
+ * restaurant sans ce droit, qui garde ses fiches, n'a donc rien a deduire :
+ * ses ventes ne sont pas des anomalies. Ecarts et annulations restent signales
+ * pour tous. ponytail: droit lu aujourd'hui, pas a la date de la vente.
+ */
+async function sansRestaurantsHorsStock(
+  supabase: SupabaseClient,
+  rows: AnomalyRow[],
+): Promise<AnomalyRow[]> {
+  const tenants = [
+    ...new Set(rows.filter((r) => r.anomalie === 'vente_non_deduite').map((r) => r.tenant_id)),
+  ];
+  const sansStock = new Set<string>();
+  for (const tenantId of tenants) {
+    if (!(await isFeatureEntitled(supabase, tenantId, 'canAccessInventory'))) {
+      sansStock.add(tenantId);
+    }
+  }
+  return rows.filter((r) => !(r.anomalie === 'vente_non_deduite' && sansStock.has(r.tenant_id)));
 }

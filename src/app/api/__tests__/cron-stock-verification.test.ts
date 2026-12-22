@@ -9,6 +9,11 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 
+const mockEntitled = vi.fn();
+vi.mock('@/lib/plans/assert-feature', () => ({
+  isFeatureEntitled: (...args: unknown[]) => mockEntitled(...args),
+}));
+
 const URL_ROUTE = 'http://localhost/api/cron/stock-verification';
 const request = (auth?: string) =>
   new Request(URL_ROUTE, { method: 'GET', headers: auth ? { authorization: auth } : {} });
@@ -23,6 +28,7 @@ describe('GET /api/cron/stock-verification', () => {
     vi.unstubAllEnvs();
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
     mockRpc.mockResolvedValue({ data: [], error: null });
+    mockEntitled.mockResolvedValue(true);
   });
 
   it('refuse sans le secret de la tache', async () => {
@@ -80,6 +86,29 @@ describe('GET /api/cron/stock-verification', () => {
     });
     expect(anomalyLogs()).toHaveLength(1);
     expect(anomalyLogs()[0][1]).toMatchObject({ ecart: 2, restaurants: 2 });
+  });
+
+  it('formule sans stock : ses ventes ne sont pas deduites par conception, son ecart reste signale', async () => {
+    mockEntitled.mockImplementation(async (_db: unknown, tenantId: string) => tenantId !== 'S');
+    mockRpc.mockResolvedValue({
+      data: [
+        { tenant_id: 'S', anomalie: 'vente_non_deduite', objet: 'cmd-s', valeur: 1 },
+        { tenant_id: 'S', anomalie: 'ecart', objet: 'ing-s', valeur: 1 },
+        { tenant_id: 'P', anomalie: 'vente_non_deduite', objet: 'cmd-p', valeur: 1 },
+      ],
+      error: null,
+    });
+    const { GET } = await import('@/app/api/cron/stock-verification/route');
+    const response = await GET(request('Bearer test-cron-secret'));
+
+    expect(await response.json()).toEqual({
+      success: true,
+      ecart: 1,
+      vente_non_deduite: 1,
+      annulation_sans_retour: 0,
+      restaurants: 2,
+    });
+    expect(mockEntitled).toHaveBeenCalledWith(expect.anything(), 'S', 'canAccessInventory');
   });
 
   it('erreur de la base : 500, donc passage en erreur dans le moniteur', async () => {
