@@ -62,4 +62,20 @@ describe('fin d un import Excel de carte', () => {
     expect(screen.getByRole('button', { name: 'chooseFile' })).toBeEnabled();
     expect(screen.getByText('rowError')).toBeInTheDocument();
   });
+
+  it('erreurs sans ligne ecartee : pas d annonce de succes, fenetre ouverte', async () => {
+    const { onCancel } = await importer({
+      ...base,
+      itemsSkipped: 0,
+      errors: [{ row: 7, message: 'categorie inconnue' }],
+    });
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith({ title: 'importPartial' });
+    expect(toast).not.toHaveBeenCalledWith({ title: 'importSuccess' });
+  });
+
+  it('import complet (temoin) : annonce de succes', async () => {
+    await importer({ ...base, itemsSkipped: 0 });
+    expect(toast).toHaveBeenCalledWith({ title: 'importSuccess' });
+  });
 });

@@ -87,7 +87,9 @@ export function useItemForm({ tenantId, secondaryCurrencies, onSaved }: UseItemF
 
   const handleSubmit = async () => {
     if (saving) return;
-    if (formStep !== 3) return;
+    // Creation : seulement a la derniere etape. Modification : a chaque etape,
+    // "Mettre a jour" y est affiche (defaut 16 du 18/12).
+    if (formStep !== 3 && !editingItem) return;
     if (!name.trim() || !categoryId) return;
     setSaving(true);
     try {

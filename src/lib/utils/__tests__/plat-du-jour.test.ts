@@ -30,6 +30,12 @@ describe('choisirPlatDuJour (defaut 22 du 18/12)', () => {
     expect(choisirPlatDuJour([item('pdj', 'c-pdj')], [], cat, 'soir')?.id).toBe('pdj');
   });
 
+  it('le soir, seul le petit-dejeuner est mis en avant : repli sur un plat recent', () => {
+    expect(choisirPlatDuJour([item('pdj', 'c-pdj')], [item('r', 'c-grill')], cat, 'soir')?.id).toBe(
+      'r',
+    );
+  });
+
   it('sans mise en avant, repli sur les plus recents, avec la meme regle', () => {
     expect(
       choisirPlatDuJour([], [item('pdj', 'c-pdj'), item('r', 'c-grill')], cat, 'soir')?.id,

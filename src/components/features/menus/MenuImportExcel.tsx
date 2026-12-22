@@ -143,13 +143,14 @@ export default function MenuImportExcel({
         toast({ title: t('importNothing'), variant: 'destructive' });
         return;
       }
-      toast({ title: result.itemsSkipped > 0 ? t('importPartial') : t('importSuccess') });
+      const complet = result.itemsSkipped === 0 && result.errors.length === 0;
+      toast({ title: complet ? t('importSuccess') : t('importPartial') });
       // Le fichier est parti : il ne doit pas pouvoir repartir une seconde
       // fois (doublons). Import sans souci : la fenetre se ferme ; sinon elle
       // reste ouverte pour lire les lignes ecartees (defaut 19 du 18/12).
       setImportFile(null);
       onImportComplete();
-      if (result.itemsSkipped === 0 && result.errors.length === 0) onCancel();
+      if (complet) onCancel();
     } catch {
       toast({ title: t('importError'), variant: 'destructive' });
     } finally {
