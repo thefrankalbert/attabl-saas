@@ -2950,7 +2950,8 @@
           "freeze-expired-trials": "Gel des essais expirés (chaque nuit)",
           "reconcile-payments": "Rapprochement des paiements (chaque nuit)",
           "trial-idle-emails": "Relance des essais inactifs (chaque matin)",
-          "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)"
+          "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)",
+          "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)"
         },
         "running": "Tourne normalement",
         "silent": "Ne passe plus : à vérifier",

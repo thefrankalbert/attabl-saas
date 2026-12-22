@@ -2950,7 +2950,8 @@
           "freeze-expired-trials": "Freeze expired trials (nightly)",
           "reconcile-payments": "Payment reconciliation (nightly)",
           "trial-idle-emails": "Idle trial follow-up (every morning)",
-          "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)"
+          "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)",
+          "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",

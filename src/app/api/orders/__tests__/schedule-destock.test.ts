@@ -144,6 +144,8 @@ describe('scheduleDestock', () => {
     await runScheduled();
 
     expect(mockNotifyDestockFailed).not.toHaveBeenCalled();
+    // Cas 18 : apres une vente (meme sous zero), le controle de stock bas tourne.
+    expect(mockCheckAndNotifyLowStock).toHaveBeenCalledWith('tenant-1');
   });
 
   it('never claims the stock was not deducted when only the low-stock alert failed', async () => {
