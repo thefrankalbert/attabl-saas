@@ -87,4 +87,13 @@ describe('libellesArticles', () => {
       ]).map((i) => i.label),
     ).toEqual(['Riz gras (Midi)', 'Riz gras (Soir)', 'Bissap']);
   });
+
+  it('meme nom et meme categorie : la carte departage', () => {
+    expect(
+      libellesArticles([
+        { id: 'x', name: 'Riz gras', category: { name: 'Plats' }, menu: 'Midi' },
+        { id: 'y', name: 'Riz gras', category: { name: 'Plats' }, menu: 'Soir' },
+      ]).map((i) => i.label),
+    ).toEqual(['Riz gras (Plats, Midi)', 'Riz gras (Plats, Soir)']);
+  });
 });

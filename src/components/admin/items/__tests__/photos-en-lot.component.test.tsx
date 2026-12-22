@@ -21,6 +21,8 @@ const articles = vi.hoisted(() => ({
     { id: 'b', name: 'Riz gras' },
   ] as { id: string; name: string; category?: { name: string } }[] | undefined,
 }));
+vi.mock('@/hooks/queries/useCategories', () => ({ useCategories: () => ({ data: [] }) }));
+vi.mock('@/hooks/queries/useMenus', () => ({ useMenus: () => ({ data: [] }) }));
 vi.mock('@/hooks/queries/useMenuItems', () => ({
   useMenuItems: () => ({ data: articles.data }),
 }));
@@ -28,14 +30,18 @@ vi.mock('@/hooks/queries/useMenuItems', () => ({
 import { BatchPhotoDialog } from '../BatchPhotoDialog';
 
 let fetchMock: ReturnType<typeof vi.fn>;
+let revoke: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn(
     async () => new Response(JSON.stringify({ url: 'https://x/photo.jpg' }), { status: 200 }),
   );
   vi.stubGlobal('fetch', fetchMock);
+  // Une URL d'apercu distincte par photo : on verifie lesquelles sont liberees.
+  let n = 0;
+  revoke = vi.fn();
   vi.stubGlobal(
     'URL',
-    Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }),
+    Object.assign(URL, { createObjectURL: () => `blob:${(n += 1)}`, revokeObjectURL: revoke }),
   );
 });
 afterEach(() => {
@@ -90,6 +96,8 @@ describe('photos en lot', () => {
     });
     expect(update).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenLastCalledWith('t1', 'b', { image_url: 'https://x/photo.jpg' });
+    // Seul l'apercu de la photo envoyee (Riz gras, 3e fichier) est libere ; les autres restent affiches.
+    expect(revoke.mock.calls.map((c) => c[0])).toEqual(['blob:3']);
     update.mockClear();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'send' }));

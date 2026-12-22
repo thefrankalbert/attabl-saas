@@ -49,16 +49,28 @@ export function associerPhotos(
   });
 }
 
-/** Libelle de la liste : deux articles du meme nom (deux cartes) sont distingues par leur categorie. */
+/**
+ * Libelle de la liste : deux articles du meme nom sont distingues par leur
+ * categorie et leur carte ("Riz gras (Plats, Midi)").
+ */
 export function libellesArticles(
-  items: readonly { id: string; name: string; category?: { name: string } | null }[],
+  items: readonly {
+    id: string;
+    name: string;
+    category?: { name: string } | null;
+    menu?: string | null;
+  }[],
 ): { id: string; name: string; label: string }[] {
   const vus = new Map<string, number>();
   items.forEach((i) => vus.set(i.name, (vus.get(i.name) ?? 0) + 1));
   return items.map((i) => ({
     id: i.id,
     name: i.name,
-    label:
-      (vus.get(i.name) ?? 0) > 1 && i.category?.name ? `${i.name} (${i.category.name})` : i.name,
+    label: (vus.get(i.name) ?? 0) > 1 ? avecPrecision(i.name, [i.category?.name, i.menu]) : i.name,
   }));
+}
+
+function avecPrecision(nom: string, precisions: readonly (string | null | undefined)[]): string {
+  const p = precisions.filter(Boolean).join(', ');
+  return p ? `${nom} (${p})` : nom;
 }

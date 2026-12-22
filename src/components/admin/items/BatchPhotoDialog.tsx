@@ -25,6 +25,8 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { actionUpdateMenuItem } from '@/app/actions/menu-items';
 import { useMenuItems } from '@/hooks/queries/useMenuItems';
+import { useCategories } from '@/hooks/queries/useCategories';
+import { useMenus } from '@/hooks/queries/useMenus';
 import { compressImage } from '@/lib/image-compress';
 import { associerPhotos, libellesArticles } from '@/lib/utils/associer-photos';
 import { logger } from '@/lib/logger';
@@ -77,7 +79,25 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
     enabled: isOpen,
   });
   // Deux articles du meme nom (deux cartes) : la categorie les distingue dans la liste.
-  const items = useMemo(() => libellesArticles(tousLesArticles ?? []), [tousLesArticles]);
+  // Carte de chaque article (via sa categorie), pour distinguer les homonymes.
+  const { data: categories } = useCategories(tenantId, { enabled: isOpen });
+  const { data: menus } = useMenus(tenantId);
+  const items = useMemo(() => {
+    const nomCarte = new Map<string, string>();
+    (menus ?? []).forEach((m) => {
+      nomCarte.set(m.id, m.name);
+      (m.children ?? []).forEach((c) => nomCarte.set(c.id, c.name));
+    });
+    const carteDeCategorie = new Map(
+      (categories ?? []).map((c) => [c.id, c.menu_id ? nomCarte.get(c.menu_id) : undefined]),
+    );
+    return libellesArticles(
+      (tousLesArticles ?? []).map((i) => ({
+        ...i,
+        menu: carteDeCategorie.get(i.category_id ?? '') ?? null,
+      })),
+    );
+  }, [tousLesArticles, categories, menus]);
   const nomParId = useMemo(() => new Map(items.map((i) => [i.id, i.label])), [items]);
   const aEnvoyer = lignes.filter((l) => l.itemId !== AUCUN);
 
