@@ -21,6 +21,7 @@ import { TenantLink } from '@/components/tenant/client/StorefrontLink';
 import type { MenuItem, Category, Menu, Table } from '@/types/admin.types';
 import { HomeHeaderClient } from '@/components/tenant/client/HomeHeaderClient';
 import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
+import { choisirPlatDuJour } from '@/lib/utils/plat-du-jour';
 import { CategoryRail } from '@/components/tenant/client/CategoryTile';
 import type { ClientCategory } from '@/components/tenant/client/CategoryTile';
 import { HomeItemsSection } from '@/components/tenant/client/HomeItemsSection';
@@ -257,16 +258,23 @@ export default async function HomePage({
   const timeZone = resolveTenantTimezone(tenant);
   const openingState = computeOpeningState(tenant.opening_hours, now, timeZone);
 
+  // Heure DU RESTAURANT: getHours() lisait l'heure UTC du serveur (Vercel).
+  const hour = Math.floor(localClock(now, timeZone).minutes / 60);
+  const period = hour < 11 ? 'matin' : hour < 17 ? 'midi' : 'soir';
+
   // Plat du jour: prefer a featured dish, else fall back to the most recent
-  // available item so the hero dish card (maquette) always shows.
-  const heroSource: MenuItem | null = featuredItems[0] ?? recentItems[0] ?? null;
+  // available item so the hero dish card (maquette) always shows. No
+  // breakfast outside the morning (defaut 22).
+  const heroSource: MenuItem | null = choisirPlatDuJour(
+    featuredItems,
+    recentItems,
+    new Map(scopedCategories.map((c) => [c.id, c.name])),
+    period,
+  );
   const heroItem: ClientMenuItem | null = heroSource
     ? toClientMenuItem(heroSource, featuredLabel)
     : null;
 
-  // Heure DU RESTAURANT: getHours() lisait l'heure UTC du serveur (Vercel).
-  const hour = Math.floor(localClock(now, timeZone).minutes / 60);
-  const period = hour < 11 ? 'matin' : hour < 17 ? 'midi' : 'soir';
   const greeting =
     period === 'matin'
       ? t('greetingMatin')

@@ -4,8 +4,10 @@ import type { OnboardingEstablishmentType, TeamSize } from '@/lib/establishment-
 
 type Row = Readonly<Record<'3-7' | '8+', readonly StaffPoste[]>>;
 
+// Restaurant de 3 a 7 personnes : la salle, la cuisine et la caisse. Le
+// gerant, c'est le proprietaire lui-meme a cette taille (defaut 14 du 18/12).
 const SALLE: Row = {
-  '3-7': ['waiter', 'cook'],
+  '3-7': ['waiter', 'cook', 'cashier'],
   '8+': ['waiter', 'cook', 'cashier', 'bartender', 'chef', 'manager'],
 };
 

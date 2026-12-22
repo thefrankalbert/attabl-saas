@@ -104,6 +104,35 @@ export function ItemFormModal({
     formStep,
   } = state;
 
+  // Controles des etapes 1 et 2, les memes pour "Suivant", un onglet et
+  // l'enregistrement. Rend vrai si on peut aller a l'etape `cible`.
+  const etapesValides = (cible: FormStep): boolean => {
+    if (cible > 1) {
+      if (!name.trim()) {
+        toast({ title: t('validationNameRequired'), variant: 'destructive' });
+        return false;
+      }
+      if (!categoryId) {
+        toast({ title: t('validationCategoryRequired'), variant: 'destructive' });
+        return false;
+      }
+    }
+    if (cible > 2 && (!price || Number(price) <= 0)) {
+      toast({ title: t('validationPriceRequired'), variant: 'destructive' });
+      return false;
+    }
+    return true;
+  };
+
+  // En modification, chaque onglet s'ouvre directement et l'enregistrement
+  // est possible a chaque etape (defaut 16 du 18/12). Une creation garde le
+  // parcours guide.
+  const enregistrer = () => {
+    if (!etapesValides(3)) return;
+    if (photoPending()) return;
+    onSubmit();
+  };
+
   return (
     <AdminModal
       isOpen={isOpen}
@@ -125,6 +154,9 @@ export function ItemFormModal({
                 variant="outline"
                 onClick={() => {
                   if (step < formStep) setters.setFormStep(() => step as FormStep);
+                  else if (editingItem && step > formStep && etapesValides(step)) {
+                    setters.setFormStep(() => step as FormStep);
+                  }
                 }}
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium h-auto',
@@ -132,7 +164,9 @@ export function ItemFormModal({
                     ? 'bg-accent/10 text-accent border-accent/30'
                     : isCompleted
                       ? 'border-app-border text-status-success cursor-pointer'
-                      : 'bg-app-bg text-app-text-muted border-app-border cursor-default',
+                      : editingItem
+                        ? 'bg-app-bg text-app-text-secondary border-app-border cursor-pointer'
+                        : 'bg-app-bg text-app-text-muted border-app-border cursor-default',
                 )}
               >
                 {isCompleted ? (
@@ -372,42 +406,20 @@ export function ItemFormModal({
             <Button type="button" variant="ghost" onClick={onClose}>
               {t('cancel')}
             </Button>
-            {formStep < 3 ? (
+            {formStep < 3 && (
               <Button
                 type="button"
-                variant="default"
+                variant={editingItem ? 'outline' : 'default'}
                 onClick={() => {
-                  if (formStep === 1) {
-                    if (!name.trim()) {
-                      toast({ title: t('validationNameRequired'), variant: 'destructive' });
-                      return;
-                    }
-                    if (!categoryId) {
-                      toast({ title: t('validationCategoryRequired'), variant: 'destructive' });
-                      return;
-                    }
-                  }
-                  if (formStep === 2) {
-                    if (!price || Number(price) <= 0) {
-                      toast({ title: t('validationPriceRequired'), variant: 'destructive' });
-                      return;
-                    }
-                  }
+                  if (!etapesValides((formStep + 1) as FormStep)) return;
                   setters.setFormStep((s) => (s + 1) as FormStep);
                 }}
               >
                 {t('next')}
               </Button>
-            ) : (
-              <Button
-                type="button"
-                disabled={saving}
-                variant="default"
-                onClick={() => {
-                  if (photoPending()) return;
-                  onSubmit();
-                }}
-              >
+            )}
+            {(formStep === 3 || editingItem) && (
+              <Button type="button" disabled={saving} variant="default" onClick={enregistrer}>
                 {saving && (
                   <HugeiconsIcon
                     size={16}

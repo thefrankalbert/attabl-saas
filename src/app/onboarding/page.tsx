@@ -115,6 +115,8 @@ export default function OnboardingPage() {
     );
   }
 
+  const screens = flattenScreens(phases);
+
   // --- Welcome screen (phase 0) ---------------------------------------------
 
   if (phase === 0) {
@@ -127,6 +129,7 @@ export default function OnboardingPage() {
           tenantName={data.tenantName}
           tenantSlug={data.tenantSlug}
           needsSubscription={needsSubscription}
+          stepCount={screens.length}
           onStart={startStudio}
         />
       </div>
@@ -135,7 +138,6 @@ export default function OnboardingPage() {
 
   // --- Studio layout (phases 1-3) -------------------------------------------
 
-  const screens = flattenScreens(phases);
   const currentIndex = screens.findIndex((s) => s.phase === phase && s.sub === subScreen);
 
   return (

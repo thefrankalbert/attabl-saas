@@ -144,7 +144,12 @@ export default function MenuImportExcel({
         return;
       }
       toast({ title: result.itemsSkipped > 0 ? t('importPartial') : t('importSuccess') });
+      // Le fichier est parti : il ne doit pas pouvoir repartir une seconde
+      // fois (doublons). Import sans souci : la fenetre se ferme ; sinon elle
+      // reste ouverte pour lire les lignes ecartees (defaut 19 du 18/12).
+      setImportFile(null);
       onImportComplete();
+      if (result.itemsSkipped === 0 && result.errors.length === 0) onCancel();
     } catch {
       toast({ title: t('importError'), variant: 'destructive' });
     } finally {

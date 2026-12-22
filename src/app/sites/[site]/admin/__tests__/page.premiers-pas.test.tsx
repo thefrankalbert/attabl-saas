@@ -122,7 +122,7 @@ describe('Tableau de bord - premiers pas (lot 4 B)', () => {
   it('temoin : taille 3-7, l etape equipe est un booleen et les postes sont proposes', async () => {
     const p = await props();
     expect(typeof p.firstSteps?.team).toBe('boolean');
-    expect(p.firstStepsTeamPostes).toEqual(['waiter', 'cook']);
+    expect(p.firstStepsTeamPostes).toEqual(['waiter', 'cook', 'cashier']);
   });
 
   it('cuisine sans salle : pas d etape QR de table (null)', async () => {
