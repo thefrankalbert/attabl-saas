@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ServiceTableCard } from '../ServiceTableCard';
 import type { ServiceServerVM, ServiceTableVM } from '../service.types';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -36,7 +36,10 @@ const labels = {
   releaseAria: 'release',
 };
 
-function renderCard(card: ServiceTableVM = vm) {
+function renderCard(
+  card: ServiceTableVM = vm,
+  handlers: { onSelect?: (id: string) => void; onRelease?: (id: string) => void } = {},
+) {
   const noop = () => {};
   return render(
     <PermissionsProvider
@@ -49,8 +52,8 @@ function renderCard(card: ServiceTableVM = vm) {
         selected={false}
         dragOver={false}
         labels={labels}
-        onSelect={noop}
-        onRelease={noop}
+        onSelect={handlers.onSelect ?? noop}
+        onRelease={handlers.onRelease ?? noop}
         onDragOver={noop}
         onDragLeave={noop}
         onDrop={noop}
@@ -68,6 +71,30 @@ describe('ServiceTableCard - liberer une table', () => {
   it('le gerant voit le bouton liberer', () => {
     renderCard();
     expect(screen.getByLabelText('release')).toBeInTheDocument();
+  });
+
+  it('le bouton liberer n est pas imbrique dans un autre element interactif', () => {
+    renderCard();
+    const release = screen.getByLabelText('release');
+    expect(release.parentElement?.closest('button, a, [role="button"]')).toBeNull();
+  });
+
+  it('cliquer la carte la selectionne; cliquer Liberer ne la selectionne pas', () => {
+    const onSelect = vi.fn();
+    const onRelease = vi.fn();
+    renderCard(vm, { onSelect, onRelease });
+    fireEvent.click(screen.getByRole('button', { name: /^5, / }));
+    expect(onSelect).toHaveBeenCalledWith('t1');
+    fireEvent.click(screen.getByLabelText('release'));
+    expect(onRelease).toHaveBeenCalledWith('a1');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it('le nom de la carte porte les places; le serveur est dans sa description', () => {
+    renderCard();
+    const card = screen.getByRole('button', { name: /^5, / });
+    expect(card).toHaveAccessibleName('5, 4 pl, occupied');
+    expect(card).toHaveAccessibleDescription(/Awa/);
   });
 
   it('un serveur ne le voit pas', () => {
