@@ -29,6 +29,9 @@ Sentry.init({
   // beforeSendTransaction : le nettoyage des jetons d'adresse ne tournait plus.
   // 'static' garde les transactions et leur filtre, comme en v10.
   traceLifecycle: 'static',
+  // v11 attache par defaut une pile synthetique a captureMessage : tous les
+  // messages du logger etaient regroupes sous le titre "sendToSentry".
+  attachStacktrace: false,
 
   // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
   // each send in the runtime logs: the way to check Sentry really runs there.

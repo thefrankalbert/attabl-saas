@@ -68,6 +68,8 @@ describe.each(CONFIGS)('$fichier: collecte restreinte', ({ fichier, env, dsn }) 
     });
     // Sans 'static', v11 ignore beforeSendTransaction (nettoyage des jetons).
     expect(init.mock.calls[0][0].traceLifecycle).toBe('static');
+    // Sans false, v11 regroupe tous les messages du logger sous "sendToSentry".
+    expect(init.mock.calls[0][0].attachStacktrace).toBe(false);
     const enTetes: string[] = collecte.httpHeaders.request.allow;
     expect(enTetes).not.toContain('cookie');
     expect(enTetes).not.toContain('authorization');
