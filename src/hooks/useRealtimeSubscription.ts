@@ -129,6 +129,10 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
         .subscribe((status) => {
           if (disposed) return;
           if (status === 'SUBSCRIBED') {
+            // Back on its own: a pending rebuild would tear down this healthy channel
+            // and lose the changes sent meanwhile.
+            clearTimeout(reconnectTimer);
+            reconnectTimer = undefined;
             // A second join of the same channel means supabase-js re-joined it.
             if (joined) missedRef.current = true;
             joined = true;

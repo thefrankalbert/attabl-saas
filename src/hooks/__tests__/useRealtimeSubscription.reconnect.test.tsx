@@ -69,6 +69,22 @@ describe('useRealtimeSubscription onReconnect', () => {
     expect(onReconnect).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a channel that came back on its own before the planned rebuild', async () => {
+    const onReconnect = vi.fn();
+    await mount(onReconnect);
+    status('SUBSCRIBED');
+    status('CHANNEL_ERROR');
+    await tick(1000);
+    status('SUBSCRIBED');
+    await tick(5000);
+    expect(joins).toHaveLength(1);
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+    // A later failure still plans a rebuild.
+    status('CHANNEL_ERROR');
+    await tick(2000);
+    expect(joins).toHaveLength(2);
+  });
+
   it('gives a single call for online followed by a re-join', async () => {
     const onReconnect = vi.fn();
     await mount(onReconnect);

@@ -167,4 +167,21 @@ describe('menu, back after a network cut', () => {
     expect(shown('a')).toBe(false);
     expect(shown('b')).toBe(false);
   });
+
+  it('a failed read is tried again, three times at most', async () => {
+    const failure = { data: null, error: { message: 'offline' } };
+    read.mockResolvedValueOnce(failure).mockResolvedValue(soldOut('a', 'b'));
+    const { shown, comeBack } = await mount();
+    await comeBack();
+    expect(shown('b')).toBe(true);
+    await tick(3000);
+    expect(shown('b')).toBe(false);
+    expect(read).toHaveBeenCalledTimes(2);
+
+    read.mockReset().mockResolvedValue(failure);
+    await comeBack();
+    await tick(30000);
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(shown('b')).toBe(false);
+  });
 });

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { logger } from '@/lib/logger';
 
+const RESYNC_ATTEMPTS = 3;
+const RESYNC_RETRY_MS = 3000;
+
 /**
  * Realtime availability overrides. A Map (not a "disabled" Set) so it can force
  * an item BOTH ways over its server-rendered value: an item that was unavailable
@@ -43,25 +46,32 @@ export function useAvailabilityOverride(
     const read = ++readRef.current;
     const live = new Map<string, boolean>();
     liveRef.current = live;
-    try {
-      const { data, error } = await createClient()
-        .from('menu_items')
-        .select('id')
-        .eq('tenant_id', tenantId)
-        .eq('is_available', false);
+    for (let attempt = 1; attempt <= RESYNC_ATTEMPTS; attempt += 1) {
+      let rows: { id: string }[] | null = null;
+      try {
+        const { data, error } = await createClient()
+          .from('menu_items')
+          .select('id')
+          .eq('tenant_id', tenantId)
+          .eq('is_available', false);
+        if (error) logger.warn('Menu availability resync failed', { error, attempt });
+        else rows = data;
+      } catch (error) {
+        logger.warn('Menu availability resync failed', { error, attempt });
+      }
       if (read !== readRef.current) return;
-      if (error || !data) {
-        logger.warn('Menu availability resync failed', { error });
+      if (rows) {
+        const soldOut = new Set(rows.map((row) => row.id));
+        const next = new Map(
+          itemsRef.current.flatMap((c) => c.items).map((i) => [i.id, !soldOut.has(i.id)]),
+        );
+        live.forEach((value, id) => next.set(id, value));
+        setOverride(next);
         return;
       }
-      const soldOut = new Set((data as { id: string }[]).map((row) => row.id));
-      const next = new Map(
-        itemsRef.current.flatMap((c) => c.items).map((i) => [i.id, !soldOut.has(i.id)]),
-      );
-      live.forEach((value, id) => next.set(id, value));
-      setOverride(next);
-    } catch (error) {
-      logger.warn('Menu availability resync failed', { error });
+      // The network is often shaky when it comes back: keep what is shown, try again.
+      await new Promise((resolve) => setTimeout(resolve, RESYNC_RETRY_MS));
+      if (read !== readRef.current) return;
     }
   }, [tenantId]);
 
