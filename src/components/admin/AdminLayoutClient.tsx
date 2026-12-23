@@ -318,6 +318,14 @@ function ShellBody({
           // BottomNavProvider so both always agree.
         )}
       >
+        {/* Dans le flux, en haut de page: une carte flottante recouvrait le contenu.
+            Absente des ecrans immersifs (caisse, cuisine). */}
+        {!immersive && (
+          <InstallPrompt
+            className="static mx-auto mt-4 w-[calc(100%-2rem)] shrink-0 shadow-none"
+            label="Installer ATTABL sur cet appareil : marche même sans réseau."
+          />
+        )}
         <div className="flex-1 min-h-0 flex flex-col w-full">
           <BottomNavProvider value={showBottomNav}>{children}</BottomNavProvider>
         </div>
@@ -325,18 +333,6 @@ function ShellBody({
 
       {showBottomNav && (
         <AdminBottomNav basePath={basePath} establishmentType={establishmentType} />
-      )}
-
-      {/* Not on immersive POS/KDS (a floating card must not overlay the full-
-          screen till/kitchen UI). Offset above the fixed bottom-nav (h-14) when
-          it shows so the two fixed elements never overlap (rule 5). */}
-      {!immersive && (
-        <InstallPrompt
-          className={
-            showBottomNav ? 'bottom-[calc(3.5rem+1rem+env(safe-area-inset-bottom,0px))]' : undefined
-          }
-          label="Installer ATTABL sur cette tablette - marche même sans réseau."
-        />
       )}
     </>
   );

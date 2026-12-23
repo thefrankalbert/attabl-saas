@@ -114,9 +114,7 @@ export function ClientBottomNav({ slug }: { slug: string }) {
             >
               <span
                 className={`relative flex items-center justify-center rounded-full group-data-[platform=android]/app:h-8 group-data-[platform=android]/app:w-16 ${
-                  active
-                    ? 'text-[var(--brand-accent)] group-data-[platform=android]/app:bg-[color-mix(in_srgb,var(--brand-accent)_14%,transparent)]'
-                    : 'text-[var(--color-ink-muted)]'
+                  active ? 'text-[var(--brand-accent)]' : 'text-[var(--color-ink-muted)]'
                 }`}
               >
                 <HugeiconsIcon
