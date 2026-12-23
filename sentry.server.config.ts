@@ -4,7 +4,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 
-import { scrubServerEvent } from '@/lib/sentry-scrub';
+import { SENTRY_DATA_COLLECTION, scrubServerEvent } from '@/lib/sentry-scrub';
 
 const dsn = (process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
 
@@ -21,6 +21,10 @@ Sentry.init({
   // Performance Monitoring
   // Capture 10% of transactions in production
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+
+  // Sentry v11 collecte par defaut identite, cookies, corps et requetes SQL:
+  // on garde le comportement restrictif de la v10 (voir sentry-scrub.ts).
+  dataCollection: SENTRY_DATA_COLLECTION,
 
   // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
   // each send in the runtime logs: the way to check Sentry really runs there.

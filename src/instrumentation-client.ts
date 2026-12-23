@@ -8,7 +8,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 
-import { scrubBreadcrumb, scrubEventUrls } from '@/lib/sentry-scrub';
+import { SENTRY_DATA_COLLECTION, scrubBreadcrumb, scrubEventUrls } from '@/lib/sentry-scrub';
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
@@ -25,6 +25,10 @@ Sentry.init({
   // Performance Monitoring
   // Capture 10% of transactions in production
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+
+  // Sentry v11 collecte par defaut identite, cookies, corps et requetes SQL:
+  // on garde le comportement restrictif de la v10 (voir sentry-scrub.ts).
+  dataCollection: SENTRY_DATA_COLLECTION,
 
   // No Session Replay, on purpose (2026-11-20): it added 91 KB (275 KB unpacked)
   // of JavaScript to EVERY page, the heaviest file on a phone over 3G, and it
