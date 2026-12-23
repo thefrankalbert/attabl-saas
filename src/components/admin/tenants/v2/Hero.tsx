@@ -87,7 +87,7 @@ export function Hero({ revenueToday, revenueYesterday, lastOrderAt, currencyLabe
         style={{ color: 'var(--cc-text-3)' }}
       >
         <span>{t('todayRevenue')}</span>
-        <span className="cc-live-dot normal-case">{t('live')}</span>
+        {revenueToday !== null && <span className="cc-live-dot normal-case">{t('live')}</span>}
       </div>
 
       <div
