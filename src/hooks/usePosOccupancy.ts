@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { releaseStaleTablesThrottled } from '@/lib/pos/release-stale-tables';
+
+const OCCUPANCY_REFRESH_DELAY_MS = 800;
 
 /** Tables holding an OPEN session at the till, kept live (split out of usePOSData). */
 export function usePosOccupancy(tenantId: string) {
@@ -34,13 +36,20 @@ export function usePosOccupancy(tenantId: string) {
     loadOccupancy();
   }, [loadOccupancy]);
 
-  // Refresh occupancy whenever a session opens/closes (cleanup handled by the hook).
+  // `table_sessions` is not in the realtime publication (a channel on it joins but
+  // never receives anything), so listen to `orders` like the Service screen: an
+  // order opens, settles or moves a session. The session is closed just after the
+  // order is written, hence the short delay (which also groups bursts).
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(refreshTimerRef.current), [loadOccupancy]);
+
   useRealtimeSubscription<Record<string, unknown>>({
     channelName: `pos_sessions_${tenantId}`,
-    table: 'table_sessions',
+    table: 'orders',
     filter: `tenant_id=eq.${tenantId}`,
     onChange: () => {
-      loadOccupancy();
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => void loadOccupancy(), OCCUPANCY_REFRESH_DELAY_MS);
     },
     onReconnect: loadOccupancy,
   });
