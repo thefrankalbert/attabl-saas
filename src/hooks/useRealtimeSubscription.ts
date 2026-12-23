@@ -23,6 +23,11 @@ interface UseRealtimeSubscriptionOptions<T extends Record<string, unknown>> {
   onDelete?: (oldRecord: Partial<T>) => void;
   /** Callback for any change (runs in addition to specific callbacks) */
   onChange?: () => void;
+  /**
+   * Called once the channel is back after it may have missed changes (failure,
+   * network loss, re-join): read the data again.
+   */
+  onReconnect?: () => void;
   /** Whether subscription is active. Defaults to true */
   enabled?: boolean;
 }
@@ -40,12 +45,13 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
   onUpdate,
   onDelete,
   onChange,
+  onReconnect,
   enabled = true,
 }: UseRealtimeSubscriptionOptions<T>) {
   // Use refs for callbacks to avoid re-subscribing on every render
-  const callbacksRef = useRef({ onInsert, onUpdate, onDelete, onChange });
+  const callbacksRef = useRef({ onInsert, onUpdate, onDelete, onChange, onReconnect });
   useEffect(() => {
-    callbacksRef.current = { onInsert, onUpdate, onDelete, onChange };
+    callbacksRef.current = { onInsert, onUpdate, onDelete, onChange, onReconnect };
   });
 
   // Bumping this forces the effect to tear down and rebuild the channel. Used to
@@ -53,10 +59,29 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
   // a fresh channel re-subscribes with the current token instead of staying dead.
   const [retryTick, setRetryTick] = useState(0);
 
+  // Kept across rebuilds (retryTick), reset when the channel itself changes.
+  const missedRef = useRef(false);
+  const resyncTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      missedRef.current = false;
+      clearTimeout(resyncTimerRef.current);
+    },
+    [channelName, table, filter, event, enabled],
+  );
+
   useEffect(() => {
     if (!enabled) return;
 
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let joined = false;
+    let disposed = false;
+
+    const markMissed = () => {
+      missedRef.current = true;
+      // A pending re-read would run while still cut off: wait for the next join.
+      clearTimeout(resyncTimerRef.current);
+    };
 
     const supabase = createClient();
 
@@ -102,7 +127,20 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
           chg?.();
         })
         .subscribe((status) => {
+          if (disposed) return;
+          if (status === 'SUBSCRIBED') {
+            // A second join of the same channel means supabase-js re-joined it.
+            if (joined) missedRef.current = true;
+            joined = true;
+            if (!missedRef.current) return;
+            clearTimeout(resyncTimerRef.current);
+            resyncTimerRef.current = setTimeout(() => {
+              missedRef.current = false;
+              callbacksRef.current.onReconnect?.();
+            }, 500);
+          }
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            markMissed();
             logger.warn(`Realtime channel ${channelName} down (${status}) - scheduling reconnect`);
             // Rebuild the channel after a short backoff. Guard against stacking timers.
             if (!reconnectTimer) {
@@ -116,10 +154,14 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
     // not always re-establish it. Rebuild the channel on the `online` event so
     // caisse/cuisine resume live updates the moment connectivity returns -
     // without needing a page reload.
-    const onOnline = () => setRetryTick((t) => t + 1);
+    const onOnline = () => {
+      markMissed();
+      setRetryTick((t) => t + 1);
+    };
     window.addEventListener('online', onOnline);
 
     return () => {
+      disposed = true;
       window.removeEventListener('online', onOnline);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       unsubscribe();

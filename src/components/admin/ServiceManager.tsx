@@ -142,6 +142,10 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
       void loadReadyOrders();
       void loadOpenSessions();
     },
+    onReconnect: () => {
+      void loadReadyOrders();
+      void loadOpenSessions();
+    },
   });
 
   // Assignments are tenant-wide: keep the ones on this venue's tables so the

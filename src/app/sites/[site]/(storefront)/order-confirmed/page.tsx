@@ -49,6 +49,9 @@ import {
   fetchConfirmedStatus,
   readStatusBroadcast,
 } from '@/components/tenant/client-orders/confirmed-status';
+import { createRejoinListener } from '@/components/tenant/client-orders/rejoin';
+import { OrderLoadError } from '@/components/tenant/client-orders/OrderLoadError';
+import { useOnResume } from '@/hooks/useOnResume';
 
 // --- Types -----------------------------------------------
 interface OrderData {
@@ -139,6 +142,7 @@ function OrderConfirmedContent() {
     searchParams.get('view') === 'tracking' ? 'tracking' : 'confirmation',
   );
   const previousStatusRef = useRef<string | null>(null);
+  const confirmerRef = useRef<ReturnType<typeof createStatusConfirmer> | null>(null);
 
   const {
     requestPermission,
@@ -258,6 +262,8 @@ function OrderConfirmedContent() {
       },
     );
 
+    confirmerRef.current = confirmer;
+    const onRejoin = createRejoinListener(() => confirmer.request(orderId));
     const channel = supabase
       .channel(`order:${orderId}`)
       .on('broadcast', { event: 'status' }, (message) => {
@@ -265,6 +271,7 @@ function OrderConfirmedContent() {
         if (id) confirmer.request(id);
       })
       .subscribe((status) => {
+        onRejoin(status);
         // Realtime is a best-effort enhancement: the order already renders from the
         // initial fetch. A channel error/timeout just means no live status updates,
         // so log it as a warning (non-fatal) rather than an error.
@@ -275,6 +282,7 @@ function OrderConfirmedContent() {
 
     return () => {
       confirmer.cancel();
+      confirmerRef.current = null;
       channel.unsubscribe();
       supabase.removeChannel(channel);
       // Reset the "was ready" guard so a different order id (searchParams change
@@ -283,6 +291,21 @@ function OrderConfirmedContent() {
       previousStatusRef.current = null;
     };
   }, [orderId, tenantId]);
+
+  // Loading goes back on with the tick: otherwise the fetch effect clears the
+  // error first and "order not found" flashes.
+  const reload = () => {
+    setFetchError(false);
+    setLoading(true);
+    setRetryTick((n) => n + 1);
+  };
+
+  // Back online / back on screen: read what was missed.
+  useOnResume(() => {
+    if (!orderId) return;
+    if (order) confirmerRef.current?.request(orderId);
+    else if (fetchError) reload();
+  });
 
   // --- Offline-queued confirmation ----------------------
   // The order is durably stored in the outbox and syncs on reconnect. There is
@@ -350,35 +373,23 @@ function OrderConfirmedContent() {
 
   // --- Order not found / transient fetch error ----------
   if (!order) {
+    if (fetchError) return <OrderLoadError onRetry={reload} />;
     return (
       <div
         className="h-full bg-white flex flex-col items-center justify-center px-4 text-center"
         style={{ color: 'var(--color-ink)' }}
       >
         <h1 className="mb-4" style={{ color: 'var(--color-ink-muted)' }}>
-          {fetchError ? t('errorHint') : t('orderNotFound')}
+          {t('orderNotFound')}
         </h1>
-        {fetchError ? (
-          <Button
-            onClick={() => {
-              setFetchError(false);
-              setLoading(true);
-              setRetryTick((n) => n + 1);
-            }}
-            className="rounded-xl bg-[var(--color-ink)] px-6 py-3 font-medium text-white hover:bg-black"
-          >
-            {t('retry')}
-          </Button>
-        ) : (
-          <Link
-            href={menuPath}
-            data-nav-dir="back"
-            className="text-white px-6 py-3 rounded-xl font-medium"
-            style={{ backgroundColor: 'var(--color-ink)' }}
-          >
-            {t('backToMenu')}
-          </Link>
-        )}
+        <Link
+          href={menuPath}
+          data-nav-dir="back"
+          className="text-white px-6 py-3 rounded-xl font-medium"
+          style={{ backgroundColor: 'var(--color-ink)' }}
+        >
+          {t('backToMenu')}
+        </Link>
       </div>
     );
   }

@@ -42,6 +42,7 @@ export function usePosOccupancy(tenantId: string) {
     onChange: () => {
       loadOccupancy();
     },
+    onReconnect: loadOccupancy,
   });
 
   return { occupiedTableNumbers, loadOccupancy };

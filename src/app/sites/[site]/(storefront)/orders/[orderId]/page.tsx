@@ -37,6 +37,8 @@ import {
 } from '@/components/tenant/order-detail/order-detail-data';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { OrderDetailAmounts } from '@/components/tenant/order-detail/OrderDetailAmounts';
+import { OrderLoadError } from '@/components/tenant/client-orders/OrderLoadError';
+import { useOnResume } from '@/hooks/useOnResume';
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -55,6 +57,8 @@ export default function OrderDetailPage() {
 
   const [order, setOrder] = useState<OrderDetailData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadTick, setLoadTick] = useState(0);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
 
   useEffect(() => {
@@ -62,45 +66,69 @@ export default function OrderDetailPage() {
     let cancelled = false;
     supabaseRef.current
       .rpc('get_orders_for_tracking', { p_tenant_id: tenantId, p_order_ids: [orderId] })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        const row = ((data as unknown as TrackedDetailRow[] | null) || [])[0];
-        if (error || !row) {
-          logger.warn('Order detail not found', { orderId });
-        } else {
-          // Order money columns are integer MINOR units; convert to major at the
-          // boundary (order base currency = tenant currency) so formatDisplayPrice
-          // and the reorder->cart path (which use major) keep working. Identity for XAF.
-          const toMajor = (minor: number) => fromMinorUnits(minor, orderCurrency);
-          setOrder({
-            id: row.id,
-            order_number: row.order_number,
-            table_number: row.table_number,
-            status: row.status,
-            total: toMajor(row.total ?? 0),
-            subtotal: row.subtotal != null ? toMajor(row.subtotal) : null,
-            tip_amount: toMajor(row.tip_amount ?? 0),
-            // Lot 2 des roles (C.8) : 24 heures apres la commande, la base ne rend plus
-            // les montants a qui presente son identifiant (ils arrivent a NULL).
-            amountsHidden: row.total === null,
-            created_at: row.created_at,
-            items: (row.order_items || []).map((oi) => ({
-              name: oi.item_name,
-              quantity: oi.quantity,
-              price: toMajor(oi.price_at_order ?? 0),
-              menu_item_id: oi.menu_item_id ?? undefined,
-              image_url: oi.image_url ?? null,
-              modifiers: parseLineModifiers(oi.modifiers),
-              notes: oi.customer_notes ?? null,
-            })),
-          });
-        }
-        setLoading(false);
-      });
+      .then(
+        ({ data, error }) => {
+          if (cancelled) return;
+          const row = ((data as unknown as TrackedDetailRow[] | null) || [])[0];
+          // A failure is not a missing order; an order already shown stays on screen.
+          setLoadError(!!error);
+          if (error) {
+            logger.warn('Order detail unavailable', { orderId });
+          } else if (!row) {
+            logger.warn('Order detail not found', { orderId });
+          } else {
+            // Order money columns are integer MINOR units; convert to major at the
+            // boundary (order base currency = tenant currency) so formatDisplayPrice
+            // and the reorder->cart path (which use major) keep working. Identity for XAF.
+            const toMajor = (minor: number) => fromMinorUnits(minor, orderCurrency);
+            setOrder({
+              id: row.id,
+              order_number: row.order_number,
+              table_number: row.table_number,
+              status: row.status,
+              total: toMajor(row.total ?? 0),
+              subtotal: row.subtotal != null ? toMajor(row.subtotal) : null,
+              tip_amount: toMajor(row.tip_amount ?? 0),
+              // Lot 2 des roles (C.8) : 24 heures apres la commande, la base ne rend plus
+              // les montants a qui presente son identifiant (ils arrivent a NULL).
+              amountsHidden: row.total === null,
+              created_at: row.created_at,
+              items: (row.order_items || []).map((oi) => ({
+                name: oi.item_name,
+                quantity: oi.quantity,
+                price: toMajor(oi.price_at_order ?? 0),
+                menu_item_id: oi.menu_item_id ?? undefined,
+                image_url: oi.image_url ?? null,
+                modifiers: parseLineModifiers(oi.modifiers),
+                notes: oi.customer_notes ?? null,
+              })),
+            });
+          }
+          setLoading(false);
+        },
+        (error: unknown) => {
+          if (cancelled) return;
+          logger.warn('Order detail unavailable', { orderId, error });
+          setLoadError(true);
+          setLoading(false);
+        },
+      );
     return () => {
       cancelled = true;
     };
-  }, [orderId, tenantId, orderCurrency]);
+  }, [orderId, tenantId, orderCurrency, loadTick]);
+
+  const reload = () => {
+    setLoadError(false);
+    setLoading(true);
+    setLoadTick((n) => n + 1);
+  };
+
+  // Back online / back on screen: read again, silently if the order is shown.
+  useOnResume(() => {
+    if (order) setLoadTick((n) => n + 1);
+    else if (loadError) reload();
+  });
 
   const subtotal = order
     ? (order.subtotal ??
@@ -203,6 +231,7 @@ export default function OrderDetailPage() {
   }
 
   if (!order) {
+    if (loadError) return <OrderLoadError onRetry={reload} />;
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-white px-4 text-center">
         <p className="text-[var(--color-ink-muted)]">{t('orderNotFound')}</p>
