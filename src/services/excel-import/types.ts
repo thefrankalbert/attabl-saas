@@ -27,4 +27,6 @@ export interface ParsedRow {
   /** null = case vide: defaut a la creation, valeur actuelle conservee a la mise a jour. */
   isAvailable: boolean | null;
   isFeatured: boolean | null;
+  /** Colonne "Carte" : null = la carte choisie a l'import. */
+  menu: string | null;
 }

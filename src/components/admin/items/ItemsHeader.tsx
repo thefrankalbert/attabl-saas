@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { PlusSignIcon } from '@hugeicons/core-free-icons';
+import { Image01Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -24,6 +24,7 @@ interface ItemsHeaderProps {
   onCategoryChange: (value: string) => void;
   onAvailableChange: (value: string) => void;
   onAddItem: () => void;
+  onBatchPhotos: () => void;
 }
 
 export function ItemsHeader({
@@ -33,12 +34,16 @@ export function ItemsHeader({
   onCategoryChange,
   onAvailableChange,
   onAddItem,
+  onBatchPhotos,
 }: ItemsHeaderProps) {
   const t = useTranslations('items');
   const seg = useSegmentTerms();
   // Creer un plat fixe aussi son prix: sans `menu.edit` ET `menu.price`, pas de
   // bouton d'ajout (le serveur refuserait l'enregistrement).
-  const canEdit = usePermissions().can(MENU_WITH_PRICE);
+  const permissions = usePermissions();
+  const canEdit = permissions.can(MENU_WITH_PRICE);
+  // Une photo ne touche pas au prix : `menu.edit` suffit (comme la fiche article).
+  const canEditPhotos = permissions.can('menu.edit');
 
   return (
     <AdminPageHeader
@@ -77,8 +82,14 @@ export function ItemsHeader({
             </Select>
           </div>
 
+          {canEditPhotos && (
+            <Button onClick={onBatchPhotos} variant="outline" className="ml-auto h-9 shrink-0">
+              <HugeiconsIcon size={16} icon={Image01Icon} strokeWidth={1.5} />
+              {t('batchPhotos.button')}
+            </Button>
+          )}
           {canEdit && (
-            <Button onClick={onAddItem} variant="default" className="ml-auto h-9 shrink-0">
+            <Button onClick={onAddItem} variant="default" className="h-9 shrink-0">
               <HugeiconsIcon size={16} icon={PlusSignIcon} strokeWidth={1.5} />
               {seg.addItem}
             </Button>

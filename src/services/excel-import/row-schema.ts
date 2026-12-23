@@ -40,4 +40,5 @@ export const excelRowSchema = z.object({
   // null = case laissee vide (voir le parser).
   isAvailable: z.boolean().nullable(),
   isFeatured: z.boolean().nullable(),
+  menu: z.string().max(100, 'Nom de carte trop long (100 caractères maximum)').nullable(),
 });

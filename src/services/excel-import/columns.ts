@@ -47,4 +47,7 @@ export const COLUMN_ALIASES: Record<string, string[]> = {
   price: ['price', 'prix', 'tarif'],
   available: ['available', 'disponible', 'dispo', 'isavailable', 'estdisponible'],
   featured: ['featured', 'vedette', 'envedette', 'isfeatured', 'miseavant', 'highlight'],
+  // Defaut 19 (Le Restaurant, 18/12) : une colonne "Carte" facultative remplit
+  // plusieurs cartes en un seul fichier. Vide ou absente : la carte choisie.
+  menu: ['carte', 'menu', 'nomdelacarte'],
 };

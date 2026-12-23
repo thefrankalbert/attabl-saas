@@ -34,6 +34,12 @@ export interface ExcelImportService {
     /** Devise du restaurant: regle de lecture des prix en texte (B72). */
     currency?: string | null,
   ): Promise<ImportResult>;
+  /** Repartit les lignes par carte (colonne "Carte"), cartes du restaurant seulement. */
+  splitByMenu(
+    tenantId: string,
+    defaultMenuId: string,
+    rows: ParsedRow[],
+  ): Promise<{ groups: Map<string, ParsedRow[]>; errors: ImportRowError[] }>;
   generateTemplate(): Promise<Buffer>;
 }
 
@@ -138,6 +144,51 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
       };
     },
 
+    async splitByMenu(
+      tenantId: string,
+      defaultMenuId: string,
+      rows: ParsedRow[],
+    ): Promise<{ groups: Map<string, ParsedRow[]>; errors: ImportRowError[] }> {
+      const groups = new Map<string, ParsedRow[]>();
+      const errors: ImportRowError[] = [];
+      const add = (id: string, row: ParsedRow) => groups.set(id, [...(groups.get(id) ?? []), row]);
+
+      const cle = (nom: string) => nom.trim().toLocaleLowerCase('fr');
+      // Plusieurs cartes peuvent porter le meme nom (aucune contrainte) : on garde toutes les correspondances.
+      const menuIdsByName = new Map<string, string[]>();
+      if (rows.some((r) => r.menu)) {
+        const { data, error } = await supabase
+          .from('menus')
+          .select('id, name')
+          .eq('tenant_id', tenantId);
+        if (error) {
+          logger.error('Excel import: menus lookup failed', error, { tenantId });
+          throw new ServiceError('Impossible de lire vos cartes', 'INTERNAL');
+        }
+        for (const m of (data ?? []) as { id: string; name: string }[]) {
+          menuIdsByName.set(cle(m.name), [...(menuIdsByName.get(cle(m.name)) ?? []), m.id]);
+        }
+      }
+
+      for (const row of rows) {
+        if (!row.menu) {
+          add(defaultMenuId, row);
+          continue;
+        }
+        const ids = menuIdsByName.get(cle(row.menu)) ?? [];
+        if (ids.length === 1) add(ids[0], row);
+        else
+          errors.push({
+            row: row.rowNumber,
+            message:
+              ids.length === 0
+                ? `Article non importé : la carte "${row.menu}" n'existe pas. Créez-la dans ATTABL ou corrigez son nom.`
+                : `Article non importé : plusieurs cartes s'appellent "${row.menu}". Renommez-en une dans ATTABL.`,
+          });
+      }
+      return { groups, errors };
+    },
+
     /**
      * Full import pipeline: parse + validate + insert.
      *
@@ -175,11 +226,37 @@ export function createExcelImportService(supabase: SupabaseClient): ExcelImportS
         );
       }
 
-      const result = await this.importToDatabase(tenantId, menuId, rows, options);
+      // Defaut 19 : colonne "Carte" facultative. Les lignes vont dans la carte
+      // nommee (cartes de CE restaurant seulement), sinon dans la carte choisie.
+      const { groups, errors: menuErrors } = await this.splitByMenu(tenantId, menuId, rows);
+
+      const result: ImportResult = {
+        categoriesCreated: 0,
+        categoriesExisting: 0,
+        itemsCreated: 0,
+        itemsUpdated: 0,
+        itemsSkipped: 0,
+        errors: [],
+      };
+      let restant = options.maxNewItems;
+      for (const [targetMenuId, menuRows] of groups) {
+        const part = await this.importToDatabase(tenantId, targetMenuId, menuRows, {
+          ...options,
+          maxNewItems: restant,
+        });
+        // La limite du forfait vaut pour tout le fichier, pas pour chaque carte.
+        if (restant !== undefined) restant = Math.max(0, restant - part.itemsCreated);
+        result.categoriesCreated += part.categoriesCreated;
+        result.categoriesExisting += part.categoriesExisting;
+        result.itemsCreated += part.itemsCreated;
+        result.itemsUpdated += part.itemsUpdated;
+        result.itemsSkipped += part.itemsSkipped;
+        result.errors.push(...part.errors);
+      }
 
       // Merge parse errors into the final result
-      result.errors = [...parseErrors, ...result.errors];
-      result.itemsSkipped += parseErrors.length;
+      result.errors = [...parseErrors, ...menuErrors, ...result.errors];
+      result.itemsSkipped += parseErrors.length + menuErrors.length;
 
       return result;
     },
