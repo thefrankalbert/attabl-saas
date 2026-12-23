@@ -19,6 +19,7 @@ vi.mock('next/dynamic', () => ({
 const recharger = vi.fn();
 
 let changementSession: (evenement?: string) => void = () => undefined;
+let abonnements = 0;
 let lireClaims: () => Promise<unknown> = async () => ({
   data: { claims: { session_id: 'session-a' } },
   error: null,
@@ -28,6 +29,7 @@ vi.mock('@/lib/supabase/client', () => ({
     auth: {
       getClaims: () => lireClaims(),
       onAuthStateChange: (rappel: (evenement?: string) => void) => {
+        abonnements += 1;
         changementSession = rappel;
         return { data: { subscription: { unsubscribe: () => undefined } } };
       },
@@ -44,6 +46,7 @@ beforeEach(async () => {
     value: { ...window.location, reload: recharger },
   });
   recharger.mockClear();
+  abonnements = 0;
   vi.resetModules();
   ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
 });
@@ -302,6 +305,25 @@ describe('AdminIdleWrapper', () => {
       vi.advanceTimersByTime(61_000);
     });
     expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('verrouillage desactive : aucune lecture de session, aucun abonnement, aucun rechargement', async () => {
+    const lecture = vi.fn(lireClaims);
+    lireClaims = lecture;
+    localStorage.setItem(CLE, 'deconnecte');
+    await rendre(null);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: 'session-x' }));
+    });
+    expect(lecture).not.toHaveBeenCalled();
+    expect(abonnements).toBe(0);
+    expect(recharger).not.toHaveBeenCalled();
+    expect(lock).toHaveBeenLastCalledWith(false);
+  });
+
+  it('temoin : verrouillage active, la session est lue et suivie', async () => {
+    await rendre(5);
+    expect(abonnements).toBe(1);
   });
 
   it('temoin : verrouillage desactive par le restaurant, un ancien verrou stocke est ignore', async () => {

@@ -85,12 +85,16 @@ export function AdminIdleWrapper({
   screenLockMode,
   tenantName,
 }: AdminIdleWrapperProps) {
+  const verrouillageActive = !!idleTimeoutMinutes && idleTimeoutMinutes > 0;
   const verrouStocke = useSyncExternalStore(ecouterVerrou, lireVerrou, () => null);
   // null tant que la session n'est pas lue : un verrou stocke s'applique alors.
   const [sessionId, setSessionId] = useState<string | null>(null);
   const sessionConnue = useRef('');
   useEffect(() => {
-    let actif = true;
+    // Restaurant sans verrou : aucune lecture de session, aucun abonnement,
+    // jamais de rechargement.
+    if (!verrouillageActive) return;
+    let monte = true;
     const supabase = createClient();
     const relire = () => {
       supabase.auth
@@ -98,7 +102,7 @@ export function AdminIdleWrapper({
         .then(({ data }) => {
           const brut = data?.claims?.session_id;
           const id = typeof brut === 'string' ? brut : '';
-          if (!actif) return;
+          if (!monte) return;
           // Une autre session a pris la place de celle de cette page (deconnexion
           // puis connexion d'un autre compte, dans un autre onglet) : la page et
           // ses donnees ne sont plus les siennes. Rechargement : le serveur
@@ -117,7 +121,7 @@ export function AdminIdleWrapper({
           setSessionId(id);
         })
         .catch(() => {
-          if (actif) setSessionId('');
+          if (monte) setSessionId('');
         });
     };
     relire();
@@ -133,11 +137,10 @@ export function AdminIdleWrapper({
       relire();
     });
     return () => {
-      actif = false;
+      monte = false;
       subscription.unsubscribe();
     };
-  }, []);
-  const actif = !!idleTimeoutMinutes && idleTimeoutMinutes > 0;
+  }, [verrouillageActive]);
   const verrouCourant = verrouActif(verrouStocke, sessionId);
   // Une page verrouillee ne s'ouvre que par le mot de passe (valeur effacee).
   // Si la valeur change pour une autre (deconnexion ailleurs, autre session,
@@ -146,15 +149,15 @@ export function AdminIdleWrapper({
   // Pas avant la lecture de la session, sinon un ancien verrou d'une autre
   // session rechargerait la page en boucle au lieu de s'effacer.
   const [aEteVerrouille, setAEteVerrouille] = useState(false);
-  if (actif && verrouCourant && sessionId !== null && !aEteVerrouille) {
+  if (verrouillageActive && verrouCourant && sessionId !== null && !aEteVerrouille) {
     setAEteVerrouille(true);
   }
   const verrouEtranger = verrouStocke !== null && !verrouCourant;
-  const doitRecharger = actif && aEteVerrouille && verrouEtranger;
+  const doitRecharger = verrouillageActive && aEteVerrouille && verrouEtranger;
   useEffect(() => {
     if (doitRecharger) window.location.reload();
   }, [doitRecharger]);
-  const isLocked = actif && (verrouCourant || doitRecharger);
+  const isLocked = verrouillageActive && (verrouCourant || doitRecharger);
 
   const handleLock = useCallback(() => ecrireVerrou(sessionId || VERROU_SANS_SESSION), [sessionId]);
   const handleUnlock = useCallback(() => ecrireVerrou(null), []);
