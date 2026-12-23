@@ -6,6 +6,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // (`bulkImportMenuRows`) sont des doublures. On verifie qu'AUCUN plat a 0
 // n'atteint l'insertion, par l'apercu comme par l'import direct.
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await vi.importActual<typeof import('next-intl')>('next-intl');
+  const messages = (await import('@/messages/fr-FR.json')).default as unknown as Record<
+    string,
+    never
+  >;
+  return {
+    getTranslations: async (namespace: string) =>
+      createTranslator({ locale: 'fr', messages, namespace: namespace as never }),
+  };
+});
 vi.mock('@/lib/billing/assert-tenant-serving', () => ({
   assertTenantServing: vi.fn(async () => undefined),
 }));
@@ -23,6 +34,7 @@ vi.mock('@/services/plan-enforcement.service', () => ({
 const state = vi.hoisted(() => ({ reply: '[]' }));
 vi.mock('pdf-parse', () => ({
   PDFParse: class {
+    static setWorker() {}
     async getText() {
       return { text: 'Carte du restaurant, plusieurs plats', pages: [{}] };
     }
