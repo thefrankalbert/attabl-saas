@@ -56,7 +56,14 @@ interface PdfImportResult {
  * Refus qui parlent au restaurateur. Code stable place dans `details.reason`:
  * la route le traduit (errors.menuPdfImport.*), le service reste sans Next.
  */
-export type PdfRefusal = 'scan' | 'unreadable' | 'tooLong';
+const PDF_REFUSALS = ['scan', 'unreadable', 'tooLong'] as const;
+type PdfRefusal = (typeof PDF_REFUSALS)[number];
+
+/** Le refus PDF porte par une erreur, ou `undefined` pour toute autre erreur. */
+export function pdfRefusalOf(error: ServiceError): PdfRefusal | undefined {
+  const reason = (error.details as { reason?: unknown } | undefined)?.reason;
+  return PDF_REFUSALS.find((refus) => refus === reason);
+}
 
 function refusal(reason: PdfRefusal): ServiceError {
   return new ServiceError(`PDF refused: ${reason}`, 'VALIDATION', { reason });

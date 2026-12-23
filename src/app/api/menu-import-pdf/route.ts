@@ -5,13 +5,13 @@ import { CACHE_TAG_MENUS } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
 import { pdfImportLimiter, getClientIp } from '@/lib/rate-limit';
 import { verifyOrigin } from '@/lib/csrf';
-import { createPdfImportService } from '@/services/pdf-import.service';
+import { createPdfImportService, pdfRefusalOf } from '@/services/pdf-import.service';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import { createPlanEnforcementService } from '@/services/plan-enforcement.service';
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
 import type { Tenant } from '@/types/admin.types';
-import type { PdfExtractedItem, PdfRefusal } from '@/services/pdf-import.service';
+import type { PdfExtractedItem } from '@/services/pdf-import.service';
 import { z } from 'zod';
 import { MENU_PRICE_MAX, readMenuPrice } from '@/lib/utils/parse-price-text';
 import { MENU_WITH_PRICE } from '@/lib/admin-roles';
@@ -272,7 +272,7 @@ export async function POST(request: Request) {
     }
     if (error instanceof ServiceError) {
       // Refus du PDF: traduit. Les autres (limite de formule...) passent tels quels.
-      const reason = (error.details as { reason?: PdfRefusal } | undefined)?.reason;
+      const reason = pdfRefusalOf(error);
       if (reason) return refuse(reason, serviceErrorToStatus(error.code));
       if (error.details) {
         logger.error('PDF import ServiceError details', {

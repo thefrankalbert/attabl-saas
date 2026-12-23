@@ -102,7 +102,7 @@ const cases: Array<
     400,
     {
       fr: 'Ce PDF est une photo ou un scan : nous ne pouvons pas lire le texte. Importez votre carte avec "Importer Excel", ou ajoutez vos plats à la main avec "Ajouter un article".',
-      en: 'This PDF is a photo or a scan: we cannot read its text. Import your menu with "Import Excel", or add your dishes by hand with "Add an item".',
+      en: 'This PDF is a photo or a scan: we cannot read its text. Import your menu with "Import Excel", or add your dishes by hand with "Add item".',
     },
   ],
   [

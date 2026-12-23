@@ -41,7 +41,8 @@ const importItems = vi.fn(async () => ({
   errors: [],
 }));
 const extractFromPdf = vi.fn();
-vi.mock('@/services/pdf-import.service', () => ({
+vi.mock('@/services/pdf-import.service', async (importActual) => ({
+  ...(await importActual<typeof import('@/services/pdf-import.service')>()),
   createPdfImportService: vi.fn(() => ({ importItems, extractFromPdf })),
 }));
 vi.mock('@/services/plan-enforcement.service', () => ({
