@@ -33,6 +33,9 @@ Sentry.init({
   // beforeSendTransaction : le nettoyage des jetons d'adresse ne tournait plus.
   // 'static' garde les transactions et leur filtre, comme en v10.
   traceLifecycle: 'static',
+  // v11 attache par defaut une pile synthetique a captureMessage : tous les
+  // messages du logger etaient regroupes sous le titre "sendToSentry".
+  attachStacktrace: false,
 
   // No Session Replay, on purpose (2026-11-20): it added 91 KB (275 KB unpacked)
   // of JavaScript to EVERY page, the heaviest file on a phone over 3G, and it
