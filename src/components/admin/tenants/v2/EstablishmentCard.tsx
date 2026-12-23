@@ -128,7 +128,9 @@ export function EstablishmentCard({
           </div>
 
           {/* Today's figures - or a soft nudge when there are no sales yet */}
-          {noSales ? (
+          {location.figures_unavailable ? (
+            <div className="text-[12px] text-[var(--cc-text-3)]">-</div>
+          ) : noSales ? (
             <div className="text-[12px] text-[var(--cc-text-3)]">{labels.noSales}</div>
           ) : (
             <div>

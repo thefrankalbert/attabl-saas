@@ -204,20 +204,32 @@ function EstablishmentRow({
           ariaLabel={sparklineLabel}
           className="hidden sm:block"
         />
-        <div className="cc-mono whitespace-nowrap text-[13px]" style={{ color: 'var(--cc-text)' }}>
-          <span className="flex items-center justify-end gap-1.5">
-            {formatFull(location.revenue_today, locale)} F
-            <TrendDelta
-              current={location.revenue_today}
-              previous={location.revenue_yesterday}
-              label={trendLabel}
-              newLabel={trendNewLabel}
-            />
-          </span>
-          <span className="mt-0.5 block text-xs font-normal" style={{ color: 'var(--cc-text-3)' }}>
-            {new Intl.NumberFormat(locale).format(location.orders_today)} {ordersLabel}
-          </span>
-        </div>
+        {location.figures_unavailable ? (
+          <div className="cc-mono text-[13px]" style={{ color: 'var(--cc-text-3)' }}>
+            -
+          </div>
+        ) : (
+          <div
+            className="cc-mono whitespace-nowrap text-[13px]"
+            style={{ color: 'var(--cc-text)' }}
+          >
+            <span className="flex items-center justify-end gap-1.5">
+              {formatFull(location.revenue_today, locale)} F
+              <TrendDelta
+                current={location.revenue_today}
+                previous={location.revenue_yesterday}
+                label={trendLabel}
+                newLabel={trendNewLabel}
+              />
+            </span>
+            <span
+              className="mt-0.5 block text-xs font-normal"
+              style={{ color: 'var(--cc-text-3)' }}
+            >
+              {new Intl.NumberFormat(locale).format(location.orders_today)} {ordersLabel}
+            </span>
+          </div>
+        )}
         <ArrowRight
           className="size-3.5 opacity-0 transition-[opacity,transform] duration-100 group-focus-within:opacity-100 group-hover:translate-x-0.5 group-hover:opacity-100"
           style={{ color: 'var(--cc-text-3)' }}

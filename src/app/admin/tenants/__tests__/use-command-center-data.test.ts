@@ -113,3 +113,36 @@ describe('useCommandCenterData', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('panne de chargement: les restaurants restent affiches', () => {
+  it('rend les restaurants du serveur, marques sans chiffres, quand la lecture echoue', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 500, json: async () => null })),
+    );
+    const { result } = renderHook(() =>
+      useCommandCenterData(
+        { baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true },
+        'day',
+      ),
+    );
+    await waitFor(() => expect(result.current.error).toBe(true));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.locations.map((l) => l.tenant_slug)).toEqual(['resto']);
+    expect(result.current.locations[0].figures_unavailable).toBe(true);
+    expect(result.current.figuresUnavailable).toBe(true);
+  });
+
+  it('temoin: chiffres charges, aucun marquage', async () => {
+    installFetch();
+    const { result } = renderHook(() =>
+      useCommandCenterData(
+        { baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true },
+        'day',
+      ),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.locations[0].figures_unavailable).toBeUndefined();
+    expect(result.current.figuresUnavailable).toBe(false);
+  });
+});

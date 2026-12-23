@@ -44,6 +44,8 @@ export interface LocationStat {
   sparkline: number[];
   /** Devise du restaurant: les montants ci-dessus sont dans CETTE devise. */
   currency: string | null;
+  /** Chiffres non charges (panne): a afficher comme un tiret, jamais comme zero. */
+  figures_unavailable?: boolean;
 }
 
 export interface CommandCenterAlert {

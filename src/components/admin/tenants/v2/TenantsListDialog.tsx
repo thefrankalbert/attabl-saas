@@ -151,26 +151,32 @@ export function TenantsListDialog({
                         ariaLabel={tEst('sparklineLabel', { name: loc.tenant_name })}
                         className="hidden sm:block"
                       />
-                      <div
-                        className="cc-mono whitespace-nowrap text-[13px]"
-                        style={{ color: 'var(--cc-text)' }}
-                      >
-                        <span className="flex items-center justify-end gap-1.5">
-                          {formatFull(loc.revenue_today, locale)} F
-                          <TrendDelta
-                            current={loc.revenue_today}
-                            previous={loc.revenue_yesterday}
-                            label={tEst('trendLabel')}
-                            newLabel={tEst('trendNew')}
-                          />
-                        </span>
-                        <span
-                          className="mt-0.5 block text-xs font-normal"
-                          style={{ color: 'var(--cc-text-3)' }}
+                      {loc.figures_unavailable ? (
+                        <div className="cc-mono text-[13px]" style={{ color: 'var(--cc-text-3)' }}>
+                          -
+                        </div>
+                      ) : (
+                        <div
+                          className="cc-mono whitespace-nowrap text-[13px]"
+                          style={{ color: 'var(--cc-text)' }}
                         >
-                          {nf.format(loc.orders_today)} {tEst('ordersShort')}
-                        </span>
-                      </div>
+                          <span className="flex items-center justify-end gap-1.5">
+                            {formatFull(loc.revenue_today, locale)} F
+                            <TrendDelta
+                              current={loc.revenue_today}
+                              previous={loc.revenue_yesterday}
+                              label={tEst('trendLabel')}
+                              newLabel={tEst('trendNew')}
+                            />
+                          </span>
+                          <span
+                            className="mt-0.5 block text-xs font-normal"
+                            style={{ color: 'var(--cc-text-3)' }}
+                          >
+                            {nf.format(loc.orders_today)} {tEst('ordersShort')}
+                          </span>
+                        </div>
+                      )}
                     </Button>
                     {onOpenMenu && (
                       <Button

@@ -3,7 +3,8 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 
 interface MicroRowProps {
-  ordersToday: number;
+  /** null: non charge, affiche comme un tiret. */
+  ordersToday: number | null;
   sitesOnline: number;
   sitesTotal: number;
   alertsCount: number;
@@ -42,7 +43,7 @@ export function MicroRow({
           className="cc-mono block whitespace-nowrap text-[18px] font-semibold tracking-tight sm:text-[20px]"
           style={{ color: 'var(--cc-text)' }}
         >
-          {nf.format(ordersToday)}
+          {ordersToday === null ? '-' : nf.format(ordersToday)}
         </span>
       </StatCard>
 

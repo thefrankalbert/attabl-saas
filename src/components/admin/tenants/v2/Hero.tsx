@@ -6,7 +6,8 @@ import { ArrowDownRight, ArrowUpRight } from '@/lib/icons';
 
 interface HeroProps {
   /** Revenue today, in `currencyLabel`. */
-  revenueToday: number;
+  /** null: non charge, affiche comme un tiret. */
+  revenueToday: number | null;
   revenueYesterday: number;
   /** ISO timestamp of the last order (drives the "il y a N min" line). */
   lastOrderAt?: string | null;
@@ -74,7 +75,7 @@ export function Hero({ revenueToday, revenueYesterday, lastOrderAt, currencyLabe
   }, []);
 
   const delta =
-    currencyLabel === null
+    currencyLabel === null || revenueToday === null
       ? null
       : formatDelta(revenueToday, revenueYesterday, t('vsYesterday'), locale);
   const relative = formatRelative(lastOrderAt, now, t as unknown as RelativeT);
@@ -106,7 +107,9 @@ export function Hero({ revenueToday, revenueYesterday, lastOrderAt, currencyLabe
           </span>
         ) : (
           <>
-            <span className="truncate">{formatMoney(revenueToday, locale)}</span>
+            <span className="truncate">
+              {revenueToday === null ? '-' : formatMoney(revenueToday, locale)}
+            </span>
             <span
               className="text-[14px] font-medium sm:text-[15px]"
               style={{ color: 'var(--cc-text-3)', fontFamily: 'var(--cc-sans)' }}

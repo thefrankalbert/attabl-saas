@@ -115,6 +115,7 @@ export default function TenantsPageClient({
   const {
     loading,
     locations,
+    figuresUnavailable,
     globals,
     chartData,
     recentOrders,
@@ -392,7 +393,7 @@ export default function TenantsPageClient({
                       {tMicro('orders')}
                     </span>
                     <span className="cc-mono text-[15px] font-semibold text-[var(--cc-text)]">
-                      {globals.orders_today}
+                      {figuresUnavailable ? '-' : globals.orders_today}
                     </span>
                   </div>
                   <span aria-hidden className="h-4 w-px bg-[var(--cc-border)]" />
@@ -440,13 +441,13 @@ export default function TenantsPageClient({
               <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[1.15fr_1fr] lg:gap-x-10">
                 <div className="flex min-h-0 flex-col gap-6">
                   <Hero
-                    revenueToday={globals.revenue_today}
+                    revenueToday={figuresUnavailable ? null : globals.revenue_today}
                     revenueYesterday={globals.revenue_yesterday}
                     lastOrderAt={lastOrderAt}
                     currencyLabel={heroCurrencyLabel}
                   />
                   <MicroRow
-                    ordersToday={globals.orders_today}
+                    ordersToday={figuresUnavailable ? null : globals.orders_today}
                     sitesOnline={globals.active_locations}
                     sitesTotal={globals.total_locations}
                     alertsCount={alerts.length}
@@ -485,13 +486,13 @@ export default function TenantsPageClient({
           <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[1.15fr_1fr] lg:gap-x-10">
             <section className="flex min-h-0 flex-col gap-6">
               <Hero
-                revenueToday={globals.revenue_today}
+                revenueToday={figuresUnavailable ? null : globals.revenue_today}
                 revenueYesterday={globals.revenue_yesterday}
                 lastOrderAt={lastOrderAt}
                 currencyLabel={heroCurrencyLabel}
               />
               <MicroRow
-                ordersToday={globals.orders_today}
+                ordersToday={figuresUnavailable ? null : globals.orders_today}
                 sitesOnline={globals.active_locations}
                 sitesTotal={globals.total_locations}
                 alertsCount={alerts.length}

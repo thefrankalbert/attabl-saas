@@ -56,6 +56,8 @@ interface UseCommandCenterDataParams {
 export interface CommandCenterData {
   loading: boolean;
   locations: LocationStat[];
+  /** La lecture a echoue avant tout resultat: aucun chiffre n'est connu. */
+  figuresUnavailable: boolean;
   globals: CommandCenterGlobals;
   chartData: ChartDataPoint[];
   recentOrders: RecentOrder[];
@@ -138,6 +140,7 @@ export function useCommandCenterData(
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [alerts, setAlerts] = useState<CommandCenterAlert[]>([]);
   const [error, setError] = useState(false);
+  const [hasFigures, setHasFigures] = useState(false);
   const [isChartLoading, setIsChartLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -228,6 +231,7 @@ export function useCommandCenterData(
       now.getHours(),
     );
     setLocations(sortedLocations);
+    setHasFigures(true);
 
     const allAlerts = buildAlerts(todayOrders, baseTenants, tenantById, alertTranslators, now);
     setAlerts(allAlerts);
@@ -349,9 +353,27 @@ export function useCommandCenterData(
     return () => clearInterval(interval);
   }, []);
 
+  // Panne avant tout resultat: les restaurants fournis par le serveur restent
+  // affiches et accessibles, sans chiffres, au lieu d'une liste vide et de "0".
+  const figuresUnavailable = error && !hasFigures;
+  const fallbackLocations = useMemo(
+    () =>
+      figuresUnavailable
+        ? buildLocations(
+            baseTenants,
+            bucketToday([], [], tenantIds),
+            bucketYesterday([], [], tenantIds),
+            logoBySlug,
+            0,
+          ).map((l) => ({ ...l, figures_unavailable: true }))
+        : null,
+    [figuresUnavailable, baseTenants, tenantIds, logoBySlug],
+  );
+
   return {
     loading,
-    locations,
+    locations: fallbackLocations ?? locations,
+    figuresUnavailable,
     globals,
     chartData,
     recentOrders,
