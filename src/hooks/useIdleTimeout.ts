@@ -31,6 +31,12 @@ interface UseIdleTimeoutOptions {
   warningSeconds?: number;
   /** Ecran verrouille : le minuteur attend, puis repart a zero au deverrouillage. */
   paused?: boolean;
+  /**
+   * Faux tant que le verrou ne doit pas etre pose (ex. hors ligne en mode mot de
+   * passe : le deverrouillage passe par le reseau). Le delai depasse, le verrou
+   * est pose a la premiere seconde ou il redevient possible.
+   */
+  canLock?: () => boolean;
 }
 
 export function useIdleTimeout({
@@ -38,12 +44,17 @@ export function useIdleTimeout({
   onLock,
   warningSeconds = 60,
   paused = false,
+  canLock,
 }: UseIdleTimeoutOptions) {
   const [isWarning, setIsWarning] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const lastActivityRef = useRef<number>(0);
   const onLockRef = useRef(onLock);
   const pausedRef = useRef(paused);
+  const canLockRef = useRef(canLock);
+  useEffect(() => {
+    canLockRef.current = canLock;
+  }, [canLock]);
 
   // Keep onLock ref in sync without re-creating effects
   useEffect(() => {
@@ -97,6 +108,11 @@ export function useIdleTimeout({
       const remaining = timeoutMs - elapsed;
 
       if (remaining <= 0) {
+        if (canLockRef.current && !canLockRef.current()) {
+          setIsWarning(false);
+          setRemainingSeconds(0);
+          return;
+        }
         pausedRef.current = true;
         setIsWarning(false);
         setRemainingSeconds(0);

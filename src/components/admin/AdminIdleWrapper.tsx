@@ -160,11 +160,20 @@ export function AdminIdleWrapper({
   const handleUnlock = useCallback(() => ecrireVerrou(null), []);
   const handleSignedOut = useCallback(() => ecrireVerrou(VERROU_DECONNECTE), []);
 
+  // Mode mot de passe : le deverrouillage passe par le serveur. Hors ligne, un
+  // verrou rendrait la caisse inutilisable alors qu'elle sait vendre sans
+  // reseau ; il attend le retour du reseau. Un verrou deja pose reste pose.
+  const peutVerrouiller = useCallback(
+    () => screenLockMode !== 'password' || navigator.onLine,
+    [screenLockMode],
+  );
+
   const { isWarning, remainingSeconds } = useIdleTimeout({
     timeoutMinutes: idleTimeoutMinutes,
     onLock: handleLock,
     warningSeconds: 60,
     paused: isLocked,
+    canLock: peutVerrouiller,
   });
 
   return (

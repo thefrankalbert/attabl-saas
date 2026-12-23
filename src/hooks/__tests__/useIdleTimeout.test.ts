@@ -89,6 +89,21 @@ describe('useIdleTimeout', () => {
     expect(onLock).toHaveBeenCalledTimes(1);
   });
 
+  it('verrou impossible (hors ligne) : attend, puis verrouille des que possible', () => {
+    const onLock = vi.fn();
+    let possible = false;
+    renderHook(() => useIdleTimeout({ timeoutMinutes: 1, onLock, canLock: () => possible }));
+    act(() => {
+      vi.advanceTimersByTime(5 * 60_000);
+    });
+    expect(onLock).not.toHaveBeenCalled();
+    possible = true;
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(onLock).toHaveBeenCalledTimes(1);
+  });
+
   it('temoin : sans delai configure, aucun verrou', () => {
     const onLock = vi.fn();
     renderHook(() => useIdleTimeout({ timeoutMinutes: null, onLock }));

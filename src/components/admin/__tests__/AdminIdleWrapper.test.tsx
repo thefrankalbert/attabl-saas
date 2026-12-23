@@ -223,6 +223,31 @@ describe('AdminIdleWrapper', () => {
     expect(recharger).toHaveBeenCalled();
   });
 
+  it('mode mot de passe hors ligne : pas de verrou pose, pose au retour du reseau', async () => {
+    const enLigne = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
+    act(() => {
+      vi.advanceTimersByTime(3 * 60_000);
+    });
+    expect(lock).toHaveBeenLastCalledWith(false);
+    expect(localStorage.getItem(CLE)).toBeNull();
+    enLigne.mockReturnValue(true);
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
+    enLigne.mockRestore();
+  });
+
+  it('temoin : verrou deja pose, une coupure ne l ouvre pas', async () => {
+    const enLigne = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    enLigne.mockRestore();
+  });
+
   it('verrou pose sans session connue : vaut pour toutes', async () => {
     localStorage.setItem(CLE, '?');
     await rendre(5);
