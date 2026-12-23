@@ -188,6 +188,41 @@ describe('AdminIdleWrapper', () => {
     expect(lock).toHaveBeenLastCalledWith(false);
   });
 
+  it('apres une nouvelle connexion, une ouverture hors ligne n est pas couverte', async () => {
+    localStorage.setItem(CLE, 'deconnecte');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(false);
+    expect(localStorage.getItem(CLE)).toBe('libre:session-a');
+    // Rechargement hors ligne : session illisible.
+    lireClaims = async () => {
+      throw new Error('hors ligne');
+    };
+    vi.resetModules();
+    ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(false);
+  });
+
+  it('temoin : verrou de la session en cours, ouverture hors ligne couverte', async () => {
+    lireClaims = async () => {
+      throw new Error('hors ligne');
+    };
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('un onglet verrouille qui voit le marqueur libre se recharge sans s ouvrir', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    act(() => {
+      localStorage.setItem(CLE, 'libre:session-b');
+      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: 'libre:session-b' }));
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
+    expect(recharger).toHaveBeenCalled();
+  });
+
   it('verrou pose sans session connue : vaut pour toutes', async () => {
     localStorage.setItem(CLE, '?');
     await rendre(5);

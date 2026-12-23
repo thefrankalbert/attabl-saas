@@ -22,6 +22,12 @@ const VERROU_SANS_SESSION = '?';
 // Ecrit apres une deconnexion reussie : ne correspond a aucune session, donc la
 // connexion suivante n'est pas bloquee (meme si le verrou valait '?').
 const VERROU_DECONNECTE = 'deconnecte';
+// Ecrit a la premiere lecture d'une nouvelle session quand un ancien verrou
+// etranger est stocke : "aucun verrou depuis cette connexion". Hors ligne, la
+// session est illisible ; ce marqueur evite alors de couvrir la caisse sans
+// raison. Jamais une valeur vide : un onglet verrouille ne s'ouvre que par le
+// mot de passe, toute autre valeur le recharge.
+const VERROU_LIBRE = 'libre:';
 
 // Copie en memoire : si le navigateur refuse le stockage (certains modes
 // prives), le verrou tient quand meme dans cet onglet, comme avant.
@@ -51,7 +57,7 @@ function ecrireVerrou(valeur: string | null): void {
 
 /** Verrouille si le verrou stocke vient de cette session, ou si on ne peut pas le savoir. */
 export function verrouActif(stocke: string | null, sessionId: string | null): boolean {
-  if (stocke === null) return false;
+  if (stocke === null || stocke.startsWith(VERROU_LIBRE)) return false;
   if (!sessionId) return true;
   return stocke === sessionId || stocke === VERROU_SANS_SESSION;
 }
@@ -101,7 +107,13 @@ export function AdminIdleWrapper({
             window.location.reload();
             return;
           }
-          if (id) sessionConnue.current = id;
+          if (id) {
+            sessionConnue.current = id;
+            const stocke = lireVerrou();
+            if (stocke !== null && !verrouActif(stocke, id) && stocke !== VERROU_LIBRE + id) {
+              ecrireVerrou(VERROU_LIBRE + id);
+            }
+          }
           setSessionId(id);
         })
         .catch(() => {
