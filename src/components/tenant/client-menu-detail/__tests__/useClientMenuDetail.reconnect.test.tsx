@@ -60,8 +60,8 @@ vi.mock('@/lib/supabase/client', () => ({
 
 // Server payload: "a" sold out, "b" available.
 const server = [
-  { id: 'a', name: 'A', is_available: false },
-  { id: 'b', name: 'B', is_available: true },
+  { id: 'a', name: 'Plat A', is_available: false },
+  { id: 'b', name: 'Plat B', is_available: true },
 ];
 const props = {
   tenant: { id: 't1', slug: 'resto' },
@@ -101,7 +101,11 @@ async function mount() {
     });
     await tick(500);
   };
-  return { shown, live, comeBack };
+  const found = () => {
+    act(() => hook.result.current.setSearchQuery('plat'));
+    return hook.result.current.searchResults.map((i) => [i.id, i.is_available]);
+  };
+  return { shown, live, comeBack, found };
 }
 
 const soldOut = (...ids: string[]) => ({ data: ids.map((id) => ({ id })), error: null });
@@ -131,6 +135,22 @@ describe('menu, back after a network cut', () => {
     expect(shown('a')).toBe(false);
     await comeBack();
     expect(shown('a')).toBe(true);
+  });
+
+  it('search shows the same availability as the list, live and after a cut', async () => {
+    read.mockResolvedValue(soldOut('b'));
+    const { live, comeBack, found } = await mount();
+    expect(found()).toEqual([
+      ['a', false],
+      ['b', true],
+    ]);
+    live('b', false);
+    expect(found()).toContainEqual(['b', false]);
+    await comeBack();
+    expect(found()).toEqual([
+      ['a', true],
+      ['b', false],
+    ]);
   });
 
   it('one availability read, scoped to the restaurant, and one refresh for both channels', async () => {

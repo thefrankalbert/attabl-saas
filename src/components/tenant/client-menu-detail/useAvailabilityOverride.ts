@@ -7,6 +7,15 @@ import { logger } from '@/lib/logger';
 const RESYNC_ATTEMPTS = 3;
 const RESYNC_RETRY_MS = 3000;
 
+/** The dish with its live availability. Same object when nothing changed. */
+export function withLiveAvailability<T extends { id: string; is_available?: boolean }>(
+  item: T,
+  override: ReadonlyMap<string, boolean>,
+): T {
+  const live = override.get(item.id);
+  return live === undefined || live === item.is_available ? item : { ...item, is_available: live };
+}
+
 /**
  * Realtime availability overrides. A Map (not a "disabled" Set) so it can force
  * an item BOTH ways over its server-rendered value: an item that was unavailable

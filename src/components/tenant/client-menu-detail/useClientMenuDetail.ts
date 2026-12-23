@@ -13,7 +13,7 @@ import {
   resolveDefaultVenueId,
   resolveTableVenueId,
 } from './default-venue';
-import { useAvailabilityOverride } from './useAvailabilityOverride';
+import { useAvailabilityOverride, withLiveAvailability } from './useAvailabilityOverride';
 import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
@@ -307,8 +307,9 @@ export function useClientMenuDetail({
         const desc = normalize(item.description || '');
         return name.includes(q) || nameEn.includes(q) || desc.includes(q);
       })
-      .slice(0, 8);
-  }, [allItems, searchQuery, normalize]);
+      .slice(0, 8)
+      .map((item) => withLiveAvailability(item, availabilityOverride));
+  }, [allItems, searchQuery, normalize, availabilityOverride]);
 
   // - Handlers -
 
