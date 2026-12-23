@@ -320,7 +320,13 @@ export default function TenantsPageClient({
             style={{ color: 'var(--cc-text)' }}
           >
             <span>{tErrors('fetchFailed')}</span>
-            <Button variant="outline" size="sm" onClick={refresh} disabled={isRefreshing}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refresh}
+              disabled={isRefreshing}
+              className="border-[var(--cc-border)] bg-transparent text-[var(--cc-text)] hover:border-[var(--cc-border)] hover:bg-[var(--cc-surface-2)] hover:text-[var(--cc-text)]"
+            >
               {tErrors('retry')}
             </Button>
           </div>
