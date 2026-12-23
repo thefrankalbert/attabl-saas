@@ -6,22 +6,33 @@ interface UseIdleTimeoutOptions {
   timeoutMinutes: number | null;
   onLock: () => void;
   warningSeconds?: number;
+  /** Ecran verrouille : le minuteur attend, puis repart a zero au deverrouillage. */
+  paused?: boolean;
 }
 
 export function useIdleTimeout({
   timeoutMinutes,
   onLock,
   warningSeconds = 60,
+  paused = false,
 }: UseIdleTimeoutOptions) {
   const [isWarning, setIsWarning] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const lastActivityRef = useRef<number>(0);
   const onLockRef = useRef(onLock);
+  const pausedRef = useRef(paused);
 
   // Keep onLock ref in sync without re-creating effects
   useEffect(() => {
     onLockRef.current = onLock;
   }, [onLock]);
+
+  // Au deverrouillage, le delai repart de zero : le verrou se rearme a chaque
+  // fois, et non une seule fois par chargement de page.
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (!paused) lastActivityRef.current = Date.now();
+  }, [paused]);
 
   const resetTimer = useCallback(() => {
     lastActivityRef.current = Date.now();
@@ -51,11 +62,14 @@ export function useIdleTimeout({
     });
 
     const intervalId = setInterval(() => {
+      if (pausedRef.current) return;
       const elapsed = Date.now() - lastActivityRef.current;
       const remaining = timeoutMs - elapsed;
 
       if (remaining <= 0) {
-        clearInterval(intervalId);
+        pausedRef.current = true;
+        setIsWarning(false);
+        setRemainingSeconds(0);
         onLockRef.current();
         return;
       }
