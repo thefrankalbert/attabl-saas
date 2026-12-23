@@ -275,6 +275,20 @@ describe('AdminIdleWrapper', () => {
     expect(sondes.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
+  it.each([
+    [429, true],
+    [503, false],
+  ])('sonde du serveur : reponse %i, verrou pose = %s', async (statut, verrouille) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: statut })),
+    );
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
+    await avancer(65);
+    expect(lock).toHaveBeenLastCalledWith(verrouille);
+  });
+
   it('temoin : serveur joignable, le verrou se pose', async () => {
     vi.stubGlobal(
       'fetch',
