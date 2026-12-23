@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["cdg1"],
+  "ignoreCommand": "bash scripts/vercel-ignorer-build.sh",
   "crons": [
     {
       "path": "/api/cron/reconcile-payments",
