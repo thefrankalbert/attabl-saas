@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Image01Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import AdminModal from '@/components/admin/AdminModal';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -220,12 +221,10 @@ export function BatchPhotoDialog({ isOpen, onClose, tenantId, onDone }: BatchPho
                   <TableRow key={`${ligne.file.name}-${index}`}>
                     <TableCell className="min-w-0">
                       <div className="flex min-w-0 items-center gap-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- apercu local (blob:) avant envoi, next/image ne le charge pas (2026-12-22) */}
-                        <img
-                          src={ligne.apercu}
-                          alt=""
-                          className="size-12 shrink-0 rounded-md object-cover"
-                        />
+                        <Avatar className="size-12 rounded-md">
+                          <AvatarImage src={ligne.apercu} alt="" className="object-cover" />
+                          <AvatarFallback className="rounded-md" />
+                        </Avatar>
                         <span className="hidden min-w-0 truncate text-xs text-app-text-secondary sm:block">
                           {ligne.file.name}
                         </span>
